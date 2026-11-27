@@ -544,6 +544,39 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"op":"slack"}'
 ```
 
+### your-slack-from-another-device
+Viewports: both
+His Slack is connected once, on one yardd, and every window that reaches
+that yardd shows it. Here it is connected on a host (TEST-slack-server, a
+second isolated yardd on the same fake Slack) and not on this yardd: this
+yardd's own inbox is empty, yet its window lists the host's conversations
+in the sidebar, opens one, sends a message as him through the host (Slack
+gets it once) and stars it (the host keeps the star). The Connectors card
+says where it is connected and offers no second sign-in and no Disconnect.
+
+```sh
+yv api '{"op":"slack.me.remove","ref":"gone"}' --wait '{"op":"slack"}' || true
+for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '.snapshot.slackInbox | length == 0' > /dev/null && break; sleep 0.2; done
+yv var set slack_remote_port "$(yv iso up --name map-slack-remote --env "YARD_SLACK_API=$(v slack)/api/,YARD_ALLOW_ORIGIN=https://yard.test" | jq -r .iso.port)"
+yv api '{"op":"host.add","name":"TEST-slack-server","kind":"direct","url":"ws://127.0.0.1:{{slack_remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-slack-server","status":"connected"}]}' --save slack_server='hosts[name=TEST-slack-server].id'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --iso map-slack-remote --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --iso map-slack-remote --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --iso map-slack-remote --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --iso map-slack-remote --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
+yv api '{"op":"slack.inbox.sync.seen"}' --iso map-slack-remote
+yv state --full | jq -e '.snapshot.slackInbox | length == 0'
+yv drive new --viewport desktop --steps '[{"click":{"css":".slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"expect":"role:heading:TEST-Ana, TEST-Stranger"},{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"TEST-from another device desktop"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-from another device desktop"},{"click":"role:button:Add TEST-Ana, TEST-Stranger to favorites"},{"expect":"css:.slack-row .slack-star"},{"shot":"through-the-host"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":{"css":".slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"expect":{"css":".slack-messages"},"text":"TEST-from another device desktop"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"TEST-from another device mobile"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-from another device mobile"},{"shot":"through-the-host"}]'
+curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and .channel == "G0TRIO" and (.text | startswith("TEST-from another device")))] | length == 2'
+yv state --iso map-slack-remote --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].favorite == true'
+for vp in desktop mobile; do
+yv drive connectors --viewport $vp --steps '[{"expect":{"css":".slack-card"},"text":"As @test-owner in TEST-workspace"},{"expect":{"css":".slack-card"},"text":"Connected on TEST-slack-server"},{"expect":"role:button:Disconnect your Slack","count":0},{"expect":"label:Configuration refresh token","count":0},{"eval":"(document.querySelector(\".slack-card\").scrollIntoView({block:\"start\"}), document.documentElement.scrollWidth <= document.documentElement.clientWidth)","equals":true},{"shot":"card"}]'
+done
+yv api '{"op":"slack.me.remove","ref":"gone"}' --iso map-slack-remote --wait '{"op":"slack"}'
+yv iso down --name map-slack-remote
+yv api '{"op":"host.remove","hostId":"{{slack_server}}"}' --wait '{"op":"hosts"}'
+```
+
 ### double-click-on-disconnect-only-asks
 Viewports: both
 A double click on Disconnect (the owner's own Slack) or on a trusted person's
@@ -594,6 +627,10 @@ done
 - yv's browser blocks every address but its own yardd, so a person's picture
   never loads in a recipe: the page falls back to initials, and recipes
   check the address the daemon keeps, not the drawn image.
+- His Slack reaches a window only through a yardd that window's own yardd
+  has as a host: the Mac app shows the server's, the server never shows a
+  Mac's (it does not connect to it). Connect it on the yardd that is always
+  on. With one connected here and one on a host, this yardd's own wins.
 - Not covered: sharing a file, an image or a video from the reply box, and
   showing one inline (his app has no `files:read`/`files:write`); a file
   shows as a chip that opens its page in Slack.

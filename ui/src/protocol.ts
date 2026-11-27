@@ -136,7 +136,7 @@ export interface SlackView {
   /** Each remote host's side of it, for an agent there to get its own app
    *  there: the host's workspaces and addresses. Its agents' apps are in
    *  `agentApps` under their prefixed ids. */
-  hosts?: Record<string, { workspaces?: { teamId: string; teamName: string }[]; canRedirect?: boolean; publicUrl?: string }>;
+  hosts?: Record<string, { workspaces?: { teamId: string; teamName: string }[]; canRedirect?: boolean; publicUrl?: string; /** His own Slack as that host has it. */ me?: SlackMe | null }>;
 }
 
 /** The owner's own Slack app (yardd's slack.rs `me`): user scopes, his

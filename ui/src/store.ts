@@ -161,9 +161,15 @@ export interface State {
   /** The hub's Slack connection; null until the snapshot. */
   slack: SlackView | null;
   /** The owner's own Slack conversations, newest first. */
+  /** His inbox as the page shows it: `slackFrom`'s. */
   slackInbox: SlackConversation[];
   /** How his inbox loads from Slack; null from a yardd that does not say. */
   slackSync: SlackSync | null;
+  /** Whose Slack that is: null this yardd's own, else the host it is
+   *  connected on (`slackSource`). */
+  slackFrom: string | null;
+  /** What each side says: this yardd (`local`) and each host. */
+  slackSides: Record<string, { inbox: SlackConversation[]; sync: SlackSync | null }>;
   /** Loaded messages, by `pageKey` (a conversation, or a thread). */
   slackPages: Record<string, SlackPage>;
   /** Every agent this yardd lists: its own, then each host's (ids
@@ -247,6 +253,8 @@ export const initial: State = {
   slack: null,
   slackInbox: [],
   slackSync: null,
+  slackFrom: null,
+  slackSides: {},
   slackPages: {},
   agents: [],
   connected: false,
@@ -283,7 +291,42 @@ export const initial: State = {
   notice: null,
 };
 
+/** Whose Slack of his the page shows: this yardd's own when it is connected
+ *  (null), else the first host's that has one connected. His Slack is
+ *  connected once, on one yardd, and every window that reaches it shows it. */
+export function slackSource(state: Pick<State, "slack" | "hosts">): string | null {
+  if (state.slack?.me?.step === "ready") return null;
+  const sides = state.slack?.hosts ?? {};
+  const order = state.hosts.map((h) => h.id);
+  const ready = Object.keys(sides).filter((id) => sides[id].me?.step === "ready");
+  ready.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return ready[0] ?? null;
+}
+
+/** His own Slack as the page shows it: this yardd's, or `slackFrom`'s. */
+export function slackMe(state: Pick<State, "slack" | "slackFrom">) {
+  return (state.slackFrom ? state.slack?.hosts?.[state.slackFrom]?.me : state.slack?.me) ?? null;
+}
+
+const NO_CONVERSATIONS: SlackConversation[] = [];
+
+/** After any change: the inbox and its loading are the chosen side's. */
+function settleSlack(prev: State, next: State): State {
+  if (prev.slack === next.slack && prev.slackSides === next.slackSides && prev.hosts === next.hosts) return next;
+  const from = slackSource(next);
+  const side = next.slackSides[from ?? "local"];
+  const inbox = side?.inbox ?? NO_CONVERSATIONS;
+  const sync = side?.sync ?? null;
+  if (from === next.slackFrom && inbox === next.slackInbox && sync === next.slackSync) return next;
+  // Another side's pages, or a disconnect: what was loaded goes too.
+  return { ...next, slackFrom: from, slackInbox: inbox, slackSync: sync, slackPages: from !== next.slackFrom || !inbox.length ? {} : next.slackPages };
+}
+
 export function reduce(state: State, action: Action): State {
+  return settleSlack(state, reduceAction(state, action));
+}
+
+function reduceAction(state: State, action: Action): State {
   switch (action.t) {
     case "socket":
       // A reconnect means a new yardd may be on the other end: reload threads.
@@ -435,26 +478,28 @@ function reduceServer(state: State, msg: any): State {
     case "slack":
       return msg.hostId ? state : { ...state, slack: msg.slack as SlackView };
     case "slack.inbox": {
-      if (msg.hostId) return state;
+      const side = (msg.hostId as string | undefined) ?? "local";
       const list = (msg.conversations as SlackConversation[] | undefined) ?? [];
-      // Disconnected: what was loaded goes too.
-      return { ...state, slackInbox: list, slackPages: list.length ? state.slackPages : {} };
+      return { ...state, slackSides: { ...state.slackSides, [side]: { inbox: list, sync: state.slackSides[side]?.sync ?? null } } };
     }
-    case "slack.inbox.sync":
-      return msg.hostId ? state : { ...state, slackSync: (msg.sync as SlackSync | undefined) ?? null };
+    case "slack.inbox.sync": {
+      // The answer to Try again carries it too; only the broadcast counts.
+      const side = (msg.hostId as string | undefined) ?? "local";
+      return { ...state, slackSides: { ...state.slackSides, [side]: { inbox: state.slackSides[side]?.inbox ?? NO_CONVERSATIONS, sync: (msg.sync as SlackSync | undefined) ?? null } } };
+    }
     case "slack.inbox.loading": {
       const key = pageKey(msg.team, msg.channel, msg.thread);
       const old = state.slackPages[key];
       return { ...state, slackPages: { ...state.slackPages, [key]: { messages: old?.messages ?? [], users: old?.users ?? {}, faces: old?.faces ?? {}, more: old?.more ?? false, loading: true } } };
     }
     case "slack.inbox.messages": {
-      if (msg.hostId) return state;
+      if (((msg.hostId as string | undefined) ?? null) !== state.slackFrom) return state;
       const key = pageKey(msg.team, msg.channel, msg.thread);
       const page = mergePage(state.slackPages[key], (msg.messages as SlackMessage[]) ?? [], msg.users ?? {}, !!msg.more, !!msg.before, msg.faces ?? {});
       return { ...state, slackPages: { ...state.slackPages, [key]: page } };
     }
     case "slack.inbox.message":
-      if (msg.hostId) return state;
+      if (((msg.hostId as string | undefined) ?? null) !== state.slackFrom) return state;
       return { ...state, slackPages: applyMessage(state.slackPages, msg.team, msg.channel, msg.message as SlackMessage, msg.users ?? {}, msg.faces ?? {}) };
     case "snapshot": {
       const hosts = (msg.hosts ?? []) as HostEntry[];
@@ -472,8 +517,7 @@ function reduceServer(state: State, msg: any): State {
         ...next,
         mobile: msg.mobile ?? { configured: false },
         slack: (msg.slack as SlackView | undefined) ?? null,
-        slackInbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [],
-        slackSync: (msg.slackSync as SlackSync | undefined) ?? null,
+        slackSides: { ...next.slackSides, local: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null } },
         agents: (msg.agents as Agent[] | undefined) ?? [],
         sessions,
         route,
@@ -504,6 +548,7 @@ function reduceServer(state: State, msg: any): State {
         workspace: { ...state.workspace, [id]: msg.workspace || msg.home || "" },
         engines: without(state.engines, (h) => h === id),
         automations: { ...state.automations, [id]: (msg.automations as Automation[] | undefined) ?? [] },
+        slackSides: { ...state.slackSides, [id]: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null } },
       };
     }
     case "accounts":
@@ -947,6 +992,10 @@ export function useYard(): { state: State; actions: Actions } {
     const ws = socket.current;
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
   };
+  // His Slack inbox's ops go to the yardd it is connected on.
+  const slackFrom = useRef<string | null>(null);
+  slackFrom.current = state.slackFrom;
+  const inboxOp = <T extends object>(msg: T) => (slackFrom.current ? { ...msg, host: slackFrom.current } : msg);
 
   /** Send an op with a fresh `ref` and wait for the reply that carries it. */
   const ask = async (msg: object, timeoutMs: number): Promise<any> => {
@@ -1184,30 +1233,30 @@ export function useYard(): { state: State; actions: Actions } {
       slack: (op, fields = {}) => post({ ...fields, op }),
       slackLoad: (team, channel, opts = {}) => {
         dispatch({ t: "server", msg: { op: "slack.inbox.loading", team, channel, thread: opts.thread } });
-        post({ op: "slack.inbox.messages", team, channel, ...(opts.before ? { before: opts.before } : {}), ...(opts.thread ? { thread: opts.thread } : {}) });
+        post(inboxOp({ op: "slack.inbox.messages", team, channel, ...(opts.before ? { before: opts.before } : {}), ...(opts.thread ? { thread: opts.thread } : {}) }));
       },
-      slackRead: (team, channel, ts) => post({ op: "slack.inbox.read", team, channel, ts }),
+      slackRead: (team, channel, ts) => post(inboxOp({ op: "slack.inbox.read", team, channel, ts })),
       slackSend: async (team, channel, text, thread, mentions, people) => {
-        const reply = await ask({ op: "slack.inbox.send", team, channel, text, ...(thread ? { thread } : {}), ...(mentions?.length ? { mentions } : {}), ...(people?.length ? { people } : {}) }, 30_000);
+        const reply = await ask(inboxOp({ op: "slack.inbox.send", team, channel, text, ...(thread ? { thread } : {}), ...(mentions?.length ? { mentions } : {}), ...(people?.length ? { people } : {}) }), 30_000);
         return reply.error ? { error: reply.error as string } : {};
       },
-      slackFavorite: (team, channel, on) => post({ op: "slack.inbox.favorite", team, channel, on }),
+      slackFavorite: (team, channel, on) => post(inboxOp({ op: "slack.inbox.favorite", team, channel, on })),
       slackPeople: async () => {
-        const reply = await ask({ op: "slack.inbox.people" }, 30_000);
+        const reply = await ask(inboxOp({ op: "slack.inbox.people" }), 30_000);
         return reply.error ? [] : ((reply.people as SlackPerson[] | undefined) ?? []);
       },
-      slackSyncSeen: () => post({ op: "slack.inbox.sync.seen" }),
-      slackSyncRetry: () => post({ op: "slack.inbox.sync.retry" }),
+      slackSyncSeen: () => post(inboxOp({ op: "slack.inbox.sync.seen" })),
+      slackSyncRetry: () => post(inboxOp({ op: "slack.inbox.sync.retry" })),
       slackChannels: async () => {
-        const reply = await ask({ op: "slack.inbox.channels" }, 60_000);
+        const reply = await ask(inboxOp({ op: "slack.inbox.channels" }), 60_000);
         return reply.error ? { error: reply.error as string } : { channels: reply.channels as SlackChannel[] };
       },
       slackImport: async (channel, on) => {
-        const reply = await ask({ op: "slack.inbox.import", channel, on }, 30_000);
+        const reply = await ask(inboxOp({ op: "slack.inbox.import", channel, on }), 30_000);
         return reply.error ? { error: reply.error as string } : {};
       },
       slackReact: async (team, channel, ts, name, add) => {
-        const reply = await ask({ op: "slack.inbox.react", team, channel, ts, name, add }, 30_000);
+        const reply = await ask(inboxOp({ op: "slack.inbox.react", team, channel, ts, name, add }), 30_000);
         return reply.error ? { error: reply.error as string } : {};
       },
       widget: (sessionId, id) => {

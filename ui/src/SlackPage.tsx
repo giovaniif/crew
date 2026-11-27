@@ -8,7 +8,7 @@
 // (slackText.ts).
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SlackAttachment, SlackConversation, SlackMessage, SlackPage as Page, SlackPerson } from "./protocol";
-import type { Actions, Route, State } from "./store";
+import { slackMe, type Actions, type Route, type State } from "./store";
 import { Icon, MenuButton, Resizer, SectionToggle, useWidth } from "./App";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { SLACK_MARK } from "./SlackSetup";
@@ -168,9 +168,12 @@ export function SlackConversationPage({ state, actions, team, channel }: { state
   const page = state.slackPages[pageKey(team, channel)];
   const [thread, setThread] = useState<string | null>(null);
   const [threadW, setThreadW] = useWidth("yard.slack.thread.w", THREAD_W);
-  const me = state.slack?.me?.userId ?? "";
-  const connected = state.slack?.me?.step === "ready";
-  const callable = callableAgents(state.agents, state.slack?.agentApps, team);
+  const mine = slackMe(state);
+  const me = mine?.userId ?? "";
+  const connected = mine?.step === "ready";
+  // Through a host's Slack, only that host's agents can be called: it makes the mention.
+  const from = state.slackFrom;
+  const callable = callableAgents(from ? state.agents.filter((a) => a.id.startsWith(`${from}~`)) : state.agents, state.slack?.agentApps, team);
   // The workspace's people, for @: asked once per connection.
   const [people, setPeople] = useState<SlackPerson[]>([]);
   useEffect(() => {

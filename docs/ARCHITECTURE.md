@@ -1303,7 +1303,19 @@ its engine framing and one arm in `origins::reply`.
     it), never fewer than the replies kept. Each change is broadcast as
     `slack.inbox.message { team, channel, message, users }`; the list as
     `slack.inbox { conversations }` (coalesced, 300 ms), also in the snapshot
-    as `slackInbox`. Remotes' copies are dropped.
+    as `slackInbox`.
+  - **On every device**: his Slack is connected once, on one yardd, and a
+    window shows it when its own yardd has none connected and a host has
+    (`slackSource` in `store.ts`: this yardd's own first, else the first
+    host whose `me` is ready; the merged `slack` view carries each host's
+    `me` in `hosts`). A window's pipe to a host passes that host's
+    `slackInbox` and `slackSync` in `host.snapshot` and its `slack.inbox*`
+    messages with `hostId`; the window keeps each side's (`slackSides`) and
+    sends every `slack.inbox.*` op with `host`, which `remote::route` sends
+    there (`mentions` lose their prefix on the way, and only that host's
+    agents are offered). The card then says "Connected on <host>" with no
+    sign-in and no Disconnect: it is managed on that host. It reaches a
+    window only downstream: the server never shows a Mac's.
   - **Ops**: `slack.inbox.list`; `slack.inbox.messages { team, channel,
     before?, thread? }` (50 top-level messages, oldest first, with `users`
     and `more`; past what is kept, `conversations.history latest` a page at a

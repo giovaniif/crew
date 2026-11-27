@@ -754,7 +754,9 @@ pub fn view(app: &App) -> Value {
         }
         places.extend(theirs["places"].as_array().into_iter().flatten().cloned());
         if theirs.is_object() {
-            hosts.insert(h.id.clone(), json!({ "workspaces": theirs["workspaces"], "canRedirect": theirs["canRedirect"], "publicUrl": theirs["publicUrl"] }));
+            // `me`: the owner's own Slack as that host has it (never a
+            // token), so a window here can show it when this yardd has none.
+            hosts.insert(h.id.clone(), json!({ "workspaces": theirs["workspaces"], "canRedirect": theirs["canRedirect"], "publicUrl": theirs["publicUrl"], "me": theirs["me"] }));
         }
     }
     // Newest first, as each host keeps them.

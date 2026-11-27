@@ -5,7 +5,7 @@
 // only ever sees their kind and last four characters.
 import { useEffect, useState } from "react";
 import type { SlackChannel, SlackSync, SlackView } from "./protocol";
-import type { Actions, SlackAppOp, State } from "./store";
+import { hostName, type Actions, type SlackAppOp, type State } from "./store";
 import { Icon, useEscape } from "./App";
 import { SyncBar } from "./SlackPage";
 import { SLACK_MARK, TokenField } from "./SlackSetup";
@@ -20,9 +20,12 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
   const [choosing, setChoosing] = useState(false);
   if (!view) return null;
   const sync = state.slackSync;
-  const status = slackStatus(view);
-  const me = view.me;
-  const attention = me?.state === "error";
+  // His Slack is connected once, on one yardd: this one's, or a host's that
+  // this window shows (`slackSource`). A host's is managed there.
+  const from = state.slackFrom;
+  const me = from ? (view.hosts?.[from]?.me ?? null) : view.me;
+  const status = slackStatus(from ? { ...view, me } : view);
+  const attention = !from && me?.state === "error";
   return (
     <section className={`host-card slack-card ${attention ? "connectors-card-attention" : ""}`} aria-label="Slack">
       <header className="connectors-card-head">
@@ -69,7 +72,12 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
           </li>
         )}
       </ul>
-      {me && (
+      {from && (
+        <footer className="connector-card-footer">
+          <span className="muted small">Connected on {hostName(state, from)}, and shown in every window that reaches it. Disconnect it there.</span>
+        </footer>
+      )}
+      {me && !from && (
         <footer className="connector-card-footer">
           <span className="muted small slack-tokens">{[me.userToken, me.appToken].filter(Boolean).join(" · ") || me.teamName}</span>
           <span className="slack-footer-actions">
