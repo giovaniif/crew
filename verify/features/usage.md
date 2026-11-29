@@ -36,8 +36,8 @@ Claude's card shows every reported window and the resets the account holds,
 by kind, with when each must be used.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"expect":"role:button:Claude · Default usage","text":"↻ 3"},{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"expect":"role:dialog:Claude · Default","text":"17%"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"expect":"css:.usage-card-reset","text":"Fable reset ×2"},{"expect":"css:.usage-card-reset","text":"use by"},{"expect":"css:.usage-card-foot","text":"1 used"},{"shot":"claude-card"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"expect":"role:dialog:Claude · Default","text":"17%"},{"expect":"css:.usage-card-reset","text":"Fable reset ×2"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"claude-card"}]'
+yv drive 'new' --viewport desktop --steps '[{"expect":"role:button:Claude · Default usage","text":"↻ 3"},{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"expect":"role:dialog:Claude · Default","text":"17%"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"expect":{"css":".usage-card-reset","hasText":"Fable reset ×2"}},{"expect":"css:.usage-card-reset","text":"use by"},{"expect":"css:.usage-card-foot","text":"1 used"},{"shot":"claude-card"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"expect":"role:dialog:Claude · Default","text":"17%"},{"expect":{"css":".usage-card-reset","hasText":"Fable reset ×2"}},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"claude-card"}]'
 ```
 
 ### picker-has-no-meters
