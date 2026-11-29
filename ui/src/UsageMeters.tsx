@@ -1,53 +1,31 @@
 import { EngineIcon } from "./EngineIcon";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
-import type { Engine, EngineStates, Usage } from "./protocol";
-import { formatReset, fullResets, fullResetsText, metersFor, noLimitsNote, percentText, reportsLimits, resetText, stripGroups, type Meter, type UsageSource } from "./usage";
+import type { Engine, EngineStates } from "./protocol";
+import { formatReset, metersFor, noLimitsNote, percentText, reportsLimits, resetGroups, resetText, stripGroups, type Meter, type ResetGroup, type UsageSource } from "./usage";
 import { Icon } from "./App";
 import { DEFAULT_ACCOUNT } from "./accounts";
-import { ENGINES, ENGINE_LABEL, ENGINE_NAME } from "./engines";
+import { ENGINES, ENGINE_NAME } from "./engines";
 
 const REFRESH = "M19.8 12a7.8 7.8 0 1 1-2.4-5.7M19.8 3.9v4.8H15";
-const CLOSE = "m6 6 12 12M18 6 6 18";
-const DOWN = "m6 9 6 6 6-6";
-const RIGHT = "m9 6 6 6-6 6";
-const CLOCK = "M12 8v4l2 2m6-2a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z";
-const ALERT = "M12 7v6m0 3v.1m9-4.1a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
 const LIMIT_ENGINES = ENGINES.filter(reportsLimits);
 const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
-function usageWindow(m: Meter) {
-  if (m.title) return m.title;
-  if (m.label === "Week") return "Weekly · all models";
-  if (m.label.startsWith("Week ·")) return `Weekly${m.label.slice(4)}`;
-  return `${m.label} window`;
+/** "1 full reset · 2 Fable resets · first expires Dec 16 · in 19 d": the
+ *  resets an account holds, on the Subscriptions page. */
+function HeldResets({ row, now }: { row: Row; now: number }) {
+  const { groups } = resetGroups(row.engine, row.usage, now);
+  if (!groups.length) return null;
+  const kinds = groups.map((g) => `${g.count} ${resetWord(g.name)}${g.count === 1 ? "" : "s"}`).join(" · ");
+  const first = groups.map((g) => g.expiresAt).filter((x): x is number => x != null).sort((a, b) => a - b)[0];
+  const count = groups.reduce((n, g) => n + g.count, 0);
+  const expiry = first == null ? "" : `${count === 1 ? "Expires" : "First expires"} ${day.format(first)} · ${formatReset(first, now).replace(/^resets /, "")}`;
+  return <div className="usage-full-resets"><span>{kinds} available</span>{expiry && <span className="muted">{expiry}</span>}</div>;
 }
 
-/** "5-hour resets in 1 h 35 min": the sidebar row's second line. */
-const shortReset = (m: Meter, now: number) => (m.resetsAt == null ? "" : `${m.label} ${formatReset(m.resetsAt, now)}`);
-
-/** Every account's windows and resets, one line each, for the row's tooltip. */
-function resetSummary(rows: ReturnType<typeof subscriptionRows>, now: number) {
-  return rows
-    .filter((r) => r.loggedIn !== false && r.meters.length)
-    .flatMap((r) => [r.name, ...r.meters.map((m) => `  ${m.label}: ${percentText(m.percent)} · ${resetText(m.resetsAt, now)}`)])
-    .join("\n");
-}
-
-/** "2 full resets available · first expires Dec 5 (in 9 d)", for Codex. */
-function FullResets({ engine, usage, now }: { engine: Engine; usage: Usage; now: number }) {
-  const r = fullResets(engine, usage, now);
-  if (!r) return null;
-  const expiry = r.expiresAt == null ? "" : `${r.count === 1 ? "Expires" : "First expires"} ${day.format(r.expiresAt)} · ${formatReset(r.expiresAt, now).replace(/^resets /, "")}`;
-  return <div className="usage-full-resets"><span>{fullResetsText(r)}</span>{expiry && <span className="muted">{expiry}</span>}</div>;
-}
-
-function UsageAvatar({ engine, small }: { engine: Engine; small?: boolean }) {
-  return <span className={`usage-avatar usage-avatar-${engine}${small ? " usage-avatar-small" : ""}`} aria-hidden="true">
-    <EngineIcon engine={engine} size={small ? 11 : 16} />
-  </span>;
-}
+/** "full reset", "Fable reset": a reset's name mid-sentence, a model's name kept. */
+const resetWord = (name: string) => (name === "Full reset" || name === "Partial reset" ? name.toLowerCase() : name);
 
 function useNow() {
   const [now, setNow] = useState(Date.now);
@@ -104,210 +82,235 @@ export function subscriptionRows(sources: SubscriptionSource[], now: number) {
   });
 }
 
-/** The meter the closed trigger shows: the fullest one across accounts. An
- *  account that needs sign-in keeps its last report, but the popover hides it
- *  behind "Sign in to see usage", so the trigger leaves it out too. */
-export function triggerMeter(rows: ReturnType<typeof subscriptionRows>): Meter | undefined {
-  return fullest(rows)?.meter;
+/** The meter a chip shows: its account's fullest. None for an account that
+ *  needs sign-in: its last report outlives the login, but is not shown. */
+export function chipMeter(row: Row): Meter | undefined {
+  if (row.loggedIn === false) return undefined;
+  return [...row.meters].sort((a, b) => b.percent - a.percent)[0];
 }
 
-function fullest(rows: ReturnType<typeof subscriptionRows>) {
-  return rows
-    .filter((r) => r.loggedIn !== false)
-    .flatMap((row) => row.meters.map((meter) => ({ row, meter })))
-    .sort((a, b) => b.meter.percent - a.meter.percent)[0];
+type Row = ReturnType<typeof subscriptionRows>[number];
+export type ResetAnswer = { outcome?: string; error?: string };
+
+/** What a reset that spent nothing came to, in words. */
+function outcomeText(outcome: string | undefined): string {
+  switch (outcome) {
+    case "already_used": return "This reset was already used.";
+    case "not_limited": return "This reset can be used only once you reach a limit it refills.";
+    case "cooldown": return "A reset was used a moment ago. Try again in a minute.";
+    case "nothingToReset": return "Nothing to refill yet.";
+    case "noCredit": return "No resets left.";
+    default: return "This reset can’t be used right now. Nothing was spent.";
+  }
 }
 
-/** The account the popover opens on when no session picks one: the one whose
- *  meter the trigger shows, so the number you clicked is on screen. Default
- *  sorts first even with nothing reported. */
-export function leadRow(rows: ReturnType<typeof subscriptionRows>) {
-  return fullest(rows)?.row ?? rows[0];
+/** "7:00 PM" today, "Dec 4" on another day. */
+const shortWhen = (at: number | null, now: number) =>
+  at == null ? "" : new Date(at).toDateString() === new Date(now).toDateString() ? timeOfDay.format(at) : day.format(at);
+
+/** The account's host and id on it, to refresh or reset it there. */
+function target(row: Row, sources: SubscriptionSource[]) {
+  const host = sources.find((s) => s.host === row.host && s.online !== false) ?? row.hosts.find((s) => s.online !== false);
+  const account = row.account == null ? DEFAULT_ACCOUNT : host?.accounts.find((a) => a.engine === row.engine && a.name.toLowerCase() === row.account!.toLowerCase())?.id;
+  return host && account ? { host: host.host, account } : null;
 }
 
-/** An account under Other accounts: every window it reports, each with its
- *  reset, so the folded accounts are as readable as the one shown first. */
-export function OtherAccountRow({ row, now, onSignIn }: { row: ReturnType<typeof subscriptionRows>[number]; now: number; onSignIn(): void }) {
-  return (
-    <section className="usage-other-account" aria-label={row.name}>
-      <div className="usage-other-name">
-        <UsageAvatar engine={row.engine} small />
-        <strong>{row.name}</strong>
-        {row.loggedIn === false
-          ? <button className="btn-text usage-link" aria-label={`Sign in — ${row.name}`} onClick={onSignIn}>Sign in</button>
-          : !row.meters.length && <span className="muted">Not reported</span>}
-      </div>
-      {row.loggedIn !== false && row.meters.map((m) => (
-        <div key={m.key} className={`usage-other-meter level-${m.level}`}>
-          <span>{percentText(m.percent)} of {m.label}</span>
-          <span className="muted">{resetText(m.resetsAt, now)}</span>
-        </div>
-      ))}
-      {row.loggedIn !== false && <FullResets engine={row.engine} usage={row.usage} now={now} />}
-    </section>
-  );
-}
-
-export function UsageStrip({ sources, selected, onManageAccounts, onManage, onRefresh, compact = false }: {
+/** The bar along the bottom of the window: one chip per account with its
+ *  fullest window and the resets it holds. A chip opens its account's card,
+ *  where a reset is spent. */
+export function UsageBar({ sources, selected, onManageAccounts, onManage, onRefresh, onReset }: {
   sources: SubscriptionSource[];
   selected?: UsageAccount;
-  compact?: boolean;
   onManageAccounts(): void;
   onManage(host: string): void;
   onRefresh(host: string, engine: Engine, account: string): Promise<{ error?: string }>;
+  onReset(host: string, engine: Engine, account: string, id: string | null): Promise<ResetAnswer>;
 }) {
   const now = useNow();
   const rows = subscriptionRows(sources, now);
-  const selectedHost = sources.find((source) => source.host === selected?.host);
-  const selectedEntry = selectedHost?.accounts.find((account) => account.id === selected?.account);
-  const selectedName = selectedEntry?.name ?? "Default";
-  const chosen = selectedHost && selected
-    ? rows.find((row) => row.engine === selected.engine && (row.account ?? "Default").toLowerCase() === selectedName.toLowerCase())
-    : undefined;
-  const active = chosen ?? (selectedHost ? undefined : leadRow(rows));
-  const others = rows.filter((row) => row !== active);
-  const activeLabel = selectedHost && selected ? `${ENGINE_NAME[selected.engine]} · ${selectedName}` : active?.name;
-  const activeName = active?.account ?? (selectedHost ? selectedName : "Default");
-  const accountKind = active?.account != null || selectedEntry ? "Named account" : "Default account";
-  const activeHost = active ? sources.find((source) => source.host === active.host && source.online !== false) ?? active.hosts.find((source) => source.online !== false) : undefined;
-  const activeEngine = active?.engine ?? selected?.engine;
-  const accountId = active?.account == null ? DEFAULT_ACCOUNT : activeHost?.accounts.find((account) => account.engine === active.engine && account.name.toLowerCase() === active.account!.toLowerCase())?.id;
-  const canRefresh = !!(activeHost && activeEngine && accountId && reportsLimits(activeEngine) && active?.loggedIn !== false);
-  const [open, setOpen] = useState(false);
-  const [showOthers, setShowOthers] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [failure, setFailure] = useState("");
-  const [lastRefresh, setLastRefresh] = useState<{ host: string; engine: Engine; account: string; at: number }>();
-  const anchor = useRef<HTMLButtonElement>(null);
-  const highest = triggerMeter(rows);
-  const silent = silentEngines(sources);
-  const close = () => { setOpen(false); setShowOthers(false); setFailure(""); };
-  const refresh = async () => {
-    if (!canRefresh || refreshing || !activeHost || !activeEngine || !accountId) return;
-    setRefreshing(true);
-    setFailure("");
-    const result = await onRefresh(activeHost.host, activeEngine, accountId);
-    setFailure(result.error ?? "");
-    if (!result.error) setLastRefresh({ host: activeHost.host, engine: activeEngine, account: accountId, at: Date.now() });
-    setRefreshing(false);
-  };
-  const manage = (host: string) => { close(); onManage(host); };
-  const signIns = others.filter((row) => row.loggedIn === false).length;
-  const refreshTime = lastRefresh && lastRefresh.host === activeHost?.host && lastRefresh.engine === activeEngine && lastRefresh.account === accountId
-    ? lastRefresh.at : undefined;
+  const [open, setOpen] = useState<string>();
+  const chips = useRef(new Map<string, HTMLButtonElement>());
+  const anchor = useRef<HTMLButtonElement | null>(null);
+  if (!rows.length) return null;
+  const resets = new Map(rows.map((r) => [r.key, r.loggedIn === false ? { groups: [], spent: 0 } : resetGroups(r.engine, r.usage, now)]));
+  // The one reset across every account that expires first gets the dot.
+  const soonest = [...resets.values()].flatMap((r) => r.groups).filter((g) => g.expiresAt != null).sort((a, b) => a.expiresAt! - b.expiresAt!)[0];
+  const selectedName = selected && sources.find((s) => s.host === selected.host)?.accounts.find((a) => a.id === selected.account)?.name;
+  const isSelected = (r: Row) => !!selected && r.engine === selected.engine && (r.account ?? "Default").toLowerCase() === (selectedName ?? "Default").toLowerCase();
+  const row = rows.find((r) => r.key === open);
+  anchor.current = open ? chips.current.get(open) ?? null : null;
   return (
-    <div className={compact ? "mobile-usage" : "usage-dock"}>
-      <button
-        ref={anchor}
-        className={`btn-quiet ${compact ? "mobile-usage-trigger" : "usage-trigger"}`}
-        aria-label="Subscription usage"
-        title={resetSummary(rows, now) || undefined}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => open ? close() : setOpen(true)}
-      >
-        {compact && highest ? (
-          <><span className="usage-chip-track" aria-hidden="true"><span style={{ width: `${highest.percent}%` }} /></span><span>{percentText(highest.percent)}</span></>
-        ) : (
-          <>
-            <Icon d={CLOCK} size={14} />
-            {compact ? <span>Usage</span> : (
-              <span className="usage-trigger-text">
-                <span className="usage-trigger-top">
-                  <span>Usage</span><span className="spacer" />
-                  <span className={highest?.level === "high" ? "bad" : highest?.level === "warn" ? "warn" : "muted"}>{highest ? `${percentText(highest.percent)} used` : "View limits"}</span>
-                </span>
-                {highest && shortReset(highest, now) && <span className="muted usage-trigger-reset">{shortReset(highest, now)}</span>}
+    <footer className="usage-bar" aria-label="Plan usage">
+      {rows.map((r) => {
+        const top = chipMeter(r);
+        const held = resets.get(r.key)!.groups;
+        const count = held.reduce((n, g) => n + g.count, 0);
+        const dot = held.some((g) => g === soonest);
+        const [first, second] = r.loggedIn === false ? [] : r.meters;
+        return (
+          <button
+            key={r.key}
+            ref={(el) => { if (el) chips.current.set(r.key, el); else chips.current.delete(r.key); }}
+            className="usage-chip"
+            aria-label={`${r.name} usage`}
+            aria-haspopup="dialog"
+            aria-expanded={open === r.key}
+            aria-current={isSelected(r) || undefined}
+            title={r.loggedIn === false ? undefined : r.meters.map((m) => `${m.label}: ${percentText(m.percent)} · ${resetText(m.resetsAt, now)}`).join("\n") || undefined}
+            onClick={() => setOpen(open === r.key ? undefined : r.key)}
+          >
+            <EngineIcon engine={r.engine} size={12} />
+            <span className="usage-chip-name">{ENGINE_NAME[r.engine]} {r.account ?? "Default"}</span>
+            {first && (
+              <span className="usage-chip-meters" aria-hidden="true">
+                <span><span className={`level-${first.level}`} style={{ width: `${first.percent}%` }} /></span>
+                {second && <span><span className={`level-${second.level}`} style={{ width: `${second.percent}%` }} /></span>}
               </span>
             )}
-            {!compact && <Icon d={RIGHT} size={12} />}
-          </>
-        )}
-      </button>
-      {open && (
-        <AnchoredPopover anchor={anchor} label="Subscription usage" variant="usage-popover" onClose={close}>
-          <div className="popover-heading">
-            <span className="usage-sheet-handle" aria-hidden="true" />
-            <strong>Usage</strong>
-            <span className="spacer" />
-            <button className="btn-icon" aria-label="Refresh usage" title="Refresh usage" disabled={!canRefresh || refreshing} onClick={refresh}>
-              <span className={refreshing ? "usage-refreshing" : undefined}><Icon d={REFRESH} size={15} width={2.4} /></span>
-            </button>
-            <button className="btn-icon usage-close" aria-label="Close usage popover" onClick={close}><Icon d={CLOSE} size={16} width={2.4} /></button>
-          </div>
-          <div className="usage-popover-body">
-            {failure && (
-              <div className="usage-error" role="alert">
-                <Icon d={ALERT} size={16} />
-                <span><strong>Couldn’t refresh usage.</strong> {failure}</span>
-                <button className="btn-text usage-link" onClick={refresh}>Try again</button>
-              </div>
+            <span className={`usage-chip-percent level-${top?.level ?? "ok"}`}>{r.loggedIn === false ? "Sign in" : top ? percentText(top.percent) : "–"}</span>
+            {count > 0 && (
+              <span className="usage-chip-resets" aria-label={`${count} ${count === 1 ? "reset" : "resets"}`}>
+                ↻ {count}{dot && <span className="usage-dot" aria-hidden="true" />}
+              </span>
             )}
-            {activeLabel && activeEngine ? (
-              <section className="compact-subscription usage-active" aria-label={activeLabel}>
-                <div className="usage-account-line">
-                  <UsageAvatar engine={activeEngine} />
-                  <div className="usage-account-title">
-                    <strong>{activeName}</strong>
-                    <span className="muted">{ENGINE_LABEL[activeEngine]} · {accountKind}</span>
-                  </div>
-                  {active?.loggedIn === false && <span className="usage-near-limit">Needs sign-in</span>}
-                </div>
-                {selectedHost?.online === false && <div className="usage-explanation">The selected host is offline.</div>}
-                {active?.loggedIn === false ? (
-                  <div className="usage-explanation">
-                    <strong>Sign in to see usage</strong>
-                    <p>Switchyard needs a working sign-in to read this account’s limits.</p>
-                    <button className="btn-primary" onClick={() => manage(active.host)}>Sign in</button>
-                  </div>
-                ) : active?.meters.length ? (
-                  <div className="usage-limits" aria-busy={refreshing}>
-                    {active.meters.map((m) => {
-                      const label = usageWindow(m);
-                      return <div key={m.key} className={`compact-meter${m.percent >= 80 ? " usage-meter-near" : ""}`}>
-                        <span className="usage-window">{label}</span><strong className="usage-percent">{percentText(m.percent)} used</strong>
-                        <Bar meter={{ ...m, label }} />
-                        <div className="usage-meter-meta">
-                          <span className="muted usage-reset">{resetText(m.resetsAt, now)}</span>
-                          {m.percent >= 80 && <span className="usage-near-limit">Near limit</span>}
-                        </div>
-                      </div>;
-                    })}
-                    <FullResets engine={active.engine} usage={active.usage} now={now} />
-                  </div>
-                ) : (
-                  <div className="usage-explanation">
-                    <strong>No limits reported yet</strong>
-                    <p>{reportsLimits(activeEngine) ? "Usage appears when the provider reports this account’s limits." : "This engine does not report subscription limits."}</p>
-                  </div>
-                )}
-              </section>
-            ) : <p className="usage-explanation">No subscription limits reported yet.</p>}
-            {others.length > 0 && (
-              <div className="usage-others">
-                <button className="btn-quiet usage-other-toggle" aria-expanded={showOthers} onClick={() => setShowOthers(!showOthers)}>
-                  <span>Other accounts</span><span className="spacer" />
-                  <span className="muted">{signIns ? `${signIns} need sign-in` : others.length}</span>
-                  <Icon d={DOWN} size={14} />
-                </button>
-                {showOthers && others.map((row) => <OtherAccountRow key={row.key} row={row} now={now} onSignIn={() => manage(row.host)} />)}
-              </div>
-            )}
-            {silent.length > 0 && <p className="muted small usage-silent">{noLimitsNote(silent).replace(" subscription limits", " limits")}</p>}
-          </div>
-          <div className="popover-footer">
-            <span role="status">{refreshing ? "Refreshing…" : refreshTime ? `Updated at ${timeOfDay.format(refreshTime)}` : "Shared across hosts"}</span>
-            <button className="btn-text usage-link" onClick={() => { close(); onManageAccounts(); }}>Manage accounts</button>
-          </div>
-        </AnchoredPopover>
+          </button>
+        );
+      })}
+      {row && (
+        <UsageCard
+          key={row.key}
+          row={row}
+          anchor={anchor}
+          now={now}
+          resets={resets.get(row.key)!}
+          soonest={soonest}
+          where={target(row, sources)}
+          onClose={() => setOpen(undefined)}
+          onManage={() => { setOpen(undefined); onManage(row.host); }}
+          onManageAccounts={() => { setOpen(undefined); onManageAccounts(); }}
+          onRefresh={onRefresh}
+          onReset={onReset}
+        />
       )}
-    </div>
+    </footer>
   );
 }
 
-/** Engines installed on a shown host that report no limits at all. */
-function silentEngines(sources: SubscriptionSource[]): Engine[] {
-  return ENGINES.filter((e) => !reportsLimits(e) && sources.some((s) => s.engines?.[e]?.installed));
+function UsageCard({ row, anchor, now, resets, soonest, where, onClose, onManage, onManageAccounts, onRefresh, onReset }: {
+  row: Row;
+  anchor: RefObject<HTMLButtonElement | null>;
+  now: number;
+  resets: ReturnType<typeof resetGroups>;
+  soonest?: ResetGroup;
+  where: { host: string; account: string } | null;
+  onClose(): void;
+  onManage(): void;
+  onManageAccounts(): void;
+  onRefresh(host: string, engine: Engine, account: string): Promise<{ error?: string }>;
+  onReset(host: string, engine: Engine, account: string, id: string | null): Promise<ResetAnswer>;
+}) {
+  const [refreshing, setRefreshing] = useState(false);
+  const [failure, setFailure] = useState("");
+  // The reset kind being confirmed, being spent, or just spent.
+  const [confirm, setConfirm] = useState<string>();
+  const [spending, setSpending] = useState(false);
+  const [done, setDone] = useState<string>();
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => setDone(undefined), 3000);
+    return () => clearTimeout(t);
+  }, [done]);
+  const signedOut = row.loggedIn === false;
+  const refresh = async () => {
+    if (!where || refreshing) return;
+    setRefreshing(true);
+    setFailure("");
+    const r = await onRefresh(where.host, row.engine, where.account);
+    setFailure(r.error ? `Couldn’t refresh: ${r.error}` : "");
+    setRefreshing(false);
+  };
+  const spend = async (g: ResetGroup) => {
+    if (!where || spending) return;
+    setSpending(true);
+    setFailure("");
+    const r = await onReset(where.host, row.engine, where.account, g.id);
+    setSpending(false);
+    setConfirm(undefined);
+    if (r.error) setFailure(`Couldn’t use the reset: ${r.error}`);
+    else if (r.outcome === "reset" || r.outcome === "alreadyRedeemed") setDone(g.key);
+    else setFailure(outcomeText(r.outcome));
+  };
+  return (
+    <AnchoredPopover anchor={anchor} label={row.name} variant="usage-popover" onClose={onClose} onEscape={confirm ? () => setConfirm(undefined) : undefined}>
+      <div className="usage-card-head">
+        <EngineIcon engine={row.engine} size={16} />
+        <strong>{row.name}</strong>
+        {row.identity && !signedOut && <span className="muted usage-card-who">{row.identity}</span>}
+        <span className="spacer" />
+        <button className="btn-icon" aria-label="Refresh usage" title="Refresh usage" disabled={!where || signedOut || refreshing} onClick={refresh}>
+          <span className={refreshing ? "usage-refreshing" : undefined}><Icon d={REFRESH} size={14} width={2.4} /></span>
+        </button>
+      </div>
+      {failure && <p className="usage-card-error" role="alert">{failure}</p>}
+      {signedOut ? (
+        <div className="usage-card-note">
+          <span>Sign in to see usage.</span>
+          <button className="btn-text usage-link" onClick={onManage}>Sign in</button>
+        </div>
+      ) : row.meters.length ? (
+        <div className="usage-card-limits" aria-busy={refreshing}>
+          {row.meters.map((m) => (
+            <div key={m.key} className={`usage-card-limit level-${m.level}`}>
+              <span className="usage-card-label" title={resetText(m.resetsAt, now)}>{m.label}</span>
+              <Bar meter={m} />
+              <span className="usage-percent">{percentText(m.percent)}</span>
+              <span className="muted usage-reset">{shortWhen(m.resetsAt, now)}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="muted usage-card-note">No limits reported yet.</p>
+      )}
+      {(resets.groups.length > 0 || done) && (
+        <div className="usage-card-resets">
+          {/* Apart from the rows: a kind whose last reset was spent has no row left. */}
+          {done && <p className="usage-card-done" role="status">Reset used · limits refilled</p>}
+          {resets.groups.map((g) => {
+            const label = `${g.name}${g.count > 1 ? ` ×${g.count}` : ""}`;
+            const until = g.expiresAt == null ? "" : `use by ${day.format(g.expiresAt)}`;
+            if (confirm === g.key) {
+              const drops = row.meters.filter((m) => g.clears.includes(m.key)).map((m) => `${m.label} ${percentText(m.percent)} → 0`);
+              const which = g.expiresAt == null ? "" : g.count > 1 ? `spends the one ending ${day.format(g.expiresAt)}` : `use by ${day.format(g.expiresAt)}`;
+              return (
+                <div key={g.key} className="usage-card-confirm" role="group" aria-label={`Use a ${resetWord(g.name)}`}>
+                  <span>Use a {resetWord(g.name)} on {row.name}?</span>
+                  <span className="muted">{[...drops, which].filter(Boolean).join(" · ")}</span>
+                  <div className="usage-card-actions">
+                    <button className="btn-quiet" disabled={spending} onClick={() => setConfirm(undefined)}>Cancel</button>
+                    <button className="btn-primary" disabled={spending} onClick={() => spend(g)}>{spending ? "Using…" : "Use reset"}</button>
+                  </div>
+                </div>
+              );
+            }
+            return (
+              <div key={g.key} className="usage-card-reset">
+                <span aria-hidden="true">↻</span>
+                <span className="usage-card-reset-name">{label}</span>
+                {until && <span className="muted">· {until}</span>}
+                {g === soonest && <span className="usage-dot" title="Expires first" />}
+                <span className="spacer" />
+                <button className="btn-quiet usage-card-use" aria-label={`Use ${resetWord(g.name)}`} disabled={!where || !!confirm || spending} onClick={() => { setFailure(""); setConfirm(g.key); }}>Use</button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="usage-card-foot">
+        <span className="muted">{resets.spent ? `${resets.spent} used` : ""}</span>
+        <button className="btn-text usage-link" onClick={onManageAccounts}>Manage accounts</button>
+      </div>
+    </AnchoredPopover>
+  );
 }
 
 export function Subscriptions({ sources, onManage }: { sources: SubscriptionSource[]; onManage(host?: string): void }) {
@@ -349,7 +352,7 @@ export function Subscriptions({ sources, onManage }: { sources: SubscriptionSour
                   <span className="muted small usage-reset">{resetText(m.resetsAt, now)}</span>
                 </div>
               ))}
-              <FullResets engine={r.engine} usage={r.usage} now={now} />
+              <HeldResets row={r} now={now} />
             </div>
           ) : (
             <p className="muted small">No limits reported yet</p>

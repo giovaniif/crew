@@ -2,7 +2,7 @@
 
 The approved design has compact host rows and one selected host inspector,
 separate Sessions / Engine logins / System tabs, dedicated session and
-subscription pages, a sidebar usage popover, and a separate account picker.
+subscription pages, a usage bar along the bottom, and a separate account picker.
 The model menu never changes the account of an existing conversation.
 
 ## Setup
@@ -32,40 +32,36 @@ Only one inspector appears. Engine logins and queue policy are in separate tabs.
 yv drive 'hosts' --steps '[{"expect":"role:button:Select iso-host"},{"expect":"css:.host-inspector","count":1},{"expect":"role:tab:Sessions"},{"expect":"css:.engines","count":0},{"click":"role:tab:Engine logins"},{"expect":"css:.engine-row","text":"Claude Code"},{"expect":"css:.account-row","text":"TEST-Work"},{"click":"role:tab:System"},{"expect":"css:.host-system","text":"Session capacity"},{"expect":"css:.host-inspector-panel","text":"New sessions are queued while load is above"},{"expect":"css:.engines","count":0},{"eval":"document.documentElement.scrollWidth === document.documentElement.clientWidth && document.querySelector(\".main\").scrollWidth === document.querySelector(\".main\").clientWidth","equals":true},{"shot":"host-system"},{"click":"role:tab:Sessions"},{"shot":"host-sessions"}]'
 ```
 
-### compact-usage-popover
+### usage-bar-chips-and-card
 Viewports: both
-Usage takes one footer row. On New session the popover opens on the draft's
-account (Claude · Default, 47%) and lists the others, TEST-Work's 91% included,
-under Other accounts. It is contained by the viewport and closes on Escape,
-restoring focus. Setup signs TEST-Work in: an account that needs sign-in shows
-no percent (#358).
+The usage bar is one short row with a chip per account: Default's 47%,
+TEST-Work's 91%, Codex. A chip's card is contained by the viewport and closes
+on Escape, restoring focus to the chip. Setup signs TEST-Work in: an account
+that needs sign-in shows no percent (#358).
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"expect":"role:button:Subscription usage","text":"91% used"},{"eval":"document.querySelector(\".usage-dock\").getBoundingClientRect().height <= 48","equals":true},{"click":"role:button:Subscription usage"},{"expect":"css:.usage-active[aria-label=\"Claude \u00b7 Default\"]","text":"47% used"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude \u00b7 TEST-Work","text":"91%"},{"expect":"role:region:Codex \u00b7 Default"},{"eval":"(() => { const r=document.querySelector(\".anchored-popover\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()","equals":true},{"shot":"usage-popover"},{"press":"Escape"},{"expect":"role:dialog:Subscription usage","count":0},{"eval":"document.activeElement?.getAttribute(\"aria-label\")","equals":"Subscription usage"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Subscription usage","text":"91% used"},{"eval":"document.querySelector(\".usage-dock\").getBoundingClientRect().height <= 48","equals":true},{"click":"role:button:Subscription usage"},{"expect":"css:.usage-active[aria-label=\"Claude \u00b7 Default\"]","text":"47% used"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude \u00b7 TEST-Work","text":"91%"},{"expect":"role:region:Codex \u00b7 Default"},{"eval":"(() => { const r=document.querySelector(\".anchored-popover\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()","equals":true},{"shot":"usage-popover"},{"press":"Escape"},{"expect":"role:dialog:Subscription usage","count":0},{"eval":"document.activeElement?.getAttribute(\"aria-label\")","equals":"Subscription usage"}]'
+yv drive 'new' --viewport desktop --steps '[{"eval":"document.querySelector(\".usage-bar\").getBoundingClientRect().height <= 36","equals":true},{"expect":"role:button:Claude · Default usage","text":"47%"},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"expect":"role:button:Codex · Default usage"},{"click":"role:button:Claude · TEST-Work usage"},{"expect":"role:dialog:Claude · TEST-Work","text":"91%"},{"eval":"(() => { const r=document.querySelector(\".anchored-popover\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()","equals":true},{"shot":"usage-card"},{"press":"Escape"},{"expect":"role:dialog:Claude · TEST-Work","count":0},{"eval":"document.activeElement?.getAttribute(\"aria-label\")","equals":"Claude · TEST-Work usage"}]'
+yv drive 'new' --viewport mobile --steps '[{"eval":"document.querySelector(\".usage-bar\").getBoundingClientRect().height <= 40","equals":true},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"click":"role:button:Claude · TEST-Work usage"},{"expect":"role:dialog:Claude · TEST-Work","text":"91%"},{"eval":"(() => { const r=document.querySelector(\".anchored-popover\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()","equals":true},{"shot":"usage-card"},{"press":"Escape"},{"expect":"role:dialog:Claude · TEST-Work","count":0},{"eval":"document.activeElement?.getAttribute(\"aria-label\")","equals":"Claude · TEST-Work usage"}]'
 ```
 
-### usage-popover-leads-with-trigger-account
+### usage-chip-marks-the-session-account
 Viewports: both
-With no account selected (Settings, Hosts, Connectors) the popover opens on the
-account whose meter the trigger shows: TEST-Work's 91%, with Default's 47%
-under Other accounts. Until #323 it led with Default, so the number you
-clicked was folded away.
+In a session, the chip of the account it runs on is marked, so the meters
+that matter for it are found at a glance; with no session (Settings) none is.
 
 ```sh
-yv drive 'settings' --viewport desktop --steps '[{"expect":"role:button:Subscription usage","text":"91% used"},{"click":"role:button:Subscription usage"},{"expect":"css:.usage-active[aria-label=\"Claude \u00b7 TEST-Work\"]","text":"91% used"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude \u00b7 Default","text":"47%"},{"expect":"role:region:Codex \u00b7 Default"},{"eval":"(() => { const r=document.querySelector(\".anchored-popover\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()","equals":true},{"shot":"lead-account"},{"press":"Escape"},{"expect":"role:dialog:Subscription usage","count":0},{"eval":"document.activeElement?.getAttribute(\"aria-label\")","equals":"Subscription usage"}]'
-yv drive 'settings' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Subscription usage","text":"91% used"},{"click":"role:button:Subscription usage"},{"expect":"css:.usage-active[aria-label=\"Claude \u00b7 TEST-Work\"]","text":"91% used"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude \u00b7 Default","text":"47%"},{"expect":"role:region:Codex \u00b7 Default"},{"eval":"(() => { const r=document.querySelector(\".anchored-popover\").getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; })()","equals":true},{"shot":"lead-account"},{"press":"Escape"},{"expect":"role:dialog:Subscription usage","count":0},{"eval":"document.activeElement?.getAttribute(\"aria-label\")","equals":"Subscription usage"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":{"css":".usage-chip[aria-current=true]"},"text":"Codex Default"},{"expect":"css:.usage-chip[aria-current=true]","count":1},{"goto":"settings"},{"expect":"css:.usage-chip[aria-current=true]","count":0},{"shot":"session-account"}]'
+yv drive 'session:{{sid_claude}}' --viewport mobile --steps '[{"expect":{"css":".usage-chip[aria-current=true]"},"text":"Claude Default"},{"shot":"session-account"}]'
 ```
 
-### usage-row-lines-up-with-host-rows
+### usage-bar-spans-the-main-column
 Viewports: both
-The sidebar's Usage row spans the same width as the host rows under it. It used
-to start 8 px left of them, against the sidebar's edge, and end 8 px short,
-from the quiet button's negative margin.
+The usage bar runs the full width of the main column, under the page, and
+leaves the sidebar's host rows alone.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"expect":"role:button:Subscription usage"},{"expect":"css:.host-row"},{"eval":"const u = document.querySelector(\".usage-trigger\").getBoundingClientRect(); const h = document.querySelector(\".host-row\").getBoundingClientRect(); [u.left - h.left, u.right - h.right].map(Math.round).join()","equals":"0,0"},{"hover":"role:button:Subscription usage"},{"shot":"usage-row"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Subscription usage"},{"wait":400},{"eval":"const u = document.querySelector(\".usage-trigger\").getBoundingClientRect(); const h = document.querySelector(\".host-row\").getBoundingClientRect(); [u.left - h.left, u.right - h.right].map(Math.round).join()","equals":"0,0"},{"hover":"role:button:Subscription usage"},{"shot":"usage-row"}]'
+yv drive 'new' --viewport desktop --steps '[{"eval":"(() => { const b = document.querySelector(\".usage-bar\").getBoundingClientRect(); const m = document.querySelector(\".main\").getBoundingClientRect(); return [b.left - m.left, b.right - m.right, m.bottom - b.bottom].map(Math.round).join(); })()","equals":"0,0,0"},{"expect":"css:.sidebar .usage-chip","count":0},{"shot":"usage-bar"}]'
+yv drive 'new' --viewport mobile --steps '[{"eval":"(() => { const b = document.querySelector(\".usage-bar\").getBoundingClientRect(); return [b.left, b.right - innerWidth, innerHeight - b.bottom].map(Math.round).join(); })()","equals":"0,0,0"},{"shot":"usage-bar"}]'
 ```
 
 ### subscriptions-page

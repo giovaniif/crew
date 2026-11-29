@@ -802,6 +802,8 @@ export interface Actions {
   /** Deletes the account's folder and login; refused while a session uses it. */
   removeAccount(host: string, id: string): void;
   refreshUsage(host: string, engine: Engine, account: string): Promise<{ error?: string }>;
+  /** Spend one of an account's limit resets (`id`, or Codex's next one). */
+  resetUsage(host: string, engine: Engine, account: string, id: string | null): Promise<{ outcome?: string; error?: string }>;
   loadPr(sessionId: string): void;
   loadProcs(sessionId: string): void;
   /** Signal one of the session's processes (`session.kill`); with `tree`, it
@@ -1141,6 +1143,11 @@ export function useYard(): { state: State; actions: Actions } {
       refreshUsage: async (host, engine, account) => {
         const reply = await ask(onHost(host, { op: "usage.refresh", engine, account }), 65_000);
         return reply.error ? { error: String(reply.error) } : {};
+      },
+      // Claude's reset first refreshes the login and reads the limits again after.
+      resetUsage: async (host, engine, account, id) => {
+        const reply = await ask(onHost(host, id ? { op: "usage.reset", engine, account, id } : { op: "usage.reset", engine, account }), 150_000);
+        return reply.error ? { error: String(reply.error) } : { outcome: typeof reply.outcome === "string" ? reply.outcome : undefined };
       },
       loadPr: (sessionId) => post({ op: "pr.get", sessionId, linkOnly: true }),
       loadProcs: (sessionId) => post({ op: "session.procs", sessionId }),

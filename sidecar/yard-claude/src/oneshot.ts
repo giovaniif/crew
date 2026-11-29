@@ -4,10 +4,12 @@
 // and for an account's plan limits and models, with no turn,
 //   yard-claude usage                  -> { usage: ClaudeUsage | null }
 //   yard-claude models                 -> { models: PickerModel[] }
+//   yard-claude reset <grantId>        -> { result, reason, resetsLeft }
 // and reads one JSON line. Sessions come from the SDK, never from parsing
 // ~/.claude/projects, and use whatever account the CLI is logged in with.
 import { getSessionInfo, getSessionMessages, listSessions, query } from "@anthropic-ai/claude-agent-sdk";
 import { historyEvents, lastModel, sessionRow } from "./history";
+import { readResets, spendReset } from "./resets";
 import { fromUsageReport } from "./usage";
 import { pickerModels } from "./models";
 
@@ -42,8 +44,23 @@ const usage = () =>
     // Experimental in the SDK (0.3.323); a build without it reports no usage.
     if (typeof q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET !== "function") return { usage: null };
     const report = await q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true });
-    return { usage: fromUsageReport(report) };
+    const usage = fromUsageReport(report);
+    // After the report, which refreshes an expired login, so the token read
+    // for the resets is a live one. The limits stand without them.
+    // yardd skips them when it read them lately: the endpoint is rate limited.
+    if (usage && process.env.YARD_CLAUDE_SKIP_RESETS !== "1") {
+      const resets = await readResets(cliVersion(Bun.which("claude"))).catch(() => null);
+      if (resets) usage.resets = resets;
+    }
+    return { usage };
   });
+
+/** The installed Claude Code's version, for the User-Agent the reset calls send. */
+function cliVersion(bin: string | null): string {
+  if (!bin) return "2.1.0";
+  const r = Bun.spawnSync([bin, "--version"], { stderr: "ignore" });
+  return r.stdout.toString().match(/^\s*(\d+\.\d+\.\d+)/)?.[1] ?? "2.1.0";
+}
 
 /** The models the account's plan has, from Claude Code's initialize answer. */
 const models = () => withClaude(async (q) => ({ models: pickerModels(await q.supportedModels()) }));
@@ -51,6 +68,11 @@ const models = () => withClaude(async (q) => ({ models: pickerModels(await q.sup
 export async function oneShot(mode: string, args: string[]): Promise<unknown> {
   if (mode === "usage") return usage();
   if (mode === "models") return models();
+  if (mode === "reset") {
+    // The usage report first: it refreshes a login that has expired.
+    await usage().catch(() => null);
+    return spendReset(args[0] ?? "", cliVersion(Bun.which("claude")));
+  }
   if (mode === "sessions") {
     const i = args.indexOf("--limit");
     const limit = i >= 0 ? Number(args[i + 1]) : 200;

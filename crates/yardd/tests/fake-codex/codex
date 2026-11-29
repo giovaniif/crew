@@ -71,6 +71,8 @@ const log = (line) => {
 
 const home = process.env.CODEX_HOME || "";
 const state = home || dir;
+// How many reset credits this account has spent; kept beside the login state.
+const resetsUsed = () => (state && existsSync(`${state}/codex-resets-used`) ? Number(readFileSync(`${state}/codex-resets-used`, "utf8")) || 0 : 0);
 log(`start pid=${process.pid} args=${process.argv.slice(2).join(" ")} home=${home}`);
 // Servers written with `config/value/write` (`mcp_servers.<name>`): "name
 // url" lines in codex-mcp.txt in the state folder, listed like fake-oauth.
@@ -202,11 +204,18 @@ async function handle(msg) {
     case "account/rateLimits/read": {
       // Reset times are epoch seconds, as the real app-server sends them.
       const now = Math.floor(Date.now() / 1000);
+      // A spent reset credit (`account/rateLimitResetCredit/consume`) empties
+      // both windows and leaves one credit fewer.
+      const used = resetsUsed();
       const main = {
         limitId: "codex",
-        primary: { usedPercent: home ? 77 : 12, windowDurationMins: 300, resetsAt: now + 2 * 3600 + 10 * 60 + 30 },
-        secondary: { usedPercent: 34, windowDurationMins: 10080, resetsAt: now + 3 * 86400 + 4 * 3600 + 30 },
+        primary: { usedPercent: used ? 0 : home ? 77 : 12, windowDurationMins: 300, resetsAt: now + 2 * 3600 + 10 * 60 + 30 },
+        secondary: { usedPercent: used ? 0 : 34, windowDurationMins: 10080, resetsAt: now + 3 * 86400 + 4 * 3600 + 30 },
       };
+      const credits = [
+        { id: "RateLimitResetCredit_fake1", resetType: "codexRateLimits", status: "available", grantedAt: now - 86400, expiresAt: now + 9 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
+        { id: "RateLimitResetCredit_fake2", resetType: "codexRateLimits", status: "available", grantedAt: now - 3600, expiresAt: now + 29 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
+      ].slice(used);
       // Codex 0.171 also answers every limit by id (the main one included)
       // and the free "Full reset" credits the account holds.
       return reply({
@@ -215,14 +224,17 @@ async function handle(msg) {
           codex: main,
           codex_spark: { limitId: "codex_spark", limitName: "TEST-Spark", primary: { usedPercent: 5, windowDurationMins: 10080, resetsAt: now + 5 * 86400 + 30 }, secondary: null },
         },
-        rateLimitResetCredits: {
-          availableCount: 2,
-          credits: [
-            { id: "RateLimitResetCredit_fake1", resetType: "codexRateLimits", status: "available", grantedAt: now - 86400, expiresAt: now + 9 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
-            { id: "RateLimitResetCredit_fake2", resetType: "codexRateLimits", status: "available", grantedAt: now - 3600, expiresAt: now + 29 * 86400 + 30, title: "Full reset", description: "A free rate limit reset." },
-          ],
-        },
+        rateLimitResetCredits: { availableCount: credits.length, credits },
       });
+    }
+    // Spends the first credit left (or the one named); logged as `reset <id>`.
+    case "account/rateLimitResetCredit/consume": {
+      if (typeof p.idempotencyKey !== "string" || !p.idempotencyKey) return fail("fake codex: idempotencyKey is required");
+      const used = resetsUsed();
+      log(`reset ${p.creditId ?? "next"}`);
+      if (used >= 2) return reply({ outcome: "noCredit" });
+      if (state) writeFileSync(`${state}/codex-resets-used`, String(used + 1));
+      return reply({ outcome: "reset" });
     }
     // Logged out until a device-code login completes; the state outlives a restart.
     case "account/read": {
