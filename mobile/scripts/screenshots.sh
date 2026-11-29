@@ -21,7 +21,13 @@ for appearance in light dark; do
   shoot "$appearance-sessions" sessions
   shoot "$appearance-session-running" session:d1
   shoot "$appearance-voice" voice:d4
+  shoot "$appearance-slack" slack
+  shoot "$appearance-slack-channel" slack:T01/C01
+  shoot "$appearance-slack-dm" slack:T01/D01
   if [ "$appearance" = light ]; then
+    shoot light-slack-thread slack:T01/C01/1799998500.000100
+    shoot light-slack-ios slack:T01/C02
+    shoot light-slack-mention slack@:T01/C02
     shoot light-connect connect
     shoot light-approval session:d2
     shoot light-markdown session:d4

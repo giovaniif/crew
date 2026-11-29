@@ -20,6 +20,12 @@ and stores no engine credentials.
   button): it listens, sends after a pause, reads the answer aloud and listens
   again; talk over it or say "stop". Approvals are announced and answered on
   screen. Voice mode started on New session goes on in the session it opens.
+- **Slack**: his own Slack as the host has it (a row above the sessions):
+  DMs, group DMs and imported channels with unread counts, favorites first,
+  a filter and an order; a conversation with pictures, day separators, app
+  messages' cards, files (open in Slack), reactions and threads; a reply box
+  with Slack's formatting and @ suggestions of people and the agents he can
+  call. Opening a conversation marks it read, as on the web.
 - **Workspace**: terminals, changes, pull requests and processes stay in the
   host's web page, opened in a sheet from a session's menu.
 - **Demo**: "Look around with demo sessions" on the connect screen shows the
@@ -107,7 +113,8 @@ open mobile/Switchyard.xcodeproj
 
 The generated project and plist are ignored; `project.yml` is the source of
 truth. Launch arguments `-demo -screen <name>` open the demo on a screen
-(`sessions`, `session:<id>`, `voice:<id>`, `new`, `settings`, `connect`);
+(`sessions`, `session:<id>`, `voice:<id>`, `new`, `settings`, `connect`,
+`slack`, `slack:<team>/<channel>[/<thread ts>]`, `slack@:<team>/<channel>`);
 `scripts/screenshots.sh` uses them.
 
 The **iOS app** workflow builds, runs the unit tests on a simulator, then

@@ -1,0 +1,53 @@
+import Foundation
+
+/// His own Slack's ops, as ui/src/store.ts sends them. Through a host's
+/// Slack (a hub without its own), each carries that host's id.
+extension Yard {
+    private func inboxOp(_ fields: [String: JSON]) -> JSON {
+        var msg = fields
+        if let from = slack.from { msg["host"] = .string(from) }
+        return .object(msg)
+    }
+
+    /// A conversation's newest page, an older one (`before`), or a thread.
+    func slackLoad(team: String, channel: String, before: String? = nil, thread: String? = nil) {
+        slack.markLoading(SlackState.pageKey(team, channel, thread: thread))
+        var msg: [String: JSON] = ["op": "slack.inbox.messages", "team": .string(team), "channel": .string(channel)]
+        if let before { msg["before"] = .string(before) }
+        if let thread { msg["thread"] = .string(thread) }
+        send(inboxOp(msg))
+    }
+
+    /// Read up to `ts`, here and (for DMs) in Slack.
+    func slackRead(team: String, channel: String, ts: String) {
+        send(inboxOp(["op": "slack.inbox.read", "team": .string(team), "channel": .string(channel), "ts": .string(ts)]))
+    }
+
+    func slackFavorite(team: String, channel: String, on: Bool) {
+        send(inboxOp(["op": "slack.inbox.favorite", "team": .string(team), "channel": .string(channel), "on": .bool(on)]))
+    }
+
+    /// Posts as him; nil when Slack took it, else why not.
+    func slackSend(team: String, channel: String, text: String, thread: String?, mentions: [String], people: [String]) async -> String? {
+        var msg: [String: JSON] = ["op": "slack.inbox.send", "team": .string(team), "channel": .string(channel), "text": .string(text)]
+        if let thread { msg["thread"] = .string(thread) }
+        if !mentions.isEmpty { msg["mentions"] = JSON(mentions) }
+        if !people.isEmpty { msg["people"] = JSON(people) }
+        return failure(await ask(inboxOp(msg), timeout: 30))
+    }
+
+    func slackReact(team: String, channel: String, ts: String, name: String, add: Bool) async -> String? {
+        failure(await ask(inboxOp(["op": "slack.inbox.react", "team": .string(team), "channel": .string(channel), "ts": .string(ts), "name": .string(name), "add": .bool(add)]), timeout: 30))
+    }
+
+    /// The workspace's people for @, asked once per connection.
+    func slackPeople() async {
+        guard slack.people.isEmpty, slack.connected else { return }
+        let reply = await ask(inboxOp(["op": "slack.inbox.people"]), timeout: 30)
+        if reply["op"].string == "slack.inbox.people" { slack.people = reply["people"].list.compactMap(SlackPerson.init) }
+    }
+
+    private func failure(_ reply: JSON) -> String? {
+        reply["op"].string == "error" ? (reply["message"].string ?? "Slack did not take it.") : nil
+    }
+}

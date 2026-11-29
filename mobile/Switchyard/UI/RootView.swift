@@ -32,7 +32,9 @@ struct MainView: View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
             SessionsView(yard: yard)
         } detail: {
-            if let id = app.selected, yard.sessions[id] != nil {
+            if app.selected == SlackRoute.tag {
+                SlackHome(yard: yard)
+            } else if let id = app.selected, yard.sessions[id] != nil {
                 SessionView(yard: yard, id: id)
                     .id(id)
             } else {
