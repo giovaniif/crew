@@ -17,6 +17,10 @@ final class AppModel {
     var showSettings = false
     var showConnect = false
     var workspace: String?
+    /// The Slack section's stack (a conversation, a thread).
+    var slackPath: [SlackRoute] = []
+    /// Text the next Slack reply box opens with (the demo's screenshots).
+    var slackDraft: String?
     let voice: VoiceController
     let demo: Bool
     /// `-screen <name>` for screenshots: which screen the demo opens on.
@@ -110,7 +114,8 @@ final class AppModel {
     func startDemo() {
         voice.turnOff()
         yard?.stop()
-        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: DemoTransport(), demo: true)
+        let transport = DemoTransport()
+        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: transport, demo: true)
         self.yard = yard
         yard.start()
         guard let screen else { return }
@@ -118,6 +123,17 @@ final class AppModel {
             // Open it once the list knows it: a session picked before then is not shown.
             let id = String(screen.split(separator: ":", maxSplits: 1)[1])
             yard.onConnected = { [weak self] in self?.selected = id }
+        }
+        if screen.hasPrefix("slack") {
+            // slack, slack:<team>/<channel>, slack:<team>/<channel>/<bundled thread ts>,
+            // slack@:<team>/<channel> (the reply box in the middle of an @).
+            let parts = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map { $0.split(separator: "/").map(String.init) } ?? []
+            if screen.hasPrefix("slack@") { slackDraft = "Can you check the release notes @" }
+            yard.onConnected = { [weak self] in
+                self?.selected = SlackRoute.tag
+                if parts.count >= 2 { self?.slackPath = [.conversation(team: parts[0], channel: parts[1])] }
+                if parts.count >= 3 { self?.slackPath.append(.thread(team: parts[0], channel: parts[1], ts: transport.slack.moved(parts[2]))) }
+            }
         }
         if screen == "new" { showNew = true }
         if screen == "settings" { showSettings = true }

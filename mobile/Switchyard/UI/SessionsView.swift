@@ -29,6 +29,9 @@ struct SessionsView: View {
                 OfflineRow(reason: why) { yard.resume() }
                     .listRowSeparator(.hidden)
             }
+            if yard.slack.shown, query.isEmpty {
+                SlackEntryRow(yard: yard).tag(SlackRoute.tag)
+            }
             section("Needs you", attention)
             section("Working", working)
             section("Pinned", pinned)
@@ -214,7 +217,7 @@ struct HostMenu: View {
             Section(yard.host.host ?? "") {
                 Button("Settings", systemImage: "gearshape") { app.showSettings = true }
                 Button("Switch host", systemImage: "server.rack") { app.showConnect = true }
-                if let id = app.selected {
+                if let id = app.selected, yard.sessions[id] != nil {
                     Button("Open on the web", systemImage: "safari") { app.workspace = id }
                 }
             }

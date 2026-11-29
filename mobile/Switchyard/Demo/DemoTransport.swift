@@ -27,7 +27,12 @@ final class DemoTransport: YardTransport {
         for (id, events) in data["histories"].object ?? [:] {
             histories[id] = events.list.map { rebase($0, keys: ["at"]) }
         }
+        slack = DemoSlack(shiftMs: shift)
+        slack.deliver = { [weak self] after, make in self?.deliver(after: after, make) }
     }
+
+    /// His Slack, in slack-demo.json.
+    private(set) var slack: DemoSlack!
 
     private func rebase(_ j: JSON, keys: [String]) -> JSON {
         guard var o = j.object else { return j }
@@ -42,6 +47,7 @@ final class DemoTransport: YardTransport {
         deliver(after: 0.15) { [self] in
             var snap = data["snapshot"].object ?? [:]
             snap["sessions"] = .array(Array(sessions.values))
+            snap.merge(slack.snapshot) { $1 }
             return .object(snap)
         }
     }
@@ -117,7 +123,7 @@ final class DemoTransport: YardTransport {
             deliver(after: 0.05) { ["op": "session.renamed", "ref": ref] }
             deliver(after: 0.06) { ["op": "session", "session": .object(s)] }
         default:
-            break
+            _ = slack.handle(msg)
         }
     }
 
