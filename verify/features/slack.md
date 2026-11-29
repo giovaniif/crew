@@ -535,6 +535,9 @@ is posted in the alert's thread. The agent's Slack dialog says it watches the
 channels it is added to and can @mention anyone.
 
 ```sh
+# The fake has one bot for every agent's app, so each app connected hears this alert and answers it:
+# TEST-Reviewer's, left by earlier recipes, goes first, and the alert has one watcher.
+yv api '{"op":"slack.app.remove","agentId":"{{reviewer}}","ref":"rm-reviewer"}' --wait '{"op":"slack","ref":"rm-reviewer"}' || true
 yv api '{"op":"agent.save","agent":{"name":"TEST-Oncall","engine":"codex","model":"fake-fast","effort":"low","color":"amber","about":"TEST-triages alerts"},"ref":"oncall"}' --wait '{"op":"agent.saved"}' --save oncall=agent.id
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{oncall}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{oncall}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
@@ -661,6 +664,12 @@ done
   has as a host: the Mac app shows the server's, the server never shows a
   Mac's (it does not connect to it). Connect it on the yardd that is always
   on. With one connected here and one on a host, this yardd's own wins.
+- Every agent's app in the fake is the same bot on the same socket, and an
+  app watches each channel it is in, so an alert reaches every app that is
+  connected and each agent answers it (in Slack each agent's app is its own
+  and only hears the channels it was added to). `a-watched-channel` counts
+  one answer, so it removes TEST-Reviewer's app first; run after recipes
+  that gave it one, it used to count two.
 - Not covered: sharing a file, an image or a video from the reply box, and
   showing one inline (his app has no `files:read`/`files:write`); a file
   shows as a chip that opens its page in Slack.
