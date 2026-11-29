@@ -53,7 +53,7 @@ struct MarkdownView: View {
             Text(Markdown.inline(text))
                 .foregroundStyle(.secondary)
                 .padding(.leading, 12)
-                .overlay(alignment: .leading) { Capsule().fill(Color.yardInfo.opacity(0.5)).frame(width: 3) }
+                .overlay(alignment: .leading) { Capsule().fill(Color.secondary.opacity(0.5)).frame(width: 3) }
         case .table(let header, let rows):
             TableBlock(header: header, rows: rows)
         case .rule:

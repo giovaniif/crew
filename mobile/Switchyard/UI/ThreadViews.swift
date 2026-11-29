@@ -77,12 +77,12 @@ struct UserBubble: View {
                 if !text.isEmpty {
                     Text(Markdown.inline(text))
                         .font(.body)
-                        .foregroundStyle(.white)
-                        .tint(.white)
+                        .foregroundStyle(.primary)
+                        .tint(.primary)
                         .textSelection(.enabled)
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
-                        .background(Color.yardInfo.gradient, in: .rect(cornerRadius: 22, style: .continuous))
+                        .background(Color.yardBubble, in: .rect(cornerRadius: 22, style: .continuous))
                 }
                 if steered {
                     Label("Sent while it worked", systemImage: "arrow.turn.down.right")
@@ -131,7 +131,7 @@ struct StreamingCaret: View {
     @State private var on = false
     var body: some View {
         Capsule()
-            .fill(Color.yardInfo)
+            .fill(Color.secondary)
             .frame(width: 18, height: 4)
             .opacity(on ? 1 : 0.25)
             .onAppear { withAnimation(.easeInOut(duration: 0.6).repeatForever()) { on = true } }

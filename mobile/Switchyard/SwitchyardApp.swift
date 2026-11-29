@@ -20,7 +20,7 @@ struct SwitchyardApp: App {
                     app.linkedAddress = host.absoluteString
                     app.showConnect = true
                 }
-                .tint(.yardInfo)
+                .tint(.yardAccent)
         }
     }
 }
