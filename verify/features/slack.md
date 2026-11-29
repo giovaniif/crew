@@ -299,6 +299,9 @@ yv api '{"op":"slack.inbox.sync.seen"}'
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"USTRANGER","channel":"G0TRIO","text":"TEST-ping for the filter"}' > /dev/null
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-ping for the filter")' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-ping for the filter")'
+# Then one from Ana, so her conversation is the newest again: `slack:TEST-Ana` opens the first row with her name.
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UANA","channel":"D0ANA","text":"TEST-and one from Ana"}' > /dev/null
+for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "D0ANA")][0].preview == "TEST-and one from Ana"' > /dev/null && break; sleep 0.2; done
 yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:A to Z"},{"press":"Escape"},{"eval":"(t => t.length > 1 && t.join() === [...t].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: \"base\" })).join())([...document.querySelectorAll(\".slack-dms .slack-row .session-title\")].map((e) => e.textContent.replace(/^#/, \"\")))","equals":true},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:Most recent"},{"click":"role:menuitemradio:Unread only"},{"shot":"options"},{"press":"Escape"},{"expect":{"css":".slack-dms .section-toggle"},"text":"Unread"},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"reload":true},{"expect":{"css":".slack-dms .section-toggle"},"text":"Unread"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:All conversations"},{"press":"Escape"},{"click":"role:button:Add TEST-Ana to favorites"},{"eval":"document.querySelector(\".slack-dms .slack-row .session-title\").textContent","equals":"TEST-Ana"},{"expect":"css:.slack-row .slack-star"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:Favorites only"},{"press":"Escape"},{"expect":"css:.slack-dms .slack-row","count":1},{"shot":"favorites"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:All conversations"},{"press":"Escape"},{"click":"css:.slack-dms .section-toggle"},{"expect":"css:.slack-dms .slack-row","count":0},{"expect":"css:.slack-dms .section-toggle .slack-unread"},{"shot":"folded"},{"reload":true},{"expect":"css:.slack-dms .slack-row","count":0},{"click":"css:.slack-dms .section-toggle"},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana"}}]'
 yv state --full | jq -e '[.. | objects | select(.id? == "D0ANA")][0].favorite == true'
 # The unread count stays where it is under the pointer (a row has no hover buttons to make room for).
@@ -567,6 +570,8 @@ curl -sf -XPOST "$(v slack)/_fake/read" -d '{"channel":"G0TRIO"}' | jq -e .ok
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].unread == 0' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].unread == 0'
 yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"expect":{"css":".slack-row.unread","hasText":"TEST-Ana, TEST-Stranger"},"count":0},{"shot":"read"}]'
+# Ana's conversation is the newest again, for recipes that open it by her name.
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UANA","channel":"D0ANA","text":"TEST-Ana again"}' > /dev/null
 ```
 
 ### your-slack-from-another-device
