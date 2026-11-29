@@ -208,14 +208,23 @@ struct OfflineRow: View {
 struct HostMenu: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+
+    /// The host's page in Safari, on the open session when there is one.
+    private var webPage: URL {
+        var c = URLComponents(url: yard.host, resolvingAgainstBaseURL: false)!
+        c.path = "/"
+        if let id = app.selected { c.fragment = "/s/\(id)" }
+        return c.url ?? yard.host
+    }
 
     var body: some View {
         Menu {
             Section(yard.host.host ?? "") {
                 Button("Settings", systemImage: "gearshape") { app.showSettings = true }
                 Button("Switch host", systemImage: "server.rack") { app.showConnect = true }
-                if let id = app.selected, yard.sessions[id] != nil {
-                    Button("Open on the web", systemImage: "safari") { app.workspace = id }
+                if !yard.demo {
+                    Button("Open on the web", systemImage: "safari") { openURL(webPage) }
                 }
             }
         } label: {

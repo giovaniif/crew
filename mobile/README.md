@@ -34,8 +34,11 @@ and stores no engine credentials.
   switch, Run now and its newest runs, which open as sessions; created and
   edited with the web form's fields (interval, daily, weekly or manual,
   active window, usage limits; connectors stay on the web).
-- **Workspace**: terminals, changes, pull requests and processes stay in the
-  host's web page, opened in a sheet from a session's menu.
+- **Workspace** (a session's menu → Changes, PR and terminal): the changed
+  files with their diffs, the branch's pull request (state, checks, review,
+  open threads), the session's terminals (SwiftTerm on yardd's PTYs: new,
+  attach, resize, an Esc/Ctrl/Tab/arrows row over the keyboard) and its
+  processes (stop, stop with children, force kill).
 - **Demo**: "Look around with demo sessions" on the connect screen shows the
   app with bundled sessions and no host.
 
@@ -43,7 +46,7 @@ and stores no engine credentials.
 
 | Folder | What |
 | --- | --- |
-| `Switchyard/Core` | `JSON` (lenient decoding), `Models`, `Thread` (`applyEvent` ported from `ui/src/protocol.ts`), `Transport` (the WebSocket), `Yard` (the store, like `ui/src/store.ts`), `Markdown` |
+| `Switchyard/Core` | `JSON` (lenient decoding), `Models`, `Thread` (`applyEvent` ported from `ui/src/protocol.ts`), `Transport` (the WebSocket), `Yard` (the store, like `ui/src/store.ts`), `Workspace` (changes, PR, processes and terminal replies), `Markdown` |
 | `Switchyard/Voice` | `VoiceRules` (ported from `ui/src/voice.ts`), `SpeechIO` (microphone, recognizer, voice), `VoiceController` (the state machine's effects) |
 | `Switchyard/UI` | The screens |
 | `Switchyard/Demo` | `demo.json` and a pretend yardd for the demo and screenshots |
@@ -121,7 +124,7 @@ open mobile/Switchyard.xcodeproj
 
 The generated project and plist are ignored; `project.yml` is the source of
 truth. Launch arguments `-demo -screen <name>` open the demo on a screen
-(`sessions`, `session:<id>`, `voice:<id>`, `new`, `settings`, `connect`,
+(`sessions`, `session:<id>`, `voice:<id>`, `work:<id>:<changes|diff|pr|terminal|keys|processes>`, `new`, `settings`, `connect`,
 `slack`, `slack:<team>/<channel>[/<thread ts>]`, `slack@:<team>/<channel>`);
 `scripts/screenshots.sh` uses them.
 
