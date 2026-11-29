@@ -44,7 +44,7 @@ D=$(mktemp -d /tmp/yv-fake-slack-XXXXXX)
 bun verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
 echo $! > "$D/pid"
 for i in $(seq 100); do [ -s "$D/port" ] && break; sleep 0.1; done
-yv iso up --env "YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000"
+yv iso up --env "YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000,YARD_SLACK_READ_MS=500"
 yv var set slack_dir "$D"
 yv var set slack "http://127.0.0.1:$(cat "$D/port")"
 yv api '{"op":"agent.save","agent":{"name":"TEST-Reviewer","engine":"codex","model":"fake-fast","effort":"low","color":"rose","about":"TEST-reviews pull requests"},"ref":"slack-setup"}' --wait '{"op":"agent.saved"}' --save reviewer=agent.id
@@ -297,7 +297,8 @@ for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sl
 yv api '{"op":"slack.inbox.sync.seen"}'
 # Something unread, whatever earlier recipes read: the group DM.
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"USTRANGER","channel":"G0TRIO","text":"TEST-ping for the filter"}' > /dev/null
-for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].unread > 0' > /dev/null && break; sleep 0.2; done
+for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-ping for the filter")' > /dev/null && break; sleep 0.2; done
+yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-ping for the filter")'
 yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:A to Z"},{"press":"Escape"},{"eval":"(t => t.length > 1 && t.join() === [...t].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: \"base\" })).join())([...document.querySelectorAll(\".slack-dms .slack-row .session-title\")].map((e) => e.textContent.replace(/^#/, \"\")))","equals":true},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:Most recent"},{"click":"role:menuitemradio:Unread only"},{"shot":"options"},{"press":"Escape"},{"expect":{"css":".slack-dms .section-toggle"},"text":"Unread"},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"reload":true},{"expect":{"css":".slack-dms .section-toggle"},"text":"Unread"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:All conversations"},{"press":"Escape"},{"click":"role:button:Add TEST-Ana to favorites"},{"eval":"document.querySelector(\".slack-dms .slack-row .session-title\").textContent","equals":"TEST-Ana"},{"expect":"css:.slack-row .slack-star"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:Favorites only"},{"press":"Escape"},{"expect":"css:.slack-dms .slack-row","count":1},{"shot":"favorites"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:All conversations"},{"press":"Escape"},{"click":"css:.slack-dms .section-toggle"},{"expect":"css:.slack-dms .slack-row","count":0},{"expect":"css:.slack-dms .section-toggle .slack-unread"},{"shot":"folded"},{"reload":true},{"expect":"css:.slack-dms .slack-row","count":0},{"click":"css:.slack-dms .section-toggle"},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana"}}]'
 yv state --full | jq -e '[.. | objects | select(.id? == "D0ANA")][0].favorite == true'
 # The unread count stays where it is under the pointer (a row has no hover buttons to make room for).
@@ -542,6 +543,30 @@ curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.posts | map(select(.
 yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents · from TEST-Datadog"}},{"expect":{"css":".user-message .bubble","hasText":"TEST-High error rate on api"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"}]'
 yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"},{"click":"role:button:In Slack"},{"expect":{"css":".slack-mention-list li","hasText":"#incidents"}},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"watching"},{"click":"role:button:Stop watching"},{"expect":"css:.slack-modal","text":"answers only when someone mentions it"}]'
 yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"op":"slack"}'
+```
+
+### read-in-slack-read-here
+Viewports: desktop
+A conversation he reads in Slack itself loses its unread count here: yardd
+asks Slack for the read mark of each conversation that is unread here
+(every 30 s; half a second in this area) and takes it when it is newer. A
+new message in the group DM shows unread in the sidebar; once Slack says he
+read it, the count goes, without the conversation being opened here.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
+yv api '{"op":"slack.inbox.sync.seen"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"USTRANGER","channel":"G0TRIO","text":"TEST-read me in Slack"}' > /dev/null
+for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-read me in Slack")' > /dev/null && break; sleep 0.2; done
+yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-read me in Slack")'
+yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-row.unread","hasText":"TEST-Ana, TEST-Stranger"}},{"shot":"unread"}]'
+curl -sf -XPOST "$(v slack)/_fake/read" -d '{"channel":"G0TRIO"}' | jq -e .ok
+for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].unread == 0' > /dev/null && break; sleep 0.2; done
+yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].unread == 0'
+yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"expect":{"css":".slack-row.unread","hasText":"TEST-Ana, TEST-Stranger"},"count":0},{"shot":"read"}]'
 ```
 
 ### your-slack-from-another-device

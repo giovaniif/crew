@@ -62,6 +62,7 @@
 //   POST /_fake/message {user, text, channel?, thread_ts?, bot_id?, subtype?, mention?,
 //                        username?, bot_profile?, attachments?, blocks?}
 //        Slack's events for a message: in a DM `message` (channel_type im);
+//        in one of his group DMs `mpim`;
 //        in a channel `message`, plus `app_mention` when the text mentions
 //        <@UBOT> (as Slack sends both). `user: null` leaves the user out, as
 //        an integration's `bot_message` does. Answers {ts, envelopes}.
@@ -74,6 +75,7 @@
 //        none). `retry` sends X-Slack-Retry-Num and reuses `event_id`.
 //        Answers {ts, results: [{status, body}]}.
 //   POST /_fake/challenge {url, sign?}  Slack's url_verification of `url`
+//   POST /_fake/read {channel, ts?}    he read it in Slack: conversations.info answers the new `last_read`
 //   POST /_fake/lapse                  the configuration tokens given so far stop working
 //   GET  /_fake/state                  {connections, opens, acks, calls, posts, ephemerals, reactions, manifests, updates, icons, deleted, marks}
 // The owner's posts (his user token: chat.postMessage, reactions, conversations.mark)
@@ -367,7 +369,7 @@ function eventsFor(p) {
   if (p.user === null) delete base.user;
   if (p.thread_ts) base.thread_ts = p.thread_ts;
   for (const k of ["bot_id", "subtype", "username", "bot_profile", "attachments", "blocks"]) if (p[k]) base[k] = p[k];
-  const list = [{ ...base, type: "message", channel_type: p.channel_type ?? (im ? "im" : channel.startsWith("G") ? "group" : "channel") }];
+  const list = [{ ...base, type: "message", channel_type: p.channel_type ?? (im ? "im" : inbox[channel]?.kind === "mpim" ? "mpim" : channel.startsWith("G") ? "group" : "channel") }];
   if (!im && (base.text.includes(`<@${BOT}>`) || base.text.includes(`<@${AGENT_BOT}>`))) list.unshift({ ...base, type: "app_mention" });
   return { ts, list };
 }
@@ -468,6 +470,14 @@ const server = Bun.serve({
     if (url.pathname === "/_fake/challenge" && req.method === "POST") {
       const p = await req.json();
       return json(await deliver(p.url, JSON.stringify({ token: "v", challenge: "TEST-challenge-3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P", type: "url_verification" }), p.sign));
+    }
+    // He read a conversation in Slack itself: its mark moves to `ts`, or to its newest message.
+    if (url.pathname === "/_fake/read" && req.method === "POST") {
+      const b = await req.json();
+      const c = inbox[b.channel];
+      if (!c) return json({ ok: false, error: "channel_not_found" });
+      c.last_read = b.ts ?? c.messages.map((m) => m.ts).sort().at(-1) ?? "0000000000.000000";
+      return json({ ok: true, last_read: c.last_read });
     }
     if (url.pathname === "/_fake/lapse" && req.method === "POST") {
       lapsedUpTo = issued;

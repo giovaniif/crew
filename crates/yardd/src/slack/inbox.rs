@@ -56,6 +56,10 @@ use crate::state::{now_ms, App};
 const HISTORY_DAYS: u64 = 60;
 /// Messages per page in the view.
 const PAGE: usize = 50;
+/// How often Slack is asked for his read marks (`follow_reads`), and of how
+/// many conversations at most each time.
+const READ_CHECK_MS: u64 = 30_000;
+const READ_CHECK_MOST: usize = 20;
 
 const SCHEMA: &str = "
     CREATE TABLE IF NOT EXISTS slack_conversations (
@@ -307,6 +311,21 @@ impl Inbox {
         self.with(|c| {
             let mut stmt = c.prepare("SELECT id, name, COALESCE(image, '') FROM slack_users WHERE team = ?1 AND bot = 0 AND gone = 0 AND id != ?2 ORDER BY name COLLATE NOCASE LIMIT 5000")?;
             let rows = stmt.query_map(params![team, me], |r| Ok(json!({ "id": r.get::<_, String>(0)?, "name": r.get::<_, String>(1)?, "face": r.get::<_, String>(2)? })))?.collect::<rusqlite::Result<Vec<_>>>();
+            rows
+        })
+        .unwrap_or_default()
+    }
+
+    /// The conversations with something unread here, newest first.
+    fn unread(&self, team: &str, me: &str) -> Vec<(String, String)> {
+        self.with(|c| {
+            let mut stmt = c.prepare(
+                "SELECT id, last_read FROM slack_conversations v WHERE team = ?1 AND EXISTS (
+                   SELECT 1 FROM slack_messages m WHERE m.team = v.team AND m.channel = v.id AND m.ts > v.last_read
+                     AND m.user != ?2 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast'))
+                 ORDER BY last_ts DESC LIMIT ?3",
+            )?;
+            let rows = stmt.query_map(params![team, me, READ_CHECK_MOST as i64], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>();
             rows
         })
         .unwrap_or_default()
@@ -663,6 +682,7 @@ pub fn start(app: &Arc<App>) {
     let (tx, mut rx) = mpsc::unbounded_channel::<()>();
     *app.slack.inbox.changed.lock().unwrap() = Some(tx);
     let app = app.clone();
+    tokio::spawn(follow_reads(app.clone()));
     tokio::spawn(async move {
         while rx.recv().await.is_some() {
             tokio::time::sleep(Duration::from_millis(300)).await;
@@ -670,6 +690,35 @@ pub fn start(app: &Arc<App>) {
             broadcast_list(&app);
         }
     });
+}
+
+/// Read in Slack, read here. Slack does not tell an app when he reads
+/// something (its `im_marked` and `channel_marked` events are not in the
+/// Events API), so every so often each conversation unread here is asked for
+/// its mark (`conversations.info last_read`) and takes it when it is newer.
+/// Nothing unread, nothing asked. `YARD_SLACK_READ_MS` shortens it in tests.
+async fn follow_reads(app: Arc<App>) {
+    let every = Duration::from_millis(std::env::var("YARD_SLACK_READ_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(READ_CHECK_MS).max(200));
+    loop {
+        tokio::time::sleep(every).await;
+        let Some(me) = ready(&app) else { continue };
+        let inbox = &app.slack.inbox;
+        // A sync asks for each mark itself.
+        if inbox.syncing.load(Ordering::SeqCst) {
+            continue;
+        }
+        let mut moved = false;
+        for (id, kept) in inbox.unread(&me.team_id, &me.user_id) {
+            let Ok(v) = app.slack.api(&me.user_token, "conversations.info", &[("channel", &id)]).await else { continue };
+            let theirs = v["channel"]["last_read"].as_str().unwrap_or("");
+            if theirs > kept.as_str() {
+                moved |= inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![me.team_id, id, theirs])).unwrap_or(0) > 0;
+            }
+        }
+        if moved {
+            inbox.touched();
+        }
+    }
 }
 
 fn broadcast_list(app: &App) {

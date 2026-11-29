@@ -1295,6 +1295,13 @@ its engine framing and one arm in `origins::reply`.
     ignored. A channel's read mark stays in Switchyard: `conversations.mark`
     on a channel needs `channels:write`/`groups:write`, which can also make
     and archive channels, and his app does not ask for them.
+  - **Read in Slack, read here** (`follow_reads`): Slack does not tell an
+    app when he reads something (`im_marked` and `channel_marked` are not in
+    the Events API), so every 30 s (`YARD_SLACK_READ_MS`) each conversation
+    unread here, the 20 newest at most, is asked for its mark
+    (`conversations.info last_read`) and takes it when it is newer. Nothing
+    unread, nothing asked; so a conversation read in Slack clears here
+    within half a minute.
   - **Live**: `message` in an `im`/`mpim` or an imported channel (an unknown DM is looked up with
     `conversations.info` first: someone new wrote), `message_changed`,
     `message_deleted` (kept as deleted, text dropped), `message_replied`,
