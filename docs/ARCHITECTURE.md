@@ -122,7 +122,9 @@ yardd saves every session in SQLite: `yard.db` in `$YARD_DATA_DIR`, or `~/.yard`
 - `rate_limit_event` describes ONE window per event (`rateLimitType`: `five_hour`, `seven_day`, `seven_day_opus`, `seven_day_sonnet`, ...) with `utilization` (a fraction) and `resetsAt` (epoch seconds); some CLI builds send them all as `unifiedWindows`. The sidecar (`src/usage.ts`, `mergeUsage`) folds events into `usage.claude = { status, windows }`, so a five-hour event does not wipe out the weekly one. yardd saves the last usage in `usage.json` in the data dir, so the Claude meters survive a restart; each window carries `resetsAt`, so one that reset meanwhile reads as unknown. (The old mapping read only `unifiedWindows`, which the SDK's types do not have.)
 - **Limits without a turn.** Claude reports `rate_limit_event`s only during a turn, so an account that had not run one showed no limits. yardd now reads every Claude account's limits (Default and each added one, with its `CLAUDE_CONFIG_DIR`) at start, every 10 minutes, when an account is added and after it logs in, with `yard-claude usage`: a Claude Code with no prompt, asked for its usage report (the SDK's `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET`, what `/usage` shows; no model call). `fromUsageReport` (`sidecar/yard-claude/src/usage.ts`) maps its `rate_limits.limits` to the same windows: `session` is `five_hour`, `weekly_all` `seven_day`, a model's `weekly_scoped` `seven_day_<model>`; any other row (a surface's week, a kind the server adds later) is kept under its kind with a `label` from the server's group and scope names, since the SDK says the rows are the server's to render as sent. The report is the whole picture and replaces what was kept; a turn's events name only the windows that turn touched, so yardd lays them over the kept ones (`merge_claude_turn`). They used to replace them, so after any Claude turn the per-model week the report had read (Fable's) was gone until the next report. An SDK without the call reports nothing and the turn's own events still count. `YARD_CLAUDE_USAGE_EVERY_MS` sets the interval (`0` turns it off; the daemon tests do, but one).
 
-**Plan usage in the UI.** `ui/src/usage.ts` normalizes engine limits (5-hour, week, per-model weeks). A single Usage row above the sidebar host rows opens a popover above the row, or a bottom sheet on phones. It shows the current account's meters and reset times and marks windows at 80% or more. Other accounts expand on demand. Manage accounts opens Connectors. Page search opens `#/subscriptions`, showing account identities, source hosts and reset times. The popover reads shown sidebar hosts; the full page reads every host. `stripGroups` deduplicates by engine plus account name across machines, using the newest reset and then utilization. Installed Claude/Codex/Grok accounts without reports say so. Every window says when it resets: the sidebar row under its percent ("5-hour resets in 1 h 35 min", the window whose percent it shows; its tooltip lists every account's windows), the popover as "Resets 2:50 PM · in 1 h 35 min" for the shown account and, unfolded, for each other account's every window (it used to show only the first window's percent), Subscriptions likewise. Codex's full resets read "2 full resets available · First expires Dec 5 · in 9 d". OpenCode and Gemini report nothing; the popover names those installed on a shown host, Subscriptions all of them. Account selection is separate from model and effort selection. New-session model menus show the selected engine's models; existing sessions retain cross-engine hand-off confirmation.
+**Plan usage in the UI.** `ui/src/usage.ts` normalizes engine limits (5-hour, week, per-model weeks) and the limit resets an account holds (`resetGroups`). A bar along the bottom of the main column (`UsageBar` in `ui/src/UsageMeters.tsx`, Option A of the owner's Claude Design review on 2026-11-27, which replaced the sidebar's Usage row and its popover) has one chip per account: engine mark, name, two hairline meters (the first two windows), the fullest window's percent (none, and **Sign in**, for an account that needs sign-in) and **↻ n**, the resets it holds; the one reset across every account that expires first gets an amber dot. The chip of the shown session's account is marked (`aria-current`); its tooltip lists every window with its reset. A chip opens its account's card (`AnchoredPopover`, 300 px, 6 px above the chip; a bottom sheet on phones): a header row with refresh, one row per window (label, bar, percent, reset time; the full "Resets 2:50 PM · in 1 h 35 min" on hover), then one row per kind of reset ("Full reset", "Fable reset ×2", "· use by Dec 16") with **Use**, which asks inline first (what drops to 0, which one is spent) and then sends `usage.reset`; "Reset used · limits refilled" shows for 3 s. The bar reads shown sidebar hosts; Subscriptions (page search, `#/subscriptions`) reads every host, with identities, source hosts, reset times, the resets held ("1 full reset · 2 Fable resets available · First expires …") and the engines that report nothing. `stripGroups` deduplicates by engine plus account name across machines, using the newest reset and then utilization. Account selection is separate from model and effort selection. New-session model menus show the selected engine's models; existing sessions retain cross-engine hand-off confirmation.
+
+**Limit resets.** Claude grants resets that refill limits on demand (Claude Code's `/reset-limits`): a monthly or free "full" one refills the 5-hour window and the week, a model's (the Fable launch grants) the 5-hour window and that model's allowance. The SDK has no call for them, so `yard-claude usage` reads them after its usage report from the claude.ai usage endpoint (`GET /api/oauth/usage?cedar_ember=1`, the `cedar_ember` block's `grants`) and `yard-claude reset <id>` spends one (`POST /api/organizations/<org>/reset_rate_limits` with `program: "cedar_ember"`, the grant id and a fresh request id), both with the account's own OAuth login as Claude Code keeps it (the Keychain item `Claude Code-credentials[-<sha256(config dir)[:8]>]` on macOS, `.credentials.json` in the account's folder elsewhere; the organization from `.claude.json`), never refreshing it: the usage report that runs first does. The endpoint lists resets only to Claude Code's terminal User-Agent (`claude-cli/<version> (external, cli)`; other clients get `ineligible_reason: "surface"`) and rate limits bursts (429), so yardd reads them at most every 30 minutes per account (`usage::RESETS_EVERY`, `resetsReadAt`; the sidecar skips them with `YARD_CLAUDE_SKIP_RESETS=1`) and keeps the last list (`keep_claude_resets`), plus on Refresh, a new login and after a reset. They are kept as `usage.claude.resets` (`{ id, name, label, left, total, endsAt, clears, usableNow, givesBackWeekly }`, spent grants with `left: 0`). Codex's are its `rateLimitResetCredits`, spent with `account/rateLimitResetCredit/consume` (`creditId`, a fresh `idempotencyKey`). `usage.reset { engine, account, id }` spends one and reads the limits again before it answers `usage.resetDone { outcome }`: Claude's `reset`, `already_used`, `not_limited`, `cooldown`, `ineligible`, `unavailable`; Codex's `reset`, `nothingToReset`, `noCredit`, `alreadyRedeemed`. Both calls are internal to the engines and may change without notice. The Keychain path was not exercised on a real Mac.
 - It runs on the CLI's own login (`apiKeySource: none`).
 - Never parse `~/.claude/projects/*.jsonl`. Use the SDK's `listSessions` and `getSessionMessages`.
 
@@ -261,7 +263,7 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 - **Row marks** (`ui/src/rowState.ts`): a turning ring while running, an amber "!" that breathes while it waits for approval, a blue dot with a bold title and "Answered" for a finished turn not opened yet, red for a failure (live, or an unseen failed turn), a hollow ring when idle; shapes differ so they read without color. yardd stamps every session with `turnEndedAt` and `lastTurn` (`completed`, `failed`, `interrupted`) when a turn ends. Which answers were seen is per browser (`yard.seen` in localStorage, the `turnEndedAt` last had open while the window was in front; other windows follow through `storage`). Turns that ended before the browser first kept track (`yard.seen.since`) count as seen, and a stopped turn never stands out.
 - Archived is a dock under the scrolling list, just above the host rows, so it never scrolls away. It is shown whenever something is archived, collapsed by default; opened, its rows expand upward in a list with its own scroll (max 40% of the window height, at most 320 px). Archived sessions still open and run, so the collapsed dock carries the same dot as a collapsed group when one of them waits for approval or works.
 - The sessions sidebar and the workspace pane are resizable; widths are per browser.
-- The top nav: New session, Hosts, Sessions, Subscriptions, Agents, Automations, Connectors, Import and Settings. **Settings** (`#/settings`, `ui/src/SettingsPage.tsx`) holds what the browser keeps for itself: the Notifications switch and, under Sidebar, a "Show in sidebar" switch per host, This Mac included. The bottom block lists a row per shown host (CPU · memory, opens Hosts) under the compact Usage popover trigger, which reads only the shown hosts. Hidden hosts are per browser (`yard.sidebar.hiddenHosts`, host ids; `ui/src/sidebarHosts.ts`); the Hosts page, the pickers and the session list still show every host, and Settings links to Hosts for when every row is hidden.
+- The top nav: New session, Hosts, Sessions, Subscriptions, Agents, Automations, Connectors, Import and Settings. **Settings** (`#/settings`, `ui/src/SettingsPage.tsx`) holds what the browser keeps for itself: the Notifications switch and, under Sidebar, a "Show in sidebar" switch per host, This Mac included. The bottom block lists a row per shown host (CPU · memory, opens Hosts) (the usage bar along the bottom of the main column reads only the shown hosts). Hidden hosts are per browser (`yard.sidebar.hiddenHosts`, host ids; `ui/src/sidebarHosts.ts`); the Hosts page, the pickers and the session list still show every host, and Settings links to Hosts for when every row is hidden.
 - Below 700 px (phones on the web version) the sidebar is a drawer over the page, so the page keeps the full width: a menu button first in each page's bar opens it; picking anything in it, any route change, the backdrop or Escape closes it. The workspace pane is already hidden below 1100 px.
 
 ## Notifications
@@ -293,7 +295,7 @@ More than one login per engine on a host, for example a personal and a company C
 - `engines.status` answers `{ engines: { claude, codex, opencode, grok, gemini }, accounts: { <id>: state } }`: Default under `engines`, the added ones by id. Adding or removing an account triggers a fresh answer.
 - `session.create` takes `account` (an id of that engine; Default when left out) and checks it. It is saved in the session's metadata (`account`, `default` for older rows), so resume after a restart and every later turn use the same account: the Claude sidecar is started with the account's `CLAUDE_CONFIG_DIR`, and the session's Codex thread lives on that account's app-server (a thread is only known to the `CODEX_HOME` that made it). **The account cannot be changed mid-session**; start a new session instead.
 - A hand-off starts a session on another engine, so the source's account does not carry over: it runs on the target engine's Default unless `session.handoff` names an `account` of that engine (the UI does not offer one yet).
-- **Usage is per account**: Default's limits stay at `usage.claude` and `usage.codex`; an added account's are at `usage.accounts[<id>]` in the same shape as its engine's. The usage popover shows Default's and every added account's limits from shown hosts; Subscriptions lists all hosts. The separate account chip names the selected engine and account. Codex model lists are loaded from Default's app-server and shared; so are Grok's (Default's agent) and OpenCode's (Default's providers, so an added OpenCode account with other providers still sees Default's list). Claude's list is per account: yardd reads each Claude account's `supportedModels()` with `yard-claude models` (a Claude Code with no prompt, so no turn) at start, after a login or a new account and daily (`YARD_CLAUDE_MODELS_EVERY_MS`), keeps them in `claude-models.json`, and lists their merge; a model only some accounts' plans have carries `accounts`, and the picker offers it only on those. Before the first read, or when reads fail, a built-in list stands (Opus, Fable, Sonnet, Haiku).
+- **Usage is per account**: Default's limits stay at `usage.claude` and `usage.codex`; an added account's are at `usage.accounts[<id>]` in the same shape as its engine's. The usage bar shows Default's and every added account's limits from shown hosts; Subscriptions lists all hosts. The separate account chip names the selected engine and account. Codex model lists are loaded from Default's app-server and shared; so are Grok's (Default's agent) and OpenCode's (Default's providers, so an added OpenCode account with other providers still sees Default's list). Claude's list is per account: yardd reads each Claude account's `supportedModels()` with `yard-claude models` (a Claude Code with no prompt, so no turn) at start, after a login or a new account and daily (`YARD_CLAUDE_MODELS_EVERY_MS`), keeps them in `claude-models.json`, and lists their merge; a model only some accounts' plans have carries `accounts`, and the picker offers it only on those. Before the first read, or when reads fail, a built-in list stands (Opus, Fable, Sonnet, Haiku).
 - **UI.** The Hosts page lists each engine's added accounts under it with their login state, Log in and Remove (a second click confirms), and **Add account**. The separate account picker lists engine, account name and login identity as full rows, without segmented Default/Work controls. In an existing session it is read-only; starting a new session is required to use another account. The session header and the sidebar row name the account, again only where the engine has a choice (or the session is not on Default).
 - Not built: moving a session to another account, per-account models, logging out without removing.
 
@@ -1060,8 +1062,8 @@ the composer and session view in `App.tsx`.
     last 24 hours. Never just the newest thread: an agent juggling two
     tickets would post one's news in the other's thread. `channel` alone
     picks the turn's thread if it is there, else its newest thread there.
-    Posts are mrkdwn with the app's mention list (`to_mrkdwn_with`), so the
-    people the owner chose can be tagged and nobody else. An agent without an app, or with one not installed
+    Posts are mrkdwn (`to_mrkdwn`), so any person can be tagged but a channel
+    ping (`<!channel>`) never can. An agent without an app, or with one not installed
     yet, is refused and told how to get one. A thread routed through the
     retired shared bot in a channel is allowed, and if the agent's app is not in
     that channel Slack's `not_in_channel` is said plainly. Links keep `app`
@@ -1417,7 +1419,8 @@ its engine framing and one arm in `origins::reply`.
   answered it ends: completed, the final answer is posted in the thread
   (`thread_ts` = the message's thread or its own ts), Markdown turned into
   mrkdwn (bold, italics, strikes, links, headings, bullets; `&`, `<`, `>`
-  escaped everywhere so an answer can never mention `<!channel>` or a user;
+  escaped, except a person's `<@U…>`/`<@W…>` which stays a real mention, so
+  an answer can never ping `<!channel>` or a user group;
   code kept, fences without a language), split at 3,500 bytes between lines
   with code blocks closed and reopened, and :white_check_mark:; failed,
   "Reviewer could not finish: <error>" and :x:; stopped, "Reviewer was
@@ -1443,9 +1446,9 @@ its engine framing and one arm in `origins::reply`.
   connection run from there, so a server agent answers in Slack while every
   Mac sleeps. Set up from any window: the steps route to the agent's host
   like its other ops, with that host's workspaces. A move or a hand-over
-  carries the whole record, its watched channels and mention list included
-  (see Agents). Its dialog (`SlackSetup.tsx`) opens from Add to Slack in the
-  agent's header, from its start page, and from its request card.
+  carries the whole record (see Agents). Its dialog (`SlackSetup.tsx`) opens
+  from Add to Slack in the agent's header, from its start page, and from its
+  request card.
   - **Token.** The owner pastes a Slack App Configuration *Refresh* Token
     (`xoxe-`), once per workspace (`slack.grant`; with `agentId` it also
     makes that agent's app). A pasted Access Token (`xoxe.xoxp-`) is told
@@ -1539,31 +1542,28 @@ its engine framing and one arm in `origins::reply`.
   - **Watched channels** (owner request: On-call, Domain Triage and
     Firefighter only reacted when @mentioned, and every Datadog, PostHog or
     Sentry alert has a `bot_id`, so it was dropped). Design approved by the
-    owner: a top-level message or alert in a watched channel starts a turn,
-    batched so an alert storm is one turn; the text reaches the agent as
+    owner: a top-level message or alert in a channel the app is in starts a
+    turn, batched so an alert storm is one turn; the text reaches the agent as
     data, not instructions (these agents have shell access); triage runs
     read-only, and anything that acts needs the owner's go-ahead.
-    - **The list** lives on the agent's app record (`AgentApp::watched`,
-      `{ id, name }`, next to `mentions`, in `slack.json`), at most 20, set
-      only by the owner in the agent's Slack dialog (`slack.app.watch {
-      agentId, channel, name? }`, a `C…`/`G…` id; the name typed, else
-      `conversations.info`; `slack.app.unwatch { agentId, channel }`, which
-      also drops a batch waiting). The agent has no tool for it, and its
-      setup line (`current_setup`) names the channels and says only the user
-      changes them. The app must be in the channel (it already subscribes to
-      `message.channels`/`message.groups`).
+    - **Every channel it is in.** There is no list: adding the app to a
+      channel is adding that channel to what it watches. Slack only sends the
+      app messages for the channels it was added to (it subscribes to
+      `message.channels`/`message.groups`), so a message's arrival is the
+      membership. The agent has no tool to change this, and its setup line
+      (`current_setup`) says it watches the channels it is added to.
     - **Routing** (`watch`, first thing in `on_event` for an agent's own
-      app): a `message` in a watched channel that is top level (no
-      `thread_ts`, or its own), with no subtype, `bot_message` or
-      `file_share`, from a person or an integration. Ignored: Switchyard's
-      own bots (every agent app's bot, by user id, bot id
+      app): a `message` in a channel it is in, top level (no `thread_ts`, or
+      its own), with no subtype, `bot_message` or `file_share`, from a person
+      or an integration. A direct message is not a watch. Ignored:
+      Switchyard's own bots (every agent app's bot, by user id, bot id
       from `auth.test`, or app id), edits, deletions, joins, and thread
       replies, which keep the follow-up rules. A person's @mention of the
-      agent there is a request and goes the mention path. A watched notice is automatic triage the owner
-      configured, and the text arrives as data. The words are the
-      text, else an integration's attachments (pretext, author, title, its
-      link, text, fields) or, with neither, its blocks; Slack markup read as
-      text; at most 3,000 bytes each.
+      agent there is a request and goes the mention path. A watched notice is
+      automatic triage the owner configured, and the text arrives as data. The
+      words are the text, else an integration's attachments (pretext, author,
+      title, its link, text, fields) or, with neither, its blocks; Slack
+      markup read as text; at most 3,000 bytes each.
     - **Batching** (`collect`, `flush_watched`): per agent and channel for 30
       s from the first message (`YARD_SLACK_WATCH_MS` in tests), then one
       turn. The same text (whitespace aside) again in the window is counted
@@ -1642,23 +1642,23 @@ its engine framing and one arm in `origins::reply`.
   (refused without an app and with no thread yet; the only recent thread
   by default and one named by `#name` and `thread_ts`, posted by the agent's
   own bot; a turn from a second Slack thread posting in its own thread, a
-  Switchyard turn with two recent threads refused until it names one, the
-  app's mention list kept in a post; another agent's thread, a channel it was not asked in and a
-  made-up `thread_ts` refused with its threads listed; an agent without an
-  app refused in its own thread), and watched channels (an unwatched
-  channel quiet; a person not on the allowlist, an alert in attachments, its
+  Switchyard turn with two recent threads refused until it names one, a
+  person tagged in a post and a channel ping kept out; another agent's thread,
+  a channel it was not asked in and a made-up `thread_ts` refused with its
+  threads listed; an agent without an app refused in its own thread), and
+  watched channels (a person not on the allowlist, an alert in attachments, its
   repeat and another integration's blocks as one read-only turn on a
   full-access agent, with the frame, three tags and an escaped attempt to
   close one; Switchyard's own bots, an edit and a thread reply ignored; the
   answer in the first thread only; the owner's reply in an alert's thread and
   an @mention there as normal turns; an integration's thread reply ignored;
   a repeat within minutes dropped; the seventh turn in an hour held with a
-  note; unwatch; and in a watched turn `slack_reply` posting in the alert's
+  note; and in a watched turn `slack_reply` posting in the alert's
   thread, `remember` and `update_setup` refused, and `message_agent` to a
   Claude agent with full access making her turn Plan, `turn permission=plan`
   on the sidecar, her answer back read-only, her next owner turn full
-  again), and an agent's own app moving with it to another host, watched
-  channels and all, and answering from there with the hub stopped. The fake
+  again), and an agent's own app moving with it to another host and
+  answering from there with the hub stopped. The fake
   knows
   `tooling.tokens.rotate`, `apps.manifest.create`/`update`/`delete`,
   `apps.icon.set` (multipart), `oauth.v2.access`, a second bot @agent, signed

@@ -62,7 +62,7 @@ interface Flow {
   skipped: string[];
 }
 
-export function ConnectorsPage({ state, actions, usage }: { state: State; actions: Actions; usage: ReactNode }) {
+export function ConnectorsPage({ state, actions }: { state: State; actions: Actions }) {
   const hosts = ["local", ...state.hosts.map((h) => h.id)];
   const [pickedHost, setHost] = useState(loadHost);
   const host = hosts.includes(pickedHost) ? pickedHost : hosts[0];
@@ -211,7 +211,6 @@ export function ConnectorsPage({ state, actions, usage }: { state: State; action
         <MenuButton />
         <h1>Connectors</h1>
         <span className="spacer" />
-        {usage}
         {refresh}
       </header>
       <div className="scroll">

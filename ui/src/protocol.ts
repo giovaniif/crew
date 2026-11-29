@@ -240,10 +240,6 @@ export interface SlackAgentApp {
   syncError?: string | null;
   /** Which picture of the agent Slack has as its icon (`iconKey` in slack.ts); empty: none yet. */
   iconKey?: string;
-  /** The only people its Slack answers may @mention, chosen by the owner. */
-  mentions?: { id: string; name: string }[];
-  /** Channels whose new top-level messages and alerts reach the agent as data, chosen by the owner. */
-  watched?: { id: string; name: string }[];
   /** When ready: `connecting`, `connected` or `error` (Socket Mode); `events` until Slack's first event over HTTP. */
   state?: "connecting" | "connected" | "error" | "events";
   error?: string | null;
@@ -389,6 +385,22 @@ export interface CodexResetCredit {
   expiresAt?: number | null;
 }
 
+/** A limit reset a Claude account holds (sidecar/yard-claude/src/usage.ts). */
+export interface ClaudeReset {
+  id: string;
+  /** "Full reset" when it refills the week, else what it is for ("Fable reset"). */
+  name: string;
+  label: string;
+  left: number;
+  total: number;
+  /** Epoch seconds: the last moment it can be used. */
+  endsAt: number | null;
+  /** Window names it refills. */
+  clears: string[];
+  usableNow: boolean;
+  givesBackWeekly: boolean;
+}
+
 export interface Usage {
   claude?: {
     status?: string;
@@ -397,6 +409,10 @@ export interface Usage {
     /** Fractions, from a yardd older than `windows`. */
     fiveHour?: number | null;
     sevenDay?: number | null;
+    /** The limit resets the account was granted (Claude Code's /reset-limits), spent ones included. */
+    resets?: ClaudeReset[];
+    /** Epoch seconds: when yardd last read `resets`. */
+    resetsReadAt?: number;
   };
   /** Codex's main limit, every limit by id (the main one included) and its free resets. */
   codex?: CodexLimit & { byLimitId?: Record<string, CodexLimit> | null; resetCredits?: { availableCount?: number; credits?: CodexResetCredit[] | null } | null };

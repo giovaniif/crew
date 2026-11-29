@@ -1,6 +1,8 @@
 # Plan usage and the model picker's sections
 
-Plan usage is available from one compact sidebar Usage row, opening a popover with one group per account. Subscriptions is the full page for usage, reset times and source hosts. Limits are shared across hosts and keep the existing report freshness rules. Models and accounts use separate composer controls.
+Plan usage is a bar along the bottom of the window (Option A of the Claude Design review, 2026-11-27): one chip per account with its fullest window and the limit resets it holds (↻ n; the reset that expires first anywhere gets an amber dot). A chip opens its account's card: every window with its reset time, then each kind of reset with **Use**, an inline confirm (what drops to 0, which one is spent) and "Reset used · limits refilled". Subscriptions is the full page for usage, reset times and source hosts. Limits are shared across hosts and keep the existing report freshness rules. Models and accounts use separate composer controls.
+
+The fakes hold resets like the owner's accounts on 2026-11-27: Claude Default one free full reset and two Fable resets (a spent monthly one counts as "1 used"), Codex two "Full reset" credits; spending one empties the windows it refills. Recipes that spend one run last.
 
 ## Setup
 
@@ -17,32 +19,35 @@ yv iso down
 
 ## Recipes
 
-### usage-strip-in-sidebar
+### usage-bar-at-the-bottom
 Viewports: both
-One Usage row opens the Codex usage meters at either viewport.
+The bar sits at the bottom of the main column, one chip per account, every
+chip on screen without opening anything. The Codex chip opens its card with
+both windows, at either viewport (a bottom sheet on the phone).
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"expect":"role:region:Codex · Default","text":"12%"},{"expect":"role:region:Codex · Default","text":"34%"},{"expect":"role:dialog:Subscription usage","inViewport":true},{"shot":"usage"}]'
-yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"expect":"role:region:Codex · Default","text":"12%"},{"expect":"role:region:Codex · Default","text":"34%"},{"expect":"role:dialog:Subscription usage","inViewport":true},{"shot":"usage"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"role:contentinfo:Plan usage","inViewport":true},{"expect":"role:button:Claude · Default usage","text":"47%"},{"expect":"role:button:Codex · Default usage","text":"34%"},{"expect":"role:button:Grok · Default usage","text":"23%"},{"eval":"(() => { const b = document.querySelector(\".usage-bar\").getBoundingClientRect(); return b.height <= 36 && Math.round(innerHeight - b.bottom) === 0; })()","equals":true},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"expect":"role:dialog:Codex · Default","text":"34%"},{"expect":"role:dialog:Codex · Default","inViewport":true},{"eval":"Math.round(document.querySelector(\".usage-popover\").getBoundingClientRect().width)","equals":300},{"shot":"usage"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:contentinfo:Plan usage","inViewport":true},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"expect":"role:dialog:Codex · Default","text":"34%"},{"eval":"(() => { const p = document.querySelector(\".usage-popover\").getBoundingClientRect(); return [p.left, p.right - innerWidth, p.bottom - innerHeight].map(Math.round).join(); })()","equals":"0,0,0"},{"shot":"usage"},{"press":"Escape"},{"expect":"role:dialog:Codex · Default","count":0}]'
 ```
 
-### usage-strip-claude
+### usage-card-claude
 Viewports: both
-The popover also shows all reported Claude windows.
+Claude's card shows every reported window and the resets the account holds,
+by kind, with when each must be used.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"expect":"role:region:Claude · Default","text":"47%"},{"expect":"role:region:Claude · Default","text":"17%"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"expect":"role:region:Claude · Default","text":"47%"},{"expect":"role:region:Claude · Default","text":"17%"}]'
+yv drive 'new' --viewport desktop --steps '[{"expect":"role:button:Claude · Default usage","text":"↻ 3"},{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"expect":"role:dialog:Claude · Default","text":"17%"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"expect":{"css":".usage-card-reset","hasText":"Fable reset ×2"}},{"expect":"css:.usage-card-reset","text":"use by"},{"expect":"css:.usage-card-foot","text":"1 used"},{"shot":"claude-card"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"expect":"role:dialog:Claude · Default","text":"17%"},{"expect":{"css":".usage-card-reset","hasText":"Fable reset ×2"}},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"claude-card"}]'
 ```
 
 ### picker-has-no-meters
 Viewports: both
-Models have no plan meters; usage reports reset times in the separate popover:
+Models have no plan meters; usage reports reset times in the account's card:
 one per Codex window, the fake's second limit (TEST-Spark's week) included.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.model-popover [role=progressbar]","count":0},{"press":"Escape"},{"click":"role:button:Subscription usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
-yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.model-popover [role=progressbar]","count":0},{"press":"Escape"},{"press":"Escape"},{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.model-popover [role=progressbar]","count":0},{"press":"Escape"},{"click":"role:button:Codex · Default usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"role:button:Model Fake Fast"},{"expect":{"css":".picker-item","hasText":"Fake Fast"}},{"expect":"css:.model-popover [role=progressbar]","count":0},{"press":"Escape"},{"press":"Escape"},{"click":"role:button:Codex · Default usage"},{"expect":"css:.usage-reset","count":3},{"shot":"usage-reset-times"}]'
 ```
 
 ### picker-other-engine-collapsed
@@ -61,15 +66,12 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:butt
 
 ### meters-zero-after-reset
 Viewports: both
-Past a reset, the 30-second clock redraws its limit as 0%, keeps unexpired weekly usage and drops the reset tooltip.
-An Other accounts row shows only its first meter (#292), so Claude's unexpired
-weekly 17% is read on its own card, in a Claude session.
+Past a reset, the 30-second clock redraws its limit as 0% and keeps unexpired
+weekly usage, in the open card and on the chip.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"expect":"role:region:Codex · Default","text":"12%"},{"eval":"(() => { const real=Date.now; Date.now=() => real()+3*3600*1000; return true; })()","equals":true},{"wait":31000},{"expect":"role:region:Codex · Default","text":"0%"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude · Default","text":"0% of 5-hour"},{"expect":"role:region:Codex · Default","text":"34%"},{"expect":"css:.compact-meter[title*=now]","count":0},{"shot":"usage-after-reset"}]'
-yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"expect":"role:region:Codex · Default","text":"12%"},{"eval":"(() => { const real=Date.now; Date.now=() => real()+3*3600*1000; return true; })()","equals":true},{"wait":31000},{"expect":"role:region:Codex · Default","text":"0%"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude · Default","text":"0% of 5-hour"},{"expect":"role:region:Codex · Default","text":"34%"},{"expect":"css:.compact-meter[title*=now]","count":0},{"shot":"usage-after-reset"}]'
-yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"expect":"role:region:Claude · Default","text":"47%"},{"eval":"(() => { const real=Date.now; Date.now=() => real()+3*3600*1000; return true; })()","equals":true},{"wait":31000},{"expect":"role:region:Claude · Default","text":"0% used"},{"expect":"role:region:Claude · Default","text":"17%"},{"expect":"css:.compact-meter[title*=now]","count":0},{"shot":"claude-after-reset"}]'
-yv drive 'session:{{sid_claude}}' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"expect":"role:region:Claude · Default","text":"47%"},{"eval":"(() => { const real=Date.now; Date.now=() => real()+3*3600*1000; return true; })()","equals":true},{"wait":31000},{"expect":"role:region:Claude · Default","text":"0% used"},{"expect":"role:region:Claude · Default","text":"17%"},{"expect":"css:.compact-meter[title*=now]","count":0},{"shot":"claude-after-reset"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"eval":"(() => { const real=Date.now; Date.now=() => real()+3*3600*1000; return true; })()","equals":true},{"wait":31000},{"expect":"role:dialog:Codex · Default","text":"0%"},{"expect":"role:dialog:Codex · Default","text":"34%"},{"press":"Escape"},{"expect":"role:button:Claude · Default usage","text":"17%"},{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"0%"},{"expect":"role:dialog:Claude · Default","text":"17%"},{"shot":"usage-after-reset"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"eval":"(() => { const real=Date.now; Date.now=() => real()+3*3600*1000; return true; })()","equals":true},{"wait":31000},{"expect":"role:dialog:Codex · Default","text":"0%"},{"expect":"role:dialog:Codex · Default","text":"34%"},{"press":"Escape"},{"expect":"role:button:Claude · Default usage","text":"17%"},{"shot":"usage-after-reset"}]'
 ```
 
 ### claude-usage-after-restart
@@ -78,23 +80,22 @@ A restart preserves Claude usage without spending a new turn.
 
 ```sh
 yv iso restart
-yv drive 'new' --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"expect":"role:region:Claude · Default","text":"47%"},{"shot":"usage-after-restart"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"expect":"role:region:Claude · Default","text":"47%"},{"shot":"usage-after-restart"}]'
+yv drive 'new' --viewport desktop --steps '[{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"shot":"usage-after-restart"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","text":"47%"},{"shot":"usage-after-restart"}]'
 ```
 
 ### strip-names-every-account
 Viewports: both
-Every account has a labelled group, including Default and an added account reported without a turn.
-The added account is logged in first (the fake Claude's `good-code`): since the
-approved Usage design (#292) an account that needs sign-in shows **Sign in** in
-its row, not meters.
+Every account has its own chip, including Default and an added account reported without a turn.
+The added account is logged in first (the fake Claude's `good-code`): an
+account that needs sign-in shows **Sign in** on its chip, not a percent.
 
 ```sh
 yv api '{"op":"account.add","engine":"claude","name":"TEST-Work"}' --wait '{"op":"accounts","accounts":[{"name":"TEST-Work"}]}' --save work_acct='accounts[name=TEST-Work].id'
 yv api '{"op":"login.start","engine":"claude","account":"{{work_acct}}"}' --wait '{"op":"login"}'
 yv api '{"op":"login.code","engine":"claude","account":"{{work_acct}}","code":"good-code"}' --wait '{"op":"engines","accounts":{"{{work_acct}}":{"loggedIn":true}}}' --timeout 20000
-yv drive 'new' --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude · Default","count":1},{"expect":"role:region:Claude · TEST-Work","count":1},{"expect":"role:region:Claude · TEST-Work","text":"91%"},{"expect":"role:region:Claude · Default","text":"47%"},{"shot":"usage-accounts"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude · Default","count":1},{"expect":"role:region:Claude · TEST-Work","count":1},{"expect":"role:region:Claude · TEST-Work","text":"91%"},{"expect":"role:region:Claude · Default","text":"47%"},{"shot":"usage-accounts"}]'
+yv drive 'new' --viewport desktop --steps '[{"expect":"role:button:Claude · Default usage","count":1},{"expect":"role:button:Claude · TEST-Work usage","count":1},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"expect":"role:button:Claude · Default usage","text":"47%"},{"click":"role:button:Claude · TEST-Work usage"},{"expect":"role:dialog:Claude · TEST-Work","text":"40%"},{"shot":"usage-accounts"}]'
+yv drive 'new' --viewport mobile --steps '[{"expect":"role:button:Claude · Default usage","count":1},{"expect":"role:button:Claude · TEST-Work usage","count":1},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"expect":"role:button:Claude · Default usage","text":"47%"},{"shot":"usage-accounts"}]'
 ```
 
 ### picker-names-the-account
@@ -119,38 +120,63 @@ yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"exp
 
 ### every-window-reset-at-a-glance
 Viewports: both
-Every limit window of every engine and account says when it resets. The
-sidebar's Usage row names the reset of the window whose percent it shows
-("5-hour resets in …"). Under Other accounts each account lists every window
-it reports, each with "Resets <time> · in …", not only its first percent:
-Codex's 5-hour and week, its second limit (the fake's TEST-Spark week) and its
-free "Full reset" credits with the first expiry; Grok's weekly credits. The
-engines that report nothing are named. Subscriptions gives every reset as a
-time and a countdown. Before: the row read only "47% used", other accounts
-showed "12% of 5-hour" with no reset, Subscriptions only "resets in …", Codex's
-full resets and other limits were dropped by yardd, and Grok said nothing.
+Every limit window of every engine and account says when it resets: each
+card row ends with its reset time (a time today, else a date; the full
+"Resets <time> · in …" on hover), the chip's tooltip lists every window with
+its reset. Codex's card has its 5-hour, its week, its second limit (the
+fake's TEST-Spark week) and its free "Full reset" credits with when to use
+them; Grok's has its weekly credits. Subscriptions gives every reset as a
+time and a countdown, and names the engines that report nothing.
 
 ```sh
-yv drive 'new' --viewport desktop --steps '[{"expect":"role:button:Subscription usage","text":"47% used"},{"expect":"css:.usage-trigger-reset","text":"5-hour resets in"},{"click":"role:button:Subscription usage"},{"click":"role:button:Other accounts"},{"expect":"role:region:Codex · Default","text":"12% of 5-hour"},{"expect":"role:region:Codex · Default","text":"34% of Week"},{"expect":"role:region:Codex · Default","text":"5% of Week · TEST-Spark"},{"expect":"role:region:Codex · Default","text":"2 full resets available"},{"expect":"role:region:Codex · Default","text":"First expires"},{"expect":{"css":".usage-other-account","hasText":"Codex · Default"},"text":"Resets "},{"expect":"role:region:Grok · Default","text":"23% of Week"},{"expect":"role:region:Grok · Default","text":"Resets "},{"expect":"css:.usage-silent","text":"OpenCode and Gemini don\u0027t report limits."},{"expect":"css:.usage-other-meter","count":4},{"shot":"usage-resets"},{"press":"Escape"},{"goto":"subscriptions"},{"expect":"role:region:Claude · Default","text":"· in 1 h"},{"expect":"role:region:Codex · Default","text":"2 full resets available"},{"expect":"role:region:Grok · Default","text":"23% used"},{"expect":{"css":".subscription-row","hasText":"Grok · Default"},"text":"Resets "},{"shot":"subscriptions-resets"}]'
-yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Subscription usage","text":"47% used"},{"expect":"css:.usage-trigger-reset","text":"5-hour resets in"},{"eval":"document.querySelector(\".usage-dock\").getBoundingClientRect().height <= 48","equals":true},{"click":"role:button:Subscription usage"},{"click":"role:button:Other accounts"},{"expect":"role:region:Codex · Default","text":"5% of Week · TEST-Spark"},{"expect":"role:region:Codex · Default","text":"2 full resets available"},{"expect":"role:region:Grok · Default","text":"23% of Week"},{"expect":"css:.usage-silent","text":"OpenCode and Gemini don\u0027t report limits."},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"usage-resets"}]'
+yv drive 'new' --viewport desktop --steps '[{"expect":"css:.usage-chip[title*=\u00275-hour: 47%\u0027]"},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"expect":"role:dialog:Codex · Default","text":"Week · TEST-Spark"},{"expect":"css:.usage-reset","count":3},{"expect":"css:.usage-card-reset","text":"Full reset ×2"},{"expect":"css:.usage-card-reset","text":"use by"},{"shot":"usage-resets"},{"press":"Escape"},{"click":"role:button:Grok · Default usage"},{"expect":"role:dialog:Grok · Default","text":"23%"},{"expect":"css:.usage-reset","count":1},{"press":"Escape"},{"goto":"subscriptions"},{"expect":"role:region:Claude · Default","text":"· in 1 h"},{"expect":"role:region:Claude · Default","text":"1 full reset · 2 Fable resets available"},{"expect":"role:region:Codex · Default","text":"2 full resets available"},{"expect":"role:region:Grok · Default","text":"23% used"},{"expect":{"css":".subscription-row","hasText":"Grok · Default"},"text":"Resets "},{"shot":"subscriptions-resets"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"Week · TEST-Spark"},{"expect":"css:.usage-card-reset","text":"Full reset ×2"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"usage-resets"}]'
 yv drive 'subscriptions' --viewport mobile --steps '[{"expect":"role:region:Claude · Default","text":"· in 1 h"},{"expect":"role:region:Codex · Default","text":"2 full resets available"},{"expect":"role:region:Grok · Default","text":"23% used"},{"expect":{"css":".subscription-row","hasText":"Grok · Default"},"text":"Resets "},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"subscriptions-resets"}]'
 ```
 
 ### sign-in-from-usage-while-on-hosts
 Viewports: both
-Sign in on a signed-out account in the usage popover opens Engine logins,
+Sign in on a signed-out account's card opens Engine logins,
 also when Hosts is already open on another tab. Before the fix, the URL
 changed to `tab=engines` but the page stayed on Sessions, so Sign in looked
 dead.
 
 ```sh
 yv api '{"op":"account.add","engine":"claude","name":"TEST-Away"}' --wait '{"op":"accounts","accounts":[{"name":"TEST-Away"}]}' --save away_acct='accounts[name=TEST-Away].id'
-yv drive hosts --viewport desktop --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"click":"role:button:Subscription usage"},{"click":"role:button:Other accounts"},{"click":"role:button:Sign in — Claude · TEST-Away"},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
-yv drive hosts --viewport mobile --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"click":"role:button:Other accounts"},{"click":"role:button:Sign in — Claude · TEST-Away"},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":"css:.host-inspector-heading","inViewport":true},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
+yv drive hosts --viewport desktop --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"expect":"role:button:Claude · TEST-Away usage","text":"Sign in"},{"click":"role:button:Claude · TEST-Away usage"},{"expect":"role:dialog:Claude · TEST-Away","text":"Sign in to see usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
+yv drive hosts --viewport mobile --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"click":"role:button:Claude · TEST-Away usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":"css:.host-inspector-heading","inViewport":true},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
 yv api '{"op":"account.remove","id":"{{away_acct}}"}' --wait '{"op":"accounts"}'
 ```
 
+### use-a-claude-reset
+Viewports: both
+**Use** on a reset asks first, inline in the card: what it refills ("5-hour
+47% → 0 · Week 17% → 0") and which one it spends. **Use reset** spends it
+(`usage.reset`, the sidecar's `reset <id>`), the card says "Reset used ·
+limits refilled", the windows it refilled read 0% and the kind is gone from
+the list (one fewer on the chip). Cancel spends nothing. The desktop run
+spends the full reset, the phone run a Fable one.
+
+```sh
+yv drive 'new' --viewport desktop --steps '[{"click":"role:button:Claude · Default usage"},{"click":"role:button:Use full reset"},{"expect":"role:group:Use a full reset","text":"5-hour 47% → 0 · Week 17% → 0"},{"click":"role:button:Cancel"},{"expect":"role:group:Use a full reset","count":0},{"click":"role:button:Use full reset"},{"shot":"confirm"},{"click":"role:button:Use reset"},{"expect":"role:status","text":"Reset used · limits refilled"},{"expect":"role:dialog:Claude · Default","text":"0%"},{"expect":"role:button:Use full reset","count":0},{"expect":"css:.usage-card-foot","text":"2 used"},{"expect":"role:button:Claude · Default usage","text":"↻ 2"},{"shot":"reset-used"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Claude · Default usage"},{"click":"role:button:Use Fable reset"},{"expect":"role:group:Use a Fable reset","text":"5-hour"},{"shot":"confirm"},{"click":"role:button:Use reset"},{"expect":"role:status","text":"Reset used · limits refilled"},{"expect":"css:.usage-card-reset","text":"Fable reset"},{"expect":"css:.usage-card-foot","text":"3 used"},{"shot":"reset-used"}]'
+grep -q 'reset free_reset_oct_2026' "$(v fake)/sidecar.log"
+```
+
+### use-a-codex-reset
+Viewports: both
+Codex's free "Full reset" credits are spent the same way
+(`account/rateLimitResetCredit/consume`, the credit that expires first):
+both windows of its main limit read 0% and one credit fewer is left.
+
+```sh
+yv drive 'new' --viewport desktop --steps '[{"click":"role:button:Codex · Default usage"},{"click":"role:button:Use full reset"},{"expect":"role:group:Use a full reset","text":"5-hour 12% → 0 · Week 34% → 0"},{"click":"role:button:Use reset"},{"expect":"role:status","text":"Reset used · limits refilled"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"expect":"role:button:Codex · Default usage","text":"↻ 1"},{"shot":"codex-reset-used"}]'
+yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Codex · Default usage"},{"click":"role:button:Use full reset"},{"click":"role:button:Use reset"},{"expect":"role:status","text":"Reset used · limits refilled"},{"expect":"css:.usage-card-reset","count":0},{"shot":"codex-reset-used"}]'
+grep -q 'reset RateLimitResetCredit_fake1' "$(v fake)/codex.log"
+```
+
 ## Gotchas
+- Claude's resets are read from the claude.ai usage endpoint with the account's own login (Keychain on macOS, `.credentials.json` elsewhere) and only for Claude Code's terminal User-Agent (`claude-cli/<v> (external, cli)`); any other answers "ineligible: surface". The endpoint is rate limited (429 after a burst of probes), so yardd reads the resets at most every 30 minutes per account, plus on Refresh, a new login and right after a reset. Not read through a real Mac Keychain yet: only the Linux file path was exercised against a real account.
 - Grok's allowance comes from its agent's `_x.ai/billing` (no turn), read at
   start, every 10 minutes, after a sign-in and after each Grok turn. The
   fake answers in the field names of grok 1.0.77's BillingConfig; the real

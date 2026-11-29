@@ -6,7 +6,7 @@ import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { SlackConversationPage, SlackSidebar } from "./SlackPage";
-import { Subscriptions, UsageStrip, type UsageAccount } from "./UsageMeters";
+import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
@@ -222,6 +222,7 @@ export function App() {
     onManageAccounts: () => actions.go({ page: "connectors" }),
     onManage: (host: string) => actions.go({ page: "hosts", host, tab: "engines" }),
     onRefresh: actions.refreshUsage,
+    onReset: actions.resetUsage,
   };
   const [importing, setImporting] = useState(false);
   const [navigating, setNavigating] = useState(false);
@@ -353,7 +354,6 @@ export function App() {
           state={state}
           actions={sidebarActions}
           shown={visibleHosts}
-          usage={<UsageStrip {...usage} />}
           open={drawer}
           hidden={sidebarHidden}
           nativeMenu={nativeMenu}
@@ -424,7 +424,6 @@ export function App() {
                 <MenuButton />
                 <h2 className="label-narrow">New session</h2>
                 <span className="spacer" />
-                <UsageStrip {...usage} compact />
                 <button className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}><Icon d={PLUG} size={17} /></button>
                 <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
               </header>
@@ -449,7 +448,7 @@ export function App() {
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} />}
-          {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} usage={<UsageStrip {...usage} compact />} />}
+          {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
             // until the host's snapshot has it, instead of opening blank and saving a copy.
@@ -463,6 +462,7 @@ export function App() {
               <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} />
             </PeekScope>
           )}
+          <UsageBar {...usage} />
         </div>
       </div>
       {navigating && <NavigationPalette state={state} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
@@ -1029,11 +1029,10 @@ function GroupHead({ name, count, open, onToggle, members, mark, actions }: { na
   );
 }
 
-function Sidebar({ state, actions, shown, usage, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
   actions: Actions;
   shown: string[];
-  usage: ReactNode;
   open: boolean;
   hidden: boolean;
   nativeMenu: boolean;
@@ -1287,7 +1286,6 @@ function Sidebar({ state, actions, shown, usage, open, hidden, nativeMenu, onImp
         </div>
       )}
       <PressureBanners state={state} actions={actions} place="side" />
-      {usage}
       {shown.length > 0 && (
         <div className="sidebar-bottom">
           {shown.map((id) => {

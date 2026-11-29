@@ -60,7 +60,12 @@
 //
 // `usage` answers the plan limits the real one reads from Claude Code's usage
 // report, without a turn: 47% of 5 hours and 17% of the week, or 91% / 40%
-// when CLAUDE_CONFIG_DIR names an extra account. Logged as `usage config=…`.
+// when CLAUDE_CONFIG_DIR names an extra account. Logged as `usage config=…`
+// (`skip-resets` added when yardd asks it not to read the resets).
+// The default account also holds three limit resets, as a Max plan did on
+// 2026-11-27: one free full reset and two Fable resets (a spent monthly one
+// is listed with none left). `reset <id>` spends one (logged `reset <id>`,
+// kept in FAKE_CODEX_DIR): its windows read 0% after it.
 //
 // `models` answers the model list the real one reads from Claude Code
 // (`supportedModels()`, mapped to the picker's shape), without a turn: Opus
@@ -96,18 +101,51 @@ const out = (msg) => process.stdout.write(JSON.stringify(msg) + "\n");
 const emit = (event) => out({ type: "event", event });
 
 const mode = process.argv[2];
+const spentFile = dir ? `${dir}/claude-resets-used` : "";
+const spent = () => (spentFile && existsSync(spentFile) ? readFileSync(spentFile, "utf8").split("\n").filter(Boolean) : []);
+const RESETS = [
+  { id: "full-reset-2611", name: "Full reset", label: "One full limit reset (November 2026)", total: 1, spent: true, days: 13, clears: ["five_hour", "seven_day", "seven_day_overage_included"] },
+  { id: "free_reset_oct_2026", name: "Full reset", label: "Free limit reset", total: 1, days: 19, clears: ["five_hour", "seven_day", "seven_day_overage_included"] },
+  { id: "launch-2610-fable", name: "Fable reset", label: "New model launch: one Fable reset", total: 1, days: 102, clears: ["five_hour", "seven_day_overage_included"], back: true },
+  { id: "launch-2610-fable-6mo", name: "Fable reset", label: "New model launch: one more Fable reset", total: 1, days: 102, clears: ["five_hour", "seven_day_overage_included"], back: true },
+];
 if (mode === "usage") {
-  log(`usage config=${process.env.CLAUDE_CONFIG_DIR ?? ""}`);
+  const skip = process.env.YARD_CLAUDE_SKIP_RESETS === "1";
+  log(`usage config=${process.env.CLAUDE_CONFIG_DIR ?? ""}${skip ? " skip-resets" : ""}`);
   const at = (s) => Math.floor(Date.now() / 1000) + s;
   const extra = !!process.env.CLAUDE_CONFIG_DIR;
-  out({
-    usage: {
-      windows: {
-        five_hour: { utilization: extra ? 0.91 : 0.47, resetsAt: at(2 * 3600) },
-        seven_day: { utilization: extra ? 0.4 : 0.17, resetsAt: at(3 * 86400) },
-      },
+  const used = spent();
+  const cleared = new Set(RESETS.filter((r) => used.includes(r.id)).flatMap((r) => r.clears));
+  const pick = (name, value) => (cleared.has(name) ? 0 : value);
+  const usage = {
+    windows: {
+      five_hour: { utilization: pick("five_hour", extra ? 0.91 : 0.47), resetsAt: at(2 * 3600) },
+      seven_day: { utilization: pick("seven_day", extra ? 0.4 : 0.17), resetsAt: at(3 * 86400) },
     },
-  });
+  };
+  if (!extra && !skip)
+    usage.resets = RESETS.map((r) => ({
+      id: r.id, name: r.name, label: r.label, total: r.total,
+      left: r.spent || used.includes(r.id) ? 0 : r.total,
+      endsAt: at(r.days * 86400), clears: r.clears, usableNow: !r.spent, givesBackWeekly: !!r.back,
+    }));
+  out({ usage });
+  process.exit(0);
+}
+if (mode === "reset") {
+  const id = process.argv[3] ?? "";
+  log(`reset ${id} config=${process.env.CLAUDE_CONFIG_DIR ?? ""}`);
+  const grant = process.env.CLAUDE_CONFIG_DIR ? undefined : RESETS.find((r) => r.id === id);
+  if (!grant) {
+    out({ result: "ineligible", reason: "unknown_grant", resetsLeft: null });
+    process.exit(0);
+  }
+  if (grant.spent || spent().includes(id)) {
+    out({ result: "already_used", reason: null, resetsLeft: 0 });
+    process.exit(0);
+  }
+  if (spentFile) appendFileSync(spentFile, `${id}\n`);
+  out({ result: "reset", reason: null, resetsLeft: 0 });
   process.exit(0);
 }
 if (mode === "models") {

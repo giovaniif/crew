@@ -676,6 +676,20 @@ pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     Ok(())
 }
 
+/// Spend one of the account's free "Full reset" credits (`id`, or the next
+/// one when empty), then read its limits again. The answer is Codex's
+/// outcome: `reset`, `nothingToReset`, `noCredit` or `alreadyRedeemed`.
+pub async fn reset(app: &Arc<App>, account: &str, id: Option<&str>) -> Result<Value> {
+    let c = client(app, account).await?;
+    // One key per attempt: Codex spends nothing twice for the same key.
+    let key = crate::agent_tools::random_key();
+    let answer = c.request("account/rateLimitResetCredit/consume", json!({ "creditId": id, "idempotencyKey": key })).await?;
+    if let Err(e) = refresh_usage(app, account).await {
+        eprintln!("yardd: codex usage for {account} after a reset: {e:#}");
+    }
+    Ok(json!({ "outcome": answer["outcome"] }))
+}
+
 /// Ask Codex which models and efforts the Default account has. Other
 /// accounts share the list; they differ in limits, which load per account.
 pub async fn load_models(app: &Arc<App>, account: &str) -> Result<()> {

@@ -20,6 +20,8 @@ export interface UsageWindow {
 export interface ClaudeUsage {
   status?: string;
   windows: Record<string, UsageWindow>;
+  /** The limit resets the account holds (see fromResetStatus), when read. */
+  resets?: ClaudeReset[];
 }
 
 /** Epoch seconds from a number, or from the ISO string the usage endpoint uses. */
@@ -98,4 +100,55 @@ export function fromUsageReport(report: any): ClaudeUsage | null {
     windows[key] = { utilization: l.percent / 100, resetsAt: seconds(l.resets_at), ...(label ? { label } : {}) };
   }
   return Object.keys(windows).length ? { windows } : null;
+}
+
+/** A limit reset the account was granted (Claude Code's `/reset-limits`):
+ *  spending one refills the windows it `clears`. */
+export interface ClaudeReset {
+  id: string;
+  /** "Full reset" when it refills the week, else what it is for ("Fable reset"). */
+  name: string;
+  /** The server's own words for the grant. */
+  label: string;
+  left: number;
+  total: number;
+  /** Epoch seconds: the last moment it can be used. */
+  endsAt: number | null;
+  /** Window names it refills (`five_hour`, `seven_day`, ...). */
+  clears: string[];
+  usableNow: boolean;
+  /** It refills the 5-hour window and gives the use back to the week. */
+  givesBackWeekly: boolean;
+}
+
+function resetName(label: string, clears: string[]): string {
+  if (clears.includes("seven_day")) return "Full reset";
+  const model = label.match(/\b(Fable|Opus|Sonnet|Haiku)\b/i)?.[1];
+  return model ? `${model[0].toUpperCase()}${model.slice(1).toLowerCase()} reset` : "Partial reset";
+}
+
+/** The resets from the usage endpoint's reset-status block (`cedar_ember`),
+ *  every grant, spent ones included (`left` 0), so the UI can say how many
+ *  were used. Null when the account is not eligible or the block is missing. */
+export function fromResetStatus(status: any): ClaudeReset[] | null {
+  if (!status || typeof status !== "object" || status.eligible !== true || !Array.isArray(status.grants)) return null;
+  const out: ClaudeReset[] = [];
+  for (const g of status.grants) {
+    if (typeof g?.id !== "string" || !g.id) continue;
+    const clears = Array.isArray(g.clears) ? g.clears.filter((c: unknown): c is string => typeof c === "string") : [];
+    const label = typeof g.label === "string" ? g.label : "";
+    const left = Number.isInteger(g.resets_left) && g.resets_left > 0 ? g.resets_left : 0;
+    out.push({
+      id: g.id,
+      name: resetName(label, clears),
+      label,
+      left: g.paused ? 0 : left,
+      total: Number.isInteger(g.resets_total) && g.resets_total > 0 ? g.resets_total : left,
+      endsAt: seconds(g.ends_at),
+      clears,
+      usableNow: g.usable_now === true,
+      givesBackWeekly: g.gives_back_weekly === true,
+    });
+  }
+  return out;
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fromUsageReport, mergeUsage } from "./usage";
+import { fromResetStatus, fromUsageReport, mergeUsage } from "./usage";
 
 test("one rate_limit_event carries one window; later events add to it", () => {
   let u = mergeUsage(null, { status: "allowed", rateLimitType: "five_hour", utilization: 0.47, resetsAt: 1_800_010_000 });
@@ -89,4 +89,35 @@ test("report rows beyond session and the weeks are kept, labelled, so a new limi
       monthly_all: { utilization: 0.05, resetsAt: Date.parse("2026-12-01T00:00:00+00:00") / 1000, label: "Monthly" },
     },
   });
+});
+
+// The reset-status block as the usage endpoint answered it for a Max account
+// on 2026-11-27: a spent monthly full reset, a free one, two Fable resets.
+const status = {
+  eligible: true,
+  grants: [
+    { id: "full-reset-2611", label: "One full limit reset (November 2026)", resets_total: 1, resets_left: 0, ends_at: "2026-12-10T22:00:00+00:00", clears: ["five_hour", "seven_day", "seven_day_overage_included"], paused: false, usable_now: false, gives_back_weekly: false },
+    { id: "free_reset_oct_2026", label: "Free limit reset", resets_total: 1, resets_left: 1, ends_at: "2026-12-16T04:59:00+00:00", clears: ["five_hour", "seven_day", "seven_day_overage_included"], paused: false, usable_now: true, gives_back_weekly: false },
+    { id: "launch-2610-fable", label: "New model launch: one Fable reset for Max, Team Premium and Enterprise Premium", resets_total: 1, resets_left: 1, ends_at: "2027-03-09T07:59:00+00:00", clears: ["five_hour", "seven_day_overage_included"], paused: false, usable_now: true, gives_back_weekly: true },
+    { id: "launch-2610-fable-6mo", label: "New model launch: one more Fable reset at 6 months' tenure", resets_total: 1, resets_left: 1, ends_at: "2027-03-09T07:59:00+00:00", clears: ["five_hour", "seven_day_overage_included"], paused: true, usable_now: true, gives_back_weekly: true },
+  ],
+};
+
+test("reset grants are named by what they refill, spent and paused ones count as none left", () => {
+  const r = fromResetStatus(status)!;
+  expect(r.map((g) => [g.id, g.name, g.left, g.total])).toEqual([
+    ["full-reset-2611", "Full reset", 0, 1],
+    ["free_reset_oct_2026", "Full reset", 1, 1],
+    ["launch-2610-fable", "Fable reset", 1, 1],
+    ["launch-2610-fable-6mo", "Fable reset", 0, 1],
+  ]);
+  expect(r[1].endsAt).toBe(Date.parse("2026-12-16T04:59:00+00:00") / 1000);
+  expect(r[2].clears).toEqual(["five_hour", "seven_day_overage_included"]);
+  expect(r[2].givesBackWeekly).toBe(true);
+});
+
+test("no reset list for an account the server does not offer resets to", () => {
+  expect(fromResetStatus({ eligible: false, ineligible_reason: "surface", grants: [] })).toBeNull();
+  expect(fromResetStatus(null)).toBeNull();
+  expect(fromResetStatus({ eligible: true, grants: [{ label: "no id" }] })).toEqual([]);
 });

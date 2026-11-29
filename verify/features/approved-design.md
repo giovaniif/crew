@@ -50,29 +50,33 @@ yv drive connectors --steps '[{"expect":"role:region:Needs you"},{"expect":"role
 
 ### compact-usage
 Viewports: desktop
-One account is shown first and other accounts can be expanded.
+Each account opens its own compact card from its chip in the usage bar;
+Refresh reads that account again.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"expect":"role:dialog:Subscription usage"},{"expect":"role:button:Other accounts"},{"click":"role:button:Other accounts"},{"expect":"css:.compact-subscription"},{"click":"role:button:Refresh usage"},{"expect":"role:button:Refresh usage","enabled":true},{"shot":"usage"}]'
+yv drive new --viewport desktop --steps '[{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default"},{"expect":"css:.usage-card-limits"},{"click":"role:button:Refresh usage"},{"expect":"role:button:Refresh usage","enabled":true},{"shot":"usage"}]'
 ```
 
-### phone-usage-opens-from-header
+### phone-usage-opens-from-bar
 Viewports: mobile
-The phone header opens the compact usage sheet without opening the sidebar.
+On a phone the usage bar is at the bottom of the page and a chip opens its
+account's sheet without opening the sidebar.
 
 ```sh
-yv drive new --viewport mobile --steps '[{"click":"css:.new-bar .mobile-usage-trigger"},{"expect":"role:dialog:Subscription usage","inViewport":true},{"expect":"css:.app.drawer-open","count":0},{"press":"Escape"},{"expect":"role:dialog:Subscription usage","count":0}]'
+yv drive new --viewport mobile --steps '[{"expect":"role:contentinfo:Plan usage","inViewport":true},{"click":"role:button:Claude · Default usage"},{"expect":"role:dialog:Claude · Default","inViewport":true},{"expect":"css:.app.drawer-open","count":0},{"press":"Escape"},{"expect":"role:dialog:Claude · Default","count":0}]'
 ```
 
-
-### usage-popover-follows-prototype
+### usage-card-follows-prototype
 Viewports: both
-Usage opens above the rail row on desktop and in a full-width bottom sheet
-on phones. The account name, engine and limit details have distinct rows.
+The approved Claude Design Option A (2026-11-27, revised the same day): the
+card opens 6 px above its chip, left-aligned with it, 300 px wide; on phones
+it is a full-width bottom sheet. One header row (engine mark, account, login),
+one row per window (label, bar, percent, reset time), resets as rows with
+**Use**, a footer with Manage accounts.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Subscription usage"},{"shot":"usage-desktop"},{"eval":"(() => { const p = document.querySelector('"'"'.usage-popover'"'"').getBoundingClientRect(); const a = document.querySelector('"'"'.usage-trigger'"'"').getBoundingClientRect(); return [p.left - a.left, a.top - p.bottom, p.width].map(Math.round).join(); })()","equals":"0,6,320"},{"expect":"css:.usage-account-line","text":"Codex"},{"expect":"role:dialog:Subscription usage","text":"5-hour window"},{"expect":"role:dialog:Subscription usage","text":"12% used"},{"expect":"css:.usage-reset","text":"Resets"},{"expect":"css:.usage-other-account","count":0},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude \u00b7 Default","text":"47%"},{"click":"role:button:Refresh usage"},{"expect":"role:status","text":"Updated at"},{"click":"role:button:Manage accounts"},{"expect":"role:heading:Connectors"}]'
-yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Subscription usage"},{"shot":"usage-phone"},{"eval":"(() => { const p = document.querySelector('"'"'.usage-popover'"'"').getBoundingClientRect(); return [p.left, p.right - innerWidth, p.bottom - innerHeight].map(Math.round).join(); })()","equals":"0,0,0"},{"expect":"role:dialog:Subscription usage","text":"5-hour window"},{"expect":"role:button:Close usage popover"},{"click":"role:button:Other accounts"},{"expect":"role:region:Claude \u00b7 Default","text":"47%"},{"shot":"usage-phone-expanded"},{"press":"Escape"},{"expect":"role:dialog:Subscription usage","count":0}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Codex · Default usage"},{"shot":"usage-desktop"},{"eval":"(() => { const p = document.querySelector(\u0027.usage-popover\u0027).getBoundingClientRect(); const a = document.querySelector(\u0027.usage-chip[aria-expanded=true]\u0027).getBoundingClientRect(); return [p.left - a.left, a.top - p.bottom, p.width].map(Math.round).join(); })()","equals":"0,6,300"},{"expect":"css:.usage-card-head","text":"Codex · Default"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"expect":"css:.usage-card-reset","text":"Full reset"},{"click":"role:button:Manage accounts"},{"expect":"role:heading:Connectors"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:Codex · Default usage"},{"shot":"usage-phone"},{"eval":"(() => { const p = document.querySelector(\u0027.usage-popover\u0027).getBoundingClientRect(); return [p.left, p.right - innerWidth, p.bottom - innerHeight].map(Math.round).join(); })()","equals":"0,0,0"},{"expect":"role:dialog:Codex · Default","text":"5-hour"},{"press":"Escape"},{"expect":"role:dialog:Codex · Default","count":0}]'
 ```
 
 ### hosts-stays-in-host-status-and-page-search

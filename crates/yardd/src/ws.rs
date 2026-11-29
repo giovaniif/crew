@@ -515,12 +515,26 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "usage.refresh" => {
             let account = account_field(msg);
             match str_field(msg, "engine")? {
-                "claude" => claude::refresh_usage(app, account).await?,
+                "claude" => claude::refresh_usage(app, account, true).await?,
                 "codex" => crate::codex::refresh_usage(app, account).await?,
                 "grok" => crate::grok::refresh_usage(app, account).await?,
                 _ => bail!("this engine does not report subscription limits"),
             }
             let _ = direct.send(json!({ "op": "usage.refreshed", "ref": msg["ref"] }).to_string());
+        }
+        // Spend one of an account's limit resets. `id` names the grant (Claude)
+        // or credit (Codex); the limits are read again before the answer.
+        "usage.reset" => {
+            let account = account_field(msg);
+            let id = msg["id"].as_str().filter(|s| !s.is_empty());
+            let mut answer = match str_field(msg, "engine")? {
+                "claude" => claude::reset(app, account, id.context("which reset to use")?).await?,
+                "codex" => crate::codex::reset(app, account, id).await?,
+                _ => bail!("this engine has no limit resets"),
+            };
+            answer["op"] = json!("usage.resetDone");
+            answer["ref"] = msg["ref"].clone();
+            let _ = direct.send(answer.to_string());
         }
         "engines.status" => {
             let app = app.clone();

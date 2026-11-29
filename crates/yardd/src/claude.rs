@@ -59,7 +59,7 @@ pub async fn run_usage_refresh(app: Arc<App>) {
         let mut accounts = vec![crate::accounts::DEFAULT.to_string()];
         accounts.extend(app.accounts.all().into_iter().filter(|a| a.engine == "claude").map(|a| a.id));
         for account in accounts {
-            if let Err(e) = refresh_usage(&app, &account).await {
+            if let Err(e) = refresh_usage(&app, &account, false).await {
                 eprintln!("yardd: claude usage for {account}: {e:#}");
             }
         }
@@ -75,22 +75,26 @@ pub fn refresh_usage_soon(app: &Arc<App>, account: &str) {
     }
     let (app, account) = (app.clone(), account.to_string());
     tokio::spawn(async move {
-        if let Err(e) = refresh_usage(&app, &account).await {
+        if let Err(e) = refresh_usage(&app, &account, true).await {
             eprintln!("yardd: claude usage for {account}: {e:#}");
         }
     });
 }
 
 /// A one-shot of the sidecar (`usage`, `models`) on an account: its one JSON line.
-async fn one_shot(app: &Arc<App>, account: &str, mode: &str) -> Result<Value> {
+async fn one_shot(app: &Arc<App>, account: &str, args: &[&str], envs: &[(&str, &str)], within: u64) -> Result<Value> {
+    let mode = args.first().copied().unwrap_or("");
     let mut cmd = sidecar_command(app)?;
-    cmd.arg(mode).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+    cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
     if let Some(dir) = app.accounts.config_dir("claude", account)? {
         cmd.env(crate::accounts::env_var("claude"), dir);
     }
-    let out = tokio::time::timeout(std::time::Duration::from_secs(60), cmd.output())
+    for (k, v) in envs {
+        cmd.env(k, v);
+    }
+    let out = tokio::time::timeout(std::time::Duration::from_secs(within), cmd.output())
         .await
-        .map_err(|_| anyhow::anyhow!("no answer within 60 s"))?
+        .map_err(|_| anyhow::anyhow!("no answer within {within} s"))?
         .context("could not start the Claude sidecar")?;
     let text = String::from_utf8_lossy(&out.stdout);
     let line = text.lines().rev().find(|l| l.trim_start().starts_with('{')).unwrap_or("");
@@ -101,13 +105,41 @@ async fn one_shot(app: &Arc<App>, account: &str, mode: &str) -> Result<Value> {
     Ok(v)
 }
 
-pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
-    let v = one_shot(app, account, "usage").await?;
+fn epoch_seconds() -> f64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
+}
+
+/// The account's limits, and its reset grants when `force` or when the last
+/// read of them is older than `usage::RESETS_EVERY` (that endpoint is rate
+/// limited; the limits are not).
+pub async fn refresh_usage(app: &Arc<App>, account: &str, force: bool) -> Result<()> {
+    let kept = {
+        let usage = app.usage.lock().unwrap();
+        if account == crate::accounts::DEFAULT { usage["claude"].clone() } else { usage["accounts"][account].clone() }
+    };
+    let now = epoch_seconds();
+    let skip = !force && crate::usage::claude_resets_fresh(&kept, now);
+    let v = one_shot(app, account, &["usage"], if skip { &[("YARD_CLAUDE_SKIP_RESETS", "1")] } else { &[] }, 60).await?;
     // An account with no plan limits (an API key) has none to show.
     if v["usage"]["windows"].is_object() {
-        app.set_usage("claude", account, v["usage"].clone());
+        let mut fresh = v["usage"].clone();
+        if fresh.get("resets").is_some() {
+            fresh["resetsReadAt"] = json!(now);
+        }
+        app.update_usage("claude", account, |kept| crate::usage::keep_claude_resets(kept, fresh));
     }
     Ok(())
+}
+
+/// Spend one of the account's reset grants (`id`), then read its limits and
+/// grants again. The answer is the server's outcome: `reset` when it went
+/// through, otherwise why nothing was spent.
+pub async fn reset(app: &Arc<App>, account: &str, id: &str) -> Result<Value> {
+    let v = one_shot(app, account, &["reset", id], &[], 90).await?;
+    if let Err(e) = refresh_usage(app, account, true).await {
+        eprintln!("yardd: claude usage for {account} after a reset: {e:#}");
+    }
+    Ok(json!({ "outcome": v["result"], "reason": v["reason"] }))
 }
 
 /// How often each Claude account's model list is read again. A read runs no
@@ -219,7 +251,7 @@ pub fn publish_models(app: &App) {
 /// Read one account's models from Claude Code (`yard-claude models`). A failed
 /// read keeps what the account had.
 pub async fn refresh_models(app: &Arc<App>, account: &str) -> Result<()> {
-    let v = one_shot(app, account, "models").await?;
+    let v = one_shot(app, account, &["models"], &[], 60).await?;
     let models: Vec<Value> = v["models"]
         .as_array()
         .map(|l| l.iter().filter(|m| m["id"].as_str().is_some_and(|id| !id.is_empty()) && m["name"].is_string()).cloned().collect())

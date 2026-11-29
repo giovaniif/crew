@@ -3299,6 +3299,57 @@ async fn codex_usage_keeps_the_full_resets_and_every_limit() {
 }
 
 #[tokio::test]
+async fn a_codex_full_reset_is_spent_and_the_limits_read_again() {
+    let sb = Sandbox::new("codex-reset-use");
+    let d = sb.start();
+    let mut c = d.client().await;
+    c.wait_for("codex usage", |m| (m["op"] == "usage" || m["op"] == "snapshot") && m["usage"]["codex"]["resetCredits"]["availableCount"] == 2).await;
+    let from = c.mark();
+    c.send(json!({ "op": "usage.reset", "engine": "codex", "id": "RateLimitResetCredit_fake1", "ref": "r1" })).await;
+    let done = c.wait_after(from, "the reset answer", |m| m["op"] == "usage.resetDone" && m["ref"] == "r1").await;
+    assert_eq!(done["outcome"], "reset", "{done}");
+    // The answer comes after the limits were read again: one credit fewer, windows empty.
+    let usage = c.wait_after(from, "the limits after the reset", |m| m["op"] == "usage" && m["usage"]["codex"]["resetCredits"]["availableCount"] == 1).await;
+    assert_eq!(usage["usage"]["codex"]["primary"]["usedPercent"], 0, "{usage}");
+    let log = fs::read_to_string(sb.fake_state().join("codex.log")).unwrap_or_default();
+    assert!(log.contains("reset RateLimitResetCredit_fake1"), "{log}");
+}
+
+#[tokio::test]
+async fn a_claude_reset_is_spent_and_its_grants_are_kept_between_reads() {
+    let sb = Sandbox::new("claude-reset-use");
+    let sidecar = claude_sidecar();
+    let d = sb.start_with(&[("YARD_SIDECAR", &sidecar), ("YARD_CLAUDE_USAGE_EVERY_MS", "600000")]);
+    let mut c = d.client().await;
+    let got = c.wait_for("claude resets", |m| m["op"] == "usage" && m["usage"]["claude"]["resets"].is_array()).await;
+    let resets = got["usage"]["claude"]["resets"].as_array().unwrap().clone();
+    assert_eq!(resets.iter().map(|r| r["left"].as_i64().unwrap()).sum::<i64>(), 3, "{resets:?}");
+    assert!(got["usage"]["claude"]["resetsReadAt"].is_number());
+
+    let from = c.mark();
+    c.send(json!({ "op": "usage.reset", "engine": "claude", "id": "free_reset_oct_2026", "ref": "r1" })).await;
+    let done = c.wait_after(from, "the reset answer", |m| m["op"] == "usage.resetDone" && m["ref"] == "r1").await;
+    assert_eq!(done["outcome"], "reset", "{done}");
+    let after = c
+        .wait_after(from, "limits after the reset", |m| m["op"] == "usage" && m["usage"]["claude"]["windows"]["seven_day"]["utilization"] == 0)
+        .await;
+    let free = after["usage"]["claude"]["resets"].as_array().unwrap().iter().find(|r| r["id"] == "free_reset_oct_2026").cloned().unwrap();
+    assert_eq!(free["left"], 0, "{free}");
+
+    // Spending it again spends nothing: the server's own answer comes back.
+    let from = c.mark();
+    c.send(json!({ "op": "usage.reset", "engine": "claude", "id": "free_reset_oct_2026", "ref": "r2" })).await;
+    let again = c.wait_after(from, "the second answer", |m| m["op"] == "usage.resetDone" && m["ref"] == "r2").await;
+    assert_eq!(again["outcome"], "already_used", "{again}");
+    // Claude has no "next reset": a grant must be named.
+    let from = c.mark();
+    c.send(json!({ "op": "usage.reset", "engine": "claude", "ref": "r3" })).await;
+    assert!(c.wait_error(from, "usage.reset").await.contains("which reset"));
+    let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap();
+    assert!(log.contains("reset free_reset_oct_2026"), "{log}");
+}
+
+#[tokio::test]
 async fn a_claude_turn_keeps_the_windows_it_did_not_report() {
     // A turn's rate_limit_events name only the windows that turn touched;
     // they replaced everything, so the per-model week the usage report had
