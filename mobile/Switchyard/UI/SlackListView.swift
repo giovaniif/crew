@@ -27,6 +27,8 @@ struct SlackHome: View {
                     }
                 }
         }
+        // Neutral, like the web page: Slack's own colours stay in its cards.
+        .tint(.primary)
     }
 }
 

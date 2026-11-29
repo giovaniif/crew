@@ -491,7 +491,8 @@ enum SlackCompose {
     /// left selected), or a prefix on each selected line. The new text and selection.
     static func apply(_ format: Format, to text: String, start: Int, end: Int) -> (text: String, start: Int, end: Int) {
         let chars = Array(text)
-        let start = max(0, min(start, chars.count)), end = max(start, min(end, chars.count))
+        let start = max(0, min(start, chars.count))
+        let end = max(start, min(end, chars.count))
         let wrap: (String, String, String)? = switch format {
         case .bold: ("*", "*", "bold")
         case .italic: ("_", "_", "italic")
@@ -521,7 +522,8 @@ enum SlackCompose {
     /// A link put where the selection is; the selection is its label.
     static func link(_ url: String, label: String, in text: String, start: Int, end: Int) -> (text: String, caret: Int) {
         let chars = Array(text)
-        let start = max(0, min(start, chars.count)), end = max(start, min(end, chars.count))
+        let start = max(0, min(start, chars.count))
+        let end = max(start, min(end, chars.count))
         let clean = label.map { "[]|\n".contains($0) ? " " : $0 }.reduce(into: "") { $0.append($1) }.trimmingCharacters(in: .whitespaces)
         let link = !clean.isEmpty && clean != url ? "[\(clean)](\(url))" : url
         return (String(chars[..<start]) + link + String(chars[end...]), start + link.count)

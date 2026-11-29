@@ -182,8 +182,10 @@
     }
    ],
    "users": {
+    "UME": "You",
     "UANA": "Ana Lima",
-    "UME": "You"
+    "UBRU": "Bruno Costa",
+    "UCAR": "Carla Dias"
    },
    "faces": {}
   },
@@ -294,7 +296,10 @@
     }
    ],
    "users": {
-    "UBRU": "Bruno Costa"
+    "UME": "You",
+    "UANA": "Ana Lima",
+    "UBRU": "Bruno Costa",
+    "UCAR": "Carla Dias"
    },
    "faces": {}
   },
@@ -347,9 +352,10 @@
     }
    ],
    "users": {
-    "UCAR": "Carla Dias",
+    "UME": "You",
     "UANA": "Ana Lima",
-    "UME": "You"
+    "UBRU": "Bruno Costa",
+    "UCAR": "Carla Dias"
    },
    "faces": {}
   },
@@ -377,8 +383,10 @@
     }
    ],
    "users": {
+    "UME": "You",
+    "UANA": "Ana Lima",
     "UBRU": "Bruno Costa",
-    "UANA": "Ana Lima"
+    "UCAR": "Carla Dias"
    },
    "faces": {}
   },
@@ -406,8 +414,10 @@
     }
    ],
    "users": {
+    "UME": "You",
+    "UANA": "Ana Lima",
     "UBRU": "Bruno Costa",
-    "UME": "You"
+    "UCAR": "Carla Dias"
    },
    "faces": {}
   },
@@ -425,6 +435,9 @@
     }
    ],
    "users": {
+    "UME": "You",
+    "UANA": "Ana Lima",
+    "UBRU": "Bruno Costa",
     "UCAR": "Carla Dias"
    },
    "faces": {}
@@ -473,8 +486,10 @@
     }
    ],
    "users": {
+    "UME": "You",
+    "UANA": "Ana Lima",
     "UBRU": "Bruno Costa",
-    "UME": "You"
+    "UCAR": "Carla Dias"
    },
    "faces": {}
   },
@@ -525,6 +540,7 @@
     }
    ],
    "users": {
+    "UME": "You",
     "UANA": "Ana Lima",
     "UBRU": "Bruno Costa",
     "UCAR": "Carla Dias"

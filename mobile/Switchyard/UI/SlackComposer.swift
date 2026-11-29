@@ -111,6 +111,8 @@ struct SlackComposer: View {
             guard let draft = app.slackDraft else { return }
             app.slackDraft = nil
             text = draft
+            // The caret goes after it, where typing would leave it.
+            selection = TextSelection(insertionPoint: text.endIndex)
         }
         .alert("Add a link", isPresented: $linking) {
             TextField("Text", text: $linkLabel)

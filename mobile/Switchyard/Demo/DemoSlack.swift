@@ -82,10 +82,15 @@ final class DemoSlack {
         case "slack.inbox.messages":
             let thread = msg["thread"].string
             let page = pages[key(msg, thread: thread)] ?? ["messages": [], "users": [:], "faces": [:]]
-            deliver(0.15) {
-                ["op": "slack.inbox.messages", "team": .string(team), "channel": .string(channel), "thread": JSON(thread), "before": msg["before"],
-                 "messages": msg["before"].isNull ? page["messages"] : [], "users": page["users"], "faces": page["faces"], "more": false]
-            }
+            var reply: [String: JSON] = ["op": "slack.inbox.messages", "team": .string(team), "channel": .string(channel), "more": false]
+            reply["thread"] = JSON(thread)
+            reply["before"] = msg["before"]
+            // Everything is in the first page: an older one is empty.
+            reply["messages"] = msg["before"].isNull ? page["messages"] : .array([])
+            reply["users"] = page["users"]
+            reply["faces"] = page["faces"]
+            let answer = JSON.object(reply)
+            deliver(0.15) { answer }
         case "slack.inbox.read":
             let ts = msg["ts"].text
             setConversation(team, channel) { c in
