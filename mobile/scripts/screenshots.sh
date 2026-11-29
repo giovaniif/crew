@@ -46,7 +46,6 @@ for appearance in light dark; do
     shoot light-failed session:d6
     shoot light-new new
     shoot light-settings settings
-    shoot light-work-keys work:d1:keys
   fi
 done
 xcrun simctl terminate "$udid" "$bundle" || true

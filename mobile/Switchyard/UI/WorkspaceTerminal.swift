@@ -377,6 +377,7 @@ struct TerminalPane: View {
             }
         }
         .font(.body.weight(.medium))
+        .tint(.primary)
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
     }

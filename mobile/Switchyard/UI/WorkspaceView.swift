@@ -300,8 +300,13 @@ struct PullRequestPane: View {
                 }
                 .padding(.vertical, 4)
                 if let review = pr.review {
-                    LabeledContent("Review") {
-                        Label(review, systemImage: pr.reviewDecision == "APPROVED" ? "checkmark.seal" : pr.reviewDecision == "CHANGES_REQUESTED" ? "exclamationmark.bubble" : "person.badge.clock")
+                    // A Label inside LabeledContent sized the row to the whole list.
+                    HStack {
+                        Text("Review")
+                        Spacer()
+                        Image(systemName: pr.reviewDecision == "APPROVED" ? "checkmark.seal" : pr.reviewDecision == "CHANGES_REQUESTED" ? "exclamationmark.bubble" : "person.badge.clock")
+                            .foregroundStyle(.secondary)
+                        Text(review).foregroundStyle(.secondary)
                     }
                 }
                 if pr.state == .open, let merge = mergeText(pr) {
