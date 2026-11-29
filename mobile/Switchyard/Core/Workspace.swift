@@ -6,7 +6,7 @@ import Observation
 // and the `term.*` ops (crates/yardd/src/{git,pr,guard,pty}.rs).
 
 /// One file of `changes`, with its part of the diff.
-struct ChangedFile: Identifiable, Equatable, Sendable {
+struct WorkFile: Identifiable, Equatable, Sendable {
     var path: String
     /// A rename's old path.
     var from: String?
@@ -34,7 +34,7 @@ struct ChangedFile: Identifiable, Equatable, Sendable {
 
 /// Reply to `changes.get`: the working tree against HEAD.
 struct Changes: Equatable, Sendable {
-    var files: [ChangedFile]
+    var files: [WorkFile]
     var diff: String
     var truncated: Bool
     var branch: String
@@ -43,7 +43,7 @@ struct Changes: Equatable, Sendable {
     var sections: [String: String]
 
     init(_ j: JSON) {
-        files = j["files"].list.compactMap(ChangedFile.init)
+        files = j["files"].list.compactMap(WorkFile.init)
         diff = j["diff"].text
         truncated = j["truncated"].bool ?? false
         branch = j["branch"].text
@@ -54,7 +54,7 @@ struct Changes: Equatable, Sendable {
     var added: Int { files.reduce(0) { $0 + ($1.added ?? 0) } }
     var removed: Int { files.reduce(0) { $0 + ($1.removed ?? 0) } }
 
-    func diff(for file: ChangedFile) -> String? {
+    func diff(for file: WorkFile) -> String? {
         sections[file.path] ?? file.from.flatMap { sections[$0] }
     }
 }

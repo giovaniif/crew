@@ -113,7 +113,7 @@ struct ChangesPane: View {
         List {
             Section {
                 ForEach(changes.files) { file in
-                    NavigationLink(value: file.path) { ChangedFileRow(file: file) }
+                    NavigationLink(value: file.path) { WorkFileRow(file: file) }
                 }
             } header: {
                 HStack(spacing: 6) {
@@ -138,8 +138,8 @@ struct ChangesPane: View {
     }
 }
 
-struct ChangedFileRow: View {
-    let file: ChangedFile
+struct WorkFileRow: View {
+    let file: WorkFile
 
     var body: some View {
         HStack(spacing: 12) {
@@ -187,14 +187,14 @@ struct LineCounts: View {
 /// One file's diff: monospaced, added and removed lines on soft tints,
 /// scrolling sideways for long lines.
 struct DiffScreen: View {
-    let file: ChangedFile
+    let file: WorkFile
     let lines: [DiffLine]
     let truncated: Bool
     private let width: CGFloat
 
     private static let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
 
-    init(file: ChangedFile, diff: String?, truncated: Bool) {
+    init(file: WorkFile, diff: String?, truncated: Bool) {
         self.file = file
         self.truncated = truncated
         lines = diff.map { DiffParser.lines($0.replacingOccurrences(of: "\t", with: "    ")) } ?? []
