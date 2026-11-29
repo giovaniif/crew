@@ -2,6 +2,16 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.25.0 (2026-11-29)
+
+- **Usage is a bar along the bottom of the window.** Every account has a small chip with its fullest limit and the resets it holds, all visible at once. Click a chip for that account's card: every limit with when it resets, and its resets. The sidebar's Usage row is gone.
+- **See and use your limit resets.** Claude's free full reset and Fable resets now show up, next to Codex's full-reset credits. Use spends one after asking first, says what it refills, and the limits drop to 0%. The reset that expires first is marked.
+- **Connectors, rethought.** One card per service, whatever accounts and engines list it, under Needs you, Connected or Available. Sign in from the card, and choose which agents and automations may use it. OpenCode, Grok and Gemini sessions get connectors too: Switchyard signs them in and holds the tokens for those engines.
+- **Agents can ask for a connector.** A chat or agent that needs one shows a connect card in the conversation; Connect or Not now tells it, and it carries on. Only you can allow it.
+- **Slack reads like Slack.** Pictures, one line per day, alerts and app messages as cards with their fields, a thread pane you can resize, and a reply box with formatting, links and real @mentions of people. Filter, sort and star your Slack conversations, and the first import says what it brings in.
+- **Every sidebar list folds:** Pinned, Sessions, Slack and Agents, each still showing what waits for you.
+- **Slack agents are simpler to set up.** They can @mention anyone in the conversation (never @channel or @here), and they watch every channel their app is added to, with no list to keep.
+
 ## 0.24.1 (2026-11-27)
 
 - **OpenCode 2 models appear in New session.** Switchyard now lists your host's OpenCode models, including OpenCode Go, and applies the selected permission mode to OpenCode 2 sessions.
