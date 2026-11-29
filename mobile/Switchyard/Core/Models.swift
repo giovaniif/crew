@@ -114,6 +114,11 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     var pending: [PendingMessage]
     var createdAt: Double
     var updatedAt: Double
+    /// When its last turn ended, and when a run (an automation's) finished.
+    var turnEndedAt: Double?
+    var finishedAt: Double?
+    /// The start of its last answer: an agent's row shows it.
+    var lastMessage: String?
 
     init?(_ j: JSON) {
         guard let id = j["id"].string else { return nil }
@@ -139,6 +144,9 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
         pending = j["pending"].list.compactMap(PendingMessage.init)
         createdAt = j["createdAt"].double ?? 0
         updatedAt = j["updatedAt"].double ?? 0
+        turnEndedAt = j["turnEndedAt"].double
+        finishedAt = j["finishedAt"].double
+        lastMessage = j["lastMessage"].string
     }
 
     var isRemote: Bool { host != "local" && !host.isEmpty }
@@ -214,20 +222,55 @@ struct HostStats: Equatable, Sendable {
 struct AgentInfo: Identifiable, Equatable, Sendable {
     var id: String
     var name: String
+    /// What it is @mentioned by; older yardds send none (their names were handles).
+    var handle: String
     var color: String
+    /// Empty: yardd picks one from its id.
+    var face: String
     var about: String
     var engine: Engine
+    /// Empty: the host's default model for the engine.
+    var model: String
+    var effort: String
+    var account: String
+    /// Empty: its own folder in yardd's data dir.
+    var cwd: String
+    var permission: Permission
+    var instructions: String
+    var memory: String
     var builtin: Bool
     var chat: String?
+    /// Where its conversation runs: `local`, or a remote host's id.
+    var host: String
+    /// Conversations it left on a host it moved away from: readable, not answered from.
+    var previous: [String]
+    /// Made with New agent and still setting itself up in its conversation.
+    var setup: Bool
+    /// It asked for a folder, a permission or Slack and waits on the owner.
+    var asks: Bool
     init?(_ j: JSON) {
         guard let id = j["id"].string else { return nil }
         self.id = id
         name = j["name"].text
+        handle = j["handle"].string.flatMap { $0.isEmpty ? nil : $0 } ?? j["name"].text
         color = j["color"].string ?? "blue"
+        face = j["face"].text
         about = j["about"].text
         engine = Engine(rawValue: j["engine"].text) ?? .claude
+        model = j["model"].text
+        effort = j["effort"].text
+        account = j["account"].string ?? "default"
+        cwd = j["cwd"].text
+        permission = Permission(rawValue: j["permission"].text) ?? .ask
+        instructions = j["instructions"].text
+        memory = j["memory"].text
         builtin = j["builtin"].bool ?? false
         chat = j["chat"].string
+        host = j["host"].string.flatMap { $0.isEmpty ? nil : $0 } ?? "local"
+        previous = j["previous"].list.compactMap(\.string)
+        setup = j["setup"].bool ?? false
+        let r = j["request"]
+        asks = r["cwd"].string != nil || r["permission"].string != nil || r["slack"].bool == true
     }
 }
 

@@ -9,7 +9,7 @@ struct SessionsView: View {
     private var visible: [SessionMeta] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         return yard.sessions.values
-            .filter { $0.automation == nil }
+            .filter { $0.automation == nil && yard.agentOf($0) == nil }
             .filter { q.isEmpty || $0.title.lowercased().contains(q) || $0.cwd.lowercased().contains(q) || ($0.branch ?? "").lowercased().contains(q) }
             .sorted { $0.updatedAt > $1.updatedAt }
     }
@@ -28,9 +28,6 @@ struct SessionsView: View {
             if case .offline(let why) = yard.link {
                 OfflineRow(reason: why) { yard.resume() }
                     .listRowSeparator(.hidden)
-            }
-            if yard.slack.shown, query.isEmpty {
-                SlackEntryRow(yard: yard).tag(SlackRoute.tag)
             }
             section("Needs you", attention)
             section("Working", working)
@@ -57,7 +54,7 @@ struct SessionsView: View {
             }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search sessions")
-        .navigationTitle("Sessions")
+        .sectionTitle(.sessions)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 HostMenu(yard: yard)

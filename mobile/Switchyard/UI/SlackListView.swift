@@ -147,7 +147,7 @@ struct SlackListView: View {
             }
         }
         .searchable(text: $query, prompt: "Search conversations")
-        .navigationTitle("Slack")
+        .sectionTitle(.slack)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {

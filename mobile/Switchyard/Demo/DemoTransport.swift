@@ -12,6 +12,8 @@ final class DemoTransport: YardTransport {
     private var data: JSON = .null
     private var sessions: [String: JSON] = [:]
     private var histories: [String: [JSON]] = [:]
+    private var automations: [JSON] = []
+    private var agents: [JSON] = []
     private var shift: Double = 0
     private var next = 0
 
@@ -22,8 +24,26 @@ final class DemoTransport: YardTransport {
         }
         shift = Date().timeIntervalSince1970 * 1000 - (data["now"].double ?? 0)
         for s in data["snapshot"]["sessions"].list {
-            if let id = s["id"].string { sessions[id] = rebase(s, keys: ["createdAt", "updatedAt"]) }
+            if let id = s["id"].string { sessions[id] = rebase(s, keys: ["createdAt", "updatedAt", "turnEndedAt", "finishedAt"]) }
         }
+        automations = data["snapshot"]["automations"].list.map { a in
+            var o = rebase(a, keys: ["nextRun", "createdAt"]).object ?? [:]
+            if a["lastRun"].object != nil { o["lastRun"] = rebase(a["lastRun"], keys: ["at"]) }
+            // A clock schedule's next run is at its time, whenever the demo opens.
+            let s = Schedule(a["schedule"])
+            var match: DateComponents?
+            switch s {
+            case .daily(let t): match = Self.clock(t)
+            case .weekly(let day, let t): match = Self.clock(t); match?.weekday = day + 1
+            default: break
+            }
+            if let match, !(o["nextRun"]?.isNull ?? true),
+               let next = Calendar.current.nextDate(after: .now, matching: match, matchingPolicy: .nextTime) {
+                o["nextRun"] = .number(next.timeIntervalSince1970 * 1000)
+            }
+            return .object(o)
+        }
+        agents = data["snapshot"]["agents"].list
         for (id, events) in data["histories"].object ?? [:] {
             histories[id] = events.list.map { rebase($0, keys: ["at"]) }
         }
@@ -33,6 +53,10 @@ final class DemoTransport: YardTransport {
 
     /// His Slack, in slack-demo.json.
     private(set) var slack: DemoSlack!
+    private static func clock(_ t: String) -> DateComponents {
+        let p = t.split(separator: ":").compactMap { Int($0) }
+        return DateComponents(hour: p.first ?? 9, minute: p.count > 1 ? p[1] : 0)
+    }
 
     private func rebase(_ j: JSON, keys: [String]) -> JSON {
         guard var o = j.object else { return j }
@@ -48,6 +72,8 @@ final class DemoTransport: YardTransport {
             var snap = data["snapshot"].object ?? [:]
             snap["sessions"] = .array(Array(sessions.values))
             snap.merge(slack.snapshot) { $1 }
+            snap["automations"] = .array(automations)
+            snap["agents"] = .array(agents)
             return .object(snap)
         }
     }
@@ -122,6 +148,77 @@ final class DemoTransport: YardTransport {
             sessions[sid] = .object(s)
             deliver(after: 0.05) { ["op": "session.renamed", "ref": ref] }
             deliver(after: 0.06) { ["op": "session", "session": .object(s)] }
+        case "automation.save":
+            var a = msg["automation"].object ?? [:]
+            if let id = a["id"]?.string, let i = automations.firstIndex(where: { $0["id"].string == id }) {
+                var old = automations[i].object ?? [:]
+                for (k, v) in a { old[k] = v }
+                if old["enabled"]?.bool == false { old["nextRun"] = .null }
+                automations[i] = .object(old)
+                a = old
+            } else {
+                next += 1
+                a["id"] = .string("demo-auto-\(next)")
+                a["enabled"] = true
+                a["createdAt"] = now
+                automations.append(.object(a))
+            }
+            let saved = JSON.object(a)
+            deliver(after: 0.2) { ["op": "automation.saved", "automation": saved, "ref": ref] }
+            deliver(after: 0.25) { [self] in ["op": "automations", "automations": .array(automations)] }
+        case "automation.delete":
+            automations.removeAll { $0["id"] == msg["id"] }
+            deliver(after: 0.1) { [self] in ["op": "automations", "automations": .array(automations)] }
+        case "automation.run":
+            guard let a = automations.first(where: { $0["id"] == msg["id"] }) else { return }
+            next += 1
+            let id = "demo-run-\(next)"
+            sessions[id] = [
+                "id": .string(id), "title": .string("\(a["name"].text) · now"), "engine": a["engine"], "model": a["model"],
+                "effort": a["effort"], "status": "running", "cwd": a["cwd"], "host": "local", "permission": a["permission"],
+                "automation": a["id"], "archived": true, "pending": [], "createdAt": now, "updatedAt": now,
+            ]
+            histories[id] = []
+            deliver(after: 0.4) { [self] in ["op": "session", "session": sessions[id] ?? .null] }
+            deliver(after: 0.5) { ["op": "automation.ran", "id": a["id"], "outcome": "started", "sessionId": .string(id), "ref": ref] }
+            send(["op": "session.send", "sessionId": .string(id), "text": a["prompt"]])
+        case "agent.save":
+            var a = msg["agent"].object ?? [:]
+            if let id = a["id"]?.string, let i = agents.firstIndex(where: { $0["id"].string == id }) {
+                var old = agents[i].object ?? [:]
+                for (k, v) in a { old[k] = v }
+                old["handle"] = old["name"]
+                agents[i] = .object(old)
+                a = old
+            } else {
+                next += 1
+                a["id"] = .string("demo-agent-\(next)")
+                a["handle"] = a["name"]
+                agents.append(.object(a))
+            }
+            let saved = JSON.object(a)
+            deliver(after: 0.2) { ["op": "agent.saved", "agent": saved, "ref": ref] }
+            deliver(after: 0.25) { [self] in ["op": "agents", "agents": .array(agents)] }
+        case "agent.delete":
+            agents.removeAll { $0["id"] == msg["id"] }
+            deliver(after: 0.1) { ["op": "agent.deleted", "id": msg["id"], "ref": ref] }
+            deliver(after: 0.15) { [self] in ["op": "agents", "agents": .array(agents)] }
+        case "agent.ask":
+            guard let i = agents.firstIndex(where: { $0["id"] == msg["agentId"] }), var agent = agents[i].object else { return }
+            next += 1
+            let id = "demo-agent-chat-\(next)"
+            sessions[id] = [
+                "id": .string(id), "title": agent["name"] ?? "", "engine": agent["engine"] ?? "claude", "model": agent["model"] ?? "",
+                "effort": agent["effort"] ?? "", "status": "running", "cwd": "/home/you/.yard/agents", "host": "local",
+                "permission": agent["permission"] ?? "ask", "agent": msg["agentId"], "pending": [], "createdAt": now, "updatedAt": now,
+            ]
+            histories[id] = []
+            agent["chat"] = .string(id)
+            agents[i] = .object(agent)
+            deliver(after: 0.3) { [self] in ["op": "session", "session": sessions[id] ?? .null] }
+            deliver(after: 0.35) { [self] in ["op": "agents", "agents": .array(agents)] }
+            deliver(after: 0.4) { ["op": "created", "sessionId": .string(id), "ref": ref] }
+            send(["op": "session.send", "sessionId": .string(id), "text": msg["text"]])
         default:
             _ = slack.handle(msg)
         }
