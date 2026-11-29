@@ -1129,6 +1129,11 @@ pub fn route(msg: &Value) -> Option<String> {
             return host;
         }
     }
+    // The owner's own Slack on a host, shown here because this yardd has
+    // none connected: the window says which host (`host`).
+    if msg["op"].as_str().is_some_and(|op| op.starts_with("slack.inbox.")) {
+        return msg["host"].as_str().filter(|h| !h.is_empty() && *h != "local").map(str::to_string);
+    }
     // An agent another host owns: its ops go there (see `agents`).
     if let Some(id) = agent_ref(msg) {
         return id.split_once(SEP).map(|(h, _)| h.to_string());
@@ -1179,6 +1184,13 @@ fn outgoing(mut msg: Value) -> Value {
             }
             if msg["agent"]["host"].is_string() {
                 msg["agent"]["host"] = json!("local");
+            }
+        }
+        // Agents he calls from a reply sent through a host's Slack are that
+        // host's own there.
+        Some("slack.inbox.send") => {
+            for id in msg["mentions"].as_array_mut().into_iter().flatten() {
+                strip(id);
             }
         }
         _ if agent_ref(&msg).is_some() => strip(&mut msg["agentId"]),
@@ -1324,14 +1336,21 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
                 "automations": msg["automations"].take(),
                 // A phone connects to the host it can reach: the hub shows each one's.
                 "mobile": msg["mobile"].take(),
+                // The owner's own Slack, connected there: a hub with none
+                // of its own shows it (`slackSource` in the UI).
+                "slackInbox": msg["slackInbox"].take(),
+                "slackSync": msg["slackSync"].take(),
             });
         }
         // A remote's own remotes are not ours to show.
         // Its agents and Slack apps reach the windows merged with the hub's
         // (`agents::shown`, `slack::view`), from the hub's own connection.
         "hosts" | "host.snapshot" | "host.down" | "switchy.state" | "agents" => return None,
-        // The owner's own Slack is the hub's: a remote's is not shown.
-        "slack.inbox" | "slack.inbox.message" | "slack.inbox.messages" => return None,
+        // The owner's own Slack on that host: the window shows it when this
+        // yardd has none connected, and tells whose it is by `hostId`.
+        _ if op == "slack.inbox" || op.starts_with("slack.inbox.") => {
+            msg["hostId"] = json!(host);
+        }
         // The answer to a Slack op this window sent for one of its agents.
         "slack" if !msg["ref"].is_null() => {
             msg["hostId"] = json!(host);
@@ -1509,6 +1528,15 @@ mod tests {
         assert_eq!(route(&json!({ "op": "agent.new", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "slack.app.icon", "agentId": "h1~g1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "slack.me.retry" })), None, "the owner's own Slack is the hub's");
+        // His inbox on a host, when the window says so.
+        assert_eq!(route(&json!({ "op": "slack.inbox.send", "host": "h1", "team": "T", "channel": "D1" })).as_deref(), Some("h1"));
+        assert_eq!(route(&json!({ "op": "slack.inbox.send", "team": "T", "channel": "D1" })), None);
+        let sent = outgoing(json!({ "op": "slack.inbox.send", "host": "h1", "mentions": ["h1~g1"] }));
+        assert_eq!((sent["mentions"][0].as_str(), sent["host"].is_null()), (Some("g1"), true));
+        let list: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"slack.inbox","conversations":[]}"#).unwrap()).unwrap();
+        assert_eq!(list["hostId"], "h1");
+        let answer: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"slack.inbox.sent","ref":"r","ts":"1.0"}"#).unwrap()).unwrap();
+        assert_eq!((answer["hostId"].as_str(), answer["ref"].as_str()), (Some("h1"), Some("r")));
         let out = outgoing(json!({ "op": "agent.save", "agent": { "id": "h1~g1", "host": "h1", "memory": "m" } }));
         assert_eq!(out["agent"], json!({ "id": "g1", "host": "local", "memory": "m" }));
         assert!(outgoing(json!({ "op": "agent.save", "agent": { "name": "x", "host": "h1" } }))["agent"].get("id").is_none());
