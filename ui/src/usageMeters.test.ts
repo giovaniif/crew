@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { leadRow, subscriptionRows, triggerMeter, type SubscriptionSource } from "./UsageMeters";
+import { chipMeter, subscriptionRows, type SubscriptionSource } from "./UsageMeters";
 
 const NOW = 1_800_000_000_000;
 const at = (ms: number) => Math.floor(ms / 1000);
@@ -19,52 +19,33 @@ const source = (loggedIn: boolean | null, usage = claude(0.47)): SubscriptionSou
   },
 });
 
-describe("triggerMeter", () => {
+// Each account's chip in the usage bar shows its fullest window.
+const chip = (rows: ReturnType<typeof subscriptionRows>, account: string | null = null) => chipMeter(rows.find((r) => r.engine === "claude" && r.account === account)!);
+
+describe("chipMeter", () => {
   test("shows the fullest meter of a signed-in account", () => {
-    expect(triggerMeter(subscriptionRows([source(true)], NOW))?.percent).toBe(47);
+    expect(chip(subscriptionRows([source(true)], NOW))?.percent).toBe(47);
   });
 
-  test("leaves out an account that needs sign-in, as the popover does", () => {
-    // Meters outlive a lost sign-in; the popover hides them ("Sign in to see usage"),
-    // so the closed trigger must not show their percent either.
-    expect(triggerMeter(subscriptionRows([source(false)], NOW))).toBeUndefined();
+  test("leaves out an account that needs sign-in, as its card does", () => {
+    // Meters outlive a lost sign-in; the card hides them ("Sign in to see usage"),
+    // so the chip must not show their percent either.
+    expect(chip(subscriptionRows([source(false)], NOW))).toBeUndefined();
   });
 
   test("a login state not read yet still shows the last report", () => {
-    expect(triggerMeter(subscriptionRows([source(null)], NOW))?.percent).toBe(47);
-  });
-});
-
-describe("leadRow", () => {
-  const work = (five: number, loggedIn: boolean | null = true): SubscriptionSource => ({
-    host: "local",
-    usage: { claude: undefined, accounts: { acct_work: claude(five) } },
-    accounts: [{ id: "acct_work", engine: "claude", name: "TEST-Work" }],
-    engines: {
-      claude: { installed: true, loggedIn: true },
-      codex: { installed: true, loggedIn: true },
-      accounts: { acct_work: { installed: true, loggedIn } },
-    },
+    expect(chip(subscriptionRows([source(null)], NOW))?.percent).toBe(47);
   });
 
-  test("with nothing selected, leads with the account whose meter the trigger shows", () => {
-    // Default has no report and sorts first; the trigger reads TEST-Work's 91%,
-    // so the popover must open on TEST-Work, not on "No limits reported yet".
-    const rows = subscriptionRows([work(0.91)], NOW);
-    expect(rows[0].account).toBeNull();
-    expect(triggerMeter(rows)?.percent).toBe(91);
-    expect(leadRow(rows)?.account).toBe("TEST-Work");
-  });
-
-  test("falls back to the first row when no account reports limits", () => {
-    const rows = subscriptionRows([{ ...source(true), usage: {} }], NOW);
-    expect(triggerMeter(rows)).toBeUndefined();
-    expect(leadRow(rows)).toBe(rows[0]);
-  });
-
-  test("skips the stale report of an account that needs sign-in, as the trigger does", () => {
-    const rows = subscriptionRows([work(0.91, false)], NOW);
-    expect(triggerMeter(rows)).toBeUndefined();
-    expect(leadRow(rows)).toBe(rows[0]);
+  test("an added account's chip reads its own report, not Default's", () => {
+    const work: SubscriptionSource = {
+      host: "local",
+      usage: { claude: claude(0.2), accounts: { acct_work: claude(0.91) } },
+      accounts: [{ id: "acct_work", engine: "claude", name: "TEST-Work" }],
+      engines: { claude: { installed: true, loggedIn: true }, accounts: { acct_work: { installed: true, loggedIn: true } } },
+    };
+    const rows = subscriptionRows([work], NOW);
+    expect(chip(rows)?.percent).toBe(20);
+    expect(chip(rows, "TEST-Work")?.percent).toBe(91);
   });
 });

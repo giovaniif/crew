@@ -11,8 +11,8 @@ import type { SubscriptionSource } from "./UsageMeters";
 // missing export, before the change.
 const { metersFor, noLimitsNote, reportsLimits } = U;
 const fullResets = (...a: Parameters<typeof U.fullResets>) => U.fullResets(...a);
-const { Subscriptions, UsageStrip, subscriptionRows } = M;
-const OtherAccountRow = (p: Parameters<typeof M.OtherAccountRow>[0]) => M.OtherAccountRow(p);
+const { Subscriptions, UsageBar } = M;
+const resetGroups = (...a: Parameters<typeof U.resetGroups>) => U.resetGroups(...a);
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -53,24 +53,76 @@ const source = (now: number): SubscriptionSource => ({
   engines: { claude: { installed: true, loggedIn: true }, codex: { installed: true, loggedIn: true }, opencode: { installed: true } } as any,
 });
 
-describe("reset times at a glance", () => {
-  test("the sidebar's Usage row says when the window it shows resets", () => {
-    const html = renderToStaticMarkup(<UsageStrip sources={[source(Date.now())]} onManageAccounts={() => {}} onManage={() => {}} onRefresh={async () => ({})} />);
-    expect(html).toContain("91% used");
-    expect(html).toContain("5-hour resets in 1 h 35 min");
-  });
+// The resets a Max account held on 2026-11-27, as the sidecar reads them:
+// a spent monthly full reset, a free one, two Fable resets.
+const claudeResets = (now: number) => [
+  { id: "full-reset-2611", name: "Full reset", label: "One full limit reset", left: 0, total: 1, endsAt: at(now + 13 * DAY), clears: ["five_hour", "seven_day"], usableNow: false, givesBackWeekly: false },
+  { id: "free_reset_oct_2026", name: "Full reset", label: "Free limit reset", left: 1, total: 1, endsAt: at(now + 19 * DAY), clears: ["five_hour", "seven_day"], usableNow: true, givesBackWeekly: false },
+  { id: "launch-2610-fable-6mo", name: "Fable reset", label: "One more Fable reset", left: 1, total: 1, endsAt: at(now + 102 * DAY + HOUR), clears: ["five_hour", "seven_day_overage_included"], usableNow: true, givesBackWeekly: true },
+  { id: "launch-2610-fable", name: "Fable reset", label: "One Fable reset", left: 1, total: 1, endsAt: at(now + 102 * DAY), clears: ["five_hour", "seven_day_overage_included"], usableNow: true, givesBackWeekly: true },
+];
 
-  test("another account lists every window with its reset, not only the first one's percent", () => {
+const bar = (sources: SubscriptionSource[]) =>
+  renderToStaticMarkup(<UsageBar sources={sources} onManageAccounts={() => {}} onManage={() => {}} onRefresh={async () => ({})} onReset={async () => ({})} />);
+
+describe("the usage bar", () => {
+  test("one chip per account, each with its fullest window and the resets it holds", () => {
     const now = Date.now();
-    const row = subscriptionRows([source(now)], now).find((r) => r.engine === "claude")!;
-    const html = renderToStaticMarkup(<OtherAccountRow row={row} now={now} onSignIn={() => {}} />);
-    expect(html).toContain("91% of 5-hour");
-    expect(html).toContain("51% of Week");
-    expect(html).toContain("4% of Week · Fable");
-    expect(html).toContain("in 1 h 35 min");
-    expect(html).toContain("in 2 d 3 h");
+    const html = bar([{ ...source(now), usage: { claude: { ...claude(now), resets: claudeResets(now) }, codex: codex(now) } as any }]);
+    expect(html).toContain('aria-label="Claude · Default usage"');
+    expect(html).toContain('aria-label="Codex · Default usage"');
+    expect(html).toContain("91%");
+    expect(html).toContain("52%");
+    // Claude holds 3 (the spent one is not counted), Codex 3.
+    expect(html.match(/aria-label="3 resets"/g)?.length).toBe(2);
+    // Only the reset that expires first anywhere (Codex's, in 13 days) is flagged.
+    expect(html.match(/usage-dot/g)?.length).toBe(1);
   });
 
+  test("an account that needs sign-in shows no stale percent", () => {
+    const now = Date.now();
+    const html = bar([{ ...source(now), engines: { claude: { installed: true, loggedIn: false }, codex: { installed: true, loggedIn: true } } as any }]);
+    expect(html).toContain("Sign in");
+    expect(html).not.toContain("91%");
+  });
+
+  test("nothing to show, no bar", () => {
+    expect(bar([])).toBe("");
+  });
+});
+
+describe("Claude's limit resets", () => {
+  test("grouped by kind, full resets first, the one expiring first is the one spent", () => {
+    const now = Date.now();
+    const { groups, spent } = resetGroups("claude", { claude: { ...claude(now), resets: claudeResets(now) } } as any, now);
+    expect(groups.map((g) => [g.name, g.count, g.id])).toEqual([
+      ["Full reset", 1, "free_reset_oct_2026"],
+      ["Fable reset", 2, "launch-2610-fable"],
+    ]);
+    expect(groups[1].clears).toEqual(["five_hour", "seven_day_overage_included"]);
+    expect(spent).toBe(1);
+  });
+
+  test("an expired grant is not offered", () => {
+    const now = Date.now();
+    const old = claudeResets(now).map((g) => ({ ...g, endsAt: at(now - HOUR) }));
+    expect(resetGroups("claude", { claude: { windows: {}, resets: old } } as any, now).groups).toEqual([]);
+  });
+
+  test("Codex's credits are one kind, spending the one that expires first", () => {
+    const now = Date.now();
+    const { groups } = resetGroups("codex", { codex: codex(now) } as any, now);
+    expect(groups).toEqual([{ key: "codex", name: "Full reset", count: 3, id: "a", expiresAt: at(now + 13 * DAY) * 1000, clears: ["primary", "secondary"] }]);
+  });
+
+  test("Subscriptions lists every kind an account holds", () => {
+    const now = Date.now();
+    const html = renderToStaticMarkup(<Subscriptions sources={[{ ...source(now), usage: { claude: { ...claude(now), resets: claudeResets(now) } } as any }]} onManage={() => {}} />);
+    expect(html).toContain("1 full reset · 2 Fable resets available");
+  });
+});
+
+describe("reset times at a glance", () => {
   test("Subscriptions gives each reset as a time and as a countdown", () => {
     const html = renderToStaticMarkup(<Subscriptions sources={[source(Date.now())]} onManage={() => {}} />);
     expect(html).toMatch(/Resets [^<]*\d:\d\d[^<]* · in 1 h 35 min/);
