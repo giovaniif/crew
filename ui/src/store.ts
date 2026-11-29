@@ -20,6 +20,7 @@ import {
   type Models,
   type PrResult,
   type ProcRow,
+  type PressureEpisode,
   type KillReply,
   type SessionMeta,
   type Permission,
@@ -45,6 +46,7 @@ import { inMobileApp, type MobileStatus } from "./mobile";
 import { base64ToBlob, fileToBase64, Replies, tooLarge } from "./attach";
 import { fileError } from "./fileLinks";
 import { relocated } from "./agents";
+import { mergePages } from "./pressure";
 
 /** Where an upload goes: a host from the new-session page, or the host of a
  *  session from its reply box. Empty means this machine. */
@@ -176,6 +178,9 @@ export interface State {
   pr: Record<string, PrResult>;
   /** The Processes tab's list per session: the latest `session.procs` reply. */
   procs: Record<string, ProcRow[]>;
+  /** Older overload episodes than the host message carries, per host, as
+   *  `host.pressure` pages them in (System tab's Show older). */
+  pressureOlder: Record<string, { episodes: PressureEpisode[]; more: boolean; loading: boolean }>;
   /** Remote hosts and their connection state. This Mac is not in the list. */
   hosts: HostEntry[];
   /** Per host id; `local` is this machine. */
@@ -233,6 +238,7 @@ type Action =
   | { t: "dismiss" }
   /** A decision on an approval was sent; its card waits for `approval_resolved`. */
   | { t: "deciding"; sessionId: string; requestId: string }
+  | { t: "pressureLoading"; host: string }
   | { t: "server"; msg: any };
 
 const emptyThread = (): Thread => ({ next: -1, items: [], early: [] });
@@ -252,6 +258,7 @@ export const initial: State = {
   changes: {},
   pr: {},
   procs: {},
+  pressureOlder: {},
   hosts: [],
   models: {},
   usage: {},
@@ -287,6 +294,10 @@ export function reduce(state: State, action: Action): State {
       return go(state, action.route);
     case "dismiss":
       return { ...state, error: null, notice: null };
+    case "pressureLoading": {
+      const old = state.pressureOlder[action.host];
+      return { ...state, pressureOlder: { ...state.pressureOlder, [action.host]: { episodes: old?.episodes ?? [], more: old?.more ?? true, loading: true } } };
+    }
     case "deciding": {
       const thread = state.threads[action.sessionId];
       if (!thread) return state;
@@ -547,17 +558,35 @@ function reduceServer(state: State, msg: any): State {
       return { ...state, pr: { ...state.pr, [msg.sessionId]: msg.pr } };
     case "session.procs":
       return { ...state, procs: { ...state.procs, [msg.sessionId]: msg.procs } };
+    case "host.pressure": {
+      const id = msg.hostId ?? "local";
+      const old = state.pressureOlder[id]?.episodes ?? [];
+      return { ...state, pressureOlder: { ...state.pressureOlder, [id]: { episodes: mergePages(old, (msg.episodes as PressureEpisode[]) ?? []), more: !!msg.more, loading: false } } };
+    }
     case "error": {
       // A host on an older Switchyard has no engine status; its card offers Update.
       if (msg.for === "engines.status" || msg.for === "session.procs") return state;
+      // A host on an older Switchyard keeps no episodes: Show older just stops.
+      if (msg.for === "host.pressure") {
+        const id = msg.hostId ?? "local";
+        return { ...state, pressureOlder: { ...state.pressureOlder, [id]: { episodes: state.pressureOlder[id]?.episodes ?? [], more: false, loading: false } } };
+      }
       // The import dialog says why; no banner behind it.
       if (msg.for === "session.import") return { ...state, importError: msg.message };
       // The Connectors page shows it on the host's cards instead of waiting forever.
       if (msg.for === "mcp.add" || msg.for === "mcp.remove") {
         const host = msg.hostId ?? "local";
+        // A host that is down shows no cards, and its Add dialog closed with
+        // them: the error would be seen nowhere (a removal's, only once the
+        // host is back), so the banner says it too.
+        const hidden = host !== "local" && !hostOnline(state, host);
         const mcpChange = { ...state.mcpChange };
-        for (const [key, ch] of Object.entries(mcpChange)) if (key.startsWith(`${host}\n`) && (ch.state === "adding" || ch.state === "removing")) mcpChange[key] = { state: "failed", error: msg.message };
-        return { ...state, mcpChange };
+        for (const [key, ch] of Object.entries(mcpChange)) {
+          if (!key.startsWith(`${host}\n`) || (ch.state !== "adding" && ch.state !== "removing")) continue;
+          if (hidden && ch.state === "adding") delete mcpChange[key];
+          else mcpChange[key] = { state: "failed", error: msg.message };
+        }
+        return hidden ? { ...state, mcpChange, error: msg.message, errorCount: state.errorCount + 1 } : { ...state, mcpChange };
       }
       if (typeof msg.for === "string" && msg.for.startsWith("mcp.")) {
         const host = msg.hostId ?? "local";
@@ -731,6 +760,9 @@ export interface Actions {
   /** Child session in the same folder, seeded with a brief. */
   handoff(sessionId: string, engine: Engine, model: string, effort: string, account?: string): void;
   interrupt(sessionId: string): void;
+  /** Ask for a host's overload episodes older than `before` (the host message
+   *  carries only the latest few). */
+  loadPressure(host: string, before: number): void;
   /** `answers`: a question's answers, question text to answer. */
   approve(sessionId: string, requestId: string, decision: Decision, answers?: Record<string, string>): void;
   loadChanges(sessionId: string): void;
@@ -770,6 +802,8 @@ export interface Actions {
   /** Deletes the account's folder and login; refused while a session uses it. */
   removeAccount(host: string, id: string): void;
   refreshUsage(host: string, engine: Engine, account: string): Promise<{ error?: string }>;
+  /** Spend one of an account's limit resets (`id`, or Codex's next one). */
+  resetUsage(host: string, engine: Engine, account: string, id: string | null): Promise<{ outcome?: string; error?: string }>;
   loadPr(sessionId: string): void;
   loadProcs(sessionId: string): void;
   /** Signal one of the session's processes (`session.kill`); with `tree`, it
@@ -1090,6 +1124,10 @@ export function useYard(): { state: State; actions: Actions } {
       setPermission: (sessionId, permission) => post({ op: "session.setPermission", sessionId, permission }),
       handoff: (sessionId, engine, model, effort, account) => post({ op: "session.handoff", sessionId, engine, model, effort, account }),
       interrupt: (sessionId) => post({ op: "session.interrupt", sessionId }),
+      loadPressure: (host, before) => {
+        dispatch({ t: "pressureLoading", host });
+        post({ op: "host.pressure", host, before });
+      },
       approve: (sessionId, requestId, decision, answers) => {
         // Until yardd resolves it, a second click (a double click) would send a second decision.
         dispatch({ t: "deciding", sessionId, requestId });
@@ -1105,6 +1143,11 @@ export function useYard(): { state: State; actions: Actions } {
       refreshUsage: async (host, engine, account) => {
         const reply = await ask(onHost(host, { op: "usage.refresh", engine, account }), 65_000);
         return reply.error ? { error: String(reply.error) } : {};
+      },
+      // Claude's reset first refreshes the login and reads the limits again after.
+      resetUsage: async (host, engine, account, id) => {
+        const reply = await ask(onHost(host, id ? { op: "usage.reset", engine, account, id } : { op: "usage.reset", engine, account }), 150_000);
+        return reply.error ? { error: String(reply.error) } : { outcome: typeof reply.outcome === "string" ? reply.outcome : undefined };
       },
       loadPr: (sessionId) => post({ op: "pr.get", sessionId, linkOnly: true }),
       loadProcs: (sessionId) => post({ op: "session.procs", sessionId }),

@@ -6,7 +6,7 @@ import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { SlackConversationPage, SlackSidebar } from "./SlackPage";
-import { Subscriptions, UsageStrip, type UsageAccount } from "./UsageMeters";
+import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
@@ -25,6 +25,7 @@ import { SessionHandover } from "./SessionHandover";
 import { PeekScope, PrLink } from "./PrHoverCard";
 import { PR_URL_SOURCE, prLink, shortLabel } from "./prPeek";
 import { ProcPane } from "./ProcPane";
+import { PressureBanners, PressureHistory, StallNote } from "./PressurePanel";
 import { draftOf, fenceSegments, keepDraft, lineCount, onAppend, quoteInComposer, quoteSegments, type Quote, type Snippet, splitComments, splitQuotes, withQuotes } from "./compose";
 import { blockSegments, fencedBlocks, type MdTable } from "./markdown";
 import { fileTarget } from "./fileLinks";
@@ -37,7 +38,7 @@ import { ConnectorsPage } from "./ConnectorsPage";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
-import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, pickerEngines, queuedHint, shownEffort } from "./engines";
+import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelsForAccount, pickerEngines, queuedHint, shownEffort } from "./engines";
 import { didNotRun, duration, handoffLinks, layout, sessionSubagents, stillPinned, summarize, stepCommand, thoughtLine, toolLabel, type Row, type WorkItem } from "./thread";
 import { voiceCue, type Cue } from "./voice";
 import { useVoice } from "./useVoice";
@@ -220,6 +221,7 @@ export function App() {
     onManageAccounts: () => actions.go({ page: "connectors" }),
     onManage: (host: string) => actions.go({ page: "hosts", host, tab: "engines" }),
     onRefresh: actions.refreshUsage,
+    onReset: actions.resetUsage,
   };
   const [importing, setImporting] = useState(false);
   const [navigating, setNavigating] = useState(false);
@@ -351,7 +353,6 @@ export function App() {
           state={state}
           actions={sidebarActions}
           shown={visibleHosts}
-          usage={<UsageStrip {...usage} />}
           open={drawer}
           hidden={sidebarHidden}
           nativeMenu={nativeMenu}
@@ -413,6 +414,8 @@ export function App() {
               </span>
             </div>
           )}
+          {/* The sidebar says it where it is a column; a phone's drawer is closed. */}
+          {(narrow || sidebarHidden) && <PressureBanners state={state} actions={actions} place="main" />}
           {route.page === "new" && (
             <>
               {/* The page has no bar of its own; narrow windows need one for the menu button. */}
@@ -420,7 +423,6 @@ export function App() {
                 <MenuButton />
                 <h2 className="label-narrow">New session</h2>
                 <span className="spacer" />
-                <UsageStrip {...usage} compact />
                 <button className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}><Icon d={PLUG} size={17} /></button>
                 <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
               </header>
@@ -445,7 +447,7 @@ export function App() {
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} />}
-          {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} usage={<UsageStrip {...usage} compact />} />}
+          {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
             // until the host's snapshot has it, instead of opening blank and saving a copy.
@@ -459,6 +461,7 @@ export function App() {
               <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} />
             </PeekScope>
           )}
+          <UsageBar {...usage} />
         </div>
       </div>
       {navigating && <NavigationPalette state={state} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
@@ -1025,11 +1028,10 @@ function GroupHead({ name, count, open, onToggle, members, mark, actions }: { na
   );
 }
 
-function Sidebar({ state, actions, shown, usage, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
   actions: Actions;
   shown: string[];
-  usage: ReactNode;
   open: boolean;
   hidden: boolean;
   nativeMenu: boolean;
@@ -1281,7 +1283,7 @@ function Sidebar({ state, actions, shown, usage, open, hidden, nativeMenu, onImp
           {showArchived && <div className="archived-list">{roots(archived).map(tree)}</div>}
         </div>
       )}
-      {usage}
+      <PressureBanners state={state} actions={actions} place="side" />
       {shown.length > 0 && (
         <div className="sidebar-bottom">
           {shown.map((id) => {
@@ -1567,6 +1569,8 @@ export function ModelPicker(props: {
   speed?: { value: string; onChange(value: string): void; nextTurn?: boolean };
   /** In a session, a model of another engine means a hand-off, never a silent switch. */
   handoff?: { blocked: boolean; onConfirm(next: Choice): void };
+  /** The account each engine runs on, where known: it lists only its plan's models. */
+  accounts?: Partial<Record<Engine, string>>;
 }) {
   const { models, value, engines, onChange, handoff } = props;
   const [open, setOpen] = useState(false);
@@ -1673,7 +1677,7 @@ export function ModelPicker(props: {
                 {ordered.map((engine) => {
                   const isHandoff = !!handoff && engine !== value.engine;
                   const disabled = isHandoff && handoff.blocked;
-                  const list = models[engine] ?? [];
+                  const list = modelsForAccount(models[engine] ?? [], props.accounts?.[engine], engine === value.engine ? value.model : undefined);
                   // The engine in use is open; each other one is a row until asked for.
                   const folded = engine !== value.engine && !expanded.includes(engine);
                   return (
@@ -2653,7 +2657,7 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
           settings={setupSettings(modelName(models, choice.engine, choice.model), accountName(accounts, choice.engine, selectedAccount), shownEffort(models, choice.engine, choice.model, choice.effort), permission)}
           busy={pending || !online || !choice.model || !cwd || gone}
         >
-          <ModelPicker models={models} value={choice} engines={pickerEngines(models, choice.engine)} onChange={choose} speed={{ value: speed, onChange: setSpeed }} />
+          <ModelPicker models={models} value={choice} engines={pickerEngines(models, choice.engine)} onChange={choose} speed={{ value: speed, onChange: setSpeed }} accounts={picks} />
           <AccountPicker state={state} host={target} engine={choice.engine} account={picks[choice.engine]} onPick={pickAccount} onManage={() => actions.go({ page: "hosts", host: target, tab: "engines" })} />
           <EffortPicker models={models} value={choice} onChange={(effort) => choose({ ...choice, effort })} />
           <PermissionPicker engine={choice.engine} value={permission} onChange={setPermission} />
@@ -3296,6 +3300,7 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
               <RowView key={row.key} row={row} render={renderItem} widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />} />
             ))}
             {working && <Working since={turnStart} />}
+            {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
             {/* The turn is over but subagents it started still work (yardd's
                 `background`): said here, not only on the sidebar row. */}
             {!busy && !!meta.background?.length && (
@@ -3382,6 +3387,7 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
               onChange={(c) => actions.setModel(meta.id, c.model, c.effort)}
               speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
               handoff={{ blocked: busy, onConfirm: (c) => actions.handoff(meta.id, c.engine, c.model, c.effort) }}
+              accounts={{ [meta.engine]: accountOf(meta) }}
             />
             <AccountPicker state={state} host={host} engine={meta.engine} account={accountOf(meta)} onManage={() => actions.go({ page: "new" })} />
             <EffortPicker models={models} value={{ engine: meta.engine, model: meta.model, effort: meta.effort }} onChange={(effort) => actions.setModel(meta.id, meta.model, effort)} />
@@ -4972,6 +4978,14 @@ function HostInspector({
                   </dd>
                 </div>
               )}
+              {!!host?.swapTotal && (
+                <div>
+                  <dt>Swap</dt>
+                  <dd>
+                    {gb(host.swapUsed ?? 0)} of {gb(host.swapTotal)} GB used
+                  </dd>
+                </div>
+              )}
             </dl>
             {host && (
               <>
@@ -4998,6 +5012,7 @@ function HostInspector({
                 </div>
                 <Sparkline values={host.cpuHistory ?? []} />
                 <QueuePolicy host={host} />
+                <PressureHistory state={state} actions={actions} id={id} host={host} />
               </>
             )}
             {entry && (

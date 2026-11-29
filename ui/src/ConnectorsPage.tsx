@@ -3,7 +3,7 @@
 // it works, and a way to sign it in. Opening the page asks yardd to list them;
 // for Claude that starts Claude Code with no prompt, so it spends no usage.
 import { EngineIcon } from "./EngineIcon";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { SelectPicker } from "./SelectPicker";
 import { accountChoices, DEFAULT_ACCOUNT } from "./accounts";
@@ -18,7 +18,7 @@ import { SlackCard } from "./SlackCard";
 const REFRESH = "M21 12a9 9 0 1 1-3-6.7M21 4v5h-5";
 const ENGINES: Engine[] = ["claude", "codex"];
 
-export function ConnectorsPage({ state, actions, usage }: { state: State; actions: Actions; usage: ReactNode }) {
+export function ConnectorsPage({ state, actions }: { state: State; actions: Actions }) {
   const hosts = ["local", ...state.hosts.map((host) => host.id)];
   const [pickedHost, setHost] = useState(loadHost);
   const host = hosts.includes(pickedHost) ? pickedHost : hosts[0];
@@ -54,7 +54,6 @@ export function ConnectorsPage({ state, actions, usage }: { state: State; action
         <MenuButton />
         <h1>Connectors</h1>
         <span className="spacer" />
-        {usage}
         {refresh}
       </header>
       <div className="scroll">

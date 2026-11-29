@@ -1,10 +1,13 @@
 //! Plan limits as each engine reports them, into what yardd keeps in
 //! `usage.json` and sends as `usage` (shapes in `ui/src/protocol.ts`).
 //!
-//! - Claude: `{ status, windows: { <name>: { utilization, resetsAt, label? } } }`.
-//!   The usage report is the whole picture and replaces what was kept; a
-//!   turn's `rate_limit_event`s name only the windows that turn touched, so
-//!   they are laid over it (`merge_claude_turn`).
+//! - Claude: `{ status, windows: { <name>: { utilization, resetsAt, label? } },
+//!   resets?: [grant], resetsReadAt? }`. The usage report is the whole picture
+//!   and replaces what was kept; a turn's `rate_limit_event`s name only the
+//!   windows that turn touched, so they are laid over it (`merge_claude_turn`).
+//!   The reset grants are read at most every `RESETS_EVERY` (their endpoint is
+//!   rate limited), so a report without them keeps the last list
+//!   (`keep_claude_resets`).
 //! - Codex: the app-server's `rateLimits` as sent, plus `byLimitId` (every
 //!   limit by id, the main one included) and `resetCredits` (the free "Full
 //!   reset" credits) from `account/rateLimits/read`.
@@ -22,7 +25,30 @@ pub fn merge_claude_turn(kept: &Value, turn: &Value) -> Value {
             new.entry(name.clone()).or_insert_with(|| window.clone());
         }
     }
-    out
+    keep_claude_resets(kept, out)
+}
+
+/// How long a read of Claude's reset grants stands before the next report
+/// reads them again, in seconds.
+pub const RESETS_EVERY: f64 = 30.0 * 60.0;
+
+/// Whether the kept reset grants are recent enough to skip reading them.
+pub fn claude_resets_fresh(kept: &Value, now: f64) -> bool {
+    kept["resetsReadAt"].as_f64().is_some_and(|at| now - at < RESETS_EVERY && now >= at)
+}
+
+/// A report that did not read the reset grants keeps the last ones read.
+pub fn keep_claude_resets(kept: &Value, mut new: Value) -> Value {
+    if let Some(obj) = new.as_object_mut() {
+        if !obj.contains_key("resets") {
+            for key in ["resets", "resetsReadAt"] {
+                if let Some(v) = kept.get(key).filter(|v| !v.is_null()) {
+                    obj.insert(key.into(), v.clone());
+                }
+            }
+        }
+    }
+    new
 }
 
 /// What `account/rateLimits/read` answered, as kept. None without limits.
@@ -131,6 +157,21 @@ mod tests {
             json!({ "status": "allowed", "windows": { "five_hour": { "utilization": 0.47, "resetsAt": 6 }, "seven_day_fable": { "utilization": 0.04, "resetsAt": 9 } } })
         );
         assert_eq!(merge_claude_turn(&Value::Null, &turn), turn);
+    }
+
+    #[test]
+    fn claude_reset_grants_outlive_turns_and_reports_that_skip_them() {
+        let kept = json!({ "windows": { "five_hour": { "utilization": 0.2, "resetsAt": 6 } }, "resets": [{ "id": "free", "left": 1 }], "resetsReadAt": 100.0 });
+        let turn = json!({ "windows": { "five_hour": { "utilization": 0.3, "resetsAt": 6 } } });
+        assert_eq!(merge_claude_turn(&kept, &turn)["resets"][0]["id"], "free");
+        let report = json!({ "windows": {} });
+        assert_eq!(keep_claude_resets(&kept, report)["resetsReadAt"], 100.0);
+        // A report that read them replaces them, an empty list included.
+        let read = json!({ "windows": {}, "resets": [] });
+        assert_eq!(keep_claude_resets(&kept, read)["resets"], json!([]));
+        assert!(claude_resets_fresh(&kept, 100.0 + RESETS_EVERY - 1.0));
+        assert!(!claude_resets_fresh(&kept, 100.0 + RESETS_EVERY));
+        assert!(!claude_resets_fresh(&json!({}), 100.0));
     }
 
     #[test]

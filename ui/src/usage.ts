@@ -181,10 +181,49 @@ export function fullResets(engine: Engine, usage: Usage, now: number): { count: 
   return { count, title: live[0]?.title || "Full reset", expiresAt: expiries.length ? Math.min(...expiries) : null };
 }
 
-/** "3 full resets available". */
-export function fullResetsText(r: { count: number; title: string }): string {
-  const name = r.title.toLowerCase();
-  return `${r.count} ${name}${r.count === 1 ? "" : "s"} available`;
+/** One kind of reset an account holds, as the card lists it: "Full reset"
+ *  (refills the 5-hour window and the week) or a model's ("Fable reset"). */
+export interface ResetGroup {
+  /** "claude:Full reset", "codex". */
+  key: string;
+  name: string;
+  count: number;
+  /** The grant or credit to spend: the one that expires first. Null when
+   *  Codex gave only a count (it then spends the next one itself). */
+  id: string | null;
+  /** Epoch ms of the first to expire. */
+  expiresAt: number | null;
+  /** Meter keys it refills (see metersFor), for the confirm's "37% → 0". */
+  clears: string[];
+}
+
+/** Every reset an account can use now, by kind, the one expiring first first;
+ *  and how many it has spent (Claude lists its spent grants). */
+export function resetGroups(engine: Engine, usage: Usage, now: number): { groups: ResetGroup[]; spent: number } {
+  if (engine === "codex") {
+    const r = fullResets(engine, usage, now);
+    if (!r) return { groups: [], spent: 0 };
+    const live = (usage.codex?.resetCredits?.credits ?? [])
+      .filter((c) => c && (c.status ?? "available") === "available" && (toMs(c.expiresAt) ?? Infinity) > now)
+      .sort((a, b) => (toMs(a.expiresAt) ?? Infinity) - (toMs(b.expiresAt) ?? Infinity));
+    // A Codex reset empties every window of the main limit.
+    return { groups: [{ key: "codex", name: r.title, count: r.count, id: live[0]?.id ?? null, expiresAt: r.expiresAt, clears: ["primary", "secondary"] }], spent: 0 };
+  }
+  if (engine !== "claude") return { groups: [], spent: 0 };
+  const grants = usage.claude?.resets ?? [];
+  const spent = grants.reduce((n, g) => n + Math.max(0, (g.total ?? 0) - (g.left ?? 0)), 0);
+  const byName = new Map<string, ResetGroup>();
+  const live = grants
+    .filter((g) => g.left > 0 && (toMs(g.endsAt) ?? Infinity) > now)
+    .sort((a, b) => (toMs(a.endsAt) ?? Infinity) - (toMs(b.endsAt) ?? Infinity));
+  for (const g of live) {
+    const had = byName.get(g.name);
+    if (had) had.count += g.left;
+    else byName.set(g.name, { key: `claude:${g.name}`, name: g.name, count: g.left, id: g.id, expiresAt: toMs(g.endsAt), clears: [...g.clears] });
+  }
+  // Full resets first, then the others by name.
+  const groups = [...byName.values()].sort((a, b) => Number(b.clears.includes("seven_day")) - Number(a.clears.includes("seven_day")) || a.name.localeCompare(b.name));
+  return { groups, spent };
 }
 
 /** One row group of the sidebar strip: an engine under one account, as one host reported it. */
