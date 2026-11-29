@@ -4,7 +4,7 @@
 // request tool use from agents through their own apps. yardd keeps the tokens; this page
 // only ever sees their kind and last four characters.
 import { useEffect, useState } from "react";
-import type { SlackChannel, SlackSync, SlackView } from "./protocol";
+import type { SlackChannel, SlackMe, SlackSync, SlackView } from "./protocol";
 import { hostName, type Actions, type SlackAppOp, type State } from "./store";
 import { Icon, useEscape } from "./App";
 import { SyncBar } from "./SlackPage";
@@ -43,6 +43,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
       </header>
       {me?.step !== "ready" && <ConnectMe view={view} actions={actions} />}
       {me?.step === "ready" && <Channels actions={actions} sync={sync} open={choosing} setOpen={setChoosing} />}
+      {me?.step === "ready" && <FilesRow me={me} actions={actions} on={from ? hostName(state, from) : null} />}
       {me?.step === "ready" && sync?.first && !sync.seen && (
         <ImportDialog
           sync={sync}
@@ -195,6 +196,73 @@ function Channels({ actions, sync, open, setOpen }: { actions: Actions; sync: Sl
           {error && <p className="small automation-reason" role="alert">{error}</p>}
         </div>
       )}
+      </li>
+    </ul>
+  );
+}
+
+/** Files, images and videos: shown in his conversations and shared as him
+ *  once his app may. An app approved before files were asked for needs his
+ *  approval again: Allow files updates the app, then he approves it in Slack
+ *  (or, where Slack cannot come back here, installs it again and pastes the
+ *  new user token). `on`: his Slack is another yardd's, managed there. */
+function FilesRow({ me, actions, on }: { me: SlackMe; actions: Actions; on: string | null }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (op: SlackAppOp, fields: Record<string, unknown>) => {
+    setBusy(true);
+    setError(null);
+    const r = await actions.slackApp(op, fields);
+    setBusy(false);
+    if (r.error) setError(r.error);
+  };
+  const origin = window.location.origin;
+  return (
+    <ul className="connector-list slack-files-row">
+      <li className="connector">
+        <div className="connector-row">
+          <span className="connector-id">
+            <span className={`dot ${me.files ? "connector-dot-connected" : "connector-dot-pending"}`} aria-hidden="true" />
+            <span className="connector-name">Files, images and videos</span>
+            <span className="muted small connector-via">{me.files ? "shown here, shared as you" : on ? `not allowed yet: allow them on ${on}` : "need your approval in Slack"}</span>
+          </span>
+          {!me.files && !on && !me.filesAsked && (
+            <span className="connector-side">
+              <button className="btn btn-small" disabled={busy} onClick={() => void run("slack.me.files", { origin })}>
+                Allow files
+              </button>
+            </span>
+          )}
+        </div>
+        {!me.files && !on && me.filesAsked && (
+          <div className="slack-channel-picker slack-files-approve">
+            {me.authorizeUrl ? (
+              <>
+                <p className="small">Your Slack app now asks for files. Approve it again in Slack, signed in as yourself.</p>
+                <div className="row slack-alt">
+                  <a className="btn-primary login-open" href={me.authorizeUrl} target="_blank" rel="noopener noreferrer">
+                    Approve in Slack
+                  </a>
+                  <button className="btn-text" disabled={busy} onClick={() => void run("slack.me.files", { origin })}>
+                    New link
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="small">
+                  Your Slack app now asks for files. Open its{" "}
+                  <a href={`${APPS}/${me.appId}/install-on-team`} target="_blank" rel="noopener noreferrer">
+                    Install App page
+                  </a>
+                  , choose Reinstall, then paste the User OAuth Token here.
+                </p>
+                <TokenField label="User token" placeholder="xoxp-…" busy={busy} button="Allow files" onSubmit={(t) => void run("slack.me.userToken", { token: t })} />
+              </>
+            )}
+          </div>
+        )}
+        {error && <p className="small automation-reason" role="alert">{error}</p>}
       </li>
     </ul>
   );

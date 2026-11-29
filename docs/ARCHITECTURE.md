@@ -1396,16 +1396,42 @@ its engine framing and one arm in `origins::reply`.
     reply box that sends as him. Drawn as Slack draws it: a day is one line
     with its date in a pill, each author has their picture (an `<img>`
     from Slack's own address, no referrer; initials when there is none or
-    it fails), an attachment is a card with its coloured bar, and a file is
-    a chip that opens its page in Slack (the file itself is not fetched:
-    his app has no `files:read`). The reply box has a formatting bar that
+    it fails), an attachment is a card with its coloured bar, and a file
+    shows itself (below). The reply box has a formatting bar that
     writes Slack's marks (bold, italics, strike, code, a code block, a
     quote, lists; Ctrl/Cmd+B and I), a link form, and on `@` offers agents
     and then people (`suggestMentions`, `mentionedPeople`). The star in the
-    header is the favorite. Opening it reads it. Not built: sending files,
-    images or videos, and showing them inline (they need `files:write` and
-    `files:read` on his app, so a new approval in Slack, and a way for the
-    page to load Slack's private files through yardd).
+    header is the favorite. Opening it reads it.
+  - **Files, images and videos.** His app asks for `files:read` and
+    `files:write`. Whether his token has them is asked of Slack each time he
+    approves (`files.list`), kept as `me.files`; an app approved before they
+    were asked for has it false, and the card's Files row offers Allow files
+    (`slack.me.files`: `apps.manifest.update` with today's manifest, then the
+    approval link with today's scopes, `filesAsked`; where Slack cannot come
+    back, he reinstalls and pastes the user token again). A message's files
+    are kept with their id, type, size and Slack's own addresses (the file,
+    and the smaller picture Slack made), and the page gets all but the
+    addresses (`public_files`). **Showing one**: `slack.inbox.file { team,
+    channel, ts, id, thumb? }` names the file by its message; yardd fetches
+    it as him and answers `mime` and base64 `data` to that window only
+    (25 MB at most). His token goes only to Slack's own file hosts
+    (`slack_file_url`: https, `files.slack.com`, `*.slack.com`,
+    `*.slack-files.com`), and Slack's sign-in page in place of a file is an
+    error. The page keeps an object URL per file (`slackFile`): a picture
+    draws from the smaller copy and opens whole on a click, a video or a
+    sound loads whole when Play is pressed, and everything has Save and its
+    link to Slack. Only what says it is a picture, a video or a sound is
+    drawn; nothing is opened as a page. **Sharing**: the reply box takes
+    files from the paperclip, a paste or a drop (ten at most, 10 MB each,
+    what the socket carries); `slack.inbox.upload { files: [{ name, data }],
+    text?, thread? }` puts each in Slack (`files.getUploadURLExternal`, the
+    bytes to the address it answers) and shares them with
+    `files.completeUploadExternal`, his text as their comment through the
+    same escaping, links and mentions as `send`. The message comes back as
+    Slack's event. Both ops go to the host his Slack is on, like the rest.
+    A database from before this loads its conversations again once, so
+    files already kept can be fetched; that reload is not announced as an
+    import (`first` needs nothing of his kept yet).
 - **Transport: Socket Mode** for his app and agents' apps (unless a public
   address is set, below). The server is tailnet-only, so Slack cannot call
   it by default. The app-level token (`xapp-`, scope `connections:write`)
