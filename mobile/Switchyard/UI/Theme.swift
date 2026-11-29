@@ -7,6 +7,13 @@ extension Color {
     static let yardWarn = Color(red: 0.851, green: 0.604, blue: 0.0)
     static let yardBad = Color(red: 0.706, green: 0.137, blue: 0.094)
     static let yardMerged = Color(red: 0.478, green: 0.247, blue: 0.82)
+    /// The conversation's highlight: ink in light mode, near white in dark, so
+    /// bubbles, links and the send button stay neutral like the web page.
+    static let yardAccent = Color.primary
+    /// What sits on `yardAccent` (the send button's arrow).
+    static let yardOnAccent = Color(uiColor: .systemBackground)
+    /// The user's bubble: the web page's grey fill.
+    static let yardBubble = Color(uiColor: .secondarySystemBackground)
 }
 
 extension Engine {
