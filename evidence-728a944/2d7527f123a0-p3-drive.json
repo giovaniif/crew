@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "728a944b4e57893826525b5c2663ff908dcd2a4a",
+    "short": "728a944",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-29T18:57:24.123Z"
+  },
+  "dir": "/tmp/yv-evidence-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2174,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/yv-evidence-head/new-dialog-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

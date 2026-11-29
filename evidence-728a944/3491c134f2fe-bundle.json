@@ -1,0 +1,169 @@
+{
+  "v": 1,
+  "claim": "Slack: an agent's Slack dialog makes the owner add, by hand, each person the agent may @mention (a Slack member ID list) and each channel it should watch (a channel ID list). It should instead @mention anyone in a conversation and watch every channel it is added to, with no lists to maintain.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-feature-needs-better-254d",
+  "base": "89a271d0a48db60939db186056139cb576581ff0",
+  "head": "728a944b4e57893826525b5c2663ff908dcd2a4a",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-29T18:54:08.537Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "89a271d0a48db60939db186056139cb576581ff0",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "06256db2484c1565fabdf30739d79ca1eedccbe0032fbfb6c475c6d496abd7b9"
+        },
+        {
+          "path": "p1-old-dialog-mobile.png",
+          "sha256": "94863444e7ac07e94ef371e5d277e5b7c14c49d683be14e55cbb51942a92c9c1"
+        }
+      ],
+      "addedAt": "2026-11-29T18:56:36.034Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "89a271d0a48db60939db186056139cb576581ff0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-11-29T18:56:53.918Z",
+      "text": "no-failing-test: this is a feature removal (the manual mention and watched-channel lists), not a bug fix; the changed behaviour is covered by crates/yardd/tests/slack.rs, which passes at head."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "728a944b4e57893826525b5c2663ff908dcd2a4a",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "2d7527f123a0aae8254dc249a5cd89bedb87d6b7de3c5bb983bf61b563e5597c"
+        },
+        {
+          "path": "p3-new-dialog-mobile.png",
+          "sha256": "aaa1a4f4369902dcb7c4d1728ac28a3ad08007015ad6feee7dbde15ef9feb2fa"
+        }
+      ],
+      "addedAt": "2026-11-29T18:58:02.806Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "728a944b4e57893826525b5c2663ff908dcd2a4a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "69b0d70ae5b73142117e01ea93a43ef809142b7f183a5116388dc1b1fbca4ac2"
+        }
+      ],
+      "addedAt": "2026-11-29T18:58:20.147Z",
+      "cmd": "CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=2 cargo test -p yardd && (cd ui && bun test) && (cd sidecar/yard-claude && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "728a944b4e57893826525b5c2663ff908dcd2a4a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "08ac450abe47769572a743d74d9e682d3cf9ec88ee486a24570d9b8f90d34a4b"
+        }
+      ],
+      "addedAt": "2026-11-29T19:02:55.565Z",
+      "cmd": "verify/yv design-check --base 89a271d0a48d",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "728a944b4e57893826525b5c2663ff908dcd2a4a",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "5267ce0dac65dfcf51a969bcf7e322d46c7d89331b76eff557500084d1fa2e0a"
+        },
+        {
+          "path": "p6-new-dialog-mobile.png",
+          "sha256": "aaa1a4f4369902dcb7c4d1728ac28a3ad08007015ad6feee7dbde15ef9feb2fa"
+        },
+        {
+          "path": "p6-new-dialog-desktop.png",
+          "sha256": "801bc2d7ffa85cfaff7fbb0ed899927f274987c7a7703fd321c761995f474356"
+        }
+      ],
+      "addedAt": "2026-11-29T19:04:46.823Z",
+      "failedApi": []
+    }
+  ]
+}
