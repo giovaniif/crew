@@ -26,8 +26,10 @@ enum AppSection: String, CaseIterable, Identifiable {
     }
 
     /// Slack is offered once the host has his Slack (or while it imports).
+    @MainActor
     static func offered(_ yard: Yard?) -> [AppSection] {
-        allCases.filter { $0 != .slack || (yard?.slack.shown ?? false) }
+        let slack = yard?.slack.shown ?? false
+        return allCases.filter { $0 != .slack || slack }
     }
 }
 
