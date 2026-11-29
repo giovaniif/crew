@@ -50,8 +50,9 @@ export interface SessionMeta {
   freshContext?: string | null;
   /** The agent asked for the owner (`notify_owner`): kept until a window opens its conversation (`agent.seen`). */
   needsYou?: { message: string; at: number } | null;
-  /** The session asked for a service to be connected (`request_connector`), until the owner connects or skips it on its card. */
-  needsConnector?: { requestId: string; service: string; at: number } | null;
+  /** The services the session asked to have connected (`request_connector`), each until the owner connects or skips
+   *  it on its card (`outcome`); the session hears once all are answered, and the list goes. */
+  needsConnector?: { requestId: string; service: string; at?: number; outcome?: "connected" | "skipped" }[] | null;
   /** Subagents still at work after their turn ended (Agent call ids). */
   background?: string[];
   /** Where the messages the running turn answers came from (yardd owes them its answer). */

@@ -213,7 +213,7 @@ the agent's next turn starts by itself with yardd's word that it is connected
 
 ```sh
 yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-read the launch plan [[tool request_connector {\"service\":\"Notion\",\"reason\":\"To read the TEST-launch plan.\"}]]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save sid_connect=sessionId
-yv state --expect '{"sessions":[{"id":"{{sid_connect}}","status":"idle","needsConnector":{"service":"Notion"}}]}'
+yv state --expect '{"sessions":[{"id":"{{sid_connect}}","status":"idle","needsConnector":[{"service":"Notion"}]}]}'
 yv drive 'session:{{sid_connect}}' --viewport desktop --steps '[{"expect": "css:.connect", "text": "Connect Notion"}, {"expect": "css:.connect", "text": "To read the TEST-launch plan."}, {"expect": "css:.connect", "text": "Claude on"}, {"expect": {"css": ".session-row.active .row-status"}, "text": "Needs connector"}, {"shot": "asked"}, {"click": "role:button:Connect Notion"}, {"expect": "role:link:Open the sign-in page"}, {"shot": "signing-in"}, {"fill": "label:Address of the page that did not load", "value": "http://localhost:39997/callback?code=TEST"}, {"click": "role:button:Finish"}, {"expect": "css:.connect-line", "text": "Notion connected"}, {"expect": "css:.thread", "text": "Echo: Notion is connected now."}, {"expect": "css:.connect", "count": 0}, {"shot": "connected"}]'
 yv state --expect '{"sessions":[{"id":"{{sid_connect}}","status":"idle","needsConnector":null}]}'
 ```
@@ -227,6 +227,21 @@ and the agent is told and goes on. A Codex session asks the same way.
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST-check the funnel [[tool request_connector {\"service\":\"PostHog\",\"reason\":\"To read the TEST-signup funnel.\"}]]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save sid_skip=sessionId
 yv drive 'session:{{sid_skip}}' --viewport mobile --steps '[{"expect": "css:.connect", "text": "Connect PostHog"}, {"expect": "css:.connect", "inViewport": true}, {"shot": "asked"}, {"click": "role:button:Not now"}, {"expect": "css:.connect-line", "text": "PostHog not connected. The agent was told."}, {"expect": "css:.thread", "text": "Echo: The user chose not to connect PostHog for now."}, {"shot": "skipped"}]'
 yv drive 'session:{{sid_skip}}' --viewport desktop --steps '[{"expect": "css:.connect-line", "text": "PostHog not connected. The agent was told."}, {"expect": "css:.connect", "count": 0}]'
+```
+
+### asked-for-on-the-page
+Viewports: desktop
+What a session waits on also stands on the Connectors page, so a request is
+not lost in a thread nobody has open: the sidebar's Connectors row carries a
+dot, and the service's card is under Needs you, marked Asked for, with the
+conversation that asked and a Connect of its own. Connecting it there tells
+the session, as its own card would: its card folds to "connected" and the
+agent goes on.
+
+```sh
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-check the deploy [[tool request_connector {\"service\":\"Vercel\",\"reason\":\"To read the TEST-deploy logs.\"}]]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save sid_asked=sessionId
+yv drive connectors --viewport desktop --steps '[{"expect": "css:.sidebar-top [aria-label=\"A session asks for a connector\"]"}, {"expect": {"css": "section[aria-label=\"Needs you\"] .cx-card", "hasText": "Vercel"}, "text": "Asked for"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "Asked for by"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "TEST-check the deploy"}, {"shot": "asked-for"}, {"click": "role:button:Connect Vercel"}, {"click": {"css": ".cx-pick label", "hasText": "Codex"}}, {"click": {"css": ".cx-pick label", "hasText": "OpenCode · Grok · Gemini"}}, {"click": "role:button:Continue"}, {"expect": "role:link:Open the sign-in page"}, {"fill": "label:Address of the page that did not load", "value": "http://localhost:39996/callback?code=TEST"}, {"click": "role:button:Finish"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "Running sessions have it now"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "Asked for by", "visible": false}, {"expect": "css:.sidebar-top [aria-label=\"A session asks for a connector\"]", "count": 0}, {"shot": "answered-from-the-page"}]'
+yv drive 'session:{{sid_asked}}' --viewport desktop --steps '[{"expect": "css:.connect-line", "text": "Vercel connected"}, {"expect": "css:.thread", "text": "Echo: Vercel is connected now."}]'
 ```
 
 ### an-agent-asks-and-the-owner-allows

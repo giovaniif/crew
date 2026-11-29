@@ -1204,6 +1204,7 @@ function Sidebar({ state, actions, shown, usage, open, hidden, nativeMenu, onImp
         <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
           <Icon d={PLUG} />
           Connectors
+          {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />}
         </button>
         {!nativeMenu && (
           <>

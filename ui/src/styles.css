@@ -992,6 +992,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-card { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 156px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); transition: border-color .12s, box-shadow .12s; }
 .cx-card:hover { border-color: var(--line-strong); box-shadow: 0 4px 16px rgba(0, 0, 0, .06); }
 .cx-card-bad, .cx-card-bad:hover { border-color: var(--bad-border); background: linear-gradient(var(--bad-fill), var(--bg) 64px); }
+.cx-card-asked, .cx-card-asked:hover { border-color: var(--warn-border); background: linear-gradient(var(--warn-fill), var(--bg) 64px); }
 .cx-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .cx-name { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
 /* The name opens the card's sheet; its hit area is the whole card, under the card's own controls. */
@@ -1003,6 +1004,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 :is(.cx-card, .cx-avail) :is(.btn, .btn-primary, .btn-text, a, input, label, .connector-badge, .cx-acct) { position: relative; z-index: 1; }
 .cx-desc { margin-top: 2px; line-height: 1.45; overflow-wrap: anywhere; }
 .cx-err { margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: var(--bg); box-shadow: 0 0 0 1px var(--bad-border); color: var(--bad-ink); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.cx-asked { display: flex; align-items: center; gap: 2px; margin-top: 6px; min-width: 0; }
+.cx-asked-by { min-width: 0; height: 24px; padding: 0 6px; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; }
 .cx-foot { display: flex; align-items: center; gap: 8px; min-height: 28px; margin-top: auto; padding-top: 14px; }
 .cx-where { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cx-chev { display: flex; color: var(--off); }
@@ -1010,6 +1013,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-state::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .cx-state-ok { color: var(--ok-ink); background: var(--add); }
 .cx-state-bad { color: var(--bad-ink); background: var(--del); }
+.cx-state-warn { color: var(--warn-ink); background: var(--usage-badge); }
 .cx-state-busy { color: var(--muted); background: var(--fill); }
 .cx-state-busy::before { width: 9px; height: 9px; background: none; border: 1.5px solid var(--off); border-top-color: var(--ink); }
 .cx-spin { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--off); border-top-color: var(--ink); }
@@ -1025,7 +1029,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-tile-letter { font-size: 16px; font-weight: 600; }
 .cx-tile-sm.cx-tile-letter { font-size: 12px; }
 .cx-tile-empty { background: none; outline: 1px dashed var(--line-strong); outline-offset: -1px; color: var(--muted); }
-.cx-card-bad .cx-tile { background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
+:is(.cx-card-bad, .cx-card-asked) .cx-tile { background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
 /* The services' own brand colours, for their marks (connectorBrands.ts); the others draw in the text colour. */
 .cx-brand-linear { color: var(--brand-linear); }
 .cx-brand-sentry { color: var(--brand-sentry); }
@@ -1127,7 +1131,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .cx-top .cx-state { grid-column: 3; grid-row: 1 / span 2; }
   .cx-name { grid-column: 2; grid-row: 1; margin: 0; font-size: 14px; }
   .cx-desc { grid-column: 2; grid-row: 2; margin: 0; font-size: 12px; }
-  .cx-err, .cx-foot, .cx-flow, .cx-pick { grid-column: 1 / -1; }
+  .cx-err, .cx-asked, .cx-foot, .cx-flow, .cx-pick { grid-column: 1 / -1; }
   .cx-foot { padding-top: 10px; }
   .cx-open::after { border-radius: 12px; }
   .cx-search { flex-basis: 100%; max-width: none; }

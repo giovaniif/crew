@@ -679,9 +679,14 @@ fn one_line(text: &str, max: usize) -> String {
     clip(&text.split_whitespace().collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_control()).collect::<String>(), max)
 }
 
+/// The requests a session still has cards for (`Meta::needs_connector`).
+fn open_requests(meta: &crate::state::Meta) -> Vec<Value> {
+    meta.needs_connector.as_ref().and_then(Value::as_array).cloned().unwrap_or_default()
+}
+
 /// `request_connector`: the card for the owner, and what the engine reads.
 /// An automation's run has no one at the thread, so it is told to go on;
-/// the card still stands in the run for when the owner reads it.
+/// its request stays on the run and on the Connectors page for the owner.
 fn request_connector(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) {
     let Some(meta) = app.meta(sid) else { return ("This conversation is gone.".into(), true) };
     if meta.answering.iter().any(origins::slack_guest) {
@@ -692,51 +697,99 @@ fn request_connector(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) 
         return ("Name the service to connect.".into(), true);
     }
     let waiting = "End your turn now, without retrying or working around it: a message will tell you when it is connected, or that they skipped it.";
-    if meta.needs_connector.as_ref().is_some_and(|c| c["service"].as_str().is_some_and(|s| s.eq_ignore_ascii_case(&service))) {
+    let mut requests = open_requests(&meta);
+    if requests.iter().any(|c| c["outcome"].is_null() && c["service"].as_str().is_some_and(|s| s.eq_ignore_ascii_case(&service))) {
         return (format!("The user already has a card to connect {service}. {waiting}"), false);
+    }
+    if requests.len() >= MAX_REQUESTS {
+        return ("The user already has several cards to answer. End your turn and wait for them.".into(), true);
     }
     let id = random_key()[..16].to_string();
     let at = now_ms();
     app.emit(sid, json!({ "type": "connector_request", "requestId": id, "service": service, "reason": one_line(args["reason"].as_str().unwrap_or(""), REASON_CHARS), "at": at }));
+    requests.push(json!({ "requestId": id, "service": service, "at": at }));
+    app.update_meta(sid, |m| m.needs_connector = Some(json!(requests)));
     if meta.automation.is_some() {
-        return (format!("No one is watching this run, so {service} cannot be connected now. The request is in the run for the user to see later. Go on without {service}, and say in your answer what you could not do."), false);
+        return (format!("No one is watching this run, so {service} cannot be connected now. The request is kept for the user to see later. Go on without {service}, and say in your answer what you could not do."), false);
     }
-    app.update_meta(sid, |m| m.needs_connector = Some(json!({ "requestId": id, "service": service, "at": at })));
     (format!("The user now sees a card to connect {service}. {waiting}"), false)
 }
 
+/// How many cards one conversation may have open: an agent that keeps asking cannot fill the thread.
+const MAX_REQUESTS: usize = 6;
+
+/// "Linear", "Linear and Sentry", "Linear, Sentry and Vercel".
+fn listed(names: &[String]) -> String {
+    match names {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// What the session reads once every card it asked for is answered.
+fn answered_text(connected: &[String], skipped: &[String]) -> String {
+    let mut text = String::new();
+    if !connected.is_empty() {
+        let (is, its) = if connected.len() == 1 { ("is", "Its tools are") } else { ("are", "Their tools are") };
+        text = format!("{} {is} connected now. {its} available: continue with what you were doing.", listed(connected));
+    }
+    if !skipped.is_empty() {
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(&format!("The user chose not to connect {} for now.", listed(skipped)));
+        if connected.is_empty() {
+            text.push_str(" Continue without it, or say what you cannot do.");
+        }
+    }
+    text
+}
+
 /// `connector.resolve { sessionId, requestId, service, outcome }`: the owner
-/// connected the service or skipped it on the card. The thread records it and
-/// the session hears it as its next message, which starts the turn the
-/// request ended.
+/// connected the service or skipped it on the card. The thread records it.
+/// Once every card the session asked for is answered, it hears all of it in
+/// one message, which starts the turn the requests ended: an agent that
+/// asked for three services is not restarted three times.
 pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Option<crate::sessions::Taken>> {
     let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
     let id = msg["requestId"].as_str().filter(|s| !s.is_empty()).context("missing `requestId`")?;
-    let connected = match msg["outcome"].as_str() {
-        Some("connected") => true,
-        Some("skipped") => false,
+    let outcome = match msg["outcome"].as_str() {
+        Some(o @ ("connected" | "skipped")) => o,
         _ => bail!("`outcome` is connected or skipped"),
     };
     let meta = app.meta(sid).context("no such session")?;
-    let service = one_line(msg["service"].as_str().unwrap_or(""), SERVICE_CHARS);
+    let mut requests = open_requests(&meta);
+    let known = requests.iter_mut().find(|c| c["requestId"] == id);
+    // A card from before a restart lost its mark, or one already answered in another window.
+    let service = match &known {
+        Some(c) if !c["outcome"].is_null() => return Ok(None),
+        Some(c) => c["service"].as_str().unwrap_or("").to_string(),
+        None => one_line(msg["service"].as_str().unwrap_or(""), SERVICE_CHARS),
+    };
     if service.is_empty() {
         bail!("missing `service`");
     }
-    app.emit(sid, json!({ "type": "connector_resolved", "requestId": id, "outcome": if connected { "connected" } else { "skipped" }, "at": now_ms() }));
-    if meta.needs_connector.as_ref().is_some_and(|c| c["requestId"] == id) {
-        app.update_meta(sid, |m| m.needs_connector = None);
+    app.emit(sid, json!({ "type": "connector_resolved", "requestId": id, "outcome": outcome, "at": now_ms() }));
+    match known {
+        Some(c) => c["outcome"] = json!(outcome),
+        None => requests.push(json!({ "requestId": id, "service": service, "outcome": outcome })),
     }
     // An automation's run went on without it and has ended: nothing waits.
     if meta.automation.is_some() {
+        requests.retain(|c| c["outcome"].is_null());
+        app.update_meta(sid, |m| m.needs_connector = (!requests.is_empty()).then(|| json!(requests)));
         return Ok(None);
     }
-    let text = if connected {
-        format!("{service} is connected now. Its tools are available: continue with what you were doing.")
-    } else {
-        format!("The user chose not to connect {service} for now. Continue without it, or say what you cannot do.")
-    };
-    let origin = json!({ "kind": "connector", "service": service, "outcome": msg["outcome"] });
-    Ok(Some(crate::sessions::take_message(app, sid, &text, &[], Some(&origin))?))
+    if requests.iter().any(|c| c["outcome"].is_null()) {
+        app.update_meta(sid, |m| m.needs_connector = Some(json!(requests)));
+        return Ok(None);
+    }
+    let named = |outcome: &str| requests.iter().filter(|c| c["outcome"] == outcome).filter_map(|c| c["service"].as_str().map(str::to_string)).collect::<Vec<_>>();
+    let (connected, skipped) = (named("connected"), named("skipped"));
+    app.update_meta(sid, |m| m.needs_connector = None);
+    let origin = json!({ "kind": "connector", "connected": connected, "skipped": skipped });
+    Ok(Some(crate::sessions::take_message(app, sid, &answered_text(&connected, &skipped), &[], Some(&origin))?))
 }
 
 /// A call from a hub's agent that runs here: its hub runs it. The

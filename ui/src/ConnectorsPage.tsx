@@ -9,13 +9,13 @@ import { EngineIcon } from "./EngineIcon";
 import { SelectPicker } from "./SelectPicker";
 import { accountChoices, DEFAULT_ACCOUNT } from "./accounts";
 import {
-  accountKey, accountText, availableToAdd, connectorOn, displayName, entryFor, groupServices, knownFor, newServerProblem, pickableConnectors, removable, searchServices, sectionOf,
+  accountKey, accountText, availableToAdd, connectorOn, displayName, entryFor, groupServices, KNOWN, knownFor, newServerProblem, pickableConnectors, removable, searchServices, sectionOf,
   serviceAccounts, serviceId, shortError, STATUS_LABEL, targetFor, whereText,
   type ConnectorAccount, type ConnectTarget, type Service, type ServiceSection,
 } from "./connectors";
 import { BRAND_MARKS } from "./connectorBrands";
-import type { Agent, Automation, Engine, McpAuthState } from "./protocol";
-import { accountsOn, hostName, hostOnline, mcpAuthKey, mcpKey, type Actions, type State } from "./store";
+import type { Agent, Automation, Engine, McpAuthState, SessionMeta } from "./protocol";
+import { accountsOn, hostName, hostOf, hostOnline, mcpAuthKey, mcpKey, type Actions, type State } from "./store";
 import { CHEVRON_RIGHT, Icon, MenuButton, PLUS, REFRESH, useEscape } from "./App";
 import { AgentAvatar } from "./AgentsPage";
 import { loadHost } from "./sessionDefaults";
@@ -32,6 +32,18 @@ const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
 const OWN: Engine[] = ["claude", "codex"];
 /** Engines Switchyard holds connectors for: one set per host. */
 const HELD: Engine[] = ["opencode", "grok", "gemini"];
+
+/** A service a session on the host asked for and still waits on (`request_connector`). */
+interface Ask {
+  session: SessionMeta;
+  requestId: string;
+  /** The service's id, as `groupServices` names it. */
+  id: string;
+  name: string;
+}
+
+/** The account whose connectors a session's engine gets. */
+const accountOfSession = (s: SessionMeta) => (OWN.includes(s.engine) ? `${s.engine}\n${s.account || DEFAULT_ACCOUNT}` : `switchyard\n${DEFAULT_ACCOUNT}`);
 
 /** A sign-in the page is walking through: one service on one or more accounts,
  *  one after another. Kept here, not in the card, so the card can move between
@@ -96,9 +108,20 @@ export function ConnectorsPage({ state, actions, usage }: { state: State; action
   const listed = groupServices(shown.map((account) => ({ account, servers: state.mcp[keyOf(account)]?.servers ?? [] })));
   // A flow's service that no account lists yet (just added, or a typed
   // address) still has its card, where the flow started.
-  const services = [...listed, ...[...availableToAdd(listed), ...Object.values(flows).map((f) => f.service)].filter((s, i, all) => !listed.some((l) => l.id === s.id) && all.findIndex((x) => x.id === s.id) === i)];
+  // What sessions here asked for and still wait on. Their cards stand under Needs you, so a
+  // request made in a run nobody watched (an automation's) is not lost in its thread.
+  const asks: Ask[] = Object.values(state.sessions)
+    .filter((session) => hostOf(session) === host)
+    .flatMap((session) =>
+      (session.needsConnector ?? []).filter((c) => !c.outcome).map((c) => {
+        const known = knownFor({ name: c.service, source: "user" });
+        return { session, requestId: c.requestId, id: known?.id ?? serviceId(c.service), name: known?.name ?? c.service };
+      }),
+    );
+  const asked = asks.map((a) => ({ id: a.id, name: a.name, about: "", brand: KNOWN.find((k) => k.id === a.id)?.brand, known: KNOWN.find((k) => k.id === a.id), entries: [] }) as Service);
+  const services = [...listed, ...[...asked, ...availableToAdd(listed), ...Object.values(flows).map((f) => f.service)].filter((s, i, all) => !listed.some((l) => l.id === s.id) && all.findIndex((x) => x.id === s.id) === i)];
   const found = searchServices(services, query);
-  const sectionFor = (s: Service): ServiceSection => flows[s.id]?.section ?? (s.entries.length ? sectionOf(s) : "available");
+  const sectionFor = (s: Service): ServiceSection => flows[s.id]?.section ?? (asks.some((a) => a.id === s.id) ? "needs" : s.entries.length ? sectionOf(s) : "available");
   const inSection = (section: ServiceSection) => found.filter((s) => sectionFor(s) === section);
 
   // Only where the account's servers are known: one that could not be listed might have it already.
@@ -118,13 +141,20 @@ export function ConnectorsPage({ state, actions, usage }: { state: State; action
       return { ...f, [id]: { ...f[id], ...change } };
     });
 
+  // Signed in from the page: the sessions that asked for it on those accounts hear it, as from
+  // their own card. An agent's conversation keeps its card: whether the agent may use it is asked there.
+  const finished = (id: string, flow: Flow) => {
+    const on = new Set(flow.targets.map((t) => accountKey(t.account)));
+    for (const a of asks) if (a.id === id && !a.session.agent && on.has(accountOfSession(a.session))) actions.connectorResolve(a.session.id, a.requestId, a.name, "connected");
+    patch(id, { phase: "done", step: undefined });
+  };
   // Walk every running flow: add the server where it is missing, sign it in, then the next account.
   useEffect(() => {
     for (const [id, flow] of Object.entries(flows)) {
       if (flow.phase !== "run") continue;
       const t = flow.targets[flow.at];
       if (!t) {
-        patch(id, { phase: "done", step: undefined });
+        finished(id, flow);
         continue;
       }
       const key = mcpAuthKey(host, t.account.engine, t.account.account, t.server);
@@ -138,7 +168,8 @@ export function ConnectorsPage({ state, actions, usage }: { state: State; action
         patch(id, { step: "auth" });
       } else if (flow.step === "auth" && state.mcpAuth[key]?.state === "done") {
         actions.mcpAuthClear(host, t.account.engine, t.account.account, t.server);
-        patch(id, flow.at + 1 < flow.targets.length ? { at: flow.at + 1, step: undefined } : { phase: "done", step: undefined });
+        if (flow.at + 1 < flow.targets.length) patch(id, { at: flow.at + 1, step: undefined });
+        else finished(id, flow);
       }
     }
   }, [flows, state.mcpAuth, state.mcpChange, host]);
@@ -162,7 +193,7 @@ export function ConnectorsPage({ state, actions, usage }: { state: State; action
       patch(s.id, null);
     },
   });
-  const cardProps = (s: Service) => ({ service: s, accounts: shown, ...flowProps(s), targets: startable(s), onConnect: () => start(s), onOpen: () => setOpen(s.id), onReconnect: (t: ConnectTarget) => actions.mcpReconnect(host, t.account.engine, t.account.account, t.server) });
+  const cardProps = (s: Service) => ({ service: s, accounts: shown, asks: asks.filter((a) => a.id === s.id), onSession: (id: string) => actions.go({ page: "session", id }), ...flowProps(s), targets: startable(s), onConnect: () => start(s), onOpen: () => setOpen(s.id), onReconnect: (t: ConnectTarget) => actions.mcpReconnect(host, t.account.engine, t.account.account, t.server) });
 
   const refresh = (
     <button className="btn-icon cx-refresh" aria-label={loading ? "Checking…" : "Check again"} title={loading ? "Checking…" : "Check again"} disabled={!online || loading || !listable.length} onClick={() => setRecheck(listable.map(keyOf))}>
@@ -361,6 +392,9 @@ interface FlowProps {
 }
 
 interface CardProps extends FlowProps {
+  /** Sessions that asked for this service and still wait on it. */
+  asks: Ask[];
+  onSession(id: string): void;
   service: Service;
   accounts: ConnectorAccount[];
   targets: ConnectTarget[];
@@ -371,24 +405,32 @@ interface CardProps extends FlowProps {
 
 function ServiceCard(props: CardProps) {
   const { service, accounts, flow } = props;
-  const section = flow?.section ?? sectionOf(service);
+  const section = flow?.section ?? (props.asks.length ? "needs" : sectionOf(service));
   const broken = accounts.map((a) => entryFor(service, a)).find((e) => e?.server.status === "failed");
   const retry = broken && targetFor(service, broken.account);
   const widgets = service.entries.some((e) => e.server.appTools > 0);
   const state = flow && flow.phase !== "done" ? "busy" : service.entries.some((e) => e.server.status === "connected") && !broken ? "ok" : broken ? "bad" : service.entries.some((e) => e.server.status === "pending") ? "busy" : null;
-  const label = state === "busy" ? (flow ? "Signing in" : "Connecting") : state === "ok" ? "Connected" : state === "bad" ? "Not working" : null;
+  // A session waits on it: that is what the card says, whatever else is true of it.
+  const waiting = props.asks.length > 0 && state !== "busy" && state !== "bad";
+  const label = waiting ? "Asked for" : state === "busy" ? (flow ? "Signing in" : "Connecting") : state === "ok" ? "Connected" : state === "bad" ? "Not working" : null;
   const own = service.entries.length > 0 && !service.known;
   return (
-    <article className={`cx-card ${section === "needs" ? "cx-card-bad" : ""}`} aria-label={service.name}>
+    <article className={`cx-card ${broken ? "cx-card-bad" : section === "needs" ? "cx-card-asked" : ""}`} aria-label={service.name}>
       <div className="cx-top">
         <ServiceTile service={service} />
-        {label && <span className={`cx-state cx-state-${state}`}>{label}</span>}
+        {label && <span className={`cx-state cx-state-${waiting ? "warn" : state}`}>{label}</span>}
       </div>
       <h3 className="cx-name">
         <button className="cx-open" onClick={props.onOpen} aria-haspopup="dialog">{service.name}</button>
         {widgets && <span className="connector-badge" title="Some of its tools come with a widget, such as a chart, shown in the thread">widgets</span>}
       </h3>
-      {!flow && (broken?.server.error ? <p className="cx-err">{shortError(broken.server.error)}</p> : <p className="cx-desc muted">{service.about || (own ? `${displayName(service.entries[0].server).via}${service.entries[0].server.origin ? ` · ${hostOf(service.entries[0].server.origin)}` : ""}` : "")}</p>)}
+      {!flow && (broken?.server.error ? <p className="cx-err">{shortError(broken.server.error)}</p> : <p className="cx-desc muted">{service.about || (own ? `${displayName(service.entries[0].server).via}${service.entries[0].server.origin ? ` · ${originHost(service.entries[0].server.origin)}` : ""}` : "")}</p>)}
+      {props.asks.map((a) => (
+        <p key={a.requestId} className="cx-asked small">
+          <span className="muted">Asked for by</span>
+          <button className="btn-text btn-small cx-asked-by" onClick={() => props.onSession(a.session.id)}>{a.session.title}</button>
+        </p>
+      ))}
       {flow && <FlowPanel {...props} />}
       {(!flow || flow.phase === "done") && (
         <div className="cx-foot">
@@ -396,14 +438,16 @@ function ServiceCard(props: CardProps) {
           <span className="cx-where muted small">{broken ? displayName(broken.server).via : whereText(service, accounts)}</span>
           <span className="spacer" />
           {retry?.kind === "retry" && !flow && <button className="btn btn-small" onClick={() => props.onReconnect(retry)}>Retry</button>}
-          {!retry && !flow && <span className="cx-chev" aria-hidden="true"><Icon d={CHEVRON_RIGHT} size={14} /></span>}
+          {!retry && !flow && props.asks.length > 0 && props.targets.length > 0 && <button className="btn-primary btn-small" onClick={props.onConnect} aria-label={`Connect ${service.name}`}>Connect</button>}
+          {!retry && !flow && !(props.asks.length > 0 && props.targets.length > 0) && <span className="cx-chev" aria-hidden="true"><Icon d={CHEVRON_RIGHT} size={14} /></span>}
         </div>
       )}
     </article>
   );
 }
 
-const hostOf = (origin: string) => origin.replace(/^https?:\/\//, "");
+/** "mcp.linear.app" from an origin. */
+const originHost = (origin: string) => origin.replace(/^https?:\/\//, "");
 
 function AvailableCard({ service, targets, onConnect, onOpen, accounts }: CardProps) {
   const link = accounts.map((a) => targetFor(service, a)).find((t) => t?.kind === "open");
@@ -539,7 +583,7 @@ function ServiceSheet(props: FlowProps & { service: Service; accounts: Connector
   }, []);
   const tools = Math.max(0, ...service.entries.map((e) => e.server.tools));
   const origin = service.entries.find((e) => e.server.origin)?.server.origin ?? (service.known?.url ? new URL(service.known.url).origin : undefined);
-  const facts = [origin && hostOf(origin), tools > 0 && `${tools} ${tools === 1 ? "tool" : "tools"}`, service.entries.some((e) => e.server.appTools > 0) && "widgets"].filter(Boolean);
+  const facts = [origin && originHost(origin), tools > 0 && `${tools} ${tools === 1 ? "tool" : "tools"}`, service.entries.some((e) => e.server.appTools > 0) && "widgets"].filter(Boolean);
   return (
     <div className="cx-sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && props.onDone()}>
       <aside ref={sheet} className="cx-sheet" role="dialog" aria-modal="true" aria-label={service.name} tabIndex={-1}>

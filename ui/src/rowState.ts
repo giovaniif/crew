@@ -28,7 +28,7 @@ export function rowState(s: SessionMeta, seen: number, online: boolean, unread =
   // Its turn ended, but a subagent it started is still at work.
   if (s.background?.length) return "working";
   // The agent asked for a service to be connected and its turn ended on that.
-  if (s.needsConnector) return "connector";
+  if (s.needsConnector?.some((c) => !c.outcome)) return "connector";
   if (unread) return "unread";
   if (s.status === "error") return "failed";
   if (s.turnEndedAt !== undefined && s.turnEndedAt !== null && s.turnEndedAt > seen) {

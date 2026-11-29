@@ -93,8 +93,9 @@ pub struct Meta {
     /// until a window opens the conversation (`agent.seen`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needs_you: Option<Value>,
-    /// The session asked for a service to be connected (`request_connector`):
-    /// `{ requestId, service, at }`, until the owner connects or skips it.
+    /// The services the session asked to have connected (`request_connector`):
+    /// a list of `{ requestId, service, at, outcome? }`, each until the owner
+    /// connects or skips it; the session hears once all of them are answered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub needs_connector: Option<Value>,
     /// Where the messages the running (or last) turn answers came from, when

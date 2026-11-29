@@ -395,9 +395,9 @@ async fn a_session_asks_for_a_connector_and_hears_the_owners_answer() {
     let told = &results(&sb, "request_connector")[0];
     assert_eq!(told["isError"], false, "{told}");
     assert!(told["text"].as_str().unwrap().contains("End your turn now"), "{told}");
-    let meta = c.wait_for("the mark", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["needsConnector"].is_object()).await;
-    assert_eq!(meta["session"]["needsConnector"]["requestId"], id.as_str());
-    assert_eq!(meta["session"]["needsConnector"]["service"], "Linear");
+    let meta = c.wait_for("the mark", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["needsConnector"].is_array()).await;
+    assert_eq!(meta["session"]["needsConnector"][0]["requestId"], id.as_str());
+    assert_eq!(meta["session"]["needsConnector"][0]["service"], "Linear");
 
     // Asking again for the same service makes no second card.
     let seq = c.next_seq(&sid);
@@ -430,6 +430,24 @@ async fn a_session_asks_for_a_connector_and_hears_the_owners_answer() {
     c.send(json!({ "op": "connector.resolve", "sessionId": claude, "requestId": asked["requestId"], "service": "Sentry", "outcome": "skipped" })).await;
     let word = from_kind(&mut c, &claude, "connector").await;
     assert!(word["text"].as_str().unwrap().starts_with("The user chose not to connect Sentry"), "{word}");
+
+    // Two asked for in one turn: the session hears once, when both cards are answered.
+    let both = format!("{} {}", marker("request_connector", json!({ "service": "Notion", "reason": "The plan." })), marker("request_connector", json!({ "service": "Vercel", "reason": "The deploy." })));
+    let two = c.create(&sb.folder("proj3"), &both, json!({})).await;
+    c.wait_turn_done(&two, 0).await;
+    let asked: Vec<Value> = c.events(&two).into_iter().filter(|e| e["type"] == "connector_request").collect();
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    c.send(json!({ "op": "connector.resolve", "sessionId": two, "requestId": asked[0]["requestId"], "service": "Notion", "outcome": "connected" })).await;
+    let half = c.wait_for("one answered", |m| m["op"] == "session" && m["session"]["id"] == two.as_str() && m["session"]["needsConnector"][0]["outcome"] == "connected").await;
+    assert!(half["session"]["needsConnector"][1]["outcome"].is_null(), "{half}");
+    c.drain_for(Duration::from_millis(300)).await;
+    assert!(!c.events(&two).iter().any(|e| e["type"] == "user_message" && e["origin"]["kind"] == "connector"), "it waits for the other card");
+    // The same card answered again (another window) changes nothing.
+    c.send(json!({ "op": "connector.resolve", "sessionId": two, "requestId": asked[0]["requestId"], "service": "Notion", "outcome": "skipped" })).await;
+    c.send(json!({ "op": "connector.resolve", "sessionId": two, "requestId": asked[1]["requestId"], "service": "Vercel", "outcome": "skipped" })).await;
+    let word = from_kind(&mut c, &two, "connector").await;
+    assert_eq!(word["text"], "Notion is connected now. Its tools are available: continue with what you were doing. The user chose not to connect Vercel for now.");
+    assert_eq!(c.events(&two).iter().filter(|e| e["type"] == "connector_resolved").count(), 2);
 }
 
 /// A raw POST to the tools endpoint: the status line and body.

@@ -599,3 +599,62 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
 
     no_secret_left_the_file(&c, &d);
 }
+
+/// A window on one machine connects a service for the engines of another:
+/// the ops go to the host they name, its yardd signs in and keeps the tokens,
+/// and what comes back says whose it is. The hub's own set stays as it was.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_hosts_connectors_are_held_on_that_host() {
+    let fake = fake_server().await;
+    let url = format!("{}/mcp", fake.lock().unwrap().base);
+    let far = Sandbox::new("held-far");
+    let remote = far.start();
+    let sb = Sandbox::new("held-hub");
+    let d = sb.start();
+    let mut c = d.client().await;
+    c.send(json!({ "op": "host.add", "name": "TEST-far", "kind": "direct", "url": remote.url() })).await;
+    let hosts = c
+        .wait_for("the remote connected", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-far" && h["status"] == "connected")))
+        .await;
+    let host = hosts["hosts"].as_array().unwrap().iter().find(|h| h["name"] == "TEST-far").unwrap()["id"].as_str().unwrap().to_string();
+    let theirs = |m: &Value, op: &str| m["op"] == op && m["engine"] == ENGINE && m["hostId"] == host.as_str();
+
+    let from = c.mark();
+    c.send(json!({ "op": "mcp.add", "engine": ENGINE, "name": "fake", "url": &url, "host": host })).await;
+    let change = c.wait_after(from, "the remote's mcp.change", |m| theirs(m, "mcp.change") && m["name"] == "fake").await;
+    assert_eq!(change["state"], "done", "{change}");
+    let list = c.wait_after(from, "the remote's list", |m| theirs(m, "mcp")).await;
+    assert_eq!(row(&list, "fake")["status"], "needs-auth", "{list}");
+
+    // Its sign-in page sends the browser to the remote's loopback, so the address is pasted back, through the hub.
+    let from = c.mark();
+    c.send(json!({ "op": "mcp.auth", "engine": ENGINE, "server": "fake", "host": host })).await;
+    let open = c.wait_after(from, "the remote's sign-in page", |m| theirs(m, "mcp.auth") && m["state"] == "open").await;
+    assert_eq!(open["paste"], true, "{open}");
+    assert!(query(open["url"].as_str().unwrap())["redirect_uri"].contains(&format!(":{}/connector/callback", remote.port)), "{open}");
+    let (status, location, _) = browse(open["url"].as_str().unwrap()).await;
+    assert_eq!(status, 302);
+    c.send(json!({ "op": "mcp.callback", "engine": ENGINE, "server": "fake", "url": location, "host": host })).await;
+    c.wait_after(from, "done on the remote", |m| theirs(m, "mcp.auth") && m["state"] == "done").await;
+    let mut connected = Value::Null;
+    for _ in 0..20 {
+        let from = c.mark();
+        c.send(json!({ "op": "mcp.status", "engine": ENGINE, "host": host })).await;
+        connected = c.wait_after(from, "the remote's list", |m| theirs(m, "mcp")).await;
+        if row(&connected, "fake")["status"] == "connected" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert_eq!(row(&connected, "fake")["status"], "connected", "{connected}");
+    assert_eq!(row(&connected, "fake")["tools"], 2);
+
+    // The tokens are in the remote's file; the hub holds nothing and lists nothing of its own.
+    assert!(file(&far).contains("TEST-access"), "{}", file(&far));
+    assert!(!file(&sb).contains("fake"), "{}", file(&sb));
+    let from = c.mark();
+    c.send(json!({ "op": "mcp.status", "engine": ENGINE })).await;
+    let own = c.wait_after(from, "the hub's own list", |m| m["op"] == "mcp" && m["engine"] == ENGINE && m["hostId"].is_null()).await;
+    assert_eq!(own["servers"], json!([]));
+    assert!(!c.log.iter().any(|m| m.to_string().contains("TEST-access") || m.to_string().contains("TEST-refresh")), "no token crosses to the hub");
+}
