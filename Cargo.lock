@@ -2163,6 +2163,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "jsonc-parser"
+version = "0.34.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0ecded084f9b9a718d39668a42657c32253663d1f6afb3fbb9134f0305f73f48"
+
+[[package]]
 name = "jsonptr"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4152,7 +4158,7 @@ dependencies = [
 
 [[package]]
 name = "switchyard"
-version = "0.23.0"
+version = "0.24.1"
 dependencies = [
  "serde_json",
  "tauri",
@@ -5951,13 +5957,14 @@ dependencies = [
 
 [[package]]
 name = "yardd"
-version = "0.23.0"
+version = "0.24.1"
 dependencies = [
  "anyhow",
  "axum",
  "base64 0.22.1",
  "chrono",
  "futures-util",
+ "jsonc-parser",
  "portable-pty",
  "reqwest",
  "ring",

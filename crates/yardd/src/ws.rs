@@ -167,7 +167,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         // is away has nothing to clear yet: not an error to show.
                         if let Err(e) = sent {
                             if msg["op"] != "agent.seen" {
-                                let _ = direct.send(error_reply(&msg, &e));
+                                let _ = direct.send(remote::error_for(&host, &msg, &e));
                             }
                         }
                         continue;
@@ -245,6 +245,10 @@ fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
 /// An op's failure. `ref` comes back when the op had one, so a client
 /// waiting on that one request (an upload) can tell it failed.
 pub(crate) fn error_reply(msg: &Value, e: &anyhow::Error) -> String {
+    error_value(msg, e).to_string()
+}
+
+pub(crate) fn error_value(msg: &Value, e: &anyhow::Error) -> Value {
     let mut reply = json!({ "op": "error", "message": format!("{e:#}"), "for": msg["op"] });
     // A hand-over refusal says which it is, so a hub never reads it from
     // the wording (`agents::Refusal`).
@@ -257,7 +261,7 @@ pub(crate) fn error_reply(msg: &Value, e: &anyhow::Error) -> String {
     if !msg["ref"].is_null() {
         reply["ref"] = msg["ref"].clone();
     }
-    reply.to_string()
+    reply
 }
 
 /// A question's answers (`session.approve`): question text to answer, text
@@ -509,12 +513,26 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "usage.refresh" => {
             let account = account_field(msg);
             match str_field(msg, "engine")? {
-                "claude" => claude::refresh_usage(app, account).await?,
+                "claude" => claude::refresh_usage(app, account, true).await?,
                 "codex" => crate::codex::refresh_usage(app, account).await?,
                 "grok" => crate::grok::refresh_usage(app, account).await?,
                 _ => bail!("this engine does not report subscription limits"),
             }
             let _ = direct.send(json!({ "op": "usage.refreshed", "ref": msg["ref"] }).to_string());
+        }
+        // Spend one of an account's limit resets. `id` names the grant (Claude)
+        // or credit (Codex); the limits are read again before the answer.
+        "usage.reset" => {
+            let account = account_field(msg);
+            let id = msg["id"].as_str().filter(|s| !s.is_empty());
+            let mut answer = match str_field(msg, "engine")? {
+                "claude" => claude::reset(app, account, id.context("which reset to use")?).await?,
+                "codex" => crate::codex::reset(app, account, id).await?,
+                _ => bail!("this engine has no limit resets"),
+            };
+            answer["op"] = json!("usage.resetDone");
+            answer["ref"] = msg["ref"].clone();
+            let _ = direct.send(answer.to_string());
         }
         "engines.status" => {
             let app = app.clone();
@@ -543,6 +561,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let added = app.accounts.add(app.id("a"), engine, str_field(msg, "name")?)?;
             if engine == "claude" {
                 claude::refresh_usage_soon(app, &added.id);
+                claude::refresh_models_soon(app, &added.id);
             }
             if engine == "grok" {
                 crate::grok::refresh_usage_soon(app, &added.id);
@@ -569,6 +588,8 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 client.shutdown();
             }
             app.guard.clear_codex_server(&removed.id);
+            // A model only it had leaves the picker.
+            claude::publish_models(app);
             let agent = app.acp.lock().unwrap().remove(&crate::acp::key(&removed.engine, &removed.id));
             if let Some(client) = agent.and_then(|cell| cell.get().cloned()) {
                 client.shutdown();
@@ -759,6 +780,16 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "term.resize" => pty::resize(app, str_field(msg, "termId")?, dim(msg, "cols", 80), dim(msg, "rows", 24))?,
         "term.close" => pty::close(app, str_field(msg, "termId")?)?,
         op if op.starts_with("automation.") => crate::automations::handle(app, direct, msg).await?,
+        // Older pressure episodes than the `host` message carries, newest first.
+        "host.pressure" => {
+            let limit = msg["limit"].as_u64().unwrap_or(20).clamp(1, 100) as usize;
+            let (episodes, more) = app.pressure.page(msg["before"].as_u64(), limit);
+            let mut reply = json!({ "op": "host.pressure", "episodes": episodes, "more": more });
+            if !msg["ref"].is_null() {
+                reply["ref"] = msg["ref"].clone();
+            }
+            let _ = direct.send(reply.to_string());
+        }
         "host.add" => remote::add(app, msg)?,
         "host.remove" => remote::remove(app, str_field(msg, "hostId")?)?,
         "host.install" => remote::install(app, str_field(msg, "hostId")?)?,

@@ -22,6 +22,33 @@ yv iso down
 
 ## Recipes
 
+### opencode-v2-models-in-new-session
+Viewports: both
+When the OpenCode CLI returns model IDs and rejects `--verbose`, New session
+offers the OpenCode account and the Go model from the host's catalog.
+
+```sh
+yv iso up --name map-opencode-v2 --env YARD_TEST_OPENCODE_V2=1
+trap 'yv iso down --name map-opencode-v2 >/dev/null' EXIT
+STEPS='[
+  {"click":"css:.account-trigger"},
+  {"expect":"role:menuitemradio:OpenCode · Default","enabled":true},
+  {"shot":"opencode-account"},
+  {"press":"Escape"},
+  {"click":"css:.model-trigger"},
+  {"click":"role:button:OpenCode · 2 models"},
+  {"click":{"role":"button","name":"opencode-go/fake-go","exact":true}},
+  {"expect":"role:button:Model opencode-go/fake-go"},
+  {"shot":"opencode-go-selected"},
+  {"fill":"label:Message","value":"TEST-OpenCode Go"},
+  {"click":"role:button:Send"},
+  {"expect":"css:.thread","text":"Echo: TEST-OpenCode Go"}
+]'
+yv drive new --iso map-opencode-v2 --viewport desktop --steps "$STEPS"
+yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + [$steps[] | if has("fill") then {"press":"Escape"}, . else . end]')"
+yv state --iso map-opencode-v2 --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","status":"idle"}]}'
+```
+
 ### model-list-scrolls-under-the-header
 Viewports: both
 A ten-model Codex catalog scrolls inside the picker. The speed control stays in
@@ -137,6 +164,21 @@ test "$(grep '"TEST-ultrafast turn mobile"' "$(v fake)/turn-inputs.jsonl" | jq -
 ```sh
 yv drive new --viewport desktop --steps '[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Codex · Default"}},{"press":"Escape"},{"click":"role:button:Model Fake Fast"},{"click":"role:button:Speed Standard"},{"click":"role:menuitemradio:Ultrafast"},{"expect":"role:button:Speed Ultrafast"},{"press":"Escape"},{"click":"role:button:work"},{"fill":"role:textbox:Folder","value":"{{repo}}"},{"press":"Enter"},{"fill":"label:Message","value":"TEST-ultrafast start"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-ultrafast start"},{"click":"role:button:Model Fake Fast"},{"expect":"role:button:Speed Ultrafast"}]'
 test "$(grep '"TEST-ultrafast start"' "$(v fake)/turn-inputs.jsonl" | jq -r .serviceTierForTurn)" = ultrafast
+```
+
+### claude-lists-what-claude-reports
+Viewports: both
+Claude's models are what Claude Code reports for the account (the fake
+sidecar's `models`: Opus 5.5, Fable 5.2, Sonnet 5.5, Haiku 5.5), not a list
+built into yardd, which had no Fable. Fable 5.2 is offered and picking it saves
+the session on `claude-fable-5-2`. Codex, in a Claude session, is one folded
+row that says how many models it holds (its models are not missing).
+
+```sh
+yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"css:.model-trigger"},{"expect":{"css":".picker-model","hasText":"Fable 5.2"}},{"expect":{"css":".picker-fold","hasText":"Codex · 10 models"}},{"shot":"claude-models"},{"click":{"role":"button","name":"Fable 5.2","exact":true}},{"expect":"css:.model-trigger","text":"Fable 5.2"}]'
+yv state --expect '{"sessions":[{"id":"{{sid_claude}}","model":"claude-fable-5-2"}]}'
+yv drive 'session:{{sid_claude}}' --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.model-trigger"},{"expect":{"css":".picker-model[aria-current=true]","hasText":"Fable 5.2"}},{"expect":{"css":".picker-fold","hasText":"Codex · 10 models"}},{"shot":"claude-models"},{"click":{"role":"button","name":"Haiku 5.5","exact":true}},{"expect":"css:.model-trigger","text":"Haiku 5.5"}]'
+yv state --expect '{"sessions":[{"id":"{{sid_claude}}","model":"claude-haiku-5-5"}]}'
 ```
 
 ### effort-change-claude-mid-session (manual: not built, see ARCHITECTURE "Engines")
