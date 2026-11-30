@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "session:s1a22cfba775d",
+  "build": {
+    "sha": "de03924a8aed3cb2856e302b5233ae54fc96219a",
+    "short": "de03924",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T15:02:30.524Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T15-04-01-983Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3255,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T15-04-01-983Z/svg-diagram-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "new Promise((done) => { const img = document.querySelector(\".file-image img\"); const check = () => img.complete ? done([img.naturalWidth, img.src.startsWith(\"blob:\"), window.__pwned === undefined, document.querySelectorAll(\".file-image svg, .file-image script\").length]) : setTimeout(check, 50); check(); })",
+          "value": [
+            320,
+            true,
+            true,
+            0
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3731,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T15-04-01-983Z/svg-diagram-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "new Promise((done) => { const img = document.querySelector(\".file-image img\"); const check = () => img.complete ? done([img.naturalWidth, img.src.startsWith(\"blob:\"), window.__pwned === undefined, document.querySelectorAll(\".file-image svg, .file-image script\").length]) : setTimeout(check, 50); check(); })",
+          "value": [
+            320,
+            true,
+            true,
+            0
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

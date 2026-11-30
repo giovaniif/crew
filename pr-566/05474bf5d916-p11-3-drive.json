@@ -1,0 +1,66 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "de03924a8aed3cb2856e302b5233ae54fc96219a",
+    "short": "de03924",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T15:02:30.524Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T15-03-13-457Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3305,
+      "steps": 28,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T15-03-13-457Z/opencode-providers-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T15-03-13-457Z/opencode-filter-pinned-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "!document.querySelector(\".model-popover\").textContent.includes(\"opencode/gpt-5.5\")",
+          "value": true
+        },
+        {
+          "step": 13,
+          "eval": "(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()",
+          "value": true
+        },
+        {
+          "step": 25,
+          "eval": "window.filterTop = document.querySelector(\".picker-filter\").getBoundingClientRect().top; const list = document.querySelector(\".model-popover\"); list.scrollTop = list.scrollHeight; true",
+          "value": true
+        },
+        {
+          "step": 26,
+          "eval": "document.querySelector(\".picker-filter\").getBoundingClientRect().top === window.filterTop && document.querySelector(\".model-popover\").scrollTop > 0",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
