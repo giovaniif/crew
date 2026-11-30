@@ -88,8 +88,12 @@ pub fn parse_models(text: &str) -> Vec<Value> {
 /// verbose output, and model ids can themselves contain slashes.
 fn parse_api_models(answer: &Value) -> Vec<Value> {
     answer["data"].as_array().into_iter().flatten().filter_map(|m| {
+        if m["enabled"] == false {
+            return None;
+        }
         let provider = m["providerID"].as_str()?;
-        let id = m["modelID"].as_str()?;
+        // ACP selects the catalog alias; modelID names the upstream model.
+        let id = m["id"].as_str()?;
         let full = format!("{provider}/{id}");
         let name = m["name"].as_str().unwrap_or(&full).to_string();
         let efforts = m["variants"].as_array().into_iter().flatten().filter_map(|v| v["id"].as_str().map(str::to_string)).collect();
@@ -699,8 +703,9 @@ mod tests {
     #[test]
     fn api_models_keep_nested_ids_names_and_efforts() {
         let answer = json!({ "data": [
-            { "providerID": "opencode", "modelID": "gpt-5.6-terra", "name": "GPT 5.6 Terra", "variants": [{ "id": "max" }, { "id": "low" }] },
-            { "providerID": "cloudflare-workers-ai", "modelID": "@cf/openai/gpt-oss-120b", "name": "GPT OSS 120B", "variants": [] },
+            { "providerID": "opencode", "id": "gpt-5.6-terra", "modelID": "provider-terra", "enabled": true, "name": "GPT 5.6 Terra", "variants": [{ "id": "max" }, { "id": "low" }] },
+            { "providerID": "cloudflare-workers-ai", "id": "@cf/openai/gpt-oss-120b", "modelID": "upstream-oss", "enabled": true, "name": "GPT OSS 120B", "variants": [] },
+            { "providerID": "opencode", "id": "disabled", "modelID": "disabled", "enabled": false, "name": "Unavailable", "variants": [] },
         ]});
         assert_eq!(parse_api_models(&answer), vec![
             json!({ "id": "opencode/gpt-5.6-terra", "name": "GPT 5.6 Terra (opencode)", "efforts": ["default", "low", "max"], "defaultEffort": "default" }),

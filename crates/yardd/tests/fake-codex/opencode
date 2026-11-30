@@ -79,7 +79,8 @@ if (args[0] === "--version") {
       if (path === "/api/model") {
         return json({ data: catalog().map(([id, m]) => {
           const [providerID, ...parts] = id.split("/");
-          return { id: parts.join("/"), modelID: parts.join("/"), providerID, name: m.name, variants: Object.keys(m.variants).map((id) => ({ id })) };
+          const alias = parts.join("/");
+          return { id: alias, modelID: alias === "fake-go" ? "upstream-go" : alias, providerID, enabled: true, name: m.name, variants: Object.keys(m.variants).map((id) => ({ id })) };
         }) });
       }
       if (path === "/provider") {
