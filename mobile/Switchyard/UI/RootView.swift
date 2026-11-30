@@ -50,7 +50,8 @@ struct MainView: View {
             SettingsView(yard: yard)
         }
         .sheet(item: Binding(get: { app.workspace.map(WorkspaceRoute.init) }, set: { app.workspace = $0?.id })) { route in
-            WorkspaceView(host: yard.host, sessionId: route.id, title: yard.sessions[route.id]?.displayTitle ?? "Workspace")
+            WorkspaceView(yard: yard, sessionId: route.id, tab: app.workspaceTab,
+                          openFirstFile: app.workspaceShot == "diff", focusTerminal: app.workspaceShot == "keys")
         }
         .overlay(alignment: .top) {
             ProblemBanner(yard: yard)

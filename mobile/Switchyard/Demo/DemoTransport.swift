@@ -16,6 +16,7 @@ final class DemoTransport: YardTransport {
     private var agents: [JSON] = []
     private var shift: Double = 0
     private var next = 0
+    private let workspace = DemoWorkspace()
 
     init() {
         if let url = Bundle.main.url(forResource: "demo", withExtension: "json"),
@@ -220,7 +221,9 @@ final class DemoTransport: YardTransport {
             deliver(after: 0.4) { ["op": "created", "sessionId": .string(id), "ref": ref] }
             send(["op": "session.send", "sessionId": .string(id), "text": msg["text"]])
         default:
-            _ = slack.handle(msg)
+            if !slack.handle(msg) {
+                _ = workspace.handle(msg) { after, reply in deliver(after: after) { reply } }
+            }
         }
     }
 

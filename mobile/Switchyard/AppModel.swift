@@ -16,6 +16,7 @@ final class AppModel {
     var showNew = false
     var showSettings = false
     var showConnect = false
+    /// The session whose workspace sheet is open, and its first tab.
     var workspace: String?
     /// The Slack section's stack (a conversation, a thread).
     var slackPath: [SlackRoute] = []
@@ -29,6 +30,9 @@ final class AppModel {
     var agentForm: FormRoute?
     /// The automation form: `host` and the automation's id, or `new`.
     var automationForm: FormRoute?
+    var workspaceTab = WorkspaceTab.changes
+    /// Demo screenshots of the workspace: `diff` opens a file, `keys` the terminal's keyboard.
+    @ObservationIgnored var workspaceShot = ""
     let voice: VoiceController
     let demo: Bool
     /// `-screen <name>` for screenshots: which screen the demo opens on.
@@ -154,6 +158,20 @@ final class AppModel {
         if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("agent-start:") { openAgent = arg }
+        if screen.hasPrefix("work:") {
+            // work:<session>:<changes|diff|pr|terminal|keys|processes>
+            let parts = screen.split(separator: ":").map(String.init)
+            let id = parts.count > 1 ? parts[1] : "d1"
+            workspaceShot = parts.count > 2 ? parts[2] : ""
+            workspaceTab = WorkspaceTab(rawValue: workspaceShot) ?? (workspaceShot == "diff" ? .changes : workspaceShot == "keys" ? .terminal : .changes)
+            yard.onConnected = { [weak self] in
+                self?.selected = id
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(0.8))
+                    self?.workspace = id
+                }
+            }
+        }
         if screen == "new" { showNew = true }
         if screen == "settings" { showSettings = true }
         if screen.hasPrefix("voice:") { voice.demo(.listening, heard: "Ship it once the tests pass, and tell me what changed") }

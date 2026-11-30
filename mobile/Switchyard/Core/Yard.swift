@@ -32,6 +32,8 @@ final class Yard {
     private(set) var dirs: [String: DirListing] = [:]
     /// His own Slack (Yard+Slack.swift sends its ops).
     var slack = SlackState()
+    /// Changes, pull requests, processes and terminals (Workspace.swift).
+    let work = WorkspaceStore()
     /// Text Stop or Edit took back from the queue, for that session's reply box.
     var returned: [String: String] = [:]
     /// The last refusal or failure from yardd, shown as a banner.
@@ -142,6 +144,7 @@ final class Yard {
             // A created session is also routed; everything else stops here.
             if msg["op"].string != "created" { return }
         }
+        if work.take(msg) { return }
         switch msg["op"].text {
         case "snapshot":
             link = .online
@@ -208,6 +211,7 @@ final class Yard {
             guard let id = msg["sessionId"].string else { return }
             sessions.removeValue(forKey: id)
             threads.removeValue(forKey: id)
+            work.forget(id)
         case "models":
             models[msg["hostId"].string ?? "local"] = parseModels(msg["models"])
         case "host":

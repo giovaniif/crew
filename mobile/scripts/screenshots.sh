@@ -28,6 +28,11 @@ for appearance in light dark; do
   shoot "$appearance-automations" automations
   shoot "$appearance-agent-edit" agent-edit:reviewer
   shoot "$appearance-automation-edit" automation-edit:au1
+  shoot "$appearance-work-changes" work:d1:changes
+  shoot "$appearance-work-diff" work:d1:diff
+  shoot "$appearance-work-pr" work:d1:pr
+  shoot "$appearance-work-terminal" work:d1:terminal
+  shoot "$appearance-work-processes" work:d1:processes
   if [ "$appearance" = light ]; then
     shoot light-slack-thread slack:T01/C01/1799998500.000100
     shoot light-slack-ios slack:T01/C02
