@@ -18,6 +18,17 @@ yv iso down
 
 ## Recipes
 
+### compact-conversation-menu
+Viewports: both
+The New conversation options menu fits its three actions with compact
+spacing on desktop and full touch targets on mobile.
+
+```sh
+STEPS='[{"click":"role:button:New conversation options"},{"expect":"role:menuitem:New Slack DM"},{"expect":"role:menuitem:New agent"},{"expect":"role:menuitem:Manage agents"},{"shot":"conversation-menu"},{"eval":"(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 148 : 120) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()","equals":true},{"press":"Escape"},{"expect":"role:dialog:New conversation options","count":0}]'
+yv drive new --viewport desktop --steps "$STEPS"
+yv drive new --viewport mobile --steps "[{\"click\":\"role:button:Open sessions\"},${STEPS#\[}"
+```
+
 ### command-k-navigation
 Viewports: both
 Open from the composer, search sessions and pages, select with arrows and Enter,

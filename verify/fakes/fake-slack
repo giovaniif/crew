@@ -95,11 +95,11 @@ const AGENT_BOT_2 = "UAGENT2";
 const USERS = { UOWNER: "TEST-Owner", USTRANGER: "TEST-Stranger", UANA: "TEST-Ana", UOLD: "TEST-Old", UNEWDM: "TEST-Fresh DM" };
 const CHANNELS = { C0GENERAL: "general", C0OPS: "ops", C0DEV: "dev", C0INCIDENT: "incidents" };
 
-// A user as Slack describes one. Only Ana has a picture (GET /_fake/face/UANA).
+// Profile photos are served by /_fake/face/.
 let origin = "";
 const member = (id) => {
   const name = USERS[id] ?? `TEST-${id}`;
-  return { id, name: name.toLowerCase(), real_name: name, profile: { display_name: name, real_name: name, ...(id === "UANA" && origin ? { image_72: `${origin}/_fake/face/UANA` } : {}) } };
+  return { id, name: name.toLowerCase(), real_name: name, profile: { display_name: name, real_name: name, ...(["UANA", "UOWNER"].includes(id) && origin ? { image_72: `${origin}/_fake/face/${id}` } : {}) } };
 };
 
 // His files. A file's bytes are at /_fake/file/<id> (`?thumb=1`: the smaller
@@ -113,6 +113,7 @@ const files = {};
 let fileN = 0;
 let youFiles = true;
 let youAsksFiles = true;
+let fileCheckUnavailable = false;
 const PNG = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGPQ21aLFTEMLQkAaAZYQX/dM2kAAAAASUVORK5CYII="), (c) => c.charCodeAt(0));
 const mimeOf = (name) => ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", mp4: "video/mp4", mov: "video/quicktime", mp3: "audio/mpeg", pdf: "application/pdf", txt: "text/plain" })[name.split(".").pop().toLowerCase()] ?? "application/octet-stream";
 const fileObject = (f) => {
@@ -218,8 +219,6 @@ function api(method, p, auth, port) {
   const refused = { ok: false, error: kind === "none" ? "not_authed" : "invalid_auth" };
   switch (method) {
     case "auth.test":
-      // Approved again after its manifest asked for files: his token has them.
-      if (kind === "user" && !token.includes("bad") && youAsksFiles) youFiles = true;
       if (kind === "user" && !token.includes("bad")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "test-owner", team_id: "T0TEST", user_id: "UOWNER" };
       if (kind !== "bot" || token.includes("bad")) return refused;
       if (token.includes("agent-2")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "agent-2", team_id: "T0TEST", user_id: AGENT_BOT_2, bot_id: "BAGENT2" };
@@ -336,6 +335,10 @@ function api(method, p, auth, port) {
       return files[p.file] ? { ok: true, file: fileObject(files[p.file]) } : { ok: false, error: "file_not_found" };
     case "files.list":
       if (kind !== "user") return refused;
+      if (fileCheckUnavailable) {
+        fileCheckUnavailable = false;
+        return { ok: false, error: "internal_error" };
+      }
       return youFiles ? { ok: true, files: [] } : { ok: false, error: "missing_scope", needed: "files:read" };
     case "files.getUploadURLExternal": {
       if (kind !== "user") return refused;
@@ -504,6 +507,10 @@ const server = Bun.serve({
       return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#2eb67d"/></svg>', { headers: { "content-type": "image/svg+xml" } });
     }
     if (url.pathname === "/_fake/message" && req.method === "POST") return json(events(await req.json()));
+    if (url.pathname === "/_fake/fail-file-check" && req.method === "POST") {
+      fileCheckUnavailable = true;
+      return json({ ok: true });
+    }
     if (url.pathname === "/_fake/raw" && req.method === "POST") {
       const p = await req.json();
       const id = `TEST-env-${++envelopeN}`;
@@ -557,6 +564,10 @@ const server = Bun.serve({
       youFiles = false;
       youAsksFiles = false;
       return json({ ok: true });
+    }
+    if (url.pathname === "/_fake/approve-files" && req.method === "POST") {
+      youFiles = youAsksFiles;
+      return json({ ok: youFiles });
     }
     // He read a conversation in Slack itself: its mark moves to `ts`, or to its newest message.
     if (url.pathname === "/_fake/read" && req.method === "POST") {
