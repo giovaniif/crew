@@ -659,6 +659,16 @@ impl Slack {
         self.cfg.lock().unwrap().apps.iter().any(|a| (!user.is_empty() && a.bot_user == user) || (!app_id.is_empty() && a.app_id == app_id))
     }
 
+    /// A message the owner wrote from Switchyard: posted with his user token
+    /// through his own app, so Slack stamps it with that app's `bot_id`, but
+    /// it is him writing, not a bot.
+    fn from_owner_app(&self, ev: &Value) -> bool {
+        let user = ev["user"].as_str().unwrap_or("");
+        let app_id = ev["app_id"].as_str().or(ev["bot_profile"]["app_id"].as_str()).unwrap_or("");
+        let cfg = self.cfg.lock().unwrap();
+        cfg.me.as_ref().is_some_and(|m| !m.app_id.is_empty() && m.app_id == app_id && !m.user_id.is_empty() && m.user_id == user)
+    }
+
     fn first_time(&self, key: String) -> bool {
         let mut seen = self.seen.lock().unwrap();
         if seen.contains(&key) {
@@ -2222,9 +2232,10 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     if watch(app, me, &agent, payload).await {
         return Ok(());
     }
-    // Bots (this app's own answers too) and edits, deletions and joins.
+    // Bots (this app's own answers too) and edits, deletions and joins; not
+    // the owner writing from Switchyard's reply box.
     let subtype = ev["subtype"].as_str();
-    if !ev["bot_id"].is_null() || !matches!(subtype, None | Some("file_share") | Some("thread_broadcast")) {
+    if (!ev["bot_id"].is_null() && !slack.from_owner_app(ev)) || !matches!(subtype, None | Some("file_share") | Some("thread_broadcast")) {
         return Ok(());
     }
     let (Some(user), Some(channel), Some(ts)) = (ev["user"].as_str(), ev["channel"].as_str(), ev["ts"].as_str()) else { return Ok(()) };

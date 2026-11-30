@@ -1631,6 +1631,40 @@ async fn the_owner_calls_an_agent_from_his_reply_box_with_a_real_mention() {
 }
 
 #[tokio::test]
+async fn the_owners_mention_from_switchyards_reply_box_reaches_the_agent_and_bots_still_do_not() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-owner-app-mention");
+    let daemon = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let id = reviewer(&mut c).await;
+    agent_app(&mut c, daemon.port, &id).await;
+    connect_me(&mut c).await;
+
+    // What he sends from Switchyard goes out with his user token through his
+    // own app (A0YOU), so Slack stamps it with that app's bot_id and app_id.
+    // An integration posting as him through its own app, and the agent's own
+    // answers, are still bots.
+    let thread = "1700000000.000100";
+    fake.say(json!({ "app": "agent", "user": "UOWNER", "bot_id": "B0DATADOG", "app_id": "A0DATADOG", "channel": "C0GENERAL", "thread_ts": thread, "text": "<@UAGENT> TEST-from datadog" }));
+    fake.say(json!({ "app": "agent", "user": "UAGENT", "bot_id": "BAGENT", "app_id": "A0AGENT", "channel": "C0GENERAL", "thread_ts": thread, "text": "<@UAGENT> TEST-from myself" }));
+    let ts = fake.say(json!({ "app": "agent", "user": "UOWNER", "bot_id": "B0YOU", "app_id": "A0YOU", "channel": "C0GENERAL", "thread_ts": thread, "text": "<@UAGENT> TEST-check the deploy" }));
+    let sid = place_of(&mut c, &id, &format!("T0TEST/C0GENERAL/{thread}")).await;
+    c.wait_turn_done(&sid, 0).await;
+    let st = fake.wait("the answer in his thread", |s| !FakeSlack::posts(s, thread).is_empty()).await;
+    let answer = FakeSlack::posts(&st, thread);
+    assert_eq!(answer.len(), 1, "{answer:?}");
+    assert!(answer[0].contains("TEST-check the deploy"), "{answer:?}");
+    assert!(st["posts"].as_array().unwrap().iter().any(|p| p["channel"] == "C0GENERAL" && p["thread_ts"] == thread && p["app"] == "agent"));
+    let msgs = user_messages(&c, &sid);
+    let texts: Vec<&str> = msgs.iter().map(|m| m["text"].as_str().unwrap()).collect();
+    assert_eq!(texts, ["TEST-check the deploy"]);
+    assert_eq!(msgs[0]["origin"]["user"], "UOWNER");
+    assert_eq!(msgs[0]["origin"]["ts"], ts.as_str());
+    assert_eq!(msgs[0]["origin"]["guest"], false);
+}
+
+#[tokio::test]
 async fn an_agent_called_in_another_case_still_hears_it() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-call-case");

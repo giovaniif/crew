@@ -59,7 +59,7 @@
 // event as it is (an edit, a deletion, a reaction).
 //
 // Control, for tests:
-//   POST /_fake/message {user, text, channel?, thread_ts?, bot_id?, subtype?, mention?,
+//   POST /_fake/message {user, text, channel?, thread_ts?, bot_id?, app_id?, subtype?, mention?,
 //                        username?, bot_profile?, attachments?, blocks?}
 //        Slack's events for a message: in a DM `message` (channel_type im);
 //        in one of his group DMs `mpim`;
@@ -427,7 +427,7 @@ function eventsFor(p) {
   // An integration's post (`subtype: bot_message`) often has no user at all.
   if (p.user === null) delete base.user;
   if (p.thread_ts) base.thread_ts = p.thread_ts;
-  for (const k of ["bot_id", "subtype", "username", "bot_profile", "attachments", "blocks", "files"]) if (p[k]) base[k] = p[k];
+  for (const k of ["bot_id", "app_id", "subtype", "username", "bot_profile", "attachments", "blocks", "files"]) if (p[k]) base[k] = p[k];
   const list = [{ ...base, type: "message", channel_type: p.channel_type ?? (im ? "im" : inbox[channel]?.kind === "mpim" ? "mpim" : channel.startsWith("G") ? "group" : "channel") }];
   if (!im && (base.text.includes(`<@${BOT}>`) || base.text.includes(`<@${AGENT_BOT}>`))) list.unshift({ ...base, type: "app_mention" });
   return { ts, list };
