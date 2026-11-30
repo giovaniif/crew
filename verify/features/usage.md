@@ -35,7 +35,18 @@ Viewports: both
 An installed OpenCode account has a bottom bar chip even before a Go key is connected.
 
 ```sh
-yv drive new --steps '[{"click":"role:button:OpenCode · Default usage"},{"expect":"role:button:OpenCode · Default usage","inViewport":true},{"expect":"role:dialog:OpenCode · Default","text":"Connect OpenCode Go to see its subscription limits."},{"shot":"opencode-usage"}]'
+yv drive new --steps '[{"click":"role:button:OpenCode · Default usage"},{"expect":"role:button:OpenCode · Default usage","inViewport":true},{"expect":"role:dialog:OpenCode · Default","text":"No OpenCode Go limits reported yet."},{"shot":"opencode-usage"}]'
+```
+
+### signed-in-opencode-go-usage
+Viewports: both
+An OpenCode 2 Console account fills the chip and the three windows without a separate Go key. Refresh reads the same account through the CLI without starting a turn.
+
+```sh
+yv iso up --name map-opencode-usage --env YARD_TEST_OPENCODE_V2=1
+trap 'yv iso down --name map-opencode-usage >/dev/null' EXIT
+yv api '{"op":"usage.refresh","engine":"opencode","ref":"opencode-go"}' --iso map-opencode-usage --wait '{"op":"usage.refreshed"}'
+yv drive new --iso map-opencode-usage --steps '[{"expect":"role:button:OpenCode · Default usage","text":"42%"},{"click":"role:button:OpenCode · Default usage"},{"click":"role:button:Refresh usage"},{"expect":"role:dialog:OpenCode · Default","text":"42%"},{"expect":"role:dialog:OpenCode · Default","text":"17%"},{"expect":"role:dialog:OpenCode · Default","text":"9%"},{"expect":"css:.usage-reset","count":3},{"shot":"opencode-go-usage"}]'
 ```
 
 ### usage-card-claude

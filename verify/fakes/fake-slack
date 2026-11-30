@@ -297,9 +297,14 @@ function api(method, p, auth, port) {
       Object.assign(post, { text: p.text, blocks: JSON.parse(p.blocks ?? "[]") });
       return { ok: true, channel: p.channel, ts: p.ts };
     }
-    case "conversations.open":
-      if (kind !== "bot" || p.users !== "UOWNER") return refused;
-      return { ok: true, channel: { id: "D0OWNER" } };
+    case "conversations.open": {
+      if (kind === "bot" && p.users === "UOWNER") return { ok: true, channel: { id: "D0OWNER" } };
+      if (kind !== "user" || !Object.hasOwn(USERS, p.users) || p.users === "UOWNER") return refused;
+      const stored = Object.entries(inbox).find(([, c]) => c.kind === "im" && c.user === p.users);
+      const id = stored?.[0] ?? `D0${p.users}`;
+      inbox[id] ??= { kind: "im", user: p.users, members: ["UOWNER", p.users], messages: [] };
+      return { ok: true, channel: { id } };
+    }
     case "chat.postEphemeral":
       if (kind !== "bot") return refused;
       state.ephemerals.push({ channel: p.channel, user: p.user, text: p.text });

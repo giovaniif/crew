@@ -911,6 +911,7 @@ export interface Actions {
   slackFavorite(team: string, channel: string, on: boolean): void;
   /** The people of his workspace, to mention. */
   slackPeople(): Promise<SlackPerson[]>;
+  slackOpenDm(user: string): Promise<{ team: string; channel: string } | { error: string }>;
   /** The first import's dialog was closed (in every window). */
   slackSyncSeen(): void;
   /** Load his inbox from Slack again, now. */
@@ -1322,6 +1323,10 @@ export function useYard(): { state: State; actions: Actions } {
       slackPeople: async () => {
         const reply = await ask(inboxOp({ op: "slack.inbox.people" }), 30_000);
         return reply.error ? [] : ((reply.people as SlackPerson[] | undefined) ?? []);
+      },
+      slackOpenDm: async (user) => {
+        const reply = await ask(inboxOp({ op: "slack.inbox.openDm", user }), 30_000);
+        return reply.error ? { error: reply.error as string } : { team: reply.team as string, channel: reply.channel as string };
       },
       slackSyncSeen: () => post(inboxOp({ op: "slack.inbox.sync.seen" })),
       slackSyncRetry: () => post(inboxOp({ op: "slack.inbox.sync.retry" })),

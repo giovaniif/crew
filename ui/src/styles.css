@@ -116,17 +116,21 @@ h1, h2, h3, p { margin: 0; }
   border-right: 1px solid var(--line);
 }
 .sidebar[hidden], .pane[hidden] { display: none; }
-.sidebar-heading { display: flex; align-items: center; }
-.sidebar-collapse { flex: none; margin: 6px 6px 0 0; }
+.sidebar-heading { display: flex; align-items: center; padding: 8px 6px 4px 0; }
+.sidebar-collapse { flex: none; }
 .sidebar-rail { display: flex; flex: 0 0 44px; justify-content: center; align-items: flex-start; padding-top: 10px; background: var(--side); border-right: 1px solid var(--line); }
-.brand { padding: 18px 18px 10px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.brand.btn-text { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: auto; padding: 18px 18px 10px; border-radius: 0; color: var(--ink); text-align: left; }
+.brand { padding: 8px 18px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.brand.btn-text { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: auto; padding: 8px 18px; border-radius: 0; color: var(--ink); text-align: left; }
 .sidebar-heading .brand { flex: 1 1 auto; min-width: 0; padding-right: 4px; }
 .brand kbd { color: var(--muted); font: 11px/1.5 var(--mono); font-weight: 400; }
 /* A touch phone has no key to press. Gated on input, not platform: an iPad with
    a keyboard still has Cmd-K (and usually a pointer that can hover). */
 @media (hover: none) and (pointer: coarse) { .brand kbd { display: none; } }
 .sidebar-top { padding: 0 8px 8px; }
+.sidebar-create { display: flex; align-items: center; border-radius: 8px; }
+.sidebar-create.active { background: var(--fill-strong); }
+.sidebar-create .nav-row { flex: 1; min-width: 0; }
+.sidebar-create .btn-icon { flex: none; }
 /* The list and its Unread pills, which float on the edge an unread row is
    scrolled past (offscreenUnread.ts), as in Slack's sidebar. */
 .session-list-frame { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
@@ -1939,8 +1943,8 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 
 /* The owner's own Slack: the sidebar's section and a conversation's page. */
 .slack-row .session-title { flex: 1 1 auto; min-width: 0; }
-/* A Slack row has no hover buttons: it keeps its width, so the unread count stays put. */
-.slack-dms .session-item .session-row.slack-row { padding-right: 10px; }
+.session-item:is(.agent-item, .slack-item):is(:hover, :focus-within, :has(.row-more[aria-expanded="true"])) .session-row { padding-right: 36px; }
+.session-item:has(.row-more[aria-expanded="true"]) .row-more { opacity: 1; }
 .slack-face { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; background: var(--slack-fill); color: var(--slack-ink); font-size: 8.5px; font-weight: 600; letter-spacing: -0.02em; }
 .slack-face-img { display: block; object-fit: cover; background: var(--fill); }
 .slack-face-mpim { border-radius: 50%; }

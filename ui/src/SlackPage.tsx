@@ -55,12 +55,11 @@ function ConversationFace({ c }: { c: SlackConversation }) {
   return <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">{c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}</span>;
 }
 
-export function SlackSidebar({ state, actions, route, open: sectionOpen, onToggle }: { state: State; actions: Actions; route: Route; open: boolean; onToggle(): void }) {
+export function SlackSidebar({ state, route, list, row, open: sectionOpen, onToggle }: { state: State; route: Route; list: SlackConversation[]; row(c: SlackConversation): ReactNode; open: boolean; onToggle(): void }) {
   const [all, setAll] = useState(false);
   const [prefs, setPrefs] = useState<SlackListPrefs>(() => readListPrefs(localStorage.getItem(LIST_KEY)));
   const [menu, setMenu] = useState(false);
   const options = useRef<HTMLButtonElement>(null);
-  const list = state.slackInbox;
   const sync = state.slackSync;
   // The first import shows here from its start, before anything is loaded.
   const importing = !!sync?.running && sync.first;
@@ -114,32 +113,7 @@ export function SlackSidebar({ state, actions, route, open: sectionOpen, onToggl
           <SyncBar done={sync.done} total={sync.total} />
         </div>
       )}
-      {sectionOpen &&
-        shown.map((c) => (
-          <div key={`${c.team}/${c.id}`} className="session-item">
-            <button
-              className={`session-row slack-row ${open === `${c.team}/${c.id}` ? "active" : ""} ${c.unread > 0 ? "unread" : ""}`}
-              title={c.preview ? `${c.previewFrom ? `${c.previewFrom}: ` : ""}${c.preview}` : c.name}
-              onClick={() => actions.go({ page: "slack", team: c.team, channel: c.id })}
-            >
-              <span className="row-engine">
-                <ConversationFace c={c} />
-              </span>
-              {/* A channel's # is its mark already. */}
-              <span className="session-title">{c.kind === "channel" || c.kind === "group" ? c.name.replace(/^#/, "") : c.name}</span>
-              {c.favorite && (
-                <span className="slack-star" role="img" aria-label="Favorite">
-                  <Icon d={STAR} size={11} />
-                </span>
-              )}
-              {badgeCount(c) > 0 && (
-                <span className="slack-unread" aria-label={c.kind === "im" || c.kind === "mpim" ? `${c.unread} unread` : `${badgeCount(c)} mentions`}>
-                  {badgeCount(c) > 99 ? "99+" : badgeCount(c)}
-                </span>
-              )}
-            </button>
-          </div>
-        ))}
+      {sectionOpen && shown.map(row)}
       {sectionOpen && !shown.length && list.length > 0 && (
         <p className="muted small slack-none">
           {prefs.show === "unread" ? "Nothing unread." : "No favorites yet. Star a conversation from its page."}{" "}
@@ -159,6 +133,83 @@ export function SlackSidebar({ state, actions, route, open: sectionOpen, onToggl
         </button>
       )}
     </div>
+  );
+}
+
+export function SlackRow({ c, actions, active, menu }: { c: SlackConversation; actions: Actions; active: boolean; menu: ReactNode }) {
+  const dm = c.kind === "im" || c.kind === "mpim";
+  const count = badgeCount(c);
+  return (
+    <div className="session-item slack-item">
+      <button
+        className={`session-row slack-row ${active ? "active" : ""} ${c.unread > 0 ? "unread" : ""}`}
+        title={c.preview ? `${c.previewFrom ? `${c.previewFrom}: ` : ""}${c.preview}` : c.name}
+        onClick={() => actions.go({ page: "slack", team: c.team, channel: c.id })}
+      >
+        <span className="row-engine"><ConversationFace c={c} /></span>
+        <span className="session-title">{dm ? c.name : c.name.replace(/^#/, "")}</span>
+        {c.favorite && <span className="slack-star" role="img" aria-label="Favorite"><Icon d={STAR} size={11} /></span>}
+        {count > 0 && (
+          <span className="slack-unread" aria-label={dm ? `${count} unread` : `${count} mentions`}>
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
+      </button>
+      {menu}
+    </div>
+  );
+}
+
+export function NewSlackDm({ state, actions, onClose }: { state: State; actions: Actions; onClose(): void }) {
+  const [people, setPeople] = useState<SlackPerson[]>();
+  const mounted = useRef(false);
+  const [query, setQuery] = useState("");
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState("");
+  const connected = slackMe(state)?.step === "ready";
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  useEffect(() => {
+    setPeople(undefined);
+    if (!connected) return;
+    let live = true;
+    void actions.slackPeople().then((list) => { if (live) setPeople(list); });
+    return () => { live = false; };
+  }, [connected, state.slackFrom]);
+  const open = async (person: SlackPerson) => {
+    setError("");
+    setOpening(true);
+    const result = await actions.slackOpenDm(person.id);
+    if (!mounted.current) return;
+    setOpening(false);
+    if ("error" in result) {
+      setError(result.error);
+      return;
+    }
+    onClose();
+    actions.go({ page: "slack", team: result.team, channel: result.channel });
+  };
+  if (!connected) {
+    return <button className="picker-item" onClick={() => { onClose(); actions.go({ page: "connectors" }); }}>Connect Slack</button>;
+  }
+  const matches = people?.filter((person) => person.name.toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <>
+      <div className="row-menu-form">
+        <input className="field" autoFocus aria-label="Find a Slack teammate" placeholder="Find a Slack teammate" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      {error && <p className="bad pad" role="alert">{error}</p>}
+      {!people && <p className="muted pad" role="status">Loading people…</p>}
+      {matches?.length === 0 && <p className="muted pad">{query.trim() ? "No matching people." : "No teammates available yet."}</p>}
+      {matches?.slice(0, 30).map((person) => (
+        <button key={person.id} className="picker-item" disabled={opening} onClick={() => void open(person)}>
+          <SlackFace name={person.name} src={person.face} />
+          <span className="menu-label">{person.name}</span>
+        </button>
+      ))}
+    </>
   );
 }
 

@@ -3,11 +3,12 @@ import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect,
 import { createPortal } from "react-dom";
 import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
-import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
+import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, SlackConversation, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
-import { SlackConversationPage, SlackSidebar } from "./SlackPage";
+import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
+import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
@@ -184,6 +185,7 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
 }
 
 /** An at sign: agents, which a message names as @Name. */
+const SLACK_DM = "M4 5h16v11H9l-5 4V5Z";
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 /** A plug: the Connectors page. */
 const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
@@ -624,7 +626,7 @@ interface RowDrag {
 /** An agent in the sidebar, like a direct message: its face where a
  *  session shows its harness, the same status badge, and its name. Opens
  *  its one conversation. */
-function AgentRow({ state, actions, agent, active, seenAt }: { state: State; actions: Actions; agent: Agent; active: boolean; seenAt(id: string): number }) {
+function AgentRow({ state, actions, agent, active, seenAt, menu }: { state: State; actions: Actions; agent: Agent; active: boolean; seenAt(id: string): number; menu: ReactNode }) {
   const host = agentHost(agent);
   const online = host === "local" || hostOnline(state, host);
   const chat = conversationOf(agent, state.sessions);
@@ -655,6 +657,7 @@ function AgentRow({ state, actions, agent, active, seenAt }: { state: State; act
           </span>
         </span>
       </button>
+      {menu}
     </div>
   );
 }
@@ -939,11 +942,11 @@ export function SectionToggle({ label, open, onToggle, children }: { label: stri
   );
 }
 
-/** A group's header: the name, how many sessions, a chevron; its menu renames
- *  or ungroups every session in it, archived ones included. Collapsed, it
+/** A group's header: its name, count and chevron. Its menu renames
+ *  or ungroups every member, archived sessions included. Collapsed, it
  *  hides its rows' marks, so it carries the Automations row's dot instead:
  *  a group folded days ago must not hide an approval. */
-function GroupHead({ name, count, open, onToggle, members, mark, actions }: { name: string; count: number; open: boolean; onToggle(): void; members: SessionMeta[]; mark: "approval" | "working" | null; actions: Actions }) {
+function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string; count: number; open: boolean; onToggle(): void; onMove(group: string | null): void; mark: "approval" | "working" | null }) {
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(name);
@@ -990,7 +993,7 @@ function GroupHead({ name, count, open, onToggle, members, mark, actions }: { na
     const next = cleanGroupName(draft);
     setRenaming(false);
     if (!next || next === name) return;
-    for (const s of members) actions.setGroup(s.id, next);
+    onMove(next);
   };
   return (
     <div className={`group-head session-item ${menu ? "menu-open" : ""}`}>
@@ -1045,7 +1048,7 @@ function GroupHead({ name, count, open, onToggle, members, mark, actions }: { na
               role="menuitem"
               onClick={() => {
                 close();
-                for (const s of members) actions.setGroup(s.id, null);
+                onMove(null);
               }}
             >
               <Icon d={CLOSE} size={14} />
@@ -1060,13 +1063,97 @@ function GroupHead({ name, count, open, onToggle, members, mark, actions }: { na
 
 /** What a folded section of sessions still says: how many, and the dot a
  *  folded group carries when one of them works or waits for the user. */
-function FoldedMark({ sessions }: { sessions: SessionMeta[] }) {
+function FoldedMark({ sessions, count = sessions.length }: { sessions: SessionMeta[]; count?: number }) {
   const mark = runsAttention(sessions);
   return (
     <>
-      <span className="muted">{sessions.length}</span>
+      <span className="muted">{count}</span>
       {mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} title={GROUP_MARK[mark]} />}
     </>
+  );
+}
+
+function SidebarPlacementMenu({ name, placement, groups, onPlace }: { name: string; placement: Placement; groups: string[]; onPlace(update: Placement): void }) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<"actions" | "groups" | "new" | null>(null);
+  const [draft, setDraft] = useState("");
+  const apply = (update: Placement) => { setMenu(null); onPlace(update); };
+  const label = `Actions for ${name}`;
+  return (
+    <>
+      <button ref={anchor} className="btn-icon row-more" aria-label={label} aria-haspopup="dialog" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "actions")}>
+        <Icon d={MORE} size={16} />
+      </button>
+      {menu &&
+        <AnchoredPopover key={menu} anchor={anchor} label={label} variant="select-panel" onClose={() => setMenu(null)}>
+          {menu === "actions" ? (
+            <div className="choice-menu" role="menu" aria-label={label}>
+              <button className="picker-item menu-item" role="menuitem" onClick={() => apply({ pinned: !placement.pinned })}>
+                <Icon d={PIN} size={14} />{placement.pinned ? "Unpin" : "Pin"}
+              </button>
+              <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("groups")}>
+                <Icon d={FOLDER} size={14} />Move to group…
+              </button>
+              {placement.group && (
+                <button className="picker-item menu-item" role="menuitem" onClick={() => apply({ group: null })}>
+                  <Icon d={CLOSE} size={14} />Remove from group
+                </button>
+              )}
+            </div>
+          ) : menu === "groups" ? (
+            <div className="choice-menu" role="menu" aria-label="Move to group">
+              {groups.filter((group) => group !== placement.group).map((group) => (
+                <button key={group} className="picker-item menu-item" role="menuitem" onClick={() => apply({ group })}>
+                  <Icon d={FOLDER} size={14} /><span className="menu-label">{group}</span>
+                </button>
+              ))}
+              <button className="picker-item menu-item" role="menuitem" onClick={() => { setDraft(""); setMenu("new"); }}>
+                <Icon d={FOLDER_PLUS} size={14} />New group…
+              </button>
+            </div>
+          ) : (
+            <form className="row-menu-form" onSubmit={(e) => {
+              e.preventDefault();
+              const group = cleanGroupName(draft);
+              if (group) apply({ group });
+            }}>
+              <input className="field" autoFocus aria-label="Group name" placeholder="Group name" maxLength={GROUP_NAME_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            </form>
+          )}
+        </AnchoredPopover>
+      }
+    </>
+  );
+}
+
+function NewSessionButton({ state, actions }: { state: State; actions: Actions }) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState<"create" | "dm" | null>(null);
+  const close = () => setMenu(null);
+  const active = state.route.page === "new";
+  return (
+    <div className={`sidebar-create ${active ? "active" : ""}`}>
+      <button className={`nav-row ${active ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
+        <Icon d={PLUS} />New session
+      </button>
+      <button ref={anchor} className="btn-icon" aria-label="New conversation options" title="New conversation options" aria-haspopup="dialog" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "create")}>
+        <Icon d={CHEVRON_DOWN} size={14} />
+      </button>
+      {menu === "create" && (
+        <AnchoredPopover anchor={anchor} label="New conversation options" variant="select-panel" onClose={close}>
+          <div className="choice-menu" role="menu" aria-label="New conversation">
+            <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("dm")}><Icon d={SLACK_DM} size={14} />New Slack DM</button>
+            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New agent</button>
+            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage agents</button>
+          </div>
+        </AnchoredPopover>
+      )}
+      {menu === "dm" && (
+        <AnchoredPopover anchor={anchor} label="New Slack DM" variant="select-panel" onClose={close}>
+          <NewSlackDm state={state} actions={actions} onClose={close} />
+        </AnchoredPopover>
+      )}
+    </div>
   );
 }
 
@@ -1087,9 +1174,31 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
   const all = everything.filter((s) => !hiddenFromSidebar(s) && !isAgentConversation(s, state.agents) && !slackSessions.has(s.id));
   const { pinned, ungrouped: active, groups, archived } = sidebarLayout(all);
-  // Every group a session can be moved to, including ones whose only live
-  // members are pinned.
-  const groupNames = [...new Set(all.filter((s) => s.group && !s.archived).map((s) => s.group as string))].sort((a, b) => a.localeCompare(b));
+  const { placements, place } = useSidebarPlacement();
+  const slackKey = (c: SlackConversation) => `slack:${c.team}/${c.id}`;
+  const agentKey = (a: Agent) => `agent:${a.id}`;
+  const sidebarKeys = [...state.agents.map(agentKey), ...state.slackInbox.map(slackKey)];
+  const extraGroups = new Map<string, string[]>();
+  const extraPinned: string[] = [];
+  for (const key of sidebarKeys) {
+    const placement = placements[key];
+    if (placement?.pinned) extraPinned.push(key);
+    else if (placement?.group) {
+      const members = extraGroups.get(placement.group) ?? [];
+      members.push(key);
+      extraGroups.set(placement.group, members);
+    }
+  }
+  const groupsByName = new Map(groups.map((group) => [group.name, group.sessions]));
+  const shownGroups = [...new Set([...groupsByName.keys(), ...extraGroups.keys()])]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }) || (a < b ? -1 : 1));
+  const groupNames = [...new Set([
+    ...all.flatMap((s) => s.group && !s.archived ? [s.group] : []),
+    ...sidebarKeys.map((key) => placements[key]?.group).filter((group): group is string => !!group),
+  ])].sort((a, b) => a.localeCompare(b));
+  const unplaced = (key: string) => !placements[key]?.pinned && !placements[key]?.group;
+  const agents = state.agents.filter((a) => unplaced(agentKey(a)));
+  const slack = state.slackInbox.filter((c) => unplaced(slackKey(c)));
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const [folded, toggleSection] = useCollapsedGroups(SECTIONS_KEY);
   const { route } = state;
@@ -1154,13 +1263,12 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   const runsMark = runsAttention(runs);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
-  // The Agents row carries what the sidebar would show for their conversations.
+  // Keep agent attention visible even when its section is folded.
   const slackWaiting = state.slack?.places?.some((p) => {
     const session = state.sessions[p.sessionId];
     return session?.status === "needs_approval" && hostOnline(state, hostOf(session));
   });
   const agentsMark = slackWaiting ? "approval" : agentsAttention(state.agents, state.sessions, seen.seenAt);
-  const inAgent = route.page === "session" && !!state.sessions[route.id] && (slackSessions.has(route.id) || isAgentConversation(state.sessions[route.id], state.agents));
   const archivedButton = useRef<HTMLButtonElement>(null);
   const [showArchived, setShowArchived] = useState(false);
   useEffect(() => setShowArchived(false), [route, open, hidden]);
@@ -1185,6 +1293,38 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
       drag={narrow ? undefined : rowDrag(s.id)}
     />
   );
+  const placementMenu = (key: string, name: string) => (
+    <SidebarPlacementMenu name={name} placement={placements[key] ?? {}} groups={groupNames} onPlace={(update) => place([key], update)} />
+  );
+  const agentRow = (a: Agent) => (
+    <AgentRow
+      key={agentKey(a)}
+      state={state}
+      actions={actions}
+      agent={a}
+      active={(route.page === "agent" && route.id === a.id) || (route.page === "session" && (route.id === a.chat || !!a.previous?.includes(route.id)))}
+      seenAt={seen.seenAt}
+      menu={placementMenu(agentKey(a), a.name)}
+    />
+  );
+  const slackRow = (c: SlackConversation) => (
+    <SlackRow
+      key={slackKey(c)}
+      c={c}
+      actions={actions}
+      active={route.page === "slack" && route.team === c.team && route.channel === c.id}
+      menu={placementMenu(slackKey(c), c.name)}
+    />
+  );
+  const extraRows = new Map<string, ReactNode>([
+    ...state.agents.map((a) => [agentKey(a), agentRow(a)] as const),
+    ...state.slackInbox.map((c) => [slackKey(c), slackRow(c)] as const),
+  ]);
+  const extraSessions = new Map(state.agents.map((agent) => [agentKey(agent), conversationOf(agent, state.sessions)]));
+  const placedChats = (keys: string[]) => keys.flatMap((key) => {
+    const chat = extraSessions.get(key);
+    return chat ? [chat] : [];
+  });
   const shownById = new Map(all.map((session) => [session.id, session]));
   const children = new Map<string, SessionMeta[]>();
   const nestedIds = new Set<string>();
@@ -1240,15 +1380,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
         {collapseControl}
       </div>
       <div className="sidebar-top">
-        <button className={`nav-row ${route.page === "new" ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
-          <Icon d={PLUS} />
-          New session
-        </button>
-        <button aria-label="Agents" className={`nav-row ${route.page === "agents" || route.page === "agent" || route.page === "agentEdit" || inAgent ? "active" : ""}`} onClick={() => actions.go({ page: "agents" })}>
-          <Icon d={AT} />
-          Agents
-          {agentsMark && <span className={`dot dot-agents dot-${agentsMark}`} role="img" aria-label={AGENTS_MARK[agentsMark]} title={AGENTS_MARK[agentsMark]} />}
-        </button>
+        <NewSessionButton state={state} actions={actions} />
         <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
           <Icon d={CLOCK} />
           Automations
@@ -1274,12 +1406,12 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
       </div>
       <div className="session-list-frame">
       <div className="session-list" ref={sessionList}>
-        {pinned.length > 0 && (
+        {(pinned.length > 0 || extraPinned.length > 0) && (
           <div {...dropZone("pinned", { kind: "pinned" })}>
             <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
-              {folded.has("pinned") && <FoldedMark sessions={pinned} />}
+              {folded.has("pinned") && <FoldedMark sessions={[...pinned, ...placedChats(extraPinned)]} count={pinned.length + extraPinned.length} />}
             </SectionToggle>
-            {!folded.has("pinned") && pinned.map(tree)}
+            {!folded.has("pinned") && <>{pinned.map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
           </div>
         )}
         {(active.length > 0 || ungroupSlot) && (
@@ -1294,42 +1426,35 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
           </div>
         )}
         {all.length === 0 && <div className="empty">No sessions yet.</div>}
-        {groups.map((g) => {
-          const zone = dropZone(`group:${g.name}`, { kind: "group", name: g.name });
+        {shownGroups.map((name) => {
+          const sessions = groupsByName.get(name) ?? [];
+          const keys = extraGroups.get(name) ?? [];
+          const zone = dropZone(`group:${name}`, { kind: "group", name });
           return (
-            <div key={g.name} {...zone} className={`${zone.className} group-zone`}>
+            <div key={name} {...zone} className={`${zone.className} group-zone`}>
               <GroupHead
-                name={g.name}
-                count={g.sessions.length}
-                open={!collapsed.has(g.name)}
-                onToggle={() => toggleGroup(g.name)}
-                members={all.filter((s) => s.group === g.name)}
-                mark={runsAttention(g.sessions)}
-                actions={actions}
+                name={name}
+                count={sessions.length + keys.length}
+                open={!collapsed.has(name)}
+                onToggle={() => toggleGroup(name)}
+                mark={runsAttention([...sessions, ...placedChats(keys)])}
+                onMove={(group) => {
+                  for (const session of all) if (session.group === name) actions.setGroup(session.id, group);
+                  place(Object.keys(placements).filter((key) => placements[key].group === name), { group });
+                }}
               />
-              {!collapsed.has(g.name) && roots(g.sessions).map(tree)}
+              {!collapsed.has(name) && <>{roots(sessions).map(tree)}{keys.map((key) => extraRows.get(key))}</>}
             </div>
           );
         })}
-        {/* The owner's own Slack: his direct messages and group DMs. */}
-        <SlackSidebar state={state} actions={actions} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
-        {/* Agents, like direct messages: the list's last section. */}
-        {state.agents.length > 0 && (
+        <SlackSidebar state={state} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
+        {(agents.length > 0 || agentsMark) && (
           <div className="agent-dms" role="group" aria-label="Agents">
             <SectionToggle label="Agents" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
-              {folded.has("agents") && <span className="muted">{state.agents.length}</span>}
-              {folded.has("agents") && agentsMark && <span className={`dot dot-agents dot-${agentsMark}`} role="img" aria-label={AGENTS_MARK[agentsMark]} title={AGENTS_MARK[agentsMark]} />}
+              {folded.has("agents") && <span className="muted">{agents.length}</span>}
+              {agentsMark && <span className={`dot dot-agents dot-${agentsMark}`} role="img" aria-label={AGENTS_MARK[agentsMark]} title={AGENTS_MARK[agentsMark]} />}
             </SectionToggle>
-            {!folded.has("agents") && state.agents.map((a) => (
-              <AgentRow
-                key={a.id}
-                state={state}
-                actions={actions}
-                agent={a}
-                active={(route.page === "agent" && route.id === a.id) || (route.page === "session" && (route.id === a.chat || !!a.previous?.includes(route.id)))}
-                seenAt={seen.seenAt}
-              />
-            ))}
+            {!folded.has("agents") && agents.map(agentRow)}
           </div>
         )}
       </div>

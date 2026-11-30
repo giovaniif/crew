@@ -176,6 +176,26 @@ yv drive connectors --viewport desktop --steps '[{"expect":"css:.slack-card .sla
 ls -l "$(v data)/slack.json" | cut -c1-10 | grep -qx -- "-rw-------"
 ```
 
+### mixed-sidebar-groups-and-new-dm
+Viewports: both
+Group an agent, a session, and a Slack conversation together. Pinning the
+Slack row keeps its group on reload, and unpinning restores it to the group.
+The New session dropdown opens a DM with a teammate who has no conversation
+in the sidebar. Opening it does not post to Slack.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+yv api '{"op":"session.update","sessionId":"{{sid_edit}}","archived":true}'
+STEPS='[{"expect":"css:.sidebar-top .nav-row[aria-label=Agents]","count":0},{"expect":"css:.archived-dock svg"},{"eval":"(() => { const a = document.querySelector(\".archived-dock svg\").getBoundingClientRect(); const b = document.querySelector(\".sidebar-collapse svg\").getBoundingClientRect(); return Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 1; })()","equals":true},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Reviewer"},{"shot":"pinned-agent"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Unpin"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:New group…"},{"fill":"label:Group name","value":"TEST-Triage"},{"press":"Enter"},{"click":"role:button:Actions for TEST-Ana"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"expect":"css:.group-zone .session-row","count":3},{"shot":"mixed-group"},{"click":"role:button:Actions for TEST-Ana"},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"reload":true}]'
+AFTER='[{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":2},{"click":"role:button:Actions for TEST-Ana"},{"click":"role:menuitem:Unpin"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:Actions for group TEST-Triage"},{"click":"role:menuitem:Rename"},{"fill":"label:Group name","value":"TEST-Follow up"},{"press":"Enter"},{"expect":{"css":".group-zone","hasText":"TEST-Follow up"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:New conversation options"},{"expect":"role:menuitem:Manage agents"},{"shot":"creation-menu"},{"click":"role:menuitem:New Slack DM"},{"fill":"label:Find a Slack teammate","value":"TEST-Stranger"},{"click":"role:button:TEST-Stranger"},{"expect":"role:heading:TEST-Stranger"},{"shot":"new-slack-dm"}]'
+yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '$steps + $after')"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '[{"click":"role:button:Open sessions"}] + $steps + [{"click":"role:button:Open sessions"}] + $after')"
+yv state --full --expect '{"slackInbox":[{"team":"T0TEST","name":"TEST-Stranger","lastTs":""}]}'
+```
+
 ### your-direct-messages
 Viewports: both
 Connected, the owner's DMs and group DMs with a message in the last 60 days

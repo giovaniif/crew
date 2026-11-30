@@ -273,7 +273,7 @@ function UsageCard({ row, anchor, now, resets, soonest, where, onClose, onManage
           ))}
         </div>
       ) : (
-        <p className="muted usage-card-note">{row.engine === "opencode" ? "Connect OpenCode Go to see its subscription limits." : "No limits reported yet."}</p>
+        <p className="muted usage-card-note">{row.engine === "opencode" ? "No OpenCode Go limits reported yet." : "No limits reported yet."}</p>
       )}
       {(resets.groups.length > 0 || done) && (
         <div className="usage-card-resets">

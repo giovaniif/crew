@@ -74,6 +74,7 @@ const SCHEMA: &str = "
         complete INTEGER NOT NULL DEFAULT 0,
         imported INTEGER NOT NULL DEFAULT 0,
         favorite INTEGER NOT NULL DEFAULT 0,
+        opened INTEGER NOT NULL DEFAULT 0,
         filed INTEGER NOT NULL DEFAULT 1,
         PRIMARY KEY (team, id)
     );
@@ -156,6 +157,7 @@ impl Inbox {
             // And before favorites, people's pictures and attachments.
             for sql in [
                 "ALTER TABLE slack_conversations ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;",
+                "ALTER TABLE slack_conversations ADD COLUMN opened INTEGER NOT NULL DEFAULT 0;",
                 "ALTER TABLE slack_users ADD COLUMN image TEXT;",
                 "ALTER TABLE slack_users ADD COLUMN bot INTEGER NOT NULL DEFAULT 0;",
                 "ALTER TABLE slack_users ADD COLUMN gone INTEGER NOT NULL DEFAULT 0;",
@@ -203,7 +205,7 @@ impl Inbox {
         }
     }
 
-    /// Every conversation with a message, newest first, as the sidebar lists them.
+    /// Conversations with messages or opened by the owner, newest first.
     pub fn list(&self, me: &str) -> Value {
         let rows = self.with(|c| {
             let mut stmt = c.prepare(
@@ -214,7 +216,7 @@ impl Inbox {
                    (SELECT COUNT(*) FROM slack_messages m WHERE m.team = v.team AND m.channel = v.id AND m.ts > v.last_read
                       AND m.user != ?1 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast')
                       AND (instr(m.text, '<@' || ?1 || '>') > 0 OR instr(m.text, '<@' || ?1 || '|') > 0 OR instr(m.text, '<!channel') > 0 OR instr(m.text, '<!here') > 0 OR instr(m.text, '<!everyone') > 0))
-                 FROM slack_conversations v WHERE last_ts != '' ORDER BY last_ts DESC",
+                 FROM slack_conversations v WHERE last_ts != '' OR opened = 1 ORDER BY last_ts DESC",
             )?;
             let rows = stmt.query_map([me], |r| {
                 Ok(json!({
@@ -1288,6 +1290,22 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "slack.inbox.people" => {
             let m = me.context("Your Slack is not connected.")?;
             json!({ "op": "slack.inbox.people", "team": m.team_id, "people": inbox.people(&m.team_id, &m.user_id) })
+        }
+        "slack.inbox.openDm" => {
+            let m = me.context("Your Slack is not connected.")?;
+            let user = s("user");
+            anyhow::ensure!(!user.is_empty() && user.bytes().all(|ch| ch.is_ascii_alphanumeric()), "Choose a Slack teammate.");
+            let team = m.team_id;
+            let v = app.slack.api(&m.user_token, "conversations.open", &[("users", &user)]).await?;
+            let channel = v["channel"]["id"].as_str().context("Slack did not return a conversation.")?;
+            let name = inbox.name_of(&team, &user).unwrap_or_else(|| user.clone());
+            inbox.put_conversation(&team, channel, "im", &name, &user);
+            load_conversation(app, &m.user_token, &team, channel).await?;
+            anyhow::ensure!(ready(app).is_some_and(|current| current.team_id == team && current.user_id == m.user_id), "Your Slack account changed while opening the conversation.");
+            inbox.with(|c| c.execute("UPDATE slack_conversations SET opened = 1 WHERE team = ?1 AND id = ?2", params![team, channel]))
+                .filter(|updated| *updated > 0).context("Could not save the Slack conversation.")?;
+            broadcast_list(app);
+            json!({ "op": "slack.inbox.dmOpened", "team": team, "channel": channel })
         }
         // The first import's dialog was closed: in every window.
         "slack.inbox.sync.seen" => {
