@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.28.2 (2026-11-30)
+
+- **Your @mentions from Switchyard reach agents.** Tagging an agent in a Slack thread from Switchyard's reply box now wakes it, the same as a tag sent from the Slack app. Posts from other bots and integrations are still ignored.
+- **Filter what a channel watch wakes an agent for.** Each agent's Slack channel watch takes an optional phrase (case-insensitive), so only matching channel messages start a turn. Direct mentions and replies in its threads still always reach it.
+
 ## 0.28.1 (2026-11-30)
 
 - Align the sidebar controls and open a Slack DM or create an agent from the New session dropdown.
