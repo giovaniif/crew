@@ -1,15 +1,21 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import type { State } from "./store";
+import { hostOf, hostOnline, type State } from "./store";
+import { rowState, type useSeen } from "./rowState";
 import { navigationEntries, selectedIndex, type NavigationEntry } from "./navigation";
 
-export function NavigationPalette({ state, onPick, onClose }: { state: State; onPick(entry: NavigationEntry): void; onClose(): void }) {
+export function NavigationPalette({ state, seen, onPick, onClose }: { state: State; seen: ReturnType<typeof useSeen>; onPick(entry: NavigationEntry): void; onClose(): void }) {
   const [query, setQuery] = useState("");
   // By id: sessions re-sort by recency while the palette is open.
   const [active, setActive] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const rows = navigationEntries(Object.values(state.sessions), state, query);
+  const rows = navigationEntries(Object.values(state.sessions), state, query, (session) => {
+    const online = hostOnline(state, hostOf(session));
+    const mark = rowState(session, seen.seenAt(session.id), online, seen.isUnread(session.id));
+    if (online && (session.needsYou || mark === "approval" || mark === "connector")) return "Needs attention";
+    if (mark === "answered") return "Answered";
+  });
   const selected = selectedIndex(rows, active);
   const optionId = (i: number) => `${listId}-${i}`;
 

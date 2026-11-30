@@ -27,6 +27,25 @@ and dismiss an empty search with Escape while restoring focus.
 yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"label:Message","value":"TEST-unsent navigation draft"},{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"expect":"role:combobox:Search sessions and pages"},{"eval":"window.__firstOption = document.querySelector(\"[role=option][aria-selected=true]\").id; true","equals":true},{"press":"ArrowDown"},{"eval":"document.querySelector(\"[role=option][aria-selected=true]\").id !== window.__firstOption","equals":true},{"press":"ArrowUp"},{"press":"Tab"},{"eval":"document.activeElement.getAttribute(\"aria-label\")","equals":"Close"},{"press":"Tab"},{"eval":"document.activeElement.getAttribute(\"role\")","equals":"combobox"},{"press":"Escape"},{"eval":"document.activeElement.getAttribute(\"aria-label\")","equals":"Message"},{"expect":"label:Message","value":"TEST-unsent navigation draft"},{"press":"Meta+k"},{"shot":"palette"},{"fill":"role:combobox:Search sessions and pages","value":"TEST-hello from Claude"},{"expect":"role:option","count":1},{"press":"Enter"},{"expect":"css:.thread","text":"Echo: TEST-hello from Claude"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"connectors"},{"press":"Enter"},{"expect":"role:heading:Connectors"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"automations"},{"press":"Enter"},{"expect":"role:heading:Automations"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"no-such-destination-xyz"},{"expect":"role:status","text":"No sessions or pages match."},{"shot":"empty"},{"press":"Escape"},{"expect":"role:dialog:Go to session or page","visible":false}]'
 ```
 
+### command-k-prioritizes-attention
+Viewports: both
+The empty palette puts pending approvals first and unseen answers before recent
+sessions. A conversation whose answer was already seen stays under Sessions.
+
+```sh
+yv drive new --steps '[
+  {"eval":"localStorage.setItem(\"yard.seen.since\", \"1\"); localStorage.setItem(\"yard.seen\", JSON.stringify({\"{{sid_echo}}\": Date.now()})); true","equals":true},
+  {"reload":true},
+  {"press":"Meta+k"},
+  {"expect":{"css":".navigation-results .list-head","exact":true,"hasText":"Needs attention"}},
+  {"expect":{"css":".navigation-option[aria-selected=true]","hasText":"TEST-run the migration"}},
+  {"expect":{"css":".navigation-results .list-head","exact":true,"hasText":"Answered"}},
+  {"eval":"[...document.querySelectorAll(\".navigation-results .list-head\")].map(h => h.textContent).slice(0, 3)","equals":["Needs attention","Answered","Sessions"]},
+  {"eval":"(() => { let group; for (const el of document.querySelector(\".navigation-results\").children) { group = el.querySelector(\".list-head\")?.textContent ?? group; if (el.querySelector(\".navigation-title\").textContent === \"TEST-say hello\") return group; } })()","equals":"Sessions"},
+  {"shot":"command-k-attention"}
+]'
+```
+
 ### command-k-finds-agents
 Viewports: both
 Agents is a sidebar page, so the palette lists it too, and Switchy's old name

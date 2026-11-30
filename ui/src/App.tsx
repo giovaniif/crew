@@ -215,6 +215,7 @@ export function App() {
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
+  const seen = useSeen(state.sessions, route.page === "session" ? route.id : agentChat ?? null, state.restore);
   const selectedSession = route.page === "session" ? state.sessions[route.id] : agentChat ? state.sessions[agentChat] : undefined;
   const selectedUsageAccount = selectedSession ? { host: hostOf(selectedSession), engine: selectedSession.engine, account: accountOf(selectedSession) }
     : route.page === "new" ? draftUsageAccount : undefined;
@@ -354,6 +355,7 @@ export function App() {
       <div className={`app ${drawer ? "drawer-open" : ""}`} inert={navigating || undefined} style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
         <Sidebar
           state={state}
+          seen={seen}
           actions={sidebarActions}
           shown={visibleHosts}
           open={drawer}
@@ -467,7 +469,7 @@ export function App() {
           <UsageBar {...usage} />
         </div>
       </div>
-      {navigating && <NavigationPalette state={state} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
+      {navigating && <NavigationPalette state={state} seen={seen} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
       {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
       <SlackIcons state={state} actions={actions} />
     </DrawerContext.Provider>
@@ -1060,8 +1062,9 @@ function FoldedMark({ sessions }: { sessions: SessionMeta[] }) {
   );
 }
 
-function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, seen, actions, shown, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
+  seen: ReturnType<typeof useSeen>;
   actions: Actions;
   shown: string[];
   open: boolean;
@@ -1141,8 +1144,6 @@ function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, on
   const runsMark = runsAttention(runs);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
-  const agentOpen = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat ?? null : null;
-  const seen = useSeen(state.sessions, route.page === "session" ? route.id : agentOpen, state.restore);
   // The Agents row carries what the sidebar would show for their conversations.
   const slackWaiting = state.slack?.places?.some((p) => {
     const session = state.sessions[p.sessionId];

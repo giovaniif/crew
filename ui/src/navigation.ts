@@ -4,13 +4,15 @@ import { ENGINE_NAME } from "./engines";
 import { hiddenFromSidebar } from "./automations";
 import { handleOf, isAgentConversation } from "./agents";
 
+type Attention = "Needs attention" | "Answered";
+
 export interface NavigationEntry {
   id: string;
   title: string;
   detail: string;
   /** Matched by search but not shown. */
   search?: string;
-  group: "Sessions" | "Agents" | "Pages";
+  group: "Sessions" | "Agents" | "Pages" | Attention;
   route?: Route;
   action?: "import";
 }
@@ -31,34 +33,47 @@ const PAGES: NavigationEntry[] = [
 /** Search the whole session catalog, including archived conversations and runs.
  *  The empty query lists recent sessions the sidebar shows: an hourly
  *  automation's archived runs would otherwise be all of them. */
-export function navigationEntries(sessions: SessionMeta[], context: { localName: string; hosts: Pick<HostEntry, "id" | "name">[]; agents?: Pick<Agent, "id" | "name" | "handle" | "about" | "chat" | "previous" | "host">[] }, query: string): NavigationEntry[] {
+export function navigationEntries(sessions: SessionMeta[], context: { localName: string; hosts: Pick<HostEntry, "id" | "name">[]; agents?: Pick<Agent, "id" | "name" | "handle" | "about" | "chat" | "previous" | "host">[] }, query: string, attention: (s: SessionMeta) => Attention | undefined = () => undefined): NavigationEntry[] {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matches = (e: NavigationEntry) => words.every((word) => `${e.title} ${e.detail} ${e.search ?? ""}`.toLowerCase().includes(word));
   // Agents' conversations are reached through their agent, below.
   const own = sessions.filter((s) => !isAgentConversation(s, context.agents ?? []));
-  const listed = words.length ? own : own.filter((s) => !s.archived && !hiddenFromSidebar(s));
-  const recent = [...listed].sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id));
-  const rows = recent.map((s): NavigationEntry => {
+  const ranked = own.map((session) => ({ session, mark: words.length ? undefined : attention(session) }));
+  const recent = ranked.filter(({ session, mark }) =>
+    words.length || mark === "Needs attention" || (!session.archived && !hiddenFromSidebar(session)),
+  ).sort((a, b) => b.session.updatedAt - a.session.updatedAt || a.session.id.localeCompare(b.session.id));
+  const rows = recent.map(({ session: s, mark }): NavigationEntry => {
     const host = s.host === "local" ? context.localName : context.hosts.find((h) => h.id === s.host)?.name ?? s.host;
     // A worktree's path is mostly yardd's data dir, which pushed the branch out
     // of view: show the repository's name, and keep the full paths searchable.
     const folder = s.repo || s.cwd;
     const name = folder.replace(/\/+$/, "").split("/").pop() || folder;
     return {
-      id: `session-${s.id}`, title: s.title, group: "Sessions", route: { page: "session", id: s.id },
+      id: `session-${s.id}`, title: s.title, group: mark ?? "Sessions", route: { page: "session", id: s.id },
       detail: [ENGINE_NAME[s.engine], host, name, s.branch, s.group, s.archived && "Archived", s.automation && "Automation"].filter(Boolean).join(" · "),
       search: [s.cwd, s.repo].filter(Boolean).join(" "),
     };
-  }).filter(matches).slice(0, words.length ? 40 : 8);
+  }).filter(matches);
+  const byId = new Map(sessions.map((session) => [session.id, session]));
   const agents = (context.agents ?? [])
     .map((a): NavigationEntry => {
       // A host's agent names its host, as a remote session's row does.
       const host = a.host && a.host !== "local" ? (context.hosts.find((h) => h.id === a.host)?.name ?? a.host) : "";
-      return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Agent", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: "Agents", route: { page: "agent", id: a.id } };
+      const chat = a.chat ? byId.get(a.chat) : undefined;
+      const mark = chat && !words.length ? attention(chat) : undefined;
+      return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Agent", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: mark ?? "Agents", route: { page: "agent", id: a.id } };
     })
     .filter(matches);
   const pages = PAGES.filter(matches);
-  return words.length ? [...pages, ...agents, ...rows] : [...rows, ...agents, ...pages];
+  if (words.length) return [...pages, ...agents, ...rows.slice(0, 40)];
+  const conversations = [...rows, ...agents];
+  return [
+    ...conversations.filter((entry) => entry.group === "Needs attention"),
+    ...conversations.filter((entry) => entry.group === "Answered"),
+    ...rows.filter((entry) => entry.group === "Sessions").slice(0, 8),
+    ...agents.filter((entry) => entry.group === "Agents"),
+    ...pages,
+  ];
 }
 
 /** The highlighted row, followed by id; the top row when it is gone or none was picked. */
