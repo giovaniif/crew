@@ -325,6 +325,13 @@ async function handle(msg) {
       return;
     }
     case "mcpServerStatus/list": {
+      if (p.serverName === "codex_apps") {
+        const tools = Object.fromEntries([
+          ["notion.notion-report-page-load", true], ["notion.notion-prepare-embed-session", false],
+          ["notion.notion-authorize-embed-session", false], ["notion.notion-update-page", false], ["other.read", true],
+        ].map(([name, readOnlyHint]) => [name, { name, annotations: { readOnlyHint }, _meta: { ui: { visibility: ["app"] } } }]));
+        return reply({ data: [{ name: "codex_apps", tools }], nextCursor: null });
+      }
       const { tools } = await rpc("tools/list");
       const oauthOk = state && existsSync(`${state}/mcp-oauth-ok`);
       const okFor = (name) => state && existsSync(`${state}/mcp-oauth-ok-${name}`);
@@ -391,11 +398,34 @@ async function handle(msg) {
       return reply({ status: "ok", version: "fake", filePath: mcpFile, overriddenMetadata: null });
     }
     case "mcpServer/resource/read": {
+      if (p.server === "codex_apps" && p.uri === "ui://notion/test-panel") {
+        return reply({ contents: [{
+          uri: p.uri, mimeType: "text/html", _meta: { ui: { csp: { frameDomains: ["https://app.notion.com"] } } },
+          text: `<p>Connecting Notion preview…</p><script>
+            const replies = new Set();
+            addEventListener("message", ({source, data}) => {
+              if (source !== parent || !data?.result?.structuredContent?.tool) return;
+              replies.add(data.id);
+              if (replies.size === 2) {
+                document.querySelector("p").textContent = "Notion preview connected (test)";
+                parent.postMessage({jsonrpc: "2.0", method: "ui/notifications/size-changed", params: {height: 96}}, "*");
+              }
+            });
+            for (const [id, name] of [[1, "notion-report-page-load"], [2, "notion-prepare-embed-session"]]) {
+              parent.postMessage({jsonrpc: "2.0", id, method: "tools/call", params: {name, arguments: {}}}, "*");
+            }
+          </script>`,
+        }] });
+      }
       if (p.server !== "chart") return fail(`no server ${p.server}`);
       const read = await rpc("resources/read", { uri: p.uri });
       return reply({ contents: read.contents, originCallId: p.originCallId ?? null });
     }
     case "mcpServer/tool/call": {
+      if (p.server === "codex_apps") {
+        log(`hosted widget tool ${p.tool} ${p.arguments?.page_id ?? ""}`);
+        return reply({ content: [], structuredContent: { tool: p.tool, page_id: p.arguments?.page_id } });
+      }
       if (p.server !== "chart") return fail(`no server ${p.server}`);
       if (dir) appendFileSync(`${dir}/mcp-calls.jsonl`, `${JSON.stringify({ threadId: p.threadId, tool: p.tool, arguments: p.arguments })}\n`);
       return reply(await rpc("tools/call", { name: p.tool, arguments: p.arguments ?? {} }));
@@ -508,6 +538,17 @@ async function runTurn(threadId, cwd, turn, text) {
     const steered = ctl.steered?.length ? ` | steered: ${ctl.steered.join(" / ")}` : "";
     const answer = `Echo: ${text}${steered}`;
     say(answer, [answer]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[notion-panel]")) {
+    const base = {
+      type: "mcpToolCall", id: newId("mcp"), server: "codex_apps", tool: "notion.notion-page-panel",
+      arguments: { page_id: "TEST-page" }, mcpAppUi: { resourceUri: "ui://notion/test-panel" },
+    };
+    item("item/started", { ...base, status: "inProgress" });
+    item("item/completed", { ...base, status: "completed", error: null, result: { content: [], structuredContent: { page_id: "TEST-page" } } });
+    say("Here is the Notion panel.", ["Here is the Notion panel."]);
     return finish("completed");
   }
 

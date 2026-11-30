@@ -1,10 +1,10 @@
 // A tool call's MCP Apps widget in the thread: the chart a Datadog query
 // draws, a table, a form. The HTML runs in a sandboxed frame (see widget.ts for
 // what it may do); this component is the host it talks to.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { WidgetRef } from "./protocol";
 import type { Actions } from "./store";
-import { frameDocument, route, toolResult, type HostEnv, type WidgetRecord } from "./widget";
+import { isNotionPanel, widgetFrameSource, route, toolResult, type HostEnv, type WidgetRecord } from "./widget";
 
 const START_HEIGHT = 180;
 
@@ -18,6 +18,9 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
   const [height, setHeight] = useState(START_HEIGHT);
   const [busy, setBusy] = useState(false);
   const [callError, setCallError] = useState<string | null>(null);
+  const notionPanel = isNotionPanel(app);
+  const [notionConsent, setNotionConsent] = useState(false);
+  const source = useMemo(() => record && (!notionPanel || notionConsent) && widgetFrameSource(record), [record, notionPanel, notionConsent]);
 
   useEffect(() => {
     const el = box.current;
@@ -42,7 +45,7 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
   }, [near, sessionId, app.id]);
 
   useEffect(() => {
-    if (!record) return;
+    if (!record || !source) return;
     const win = () => frame.current?.contentWindow ?? null;
     // An opaque-origin frame can only be addressed with "*"; what it gets is its own data.
     const send = (msg: object) => win()?.postMessage({ jsonrpc: "2.0", ...msg }, "*");
@@ -52,10 +55,15 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
       desktop: !!(window as any).__TAURI__,
     });
     let heightNow = START_HEIGHT;
-    let calling = false;
-    const onMessage = async (e: MessageEvent) => {
+    let active = true;
+    let pending = 0;
+    let lastCall = Promise.resolve();
+    const allowNotionEmbed = notionPanel && notionConsent;
+    // Notion may start its embed handshake while reporting the initial load.
+    const limit = allowNotionEmbed ? 3 : 1;
+    const onMessage = (e: MessageEvent) => {
       // Only this widget's own frame; never another frame or window.
-      if (!win() || e.source !== win()) return;
+      if (!win() || e.source !== win() || e.origin !== "null") return;
       const msg = e.data;
       const step = route(msg, env(), heightNow);
       const id = msg?.id;
@@ -75,25 +83,36 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
           window.open(step.url, "_blank", "noopener,noreferrer");
           return send({ id, result: {} });
         case "call": {
-          // One at a time: a widget cannot flood its server or the thread with approvals.
-          if (calling) return send({ id, error: { code: -32000, message: "Another call from this widget is still running." } });
-          calling = true;
+          if (pending >= limit) return send({ id, error: { code: -32000, message: "Another call from this widget is still running." } });
+          pending++;
           setBusy(true);
-          setCallError(null);
-          const r = await actions.widgetCall(sessionId, app.id, step.tool, step.args);
-          calling = false;
-          setBusy(false);
-          if (r.error) {
-            setCallError(r.error);
-            return send({ id, error: { code: -32000, message: r.error } });
-          }
-          return send({ id, result: r.result ?? {} });
+          lastCall = lastCall.then(async () => {
+            if (!active) return;
+            setCallError(null);
+            try {
+              const r = await actions.widgetCall(sessionId, app.id, step.tool, step.args, allowNotionEmbed);
+              if (!active) return;
+              if (r.error) throw new Error(r.error);
+              send({ id, result: r.result ?? {} });
+            } catch (error) {
+              if (!active) return;
+              const message = error instanceof Error ? error.message : "The widget call failed.";
+              setCallError(message);
+              send({ id, error: { code: -32000, message } });
+            } finally {
+              if (--pending === 0 && active) setBusy(false);
+            }
+          });
+          return;
         }
       }
     };
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [record, sessionId, app.id]);
+    return () => {
+      active = false;
+      window.removeEventListener("message", onMessage);
+    };
+  }, [record, source, sessionId, app.id, notionPanel, notionConsent]);
 
   const label = `${app.tool} · ${app.server}`;
   return (
@@ -102,14 +121,17 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
         <div className="widget-note muted small">
           {label}: {error}
         </div>
-      ) : record ? (
+      ) : record && notionPanel && !notionConsent ? (
+        <div className="widget-note">
+          <button type="button" className="btn" onClick={() => setNotionConsent(true)}>Open Notion preview</button>
+        </div>
+      ) : source ? (
         <iframe
           ref={frame}
           title={label}
           className="widget-frame"
-          sandbox="allow-scripts"
+          {...source}
           referrerPolicy="no-referrer"
-          srcDoc={frameDocument(record)}
           style={{ height }}
         />
       ) : (

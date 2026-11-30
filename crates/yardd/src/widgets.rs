@@ -11,7 +11,7 @@
 //! - `widget.call { sessionId, id, tool, arguments, ref }` -> `widget.result { ref, result | error }`:
 //!   a tool call the widget makes, only to its own server. Claude decides it
 //!   like the model's own call (read-only tools run, others ask in the thread);
-//!   Codex has no such check, so only read-only tools run there.
+//!   Codex runs read-only tools and the Notion embed handshake after the user opens its preview.
 //!
 //! The HTML is untrusted: the UI runs it in a sandboxed frame with no access
 //! to the page, the socket or the network beyond what its CSP names.
@@ -100,11 +100,12 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "widget.call" => {
             let tool = msg["tool"].as_str().filter(|t| !t.is_empty()).context("missing `tool`")?.to_string();
             let args = if msg["arguments"].is_object() { msg["arguments"].clone() } else { json!({}) };
+            let allow_notion_embed = msg["allowNotionEmbed"] == true;
             let (app, direct, msg) = (app.clone(), direct.clone(), msg.clone());
             let (sid, id) = (sid.to_string(), id.to_string());
             // A call can wait on an approval in the thread: never hold the socket's loop.
             tokio::spawn(async move {
-                let mut reply = match call(&app, &sid, &id, &tool, args).await {
+                let mut reply = match call(&app, &sid, &id, &tool, args, allow_notion_embed).await {
                     Ok(result) => json!({ "op": "widget.result", "sessionId": sid, "result": result }),
                     Err(e) => json!({ "op": "widget.result", "sessionId": sid, "error": format!("{e:#}") }),
                 };
@@ -117,7 +118,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     Ok(())
 }
 
-async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, args: Value) -> Result<Value> {
+async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, mut args: Value, allow_notion_embed: bool) -> Result<Value> {
     let record = load(app, sid, id)?;
     let server = record["server"].as_str().context("the widget names no server")?.to_string();
     let meta = app.meta(sid).context("no such session")?;
@@ -138,23 +139,60 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, args: Value) -> R
         .request("mcpServerStatus/list", json!({ "detail": "toolsAndAuthOnly", "serverName": server, "threadId": thread_id }))
         .await?;
     let entry = status["data"].as_array().and_then(|l| l.iter().find(|s| s["name"] == server.as_str())).context("the widget's server is gone")?;
-    let t = &entry["tools"][tool];
-    if t.is_null() {
-        bail!("{server} has no tool {tool}");
-    }
+    let (name, t) = widget_tool(&entry["tools"], &server, record["tool"].as_str().unwrap_or(""), tool)
+        .with_context(|| format!("{server} has no tool {tool} for this widget"))?;
     if !visible_to_widget(&t["_meta"]) {
         bail!("{tool} is not offered to widgets");
     }
-    if t["annotations"]["readOnlyHint"] != true {
+    if t["annotations"]["readOnlyHint"] != true && !(allow_notion_embed && notion_embed_call(&record, name, &mut args)) {
         bail!("Switchyard lets a Codex widget run only read-only tools; {tool} is not marked read-only");
     }
     let res = tokio::time::timeout(
         CALL_TIMEOUT,
-        c.request("mcpServer/tool/call", json!({ "threadId": thread_id, "server": server, "tool": tool, "arguments": args })),
+        c.request("mcpServer/tool/call", json!({ "threadId": thread_id, "server": server, "tool": name, "arguments": args })),
     )
     .await
     .context("the tool did not answer in time")??;
     Ok(res)
+}
+
+/// The user can open the official Notion page panel, which needs its two
+/// short-lived embed authorization calls. No other widget writes use this grant.
+fn notion_embed_call(record: &Value, name: &str, args: &mut Value) -> bool {
+    if record["server"] != "codex_apps" || record["tool"] != "notion.notion-page-panel" {
+        return false;
+    }
+    match name {
+        "notion.notion-authorize-embed-session" => true,
+        "notion.notion-prepare-embed-session" => {
+            let page = record["result"]["structuredContent"]["page_id"].as_str().or(record["input"]["page_id"].as_str());
+            let Some(page) = page.filter(|page| !page.is_empty()) else { return false };
+            if args["page_id"].is_null() {
+                args["page_id"] = json!(page);
+            }
+            args["page_id"].as_str().is_some_and(|requested| page.replace('-', "").eq_ignore_ascii_case(&requested.replace('-', "")))
+        }
+        _ => false,
+    }
+}
+
+/// Codex aggregates hosted apps on one server. An app can ask for a tool
+/// by its short name, but only in the namespace that opened the widget.
+fn widget_tool<'a>(catalog: &'a Value, server: &str, origin: &str, requested: &str) -> Option<(&'a str, &'a Value)> {
+    let tools = catalog.as_object()?;
+    let qualified;
+    let name = if let ("codex_apps", Some((namespace, _))) = (server, origin.split_once('.')) {
+        if let Some((target, _)) = requested.split_once('.') {
+            if target != namespace { return None }
+            requested
+        } else {
+            qualified = format!("{namespace}.{requested}");
+            &qualified
+        }
+    } else {
+        requested
+    };
+    tools.get_key_value(name).map(|(name, tool)| (name.as_str(), tool))
 }
 
 /// Who may call a tool: no `visibility` means the model and widgets.
@@ -247,6 +285,34 @@ mod tests {
         assert_eq!((ok["ok"].as_bool(), ok["output"].as_str()), (Some(true), Some("p95: 8 points")));
         let failed = codex_event(&json!({ "id": "c1", "status": "failed", "error": { "message": "denied" }, "result": null }));
         assert_eq!((failed["ok"].as_bool(), failed["output"].as_str()), (Some(false), Some("denied")));
+    }
+
+    #[test]
+    fn hosted_widget_callbacks_use_only_the_origin_apps_namespace() {
+        let tools = json!({
+            "notion.notion-report-page-load": { "annotations": { "readOnlyHint": true } },
+            "slack.other": {},
+            "refresh": {},
+        });
+        let name = |requested| widget_tool(&tools, "codex_apps", "notion.notion-page-panel", requested).map(|(name, _)| name);
+        assert_eq!(name("notion-report-page-load"), Some("notion.notion-report-page-load"));
+        assert_eq!(name("notion.notion-report-page-load"), Some("notion.notion-report-page-load"));
+        assert_eq!(name("slack.other"), None);
+        assert_eq!(name("refresh"), None);
+        assert_eq!(widget_tool(&tools, "chart", "show_chart", "refresh").map(|(name, _)| name), Some("refresh"));
+    }
+
+    #[test]
+    fn consent_covers_only_the_notion_panel_and_its_embed_session() {
+        let record = json!({ "server": "codex_apps", "tool": "notion.notion-page-panel", "input": { "page_id": "a-b" } });
+        let mut missing_page = json!({});
+        assert!(notion_embed_call(&record, "notion.notion-prepare-embed-session", &mut missing_page));
+        assert_eq!(missing_page["page_id"], "a-b");
+        assert!(notion_embed_call(&record, "notion.notion-prepare-embed-session", &mut json!({"page_id":"AB"})));
+        assert!(!notion_embed_call(&record, "notion.notion-prepare-embed-session", &mut json!({"page_id":"different"})));
+        assert!(notion_embed_call(&record, "notion.notion-authorize-embed-session", &mut json!({})));
+        assert!(!notion_embed_call(&record, "notion.notion-update-page", &mut json!({})));
+        assert!(!notion_embed_call(&json!({"server":"chart","tool":"chart.show"}), "notion.notion-authorize-embed-session", &mut json!({})));
     }
 
     #[test]

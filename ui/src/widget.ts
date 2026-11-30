@@ -4,9 +4,8 @@
 // DOM: the frame's CSP and document, and how each message is answered.
 //
 // The widget's HTML comes from a third-party server, so it is untrusted:
-// - the frame has `sandbox="allow-scripts"` and no `allow-same-origin`, so it
-//   gets an opaque origin: no access to this page, its storage or cookies, and
-//   yardd's socket refuses its `Origin: null`;
+// - the frame has an opaque origin: no access to this page, its storage or
+//   cookies, and yardd's socket refuses its `Origin: null`;
 // - the first element of its document is a CSP that allows the network only
 //   to the origins the server declared (`_meta.ui.csp`), each checked to be a
 //   plain origin so a declared value cannot add directives;
@@ -25,6 +24,12 @@ export interface WidgetRecord {
   prefersBorder?: boolean | null;
   input?: unknown;
   result?: unknown;
+}
+
+const NOTION_EMBED_ORIGIN = "https://app.notion.com";
+
+export function isNotionPanel(app: Pick<WidgetRecord, "server" | "tool">): boolean {
+  return app.server === "codex_apps" && app.tool === "notion.notion-page-panel";
 }
 
 /** `https://api.example.com`, `https://*.example.com:8443`, `wss://x.example`:
@@ -67,6 +72,16 @@ const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").
  *  <html> and <head> tags, and keeps standards mode. */
 export function frameDocument(record: Pick<WidgetRecord, "html" | "csp">): string {
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${escAttr(cspFor(record.csp))}">${record.html}`;
+}
+
+/** Notion checks the origin of its child frame. Keep the widget opaque by
+ *  using a data document, and allow only Notion's embed origin inside it. */
+export function widgetFrameSource(record: Pick<WidgetRecord, "server" | "tool" | "html" | "csp">) {
+  if (isNotionPanel(record) && origins(record.csp?.frameDomains).includes(NOTION_EMBED_ORIGIN)) {
+    const html = frameDocument({ ...record, csp: { ...record.csp, frameDomains: [NOTION_EMBED_ORIGIN] } });
+    return { src: `data:text/html;charset=utf-8,${encodeURIComponent(html.toWellFormed())}`, sandbox: "allow-scripts allow-same-origin" };
+  }
+  return { srcDoc: frameDocument(record), sandbox: "allow-scripts" };
 }
 
 export interface HostEnv {
