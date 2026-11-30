@@ -264,6 +264,50 @@ impl Inbox {
         self.with(|c| c.query_row("SELECT name FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional()).flatten()
     }
 
+    /// Threads and mentions the inbox has synced, ordered by the latest cached activity.
+    fn threads(&self, team: &str, me: &str, offset: u64) -> Result<Vec<Value>> {
+        self.with(|c| {
+            let mut stmt = c.prepare(
+                "WITH activity AS (
+                    SELECT channel, CASE WHEN thread_ts = '' THEN ts ELSE thread_ts END AS root,
+                           ts, reply_count, thread_ts,
+                           CASE WHEN user != ?2 AND (instr(text, '<@' || ?2 || '>') > 0
+                               OR instr(text, '<@' || ?2 || '|') > 0
+                               OR instr(text, '<!channel') > 0 OR instr(text, '<!here') > 0
+                               OR instr(text, '<!everyone') > 0) THEN ts END AS mention
+                    FROM slack_messages WHERE team = ?1 AND deleted = 0
+                ), threads AS (
+                    SELECT channel, root, MAX(ts) AS latest, MAX(mention) AS mention
+                    FROM activity
+                    WHERE reply_count > 0 OR (thread_ts != '' AND thread_ts != ts) OR mention IS NOT NULL
+                    GROUP BY channel, root
+                )
+                SELECT t.channel, v.name, t.root, t.latest, t.mention, m.text, m.attachments, m.reply_count
+                FROM threads t JOIN slack_conversations v ON v.team = ?1 AND v.id = t.channel
+                JOIN slack_messages m ON m.team = ?1 AND m.channel = t.channel AND m.ts = COALESCE(
+                    (SELECT p.ts FROM slack_messages p WHERE p.team = ?1 AND p.channel = t.channel
+                        AND p.ts = t.root AND p.deleted = 0), t.latest)
+                WHERE v.kind IN ('im', 'mpim') OR v.imported = 1
+                ORDER BY t.latest DESC, t.channel DESC, t.root DESC LIMIT ?3 OFFSET ?4",
+            )?;
+            let rows = stmt.query_map(params![team, me, PAGE as i64 + 1, offset], |r| {
+                let text: String = r.get(5)?;
+                let text = if text.is_empty() { attachment_line(&r.get::<_, String>(6)?) } else { text };
+                Ok(json!({
+                    "team": team,
+                    "channel": r.get::<_, String>(0)?,
+                    "conversation": r.get::<_, String>(1)?,
+                    "thread": r.get::<_, String>(2)?,
+                    "latest": r.get::<_, String>(3)?,
+                    "mention": r.get::<_, Option<String>>(4)?,
+                    "preview": preview(&text),
+                    "replies": r.get::<_, i64>(7)?,
+                }))
+            })?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()
+        }).context("Could not read Slack threads.")
+    }
+
     fn conversation(&self, team: &str, id: &str) -> Option<(String, String, bool, bool)> {
         self.with(|c| {
             c.query_row("SELECT kind, last_ts, synced, complete FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |r| {
@@ -1290,6 +1334,14 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "slack.inbox.people" => {
             let m = me.context("Your Slack is not connected.")?;
             json!({ "op": "slack.inbox.people", "team": m.team_id, "people": inbox.people(&m.team_id, &m.user_id) })
+        }
+        "slack.inbox.threads" => {
+            let m = me.context("Your Slack is not connected.")?;
+            let offset = msg["offset"].as_u64().unwrap_or(0).min(i64::MAX as u64);
+            let mut threads = inbox.threads(&m.team_id, &m.user_id, offset)?;
+            let more = threads.len() > PAGE;
+            threads.truncate(PAGE);
+            json!({ "op": "slack.inbox.threads", "threads": threads, "more": more })
         }
         "slack.inbox.openDm" => {
             let m = me.context("Your Slack is not connected.")?;

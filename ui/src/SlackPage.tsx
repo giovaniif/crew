@@ -7,7 +7,7 @@
 // them; Slack's text is untrusted and drawn as React elements only
 // (slackText.ts).
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { SlackAttachment, SlackConversation, SlackFile, SlackMessage, SlackPage as Page, SlackPerson } from "./protocol";
+import type { SlackAttachment, SlackConversation, SlackFile, SlackMessage, SlackPage as Page, SlackPerson, SlackThread } from "./protocol";
 import { dragHasFiles, humanSize, pastedFiles, tooLarge } from "./attach";
 import { slackMe, type Actions, type Route, type State } from "./store";
 import { Icon, MenuButton, Resizer, SectionToggle, useEscape, useWidth } from "./App";
@@ -38,6 +38,8 @@ const QUICK = ["thumbsup", "white_check_mark", "eyes"];
 const MORE = ["joy", "pray", "tada", "heart", "fire", "raised_hands"];
 const LIST_KEY = "yard.slack.list";
 const THREAD_W = 400;
+const THREADS_PAGE = 50;
+const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
 
 /** A picture's address the page may load: what yardd lets through, checked again. */
 const pictured = (src: string | undefined) => (src && /^(https:\/\/|http:\/\/127\.0\.0\.1:)/.test(src) ? src : undefined);
@@ -55,7 +57,7 @@ function ConversationFace({ c }: { c: SlackConversation }) {
   return <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">{c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}</span>;
 }
 
-export function SlackSidebar({ state, route, list, row, open: sectionOpen, onToggle }: { state: State; route: Route; list: SlackConversation[]; row(c: SlackConversation): ReactNode; open: boolean; onToggle(): void }) {
+export function SlackSidebar({ state, actions, route, list, row, open: sectionOpen, onToggle }: { state: State; actions: Actions; route: Route; list: SlackConversation[]; row(c: SlackConversation): ReactNode; open: boolean; onToggle(): void }) {
   const [all, setAll] = useState(false);
   const [prefs, setPrefs] = useState<SlackListPrefs>(() => readListPrefs(localStorage.getItem(LIST_KEY)));
   const [menu, setMenu] = useState(false);
@@ -63,7 +65,8 @@ export function SlackSidebar({ state, route, list, row, open: sectionOpen, onTog
   const sync = state.slackSync;
   // The first import shows here from its start, before anything is loaded.
   const importing = !!sync?.running && sync.first;
-  if (!list.length && !importing) return null;
+  const connected = slackMe(state)?.step === "ready";
+  if (!connected && !list.length && !importing) return null;
   const open = route.page === "slack" ? `${route.team}/${route.channel}` : null;
   const { shown, hidden } = sidebarConversations(list, prefs, SIDEBAR_LIMIT, open, all);
   const unread = list.reduce((n, c) => n + badgeCount(c), 0);
@@ -112,6 +115,12 @@ export function SlackSidebar({ state, route, list, row, open: sectionOpen, onTog
           <span className="muted small">{sync.total ? `Importing ${sync.done} of ${sync.total}` : "Finding your conversations"}</span>
           <SyncBar done={sync.done} total={sync.total} />
         </div>
+      )}
+      {sectionOpen && connected && (
+        <button className={`session-row ${route.page === "slackThreads" ? "active" : ""}`} aria-current={route.page === "slackThreads" ? "page" : undefined} onClick={() => actions.go({ page: "slackThreads" })}>
+          <span className="row-engine"><Icon d={THREAD_ICON} size={15} /></span>
+          Threads
+        </button>
       )}
       {sectionOpen && shown.map(row)}
       {sectionOpen && !shown.length && list.length > 0 && (
@@ -222,10 +231,79 @@ export function SyncBar({ done, total }: { done: number; total: number }) {
   );
 }
 
-export function SlackConversationPage({ state, actions, team, channel }: { state: State; actions: Actions; team: string; channel: string }) {
+export function SlackThreadsPage({ state, actions }: { state: State; actions: Actions }) {
+  const connected = slackMe(state)?.step === "ready";
+  const [offset, setOffset] = useState(0);
+  const [result, setResult] = useState<{ threads: SlackThread[]; more: boolean }>();
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!connected || !state.connected) return;
+    let current = true;
+    void actions.slackThreads(offset).then((reply) => {
+      if (!current) return;
+      if ("error" in reply) setError(reply.error);
+      else {
+        setError("");
+        setResult(reply);
+      }
+    });
+    return () => { current = false; };
+  }, [connected, state.connected, state.slackInbox, offset, retry]);
+  const changePage = (next: number) => {
+    setResult(undefined);
+    setOffset(next);
+  };
+  return (
+    <div className="hosts slack-page">
+      <div className="slack-main">
+        <header className="bar">
+          <MenuButton />
+          <h1>Threads</h1>
+        </header>
+        <div className="scroll">
+          <div className="hosts-inner slack-threads">
+            {!connected ? <p className="muted">Connect Slack to see your threads.</p>
+              : error ? (
+                <div role="alert">
+                  <p className="bad">{error}</p>
+                  <button className="btn-text" onClick={() => { setError(""); setRetry((n) => n + 1); }}>Retry</button>
+                </div>
+              ) : !result ? <p className="muted" role="status">Loading threads…</p>
+                : !result.threads.length && <p className="muted">No synced threads or mentions yet.</p>}
+            {connected && result?.threads.map((entry) => (
+              <button
+                key={`${entry.team}/${entry.channel}/${entry.thread}`}
+                className="slack-thread-entry"
+                onClick={() => actions.go({ page: "slack", team: entry.team, channel: entry.channel, thread: entry.thread, focus: entry.mention ?? undefined })}
+              >
+                <span className="row">
+                  <strong>{entry.conversation}</strong>
+                  {entry.mention && <span className="slack-unread">Mention</span>}
+                  <span className="spacer" />
+                  <time className="muted small" dateTime={new Date(Number(entry.latest) * 1000).toISOString()}>{dayLabel(entry.latest)}</time>
+                </span>
+                <span className="slack-thread-preview">{entry.preview || "Slack message"}</span>
+                {entry.replies > 0 && <span className="muted small">{entry.replies === 1 ? "1 reply" : `${entry.replies} replies`}</span>}
+              </button>
+            ))}
+            {connected && result && (offset > 0 || result.more) && (
+              <div className="row">
+                <button className="btn-text" disabled={offset === 0} onClick={() => changePage(offset - THREADS_PAGE)}>Previous</button>
+                <button className="btn-text" disabled={!result.more} onClick={() => changePage(offset + THREADS_PAGE)}>Next</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SlackConversationPage({ state, actions, team, channel, initialThread, focus }: { state: State; actions: Actions; team: string; channel: string; initialThread?: string; focus?: string }) {
   const conversation = state.slackInbox.find((c) => c.team === team && c.id === channel);
   const page = state.slackPages[pageKey(team, channel)];
-  const [thread, setThread] = useState<string | null>(null);
+  const [thread, setThread] = useState<string | null>(initialThread ?? null);
   const [threadW, setThreadW] = useWidth("yard.slack.thread.w", THREAD_W);
   const mine = slackMe(state);
   const me = mine?.userId ?? "";
@@ -249,7 +327,6 @@ export function SlackConversationPage({ state, actions, team, channel }: { state
   const canFiles = connected && !!mine?.files;
   const fetchFile: FetchFile = (ts, id, thumb) => actions.slackFile(team, channel, ts, id, thumb);
   useEffect(() => {
-    setThread(null);
     actions.slackLoad(team, channel);
     // A conversation opened is loaded once; live messages keep it current.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -257,8 +334,8 @@ export function SlackConversationPage({ state, actions, team, channel }: { state
   // Read up to the newest message shown, here and in Slack.
   const newest = page?.messages.filter(topLevel).at(-1)?.ts;
   useEffect(() => {
-    if (newest && conversation && newest > conversation.lastRead) actions.slackRead(team, channel, newest);
-  }, [newest, conversation?.lastRead]);
+    if (!initialThread && newest && conversation && newest > conversation.lastRead) actions.slackRead(team, channel, newest);
+  }, [initialThread, newest, conversation?.lastRead]);
   if (!conversation) {
     const importing = !!state.slackSync?.running;
     return (
@@ -309,14 +386,14 @@ export function SlackConversationPage({ state, actions, team, channel }: { state
       {thread && (
         <aside className="slack-thread" aria-label="Thread">
           <Resizer width={threadW} min={300} max={720} initial={THREAD_W} dir={-1} cssVar="--slack-thread-w" label="Resize the thread" onWidth={setThreadW} />
-          <ThreadPane state={state} actions={actions} team={team} channel={channel} ts={thread} me={me} connected={connected} canFiles={canFiles} agents={callable} people={mentionable} name={conversation.name} onClose={() => setThread(null)} />
+          <ThreadPane state={state} actions={actions} team={team} channel={channel} ts={thread} focus={thread === initialThread ? focus : undefined} me={me} connected={connected} canFiles={canFiles} agents={callable} people={mentionable} name={conversation.name} onClose={() => initialThread ? actions.go({ page: "slack", team, channel }) : setThread(null)} />
         </aside>
       )}
     </div>
   );
 }
 
-function ThreadPane({ state, actions, team, channel, ts, me, connected, canFiles, agents, people, name, onClose }: { state: State; actions: Actions; team: string; channel: string; ts: string; me: string; connected: boolean; canFiles: boolean; agents: CallableAgent[]; people: CallableAgent[]; name: string; onClose(): void }) {
+function ThreadPane({ state, actions, team, channel, ts, focus, me, connected, canFiles, agents, people, name, onClose }: { state: State; actions: Actions; team: string; channel: string; ts: string; focus?: string; me: string; connected: boolean; canFiles: boolean; agents: CallableAgent[]; people: CallableAgent[]; name: string; onClose(): void }) {
   const page = state.slackPages[pageKey(team, channel, ts)];
   useEffect(() => {
     actions.slackLoad(team, channel, { thread: ts });
@@ -332,13 +409,13 @@ function ThreadPane({ state, actions, team, channel, ts, me, connected, canFiles
           <Icon d={CLOSE} size={14} />
         </button>
       </header>
-      <MessageList page={page} me={me} react={(m, name, add) => actions.slackReact(team, channel, m, name, add)} thread file={canFiles ? (m, id, thumb) => actions.slackFile(team, channel, m, id, thumb) : undefined} />
+      <MessageList page={page} me={me} focus={focus} react={(m, name, add) => actions.slackReact(team, channel, m, name, add)} thread file={canFiles ? (m, id, thumb) => actions.slackFile(team, channel, m, id, thumb) : undefined} />
       <SlackComposer key={ts} placeholder="Reply in the thread" disabled={!connected} agents={agents} people={people} send={(text, mentions, who) => actions.slackSend(team, channel, text, ts, mentions, who)} upload={canFiles ? (files, text, mentions, who) => actions.slackUpload(team, channel, files, text, ts, mentions, who) : undefined} />
     </>
   );
 }
 
-function MessageList({ page, me, onOlder, onThread, react, filter, thread, file }: {
+function MessageList({ page, me, onOlder, onThread, react, filter, thread, file, focus }: {
   page: Page | undefined;
   me: string;
   onOlder?: () => void;
@@ -349,6 +426,7 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file 
   thread?: boolean;
   /** Fetches a file's bytes; none while his app may not read files. */
   file?: FetchFile;
+  focus?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const messages = (page?.messages ?? []).filter(filter ?? (() => true));
@@ -369,6 +447,14 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file 
     if (!atBottom.current && height.current) el.scrollTop += el.scrollHeight - height.current;
     height.current = el.scrollHeight;
   }, [first]);
+  const revealed = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (!focus || revealed.current === focus) return;
+    const message = box.current?.querySelector<HTMLElement>(".slack-message-focused");
+    if (!message) return;
+    message.scrollIntoView({ block: "center" });
+    revealed.current = focus;
+  }, [focus, page]);
   const users = page?.users ?? {};
   const faces = page?.faces ?? {};
   const name = (m: SlackMessage) => users[m.user] || m.username || m.user || "Someone";
@@ -400,7 +486,7 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file 
           <Fragment key={m.ts}>
             {day && <div className="slack-day" role="separator"><span>{dayLabel(m.ts)}</span></div>}
             {thread && i === 1 && <div className="slack-day slack-reply-count" role="separator"><span>{messages.length === 2 ? "1 reply" : `${messages.length - 1} replies`}</span></div>}
-            <MessageRow m={m} head={head} name={name(m)} face={m.icon || faces[m.user]} users={users} me={me} onThread={onThread} react={react} file={file} picked={picked === m.ts} onPick={() => setPicked(picked === m.ts ? null : m.ts)} />
+            <MessageRow m={m} focused={m.ts === focus} head={head} name={name(m)} face={m.icon || faces[m.user]} users={users} me={me} onThread={onThread} react={react} file={file} picked={picked === m.ts} onPick={() => setPicked(picked === m.ts ? null : m.ts)} />
           </Fragment>
         );
       })}
@@ -408,8 +494,9 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file 
   );
 }
 
-function MessageRow({ m, head, name, face, users, me, onThread, react, file, picked, onPick }: {
+function MessageRow({ m, focused, head, name, face, users, me, onThread, react, file, picked, onPick }: {
   m: SlackMessage;
+  focused: boolean;
   head: boolean;
   name: string;
   face?: string;
@@ -430,7 +517,7 @@ function MessageRow({ m, head, name, face, users, me, onThread, react, file, pic
   };
   return (
     <div
-      className={`slack-message ${head ? "slack-message-head" : ""} ${picked ? "picked" : ""}`}
+      className={`slack-message ${head ? "slack-message-head" : ""} ${picked ? "picked" : ""} ${focused ? "slack-message-focused" : ""}`}
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest("button, a")) onPick();
       }}

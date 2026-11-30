@@ -194,7 +194,7 @@ STEPS='[{"expect":"css:.sidebar-top .nav-row[aria-label=Agents]","count":0},{"ex
 AFTER='[{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":2},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Unpin"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:Actions for group TEST-Triage"},{"click":"role:menuitem:Rename"},{"fill":"label:Group name","value":"TEST-Follow up"},{"press":"Enter"},{"expect":{"css":".group-zone","hasText":"TEST-Follow up"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:New conversation options"},{"expect":"role:menuitem:Manage agents"},{"shot":"creation-menu"},{"click":"role:menuitem:New Slack DM"},{"fill":"label:Find a Slack teammate","value":"TEST-Fresh DM"},{"click":{"role":"button","name":"TEST-Fresh DM","exact":true,"within":"role:dialog:New Slack DM"}},{"expect":"role:heading:TEST-Fresh DM"},{"shot":"new-slack-dm"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '$steps + $after')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '[{"click":"role:button:Open sessions"}] + $steps + [{"click":"role:button:Open sessions"}] + $after')"
-yv state --full --expect '{"slackInbox":[{"team":"T0TEST","name":"TEST-Fresh DM","lastTs":""}]}'
+yv state --full | jq -e '.snapshot.slackInbox | any(.team == "T0TEST" and .name == "TEST-Fresh DM" and .lastTs == "")'
 ```
 
 ### your-direct-messages
@@ -714,6 +714,25 @@ for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sl
 yv api '{"op":"slack.inbox.sync.seen"}'
 yv drive connectors --viewport "$vp" --steps '[{"expect": {"css": ".slack-card"}, "text": "As @test-owner in TEST-workspace"}, {"expect": {"css": ".slack-card .connector", "hasText": "TEST-Doubler"}, "text": "Can request tool use"}, {"eval": "(async () => { const b = [...document.querySelectorAll(\"button\")].find((x) => x.getAttribute(\"aria-label\") === \"Remove TEST-Doubler\"); b.scrollIntoView({ block: \"center\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.getAttribute(\"aria-label\") : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 1500)); return \"second click hit: \" + label; })()"}, {"expect": "role:button:Confirm removing TEST-Doubler"}, {"expect": {"css": ".slack-card .connector", "hasText": "TEST-Doubler"}}, {"eval": "(async () => { const b = [...document.querySelectorAll(\"button\")].find((x) => x.getAttribute(\"aria-label\") === \"Disconnect your Slack\"); b.scrollIntoView({ block: \"center\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.getAttribute(\"aria-label\") : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 1500)); return \"second click hit: \" + label; })()"}, {"expect": "role:button:Confirm disconnecting your Slack"}, {"expect": {"css": ".slack-card"}, "text": "As @test-owner in TEST-workspace"}, {"shot": "double-click-asks"}, {"click": "role:button:Confirm removing TEST-Doubler"}, {"expect": {"css": ".slack-card .connector", "hasText": "TEST-Doubler"}, "count": 0}, {"click": "role:button:Confirm disconnecting your Slack"}, {"expect": {"css": ".slack-card .connector-account-state"}, "text": "Not connected"}]'
 done
+```
+
+### threads-and-mentions
+Viewports: both
+Threads lists synced conversations with replies or mentions. A reply and a
+standalone mention each open at the matching message, and the thread link
+survives a reload.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+TS=$(yv api '{"op":"slack.inbox.messages","team":"T0TEST","channel":"D0ANA"}' --wait '{"op":"slack.inbox.messages"}' | jq -er '.reply.messages[] | select(.text | startswith("TEST-lunch tomorrow")) | .ts')
+curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d "$(jq -nc --arg root "$TS" '{app:"you",channel:"D0ANA",user:"UANA",thread_ts:$root,text:"<@UOWNER> TEST-thread mention"}')"
+curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d '{"app":"you","channel":"D0ANA","user":"UANA","text":"<@UOWNER> TEST-standalone mention"}'
+STEPS='[{"click":{"role":"button","name":"Threads","exact":true}},{"expect":"role:heading:Threads"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"},"text":"Mention"},{"shot":"threads-and-mentions"},{"click":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"shot":"opened-thread"},{"reload":true},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"eval":"history.back()"},{"expect":"role:heading:Threads"},{"click":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-standalone mention"}]'
+yv drive new --viewport desktop --steps "$STEPS"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Open sessions"}] + $steps')"
 ```
 
 ## Gotchas

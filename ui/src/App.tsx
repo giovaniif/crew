@@ -5,7 +5,7 @@ import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, SlackConversation, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
-import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar } from "./SlackPage";
+import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar, SlackThreadsPage } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
@@ -461,7 +461,8 @@ export function App() {
           {route.page === "sessions" && <SessionsPage state={state} actions={actions} />}
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
-          {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} />}
+          {route.page === "slackThreads" && <SlackThreadsPage key={state.slackFrom ?? "local"} state={state} actions={actions} />}
+          {route.page === "slack" && <SlackConversationPage key={where} state={state} actions={actions} team={route.team} channel={route.channel} initialThread={route.thread} focus={route.focus} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
@@ -1447,7 +1448,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
             </div>
           );
         })}
-        <SlackSidebar state={state} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
+        <SlackSidebar state={state} actions={actions} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
         {(agents.length > 0 || agentsMark) && (
           <div className="agent-dms" role="group" aria-label="Agents">
             <SectionToggle label="Agents" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
