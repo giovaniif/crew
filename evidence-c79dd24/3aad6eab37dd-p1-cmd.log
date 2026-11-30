@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_reply_box_thread_mention_reaches_an_agent_on_another_host
+# exit 101 after 39387 ms at 164a629f5b272a3f0236b064917da463ac239b93
+
+
+running 1 test
+test a_reply_box_thread_mention_reaches_an_agent_on_another_host ... FAILED
+
+failures:
+
+---- a_reply_box_thread_mention_reaches_an_agent_on_another_host stdout ----
+
+thread 'a_reply_box_thread_mention_reaches_an_agent_on_another_host' (2636811) panicked at crates/yardd/tests/common/mod.rs:440:27:
+timed out after 20s waiting for the agent's Slack place; last messages:
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"op":"slack","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","authorizeUrl":"https://slack.test/oauth/v2/authorize?client_id=C0AGENT&scope=app_mentions:read,chat:write&redirect_uri=https%3A%2F%2Fyard.test%2Fslack%2Foauth&state=slack-1a22ecd87a12ed86d5135b7b985d94d08b3ca19a9718","botUser":"
+{"op":"slack","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","authorizeUrl":"https://slack.test/oauth/v2/authorize?client_id=C0AGENT&scope=app_mentions:read,chat:write&redirect_uri=https%3A%2F%2Fyard.test%2Fslack%2Foauth&state=slack-1a22ecd87a12ed86d5135b7b985d94d08b3ca19a9718","botUser":"
+{"op":"slack","ref":"step-6","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","authorizeUrl":"https://slack.test/oauth/v2/authorize?client_id=C0AGENT&scope=app_mentions:read,chat:write&redirect_uri=https%3A%2F%2Fyard.test%2Fslack%2Foauth&state=slack-1a22ecd87a12ed86d5135b7b985d94d08b3ca19a97
+{"op":"slack","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerName":"TEST-Owner","step":"appToken","syncError":null,"teamId":"T0TEST","teamName":"TEST-workspace"}},"allowed":[{"id":"UOWNER","name":"T
+{"op":"slack","ref":"step-11","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerName":"TEST-Owner","state":"connecting","step":"ready","syncError":null,"teamId":"T0TEST","teamName":"TEST-w
+{"op":"slack","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerName":"TEST-Owner","state":"connecting","step":"ready","syncError":null,"teamId":"T0TEST","teamName":"TEST-workspace"}},"all
+{"op":"slack","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerName":"TEST-Owner","state":"connecting","step":"ready","syncError":null,"teamId":"T0TEST","teamName":"TEST-workspace"}},"all
+{"op":"slack","slack":{"agentApps":{"g1a22ecd87521":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerName":"TEST-Owner","state":"connected","step":"ready","syncError":null,"teamId":"T0TEST","teamName":"TEST-workspace"}},"allo
+{"agents":[{"about":"","account":"default","chat":null,"color":"blue","createdAt":1796081551186,"cwd":"","effort":"low","engine":"codex","face":"","handle":"Reviewer","host":"local","id":"g1a22ecd87521","instructions":"","mcp":[],"memory":"","model":"fake-fast","name":"Reviewer","permission":"ask","
+{"agent":{"about":"","account":"default","chat":null,"color":"blue","createdAt":1796081551186,"cwd":"","effort":"low","engine":"codex","face":"","handle":"Reviewer","host":"local","id":"g1a22ecd87521","instructions":"","mcp":[],"memory":"","model":"fake-fast","name":"Reviewer","permission":"ask","up
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-2636809-slack-reply-owner-1 for inspection
+kept /tmp/yardd-test-2636809-slack-reply-agent-0 for inspection
+
+
+failures:
+    a_reply_box_thread_mention_reaches_an_agent_on_another_host
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 25 filtered out; finished in 21.06s
+
+
+   Compiling yardd v0.28.2 (/home/giovani/.yard/wt/better-than-claude-code/yard-fix-slack-reply-routing-for-4324/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 18.26s
+     Running tests/slack.rs (target/debug/build/yardd/1d78dbdc71afe0b6/out/slack-1d78dbdc71afe0b6)
+error: test failed, to rerun pass `-p yardd --test slack`

@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "c79dd2458eaf543ce6fd5cb43c9e15af7be30139",
+    "short": "c79dd24",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T23:40:24.396Z"
+  },
+  "dir": ".verify/agents-heading-head-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3772,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/agents-heading-head-mobile/agents-heading-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { localStorage.setItem(\"yard.seen.since\", \"1\"); localStorage.removeItem(\"yard.seen\"); return true })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
