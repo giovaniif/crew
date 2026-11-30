@@ -283,7 +283,7 @@ yv drive 'session:{{notion_sid}}' --steps '[
   {"click":"role:button:Open Notion preview"},
   {"expect":"css:iframe.widget-frame[src^=data][sandbox*=allow-same-origin]"},
   {"eval":"document.querySelector(\"iframe.widget-frame\").contentDocument === null","equals":true},
-  {"wait":1000},
+  {"expect":"css:iframe.widget-frame[style*=96px]"},
   {"expect":"css:.widget-status","count":0},
   {"shot":"notion-preview"}
 ]'

@@ -401,7 +401,16 @@ async function handle(msg) {
       if (p.server === "codex_apps" && p.uri === "ui://notion/test-panel") {
         return reply({ contents: [{
           uri: p.uri, mimeType: "text/html", _meta: { ui: { csp: { frameDomains: ["https://app.notion.com"] } } },
-          text: `<script>
+          text: `<p>Connecting Notion preview…</p><script>
+            const replies = new Set();
+            addEventListener("message", ({source, data}) => {
+              if (source !== parent || !data?.result?.structuredContent?.tool) return;
+              replies.add(data.id);
+              if (replies.size === 2) {
+                document.querySelector("p").textContent = "Notion preview connected (test)";
+                parent.postMessage({jsonrpc: "2.0", method: "ui/notifications/size-changed", params: {height: 96}}, "*");
+              }
+            });
             for (const [id, name] of [[1, "notion-report-page-load"], [2, "notion-prepare-embed-session"]]) {
               parent.postMessage({jsonrpc: "2.0", id, method: "tools/call", params: {name, arguments: {}}}, "*");
             }
