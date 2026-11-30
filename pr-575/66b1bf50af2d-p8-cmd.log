@@ -1,0 +1,6 @@
+$ LD_LIBRARY_PATH=/tmp/yard-notion-webkit/deps/usr/lib/x86_64-linux-gnu PLAYWRIGHT_BROWSERS_PATH=/tmp/yard-notion-webkit bun /tmp/yard-widget-webkit-test.ts /tmp/yard-notion-webkit-origin-after.png
+# exit 0 after 928 ms at 80e676dbaa0b9aecd9254e83834f2275ca444b98
+
+old {"outer":"null","child":"null","isolated":true,"parentCanRead":false}
+new {"outer":"null","child":"https://app.notion.com","isolated":true,"parentCanRead":false}
+

@@ -1,0 +1,211 @@
+{
+  "v": 1,
+  "claim": "Codex Notion previews time out because the hosted widget cannot identify the nested Notion page origin or resolve its short embed callbacks.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040",
+  "base": "7a0d55b6b25a49a591d2df574dd07053523cf2f6",
+  "head": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/widgets.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/connectors.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/WidgetFrame.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/widget.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/widget.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/connectors.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T17:33:31.195Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "design",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-design.json",
+          "sha256": "d82c9d6079b9bbfeadc200686590aa50428f5f04f009a64d2db84634b4dc1cee"
+        }
+      ],
+      "addedAt": "2026-11-30T17:33:31.235Z",
+      "cmd": "verify/yv design-check --base 7a0d55b6b25a",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "head",
+      "kind": "test",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "876cd716efc931d04668d0ef5bf44fe61a17a007991a7b63fc8283d4f74f9ef3"
+        }
+      ],
+      "addedAt": "2026-11-30T17:33:31.331Z",
+      "cmd": "bun /tmp/yard-widget-origin-test.ts /tmp/yard-notion-origin-after-final.png && CARGO_BUILD_JOBS=1 cargo test -p yardd --bin yardd widgets:: && CARGO_BUILD_JOBS=1 cargo test -p yardd --test connectors && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "7a0d55b6b25a49a591d2df574dd07053523cf2f6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "9efe0d69e1c82b9a82feb3659072a399afc60d168246a88de03b809d3459390b"
+        }
+      ],
+      "addedAt": "2026-11-30T17:33:54.609Z",
+      "cmd": "bun /tmp/yard-widget-origin-test.ts /tmp/yard-notion-origin-before-final.png",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7a0d55b6b25a49a591d2df574dd07053523cf2f6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-yard-notion-origin-before-final.png",
+          "sha256": "845311339d393d41a37e31c38811e107240786048a87ae7c900f0c252f5de33f"
+        }
+      ],
+      "addedAt": "2026-11-30T17:33:55.325Z"
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "79350d20e9b41bc1e21ce5388cb163aab4b8ad8d529afaecfde83835f887094c"
+        },
+        {
+          "path": "p5-notion-preview-mobile.png",
+          "sha256": "85b73925ec5d082d71543d4b7196b3f96de8486f4587deed050e0fd5231a0fc1"
+        },
+        {
+          "path": "p5-notion-preview-desktop.png",
+          "sha256": "db14f198d1d7da8406d4bb2b80e51cdd278edc23547de7b82c0c80a9bdc0ffcd"
+        }
+      ],
+      "addedAt": "2026-11-30T17:34:07.681Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-yard-notion-origin-after-final.png",
+          "sha256": "2d96ecc5370e6f69f16d8d4dcc1e5225ccd989838a8efaed288a26085f2a1957"
+        }
+      ],
+      "addedAt": "2026-11-30T17:34:07.723Z"
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "note",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-11-30T17:34:07.764Z",
+      "text": "Live Codex app-server discovery confirmed the callback names and annotations. The running app uses a scripted Notion widget, and the browser origin check intercepts the HTTPS child. A live Notion page and native WKWebView were not exercised."
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "test",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-cmd.log",
+          "sha256": "66b1bf50af2d4fa67583b1d176e829efc1db50b5f37639233aded116763e2016"
+        }
+      ],
+      "addedAt": "2026-11-30T17:37:01.766Z",
+      "cmd": "LD_LIBRARY_PATH=/tmp/yard-notion-webkit/deps/usr/lib/x86_64-linux-gnu PLAYWRIGHT_BROWSERS_PATH=/tmp/yard-notion-webkit bun /tmp/yard-widget-webkit-test.ts /tmp/yard-notion-webkit-origin-after.png",
+      "exit": 0
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-yard-notion-webkit-origin-after.png",
+          "sha256": "984f1e777548ae24e9c93a391671d5671ab443fa2afec533ad7661a4cdbb715c"
+        }
+      ],
+      "addedAt": "2026-11-30T17:37:02.737Z"
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "note",
+      "at": "80e676dbaa0b9aecd9254e83834f2275ca444b98",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-11-30T17:37:02.776Z",
+      "text": "A standalone Linux WebKit run confirms the declared child regains its HTTPS origin while the widget remains opaque and unreadable from its parent. This is a browser-engine check; native macOS WKWebView and a live Notion page still need validation."
+    }
+  ]
+}
