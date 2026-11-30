@@ -325,6 +325,10 @@ function api(method, p, auth, port) {
       if (kind !== "bot" && kind !== "user") return refused;
       return { ok: true, user: member(p.user) };
     }
+    case "files.info":
+      if (kind !== "user") return refused;
+      if (!youFiles) return { ok: false, error: "missing_scope" };
+      return files[p.file] ? { ok: true, file: fileObject(files[p.file]) } : { ok: false, error: "file_not_found" };
     case "files.list":
       if (kind !== "user") return refused;
       return youFiles ? { ok: true, files: [] } : { ok: false, error: "missing_scope", needed: "files:read" };
@@ -530,15 +534,15 @@ const server = Bun.serve({
     if (url.pathname.startsWith("/_fake/file/")) {
       const f = files[url.pathname.split("/").pop()];
       (state.fileReads ??= []).push({ id: f?.id ?? null, thumb: url.searchParams.has("thumb"), token: tokenKind(req.headers.get("authorization")) });
-      if (!f?.bytes) return new Response("not found", { status: 404 });
+      if (!f?.bytes || (f.badThumb && url.searchParams.has("thumb"))) return new Response("not found", { status: 404 });
       if (tokenKind(req.headers.get("authorization")) !== "user" || !youFiles) return new Response("<html>Sign in to Slack</html>", { headers: { "content-type": "text/html; charset=utf-8" } });
       return new Response(f.bytes, { headers: { "content-type": mimeOf(f.name) } });
     }
     if (url.pathname === "/_fake/share" && req.method === "POST") {
       const b = await req.json();
       const id = `F0SH${++fileN}`;
-      const f = (files[id] = { id, name: b.name ?? "TEST-picture.png", bytes: mimeOf(b.name ?? "x.png") === "image/png" ? PNG : new TextEncoder().encode(`TEST-bytes of ${b.name}`) });
-      return json({ file: id, ...events({ app: "you", user: b.user ?? "UANA", channel: b.channel, text: b.text ?? "", subtype: "file_share", files: [fileObject(f)], ...(b.thread_ts ? { thread_ts: b.thread_ts } : {}) }) });
+      const f = (files[id] = { id, name: b.name ?? "TEST-picture.png", badThumb: b.badThumb, bytes: mimeOf(b.name ?? "x.png") === "image/png" ? PNG : new TextEncoder().encode(`TEST-bytes of ${b.name}`) });
+      return json({ file: id, ...events({ app: "you", user: b.user ?? "UANA", channel: b.channel, text: b.text ?? "", subtype: "file_share", files: [b.partial ? { id, file_access: "check_file_info" } : fileObject(f)], ...(b.thread_ts ? { thread_ts: b.thread_ts } : {}) }) });
     }
     // His app as one approved before files were asked for: no file scopes
     // until its manifest asks for them and he approves it again.

@@ -492,7 +492,7 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
     };
     // The file is the same for the life of its message.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f.id, !!fetch]);
+  }, [f.id, f.kind, f.thumb, !!fetch]);
   useEscape(open, () => setOpen(false));
   const whole = async (): Promise<{ url?: string; mime?: string }> => {
     if (!fetch) return {};
@@ -509,7 +509,9 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
     const a = document.createElement("a");
     a.href = r.url;
     a.download = f.name;
+    document.body.append(a);
     a.click();
+    a.remove();
   };
   const play = async () => {
     const r = await whole();

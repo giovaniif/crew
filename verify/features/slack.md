@@ -364,7 +364,9 @@ address); a click opens it larger. A video plays once asked for, and any
 file has Save and its link to Slack. From the reply box he attaches a file
 (the paperclip, a paste or a drop): it waits under the box, and Send shares
 it in Slack as him with what he wrote as its comment, then shows in the
-conversation. Slack is asked for each file with his user token only.
+conversation. Slack is asked for each file with his user token only. The live
+Slack Connect event carries only the picture’s ID. The inbox resolves its metadata
+and retrieves the original when the thumbnail URL is unavailable.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
@@ -372,14 +374,14 @@ yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 yv api '{"op":"slack.inbox.sync.seen"}'
-curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-chart.png","text":"TEST-here is the chart"}' > /dev/null
+curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-chart.png","text":"TEST-here is the chart","partial":true,"badThumb":true}' > /dev/null
 curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-clip.mp4"}' > /dev/null
 curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-notes.pdf"}' > /dev/null
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '.snapshot.slack.me.files == true and ([.. | objects | select(.id? == "D0ANA")][0].lastTs != "")' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '.snapshot.slack.me.files == true'
 printf 'TEST-bytes of a text file\n' > "$(v slack_dir)/TEST-upload.txt"
 yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-here is the chart"},{"expect":"css:.slack-file-picture img"},{"eval":"(i => i.src.startsWith(\"blob:\") && i.naturalWidth === 8)(document.querySelector(\".slack-file-picture img\"))","equals":true},{"eval":"!document.body.innerHTML.includes(\"_fake/file\")","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png"},{"shot":"picture-open"},{"click":"role:button:Close"},{"click":"role:button:Play TEST-clip.mp4"},{"expect":"css:video.slack-file-video"},{"eval":"document.querySelector(\"video.slack-file-video\").src.startsWith(\"blob:\")","equals":true},{"expect":"role:button:Save TEST-notes.pdf"},{"expect":{"css":".slack-file","hasText":"TEST-notes.pdf"},"text":"Open in Slack"},{"shot":"files"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"fill":"label:Message TEST-Ana","value":"TEST-see attached <desktop>"},{"shot":"attached"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-see attached <desktop>"},{"expect":"role:button:Save TEST-upload.txt"},{"expect":"css:.slack-pending","count":0}]'
-curl -sf "$(v slack)/_fake/state" | jq -e '(.uploads | any(.channel == "D0ANA" and .comment == "TEST-see attached &lt;desktop&gt;" and .files == [{"name":"TEST-upload.txt","size":26}])) and (.fileReads | length > 0 and all(.token == "user") and any(.thumb))'
+curl -sf "$(v slack)/_fake/state" | jq -e '(.uploads | any(.channel == "D0ANA" and .comment == "TEST-see attached &lt;desktop&gt;" and .files == [{"name":"TEST-upload.txt","size":26}])) and (.fileReads | length > 0 and all(.token == "user") and any(.thumb) and any(.thumb == false))'
 yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":"css:.slack-file-picture img"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png","inViewport":true},{"shot":"picture-open"},{"click":"role:button:Close"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"click":"role:button:Remove TEST-upload.txt"},{"expect":"css:.slack-pending","count":0},{"shot":"files"}]'
 ```
 

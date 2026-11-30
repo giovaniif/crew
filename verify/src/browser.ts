@@ -193,9 +193,13 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
   if (route === "new") {
     await page.getByRole("button", { name: "New session" }).first().click();
   } else if (route === "hosts") {
-    // Every host row can be hidden in Settings; Settings links to Hosts too.
+    // The footer sits outside the phone drawer. Older builds kept hosts inside it.
+    const chip = page.locator(".host-status-chip").first();
     const row = page.locator(".host-row").first();
-    if (await row.count()) await row.click();
+    if (await chip.count()) {
+      if (drawer) await page.getByRole("button", { name: "Close sessions", exact: true }).click();
+      await chip.click();
+    } else if (await row.count()) await row.click();
     else {
       await page.getByRole("button", { name: "Settings", exact: true }).first().click();
       await page.getByRole("button", { name: "Manage hosts" }).click();
