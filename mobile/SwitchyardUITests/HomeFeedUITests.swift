@@ -3,6 +3,7 @@ import XCTest
 final class HomeFeedUITests: XCTestCase {
     @MainActor
     func testHomeOpensSlackAndComposeOffersAllThreeActions() {
+        continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "home"]
         app.launch()
@@ -10,10 +11,12 @@ final class HomeFeedUITests: XCTestCase {
         let slack = app.descendants(matching: .any).matching(identifier: "slack-row-C01").firstMatch
         XCTAssertTrue(slack.waitForExistence(timeout: 15))
         slack.tap()
-        XCTAssertTrue(app.staticTexts["Slack channel"].waitForExistence(timeout: 10))
+        let conversation = app.navigationBars["#deploys"]
+        XCTAssertTrue(conversation.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.textFields["slack-conversation-C01"].exists)
 
         // The conversation uses the detail column, so going back returns to the mixed feed.
-        let back = app.navigationBars.buttons.firstMatch
+        let back = conversation.buttons["BackButton"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.tap()
 
