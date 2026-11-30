@@ -222,8 +222,9 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     }
     const row = page.locator(".session-row", { hasText: title });
     if ((await row.count()) === 0) {
-      // Archived rows stay hidden until the section opens.
-      const toggle = page.locator(".list-toggle");
+      // Archived rows stay hidden until the section opens. Its own toggle:
+      // the Sessions, Pinned and group heads are list toggles too.
+      const toggle = page.locator(".archived-dock .list-toggle");
       if ((await toggle.count()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
     }
     if ((await row.count()) === 0) fail("no-session", `no sidebar row for ${title}`, "verify/yv state");
