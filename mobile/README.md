@@ -8,37 +8,28 @@ A native SwiftUI app (iOS 26, Liquid Glass) that talks to your yardd over its
 WebSocket, the same protocol as the web page. It runs no engines on the phone
 and stores no engine credentials.
 
-- **Sessions**: one list with live status (working, needs you, failed),
-  search, pin and archive by swiping, and the host's CPU and memory.
-- **A session**: the thread as it streams (Markdown, thinking, tool steps with
-  subagents nested, edited files), approvals as cards (Allow once, Always,
-  Deny), queued messages, Stop, model, effort and permission.
-- **New session**: the prompt first, then engine, model and effort, folder
-  (recent folders and a browser of the host's), its own worktree, permission,
-  and the host when remotes are connected.
+- **Home** combines sessions, Slack and agents. The feed prioritizes items that
+  need attention, then pinned items, then the latest activity. Filter chips narrow
+  the feed, and search also finds archived sessions. iPad keeps the feed beside
+  the open conversation. Automations opens from the row below the title.
+- **Compose** opens a menu for a new session, a Slack message or a new agent.
+- **A session** shows the live thread, approvals, queued messages and controls
+  for model, effort and permission.
+- **New session** shows the project name, model and permission. Recent picks are
+  grouped by repository, and folders can still be browsed on the selected host.
 - **Voice**: dictation (the mic in the reply box) and voice mode (the waveform
   button): it listens, sends after a pause, reads the answer aloud and listens
   again; talk over it or say "stop". Approvals are announced and answered on
   screen. Voice mode started on New session goes on in the session it opens.
-- **Slack**: his own Slack as the host has it (Slack in the list switcher):
-  DMs, group DMs and imported channels with unread counts, favorites first,
-  a filter and an order; a conversation with pictures, day separators, app
-  messages' cards, files (open in Slack), reactions and threads; a reply box
-  with Slack's formatting and @ suggestions of people and the agents he can
-  call. Opening a conversation marks it read, as on the web.
-- **Agents and Automations**: the list switcher (top right, or the title) goes to Sessions,
-  Agents, Automations and Slack. Agents: each with its status, opening its one
-  conversation (or a first-message page), created, edited and deleted with
-  the web form's fields (connectors and Slack stay on the web). Automations:
-  each host's, with schedule, next run, how the last run went, an on/off
-  switch, Run now and its newest runs, which open as sessions; created and
-  edited with the web form's fields (interval, daily, weekly or manual,
-  active window, usage limits; connectors stay on the web).
-- **Workspace** (a session's menu → Changes, PR and terminal): the changed
-  files with their diffs, the branch's pull request (state, checks, review,
-  open threads), the session's terminals (SwiftTerm on yardd's PTYs: new,
-  attach, resize, an Esc/Ctrl/Tab/arrows row over the keyboard) and its
-  processes (stop, stop with children, force kill).
+- **Slack** includes channels and direct messages, unread counts and pinning.
+  Open a conversation to read it, reply with formatting and mentions, browse
+  threads, react, or open attached files in Slack.
+- **Agents** open their conversation or a first-message page. The app can create,
+  edit and delete agents. Connectors are managed on the web.
+- **Automations** can be created, edited, run on demand, or paused. Inspect the
+  schedule, next and recent runs, and open a run as a session.
+- **Workspace** opens Terminal or Processes from the session menu. Use SwiftTerm
+  to create and attach to yardd's terminals, or inspect and stop processes.
 - **Demo**: "Look around with demo sessions" on the connect screen shows the
   app with bundled sessions and no host.
 
@@ -124,12 +115,12 @@ open mobile/Switchyard.xcodeproj
 
 The generated project and plist are ignored; `project.yml` is the source of
 truth. Launch arguments `-demo -screen <name>` open the demo on a screen
-(`sessions`, `session:<id>`, `voice:<id>`, `work:<id>:<changes|diff|pr|terminal|keys|processes>`, `new`, `settings`, `connect`,
+(`home`, `sessions`, `session:<id>`, `voice:<id>`, `work:<id>:<terminal|keys|processes>`, `new`, `settings`, `connect`,
 `slack`, `slack:<team>/<channel>[/<thread ts>]`, `slack@:<team>/<channel>`);
 `scripts/screenshots.sh` uses them.
 
 The **iOS app** workflow builds, runs the unit tests on a simulator, then
-takes light and dark screenshots of the demo (artifact
+takes light and dark iPhone screenshots and an iPad split-view screenshot of the demo (artifact
 `Switchyard-iOS-screenshots`). This server has no Xcode, so that artifact is
 how changes are seen from here:
 `gh run download <run> --repo giovaniif/switchyard -n Switchyard-iOS-screenshots`.

@@ -159,6 +159,13 @@ struct SessionView: View {
         voice.sent()
     }
 
+    private var webPage: URL? {
+        var url = URLComponents(url: yard.host, resolvingAgainstBaseURL: false)
+        url?.path = "/"
+        url?.fragment = "/s/\(id)"
+        return url?.url
+    }
+
     private var menu: some View {
         Menu {
             if let session {
@@ -204,11 +211,8 @@ struct SessionView: View {
                     newTitle = session.title
                     renaming = true
                 }
-                if !yard.demo, var url = URLComponents(url: yard.host, resolvingAgainstBaseURL: false) {
-                    Button("Open on the web", systemImage: "safari") {
-                        url.fragment = "/s/\(id)"
-                        if let page = url.url { openURL(page) }
-                    }
+                if !yard.demo, let page = webPage {
+                    Button("Open on the web", systemImage: "safari") { openURL(page) }
                 }
                 Divider()
                 if session.status == .running {

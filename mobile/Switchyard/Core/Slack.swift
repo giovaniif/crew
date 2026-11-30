@@ -15,6 +15,7 @@ struct SlackConversation: Identifiable, Equatable, Sendable {
     var lastTs: String
     var lastRead: String
     var unread: Int
+    var mentions: Int
     var preview: String
     var previewFrom: String
     var favorite: Bool
@@ -42,6 +43,7 @@ struct SlackConversation: Identifiable, Equatable, Sendable {
         lastTs = j["lastTs"].text
         lastRead = j["lastRead"].text
         unread = j["unread"].int ?? 0
+        mentions = j["mentions"].int ?? 0
         preview = j["preview"].text
         previewFrom = j["previewFrom"].text
         favorite = j["favorite"].bool ?? false

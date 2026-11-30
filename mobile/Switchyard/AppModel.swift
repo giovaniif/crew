@@ -34,14 +34,6 @@ final class AppModel {
     var feedFilter = FeedFilter.all
     var showAutomations = false
     var showSlackCompose = false
-    /// An agent with no conversation yet, open in the detail column to send it the first message.
-    var openAgent: String? {
-        get { if case .agent(let id) = selection { return id }; return nil }
-        set {
-            if let newValue { selection = .agent(newValue) }
-            else if openAgent != nil { selection = nil }
-        }
-    }
     /// The agent form: an agent's id, or `new`.
     var agentForm: FormRoute?
     /// The automation form: `host` and the automation's id, or `new`.
@@ -146,6 +138,9 @@ final class AppModel {
     func startDemo() {
         voice.turnOff()
         yard?.stop()
+        selection = nil
+        feedFilter = .all
+        showAutomations = false
         let transport = DemoTransport()
         let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: transport, demo: true)
         self.yard = yard
@@ -162,7 +157,6 @@ final class AppModel {
             let parts = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map { $0.split(separator: "/").map(String.init) } ?? []
             if screen.hasPrefix("slack@") { slackDraft = "Can you check the release notes @" }
             yard.onConnected = { [weak self] in
-                self?.feedFilter = .slack
                 if parts.count >= 2 { self?.selection = .slack(team: parts[0], channel: parts[1]) }
                 if parts.count >= 3 { self?.slackPath.append(.thread(team: parts[0], channel: parts[1], ts: transport.slack.moved(parts[2]))) }
             }
@@ -175,7 +169,7 @@ final class AppModel {
         // Forms read the record when they open: once the snapshot is in.
         if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
-        if screen.hasPrefix("agent-start:") { openAgent = arg }
+        if screen.hasPrefix("agent-start:") { selection = .agent(arg) }
         if screen.hasPrefix("work:") {
             // work:<session>:<terminal|keys|processes>
             let parts = screen.split(separator: ":").map(String.init)

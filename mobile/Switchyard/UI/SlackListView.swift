@@ -24,6 +24,7 @@ struct SlackImportRow: View {
 
 struct SlackConversationRow: View {
     let c: SlackConversation
+    var showKind = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -48,6 +49,7 @@ struct SlackConversationRow: View {
                     }
                 }
                 HStack(alignment: .top, spacing: 6) {
+                    if showKind { FeedKindLabel("Slack") }
                     Text(preview)
                         .font(.subheadline)
                         .foregroundStyle(c.unread > 0 ? .primary : .secondary)

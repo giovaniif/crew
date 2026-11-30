@@ -28,6 +28,7 @@ struct AgentRow: View {
     let agent: AgentInfo
     let status: AgentStatus
     let chat: SessionMeta?
+    var showKind = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -49,7 +50,10 @@ struct AgentRow: View {
                         Text(shortAge(chat.updated)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
-                AgentStatusLine(status: status)
+                HStack(spacing: 6) {
+                    if showKind { FeedKindLabel("Agent") }
+                    AgentStatusLine(status: status)
+                }
             }
         }
         .padding(.vertical, 4)
@@ -165,7 +169,6 @@ struct AgentStartView: View {
             case .success(let sid):
                 yard.drafts[key] = nil
                 uploads = []
-                app.openAgent = nil
                 app.selected = sid
             case .failure(let e):
                 problem = e.message

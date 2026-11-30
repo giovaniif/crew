@@ -32,7 +32,7 @@ struct SlackConversationView: View {
                             Button {
                                 yard.slackFavorite(team: team, channel: channel, on: !conversation.favorite)
                             } label: {
-                                Label(conversation.favorite ? "Remove from favorites" : "Add to favorites", systemImage: conversation.favorite ? "star.fill" : "star")
+                                Label(conversation.favorite ? "Unpin" : "Pin", systemImage: conversation.favorite ? "pin.fill" : "pin")
                             }
                         }
                     }
@@ -46,6 +46,7 @@ struct SlackConversationView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(conversation?.name ?? "Slack")
+        .accessibilityIdentifier("slack-conversation-\(channel)")
         // Loaded once per connection; live messages keep it current.
         .task(id: online) {
             guard online else { return }

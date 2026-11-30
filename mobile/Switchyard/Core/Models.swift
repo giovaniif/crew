@@ -157,9 +157,9 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
 
     var projectName: String {
         if let projectPath { return Self.name(of: projectPath) }
-        if let range = cwd.range(of: "/.yard/wt/"),
-           let repoName = cwd[range.upperBound...].split(separator: "/").first {
-            return String(repoName)
+        if let range = cwd.range(of: "/.yard/wt/") {
+            let components = cwd[range.upperBound...].split(separator: "/")
+            if components.count >= 2 { return String(components[0]) }
         }
         return "Session folder"
     }

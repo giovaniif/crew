@@ -64,6 +64,7 @@ struct MainView: View {
         } detail: {
             detail
         }
+        .navigationSplitViewStyle(.balanced)
         .onChange(of: app.selection != nil, initial: true) { _, open in
             compact = open ? .detail : .sidebar
         }

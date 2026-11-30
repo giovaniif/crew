@@ -5,7 +5,6 @@ struct HomeFeedView: View {
     @Environment(AppModel.self) private var app
     @State private var query = ""
     @State private var deleting: AgentInfo?
-    @State private var searchFocused = false
 
     var body: some View {
         @Bindable var app = app
@@ -30,7 +29,7 @@ struct HomeFeedView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Label("Automations", systemImage: "clock.arrow.2.circlepath")
-                            if yard.sessions.values.contains(where: { $0.automation != nil && $0.isBusy }) {
+                            if yard.sessions.values.contains(where: { $0.automation != nil && $0.status == .running }) {
                                 PulsingDot(color: .yardOk)
                                     .accessibilityLabel("Run active")
                             }
@@ -82,7 +81,7 @@ struct HomeFeedView: View {
         .listStyle(.plain)
         .navigationTitle("Switchyard")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $query, isPresented: $searchFocused, placement: .toolbar, prompt: "Search Switchyard")
+        .searchable(text: $query, prompt: "Search Switchyard")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { HostMenu(yard: yard) }
             ToolbarItem(placement: .topBarTrailing) {
@@ -151,6 +150,7 @@ struct HomeFeedView: View {
         switch item {
         case .session(let session):
             SessionRow(session: session, hostLabel: session.isRemote ? yard.hostLabel(session.host) : nil)
+                .accessibilityIdentifier("session-row-\(session.id)")
                 .tag(item.id)
                 .swipeActions(edge: .leading) { pin(session) }
                 .swipeActions(edge: .trailing) { archive(session) }
@@ -161,8 +161,9 @@ struct HomeFeedView: View {
                         Button("Stop", systemImage: "stop.circle", role: .destructive) { yard.interrupt(session.id) }
                     }
                 }
-        case .slack(let conversation, _):
-            SlackConversationRow(c: conversation)
+        case .slack(let conversation):
+            SlackConversationRow(c: conversation, showKind: app.feedFilter == .all)
+                .accessibilityIdentifier("slack-row-\(conversation.channel)")
                 .tag(item.id)
                 .swipeActions(edge: .leading) { slackPin(conversation).tint(.yardWarn) }
                 .swipeActions(edge: .trailing) { markRead(conversation) }
@@ -173,11 +174,13 @@ struct HomeFeedView: View {
         case .agent(let agent, let chat):
             let offline = agent.host != "local" && !yard.isOnline(agent.host) ? yard.hostLabel(agent.host) : nil
             let status = AgentStatus(agent, chat: chat, now: Date.now.timeIntervalSince1970 * 1000, offline: offline)
-            AgentRow(agent: agent, status: status, chat: chat)
+            AgentRow(agent: agent, status: status, chat: chat, showKind: app.feedFilter == .all)
+                .accessibilityIdentifier("agent-row-\(agent.id)")
                 .tag(item.id)
                 .swipeActions(edge: .leading) { if let chat { pin(chat) } }
                 .swipeActions(edge: .trailing) { edit(agent) }
                 .contextMenu {
+                    Button("Message", systemImage: "bubble.left") { app.selection = item.id }
                     if let chat { pin(chat) }
                     edit(agent)
                     if !agent.builtin {
@@ -223,5 +226,20 @@ struct HomeFeedView: View {
 
     private func newAgent() {
         app.agentForm = FormRoute(host: "local", id: "new")
+    }
+}
+
+struct FeedKindLabel: View {
+    let title: String
+
+    init(_ title: String) { self.title = title }
+
+    var body: some View {
+        Text(title)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(.fill.tertiary, in: .capsule)
     }
 }

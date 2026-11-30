@@ -53,10 +53,19 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
+  SwitchyardUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SwitchyardUITests]
+    dependencies:
+      - target: Switchyard
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   Switchyard:
     build:
       targets:
         Switchyard: all
     test:
-      targets: [SwitchyardTests]
+      targets: [SwitchyardTests, SwitchyardUITests]

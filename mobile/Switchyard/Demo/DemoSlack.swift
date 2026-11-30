@@ -104,6 +104,23 @@ final class DemoSlack {
         case "slack.inbox.people":
             let list = people
             deliver(0.1) { ["op": "slack.inbox.people", "ref": ref, "team": .string(team), "people": list] }
+        case "slack.inbox.openDm":
+            let user = msg["user"].text
+            guard let person = people.list.first(where: { $0["id"].text == user }) else {
+                deliver(0.1) { ["op": "error", "ref": ref, "message": "Choose a Slack teammate."] }
+                return true
+            }
+            let team = view["me"]["teamId"].text
+            let name = person["name"].text
+            let existing = inbox.first { $0["team"].text == team && $0["kind"].text == "im" && $0["name"].text == name }
+            let channel = existing?["id"].text ?? "DDEMO\(user)"
+            if existing == nil {
+                inbox.append(["team": .string(team), "id": .string(channel), "kind": "im", "name": .string(name),
+                              "face": person["face"], "unread": 0])
+                let list = inbox
+                deliver(0.05) { ["op": "slack.inbox", "conversations": .array(list)] }
+            }
+            deliver(0.1) { ["op": "slack.inbox.dmOpened", "ref": ref, "team": .string(team), "channel": .string(channel)] }
         case "slack.inbox.send":
             let ts = nowTs
             let thread = msg["thread"].string
