@@ -241,7 +241,7 @@ export interface State {
 
 export type SlackOp = "slack.me.retry" | "slack.allow" | "slack.disallow";
 /** An agent's own Slack app, step by step (`SlackSetup`). */
-export type SlackAppOp = "slack.grant" | "slack.me.create" | "slack.me.authorize" | "slack.me.userToken" | "slack.me.appToken" | "slack.me.remove" | "slack.app.create" | "slack.app.authorize" | "slack.app.botToken" | "slack.app.appToken" | "slack.app.remove" | "slack.app.icon" | "slack.publicUrl";
+export type SlackAppOp = "slack.grant" | "slack.me.create" | "slack.me.authorize" | "slack.me.files" | "slack.me.userToken" | "slack.me.appToken" | "slack.me.remove" | "slack.app.create" | "slack.app.authorize" | "slack.app.botToken" | "slack.app.appToken" | "slack.app.remove" | "slack.app.icon" | "slack.publicUrl";
 
 type Action =
   | { t: "socket"; connected: boolean }
@@ -902,6 +902,11 @@ export interface Actions {
   /** A message as him (in a thread with `thread`); the error, if Slack refused it.
    *  `mentions`: agents he called by `@handle`, made real mentions of their apps. */
   slackSend(team: string, channel: string, text: string, thread?: string, mentions?: string[], people?: string[]): Promise<{ error?: string }>;
+  /** A file of a message, fetched by yardd as him: an object URL to draw or
+   *  save it (kept, so asked for once), or why not. `thumb`: the smaller picture. */
+  slackFile(team: string, channel: string, ts: string, id: string, thumb: boolean): Promise<{ url?: string; mime?: string; error?: string }>;
+  /** Files shared as him, with what he wrote as their comment. */
+  slackUpload(team: string, channel: string, files: File[], text: string, thread?: string, mentions?: string[], people?: string[]): Promise<{ error?: string }>;
   /** His star on a conversation, on or off. */
   slackFavorite(team: string, channel: string, on: boolean): void;
   /** The people of his workspace, to mention. */
@@ -1033,6 +1038,8 @@ export function useYard(): { state: State; actions: Actions } {
   const slackFrom = useRef<string | null>(null);
   slackFrom.current = state.slackFrom;
   const inboxOp = <T extends object>(msg: T) => (slackFrom.current ? { ...msg, host: slackFrom.current } : msg);
+  // Files fetched for the Slack page, by where they are from.
+  const slackFiles = useRef(new Map<string, Promise<{ url?: string; mime?: string; error?: string }>>());
 
   /** Send an op with a fresh `ref` and wait for the reply that carries it. */
   const ask = async (msg: object, timeoutMs: number): Promise<any> => {
@@ -1285,6 +1292,30 @@ export function useYard(): { state: State; actions: Actions } {
       slackRead: (team, channel, ts) => post(inboxOp({ op: "slack.inbox.read", team, channel, ts })),
       slackSend: async (team, channel, text, thread, mentions, people) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.send", team, channel, text, ...(thread ? { thread } : {}), ...(mentions?.length ? { mentions } : {}), ...(people?.length ? { people } : {}) }), 30_000);
+        return reply.error ? { error: reply.error as string } : {};
+      },
+      slackFile: (team, channel, ts, id, thumb) => {
+        const key = `${slackFrom.current ?? ""}/${team}/${channel}/${id}/${thumb ? "t" : "f"}`;
+        let p = slackFiles.current.get(key);
+        if (!p) {
+          p = ask(inboxOp({ op: "slack.inbox.file", team, channel, ts, id, thumb }), 5 * 60_000).then((reply) => {
+            if (reply.error || typeof reply.data !== "string") {
+              // Asked again next time: it may be allowed by then.
+              slackFiles.current.delete(key);
+              return { error: (reply.error as string | undefined) ?? "Slack did not send the file." };
+            }
+            const mime = (reply.mime as string | undefined) || "application/octet-stream";
+            return { url: URL.createObjectURL(base64ToBlob(reply.data, mime)), mime };
+          });
+          slackFiles.current.set(key, p);
+        }
+        return p;
+      },
+      slackUpload: async (team, channel, files, text, thread, mentions, people) => {
+        const big = files.map((f) => tooLarge(f.size)).find(Boolean);
+        if (big) return { error: big };
+        const sent = await Promise.all(files.map(async (f) => ({ name: f.name, mime: f.type, data: await fileToBase64(f) })));
+        const reply = await ask(inboxOp({ op: "slack.inbox.upload", team, channel, files: sent, text, ...(thread ? { thread } : {}), ...(mentions?.length ? { mentions } : {}), ...(people?.length ? { people } : {}) }), 10 * 60_000);
         return reply.error ? { error: reply.error as string } : {};
       },
       slackFavorite: (team, channel, on) => post(inboxOp({ op: "slack.inbox.favorite", team, channel, on })),

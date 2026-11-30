@@ -1986,10 +1986,34 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .slack-fields > div.short { grid-column: auto; }
 .slack-fields dt { font-size: 13px; font-weight: 700; }
 .slack-fields dd { margin: 0; }
-.slack-files { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.slack-file { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
-a.slack-file:hover { border-color: var(--line-strong); background: var(--side); }
-.slack-file-kind { padding: 1px 5px; border-radius: 4px; background: var(--fill-strong); color: var(--muted); font-size: 10.5px; font-weight: 600; text-transform: uppercase; }
+.slack-files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 4px; }
+/* A file: a picture shows itself, a video plays, anything else is a line with Save and its link to Slack. */
+.slack-file { display: grid; gap: 4px; max-width: min(100%, 420px); min-width: 0; }
+.slack-file-plain { display: inline-flex; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.slack-file-caption, .slack-pending .slack-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.slack-file-caption a { text-decoration: none; white-space: nowrap; }
+.slack-file-caption a:hover { text-decoration: underline; }
+.slack-file-caption .btn-icon, .slack-pending .btn-icon { flex: none; width: 24px; height: 24px; border-radius: 6px; }
+.slack-file-caption .btn-icon:hover, .slack-pending .btn-icon:hover { background: var(--fill); color: var(--ink); }
+.slack-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slack-file-kind { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--fill-strong); color: var(--muted); font-size: 10.5px; font-weight: 600; text-transform: uppercase; }
+.slack-file-picture { display: grid; place-items: center; width: 360px; max-width: 100%; max-height: 320px; min-height: 60px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--side); overflow: hidden; cursor: zoom-in; }
+.slack-file-picture:disabled { cursor: default; }
+.slack-file-picture img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.slack-file-video { display: block; width: 420px; max-width: 100%; max-height: 320px; border-radius: 8px; background: var(--ink); }
+.slack-file-play { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--side); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+.slack-file-play:hover:not(:disabled) { border-color: var(--line-strong); background: var(--fill); }
+.slack-file-play svg { fill: currentColor; }
+.slack-file-play .send-wait { border-color: var(--line-strong); border-top-color: var(--ink); }
+.slack-lightbox { align-items: center; padding: 16px; }
+.slack-lightbox [role="dialog"] { display: grid; gap: 8px; max-width: min(1100px, 100%); max-height: 100%; padding: 10px; border-radius: 12px; background: var(--bg); }
+.slack-lightbox img { display: block; max-width: 100%; max-height: calc(100dvh - 120px); margin: 0 auto; object-fit: contain; border-radius: 6px; }
+.slack-lightbox-bar { display: flex; align-items: center; gap: 8px; }
+.slack-pending { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 2px 6px; list-style: none; }
+.slack-pending .slack-file { max-width: 260px; }
+.slack-format-gap { flex: none; width: 1px; height: 18px; margin: 5px 4px; background: var(--line); }
+.slack-composer.drop-over { border-color: var(--slack-link); background: var(--slack-link-fill); }
+.slack-files-approve .slack-alt { display: flex; align-items: center; gap: 10px; }
 .slack-reactions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
 .slack-reaction { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px; border: 1px solid transparent; border-radius: 12px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .slack-reaction:hover { border-color: var(--line-strong); background: var(--bg); }

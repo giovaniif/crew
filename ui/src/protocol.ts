@@ -165,6 +165,11 @@ export interface SlackMe {
   /** His handle in Slack, from the connection. */
   handle?: string;
   error?: string | null;
+  /** His token may read and share files. False for an app approved before
+   *  files were asked for, until he approves it again (`slack.me.files`). */
+  files?: boolean;
+  /** He asked to allow files and has not approved yet. */
+  filesAsked?: boolean;
 }
 
 /** One of the owner's own Slack conversations (yardd's slack/inbox.rs). */
@@ -232,6 +237,20 @@ export interface SlackChannel {
   imported: boolean;
 }
 
+/** A file in a message. `url`: its page in Slack; `kind`: its MIME type.
+ *  With an `id`, yardd can fetch its bytes (`slack.inbox.file`); `thumb`:
+ *  Slack made a smaller picture of it. One kept before that has neither. */
+export interface SlackFile {
+  name: string;
+  url?: string;
+  kind?: string;
+  id?: string;
+  size?: number;
+  thumb?: boolean;
+  w?: number;
+  h?: number;
+}
+
 /** A Slack message as kept: its text is Slack's markup (see slackText.ts). */
 export interface SlackMessage {
   ts: string;
@@ -245,8 +264,7 @@ export interface SlackMessage {
   deleted: boolean;
   replyCount: number;
   reactions: { name: string; users: string[] }[];
-  /** `url`: the file's page in Slack; `kind`: its MIME type. */
-  files: { name: string; url?: string; kind?: string }[];
+  files: SlackFile[];
   subtype?: string;
   /** An app's own picture. */
   icon?: string;

@@ -125,6 +125,12 @@ struct MyApp {
     user_id: String,
     user_name: String,
     app_token: String,
+    /// His token may read and share files (`files:read`, `files:write`):
+    /// asked of Slack each time he approves the app. An app approved before
+    /// files were asked for has it false until he approves again.
+    files: bool,
+    /// He asked to allow files (`slack.me.files`): the approval link shows.
+    files_asked: bool,
 }
 
 impl MyApp {
@@ -414,8 +420,12 @@ impl Slack {
                 "canRedirect": !m.redirects.is_empty(),
                 "userToken": hint(&m.user_token),
                 "appToken": hint(&m.app_token),
+                "files": m.files,
+                "filesAsked": m.files_asked && !m.files,
             });
-            if m.step() == "install" && !m.redirect.is_empty() {
+            // The link to approve it in Slack: at the install, and again once
+            // he asked to allow files.
+            if (m.step() == "install" || (m.files_asked && !m.files)) && !m.redirect.is_empty() {
                 v["authorizeUrl"] = json!(m.authorize_url);
             }
             if m.step() == "ready" {
@@ -669,6 +679,53 @@ fn hint(token: &str) -> String {
     let kind = token.split('-').next().unwrap_or("");
     let tail: String = token.chars().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect();
     format!("{kind}-…{tail}")
+}
+
+/// Whether an address is Slack's own, for a file's bytes: his token is sent
+/// there, so nowhere else (the test fake's address aside).
+fn slack_file_url(url: &str) -> bool {
+    if let Ok(fake) = std::env::var("YARD_SLACK_API") {
+        let origin: String = fake.trim().splitn(4, '/').take(3).collect::<Vec<_>>().join("/");
+        if !origin.is_empty() && url.starts_with(&format!("{origin}/")) {
+            return true;
+        }
+    }
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    !host.contains('@') && !host.contains(':') && (host == "files.slack.com" || host.ends_with(".slack.com") || host.ends_with(".slack-files.com") || host == "slack-files.com")
+}
+
+/// The most of a file yardd carries to the page or to Slack.
+pub const FILE_MAX: usize = 25 * 1024 * 1024;
+
+impl Slack {
+    /// A file's bytes from Slack, as him: its type and content. Only from
+    /// Slack's own addresses, and only up to `FILE_MAX`.
+    async fn file_bytes(&self, token: &str, url: &str) -> Result<(String, Vec<u8>)> {
+        anyhow::ensure!(slack_file_url(url), "That file is not kept by Slack.");
+        let res = self.http().get(url).bearer_auth(token).timeout(Duration::from_secs(120)).send().await.map_err(|e| anyhow!("Slack did not send the file ({}).", e.without_url()))?;
+        anyhow::ensure!(res.status().is_success(), "Slack did not send the file (HTTP {}).", res.status().as_u16());
+        anyhow::ensure!(res.content_length().is_none_or(|n| n as usize <= FILE_MAX), "That file is too large to show here. Open it in Slack.");
+        let mime = res.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim().to_string();
+        // Without the file scopes Slack answers its sign-in page.
+        anyhow::ensure!(mime != "text/html", "Slack did not send the file. Allow files for your Slack on the Connectors page.");
+        let bytes = res.bytes().await.map_err(|e| anyhow!("Slack did not send the file ({}).", e.without_url()))?;
+        anyhow::ensure!(bytes.len() <= FILE_MAX, "That file is too large to show here. Open it in Slack.");
+        Ok((mime, bytes.to_vec()))
+    }
+
+    /// One file put in Slack, as him (`files.getUploadURLExternal`, the
+    /// bytes to the address it answers): the file's id, for
+    /// `files.completeUploadExternal` to share.
+    async fn file_put(&self, token: &str, name: &str, bytes: Vec<u8>) -> Result<String> {
+        let length = bytes.len().to_string();
+        let v = self.api(token, "files.getUploadURLExternal", &[("filename", name), ("length", &length)]).await?;
+        let (url, id) = (v["upload_url"].as_str().unwrap_or(""), v["file_id"].as_str().unwrap_or(""));
+        anyhow::ensure!(slack_file_url(url) && !id.is_empty(), "Slack gave no place to put the file.");
+        let res = self.http().post(url).header("content-type", "application/octet-stream").timeout(Duration::from_secs(300)).body(bytes).send().await.map_err(|e| anyhow!("The file did not reach Slack ({}).", e.without_url()))?;
+        anyhow::ensure!(res.status().is_success(), "The file did not reach Slack (HTTP {}).", res.status().as_u16());
+        Ok(id.to_string())
+    }
 }
 
 fn api_base() -> String {
@@ -1039,6 +1096,22 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             create_me(app, &team, msg["origin"].as_str().unwrap_or("")).await?;
         }
         "slack.me.authorize" => authorize_me(app, msg["origin"].as_str().unwrap_or("")),
+        // An app approved before files were asked for: its manifest gets the
+        // file scopes, and he approves it again (the link, or a new user
+        // token pasted where Slack cannot come back here).
+        "slack.me.files" => {
+            let rec = slack.me().context("Connect your Slack first.")?;
+            let config = config_token(slack, &rec.team_id).await?;
+            slack
+                .api(&config, "apps.manifest.update", &[("app_id", &rec.app_id), ("manifest", &my_manifest(&rec.redirects).to_string())])
+                .await
+                .map_err(|e| refused("Slack did not update your app", "", e))?;
+            slack.update_me(|m| {
+                m.files_asked = true;
+                m.authorize_url = with_user_scopes(&m.authorize_url);
+            });
+            authorize_me(app, msg["origin"].as_str().unwrap_or(""));
+        }
         "slack.me.userToken" => {
             let t = token();
             if t.starts_with("xoxb-") {
@@ -1363,7 +1436,7 @@ fn authorize(app: &App, agent: &str, origin: &str) {
 /// What the owner's own app may do, as him: read his direct messages and
 /// group DMs and the channels he is in, who people are, and (for replying from
 /// Switchyard) post, react and mark his DMs read. No bot user.
-const MY_SCOPES: [&str; 14] = [
+const MY_SCOPES: [&str; 16] = [
     "channels:history",
     "channels:read",
     "groups:history",
@@ -1378,7 +1451,19 @@ const MY_SCOPES: [&str; 14] = [
     "chat:write",
     "reactions:read",
     "reactions:write",
+    "files:read",
+    "files:write",
 ];
+
+/// An approval link asking for today's user scopes: an app made before a
+/// scope was added keeps the list it was made with in its link.
+fn with_user_scopes(url: &str) -> String {
+    let Some((head, query)) = url.split_once('?') else { return url.to_string() };
+    // `authorize_me` adds where to come back and the state again.
+    let mut parts: Vec<String> = query.split('&').filter(|p| !["user_scope=", "redirect_uri=", "state="].iter().any(|k| p.starts_with(k))).map(str::to_string).collect();
+    parts.push(format!("user_scope={}", MY_SCOPES.join(",")));
+    format!("{head}?{}", parts.join("&"))
+}
 
 /// The owner's own app: user scopes and his events, over Socket Mode.
 fn my_manifest(redirects: &[String]) -> Value {
@@ -1448,6 +1533,11 @@ fn authorize_me(app: &App, origin: &str) {
 async fn me_installed(app: &Arc<App>, mut rec: MyApp) {
     let slack = &app.slack;
     rec.user_name = slack.user_name(&rec.user_token, &rec.user_id).await;
+    // What this approval lets his token do with files: asked, not assumed.
+    rec.files = slack.api(&rec.user_token, "files.list", &[("count", "1")]).await.is_ok();
+    if rec.files {
+        rec.files_asked = false;
+    }
     let (id, name) = (rec.user_id.clone(), rec.user_name.clone());
     let (team, team_name) = (rec.team_id.clone(), rec.team_name.clone());
     slack.change(|c| {
@@ -2950,6 +3040,23 @@ pub fn split(text: &str, max: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn his_token_goes_to_slacks_own_file_addresses_only() {
+        for ok in ["https://files.slack.com/files-pri/T1-F1/a.png", "https://acme.slack.com/files/x", "https://files.slack-files.com/x"] {
+            assert!(slack_file_url(ok), "{ok}");
+        }
+        for no in ["http://files.slack.com/x", "https://files.slack.com.evil.test/x", "https://evil.test/files.slack.com", "https://user@files.slack.com/x", "https://slack.com.evil.test/", "https://notslack.com/x", ""] {
+            assert!(!slack_file_url(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn an_old_apps_approval_link_asks_for_todays_scopes() {
+        let url = with_user_scopes("https://slack.com/oauth/v2/authorize?client_id=1.2&scope=&user_scope=im:history,chat:write&redirect_uri=https%3A%2F%2Fy.test&state=s1");
+        assert!(url.starts_with("https://slack.com/oauth/v2/authorize?client_id=1.2&scope=&user_scope=channels:history,"), "{url}");
+        assert!(url.ends_with("files:read,files:write") && !url.contains("redirect_uri") && !url.contains("state="), "{url}");
+    }
 
     #[test]
     fn the_bots_mention_is_dropped_and_slack_markup_read_as_text() {

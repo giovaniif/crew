@@ -74,6 +74,7 @@ const SCHEMA: &str = "
         complete INTEGER NOT NULL DEFAULT 0,
         imported INTEGER NOT NULL DEFAULT 0,
         favorite INTEGER NOT NULL DEFAULT 0,
+        filed INTEGER NOT NULL DEFAULT 1,
         PRIMARY KEY (team, id)
     );
     CREATE TABLE IF NOT EXISTS slack_messages (
@@ -165,6 +166,11 @@ impl Inbox {
             // Messages kept before attachments were had them flattened into
             // their text: every conversation loads its 60 days again, once.
             if conn.execute_batch("ALTER TABLE slack_messages ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]';").is_ok() {
+                let _ = conn.execute_batch("UPDATE slack_conversations SET synced = 0;");
+            }
+            // And before files could be shown: the same, once, so the files
+            // of messages already kept can be fetched (`filed` marks it done).
+            if conn.execute_batch("ALTER TABLE slack_conversations ADD COLUMN filed INTEGER NOT NULL DEFAULT 1;").is_ok() {
                 let _ = conn.execute_batch("UPDATE slack_conversations SET synced = 0;");
             }
             Ok(conn)
@@ -358,9 +364,22 @@ impl Inbox {
         let files: Vec<Value> = m["files"].as_array().map(|f| {
             f.iter()
                 .map(|f| {
-                    // Its page in Slack: the bytes themselves need a scope his app does not ask for.
+                    // `url`: its page in Slack. `private` and `preview`: where
+                    // its bytes and a smaller picture of it are, for yardd
+                    // only (`slack.inbox.file`); the page never sees them.
                     let url = f["permalink"].as_str().filter(|u| u.starts_with("https://") && u.len() <= 500).unwrap_or("");
-                    json!({ "name": f["name"].as_str().or(f["title"].as_str()).unwrap_or("file"), "url": url, "kind": f["mimetype"].as_str().unwrap_or("") })
+                    let preview = ["thumb_720", "thumb_480", "thumb_360", "thumb_video"].iter().find_map(|k| f[*k].as_str()).unwrap_or("");
+                    json!({
+                        "id": f["id"].as_str().unwrap_or(""),
+                        "name": f["name"].as_str().or(f["title"].as_str()).unwrap_or("file"),
+                        "url": url,
+                        "kind": f["mimetype"].as_str().unwrap_or(""),
+                        "size": f["size"].as_u64().unwrap_or(0),
+                        "private": f["url_private"].as_str().unwrap_or(""),
+                        "preview": preview,
+                        "w": f["original_w"].as_u64().or(f["thumb_video_w"].as_u64()).unwrap_or(0),
+                        "h": f["original_h"].as_u64().or(f["thumb_video_h"].as_u64()).unwrap_or(0),
+                    })
                 })
                 .collect()
         }).unwrap_or_default();
@@ -465,7 +484,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
         "deleted": deleted,
         "replyCount": r.get::<_, i64>(8)?,
         "reactions": serde_json::from_str::<Value>(&r.get::<_, String>(9)?).unwrap_or(json!([])),
-        "files": serde_json::from_str::<Value>(&r.get::<_, String>(10)?).unwrap_or(json!([])),
+        "files": public_files(&r.get::<_, String>(10)?),
     });
     if !thread.is_empty() && thread != ts {
         v["threadTs"] = json!(thread);
@@ -487,6 +506,27 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
         v["attachments"] = attached;
     }
     Ok(v)
+}
+
+/// A message's files as the page gets them: no address of their bytes, only
+/// whether yardd can fetch them (`id`) and whether a smaller picture exists.
+fn public_files(kept: &str) -> Value {
+    let list: Vec<Value> = serde_json::from_str(kept).unwrap_or_default();
+    list.iter()
+        .map(|f| {
+            let mut v = json!({ "name": f["name"], "url": f["url"].as_str().unwrap_or(""), "kind": f["kind"].as_str().unwrap_or("") });
+            if f["id"].as_str().is_some_and(|id| !id.is_empty()) && f["private"].as_str().is_some_and(|u| !u.is_empty()) {
+                v["id"] = f["id"].clone();
+                v["size"] = f["size"].clone();
+                v["thumb"] = json!(f["preview"].as_str().is_some_and(|u| !u.is_empty()));
+                if f["w"].as_u64().unwrap_or(0) > 0 && f["h"].as_u64().unwrap_or(0) > 0 {
+                    v["w"] = f["w"].clone();
+                    v["h"] = f["h"].clone();
+                }
+            }
+            v
+        })
+        .collect()
 }
 
 /// A picture's address as the page may load it: https only (and the loopback
@@ -561,6 +601,41 @@ fn attachment_line(kept: &str) -> String {
         .find_map(|a| ["pretext", "title", "text"].iter().find_map(|k| a[*k].as_str().filter(|t| !t.is_empty())))
         .unwrap_or("")
         .to_string()
+}
+
+/// What he typed as Slack takes it: `&`, `<`, `>` escaped so none of it is
+/// markup, then the three things that are his to write: a link, an agent he
+/// called (`mentions`), a person he picked (`people`).
+fn outgoing_text(app: &App, team: &str, text: &str, msg: &Value) -> String {
+    let mut escaped = link_markup(&text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"));
+    // Agents he called by handle (`mentions`, their ids): a real
+    // mention of each one's bot, so its app answers there. Only
+    // agents with an app in this workspace, here or on a host;
+    // nothing else he typed becomes a mention.
+    let apps = super::callable_apps(app);
+    for id in msg["mentions"].as_array().into_iter().flatten().filter_map(Value::as_str).take(10) {
+        if let Some(rec) = apps.iter().find(|a| a.agent == id && a.team == team) {
+            escaped = mention_handle(&escaped, &rec.handle, &rec.bot_user);
+        }
+    }
+    // People he picked on `@` (`people`, their ids): a real mention
+    // of each, where their name still stands as he picked it. Longer
+    // names first, so "Ana Lima" is not read as "Ana".
+    let mut picked: Vec<(String, String)> = msg["people"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .take(20)
+        .filter(|id| id.len() <= 20 && id.starts_with(['U', 'W']) && id.chars().all(|c| c.is_ascii_alphanumeric()))
+        .filter_map(|id| app.slack.inbox.name_of(team, id).map(|name| (id.to_string(), name)))
+        .collect();
+    picked.sort_by_key(|(_, name)| std::cmp::Reverse(name.len()));
+    for (id, name) in &picked {
+        let name = name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+        escaped = mention_name(&escaped, &name, id);
+    }
+    escaped
 }
 
 /// `[label](https://…)` as the reply box writes a link, made Slack's
@@ -896,9 +971,12 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
     let ids = || imported.iter().map(|(id, _)| id.as_str()).chain(found.iter().filter_map(|c| c["id"].as_str()));
     let total = ids().count();
     let fresh = ids().filter(|id| app.slack.inbox.conversation(&team, id).is_none_or(|c| !c.2)).count();
+    // Conversations loading again (an update that keeps more of each
+    // message) are not an import to announce: something of his is here already.
+    let kept = app.slack.inbox.with(|c| c.query_row("SELECT COUNT(*) FROM slack_conversations WHERE team = ?1 AND last_ts != ''", [&team], |r| r.get::<_, i64>(0))).unwrap_or(0);
     set_progress(app, |p| {
         p.total = total;
-        p.first = fresh * 2 > total;
+        p.first = fresh * 2 > total && kept == 0;
     });
     for (id, _) in &imported {
         if ready(app).is_none_or(|m| m.user_token != token) {
@@ -1214,34 +1292,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             anyhow::ensure!(!text.is_empty(), "Write something first.");
             anyhow::ensure!(text.len() <= 40_000, "That message is too long for Slack.");
             inbox.conversation(&team, &channel).context("no such conversation")?;
-            let mut escaped = link_markup(&text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"));
-            // Agents he called by handle (`mentions`, their ids): a real
-            // mention of each one's bot, so its app answers there. Only
-            // agents with an app in this workspace, here or on a host;
-            // nothing else he typed becomes a mention.
-            let apps = super::callable_apps(app);
-            for id in msg["mentions"].as_array().into_iter().flatten().filter_map(Value::as_str).take(10) {
-                if let Some(rec) = apps.iter().find(|a| a.agent == id && a.team == team) {
-                    escaped = mention_handle(&escaped, &rec.handle, &rec.bot_user);
-                }
-            }
-            // People he picked on `@` (`people`, their ids): a real mention
-            // of each, where their name still stands as he picked it. Longer
-            // names first, so "Ana Lima" is not read as "Ana".
-            let mut picked: Vec<(String, String)> = msg["people"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-                .take(20)
-                .filter(|id| id.len() <= 20 && id.starts_with(['U', 'W']) && id.chars().all(|c| c.is_ascii_alphanumeric()))
-                .filter_map(|id| inbox.name_of(&team, id).map(|name| (id.to_string(), name)))
-                .collect();
-            picked.sort_by_key(|(_, name)| std::cmp::Reverse(name.len()));
-            for (id, name) in &picked {
-                let name = name.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
-                escaped = mention_name(&escaped, &name, id);
-            }
+            let escaped = outgoing_text(app, &team, &text, msg);
             let mut form = vec![("channel", channel.as_str()), ("text", escaped.as_str())];
             if !thread.is_empty() {
                 form.push(("thread_ts", thread.as_str()));
@@ -1266,6 +1317,61 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             }
             inbox.touched();
             json!({ "op": "slack.inbox.sent", "team": team, "channel": channel, "ts": ts })
+        }
+        // A file's bytes, fetched by yardd as him: the page never gets the
+        // file's own address, and names the file by the message it is in.
+        // `thumb`: the smaller picture Slack made of it, when there is one.
+        "slack.inbox.file" => {
+            let m = me.context("Your Slack is not connected.")?;
+            let (team, channel, ts, id) = (s("team"), s("channel"), s("ts"), s("id"));
+            let thumb = msg["thumb"] == true;
+            let kept = inbox
+                .with(|c| c.query_row("SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0", params![team, channel, ts], |r| r.get::<_, String>(0)).optional())
+                .flatten()
+                .context("no such message")?;
+            let list: Vec<Value> = serde_json::from_str(&kept).unwrap_or_default();
+            let f = list.iter().find(|f| !id.is_empty() && f["id"] == id.as_str()).context("no such file")?;
+            let url = Some(f["preview"].as_str().unwrap_or("")).filter(|u| thumb && !u.is_empty()).unwrap_or(f["private"].as_str().unwrap_or(""));
+            let (sent, bytes) = app.slack.file_bytes(&m.user_token, url).await?;
+            // Slack's own word for what it is, else what the message said.
+            let mime = if sent.is_empty() || sent == "application/octet-stream" { f["kind"].as_str().unwrap_or("").to_string() } else { sent };
+            use base64::Engine;
+            json!({ "op": "slack.inbox.file", "team": team, "channel": channel, "ts": ts, "id": id, "thumb": thumb, "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) })
+        }
+        // Files shared as him (`files`: name and base64 `data`, ten at most,
+        // each as large as the socket carries), with what he wrote as their
+        // comment. The message they make comes back as Slack's event.
+        "slack.inbox.upload" => {
+            let m = me.context("Your Slack is not connected.")?;
+            anyhow::ensure!(m.files, "Allow files for your Slack on the Connectors page first.");
+            let (team, channel, thread) = (s("team"), s("channel"), s("thread"));
+            inbox.conversation(&team, &channel).context("no such conversation")?;
+            let files = msg["files"].as_array().filter(|f| !f.is_empty()).context("Choose a file first.")?;
+            anyhow::ensure!(files.len() <= 10, "Ten files at most in one message.");
+            let mut shared = Vec::new();
+            for f in files {
+                let name: String = f["name"].as_str().unwrap_or("").chars().filter(|c| !c.is_control() && !matches!(c, '/' | '\\')).take(200).collect();
+                let name = if name.trim().is_empty() { "file".to_string() } else { name.trim().to_string() };
+                use base64::Engine;
+                let bytes = base64::engine::general_purpose::STANDARD.decode(f["data"].as_str().unwrap_or("")).ok().filter(|b| !b.is_empty()).with_context(|| format!("{name} did not arrive whole."))?;
+                anyhow::ensure!(bytes.len() <= crate::attachments::MAX_BYTES, "{name} is too large: the limit is {}.", crate::attachments::human_size(crate::attachments::MAX_BYTES as u64));
+                let id = app.slack.file_put(&m.user_token, &name, bytes).await.map_err(|e| anyhow::anyhow!("Slack did not take {name} ({e:#})."))?;
+                shared.push(json!({ "id": id, "title": name }));
+            }
+            let list = Value::Array(shared).to_string();
+            let comment = match msg["text"].as_str().unwrap_or("").trim() {
+                "" => String::new(),
+                text => outgoing_text(app, &team, text, msg),
+            };
+            let mut form = vec![("files", list.as_str()), ("channel_id", channel.as_str())];
+            if !thread.is_empty() {
+                form.push(("thread_ts", thread.as_str()));
+            }
+            if !comment.is_empty() {
+                form.push(("initial_comment", comment.as_str()));
+            }
+            app.slack.api(&m.user_token, "files.completeUploadExternal", &form).await.map_err(|e| anyhow::anyhow!("Slack did not share it ({e:#})."))?;
+            json!({ "op": "slack.inbox.uploaded", "team": team, "channel": channel })
         }
         "slack.inbox.react" => {
             let m = me.context("Your Slack is not connected.")?;
@@ -1330,6 +1436,20 @@ mod tests {
     fn a_written_link_becomes_slacks_and_nothing_else_does() {
         assert_eq!(link_markup("see [the docs](https://example.com/a?b=1&amp;c=2) and [x](javascript:alert(1)) [y]"), "see <https://example.com/a?b=1&amp;c=2|the docs> and [x](javascript:alert(1)) [y]");
         assert_eq!(link_markup("[a|b](https://example.com) [ok](https://e.com/&lt;x)"), "[a|b](https://example.com) <https://e.com/&lt;x|ok>");
+    }
+
+    #[test]
+    fn a_files_own_address_never_reaches_the_page() {
+        let kept = json!([
+            { "id": "F1", "name": "a.png", "url": "https://x.slack.com/files/U1/F1/a.png", "kind": "image/png", "size": 10, "private": "https://files.slack.com/files-pri/T-F1/a.png", "preview": "https://files.slack.com/files-tmb/T-F1/a_720.png", "w": 800, "h": 600 },
+            { "name": "old.pdf", "url": "https://x.slack.com/files/U1/F2/old.pdf", "kind": "application/pdf" },
+        ])
+        .to_string();
+        let shown = public_files(&kept);
+        assert_eq!(shown[0], json!({ "id": "F1", "name": "a.png", "url": "https://x.slack.com/files/U1/F1/a.png", "kind": "image/png", "size": 10, "thumb": true, "w": 800, "h": 600 }));
+        // Kept before files could be fetched: a link to Slack only.
+        assert_eq!(shown[1], json!({ "name": "old.pdf", "url": "https://x.slack.com/files/U1/F2/old.pdf", "kind": "application/pdf" }));
+        assert!(!shown.to_string().contains("files-pri") && !shown.to_string().contains("files-tmb"));
     }
 
     #[test]
