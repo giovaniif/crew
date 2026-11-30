@@ -46,12 +46,13 @@ STEPS='[
   {"click":"role:button:Effort Default"},
   {"click":"role:menuitemradio:High"},
   {"shot":"opencode-go-selected"},
+  {"press":"Escape"},
   {"fill":"label:Message","value":"TEST-OpenCode Go"},
   {"click":"role:button:Send"},
   {"expect":"css:.thread","text":"Echo: TEST-OpenCode Go"}
 ]'
 yv drive new --iso map-opencode-v2 --viewport desktop --steps "$STEPS"
-yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + [$steps[] | if has("fill") then {"press":"Escape"}, . else . end]')"
+yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
 yv state --iso map-opencode-v2 --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","effort":"high","status":"idle"}]}'
 ```
 
@@ -104,7 +105,7 @@ STEPS='[
   {"click":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
   {"eval":"(() => { const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()","equals":true},
   {"expect":"role:button:Model GPT 5.6 Terra (OpenCode)"},
-  {"click":"role:button:Effort Default"},
+  {"click":{"css":"button[aria-label^=\"Effort\"]"}},
   {"expect":"role:menuitemradio:Low"},
   {"expect":"role:menuitemradio:High"},
   {"expect":"role:menuitemradio:Max"},
