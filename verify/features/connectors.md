@@ -268,6 +268,26 @@ outside the folded work, above "Here is the chart.".
 yv drive 'session:TEST-p95 latency' --allow-errors --steps '[{"expect":"css:.thread","text":"Here is the chart."},{"expect":{"css":".fold-row"}},{"expect":"css:.widget iframe.widget-frame[sandbox=\"allow-scripts\"]"},{"expect":{"css":".widget iframe"},"inViewport":true},{"wait":1000},{"shot":"chart"}]'
 ```
 
+### codex-notion-preview
+Viewports: both
+A hosted Notion widget waits for the user to open its preview. Its own frame
+stays opaque while declared child frames can keep their HTTPS origin. The short
+embed callback resolves to the Notion namespace once the user opens the preview.
+
+```sh
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"[notion-panel] TEST-hosted Notion"}' --wait '{"op":"created"}' --save notion_sid=sessionId
+yv drive 'session:{{notion_sid}}' --steps '[
+  {"expect":"role:button:Open Notion preview"},
+  {"expect":"css:iframe.widget-frame","count":0},
+  {"click":"role:button:Open Notion preview"},
+  {"expect":"css:iframe.widget-frame[src^=data][sandbox*=allow-same-origin]"},
+  {"eval":"document.querySelector(\"iframe.widget-frame\").contentDocument === null","equals":true},
+  {"expect":"css:.widget-status","count":0},
+  {"shot":"notion-preview"}
+]'
+grep -F 'hosted widget tool notion.notion-prepare-embed-session' "$(v fake)/codex.log"
+```
+
 ### claude-chart
 The same for a Claude session.
 

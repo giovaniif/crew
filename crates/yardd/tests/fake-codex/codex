@@ -398,12 +398,21 @@ async function handle(msg) {
       return reply({ status: "ok", version: "fake", filePath: mcpFile, overriddenMetadata: null });
     }
     case "mcpServer/resource/read": {
+      if (p.server === "codex_apps" && p.uri === "ui://notion/test-panel") {
+        return reply({ contents: [{
+          uri: p.uri, mimeType: "text/html", _meta: { ui: { csp: { frameDomains: ["https://panel.example"] } } },
+          text: '<script>parent.postMessage({jsonrpc:"2.0",id:1,method:"tools/call",params:{name:"notion-prepare-embed-session",arguments:{page_id:"TEST-page"}}},"*")</script>',
+        }] });
+      }
       if (p.server !== "chart") return fail(`no server ${p.server}`);
       const read = await rpc("resources/read", { uri: p.uri });
       return reply({ contents: read.contents, originCallId: p.originCallId ?? null });
     }
     case "mcpServer/tool/call": {
-      if (p.server === "codex_apps") return reply({ content: [], structuredContent: { tool: p.tool } });
+      if (p.server === "codex_apps") {
+        log(`hosted widget tool ${p.tool}`);
+        return reply({ content: [], structuredContent: { tool: p.tool } });
+      }
       if (p.server !== "chart") return fail(`no server ${p.server}`);
       if (dir) appendFileSync(`${dir}/mcp-calls.jsonl`, `${JSON.stringify({ threadId: p.threadId, tool: p.tool, arguments: p.arguments })}\n`);
       return reply(await rpc("tools/call", { name: p.tool, arguments: p.arguments ?? {} }));
@@ -516,6 +525,17 @@ async function runTurn(threadId, cwd, turn, text) {
     const steered = ctl.steered?.length ? ` | steered: ${ctl.steered.join(" / ")}` : "";
     const answer = `Echo: ${text}${steered}`;
     say(answer, [answer]);
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[notion-panel]")) {
+    const base = {
+      type: "mcpToolCall", id: newId("mcp"), server: "codex_apps", tool: "notion.notion-page-panel",
+      arguments: { page_id: "TEST-page" }, mcpAppUi: { resourceUri: "ui://notion/test-panel" },
+    };
+    item("item/started", { ...base, status: "inProgress" });
+    item("item/completed", { ...base, status: "completed", error: null, result: { content: [], structuredContent: { page_id: "TEST-page" } } });
+    say("Here is the Notion panel.", ["Here is the Notion panel."]);
     return finish("completed");
   }
 

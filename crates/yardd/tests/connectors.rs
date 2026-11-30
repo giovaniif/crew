@@ -186,16 +186,9 @@ async fn a_hosted_notion_panel_resolves_short_callbacks_and_checks_embed_consent
     let sb = Sandbox::new("widget-notion");
     let d = sb.start();
     let mut c = d.client().await;
-    let sid = c.create(&sb.folder("proj"), "[chart] TEST-hosted widget", json!({})).await;
+    let sid = c.create(&sb.folder("proj"), "[notion-panel] TEST-hosted widget", json!({})).await;
     let id = chart_turn(&mut c, &sid).await;
     c.wait_turn_done(&sid, 0).await;
-    let path = sb.data().join("widgets").join(format!("{id}.json"));
-    let mut widget: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
-    widget["server"] = json!("codex_apps");
-    widget["tool"] = json!("notion.notion-page-panel");
-    widget["input"]["page_id"] = json!("TEST-page");
-    fs::write(path, widget.to_string()).unwrap();
-
     let call = |tool: &str, page: &str, consent: bool| json!({
         "op": "widget.call", "sessionId": sid, "id": id, "tool": tool,
         "arguments": { "page_id": page }, "allowNotionEmbed": consent,
