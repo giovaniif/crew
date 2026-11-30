@@ -2,6 +2,14 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.28.1 (2026-11-30)
+
+- Align the sidebar controls and open a Slack DM or create an agent from the New session dropdown.
+- Pin Slack conversations and agents alongside sessions, or put them together in a named group. Slack and agent placements are saved per browser.
+- Open Slack's Threads view to find synced threads and mentions, and jump straight to the relevant message.
+- The OpenCode usage chip reads Go limits from signed-in OpenCode 2 accounts.
+- Keep using Connectors during Slack imports. Connector checks run independently across engines, so a slow check on one engine leaves the others available.
+
 ## 0.28.0 (2026-11-30)
 
 - **Turn off an agent's channel watching.** An agent's Slack dialog has a "Watch the channels it is in" switch, and an agent turns it off when you tell it "stop watching". Off, new messages in its channels no longer reach it, while @mentions, direct messages and replies in its threads still do.
