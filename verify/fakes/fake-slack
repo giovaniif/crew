@@ -92,7 +92,7 @@ const arg = (name) => {
 const BOT = "UBOT";
 const AGENT_BOT = "UAGENT";
 const AGENT_BOT_2 = "UAGENT2";
-const USERS = { UOWNER: "TEST-Owner", USTRANGER: "TEST-Stranger", UANA: "TEST-Ana", UOLD: "TEST-Old" };
+const USERS = { UOWNER: "TEST-Owner", USTRANGER: "TEST-Stranger", UANA: "TEST-Ana", UOLD: "TEST-Old", UNEWDM: "TEST-Fresh DM" };
 const CHANNELS = { C0GENERAL: "general", C0OPS: "ops", C0DEV: "dev", C0INCIDENT: "incidents" };
 
 // A user as Slack describes one. Only Ana has a picture (GET /_fake/face/UANA).
