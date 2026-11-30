@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackConversation, SlackMessage } from "./protocol";
-import { applyFormat, applyLink, applyMessage, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, readListPrefs, shownConversations, sidebarConversations, startsGroup, suggestAgents, suggestMentions } from "./slackInbox";
+import { applyFormat, applyLink, applyMessage, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, readListPrefs, shownConversations, sidebarConversations, startsGroup, suggestAgents, suggestMentions } from "./slackInbox";
 import { initial, parseHash, reduce, routeHash } from "./store";
 // The same cases yardd's `mention_handle` is tested on: the box must say a
 // message calls an agent exactly when yardd will make it a mention.
@@ -269,5 +269,17 @@ describe("his Slack from another device", () => {
     s = server(s, { op: "slack.inbox", hostId: "h1", conversations: [conv("D1")] });
     expect(s.slackFrom).toBeNull();
     expect(s.slackInbox).toEqual([]);
+  });
+});
+
+describe("badgeCount", () => {
+  test("a direct message counts every unread message", () => {
+    expect(badgeCount({ kind: "im", unread: 2, mentions: 0 })).toBe(2);
+    expect(badgeCount({ kind: "mpim", unread: 3 })).toBe(3);
+  });
+  test("a channel counts only mentions; other unread just bolds it", () => {
+    expect(badgeCount({ kind: "channel", unread: 5, mentions: 0 })).toBe(0);
+    expect(badgeCount({ kind: "channel", unread: 5, mentions: 2 })).toBe(2);
+    expect(badgeCount({ kind: "group", unread: 1 })).toBe(0);
   });
 });

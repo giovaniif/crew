@@ -250,3 +250,10 @@ export function initials(name: string): string {
   const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2);
   return letters.toUpperCase();
 }
+
+/** The number on a conversation's row, as Slack shows it: a direct message
+ *  counts its unread messages; a channel only those that mention him (its
+ *  other unread messages bold the row, with no number). */
+export function badgeCount(c: Pick<SlackConversation, "kind" | "unread" | "mentions">): number {
+  return c.kind === "im" || c.kind === "mpim" ? c.unread : (c.mentions ?? 0);
+}

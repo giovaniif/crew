@@ -15,7 +15,7 @@ import { AnchoredPopover } from "./AnchoredPopover";
 import { SLACK_MARK } from "./SlackSetup";
 import { parseSlack, emojiChar, type SlackNode } from "./slackText";
 import {
-  applyFormat, applyLink, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, readListPrefs,
+  applyFormat, applyLink, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, readListPrefs,
   sidebarConversations, startsGroup, suggestMentions, topLevel, SLACK_SHOW_LABEL, SLACK_SORT_LABEL, type CallableAgent, type SlackFormat, type SlackListPrefs,
 } from "./slackInbox";
 
@@ -67,7 +67,7 @@ export function SlackSidebar({ state, actions, route, open: sectionOpen, onToggl
   if (!list.length && !importing) return null;
   const open = route.page === "slack" ? `${route.team}/${route.channel}` : null;
   const { shown, hidden } = sidebarConversations(list, prefs, SIDEBAR_LIMIT, open, all);
-  const unread = list.reduce((n, c) => n + c.unread, 0);
+  const unread = list.reduce((n, c) => n + badgeCount(c), 0);
   const set = (next: SlackListPrefs) => {
     setPrefs(next);
     try {
@@ -132,9 +132,9 @@ export function SlackSidebar({ state, actions, route, open: sectionOpen, onToggl
                   <Icon d={STAR} size={11} />
                 </span>
               )}
-              {c.unread > 0 && (
-                <span className="slack-unread" aria-label={`${c.unread} unread`}>
-                  {c.unread > 99 ? "99+" : c.unread}
+              {badgeCount(c) > 0 && (
+                <span className="slack-unread" aria-label={c.kind === "im" || c.kind === "mpim" ? `${c.unread} unread` : `${badgeCount(c)} mentions`}>
+                  {badgeCount(c) > 99 ? "99+" : badgeCount(c)}
                 </span>
               )}
             </button>
