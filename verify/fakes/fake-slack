@@ -219,8 +219,6 @@ function api(method, p, auth, port) {
   const refused = { ok: false, error: kind === "none" ? "not_authed" : "invalid_auth" };
   switch (method) {
     case "auth.test":
-      // Approved again after its manifest asked for files: his token has them.
-      if (kind === "user" && !token.includes("bad") && youAsksFiles) youFiles = true;
       if (kind === "user" && !token.includes("bad")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "test-owner", team_id: "T0TEST", user_id: "UOWNER" };
       if (kind !== "bot" || token.includes("bad")) return refused;
       if (token.includes("agent-2")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "agent-2", team_id: "T0TEST", user_id: AGENT_BOT_2, bot_id: "BAGENT2" };
@@ -566,6 +564,10 @@ const server = Bun.serve({
       youFiles = false;
       youAsksFiles = false;
       return json({ ok: true });
+    }
+    if (url.pathname === "/_fake/approve-files" && req.method === "POST") {
+      youFiles = youAsksFiles;
+      return json({ ok: youFiles });
     }
     // He read a conversation in Slack itself: its mark moves to `ts`, or to its newest message.
     if (url.pathname === "/_fake/read" && req.method === "POST") {

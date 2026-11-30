@@ -447,6 +447,7 @@ yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-
 yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-files-row"},"text":"need your approval in Slack"},{"click":"role:button:Allow files"},{"expect":"role:link:Approve in Slack"},{"eval":"decodeURIComponent(document.querySelector(\".slack-files-approve a.btn-primary\").href).includes(\"files:read,files:write\")","equals":true},{"eval":"(document.querySelector(\".slack-files-row\").scrollIntoView({block:\"center\"}), true)","equals":true},{"shot":"approve-again"}]'
 curl -sf "$(v slack)/_fake/state" | jq -e '.updates | any(.app_id == "A0YOU" and (.manifest.oauth_config.scopes.user | index("files:read") and index("files:write")))'
 # He approves it again: Slack gives the token its new scopes.
+curl -sf -XPOST "$(v slack)/_fake/approve-files" | jq -e .ok
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"again"}' --wait '{"op":"slack","ref":"again"}'
 yv state --full | jq -e '.snapshot.slack.me | (.files == true and .filesAsked == false)'
 yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-files-row"},"text":"shown here, shared as you"},{"expect":"role:button:Allow files","count":0}]'
