@@ -1627,11 +1627,22 @@ export function ModelPicker(props: {
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const filtering = words.length > 0;
   const ordered = [value.engine, ...engines.filter((e) => e !== value.engine)];
-  const filterable = ordered.reduce((n, engine) => n + (models[engine]?.length ?? 0), 0) > 12;
+  const catalog = ordered.map((engine) => ({
+    engine,
+    models: modelsForAccount(models[engine] ?? [], props.accounts?.[engine], engine === value.engine ? value.model : undefined),
+  }));
+  const filterable = catalog.reduce((n, entry) => n + entry.models.length, 0) > 12;
+  const matches = filtering ? catalog.flatMap(({ engine, models: list }) => {
+    const found = list.filter((m) => {
+      const names = `${ENGINE_NAME[engine]} ${m.name} ${m.id} ${modelLabel(m, true)}`.toLowerCase();
+      return words.every((word) => names.includes(word));
+    });
+    return found.length ? [{ engine, models: found }] : [];
+  }) : catalog;
   const popover = useRef<HTMLDivElement>(null);
   const selectedRow = useRef<HTMLButtonElement>(null);
   const current = models[value.engine]?.find((m) => m.id === value.model);
-  const currentProvider = current ? modelProvider(current) : "";
+  const currentProvider = value.engine === "opencode" ? modelProvider({ id: value.model }) : "";
   const speedOptions = value.engine === "codex" && props.speed && current?.serviceTiers?.length
     ? [STANDARD_SPEED, ...current.serviceTiers.filter((tier) => tier.id !== STANDARD_SPEED.id)] : [];
   const selectedSpeed = speedOptions.find((tier) => tier.id === props.speed?.value) ?? STANDARD_SPEED;
@@ -1733,11 +1744,8 @@ export function ModelPicker(props: {
                 {ordered.map((engine) => {
                   const isHandoff = !!handoff && engine !== value.engine;
                   const disabled = isHandoff && handoff.blocked;
-                  const list = modelsForAccount(models[engine] ?? [], props.accounts?.[engine], engine === value.engine ? value.model : undefined);
-                  const shown = filtering ? list.filter((m) => words.every((w) => `${m.name} ${m.id} ${modelLabel(m, true)}`.toLowerCase().includes(w))) : list;
                   // Searching opens every matching engine and provider.
                   const folded = !filtering && engine !== value.engine && !expanded.includes(engine);
-                  if (filtering && shown.length === 0) return null;
                   return (
                     <div key={engine} className="picker-group">
                       {folded ? (
@@ -1759,7 +1767,7 @@ export function ModelPicker(props: {
                             <div className="picker-note">{disabled ? "Stop the running turn to hand off." : "Picking one hands off to a new session."}</div>
                           )}
                           {list.length === 0 && <div className="picker-empty">Not available</div>}
-                          {modelGroups(engine, shown).map((group) => {
+                          {modelGroups(engine, list).map((group) => {
                             const providerFolded = engine === "opencode" && !filtering && group.id !== currentProvider && !providersExpanded.includes(group.id);
                             if (providerFolded) {
                               return (
@@ -1804,7 +1812,7 @@ export function ModelPicker(props: {
                     </div>
                   );
                 })}
-                {filtering && !ordered.some((engine) => (models[engine] ?? []).some((m) => words.every((w) => `${m.name} ${m.id} ${modelLabel(m, true)}`.toLowerCase().includes(w)))) && (
+                {filtering && matches.length === 0 && (
                   <div className="picker-empty">No models match “{filter}”.</div>
                 )}
               </div>

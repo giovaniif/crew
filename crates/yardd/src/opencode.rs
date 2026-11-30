@@ -8,9 +8,10 @@
 //! own endpoints: `/provider/auth` lists the ways in, `oauth/authorize` and
 //! `oauth/callback` run a sign-in, `PUT /auth/<provider>` saves an API key.
 //! OpenCode keeps the credentials in its own `auth.json`; yardd only passes a
-//! pasted key through, never stores or logs it.
+//! pasted key through. Usage reads the active Go key in memory and stores
+//! only the returned limit windows.
 
-use std::{collections::HashMap, process::Stdio, sync::Arc, time::Duration};
+use std::{collections::HashMap, process::Stdio, sync::{Arc, OnceLock}, time::Duration};
 
 use anyhow::{bail, Context, Result};
 use base64::Engine as _;
@@ -207,6 +208,78 @@ async fn load_api_models(app: &Arc<App>) -> Result<Vec<Value>> {
         tokio::time::sleep(Duration::from_millis(200)).await;
     }
     bail!("OpenCode's server did not provide its models")
+}
+
+/// Go meters use only the active Go key. Export stdout stays in memory and
+/// is never included in the error returned to the UI.
+async fn go_key(app: &App, account: &str) -> Result<Option<String>> {
+    let account_dir = app.accounts.config_dir("opencode", account)?;
+    let out = run(app, account, &["auth", "export", "opencode-go", "--standalone"]).await?;
+    if out.status.success() {
+        let entries: Vec<Value> = serde_json::from_slice(&out.stdout).context("OpenCode did not return Go credentials")?;
+        return Ok(entries.iter().find(|entry| {
+            entry["integrationID"] == "opencode-go" && entry["active"] == true && entry["value"]["type"] == "key"
+        }).and_then(|entry| entry["value"]["key"].as_str()).filter(|key| !key.is_empty()).map(str::to_owned));
+    }
+    // V1 has no export command. It stores API keys in the XDG data directory.
+    let data = account_dir
+        .or_else(|| std::env::var_os("XDG_DATA_HOME").filter(|p| !p.is_empty()).map(Into::into))
+        .or_else(|| std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join(".local/share")));
+    let Some(path) = data.map(|dir| dir.join("opencode/auth.json")) else { return Ok(None) };
+    let bytes = match tokio::fs::read(path).await {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).context("Could not read OpenCode's Go login"),
+    };
+    let auth: Value = serde_json::from_slice(&bytes).map_err(|_| anyhow::anyhow!("OpenCode's logins could not be read"))?;
+    let entry = &auth["opencode-go"];
+    Ok(entry["key"].as_str().filter(|key| entry["type"] == "api" && !key.is_empty()).map(str::to_owned))
+}
+
+fn go_windows(answer: &Value) -> Option<Value> {
+    let mut windows = serde_json::Map::new();
+    for (field, id, label) in [("rolling", "five_hour", "5-hour"), ("weekly", "seven_day", "Week"), ("monthly", "month", "Month")] {
+        let window = &answer["usage"][field];
+        let Some(percent) = window["percent"].as_f64().filter(|p| (0.0..=100.0).contains(p)) else { continue };
+        let resets = window["resetsAt"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|t| t.timestamp());
+        windows.insert(id.to_owned(), json!({ "utilization": percent / 100.0, "resetsAt": resets, "label": label }));
+    }
+    (!windows.is_empty()).then(|| json!({ "windows": windows }))
+}
+
+pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    let Some(key) = go_key(app, account).await? else {
+        bail!("Connect OpenCode Go to see its subscription limits");
+    };
+    let client = CLIENT.get_or_init(|| reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(10))
+        .build().expect("an HTTP client"));
+    let response = client.get("https://opencode.ai/inference/go/v1/usage")
+        .bearer_auth(key)
+        .send().await.context("Could not reach OpenCode Go")?;
+    if !response.status().is_success() {
+        bail!("OpenCode Go returned HTTP {}", response.status());
+    }
+    let body = response.bytes().await.context("Could not read OpenCode Go usage")?;
+    let answer = serde_json::from_slice(&body).map_err(|_| anyhow::anyhow!("OpenCode Go returned an unreadable usage report"))?;
+    let usage = go_windows(&answer).context("OpenCode Go reported no usage limits")?;
+    app.accounts.check("opencode", account)?;
+    app.set_usage("opencode", account, usage);
+    Ok(())
+}
+
+pub async fn run_usage_refresh(app: Arc<App>) {
+    let Some(every) = crate::claude::usage_every() else { return };
+    loop {
+        let mut accounts = vec![DEFAULT.to_string()];
+        accounts.extend(app.accounts.all().into_iter().filter(|a| a.engine == "opencode").map(|a| a.id));
+        for account in accounts {
+            let _ = refresh_usage(&app, &account).await;
+        }
+        tokio::time::sleep(every).await;
+    }
 }
 
 /// Installed, and which providers it can use. It runs with none of its own
@@ -556,6 +629,9 @@ fn finish(app: &Arc<App>, account: &str, res: Result<()>) {
                     let _ = load_models(&app).await;
                 }
                 app.broadcast(crate::login::status(&app).await);
+                if crate::claude::usage_every().is_some() {
+                    let _ = refresh_usage(&app, &account).await;
+                }
             });
         }
         Err(e) => report(app, "opencode", account, "failed", json!({ "error": format!("{e:#}") })),
@@ -603,6 +679,21 @@ mod tests {
             {"action":"shell","resource":"*","effect":"ask"},
             {"action":"webfetch","resource":"*","effect":"ask"}
         ]));
+    }
+
+    #[test]
+    fn go_usage_reads_the_three_windows_and_reset_times() {
+        let report = go_windows(&json!({ "usage": {
+            "rolling": { "percent": 100, "resetsAt": "2026-11-21T15:00:00.000Z" },
+            "weekly": { "percent": 35, "resetsAt": null },
+            "monthly": { "percent": 0, "resetsAt": "bad-date" },
+        }})).unwrap();
+        assert_eq!(report["windows"]["five_hour"], json!({
+            "utilization": 1.0, "label": "5-hour", "resetsAt": 1795273200_i64
+        }));
+        assert_eq!(report["windows"]["seven_day"]["utilization"], 0.35);
+        assert_eq!(report["windows"]["month"]["utilization"], 0.0);
+        assert!(go_windows(&json!({ "usage": { "rolling": { "percent": 105 } } })).is_none());
     }
 
     #[test]

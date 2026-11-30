@@ -269,7 +269,7 @@ function UsageCard({ row, anchor, now, resets, soonest, where, onClose, onManage
           ))}
         </div>
       ) : (
-        <p className="muted usage-card-note">No limits reported yet.</p>
+        <p className="muted usage-card-note">{row.engine === "opencode" ? "Connect OpenCode Go to see its subscription limits." : "No limits reported yet."}</p>
       )}
       {(resets.groups.length > 0 || done) && (
         <div className="usage-card-resets">
@@ -362,7 +362,7 @@ export function Subscriptions({ sources, onManage }: { sources: SubscriptionSour
       {!rows.length && (
         <div className="focused-empty">
           <strong>No subscription limits reported yet</strong>
-          <p className="muted">Usage appears here when Claude, Codex or Grok reports it.</p>
+          <p className="muted">Usage appears here when an account reports its plan limits.</p>
         </div>
       )}
       <p className="muted small subscription-note">One limit per account, shared across its hosts. {noLimitsNote()}</p>

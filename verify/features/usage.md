@@ -30,6 +30,14 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"role:con
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:contentinfo:Plan usage","inViewport":true},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"expect":"role:dialog:Codex · Default","text":"34%"},{"eval":"(() => { const p = document.querySelector(\".usage-popover\").getBoundingClientRect(); return [p.left, p.right - innerWidth, p.bottom - innerHeight].map(Math.round).join(); })()","equals":"0,0,0"},{"shot":"usage"},{"press":"Escape"},{"expect":"role:dialog:Codex · Default","count":0}]'
 ```
 
+### usage-bar-includes-opencode
+Viewports: both
+An installed OpenCode account has a bottom bar chip even before a Go key is connected.
+
+```sh
+yv drive new --steps '[{"expect":"role:button:OpenCode · Default usage","inViewport":true},{"click":"role:button:OpenCode · Default usage"},{"expect":"role:dialog:OpenCode · Default","text":"Connect OpenCode Go to see its subscription limits."},{"shot":"opencode-usage"}]'
+```
+
 ### usage-card-claude
 Viewports: both
 Claude's card shows every reported window and the resets the account holds,
@@ -115,7 +123,7 @@ added (#226), as if Gemini's limits were shown above. Grok left the note when
 yardd began reading its credit allowance (`_x.ai/billing`).
 
 ```sh
-yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"expect":"css:.subscription-note","text":"OpenCode and Gemini don\u0027t report subscription limits."},{"shot":"subscriptions-note"}]'
+yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"expect":"css:.subscription-note","text":"Gemini doesn\u0027t report subscription limits."},{"shot":"subscriptions-note"}]'
 ```
 
 ### every-window-reset-at-a-glance

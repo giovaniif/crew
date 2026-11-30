@@ -482,6 +482,8 @@ export interface Usage {
   codex?: CodexLimit & { byLimitId?: Record<string, CodexLimit> | null; resetCredits?: { availableCount?: number; credits?: CodexResetCredit[] | null } | null };
   /** Grok's credit allowance for its billing period, one window ("week", "month" or "period"). */
   grok?: { windows?: Record<string, LimitWindow> };
+  /** OpenCode Go’s 5-hour, weekly and monthly limits. */
+  opencode?: { windows?: Record<string, LimitWindow> };
   /** Added accounts' limits by account id, in the same shape as their engine's above. */
   accounts?: Record<string, any>;
 }

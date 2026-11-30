@@ -11,7 +11,7 @@ import type { SubscriptionSource } from "./UsageMeters";
 // missing export, before the change.
 const { metersFor, noLimitsNote, reportsLimits } = U;
 const fullResets = (...a: Parameters<typeof U.fullResets>) => U.fullResets(...a);
-const { Subscriptions, UsageBar } = M;
+const { Subscriptions, UsageBar, subscriptionRows, chipMeter } = M;
 const resetGroups = (...a: Parameters<typeof U.resetGroups>) => U.resetGroups(...a);
 
 const MIN = 60_000;
@@ -212,8 +212,22 @@ describe("Grok and the engines without limits", () => {
     expect(meters[0].resetsAt).toBe(at(now + 3 * DAY) * 1000);
   });
 
-  test("OpenCode and Gemini are named as not reporting limits", () => {
-    expect(reportsLimits("opencode")).toBe(false);
-    expect(noLimitsNote()).toBe("OpenCode and Gemini don't report subscription limits.");
+  test("OpenCode gets a bottom bar chip and shows all reported Go windows", () => {
+    const now = Date.now();
+    const base = source(now);
+    const bare = subscriptionRows([base], now).find((r) => r.engine === "opencode");
+    expect(bare?.name).toBe("OpenCode · Default");
+    expect(bare?.meters).toEqual([]);
+    const withGo = {
+      ...base, usage: { ...base.usage, opencode: { windows: {
+        five_hour: { utilization: 0.93, resetsAt: at(now + HOUR) },
+        seven_day: { utilization: 0.42, resetsAt: at(now + DAY) },
+        month: { utilization: 0.25, resetsAt: at(now + 15 * DAY), label: "Month" },
+      } } },
+    };
+    const go = subscriptionRows([withGo], now).find((r) => r.engine === "opencode")!;
+    expect(go.meters.map((m) => [m.label, m.percent])).toEqual([["5-hour", 93], ["Week", 42], ["Month", 25]]);
+    expect(chipMeter(go)?.resetsAt).toBe(at(now + HOUR) * 1000);
+    expect(noLimitsNote()).toBe("Gemini doesn't report subscription limits.");
   });
 });
