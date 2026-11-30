@@ -224,9 +224,6 @@ function api(method, p, auth, port) {
       if (token.includes("agent-2")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "agent-2", team_id: "T0TEST", user_id: AGENT_BOT_2, bot_id: "BAGENT2" };
       if (token.includes("agent")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "agent", team_id: "T0TEST", user_id: AGENT_BOT, bot_id: "BAGENT" };
       return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "switchyard", team_id: "T0TEST", user_id: BOT, bot_id: "BBOT" };
-    case "bots.info":
-      if (kind !== "bot" || p.bot !== "B0YOU") return { ok: false, error: "bot_not_found" };
-      return { ok: true, bot: { id: "B0YOU", app_id: "A0YOU" } };
     case "apps.connections.open":
       if (kind !== "app" || token.includes("bad")) return refused;
       state.opens++;
@@ -435,7 +432,7 @@ function eventsFor(p) {
   if (p.thread_ts) base.thread_ts = p.thread_ts;
   for (const k of ["bot_id", "app_id", "subtype", "username", "bot_profile", "attachments", "blocks", "files"]) if (p[k]) base[k] = p[k];
   const list = [{ ...base, type: "message", channel_type: p.channel_type ?? (im ? "im" : inbox[channel]?.kind === "mpim" ? "mpim" : channel.startsWith("G") ? "group" : "channel") }];
-  if (p.mention !== false && !im && (base.text.includes(`<@${BOT}>`) || base.text.includes(`<@${AGENT_BOT}>`))) list.unshift({ ...base, type: "app_mention" });
+  if (!im && (base.text.includes(`<@${BOT}>`) || base.text.includes(`<@${AGENT_BOT}>`))) list.unshift({ ...base, type: "app_mention" });
   return { ts, list };
 }
 

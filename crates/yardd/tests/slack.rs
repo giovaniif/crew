@@ -1704,9 +1704,11 @@ async fn a_reply_box_thread_mention_reaches_an_agent_on_another_host() {
 
     // Slack delivers the user-token post as a channel message from the
     // posting app. There need not be a separate app_mention callback.
-    fake.say(json!({
-        "app": "agent", "user": "UOWNER", "app_id": "A0YOU", "bot_id": "B0YOU",
-        "channel": "C0GENERAL", "thread_ts": thread, "ts": ts, "text": posted["text"], "mention": false
+    fake.request("POST", "/_fake/raw", &json!({
+        "app": "agent", "event": {
+            "type": "message", "user": "UOWNER", "app_id": "A0YOU", "bot_id": "B0YOU",
+            "channel": "C0GENERAL", "channel_type": "channel", "thread_ts": thread, "ts": ts, "text": posted["text"]
+        }
     }));
     let sid = place_of(&mut agent_client, &id, &format!("T0TEST/C0GENERAL/{thread}")).await;
     agent_client.wait_turn_done(&sid, 0).await;
@@ -1722,12 +1724,11 @@ async fn a_reply_box_thread_mention_reaches_an_agent_on_another_host() {
     assert_eq!(messages[0]["origin"]["user"], "UOWNER");
     assert_eq!(messages[0]["origin"]["guest"], false);
 
-    // A follow-up may include the bot ID without the app ID. Slack still
-    // identifies the publisher, and the message stays in the same place.
+    // The app ID can also be carried by Slack's bot profile.
     let seq = agent_client.next_seq(&sid);
     fake.say(json!({
-        "app": "agent", "user": "UOWNER", "bot_id": "B0YOU", "channel": "C0GENERAL",
-        "thread_ts": thread, "text": "TEST-follow up from the reply box"
+        "app": "agent", "user": "UOWNER", "bot_id": "B0YOU", "bot_profile": { "app_id": "A0YOU" },
+        "channel": "C0GENERAL", "thread_ts": thread, "text": "TEST-follow up from the reply box"
     }));
     agent_client.wait_turn_done(&sid, seq).await;
     assert_eq!(user_messages(&agent_client, &sid).last().unwrap()["text"], "TEST-follow up from the reply box");
@@ -1778,8 +1779,16 @@ async fn slack_and_reply_box_messages_stay_in_the_agent_dm_or_channel_thread() {
         root["text"] = json!(format!("<@UAGENT> {tagged}"));
         // Slack sends both callbacks for the native tag. The reply-box tag
         // exercises the message callback on its own, ahead of channel watching.
-        root["mention"] = json!(source == "Slack");
-        let thread = fake.say(root);
+        let thread = if source == "Slack" {
+            fake.say(root)
+        } else {
+            let ts = "1700000043.000100";
+            root["type"] = json!("message");
+            root["channel_type"] = json!("channel");
+            root["ts"] = json!(ts);
+            fake.request("POST", "/_fake/raw", &json!({ "app": "agent", "event": root }));
+            ts.to_string()
+        };
         let sid = place_of(&mut c, &id, &format!("T0TEST/C0GENERAL/{thread}")).await;
         c.wait_turn_done(&sid, 0).await;
 

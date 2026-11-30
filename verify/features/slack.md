@@ -549,7 +549,7 @@ test -n "$THREAD"
 yv var set routing_thread "$THREAD"
 yv api '{"op":"slack.inbox.send","team":"T0TEST","channel":"C0GENERAL","thread":"{{routing_thread}}","text":"@test-routing TEST-check the experiment","mentions":["{{routing_agent}}"],"ref":"routing-send"}' --wait '{"op":"slack.inbox.sent","ref":"routing-send"}' --save routing_ts=ts
 POST=$(curl -sf "$(v slack)/_fake/state" | jq -ec --arg ts "$(v routing_ts)" '.posts[] | select(.ts == $ts and .text == "<@UAGENT2> TEST-check the experiment")')
-curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -c '. + {app:"agent",user:"UOWNER",app_id:"A0YOU",bot_id:"B0YOU",mention:false}' <<< "$POST")"
+curl -sf -XPOST "$(v slack)/_fake/raw" -d "$(jq -c '{app:"agent",event:(. + {type:"message",channel_type:"channel",user:"UOWNER",app_id:"A0YOU",bot_id:"B0YOU"} | del(.app))}' <<< "$POST")"
 for i in $(seq 50); do
   curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$(v routing_ts)" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break
   sleep 0.2
