@@ -402,6 +402,27 @@ curl -sf "$(v slack)/_fake/state" | jq -e '(.uploads | any(.channel == "D0ANA" a
 yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":"css:.slack-file-picture img"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png","inViewport":true},{"shot":"picture-open"},{"click":"role:button:Close"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"click":"role:button:Remove TEST-upload.txt"},{"expect":"css:.slack-pending","count":0},{"shot":"files"}]'
 ```
 
+### inbox-profile-and-file-permissions
+Viewports: both
+If Slack cannot answer the first file permission check, the inbox checks again
+on connection. A shared picture then opens in the app. A post carrying Slack
+app metadata uses the signed-in member's profile when Slack identifies them as
+the author. An integration's post retains its app attribution.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+curl -sf -XPOST "$(v slack)/_fake/fail-file-check" | jq -e .ok
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv state --full | jq -e '.snapshot.slack.me.files == false'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+yv api '{"op":"slack.inbox.sync.seen"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"D0ANA","user":"UOWNER","text":"TEST-my message with an app icon","bot_profile":{"icons":{"image_72":"'"$(v slack)"'/_fake/face/APP"}}}' > /dev/null
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"D0ANA","user":null,"bot_id":"B0INTEGRATION","subtype":"bot_message","text":"TEST-integration message","bot_profile":{"name":"TEST-Integration","icons":{"image_72":"'"$(v slack)"'/_fake/face/APP"}}}' > /dev/null
+curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-available.png"}' > /dev/null
+yv drive 'slack:TEST-Ana' --steps '[{"expect":{"css":".slack-message","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message","hasText":"TEST-available.png"}},{"shot":"inbox"},{"expect":{"css":".slack-message:has(img[src$=\"/UOWNER\"])","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-my message with an app icon"},"count":0},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-integration message"}},{"expect":"css:.slack-file-picture img"},{"click":"role:button:Open TEST-available.png"},{"expect":"role:dialog:TEST-available.png"},{"shot":"preview"}]'
+```
+
 ### allow-files-for-an-older-app
 Viewports: desktop
 A Slack app approved before files were asked for may not read or share
