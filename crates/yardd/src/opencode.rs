@@ -36,6 +36,24 @@ fn command(app: &App, account: &str) -> Result<Command> {
     Ok(cmd)
 }
 
+fn picker_model(full: String, name: String, mut efforts: Vec<String>) -> Value {
+    let provider = full.split('/').next().unwrap_or("");
+    // Lowest to highest; the JSON's own order is lost in parsing.
+    const ORDER: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+    efforts.sort_by_key(|e| (ORDER.iter().position(|o| o == e).unwrap_or(ORDER.len()), e.clone()));
+    efforts.dedup();
+    efforts.retain(|e| e != "default");
+    // A model with variants runs as itself unless one is picked.
+    if !efforts.is_empty() {
+        efforts.insert(0, "default".into());
+    }
+    let mut model = json!({ "id": full, "name": if name == full { name } else { format!("{name} ({provider})") }, "efforts": efforts });
+    if !efforts.is_empty() {
+        model["defaultEffort"] = json!("default");
+    }
+    model
+}
+
 /// Both CLIs print one `provider/model` id per line. V1's verbose output
 /// adds the name and variants as indented JSON after each id.
 pub fn parse_models(text: &str) -> Vec<Value> {
@@ -45,21 +63,9 @@ pub fn parse_models(text: &str) -> Vec<Value> {
     let mut flush = |id: &mut Option<String>, body: &mut String| {
         if let Some(full) = id.take() {
             let m: Value = serde_json::from_str(body).unwrap_or(Value::Null);
-            let provider = full.split('/').next().unwrap_or("");
-            let name = m["name"].as_str().map_or_else(|| full.clone(), |name| format!("{name} ({provider})"));
-            let mut efforts: Vec<String> = m["variants"].as_object().map(|v| v.keys().cloned().collect()).unwrap_or_default();
-            // Lowest to highest; the JSON's own order is lost in parsing.
-            const ORDER: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
-            efforts.sort_by_key(|e| (ORDER.iter().position(|o| o == e).unwrap_or(ORDER.len()), e.clone()));
-            // A model with variants runs as itself unless one is picked.
-            if !efforts.is_empty() {
-                efforts.insert(0, "default".into());
-            }
-            let mut model = json!({ "id": full, "name": name, "efforts": efforts });
-            if !efforts.is_empty() {
-                model["defaultEffort"] = json!("default");
-            }
-            out.push(model);
+            let name = m["name"].as_str().unwrap_or(&full).to_string();
+            let efforts: Vec<String> = m["variants"].as_object().map(|v| v.keys().cloned().collect()).unwrap_or_default();
+            out.push(picker_model(full, name, efforts));
         }
         body.clear();
     };
@@ -75,6 +81,19 @@ pub fn parse_models(text: &str) -> Vec<Value> {
     }
     flush(&mut id, &mut body);
     out
+}
+
+/// OpenCode 2's `/api/model`: names and variants are richer than the old CLI's
+/// verbose output, and model ids can themselves contain slashes.
+fn parse_api_models(answer: &Value) -> Vec<Value> {
+    answer["data"].as_array().into_iter().flatten().filter_map(|m| {
+        let provider = m["providerID"].as_str()?;
+        let id = m["modelID"].as_str()?;
+        let full = format!("{provider}/{id}");
+        let name = m["name"].as_str().unwrap_or(&full).to_string();
+        let efforts = m["variants"].as_array().into_iter().flatten().filter_map(|v| v["id"].as_str().map(str::to_string)).collect();
+        Some(picker_model(full, name, efforts))
+    }).collect()
 }
 
 async fn run(app: &App, account: &str, args: &[&str]) -> std::io::Result<std::process::Output> {
@@ -124,18 +143,39 @@ fn v2_permission_config(content: &str) -> Result<String> {
     Ok(root.to_string())
 }
 
+fn serve_command(app: &App, account: &str, port: u16, password: &str) -> Result<Command> {
+    // `opencode serve` never reads its stdin, so it would outlive a yardd that
+    // was killed. A shell in front of it stops it once its stdin closes.
+    let mut cmd = Command::new("sh");
+    cmd.args(["-c", r#""$@" & pid=$!; read _; kill $pid 2>/dev/null; wait $pid"#, "sh", "opencode", "serve", "--hostname", "127.0.0.1", "--port"])
+        .arg(port.to_string())
+        // OpenCode 2 accepts only its default username on the API routes.
+        .env("OPENCODE_SERVER_USERNAME", "opencode")
+        .env("OPENCODE_SERVER_PASSWORD", password)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if let Some(dir) = app.accounts.config_dir("opencode", account)? {
+        cmd.env(crate::accounts::env_var("opencode"), dir);
+    }
+    Ok(cmd)
+}
+
 /// The models of Default's providers. Added accounts share the list, like Codex's.
 pub async fn load_models(app: &Arc<App>) -> Result<()> {
-    let mut out = run(app, DEFAULT, &["models", "--verbose"]).await?;
-    if !out.status.success() {
-        // OpenCode 2 removed --verbose, but its plain catalog still has the
-        // exact model IDs the ACP agent takes.
-        out = run(app, DEFAULT, &["models"]).await?;
-    }
-    if !out.status.success() {
-        bail!("`opencode models` failed");
-    }
-    let models = parse_models(&String::from_utf8_lossy(&out.stdout));
+    let models = match run(app, DEFAULT, &["models", "--verbose"]).await {
+        Ok(out) if out.status.success() => parse_models(&String::from_utf8_lossy(&out.stdout)),
+        _ => match load_api_models(app).await {
+            Ok(models) => models,
+            Err(_) => {
+                let out = run(app, DEFAULT, &["models"]).await?;
+                if !out.status.success() {
+                    bail!("`opencode models` failed");
+                }
+                parse_models(&String::from_utf8_lossy(&out.stdout))
+            }
+        },
+    };
     let all = {
         let mut current = app.models.lock().unwrap();
         current["opencode"] = json!(models);
@@ -143,6 +183,30 @@ pub async fn load_models(app: &Arc<App>) -> Result<()> {
     };
     app.broadcast(json!({ "op": "models", "models": all }));
     Ok(())
+}
+
+async fn load_api_models(app: &Arc<App>) -> Result<Vec<Value>> {
+    let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
+    let password = secret()?;
+    let mut child = serve_command(app, DEFAULT, port, &password)?.spawn().context("could not start `opencode serve`")?;
+    let stdin = child.stdin.take().context("serve stdin")?;
+    let auth = base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"));
+    let started = std::time::Instant::now();
+    while started.elapsed() < Duration::from_secs(60) {
+        if let Ok(answer) = http_within(Duration::from_secs(5), port, &auth, "GET", "/api/model", None).await {
+            let models = parse_api_models(&answer);
+            if !models.is_empty() {
+                // Closing stdin asks the shell in front of the server to stop it.
+                drop(stdin);
+                return Ok(models);
+            }
+        }
+        if child.try_wait().ok().flatten().is_some() {
+            bail!("`opencode serve` exited while loading models");
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    bail!("OpenCode's server did not provide its models")
 }
 
 /// Installed, and which providers it can use. It runs with none of its own
@@ -359,23 +423,10 @@ pub async fn start(app: &Arc<App>, account: &str) -> Result<()> {
     report(app, "opencode", account, "starting", json!({}));
     let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
     let password = secret()?;
-    // `opencode serve` never reads its stdin, so it would outlive a yardd that
-    // was killed. A shell in front of it stops it once its stdin closes: when
-    // the login is dropped, or yardd is gone.
-    let mut cmd = Command::new("sh");
-    cmd.args(["-c", r#""$@" & pid=$!; read _; kill $pid 2>/dev/null; wait $pid"#, "sh", "opencode", "serve", "--hostname", "127.0.0.1", "--port"])
-        .arg(port.to_string())
-        .env("OPENCODE_SERVER_USERNAME", "switchyard")
-        .env("OPENCODE_SERVER_PASSWORD", &password)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    if let Some(dir) = app.accounts.config_dir("opencode", account)? {
-        cmd.env(crate::accounts::env_var("opencode"), dir);
-    }
-    let mut child = cmd.spawn().context("could not start `opencode serve`")?;
+    // Closing stdin stops the server when the login is dropped or yardd exits.
+    let mut child = serve_command(app, account, port, &password)?.spawn().context("could not start `opencode serve`")?;
     let stdin = child.stdin.take().context("serve stdin")?;
-    let auth = base64::engine::general_purpose::STANDARD.encode(format!("switchyard:{password}"));
+    let auth = base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"));
     let mut methods = None;
     let started = std::time::Instant::now();
     while started.elapsed() < Duration::from_secs(60) {
@@ -552,6 +603,18 @@ mod tests {
             {"action":"shell","resource":"*","effect":"ask"},
             {"action":"webfetch","resource":"*","effect":"ask"}
         ]));
+    }
+
+    #[test]
+    fn api_models_keep_nested_ids_names_and_efforts() {
+        let answer = json!({ "data": [
+            { "providerID": "opencode", "modelID": "gpt-5.6-terra", "name": "GPT 5.6 Terra", "variants": [{ "id": "max" }, { "id": "low" }] },
+            { "providerID": "cloudflare-workers-ai", "modelID": "@cf/openai/gpt-oss-120b", "name": "GPT OSS 120B", "variants": [] },
+        ]});
+        assert_eq!(parse_api_models(&answer), vec![
+            json!({ "id": "opencode/gpt-5.6-terra", "name": "GPT 5.6 Terra (opencode)", "efforts": ["default", "low", "max"], "defaultEffort": "default" }),
+            json!({ "id": "cloudflare-workers-ai/@cf/openai/gpt-oss-120b", "name": "GPT OSS 120B (cloudflare-workers-ai)", "efforts": [] }),
+        ]);
     }
 
     #[test]

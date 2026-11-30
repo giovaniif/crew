@@ -57,7 +57,14 @@ export function runAgent({ engine, state, account, loggedIn }) {
     { modelId: "fake-small", name: "Fake Small", efforts: ["low", "high"] },
     { modelId: "fake-large", name: "Fake Large", efforts: [] },
   ];
-  const modelIds = engine === "opencode" ? ["opencode/fake-free", "fakeprov/fake-pro"] : MODELS.map((m) => m.modelId);
+  const opencodeLong = [
+    "opencode/gpt-5.5", "opencode/gpt-5.5-pro", "opencode/gpt-5.6-terra", "opencode/gpt-6-luna", "opencode/gpt-6.2-astra",
+    "opencode/grok-4.7", "opencode/grok-build-0.1", "openai/gpt-5.5", "openai/gpt-5.6-sol", "openai/gpt-6.2-sol",
+    "anthropic/claude-sonnet-5.5", "opencode-go/kimi-k3.1-pro",
+  ];
+  const modelIds = engine === "opencode"
+    ? ["opencode/fake-free", "fakeprov/fake-pro", ...(process.env.YARD_TEST_CODEX_LONG_CATALOG === "1" ? opencodeLong : [])]
+    : MODELS.map((m) => m.modelId);
   if (engine === "opencode" && process.env.YARD_TEST_OPENCODE_V2 === "1") modelIds.push("opencode-go/fake-go");
   const effortId = engine === "opencode" ? "effort" : "reasoning_effort";
   const configOptions = (s) => {

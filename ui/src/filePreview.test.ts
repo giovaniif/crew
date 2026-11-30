@@ -10,6 +10,10 @@ group("previewKind", () => {
     expect(previewKind("domains.csv", bytes("a,b"))).toBe("table");
     expect(previewKind("domains.tsv", bytes("a\tb"))).toBe("table");
     expect(previewKind("main.ts", bytes("let x = 1"))).toBe("text");
+    expect(previewKind("diagram.html", bytes("<h1>Flow</h1>"))).toBe("html");
+    expect(previewKind("diagram.HTM", bytes("<h1>Flow</h1>"))).toBe("html");
+    expect(previewKind("flow.mmd", bytes("flowchart LR\nA --> B"))).toBe("diagram");
+    expect(previewKind("flow.mermaid", bytes("flowchart LR\nA --> B"))).toBe("diagram");
     expect(previewKind("Makefile", bytes("all:"))).toBe("text");
     expect(previewKind("shot.PNG", new Uint8Array([0x89, 0x50, 0, 0]))).toBe("image");
     expect(previewKind("archive.zip", new Uint8Array([0x50, 0x4b, 0, 1]))).toBe("none");
@@ -17,8 +21,9 @@ group("previewKind", () => {
     expect(previewKind("huge.csv", new Uint8Array(PREVIEW_MAX_BYTES + 1).fill(0x61))).toBe("none");
   });
 
-  test("SVG is not shown as an image", () => {
-    expect(imageMime("logo.svg")).toBeNull();
+  test("SVG is shown only as an isolated image document", () => {
+    expect(imageMime("logo.svg")).toBe("image/svg+xml");
+    expect(previewKind("logo.svg", bytes("<s" + "vg onload=alert(1) />"))).toBe("image");
     expect(imageMime("photo.jpeg")).toBe("image/jpeg");
   });
 
@@ -107,6 +112,8 @@ group("describe", () => {
     expect(describe("big.tsv", "table", { rows: 12345, columns: 2 })).toBe("TSV · 12,345 rows · 2 columns");
     expect(describe("README.md", "markdown", {})).toBe("Markdown");
     expect(describe("main.ts", "text", { lines: 40 })).toBe("TS · 40 lines");
+    expect(describe("diagram.html", "html", { lines: 91 })).toBe("HTML · 91 lines");
+    expect(describe("flow.mmd", "diagram", { lines: 3 })).toBe("Mermaid · 3 lines");
     expect(describe("Makefile", "text", { lines: 1 })).toBe("File · 1 line");
     expect(describe("a.zip", "none", {})).toBe("ZIP");
   });
