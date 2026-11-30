@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.26.0 (2026-11-30)
+
+- **Pictures, videos and files in Slack.** A shared picture shows in the conversation and opens larger on a click. A video or a sound plays when you press Play, and any file has Save and a link to it in Slack.
+- **Share files from Slack's reply box.** Attach up to ten files with the paperclip, a paste or a drop, and they go to Slack as you, with what you wrote as the comment.
+- **One approval in Slack first.** If you connected Slack before this version, the Slack card on Connectors has an Allow files row: it updates your Slack app and gives you the link to approve it again. Until then, files stay a line with a link to Slack.
+- The first start after this update loads your Slack conversations once more, so pictures in messages you already have can show.
+
 ## 0.25.0 (2026-11-29)
 
 - **Usage is a bar along the bottom of the window.** Every account has a small chip with its fullest limit and the resets it holds, all visible at once. Click a chip for that account's card: every limit with when it resets, and its resets. The sidebar's Usage row is gone.
