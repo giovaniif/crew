@@ -204,7 +204,7 @@ export function NewSlackDm({ state, actions, onClose }: { state: State; actions:
       {!people && <p className="muted pad" role="status">Loading people…</p>}
       {matches?.length === 0 && <p className="muted pad">{query.trim() ? "No matching people." : "No teammates available yet."}</p>}
       {matches?.slice(0, 30).map((person) => (
-        <button key={person.id} className="picker-item" disabled={opening} onClick={() => void open(person)}>
+        <button key={person.id} className="picker-item menu-item" disabled={opening} onClick={() => void open(person)}>
           <SlackFace name={person.name} src={person.face} />
           <span className="menu-label">{person.name}</span>
         </button>
