@@ -12,26 +12,42 @@ final class AppModel {
     var connectError: String?
     /// An address from a `switchyard://connect` link, waiting for the user to choose Connect.
     var linkedAddress: String?
-    var selected: String?
+    var selection: FeedRoute? {
+        didSet { if oldValue != selection { slackPath = [] } }
+    }
+    var selected: String? {
+        get { if case .session(let id) = selection { return id }; return nil }
+        set {
+            if let newValue { selection = .session(newValue) }
+            else if selected != nil { selection = nil }
+        }
+    }
     var showNew = false
     var showSettings = false
     var showConnect = false
     /// The session whose workspace sheet is open, and its first tab.
     var workspace: String?
-    /// The Slack section's stack (a conversation, a thread).
+    /// Threads opened in the selected Slack conversation.
     var slackPath: [SlackRoute] = []
     /// Text the next Slack reply box opens with (the demo's screenshots).
     var slackDraft: String?
-    /// Which list the sidebar shows.
-    var section = AppSection.sessions
+    var feedFilter = FeedFilter.all
+    var showAutomations = false
+    var showSlackCompose = false
     /// An agent with no conversation yet, open in the detail column to send it the first message.
-    var openAgent: String?
+    var openAgent: String? {
+        get { if case .agent(let id) = selection { return id }; return nil }
+        set {
+            if let newValue { selection = .agent(newValue) }
+            else if openAgent != nil { selection = nil }
+        }
+    }
     /// The agent form: an agent's id, or `new`.
     var agentForm: FormRoute?
     /// The automation form: `host` and the automation's id, or `new`.
     var automationForm: FormRoute?
-    var workspaceTab = WorkspaceTab.changes
-    /// Demo screenshots of the workspace: `diff` opens a file, `keys` the terminal's keyboard.
+    var workspaceTab = WorkspaceTab.terminal
+    /// Demo screenshots of the workspace: `keys` focuses the terminal.
     @ObservationIgnored var workspaceShot = ""
     let voice: VoiceController
     let demo: Bool
@@ -80,8 +96,9 @@ final class AppModel {
     private func open(_ url: URL, saving: Bool) {
         yard?.stop()
         voice.turnOff()
-        selected = nil
-        openAgent = nil
+        selection = nil
+        feedFilter = .all
+        showAutomations = false
         let yard = Yard(host: url, transport: WebSocketTransport(host: url))
         yard.deviceName = UIDevice.current.name
         yard.onConnected = { [weak self, weak yard] in
@@ -120,8 +137,9 @@ final class AppModel {
         voice.turnOff()
         yard?.stop()
         yard = nil
-        selected = nil
-        openAgent = nil
+        selection = nil
+        feedFilter = .all
+        showAutomations = false
         UserDefaults.standard.removeObject(forKey: "selectedHost")
     }
 
@@ -144,26 +162,26 @@ final class AppModel {
             let parts = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map { $0.split(separator: "/").map(String.init) } ?? []
             if screen.hasPrefix("slack@") { slackDraft = "Can you check the release notes @" }
             yard.onConnected = { [weak self] in
-                self?.section = .slack
-                if parts.count >= 2 { self?.slackPath = [.conversation(team: parts[0], channel: parts[1])] }
+                self?.feedFilter = .slack
+                if parts.count >= 2 { self?.selection = .slack(team: parts[0], channel: parts[1]) }
                 if parts.count >= 3 { self?.slackPath.append(.thread(team: parts[0], channel: parts[1], ts: transport.slack.moved(parts[2]))) }
             }
         }
         // `agents`, `automations`; `agent-edit:<id>`, `automation-edit:<id>`, `agent-start:<id>`.
-        if let s = AppSection(rawValue: screen) { section = s }
+        if let filter = FeedFilter(rawValue: screen) { feedFilter = filter }
         let arg = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
-        if screen.hasPrefix("agent") { section = .agents }
-        if screen.hasPrefix("automation") { section = .automations }
+        if screen.hasPrefix("agent") { feedFilter = .agents }
+        if screen.hasPrefix("automation") { showAutomations = true }
         // Forms read the record when they open: once the snapshot is in.
         if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("agent-start:") { openAgent = arg }
         if screen.hasPrefix("work:") {
-            // work:<session>:<changes|diff|pr|terminal|keys|processes>
+            // work:<session>:<terminal|keys|processes>
             let parts = screen.split(separator: ":").map(String.init)
             let id = parts.count > 1 ? parts[1] : "d1"
             workspaceShot = parts.count > 2 ? parts[2] : ""
-            workspaceTab = WorkspaceTab(rawValue: workspaceShot) ?? (workspaceShot == "diff" ? .changes : workspaceShot == "keys" ? .terminal : .changes)
+            workspaceTab = WorkspaceTab(rawValue: workspaceShot) ?? .terminal
             yard.onConnected = { [weak self] in
                 self?.selected = id
                 Task { @MainActor [weak self] in

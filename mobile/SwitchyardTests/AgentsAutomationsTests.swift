@@ -129,8 +129,7 @@ final class AgentsAutomationsTests: XCTestCase {
     func testTheStoreKeepsEachHostsAutomations() {
         let (yard, t) = connected()
         XCTAssertEqual(yard.automations["local"]?.map(\.id), ["au1"])
-        // A host without his Slack offers no Slack list.
-        XCTAssertEqual(AppSection.offered(yard), [.sessions, .agents, .automations])
+        XCTAssertTrue(yard.slack.inbox.isEmpty)
         t.say(["op": "host.snapshot", "hostId": "box", "sessions": [], "models": [:], "automations": [automation(["id": "b1", "name": "Box job"])]])
         XCTAssertEqual(yard.automations["box"]?.first?.name, "Box job")
         t.say(["op": "automations", "hostId": "box", "automations": []])
@@ -197,7 +196,7 @@ final class AgentsAutomationsTests: XCTestCase {
         let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: DemoTransport(), demo: true)
         yard.start()
         try await Task.sleep(for: .milliseconds(400))
-        XCTAssertEqual(AppSection.offered(yard).last, .slack)
+        XCTAssertTrue(yard.homeFeed.contains { $0.filter == .slack })
         let sid = try await yard.runAutomation(host: "local", id: "au3").get()
         let run = try XCTUnwrap(sid.flatMap { yard.sessions[$0] })
         XCTAssertEqual(run.automation, "au3")

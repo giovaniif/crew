@@ -33,11 +33,21 @@ extension Yard {
         if let thread { msg["thread"] = .string(thread) }
         if !mentions.isEmpty { msg["mentions"] = JSON(mentions) }
         if !people.isEmpty { msg["people"] = JSON(people) }
-        return failure(await ask(inboxOp(msg), timeout: 30))
+        let reply = await ask(inboxOp(msg), timeout: 30)
+        return reply["op"].string == "slack.inbox.sent" ? nil : (failure(reply) ?? "Slack did not confirm the message.")
     }
 
     func slackReact(team: String, channel: String, ts: String, name: String, add: Bool) async -> String? {
         failure(await ask(inboxOp(["op": "slack.inbox.react", "team": .string(team), "channel": .string(channel), "ts": .string(ts), "name": .string(name), "add": .bool(add)]), timeout: 30))
+    }
+
+    func slackOpenDM(user: String) async -> Result<FeedRoute, YardError> {
+        let reply = await ask(inboxOp(["op": "slack.inbox.openDm", "user": .string(user)]), timeout: 30)
+        guard reply["op"].string == "slack.inbox.dmOpened", let team = reply["team"].string,
+              let channel = reply["channel"].string else {
+            return .failure(YardError(reply["message"].string ?? "Could not open this Slack conversation."))
+        }
+        return .success(.slack(team: team, channel: channel))
     }
 
     /// The workspace's people for @, asked once per connection.

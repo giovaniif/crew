@@ -1,136 +1,13 @@
 import SwiftUI
 
-struct SessionsView: View {
-    let yard: Yard
-    @Environment(AppModel.self) private var app
-    @State private var query = ""
-    @State private var showArchived = false
-
-    private var visible: [SessionMeta] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return yard.sessions.values
-            .filter { $0.automation == nil && yard.agentOf($0) == nil }
-            .filter { q.isEmpty || $0.title.lowercased().contains(q) || $0.cwd.lowercased().contains(q) || ($0.branch ?? "").lowercased().contains(q) }
-            .sorted { $0.updatedAt > $1.updatedAt }
-    }
-
-    var body: some View {
-        @Bindable var app = app
-        let all = visible
-        let live = all.filter { !$0.archived }
-        let attention = live.filter { $0.status == .needsApproval || $0.status == .error }
-        let working = live.filter { $0.status == .running || $0.status == .queued }
-        let pinned = live.filter { $0.pinned && !attention.contains($0) && !working.contains($0) }
-        let recent = live.filter { !$0.pinned && !$0.isBusy && $0.status != .error }
-        let archived = all.filter(\.archived)
-
-        List(selection: $app.selected) {
-            if case .offline(let why) = yard.link {
-                OfflineRow(reason: why) { yard.resume() }
-                    .listRowSeparator(.hidden)
-            }
-            section("Needs you", attention)
-            section("Working", working)
-            section("Pinned", pinned)
-            section(attention.isEmpty && working.isEmpty && pinned.isEmpty ? nil : "Recent", recent)
-            if !archived.isEmpty {
-                Section(isExpanded: $showArchived) {
-                    ForEach(archived) { row($0) }
-                } header: {
-                    Text("Archived")
-                }
-            }
-        }
-        .listStyle(.plain)
-        .overlay {
-            if !yard.ready, case .connecting = yard.link {
-                ProgressView("Connecting to \(yard.host.host ?? "host")…")
-            } else if yard.ready, all.isEmpty {
-                ContentUnavailableView {
-                    Label(query.isEmpty ? "No sessions yet" : "No matches", systemImage: query.isEmpty ? "sparkles" : "magnifyingglass")
-                } description: {
-                    Text(query.isEmpty ? "Start one and it runs on \(yard.hostLabel("local")), even with your phone locked." : "Try another word.")
-                }
-            }
-        }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search sessions")
-        .sectionTitle(.sessions)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                HostMenu(yard: yard)
-            }
-            ToolbarItem(placement: .bottomBar) {
-                HostStatsPill(yard: yard)
-            }
-            ToolbarSpacer(.flexible, placement: .bottomBar)
-            ToolbarItem(placement: .bottomBar) {
-                Button {
-                    app.showNew = true
-                } label: {
-                    Label("New session", systemImage: "square.and.pencil")
-                }
-                .accessibilityIdentifier("new-session")
-            }
-        }
-        .refreshable { yard.resume() }
-    }
-
-    @ViewBuilder
-    private func section(_ title: String?, _ rows: [SessionMeta]) -> some View {
-        if !rows.isEmpty {
-            Section {
-                ForEach(rows) { row($0) }
-            } header: {
-                if let title { Text(title) }
-            }
-        }
-    }
-
-    private func row(_ s: SessionMeta) -> some View {
-        SessionRow(session: s, home: yard.home[s.host], hostLabel: s.isRemote ? yard.hostLabel(s.host) : nil, agent: yard.agents.first { $0.id == s.agent })
-            .tag(s.id)
-            .swipeActions(edge: .leading) {
-                Button {
-                    yard.setPinned(s.id, !s.pinned)
-                } label: {
-                    Label(s.pinned ? "Unpin" : "Pin", systemImage: s.pinned ? "pin.slash" : "pin")
-                }
-                .tint(.yardWarn)
-            }
-            .swipeActions(edge: .trailing) {
-                Button {
-                    yard.setArchived(s.id, !s.archived)
-                } label: {
-                    Label(s.archived ? "Unarchive" : "Archive", systemImage: s.archived ? "tray.and.arrow.up" : "archivebox")
-                }
-                .tint(.indigo)
-            }
-            .contextMenu {
-                Button(s.pinned ? "Unpin" : "Pin", systemImage: s.pinned ? "pin.slash" : "pin") { yard.setPinned(s.id, !s.pinned) }
-                Button(s.archived ? "Unarchive" : "Archive", systemImage: "archivebox") { yard.setArchived(s.id, !s.archived) }
-                if s.status == .running {
-                    Button("Stop", systemImage: "stop.circle", role: .destructive) { yard.interrupt(s.id) }
-                }
-            }
-    }
-}
-
 struct SessionRow: View {
     let session: SessionMeta
-    let home: String?
     let hostLabel: String?
-    let agent: AgentInfo?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack(alignment: .bottomTrailing) {
-                if let agent {
-                    Circle().fill(agentColor(agent.color).gradient)
-                        .frame(width: 36, height: 36)
-                        .overlay { Text(agent.name.prefix(1)).font(.headline).foregroundStyle(.white) }
-                } else {
-                    EngineBadge(engine: session.engine)
-                }
+                EngineBadge(engine: session.engine)
                 if session.pinned {
                     Image(systemName: "pin.fill")
                         .font(.system(size: 9, weight: .bold))
@@ -155,7 +32,7 @@ struct SessionRow: View {
                     if let hostLabel {
                         Label(hostLabel, systemImage: "cloud").labelStyle(.iconOnly)
                     }
-                    Text(subtitle)
+                    Text(session.projectName)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 0)
@@ -174,12 +51,7 @@ struct SessionRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    private var subtitle: String {
-        if session.status == .needsApproval { return "Needs your approval" }
-        let folder = session.repo.map { ($0 as NSString).lastPathComponent } ?? session.folderName
-        if let branch = session.branch, !branch.isEmpty { return "\(folder) · \(branch)" }
-        return folder.isEmpty ? tildePath(session.cwd, home: home) : folder
-    }
+
 }
 
 struct OfflineRow: View {
@@ -221,7 +93,6 @@ struct HostMenu: View {
     var body: some View {
         Menu {
             Section(yard.host.host ?? "") {
-                Button("Settings", systemImage: "gearshape") { app.showSettings = true }
                 Button("Switch host", systemImage: "server.rack") { app.showConnect = true }
                 if !yard.demo {
                     Button("Open on the web", systemImage: "safari") { openURL(webPage) }
