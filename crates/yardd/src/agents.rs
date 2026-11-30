@@ -143,6 +143,9 @@ pub struct Agent {
     /// agent with an app watches as before.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub watch_off: bool,
+    /// Only matching Slack message text starts an automatic watched turn.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub watch_filter: String,
     pub created_at: u64,
     pub updated_at: u64,
     /// Fields this build does not know (one a newer yardd added, say), kept
@@ -853,6 +856,10 @@ fn check_fields(a: &mut Agent) -> Result<()> {
     a.about = one_line(&a.about, ABOUT_MAX);
     a.instructions = a.instructions.trim().to_string();
     a.memory = a.memory.trim().to_string();
+    a.watch_filter = a.watch_filter.trim().to_string();
+    if a.watch_filter.chars().count() > 200 || a.watch_filter.chars().any(char::is_control) {
+        bail!("The Slack watch filter must be a single phrase of at most 200 characters.");
+    }
     if a.instructions.len() > NOTES_MAX || a.memory.len() > NOTES_MAX {
         bail!("Instructions and memory are at most 20,000 characters each.");
     }

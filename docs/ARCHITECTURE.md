@@ -1648,6 +1648,10 @@ its engine framing and one arm in `origins::reply`.
       `message.channels`/`message.groups`), so a message's arrival is the
       membership. The agent has no tool to change which channels, and its setup
       line (`current_setup`) says it watches the channels it is added to.
+    - **Text filter.** The owner can set `Agent.watchFilter` in the Slack
+      dialog. When set, automatic notices must contain that phrase in the
+      normalized message text, ignoring case. Nonmatching messages never enter
+      a batch. @mentions and replies in existing threads keep their own routing.
     - **On or off** (owner request: the only way to stop Firefighter's
       triage replies was removing its app from the channel, which also lost
       its @mentions there). `Agent.watchOff` stops the watch for that agent:

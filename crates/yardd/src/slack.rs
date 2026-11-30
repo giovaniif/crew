@@ -2356,7 +2356,8 @@ async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value) -> bool {
     }
     // Its owner turned watching off: the message is the watch's, and dropped,
     // not kept for later (it would arrive as a stale storm when turned on).
-    if app.agents.get(agent).is_some_and(|a| a.watch_off) {
+    let Some(settings) = app.agents.get(agent) else { return true };
+    if settings.watch_off {
         return true;
     }
     if !slack.first_time(format!("watch/{agent}/{channel}:{ts}")) {
@@ -2364,6 +2365,9 @@ async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value) -> bool {
     }
     let text = crate::agents::clip(&from_slack(&message_text(ev)), WATCH_TEXT_MAX);
     if text.trim().is_empty() {
+        return true;
+    }
+    if !settings.watch_filter.is_empty() && !text.to_lowercase().contains(&settings.watch_filter.to_lowercase()) {
         return true;
     }
     let token = me.token.clone();

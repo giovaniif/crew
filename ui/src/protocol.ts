@@ -1300,6 +1300,8 @@ export interface Agent {
   /** Its Slack app stops watching the channels it is in: only @mentions,
    *  direct messages and replies in its threads reach it. Missing: watching. */
   watchOff?: boolean;
+  /** Only automatic Slack notices containing this phrase reach the agent. */
+  watchFilter?: string;
   /** A record this Mac keeps for a host that refused to take it for good
    *  (another Mac's copy is there): why, so its page can say so. */
   handOverError?: string;
