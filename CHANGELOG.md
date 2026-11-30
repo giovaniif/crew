@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.27.1 (2026-11-30)
+
+- **Find conversations that need you.** Cmd+K puts action requests and new replies first. An Unread button at the bottom of the sidebar opens that list, including replies from agents.
+- **Server status is at the right of the bottom bar.** Click the chip to open Hosts. Archived sessions are available from the sidebar’s ellipsis menu.
+- **Slack file previews recover missing details.** Switchyard looks up shared files with incomplete metadata and tries the original image when a thumbnail is unavailable.
+- **Open Notion previews in Codex.** Click Open Notion preview to load the embedded page. Switchyard routes the preview’s callbacks to Notion.
+
 ## 0.27.0 (2026-11-30)
 
 - **Preview diagrams in the workspace.** Open HTML diagrams with zoom and a source view, and preview standalone Mermaid and SVG files alongside the conversation.
