@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.27.0 (2026-11-30)
+
+- **Preview diagrams in the workspace.** Open HTML diagrams with zoom and a source view, and preview standalone Mermaid and SVG files alongside the conversation.
+- **Downloads are easier to find.** The Mac app reveals completed workspace downloads in Finder.
+- **Find OpenCode models faster.** The picker groups them by provider, shows readable names, and keeps search visible. OpenCode 2 offers effort selection on models with variants.
+- **See OpenCode Go limits in the bottom bar.** Connected Go accounts show their 5-hour, weekly and monthly usage and reset times.
+
 ## 0.26.0 (2026-11-30)
 
 - **Pictures, videos and files in Slack.** A shared picture shows in the conversation and opens larger on a click. A video or a sound plays when you press Play, and any file has Save and a link to it in Slack.
