@@ -138,10 +138,8 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, args: Value) -> R
         .request("mcpServerStatus/list", json!({ "detail": "toolsAndAuthOnly", "serverName": server, "threadId": thread_id }))
         .await?;
     let entry = status["data"].as_array().and_then(|l| l.iter().find(|s| s["name"] == server.as_str())).context("the widget's server is gone")?;
-    let t = &entry["tools"][tool];
-    if t.is_null() {
-        bail!("{server} has no tool {tool}");
-    }
+    let (name, t) = widget_tool(&entry["tools"], &server, record["tool"].as_str().unwrap_or(""), tool)
+        .with_context(|| format!("{server} has no tool {tool} for this widget"))?;
     if !visible_to_widget(&t["_meta"]) {
         bail!("{tool} is not offered to widgets");
     }
@@ -150,11 +148,30 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, args: Value) -> R
     }
     let res = tokio::time::timeout(
         CALL_TIMEOUT,
-        c.request("mcpServer/tool/call", json!({ "threadId": thread_id, "server": server, "tool": tool, "arguments": args })),
+        c.request("mcpServer/tool/call", json!({ "threadId": thread_id, "server": server, "tool": name, "arguments": args })),
     )
     .await
     .context("the tool did not answer in time")??;
     Ok(res)
+}
+
+/// Codex aggregates hosted apps on one server. An app can ask for a tool
+/// by its short name, but only in the namespace that opened the widget.
+fn widget_tool<'a>(catalog: &'a Value, server: &str, origin: &str, requested: &str) -> Option<(&'a str, &'a Value)> {
+    let tools = catalog.as_object()?;
+    let qualified;
+    let name = if let ("codex_apps", Some((namespace, _))) = (server, origin.split_once('.')) {
+        if let Some((target, _)) = requested.split_once('.') {
+            if target != namespace { return None }
+            requested
+        } else {
+            qualified = format!("{namespace}.{requested}");
+            &qualified
+        }
+    } else {
+        requested
+    };
+    tools.get_key_value(name).map(|(name, tool)| (name.as_str(), tool))
 }
 
 /// Who may call a tool: no `visibility` means the model and widgets.
@@ -247,6 +264,21 @@ mod tests {
         assert_eq!((ok["ok"].as_bool(), ok["output"].as_str()), (Some(true), Some("p95: 8 points")));
         let failed = codex_event(&json!({ "id": "c1", "status": "failed", "error": { "message": "denied" }, "result": null }));
         assert_eq!((failed["ok"].as_bool(), failed["output"].as_str()), (Some(false), Some("denied")));
+    }
+
+    #[test]
+    fn hosted_widget_callbacks_use_only_the_origin_apps_namespace() {
+        let tools = json!({
+            "notion.notion-report-page-load": { "annotations": { "readOnlyHint": true } },
+            "slack.other": {},
+            "refresh": {},
+        });
+        let name = |requested| widget_tool(&tools, "codex_apps", "notion.notion-page-panel", requested).map(|(name, _)| name);
+        assert_eq!(name("notion-report-page-load"), Some("notion.notion-report-page-load"));
+        assert_eq!(name("notion.notion-report-page-load"), Some("notion.notion-report-page-load"));
+        assert_eq!(name("slack.other"), None);
+        assert_eq!(name("refresh"), None);
+        assert_eq!(widget_tool(&tools, "chart", "show_chart", "refresh").map(|(name, _)| name), Some("refresh"));
     }
 
     #[test]

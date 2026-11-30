@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { clampHeight, cspFor, frameDocument, origins, route, toolResult } from "./widget";
+import { clampHeight, cspFor, frameDocument, origins, route, toolResult, widgetFrameSource } from "./widget";
 
 const env = { maxWidth: 640, touch: false, desktop: false };
 
@@ -32,6 +32,19 @@ test("the policy comes before anything the widget wrote", () => {
   expect(doc.startsWith('<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src')).toBe(true);
   expect(doc.indexOf("<script>")).toBeGreaterThan(doc.indexOf("Content-Security-Policy"));
   expect(frameDocument({ html: "", csp: { connectDomains: ['https://a.example"><script>'] } })).not.toContain("<script>");
+});
+
+test("only widgets with an allowed HTTPS child use an opaque data document", () => {
+  const html = "<h1>Relatório</h1>";
+  expect(widgetFrameSource({ html, csp: { frameDomains: ["http://not-allowed.example"] } })).toEqual({
+    srcDoc: frameDocument({ html, csp: { frameDomains: ["http://not-allowed.example"] } }),
+    sandbox: "allow-scripts",
+  });
+  const record = { html, csp: { frameDomains: ["https://panel.example"] } };
+  const nested = widgetFrameSource(record);
+  expect(nested.sandbox).toBe("allow-scripts allow-same-origin");
+  expect(nested.src?.startsWith("data:text/html;charset=utf-8,")).toBe(true);
+  expect(decodeURIComponent(nested.src!.split(",")[1])).toBe(frameDocument(record));
 });
 
 describe("messages from the widget", () => {

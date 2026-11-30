@@ -69,6 +69,16 @@ export function frameDocument(record: Pick<WidgetRecord, "html" | "csp">): strin
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${escAttr(cspFor(record.csp))}">${record.html}`;
 }
 
+/** An opaque data document stays isolated even with allow-same-origin.
+ *  That flag lets its declared HTTPS child frames retain their real origins. */
+export function widgetFrameSource(record: Pick<WidgetRecord, "html" | "csp">) {
+  const html = frameDocument(record);
+  if (origins(record.csp?.frameDomains).some((origin) => origin.startsWith("https://"))) {
+    return { src: `data:text/html;charset=utf-8,${encodeURIComponent(html.toWellFormed())}`, sandbox: "allow-scripts allow-same-origin" };
+  }
+  return { srcDoc: html, sandbox: "allow-scripts" };
+}
+
 export interface HostEnv {
   /** Width the frame has, for `containerDimensions`. */
   maxWidth: number;

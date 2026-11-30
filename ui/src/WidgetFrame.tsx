@@ -1,10 +1,10 @@
 // A tool call's MCP Apps widget in the thread: the chart a Datadog query
 // draws, a table, a form. The HTML runs in a sandboxed frame (see widget.ts for
 // what it may do); this component is the host it talks to.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { WidgetRef } from "./protocol";
 import type { Actions } from "./store";
-import { frameDocument, route, toolResult, type HostEnv, type WidgetRecord } from "./widget";
+import { widgetFrameSource, route, toolResult, type HostEnv, type WidgetRecord } from "./widget";
 
 const START_HEIGHT = 180;
 
@@ -18,6 +18,7 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
   const [height, setHeight] = useState(START_HEIGHT);
   const [busy, setBusy] = useState(false);
   const [callError, setCallError] = useState<string | null>(null);
+  const source = useMemo(() => record && widgetFrameSource(record), [record]);
 
   useEffect(() => {
     const el = box.current;
@@ -55,7 +56,7 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
     let calling = false;
     const onMessage = async (e: MessageEvent) => {
       // Only this widget's own frame; never another frame or window.
-      if (!win() || e.source !== win()) return;
+      if (!win() || e.source !== win() || e.origin !== "null") return;
       const msg = e.data;
       const step = route(msg, env(), heightNow);
       const id = msg?.id;
@@ -102,14 +103,13 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
         <div className="widget-note muted small">
           {label}: {error}
         </div>
-      ) : record ? (
+      ) : source ? (
         <iframe
           ref={frame}
           title={label}
           className="widget-frame"
-          sandbox="allow-scripts"
+          {...source}
           referrerPolicy="no-referrer"
-          srcDoc={frameDocument(record)}
           style={{ height }}
         />
       ) : (
