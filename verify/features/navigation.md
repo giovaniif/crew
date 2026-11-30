@@ -30,7 +30,8 @@ yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"lab
 ### command-k-prioritizes-attention
 Viewports: both
 The empty palette puts pending approvals first and unseen answers before recent
-sessions. A conversation whose answer was already seen stays under Sessions.
+sessions. A conversation whose answer was already seen stays under Sessions. The Unread
+button stays below the scrolling sidebar and opens that same list.
 
 ```sh
 yv drive new --steps '[
@@ -44,6 +45,28 @@ yv drive new --steps '[
   {"eval":"(() => { let group; for (const el of document.querySelector(\".navigation-results\").children) { group = el.querySelector(\".list-head\")?.textContent ?? group; if (el.querySelector(\".navigation-title\").textContent === \"TEST-say hello\") return group; } })()","equals":"Sessions"},
   {"shot":"command-k-attention"}
 ]'
+```
+
+### unread-button-opens-priority-list
+Viewports: both
+Unread replies have a shortcut below the scrolling sidebar, even when the
+conversation rows are off screen.
+
+```sh
+STEPS='[
+  {"eval":"localStorage.setItem(\"yard.seen.since\", \"1\"); true","equals":true},
+  {"reload":true}
+]'
+CHECK='[
+  {"expect":"css:.sidebar-attention button","text":"Unread","inViewport":true},
+  {"eval":"!document.querySelector(\".session-list\").contains(document.querySelector(\".sidebar-attention\"))","equals":true},
+  {"shot":"unread-shortcut"},
+  {"click":"css:.sidebar-attention button"},
+  {"expect":"role:dialog:Go to session or page"},
+  {"expect":{"css":".navigation-results .list-head","exact":true,"hasText":"Answered"}}
+]'
+yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson check "$CHECK" '$steps + $check')"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson check "$CHECK" '$steps + [{"click":"role:button:Open sessions"}] + $check')"
 ```
 
 ### command-k-finds-agents
@@ -83,16 +106,14 @@ yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session o
 Viewports: both
 The empty palette lists sessions by recency, so a turn starting elsewhere
 re-sorts it while it is open. The highlighted session must stay highlighted,
-and Enter must open it, not whichever session slid into its row (#485). Each
-viewport messages a session listed below the highlighted second row (checked
-before the message), which moves it to the top.
+and Enter must open it, not whichever session slid into its row (#485). Each viewport messages a session below the highlighted row. Its new answer moves it to the Answered group.
 
 ```sh
 for vp in desktop:sid_fail mobile:sid_think; do
   sid=$(v ${vp#*:}); vp=${vp%%:*}
   title=$(yv state | python3 -c 'import json,sys; print(next(s["title"] for s in json.load(sys.stdin)["sessions"] if s["id"]==sys.argv[1]))' "$sid")
   (sleep 8; yv api '{"op":"session.send","sessionId":"'$sid'","text":"TEST-nav re-sort '$vp'"}' --wait '{"op":"event","event":{"type":"turn_completed"}}') &
-  yv drive new --viewport $vp --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"press":"ArrowDown"},{"eval":"window.__picked = document.querySelector(\"[role=option][aria-selected=true] .navigation-title\").textContent; const t = [...document.querySelectorAll(\".navigation-option .navigation-title\")].map((e) => e.textContent); t.indexOf(\"'"$title"'\") > 1","equals":true},{"shot":"picked"},{"wait":12000},{"eval":"document.querySelector(\".navigation-option .navigation-title\").textContent","equals":"'"$title"'"},{"shot":"after-re-sort"},{"eval":"document.querySelector(\"[role=option][aria-selected=true] .navigation-title\").textContent === window.__picked","equals":true},{"press":"Enter"},{"wait":"css:.thread"},{"eval":"document.querySelector(\".session-row.active .session-title\").textContent === window.__picked","equals":true}]'
+  yv drive new --viewport $vp --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"press":"ArrowDown"},{"eval":"window.__picked = document.querySelector(\"[role=option][aria-selected=true] .navigation-title\").textContent; const t = [...document.querySelectorAll(\".navigation-option .navigation-title\")].map((e) => e.textContent); t.indexOf(\"'"$title"'\") > 1","equals":true},{"shot":"picked"},{"wait":12000},{"eval":"[...document.querySelectorAll(\".navigation-results .list-head\")].find(el => el.textContent === \"Answered\").nextElementSibling.querySelector(\".navigation-title\").textContent","equals":"'"$title"'"},{"shot":"after-re-sort"},{"eval":"document.querySelector(\"[role=option][aria-selected=true] .navigation-title\").textContent === window.__picked","equals":true},{"press":"Enter"},{"wait":"css:.thread"},{"eval":"document.querySelector(\".session-row.active .session-title\").textContent === window.__picked","equals":true}]'
   wait
 done
 ```

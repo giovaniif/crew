@@ -4,7 +4,7 @@ import { ENGINE_NAME } from "./engines";
 import { hiddenFromSidebar } from "./automations";
 import { handleOf, isAgentConversation } from "./agents";
 
-type Attention = "Needs attention" | "Answered";
+export type Attention = "Needs attention" | "Answered" | "Unread";
 
 export interface NavigationEntry {
   id: string;
@@ -70,6 +70,7 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
   return [
     ...conversations.filter((entry) => entry.group === "Needs attention"),
     ...conversations.filter((entry) => entry.group === "Answered"),
+    ...conversations.filter((entry) => entry.group === "Unread"),
     ...rows.filter((entry) => entry.group === "Sessions").slice(0, 8),
     ...agents.filter((entry) => entry.group === "Agents"),
     ...pages,

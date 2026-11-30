@@ -50,7 +50,7 @@ import { isAgentHome, loadChoice, loadFolder, loadHost, readRecent, rememberSess
 export { isAgentHome, loadChoice, readRecent } from "./sessionDefaults";
 export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
-import { navigationShortcut, type NavigationEntry } from "./navigation";
+import { navigationEntries, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -216,6 +216,16 @@ export function App() {
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
   const seen = useSeen(state.sessions, route.page === "session" ? route.id : agentChat ?? null, state.restore);
+  const attentionFor = (session: SessionMeta): Attention | undefined => {
+    const online = hostOnline(state, hostOf(session));
+    const mark = rowState(session, seen.seenAt(session.id), online, seen.isUnread(session.id));
+    if (online && (session.needsYou || mark === "approval" || mark === "connector")) return "Needs attention";
+    if (mark === "answered") return "Answered";
+    if (mark === "unread") return "Unread";
+  };
+  const priorityRows = navigationEntries(Object.values(state.sessions), state, "", attentionFor);
+  const unreadCount = priorityRows.filter(({ group }) => group === "Answered" || group === "Unread").length;
+  const actionCount = priorityRows.filter(({ group }) => group === "Needs attention").length;
   const selectedSession = route.page === "session" ? state.sessions[route.id] : agentChat ? state.sessions[agentChat] : undefined;
   const selectedUsageAccount = selectedSession ? { host: hostOf(selectedSession), engine: selectedSession.engine, account: accountOf(selectedSession) }
     : route.page === "new" ? draftUsageAccount : undefined;
@@ -356,6 +366,8 @@ export function App() {
         <Sidebar
           state={state}
           seen={seen}
+          unreadCount={unreadCount}
+          actionCount={actionCount}
           actions={sidebarActions}
           shown={visibleHosts}
           open={drawer}
@@ -469,7 +481,7 @@ export function App() {
           <UsageBar {...usage} />
         </div>
       </div>
-      {navigating && <NavigationPalette state={state} seen={seen} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
+      {navigating && <NavigationPalette state={state} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
       {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
       <SlackIcons state={state} actions={actions} />
     </DrawerContext.Provider>
@@ -1062,9 +1074,11 @@ function FoldedMark({ sessions }: { sessions: SessionMeta[] }) {
   );
 }
 
-function Sidebar({ state, seen, actions, shown, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, seen, unreadCount, actionCount, actions, shown, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
   seen: ReturnType<typeof useSeen>;
+  unreadCount: number;
+  actionCount: number;
   actions: Actions;
   shown: string[];
   open: boolean;
@@ -1325,6 +1339,15 @@ function Sidebar({ state, seen, actions, shown, open, hidden, nativeMenu, onImpo
             </span>
           </button>
           {showArchived && <div className="archived-list">{roots(archived).map(tree)}</div>}
+        </div>
+      )}
+      {(unreadCount > 0 || actionCount > 0) && (
+        <div className="sidebar-attention">
+          <button className="btn-quiet" type="button" onClick={onNavigate}
+            aria-label={[unreadCount && `${unreadCount} unread`, actionCount && `${actionCount} need attention`].filter(Boolean).join(", ")}>
+            <span className={`dot ${actionCount ? "dot-needs_approval" : "dot-agents dot-answered"}`} aria-hidden="true" />
+            {unreadCount ? `Unread · ${unreadCount}` : `Needs attention · ${actionCount}`}
+          </button>
         </div>
       )}
       <PressureBanners state={state} actions={actions} place="side" />
