@@ -24,8 +24,8 @@ yv iso down
 
 ### opencode-v2-models-in-new-session
 Viewports: both
-When the OpenCode CLI returns model IDs and rejects `--verbose`, New session
-offers the OpenCode account and the Go model from the host's catalog.
+When the OpenCode CLI rejects `--verbose`, New session offers the Go model
+with its name and efforts from the local API catalog.
 
 ```sh
 yv iso up --name map-opencode-v2 --env YARD_TEST_OPENCODE_V2=1
@@ -37,8 +37,11 @@ STEPS='[
   {"press":"Escape"},
   {"click":"css:.model-trigger"},
   {"click":"role:button:OpenCode · 2 models"},
-  {"click":{"role":"button","name":"opencode-go/fake-go","exact":true}},
-  {"expect":"role:button:Model opencode-go/fake-go"},
+  {"click":"role:button:OpenCode Go · 1 model"},
+  {"click":{"role":"button","name":"Fake Go","exact":true}},
+  {"expect":"role:button:Model Fake Go (OpenCode Go)"},
+  {"click":"role:button:Effort Default"},
+  {"click":"role:menuitemradio:High"},
   {"shot":"opencode-go-selected"},
   {"fill":"label:Message","value":"TEST-OpenCode Go"},
   {"click":"role:button:Send"},
@@ -46,7 +49,7 @@ STEPS='[
 ]'
 yv drive new --iso map-opencode-v2 --viewport desktop --steps "$STEPS"
 yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + [$steps[] | if has("fill") then {"press":"Escape"}, . else . end]')"
-yv state --iso map-opencode-v2 --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","status":"idle"}]}'
+yv state --iso map-opencode-v2 --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","effort":"high","status":"idle"}]}'
 ```
 
 ### model-list-scrolls-under-the-header

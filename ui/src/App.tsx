@@ -1741,7 +1741,7 @@ export function ModelPicker(props: {
                     </div>
                   </div>
                 )}
-                {ordered.map((engine) => {
+                {matches.map(({ engine, models: list }) => {
                   const isHandoff = !!handoff && engine !== value.engine;
                   const disabled = isHandoff && handoff.blocked;
                   // Searching opens every matching engine and provider.

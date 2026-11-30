@@ -46,7 +46,7 @@ const catalog = () => {
     );
   }
   if (connected().includes("fakeprov")) models.push(["fakeprov/fake-pro", { name: "Fake Pro", variants: { low: {}, high: {} } }]);
-  if (v2) models.push(["opencode-go/fake-go", { name: "Fake Go", variants: {} }]);
+  if (v2) models.push(["opencode-go/fake-go", { name: "Fake Go", variants: { high: {} } }]);
   return models;
 };
 
