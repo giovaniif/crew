@@ -196,22 +196,37 @@ async fn load_api_models(app: &Arc<App>) -> Result<Vec<Value>> {
     let mut child = serve_command(app, DEFAULT, port, &password)?.spawn().context("could not start `opencode serve`")?;
     let stdin = child.stdin.take().context("serve stdin")?;
     let auth = base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"));
-    let started = std::time::Instant::now();
-    while started.elapsed() < Duration::from_secs(60) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    let initial = loop {
         if let Ok(answer) = http_within(Duration::from_secs(5), port, &auth, "GET", "/api/model", None).await {
             let models = parse_api_models(&answer);
             if !models.is_empty() {
-                // Closing stdin asks the shell in front of the server to stop it.
-                drop(stdin);
-                return Ok(models);
+                break models;
             }
         }
         if child.try_wait().ok().flatten().is_some() {
             bail!("`opencode serve` exited while loading models");
         }
+        if std::time::Instant::now() >= deadline {
+            bail!("OpenCode's server did not provide its models");
+        }
         tokio::time::sleep(Duration::from_millis(200)).await;
+    };
+    // A cold V2 server lists its built-ins before provider plugins activate.
+    // The OpenCode CLI also waits for the plugin list before reading models.
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) {
+        let Ok(plugins) = http_within(remaining, port, &auth, "GET", "/api/plugin", None).await else { break };
+        if !plugins["data"].as_array().is_some_and(|plugins| plugins.is_empty()) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    bail!("OpenCode's server did not provide its models")
+    let models = http_within(Duration::from_secs(5), port, &auth, "GET", "/api/model", None).await
+        .ok().map(|answer| parse_api_models(&answer)).filter(|models| !models.is_empty()).unwrap_or(initial);
+    // Closing stdin asks the shell in front of the server to stop it.
+    drop(stdin);
+    Ok(models)
 }
 
 /// Go meters use only the active Go key. Export stdout stays in memory and
