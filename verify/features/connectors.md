@@ -271,8 +271,9 @@ yv drive 'session:TEST-p95 latency' --allow-errors --steps '[{"expect":"css:.thr
 ### codex-notion-preview
 Viewports: both
 A hosted Notion widget waits for the user to open its preview. Its own frame
-stays opaque while declared child frames can keep their HTTPS origin. The short
-embed callback resolves to the Notion namespace once the user opens the preview.
+stays opaque while declared child frames can keep their HTTPS origin. The
+widget can request load reporting and embed setup together after the user opens
+the preview. If the setup callback omits the page ID, it uses the panel's page.
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"[notion-panel] TEST-hosted Notion"}' --wait '{"op":"created"}' --save notion_sid=sessionId
@@ -282,10 +283,12 @@ yv drive 'session:{{notion_sid}}' --steps '[
   {"click":"role:button:Open Notion preview"},
   {"expect":"css:iframe.widget-frame[src^=data][sandbox*=allow-same-origin]"},
   {"eval":"document.querySelector(\"iframe.widget-frame\").contentDocument === null","equals":true},
+  {"wait":1000},
   {"expect":"css:.widget-status","count":0},
   {"shot":"notion-preview"}
 ]'
-grep -F 'hosted widget tool notion.notion-prepare-embed-session' "$(v fake)/codex.log"
+grep -F 'hosted widget tool notion.notion-report-page-load' "$(v fake)/codex.log"
+grep -F 'hosted widget tool notion.notion-prepare-embed-session TEST-page' "$(v fake)/codex.log"
 ```
 
 ### claude-chart

@@ -55,8 +55,13 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
       desktop: !!(window as any).__TAURI__,
     });
     let heightNow = START_HEIGHT;
-    let calling = false;
-    const onMessage = async (e: MessageEvent) => {
+    let active = true;
+    let pending = 0;
+    let lastCall = Promise.resolve();
+    const allowNotionEmbed = notionPanel && notionConsent;
+    // Notion may start its embed handshake while reporting the initial load.
+    const limit = allowNotionEmbed ? 3 : 1;
+    const onMessage = (e: MessageEvent) => {
       // Only this widget's own frame; never another frame or window.
       if (!win() || e.source !== win() || e.origin !== "null") return;
       const msg = e.data;
@@ -78,24 +83,35 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
           window.open(step.url, "_blank", "noopener,noreferrer");
           return send({ id, result: {} });
         case "call": {
-          // One at a time: a widget cannot flood its server or the thread with approvals.
-          if (calling) return send({ id, error: { code: -32000, message: "Another call from this widget is still running." } });
-          calling = true;
+          if (pending >= limit) return send({ id, error: { code: -32000, message: "Another call from this widget is still running." } });
+          pending++;
           setBusy(true);
-          setCallError(null);
-          const r = await actions.widgetCall(sessionId, app.id, step.tool, step.args, notionPanel && notionConsent);
-          calling = false;
-          setBusy(false);
-          if (r.error) {
-            setCallError(r.error);
-            return send({ id, error: { code: -32000, message: r.error } });
-          }
-          return send({ id, result: r.result ?? {} });
+          lastCall = lastCall.then(async () => {
+            if (!active) return;
+            setCallError(null);
+            try {
+              const r = await actions.widgetCall(sessionId, app.id, step.tool, step.args, allowNotionEmbed);
+              if (!active) return;
+              if (r.error) throw new Error(r.error);
+              send({ id, result: r.result ?? {} });
+            } catch (error) {
+              if (!active) return;
+              const message = error instanceof Error ? error.message : "The widget call failed.";
+              setCallError(message);
+              send({ id, error: { code: -32000, message } });
+            } finally {
+              if (--pending === 0 && active) setBusy(false);
+            }
+          });
+          return;
         }
       }
     };
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    return () => {
+      active = false;
+      window.removeEventListener("message", onMessage);
+    };
   }, [record, source, sessionId, app.id, notionPanel, notionConsent]);
 
   const label = `${app.tool} · ${app.server}`;

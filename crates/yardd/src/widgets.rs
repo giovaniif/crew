@@ -118,7 +118,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     Ok(())
 }
 
-async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, args: Value, allow_notion_embed: bool) -> Result<Value> {
+async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, mut args: Value, allow_notion_embed: bool) -> Result<Value> {
     let record = load(app, sid, id)?;
     let server = record["server"].as_str().context("the widget names no server")?.to_string();
     let meta = app.meta(sid).context("no such session")?;
@@ -144,7 +144,7 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, args: Value, allo
     if !visible_to_widget(&t["_meta"]) {
         bail!("{tool} is not offered to widgets");
     }
-    if t["annotations"]["readOnlyHint"] != true && !(allow_notion_embed && notion_embed_call(&record, name, &args)) {
+    if t["annotations"]["readOnlyHint"] != true && !(allow_notion_embed && notion_embed_call(&record, name, &mut args)) {
         bail!("Switchyard lets a Codex widget run only read-only tools; {tool} is not marked read-only");
     }
     let res = tokio::time::timeout(
@@ -158,7 +158,7 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, args: Value, allo
 
 /// The user can open the official Notion page panel, which needs its two
 /// short-lived embed authorization calls. No other widget writes use this grant.
-fn notion_embed_call(record: &Value, name: &str, args: &Value) -> bool {
+fn notion_embed_call(record: &Value, name: &str, args: &mut Value) -> bool {
     if record["server"] != "codex_apps" || record["tool"] != "notion.notion-page-panel" {
         return false;
     }
@@ -166,8 +166,11 @@ fn notion_embed_call(record: &Value, name: &str, args: &Value) -> bool {
         "notion.notion-authorize-embed-session" => true,
         "notion.notion-prepare-embed-session" => {
             let page = record["result"]["structuredContent"]["page_id"].as_str().or(record["input"]["page_id"].as_str());
-            matches!((page, args["page_id"].as_str()), (Some(page), Some(requested))
-                if !page.is_empty() && page.replace('-', "").eq_ignore_ascii_case(&requested.replace('-', "")))
+            let Some(page) = page.filter(|page| !page.is_empty()) else { return false };
+            if args["page_id"].is_null() {
+                args["page_id"] = json!(page);
+            }
+            args["page_id"].as_str().is_some_and(|requested| page.replace('-', "").eq_ignore_ascii_case(&requested.replace('-', "")))
         }
         _ => false,
     }
@@ -302,11 +305,14 @@ mod tests {
     #[test]
     fn consent_covers_only_the_notion_panel_and_its_embed_session() {
         let record = json!({ "server": "codex_apps", "tool": "notion.notion-page-panel", "input": { "page_id": "a-b" } });
-        assert!(notion_embed_call(&record, "notion.notion-prepare-embed-session", &json!({"page_id":"AB"})));
-        assert!(!notion_embed_call(&record, "notion.notion-prepare-embed-session", &json!({"page_id":"different"})));
-        assert!(notion_embed_call(&record, "notion.notion-authorize-embed-session", &json!({})));
-        assert!(!notion_embed_call(&record, "notion.notion-update-page", &json!({})));
-        assert!(!notion_embed_call(&json!({"server":"chart","tool":"chart.show"}), "notion.notion-authorize-embed-session", &json!({})));
+        let mut missing_page = json!({});
+        assert!(notion_embed_call(&record, "notion.notion-prepare-embed-session", &mut missing_page));
+        assert_eq!(missing_page["page_id"], "a-b");
+        assert!(notion_embed_call(&record, "notion.notion-prepare-embed-session", &mut json!({"page_id":"AB"})));
+        assert!(!notion_embed_call(&record, "notion.notion-prepare-embed-session", &mut json!({"page_id":"different"})));
+        assert!(notion_embed_call(&record, "notion.notion-authorize-embed-session", &mut json!({})));
+        assert!(!notion_embed_call(&record, "notion.notion-update-page", &mut json!({})));
+        assert!(!notion_embed_call(&json!({"server":"chart","tool":"chart.show"}), "notion.notion-authorize-embed-session", &mut json!({})));
     }
 
     #[test]

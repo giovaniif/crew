@@ -197,9 +197,14 @@ async fn a_hosted_notion_panel_resolves_short_callbacks_and_checks_embed_consent
     assert_eq!(report["result"]["structuredContent"]["tool"], "notion.notion-report-page-load");
     let prepare = "notion-prepare-embed-session";
     assert!(ask(&mut c, call(prepare, "TEST-page", false)).await["error"].is_string());
-    let allowed = ask(&mut c, call(prepare, "TEST-page", true)).await;
+    let mut missing_page = call(prepare, "TEST-page", true);
+    missing_page["arguments"] = json!({});
+    let allowed = ask(&mut c, missing_page).await;
     assert_eq!(allowed["result"]["structuredContent"]["tool"], "notion.notion-prepare-embed-session");
+    assert_eq!(allowed["result"]["structuredContent"]["page_id"], "TEST-page");
     assert!(ask(&mut c, call(prepare, "TEST-other-page", true)).await["error"].is_string());
+    let authorized = ask(&mut c, call("notion-authorize-embed-session", "TEST-page", true)).await;
+    assert_eq!(authorized["result"]["structuredContent"]["tool"], "notion.notion-authorize-embed-session");
     assert!(ask(&mut c, call("notion-update-page", "TEST-page", true)).await["error"].is_string());
     assert!(ask(&mut c, call("other.read", "TEST-page", true)).await["error"].is_string());
 }
