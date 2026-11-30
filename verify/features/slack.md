@@ -627,6 +627,27 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"op":"slack"}'
 ```
 
+### a-watched-message-filter
+Viewports: both
+Set a phrase in the agent's Slack dialog. A matching integration alert reaches
+the agent's conversation and gets a reply in its Slack thread. A routine event
+in the same channel creates neither a turn nor a reply.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Domain","engine":"codex","model":"fake-fast","effort":"low"},"ref":"domain"}' --wait '{"op":"agent.saved"}' --save domain=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{domain}}","origin":"http://127.0.0.1"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{domain}}","token":"xoxb-agent-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{domain}}","token":"xapp-1-agent-TEST"}' --wait '{"op":"slack"}'
+yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":"role:button:In Slack"},{"fill":"label:Only watch messages containing","value":"domain setup failed"},{"click":"role:button:Save filter"},{"expect":{"css":".slack-watch-filter button:disabled"}},{"shot":"watch-filter-desktop"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":"role:button:In Slack"},{"expect":"label:Only watch messages containing","value":"domain setup failed"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"watch-filter-mobile"}]'
+ROUTINE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Custom Domains upsell viewed"}' | jq -r .ts)
+FAILURE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Link Domain Setup Failed"}' | jq -r .ts)
+for i in $(seq 150); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$FAILURE" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" --arg routine "$ROUTINE" '(.posts | map(select(.thread_ts == $failed and .app == "agent")) | length == 1) and (.posts | all(.thread_ts != $routine))'
+yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".user-message .bubble","hasText":"TEST-Link Domain Setup Failed"}},{"expect":{"css":".user-message .bubble","hasText":"TEST-Custom Domains upsell viewed"},"count":0},{"shot":"failure-in-conversation"}]'
+yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'
+```
+
 ### read-in-slack-read-here
 Viewports: desktop
 A conversation he reads in Slack itself loses its unread count here: yardd

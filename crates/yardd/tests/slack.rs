@@ -1232,6 +1232,39 @@ async fn a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batc
 }
 
 #[tokio::test]
+async fn watched_phrase_filters_automatic_slack_turns_but_keeps_mentions() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-watch-filter");
+    let window = WINDOW_MS.to_string();
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_SLACK_WATCH_MS", &window)]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = watching_reviewer(&mut c).await;
+    let from = c.mark();
+    c.send(json!({ "op": "agent.save", "agent": { "id": id, "watchFilter": "  domain setup failed  " }, "ref": "filter" })).await;
+    let saved = c.wait_after(from, "watch filter saved", |m| m["op"] == "agent.saved").await;
+    assert_eq!(saved["agent"]["watchFilter"], "domain setup failed");
+
+    let routine = fake.say(alert("BPOSTHOG", "PostHog", "TEST-Custom Domains upsell viewed", "An upsell impression"));
+    let failure = fake.say(alert("BPOSTHOG", "PostHog", "TEST-Link Domain Setup Failed", "DNS record never appeared"));
+    let sid = chat_of(&mut c, &id).await;
+    c.wait_turn_done(&sid, 0).await;
+    let msgs = user_messages(&c, &sid);
+    assert_eq!(msgs.len(), 1);
+    assert_eq!(msgs[0]["origin"]["count"], 1);
+    assert_eq!(msgs[0]["origin"]["threadTs"], failure);
+    let text = msgs[0]["text"].as_str().unwrap();
+    assert!(text.contains("TEST-Link Domain Setup Failed") && !text.contains("upsell viewed"), "{text}");
+    let state = fake.wait("the reply in the failure thread", |s| FakeSlack::posts(s, &failure).len() == 1).await;
+    assert!(FakeSlack::posts(&state, &routine).is_empty());
+
+    let mention = fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "text": "<@UAGENT> TEST-still hear me?" }));
+    let place = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{mention}")).await;
+    c.wait_turn_done(&place, 0).await;
+    assert_eq!(user_messages(&c, &place).last().unwrap()["text"], "TEST-still hear me?");
+}
+
+#[tokio::test]
 async fn watching_off_drops_channel_messages_but_keeps_mentions() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-watch-off");
