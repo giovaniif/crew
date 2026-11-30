@@ -40,14 +40,16 @@ interface Watch {
  * The isolated app talks only to its own yardd. Google Fonts (the UI's Inter
  * and JetBrains Mono) are served from a local cache, fetched once, so
  * screenshots look real without a slow font host stalling navigation; every
- * other outside request is blocked.
+ * other outside request is blocked except profile photos from the local Slack fake.
  */
 const FONT_HOSTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const NET_CACHE = () => ensureDir(join(SHARED, "net-cache"));
 
 async function isolate(ctx: BrowserContext, iso: Iso) {
+  const slack = loadVars(iso.name).slack;
+  const faces = slack && /^http:\/\/127\.0\.0\.1:\d+$/.test(slack) ? `${slack}/_fake/face/` : null;
   await ctx.route(
-    (url) => !url.href.startsWith(iso.url) && !["data:", "blob:"].includes(url.protocol),
+    (url) => !url.href.startsWith(iso.url) && !["data:", "blob:"].includes(url.protocol) && !(faces && url.href.startsWith(faces)),
     async (route) => {
       const url = route.request().url();
       if (!FONT_HOSTS.test(url)) return route.abort("blockedbyclient");
