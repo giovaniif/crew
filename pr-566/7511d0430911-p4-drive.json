@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "ce0c9a7db7e62548c2207f4b7b44973af645962b",
+    "short": "ce0c9a7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T14:46:29.662Z"
+  },
+  "dir": "/tmp/yard-b040-base-picker",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2231,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/yard-b040-base-picker/opencode-picker-before-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 1608,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/yard-b040-base-picker/opencode-picker-before-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

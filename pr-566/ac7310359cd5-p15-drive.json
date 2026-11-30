@@ -1,0 +1,103 @@
+{
+  "ok": true,
+  "route": "session:s1a22cee42b2d",
+  "build": {
+    "sha": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+    "short": "6b0f8cd",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T14:48:21.355Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T14-49-02-259Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4811,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T14-49-02-259Z/file-links-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { window.__dl = []; window.__downloadAttached = false; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__downloadAttached = this.isConnected; window.__dl.push(fetch(this.href).then((r) => r.blob()).then(async (b) => [this.download, b.type, await b.text()])); } return click.call(this); }; return true; })()",
+          "value": true
+        },
+        {
+          "step": 7,
+          "eval": "window.__downloadAttached",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "Promise.all(window.__dl)",
+          "value": [
+            [
+              "TEST-report.csv",
+              "application/octet-stream",
+              "org,domain\n1,example.com\n"
+            ]
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4349,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T14-49-02-259Z/file-links-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { window.__dl = []; window.__downloadAttached = false; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__downloadAttached = this.isConnected; window.__dl.push(fetch(this.href).then((r) => r.blob()).then(async (b) => [this.download, b.type, await b.text()])); } return click.call(this); }; return true; })()",
+          "value": true
+        },
+        {
+          "step": 7,
+          "eval": "window.__downloadAttached",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "Promise.all(window.__dl)",
+          "value": [
+            [
+              "TEST-report.csv",
+              "application/octet-stream",
+              "org,domain\n1,example.com\n"
+            ]
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

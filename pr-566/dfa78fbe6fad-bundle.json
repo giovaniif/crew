@@ -1,0 +1,495 @@
+{
+  "v": 1,
+  "claim": "Workspace downloads can appear to do nothing on macOS and diagram files show source. The OpenCode picker is unwieldy, variants are missing with V2, and accounts are missing from the bottom usage bar.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040",
+  "base": "ce0c9a7db7e62548c2207f4b7b44973af645962b",
+  "head": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+  "changed": [
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/opencode.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/acp-agent.mjs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/opencode"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/FileView.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/UsageMeters.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/automations.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/automations.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/engines.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/engines.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/filePreview.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/filePreview.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usage.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usage.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usageResets.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/acp-engines.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/models.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/thread.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/usage.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T14:45:27.489Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ce0c9a7db7e62548c2207f4b7b44973af645962b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-new.json",
+          "sha256": "f1e0c4232b8742b8b26e03302178ef37dad36bde14e7f0a8b844b3397a4a72fa"
+        },
+        {
+          "path": "p1-new-mobile.png",
+          "sha256": "f30325e61692db0d7875cd3c3a99fbd8175528acf1f08e74bfe149a9fd4d9699"
+        },
+        {
+          "path": "p1-new-desktop.png",
+          "sha256": "1420e0846405cd95f3389bd999430d7eaf8dc261970e14a36a7643cec82491a6"
+        }
+      ],
+      "addedAt": "2026-11-30T14:46:34.174Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "ce0c9a7db7e62548c2207f4b7b44973af645962b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "b7277a5c96f2b530bad07c98fc5ce3aa1d075dc664f51bc0d67fdc7676876fa7"
+        }
+      ],
+      "addedAt": "2026-11-30T14:46:34.222Z",
+      "cmd": "verify/yv drive new --viewport desktop --steps '[{\"expect\":\"role:button:OpenCode · Default usage\",\"timeout\":2000}]'",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ce0c9a7db7e62548c2207f4b7b44973af645962b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "c431bb78dd321cf3b6d057c8160e5fd2d0d753946e15339ab3af613f8da71bc1"
+        },
+        {
+          "path": "p3-html-as-source-mobile.png",
+          "sha256": "94114fc7cf82cd5f0679f438f89a4a15bdbe63a881f3abfa1ff5b2619298169d"
+        },
+        {
+          "path": "p3-html-as-source-desktop.png",
+          "sha256": "1f4c0d65cd0b767d1444916dc8ecc2da672569b665eb98cdde320cf2990b3f2e"
+        }
+      ],
+      "addedAt": "2026-11-30T14:46:47.047Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ce0c9a7db7e62548c2207f4b7b44973af645962b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "7511d0430911cba3a7fb20a11c6594d082b07add52af33311e783695db59da04"
+        },
+        {
+          "path": "p4-opencode-picker-before-mobile.png",
+          "sha256": "4ddccfabef34d6f16d3d81f2b1a36821c30c6a40efbcfd33ba2cc35f8904f6c3"
+        },
+        {
+          "path": "p4-opencode-picker-before-desktop.png",
+          "sha256": "182071e5cc47dc30e64831f14bb18b7243a1ed9e60f3ebce2187081b4ac11468"
+        }
+      ],
+      "addedAt": "2026-11-30T14:46:51.507Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "87d736983503d5dfd18fa57e3db9d5431efbdc79e04406fc814c01d59c10140c"
+        }
+      ],
+      "addedAt": "2026-11-30T14:48:15.480Z",
+      "cmd": "verify/yv design-check --base ce0c9a7db7e6",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "5e111d23ea820fb37cbabb85c26a797434084a1539f9dfe47ac5ff10f5d94601"
+        }
+      ],
+      "addedAt": "2026-11-30T14:48:33.261Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd opencode::tests && CARGO_BUILD_JOBS=2 cargo test -p switchyard --bin switchyard && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "a7fcfedad0b93f2eed3e40f62ad28112393e595721a5b92b341c32cb6f7cadba"
+        },
+        {
+          "path": "p7-html-diagram-mobile.png",
+          "sha256": "8705d9aa0c506a4919891f611f299717a16dea26e71fbe1044b54c84bac40680"
+        },
+        {
+          "path": "p7-html-diagram-desktop.png",
+          "sha256": "220bbe4f725573733c17cd86b78a40593533d1c980c3dec864d6852b94674b01"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.576Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "f50a351b4c513b78e852a831ea1ea945bb94da36dfef07e951f0e1d3456cf56e"
+        },
+        {
+          "path": "p8-opencode-usage-mobile.png",
+          "sha256": "ba6c2e5df256864a22f2853ac7541ec0ac4ff16ccae12fcbbd944171997e4d72"
+        },
+        {
+          "path": "p8-opencode-usage-desktop.png",
+          "sha256": "61000bb1ac75c755566fc9f43fb714b1f04ddea93b9085d86c1235e2d6883f60"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.638Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-drive.json",
+          "sha256": "33c5a75d7c81b19c2b5c4d3e45fd3f328e62c9c1e0ddb50161522ab88b0204d4"
+        },
+        {
+          "path": "p9-opencode-account-desktop.png",
+          "sha256": "5bc1f5315d00307759c09ccbcbc03af7bfbf4917e658923d419874f905220db6"
+        },
+        {
+          "path": "p9-opencode-go-selected-desktop.png",
+          "sha256": "2d235d05ef4475f4d9bb010bbc0448b13322800b929fc3ea4065bcd96539b65a"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.685Z",
+      "failedApi": []
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p10-drive.json",
+          "sha256": "061fa2cc5344ce727097c2a4cba60d4a86328b0992a25402b8bb035801edb3c8"
+        },
+        {
+          "path": "p10-mermaid-file-mobile.png",
+          "sha256": "5cd1247d8722696c85ecc51bb31e014e65e3d62610c3aba179730c2e85f60723"
+        },
+        {
+          "path": "p10-mermaid-file-desktop.png",
+          "sha256": "fc9395a054a755dbb16577a5dbf70612c4ad370df06cc458a74e40d7d314a680"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.731Z",
+      "failedApi": []
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p11-drive.json",
+          "sha256": "faa37c2c16852fb98108ea26878b50d47d9259f6c4093fdec8eb4fb85da6a6ea"
+        },
+        {
+          "path": "p11-opencode-account-mobile.png",
+          "sha256": "cf6ebeefde29a598bd4f376255259df52d16f8d7591e3e5bf2f2ab1b1eb26230"
+        },
+        {
+          "path": "p11-opencode-go-selected-mobile.png",
+          "sha256": "2cc3db37c86ebc2840ce8ec976b6e5731e423aa25cdf8d29fa2e13689c2d91ba"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.780Z",
+      "failedApi": []
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p12-drive.json",
+          "sha256": "4ac15d5c3c2f540813bb738653e150a06f3e6330545ce60766be5e0cb6fd1c87"
+        },
+        {
+          "path": "p12-svg-diagram-mobile.png",
+          "sha256": "51448732978e719869514e4287738d569339644ab0878f54f2d4f02edf824d37"
+        },
+        {
+          "path": "p12-svg-diagram-desktop.png",
+          "sha256": "e849ac343319068db9ffc2d679a670ac05b29d19b5da8b2c57c37422eee6ceab"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.827Z",
+      "failedApi": []
+    },
+    {
+      "id": 13,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p13-drive.json",
+          "sha256": "3f85246f6bf6ad02ca7a75c2057ea98946de8fb23f148be95cd173960e777f10"
+        },
+        {
+          "path": "p13-opencode-providers-desktop.png",
+          "sha256": "826bdcee5a31f9a85a82c49d90e36a5c4c72b2e93ec3848d32e67fd301e2bd40"
+        },
+        {
+          "path": "p13-opencode-filter-pinned-desktop.png",
+          "sha256": "363908565dc394071d8f356149afb7a706dbaf85054c3ca15a5cfa3e74b9e4f6"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.876Z",
+      "failedApi": []
+    },
+    {
+      "id": 14,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p14-drive.json",
+          "sha256": "3e339f2978fb68563a2df329a688e1eed70f25c0a04bade16f88fbf3f113727b"
+        },
+        {
+          "path": "p14-opencode-providers-mobile.png",
+          "sha256": "9c3e46d99c3701ae7e804dbe8d29fd8e36ee318e4bf5044e8943509c7363c119"
+        },
+        {
+          "path": "p14-opencode-filter-pinned-mobile.png",
+          "sha256": "dd2f0697413e8dce0bb76534a35ba79170cfed89215473d2095801f898410372"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.927Z",
+      "failedApi": []
+    },
+    {
+      "id": 15,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p15-drive.json",
+          "sha256": "ac7310359cd5adefe9f9b4655abc02211c1e5be7af1293c7c9b2384a8ab4a460"
+        },
+        {
+          "path": "p15-file-links-mobile.png",
+          "sha256": "00fbfa2faf936f46543f52224756f919660e6aa7f29f42be0dccf439995fe73e"
+        },
+        {
+          "path": "p15-file-links-desktop.png",
+          "sha256": "5b5a36c1b04459489fb396a2a7f0b46b4d7b69c7d584bce637c6cadc50798cf9"
+        }
+      ],
+      "addedAt": "2026-11-30T14:49:12.979Z",
+      "failedApi": []
+    },
+    {
+      "id": 16,
+      "ref": "head",
+      "kind": "note",
+      "at": "6b0f8cd2f7de24cb5e3d144a4e460d006afd6417",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-11-30T14:49:13.023Z",
+      "text": "Browser checks ran in Chromium at phone and desktop widths. The Linux desktop-shell tests cover destination bookkeeping. Finder reveal in the native macOS app and usage refresh with a live Go credential were not exercised."
+    }
+  ]
+}
