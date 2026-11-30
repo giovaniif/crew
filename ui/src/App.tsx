@@ -149,7 +149,7 @@ const WAVES = "M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3";
 const RUNS_MARK = { approval: "A run needs approval", working: "A run is working" } as const;
 const GROUP_MARK = { approval: "A session needs approval", working: "A session is working" } as const;
 /** What the dot on the Agents row says. */
-const AGENTS_MARK = { approval: "An agent needs approval", needsYou: "An agent needs you", working: "An agent is working", failed: "An agent's turn failed", answered: "An agent answered" } as const;
+const AGENTS_MARK = { approval: "An agent needs approval", needsYou: "An agent needs you", working: "An agent is working", failed: "An agent's turn failed" } as const;
 
 /** An agent's place: its one conversation, or the empty one before its first message. */
 function AgentView({ state, actions, id }: { state: State; actions: Actions; id: string }) {

@@ -908,7 +908,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .dot-agents.dot-working { background: var(--ok); }
 .dot-agents.dot-approval { background: var(--warn); }
 .dot-agents.dot-failed { background: var(--bad-ink); }
-.dot-agents.dot-answered { background: var(--info); box-shadow: 0 0 0 3px var(--info-soft); }
 /* An agent asked for the user: amber like an approval, breathing like the card's mark. */
 .dot-agents.dot-needsYou { background: var(--warn); animation: breathe 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .dot-agents.dot-needsYou { animation: none; } }

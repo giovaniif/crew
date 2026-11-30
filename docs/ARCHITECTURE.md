@@ -864,8 +864,9 @@ the composer and session view in `App.tsx`.
   list, its groups, Pinned and Archived, and of Cmd-K's session rows
   (`isAgentConversation`). Their attention shows on the **Agents** nav row
   instead: a dot for the most pressing state of any agent's conversation
-  (needs approval, working, an unseen failure, an unseen answer; seen as in
-  the sidebar, `yard.seen`), and on each agent's card. Cmd-K lists the agents
+  (needs approval, needs you, working, or an unseen failure). Unseen answers
+  mark the agent's own sidebar row and card (seen as in the sidebar,
+  `yard.seen`). Cmd-K lists the agents
   themselves (group Agents, found by name or `@handle`), each opening its
   conversation. An OS
   notification about an agent's turn opens its conversation.

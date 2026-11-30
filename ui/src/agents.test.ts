@@ -168,8 +168,7 @@ test("the Agents row shows the most pressing state of any conversation", () => {
   const never = () => 0;
   const idle = session("s2");
   expect(agentsAttention(two, { s1: session("s1"), s2: idle }, never)).toBeNull();
-  expect(agentsAttention(two, { s1: session("s1", { turnEndedAt: 5, lastTurn: "completed" }), s2: idle }, never)).toBe("answered");
-  expect(agentsAttention(two, { s1: session("s1", { turnEndedAt: 5, lastTurn: "completed" }), s2: idle }, () => 5)).toBeNull();
+  expect(agentsAttention(two, { s1: session("s1", { turnEndedAt: 5, lastTurn: "completed" }), s2: idle }, never)).toBeNull();
   expect(agentsAttention(two, { s1: session("s1", { status: "running" }), s2: session("s2", { status: "needs_approval" }) }, never)).toBe("approval");
   expect(agentsAttention(two, { s1: session("s1", { status: "running" }), s2: idle }, never)).toBe("working");
 });
