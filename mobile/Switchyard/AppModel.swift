@@ -21,6 +21,14 @@ final class AppModel {
     var slackPath: [SlackRoute] = []
     /// Text the next Slack reply box opens with (the demo's screenshots).
     var slackDraft: String?
+    /// Which list the sidebar shows.
+    var section = AppSection.sessions
+    /// An agent with no conversation yet, open in the detail column to send it the first message.
+    var openAgent: String?
+    /// The agent form: an agent's id, or `new`.
+    var agentForm: FormRoute?
+    /// The automation form: `host` and the automation's id, or `new`.
+    var automationForm: FormRoute?
     let voice: VoiceController
     let demo: Bool
     /// `-screen <name>` for screenshots: which screen the demo opens on.
@@ -69,6 +77,7 @@ final class AppModel {
         yard?.stop()
         voice.turnOff()
         selected = nil
+        openAgent = nil
         let yard = Yard(host: url, transport: WebSocketTransport(host: url))
         yard.deviceName = UIDevice.current.name
         yard.onConnected = { [weak self, weak yard] in
@@ -108,6 +117,7 @@ final class AppModel {
         yard?.stop()
         yard = nil
         selected = nil
+        openAgent = nil
         UserDefaults.standard.removeObject(forKey: "selectedHost")
     }
 
@@ -130,11 +140,20 @@ final class AppModel {
             let parts = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map { $0.split(separator: "/").map(String.init) } ?? []
             if screen.hasPrefix("slack@") { slackDraft = "Can you check the release notes @" }
             yard.onConnected = { [weak self] in
-                self?.selected = SlackRoute.tag
+                self?.section = .slack
                 if parts.count >= 2 { self?.slackPath = [.conversation(team: parts[0], channel: parts[1])] }
                 if parts.count >= 3 { self?.slackPath.append(.thread(team: parts[0], channel: parts[1], ts: transport.slack.moved(parts[2]))) }
             }
         }
+        // `agents`, `automations`; `agent-edit:<id>`, `automation-edit:<id>`, `agent-start:<id>`.
+        if let s = AppSection(rawValue: screen) { section = s }
+        let arg = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
+        if screen.hasPrefix("agent") { section = .agents }
+        if screen.hasPrefix("automation") { section = .automations }
+        // Forms read the record when they open: once the snapshot is in.
+        if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
+        if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
+        if screen.hasPrefix("agent-start:") { openAgent = arg }
         if screen == "new" { showNew = true }
         if screen == "settings" { showSettings = true }
         if screen.hasPrefix("voice:") { voice.demo(.listening, heard: "Ship it once the tests pass, and tell me what changed") }

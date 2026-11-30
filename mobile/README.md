@@ -20,12 +20,20 @@ and stores no engine credentials.
   button): it listens, sends after a pause, reads the answer aloud and listens
   again; talk over it or say "stop". Approvals are announced and answered on
   screen. Voice mode started on New session goes on in the session it opens.
-- **Slack**: his own Slack as the host has it (a row above the sessions):
+- **Slack**: his own Slack as the host has it (Slack in the list switcher):
   DMs, group DMs and imported channels with unread counts, favorites first,
   a filter and an order; a conversation with pictures, day separators, app
   messages' cards, files (open in Slack), reactions and threads; a reply box
   with Slack's formatting and @ suggestions of people and the agents he can
   call. Opening a conversation marks it read, as on the web.
+- **Agents and Automations**: the list switcher (top right, or the title) goes to Sessions,
+  Agents, Automations and Slack. Agents: each with its status, opening its one
+  conversation (or a first-message page), created, edited and deleted with
+  the web form's fields (connectors and Slack stay on the web). Automations:
+  each host's, with schedule, next run, how the last run went, an on/off
+  switch, Run now and its newest runs, which open as sessions; created and
+  edited with the web form's fields (interval, daily, weekly or manual,
+  active window, usage limits; connectors stay on the web).
 - **Workspace**: terminals, changes, pull requests and processes stay in the
   host's web page, opened in a sheet from a session's menu.
 - **Demo**: "Look around with demo sessions" on the connect screen shows the

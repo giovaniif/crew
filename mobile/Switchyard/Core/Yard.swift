@@ -23,6 +23,8 @@ final class Yard {
     private(set) var models: [String: Models] = [:]
     private(set) var hosts: [HostEntry] = []
     private(set) var agents: [AgentInfo] = []
+    /// Each host's own automations, by host id (`local` is this one).
+    private(set) var automations: [String: [Automation]] = [:]
     private(set) var hostName = ""
     private(set) var stats: HostStats?
     private(set) var workspace: [String: String] = [:]
@@ -150,6 +152,7 @@ final class Yard {
             sessions = next
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
             agents = msg["agents"].list.compactMap(AgentInfo.init)
+            automations["local"] = msg["automations"].list.compactMap(Automation.init)
             models["local"] = parseModels(msg["models"])
             hostName = msg["hostName"].text
             stats = HostStats(msg["host"]) ?? stats
@@ -173,6 +176,7 @@ final class Yard {
             }
             sessions = next
             models[hostId] = parseModels(msg["models"])
+            automations[hostId] = msg["automations"].list.compactMap(Automation.init)
             home[hostId] = msg["home"].text
             workspace[hostId] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
             slack.hostSnapshot(hostId, msg, hosts: hosts.map(\.id))
@@ -185,8 +189,11 @@ final class Yard {
             let known = Set(["local"] + hosts.map(\.id))
             sessions = sessions.filter { known.contains($0.value.host) }
             slack.settle(hosts: hosts.map(\.id))
+            automations = automations.filter { known.contains($0.key) }
         case "agents":
             if msg["hostId"].isNull { agents = msg["agents"].list.compactMap(AgentInfo.init) }
+        case "automations":
+            automations[msg["hostId"].string ?? "local"] = msg["automations"].list.compactMap(Automation.init)
         case "session":
             guard var s = SessionMeta(msg["session"]) else { return }
             if let h = msg["hostId"].string, s.host == "local" { s.host = h }

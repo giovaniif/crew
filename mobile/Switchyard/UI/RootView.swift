@@ -29,27 +29,20 @@ struct MainView: View {
 
     var body: some View {
         @Bindable var app = app
-        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
-            SessionsView(yard: yard)
-        } detail: {
-            if app.selected == SlackRoute.tag {
+        Group {
+            // Slack has its own stack (list, conversation, thread): the whole screen, on iPad too.
+            if app.section == .slack {
                 SlackHome(yard: yard)
-            } else if let id = app.selected, yard.sessions[id] != nil {
-                SessionView(yard: yard, id: id)
-                    .id(id)
             } else {
-                ContentUnavailableView {
-                    Label("No session open", systemImage: "bubble.left.and.text.bubble.right")
-                } description: {
-                    Text("Pick a session, or start a new one.")
-                } actions: {
-                    Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
-                        .buttonStyle(.glassProminent)
-                }
+                split
             }
         }
-        .onChange(of: app.selected, initial: true) { _, id in compact = id == nil ? .sidebar : .detail }
-        .onChange(of: compact) { _, column in if column == .sidebar, size == .compact { app.selected = nil } }
+        .sheet(item: $app.agentForm) { route in
+            AgentFormView(yard: yard, id: route.id)
+        }
+        .sheet(item: $app.automationForm) { route in
+            AutomationFormView(yard: yard, host: route.host, id: route.id)
+        }
         .sheet(isPresented: $app.showNew) {
             NewSessionView(yard: yard)
         }
@@ -62,6 +55,31 @@ struct MainView: View {
         .overlay(alignment: .top) {
             ProblemBanner(yard: yard)
         }
+    }
+
+    private var split: some View {
+        NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
+            SectionList(yard: yard)
+        } detail: {
+            if let id = app.selected, yard.sessions[id] != nil {
+                SessionView(yard: yard, id: id)
+                    .id(id)
+            } else if let id = app.openAgent, let agent = yard.agents.first(where: { $0.id == id }) {
+                AgentStartView(yard: yard, agent: agent)
+                    .id(id)
+            } else {
+                ContentUnavailableView {
+                    Label("No session open", systemImage: "bubble.left.and.text.bubble.right")
+                } description: {
+                    Text("Pick a session, or start a new one.")
+                } actions: {
+                    Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
+                        .buttonStyle(.glassProminent)
+                }
+            }
+        }
+        .onChange(of: app.selected != nil || app.openAgent != nil, initial: true) { _, open in compact = open ? .detail : .sidebar }
+        .onChange(of: compact) { _, column in if column == .sidebar, size == .compact { app.selected = nil; app.openAgent = nil } }
     }
 }
 
