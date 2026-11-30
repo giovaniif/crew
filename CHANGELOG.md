@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.28.0 (2026-11-30)
+
+- **Turn off an agent's channel watching.** An agent's Slack dialog has a "Watch the channels it is in" switch, and an agent turns it off when you tell it "stop watching". Off, new messages in its channels no longer reach it, while @mentions, direct messages and replies in its threads still do.
+- **The Unread button works like Slack's.** It appears only when an unread conversation is scrolled out of view, on that edge of the sidebar (↑ or ↓ Unread), and a click scrolls to it.
+- **Slack channels count only mentions.** A channel with new messages is just bold; its number counts only the messages that mention you (or @channel, @here, @everyone). Direct messages keep their count.
+
 ## 0.27.1 (2026-11-30)
 
 - **Find conversations that need you.** Cmd+K puts action requests and new replies first. An Unread button at the bottom of the sidebar opens that list, including replies from agents.
