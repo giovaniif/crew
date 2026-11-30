@@ -210,7 +210,10 @@ impl Inbox {
                 "SELECT team, id, kind, name, peer, last_ts, last_read,
                    (SELECT COUNT(*) FROM slack_messages m WHERE m.team = v.team AND m.channel = v.id AND m.ts > v.last_read
                       AND m.user != ?1 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast')),
-                   favorite, COALESCE((SELECT image FROM slack_users u WHERE u.team = v.team AND u.id = v.peer), '')
+                   favorite, COALESCE((SELECT image FROM slack_users u WHERE u.team = v.team AND u.id = v.peer), ''),
+                   (SELECT COUNT(*) FROM slack_messages m WHERE m.team = v.team AND m.channel = v.id AND m.ts > v.last_read
+                      AND m.user != ?1 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast')
+                      AND (instr(m.text, '<@' || ?1 || '>') > 0 OR instr(m.text, '<@' || ?1 || '|') > 0 OR instr(m.text, '<!channel') > 0 OR instr(m.text, '<!here') > 0 OR instr(m.text, '<!everyone') > 0))
                  FROM slack_conversations v WHERE last_ts != '' ORDER BY last_ts DESC",
             )?;
             let rows = stmt.query_map([me], |r| {
@@ -225,6 +228,10 @@ impl Inbox {
                     "unread": r.get::<_, i64>(7)?,
                     "favorite": r.get::<_, i64>(8)? != 0,
                     "face": r.get::<_, String>(9)?,
+                    // The unread ones that mention him (or @channel, @here,
+                    // @everyone): a channel's badge counts these only, as
+                    // Slack's does; its other unread messages just bold it.
+                    "mentions": r.get::<_, i64>(10)?,
                 }))
             })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()
@@ -1590,6 +1597,33 @@ mod tests {
         assert_eq!(list[0]["lastTs"], "2.000100");
         assert_eq!(list[0]["unread"], 2);
         assert_eq!(list[0]["preview"], "a thread");
+        assert_eq!(list[0]["mentions"], 0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_channel_counts_the_unread_messages_that_mention_him() {
+        let dir = std::env::temp_dir().join(format!("yard-inbox-mentions-{}", std::process::id()));
+        let inbox = Inbox::open(&dir);
+        inbox.put_conversation("T", "C1", "channel", "#eng", "");
+        for (ts, user, text) in [
+            ("1.000100", "U2", "plain news"),
+            ("2.000100", "U2", "<@U1> can you look?"),
+            ("3.000100", "U2", "<@U1|gio> again"),
+            ("4.000100", "U2", "<!here> standup"),
+            ("5.000100", "U2", "<@U12> not him"),
+            ("6.000100", "U1", "<@U1> his own"),
+        ] {
+            inbox.put_message("T", "C1", &json!({ "ts": ts, "user": user, "text": text }), true);
+        }
+        // A reply in a thread that mentions him does not count on the channel.
+        inbox.put_message("T", "C1", &json!({ "ts": "7.000100", "user": "U2", "text": "<@U1> in a thread", "thread_ts": "1.000100" }), true);
+        let list = inbox.list("U1");
+        assert_eq!((list[0]["unread"].as_i64(), list[0]["mentions"].as_i64()), (Some(5), Some(3)), "{list:?}");
+        // Read up to the second message: what is left.
+        inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = '2.000100' WHERE id = 'C1'", []));
+        let list = inbox.list("U1");
+        assert_eq!((list[0]["unread"].as_i64(), list[0]["mentions"].as_i64()), (Some(3), Some(2)), "{list:?}");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

@@ -184,6 +184,8 @@ export interface SlackConversation {
   lastTs: string;
   lastRead: string;
   unread: number;
+  /** Unread messages that mention him, or @channel, @here, @everyone (older yardds send none). */
+  mentions?: number;
   preview?: string;
   previewFrom?: string;
   /** His star on it, kept in Switchyard (not Slack's own). */
