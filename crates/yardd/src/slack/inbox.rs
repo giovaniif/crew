@@ -361,28 +361,8 @@ impl Inbox {
                 .find_map(|v| v.as_str())
                 .unwrap_or(""),
         );
-        let files: Vec<Value> = m["files"].as_array().map(|f| {
-            f.iter()
-                .map(|f| {
-                    // `url`: its page in Slack. `private` and `preview`: where
-                    // its bytes and a smaller picture of it are, for yardd
-                    // only (`slack.inbox.file`); the page never sees them.
-                    let url = f["permalink"].as_str().filter(|u| u.starts_with("https://") && u.len() <= 500).unwrap_or("");
-                    let preview = ["thumb_720", "thumb_480", "thumb_360", "thumb_video"].iter().find_map(|k| f[*k].as_str()).unwrap_or("");
-                    json!({
-                        "id": f["id"].as_str().unwrap_or(""),
-                        "name": f["name"].as_str().or(f["title"].as_str()).unwrap_or("file"),
-                        "url": url,
-                        "kind": f["mimetype"].as_str().unwrap_or(""),
-                        "size": f["size"].as_u64().unwrap_or(0),
-                        "private": f["url_private"].as_str().unwrap_or(""),
-                        "preview": preview,
-                        "w": f["original_w"].as_u64().or(f["thumb_video_w"].as_u64()).unwrap_or(0),
-                        "h": f["original_h"].as_u64().or(f["thumb_video_h"].as_u64()).unwrap_or(0),
-                    })
-                })
-                .collect()
-        }).unwrap_or_default();
+        let files: Vec<Value> = m["files"].as_array().into_iter().flatten()
+            .map(stored_file).collect();
         let reactions: Vec<Value> = m["reactions"].as_array().map(|r| r.iter().map(|r| json!({ "name": r["name"], "users": r["users"] })).collect()).unwrap_or_default();
         let username = m["user_profile"]["display_name"].as_str().filter(|s| !s.is_empty()).or(m["username"].as_str()).or(m["bot_profile"]["name"].as_str()).unwrap_or("");
         self.with(|c| {
@@ -470,12 +450,13 @@ impl Inbox {
     }
 }
 
-const SELECT: &str = "SELECT ts, thread_ts, user, username, text, subtype, edited, deleted, reply_count, reactions, files, icon, attachments FROM slack_messages";
+const SELECT: &str = "SELECT ts, thread_ts, user, username, text, subtype, edited, deleted, reply_count, reactions, files, icon, attachments, team, channel FROM slack_messages";
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
     let ts: String = r.get(0)?;
     let thread: String = r.get(1)?;
     let deleted = r.get::<_, i64>(7)? != 0;
+    let files = if deleted { json!([]) } else { public_files(&r.get::<_, String>(10)?, &r.get::<_, String>(13)?, &r.get::<_, String>(14)?) };
     let mut v = json!({
         "ts": ts,
         "user": r.get::<_, String>(2)?,
@@ -484,7 +465,7 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
         "deleted": deleted,
         "replyCount": r.get::<_, i64>(8)?,
         "reactions": serde_json::from_str::<Value>(&r.get::<_, String>(9)?).unwrap_or(json!([])),
-        "files": public_files(&r.get::<_, String>(10)?),
+        "files": files,
     });
     if !thread.is_empty() && thread != ts {
         v["threadTs"] = json!(thread);
@@ -508,14 +489,71 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
     Ok(v)
 }
 
-/// A message's files as the page gets them: no address of their bytes, only
-/// whether yardd can fetch them (`id`) and whether a smaller picture exists.
-fn public_files(kept: &str) -> Value {
+/// Slack Connect events can contain only an ID. Keep a visible card in that case.
+fn stored_file(f: &Value) -> Value {
+    let url = f["permalink"].as_str().filter(|u| u.starts_with("https://") && u.len() <= 500).unwrap_or("");
+    let preview = ["thumb_720", "thumb_480", "thumb_360", "thumb_video"].iter().find_map(|k| f[*k].as_str()).unwrap_or("");
+    json!({
+        "id": f["id"].as_str().unwrap_or(""),
+        "name": f["name"].as_str().filter(|name| !name.is_empty()).or(f["title"].as_str().filter(|title| !title.is_empty())).unwrap_or("Shared file"),
+        "url": url,
+        "kind": f["mimetype"].as_str().unwrap_or(""),
+        "size": f["size"].as_u64().unwrap_or(0),
+        "private": f["url_private_download"].as_str().or(f["url_private"].as_str()).unwrap_or(""),
+        "preview": preview,
+        "w": f["original_w"].as_u64().or(f["thumb_video_w"].as_u64()).unwrap_or(0),
+        "h": f["original_h"].as_u64().or(f["thumb_video_h"].as_u64()).unwrap_or(0),
+    })
+}
+
+async fn file_info(app: &App, token: &str, id: &str) -> Result<Value> {
+    let response = app.slack.api(token, "files.info", &[("file", id)]).await?;
+    anyhow::ensure!(response["file"]["id"] == id, "Slack returned no file metadata.");
+    Ok(stored_file(&response["file"]))
+}
+
+fn partial_file(file: &Value) -> bool {
+    file["id"].as_str().is_some_and(|id| !id.is_empty())
+        && file["name"].as_str().is_none_or(|name| name.is_empty() || (name == "Shared file" && file["kind"].as_str().is_none_or(str::is_empty))
+            || (name == "file" && file["url"].as_str().is_none_or(str::is_empty)))
+}
+
+async fn refresh_file_metadata(app: &App, token: &str, team: &str, channel: &str, ts: &str) -> Option<Value> {
+    let inbox = &app.slack.inbox;
+    let stored: String = inbox.with(|c| c.query_row(
+        "SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0 AND files != '[]'",
+        params![team, channel, ts], |r| r.get(0),
+    ).optional()).flatten()?;
+    let mut files: Vec<Value> = serde_json::from_str(&stored).ok()?;
+    let mut changed = false;
+    for file in files.iter_mut().filter(|file| partial_file(file)) {
+        if let Ok(info) = file_info(app, token, file["id"].as_str()?).await {
+            if !partial_file(&info) {
+                *file = info;
+                changed = true;
+            }
+        }
+    }
+    if !changed { return None }
+    let encoded = Value::Array(files).to_string();
+    // The live event may have supplied more data while files.info was in flight.
+    let saved = inbox.with(|c| c.execute(
+        "UPDATE slack_messages SET files = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND files = ?5 AND deleted = 0",
+        params![team, channel, ts, encoded, stored],
+    )).unwrap_or(0);
+    (saved > 0).then(|| public_files(&encoded, team, channel))
+}
+
+/// The public card carries no private download URLs.
+fn public_files(kept: &str, team: &str, channel: &str) -> Value {
+    let fallback = format!("https://app.slack.com/client/{team}/{channel}");
     let list: Vec<Value> = serde_json::from_str(kept).unwrap_or_default();
     list.iter()
         .map(|f| {
-            let mut v = json!({ "name": f["name"], "url": f["url"].as_str().unwrap_or(""), "kind": f["kind"].as_str().unwrap_or("") });
-            if f["id"].as_str().is_some_and(|id| !id.is_empty()) && f["private"].as_str().is_some_and(|u| !u.is_empty()) {
+            let name = if partial_file(f) { "Shared file" } else { f["name"].as_str().unwrap_or("Shared file") };
+            let url = f["url"].as_str().filter(|url| !url.is_empty()).unwrap_or(&fallback);
+            let mut v = json!({ "name": name, "url": url, "kind": f["kind"].as_str().unwrap_or("") });
+            if f["id"].as_str().is_some_and(|id| !id.is_empty()) {
                 v["id"] = f["id"].clone();
                 v["size"] = f["size"].clone();
                 v["thumb"] = json!(f["preview"].as_str().is_some_and(|u| !u.is_empty()));
@@ -1081,6 +1119,9 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                 }
             };
             if let Some(ts) = changed_ts {
+                if let Some(owner) = ready(app).filter(|owner| owner.files && owner.team_id == team) {
+                    refresh_file_metadata(app, &owner.user_token, &team, channel, &ts).await;
+                }
                 send_message(app, &team, channel, &ts);
             }
             inbox.touched();
@@ -1135,7 +1176,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             anyhow::ensure!(!team.is_empty() && !channel.is_empty(), "missing `team` or `channel`");
             let (_, _, _, complete) = inbox.conversation(&team, &channel).context("no such conversation")?;
             let mut more = false;
-            let messages = if !thread.is_empty() {
+            let mut messages = if !thread.is_empty() {
                 // A thread is read fresh from Slack each time it opens.
                 if let Some(m) = &me {
                     if let Ok(v) = app.slack.api(&m.user_token, "conversations.replies", &[("channel", &channel), ("ts", &thread), ("limit", "200")]).await {
@@ -1184,6 +1225,17 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 rows.reverse();
                 rows
             };
+            if let Some(me) = me.as_ref().filter(|me| me.files && me.team_id == team) {
+                for message in &mut messages {
+                    if !message["files"].as_array().is_some_and(|files| files.iter().any(partial_file)) {
+                        continue;
+                    }
+                    let Some(ts) = message["ts"].as_str() else { continue };
+                    if let Some(files) = refresh_file_metadata(app, &me.user_token, &team, &channel, ts).await {
+                        message["files"] = files;
+                    }
+                }
+            }
             let (users, faces) = inbox.users_for(&team, &messages);
             json!({ "op": "slack.inbox.messages", "team": team, "channel": channel, "thread": if thread.is_empty() { Value::Null } else { json!(thread) }, "before": if before.is_empty() { Value::Null } else { json!(before) }, "messages": messages, "users": users, "faces": faces, "more": more })
         }
@@ -1330,9 +1382,22 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 .flatten()
                 .context("no such message")?;
             let list: Vec<Value> = serde_json::from_str(&kept).unwrap_or_default();
-            let f = list.iter().find(|f| !id.is_empty() && f["id"] == id.as_str()).context("no such file")?;
-            let url = Some(f["preview"].as_str().unwrap_or("")).filter(|u| thumb && !u.is_empty()).unwrap_or(f["private"].as_str().unwrap_or(""));
-            let (sent, bytes) = app.slack.file_bytes(&m.user_token, url).await?;
+            let stored = list.into_iter().find(|f| !id.is_empty() && f["id"] == id.as_str()).context("no such file")?;
+            anyhow::ensure!(team == m.team_id, "This file belongs to a different Slack workspace.");
+            let f = if stored["private"].as_str().is_none_or(str::is_empty) {
+                file_info(app, &m.user_token, &id).await?
+            } else {
+                stored
+            };
+            let private = f["private"].as_str().filter(|u| !u.is_empty()).context("Open this file in Slack to see it.")?;
+            let preview = f["preview"].as_str().filter(|u| thumb && !u.is_empty());
+            let (sent, bytes) = match preview {
+                Some(preview) => match app.slack.file_bytes(&m.user_token, preview).await {
+                    Ok(file) => file,
+                    Err(_) => app.slack.file_bytes(&m.user_token, private).await?,
+                },
+                None => app.slack.file_bytes(&m.user_token, private).await?,
+            };
             // Slack's own word for what it is, else what the message said.
             let mime = if sent.is_empty() || sent == "application/octet-stream" { f["kind"].as_str().unwrap_or("").to_string() } else { sent };
             use base64::Engine;
@@ -1445,7 +1510,7 @@ mod tests {
             { "name": "old.pdf", "url": "https://x.slack.com/files/U1/F2/old.pdf", "kind": "application/pdf" },
         ])
         .to_string();
-        let shown = public_files(&kept);
+        let shown = public_files(&kept, "T1", "D1");
         assert_eq!(shown[0], json!({ "id": "F1", "name": "a.png", "url": "https://x.slack.com/files/U1/F1/a.png", "kind": "image/png", "size": 10, "thumb": true, "w": 800, "h": 600 }));
         // Kept before files could be fetched: a link to Slack only.
         assert_eq!(shown[1], json!({ "name": "old.pdf", "url": "https://x.slack.com/files/U1/F2/old.pdf", "kind": "application/pdf" }));

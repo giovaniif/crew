@@ -355,7 +355,6 @@ export function App() {
         <Sidebar
           state={state}
           actions={sidebarActions}
-          shown={visibleHosts}
           open={drawer}
           hidden={sidebarHidden}
           nativeMenu={nativeMenu}
@@ -464,7 +463,7 @@ export function App() {
               <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} />
             </PeekScope>
           )}
-          <UsageBar {...usage} />
+          <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
         </div>
       </div>
       {navigating && <NavigationPalette state={state} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
@@ -1060,10 +1059,9 @@ function FoldedMark({ sessions }: { sessions: SessionMeta[] }) {
   );
 }
 
-function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, actions, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
   actions: Actions;
-  shown: string[];
   open: boolean;
   hidden: boolean;
   nativeMenu: boolean;
@@ -1150,15 +1148,9 @@ function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, on
   });
   const agentsMark = slackWaiting ? "approval" : agentsAttention(state.agents, state.sessions, seen.seenAt);
   const inAgent = route.page === "session" && !!state.sessions[route.id] && (slackSessions.has(route.id) || isAgentConversation(state.sessions[route.id], state.agents));
-  // Going to an archived session shows the section, so its row stays in
-  // view. Only on going there: archiving the session already open leaves the
-  // section as it was (it used to spring open on every archive).
-  const openId = route.page === "session" ? route.id : null;
-  const openArchived = !!openId && !!state.sessions[openId]?.archived;
-  const [showArchived, setShowArchived] = useState(openArchived);
-  useEffect(() => {
-    if (openArchived) setShowArchived(true);
-  }, [openId]);
+  const archivedButton = useRef<HTMLButtonElement>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  useEffect(() => setShowArchived(false), [route, open, hidden]);
   // Opened as a drawer, focus moves into it, so the keyboard is where the eyes are.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1215,6 +1207,23 @@ function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, on
         <button className="brand btn-text" onClick={onNavigate} aria-label="Go to session or page" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
           Switchyard <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
         </button>
+        {archived.length > 0 && (
+          <div className="archived-dock">
+            <button ref={archivedButton} className="btn-icon list-toggle" aria-label="Archived sessions" title="Archived sessions"
+              aria-haspopup="dialog" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>
+              <Icon d={MORE} size={16} width={3} />
+              {!showArchived && archivedMark && (
+                <span className={`dot ${archivedMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[archivedMark]} />
+              )}
+            </button>
+            {showArchived && (
+              <AnchoredPopover anchor={archivedButton} label="Archived sessions" variant="archived-popover" onClose={() => setShowArchived(false)}>
+                <div className="popover-heading"><strong>Archived sessions</strong><span className="muted">{archived.length}</span></div>
+                <div className="archived-list">{roots(archived).map(tree)}</div>
+              </AnchoredPopover>
+            )}
+          </div>
+        )}
         {collapseControl}
       </div>
       <div className="sidebar-top">
@@ -1310,45 +1319,25 @@ function Sidebar({ state, actions, shown, open, hidden, nativeMenu, onImport, on
           </div>
         )}
       </div>
-      {archived.length > 0 && (
-        <div className="archived-dock">
-          <button className="list-head list-toggle" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>
-            <span>Archived</span>
-            <span className="muted">{archived.length}</span>
-            {/* Archived sessions still run: collapsed, this dot is the only sign one waits for the user. */}
-            {!showArchived && archivedMark && (
-              <span className={`dot ${archivedMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[archivedMark]} title={GROUP_MARK[archivedMark]} />
-            )}
-            <span className={`tool-chevron ${showArchived ? "open" : ""}`}>
-              <Icon d={CHEVRON_RIGHT} size={11} />
-            </span>
-          </button>
-          {showArchived && <div className="archived-list">{roots(archived).map(tree)}</div>}
-        </div>
-      )}
       <PressureBanners state={state} actions={actions} place="side" />
-      {shown.length > 0 && (
-        <div className="sidebar-bottom">
-          {shown.map((id) => {
-            const stats = state.host[id];
-            const status = hostState(state, id);
-            return (
-              <button key={id} className="host-row" onClick={() => actions.go({ page: "hosts", host: id })} title={HOST_STATE_LABEL[status]}>
-                <span className={`dot host-dot-${status}`} aria-hidden="true" />
-                <span className="host-name">{hostName(state, id)}</span>
-                {id !== "local" && <Cloud size={12} />}
-                <span className="spacer" />
-                <span className="host-stat">
-                  {(status === "ok" || status === "busy") && stats
-                    ? `${pct(stats.cpu)} · ${pct((stats.memUsed / stats.memTotal) * 100)}`
-                    : HOST_STATE_LABEL[status]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
     </nav>
+  );
+}
+
+function HostStatusChip({ state, actions, id }: { state: State; actions: Actions; id: string }) {
+  const stats = state.host[id];
+  const status = hostState(state, id);
+  const name = hostName(state, id);
+  const hasStats = (status === "ok" || status === "busy") && stats && stats.memTotal > 0;
+  const summary = hasStats ? `${pct(stats.cpu)} · ${pct((stats.memUsed / stats.memTotal) * 100)}` : HOST_STATE_LABEL[status];
+  const detail = hasStats ? `${HOST_STATE_LABEL[status]} · CPU ${pct(stats.cpu)} · Memory ${pct((stats.memUsed / stats.memTotal) * 100)}` : summary;
+  return (
+    <button className="btn-quiet usage-chip host-status-chip" onClick={() => actions.go({ page: "hosts", host: id })} title={detail} aria-label={`${name} status · ${detail}`}>
+      <span className={`dot host-dot-${status}`} aria-hidden="true" />
+      <span className="host-name">{name}</span>
+      {id !== "local" && <Cloud size={12} />}
+      <span className="host-stat">{summary}</span>
+    </button>
   );
 }
 

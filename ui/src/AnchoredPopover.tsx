@@ -13,7 +13,8 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
   variant?: string;
 }) {
   const depth = useContext(Depth);
-  const layer = 60 + depth * 2;
+  // Archived rows retain their own action menus, which open above this list.
+  const layer = (variant === "archived-popover" ? 36 : 60) + depth * 2;
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -64,6 +65,7 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
     const key = (event: KeyboardEvent) => {
       const dialogs = document.querySelectorAll("[data-anchored-panel]");
       if (dialogs[dialogs.length - 1] !== el) return;
+      if (variant === "archived-popover" && document.querySelector(".row-menu, .modal-backdrop")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
@@ -99,7 +101,7 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
       document.removeEventListener("keydown", key, true);
       if (trigger.isConnected) trigger.focus({ preventScroll: true });
     };
-  }, [anchor, usage]);
+  }, [anchor, usage, variant]);
   return createPortal(
     <>
       <div className="anchored-scrim" style={{ zIndex: layer }} onPointerDown={onClose} />

@@ -50,7 +50,7 @@ A direct host connects; its card and sidebar row appear.
 
 ```sh
 yv api '{"op":"host.add","name":"TEST-remote","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-remote","status":"connected"}]}' --save remote_id='hosts[name=TEST-remote].id'
-yv drive hosts --viewport desktop --steps '[{"expect":"role:button:Select TEST-remote"},{"expect":{"css":".host-row","hasText":"TEST-remote"}}]'
+yv drive hosts --viewport desktop --steps '[{"expect":"role:button:Select TEST-remote"},{"expect":{"css":".host-status-chip","hasText":"TEST-remote"}}]'
 ```
 
 ### remote-session
@@ -137,7 +137,7 @@ pins the snapshot field without the timing.
 
 ```sh
 yv iso restart
-yv drive new --viewport desktop --steps '[{"expect":{"css":".host-row .host-name","hasText":"iso-host"}},{"expect":{"css":".main button","hasText":"iso-host"}},{"expect":{"css":".host-row .host-name","hasText":"This Mac"},"count":0}]'
+yv drive new --viewport desktop --steps '[{"expect":{"css":".host-status-chip .host-name","hasText":"iso-host"}},{"expect":{"css":".main button","hasText":"iso-host"}},{"expect":{"css":".host-status-chip .host-name","hasText":"This Mac"},"count":0}]'
 ```
 
 ### no-memory-limit-says-load-only
@@ -160,7 +160,7 @@ first label (`TEST-devbox` in refused-add-keeps-the-form).
 
 ```sh
 yv drive hosts --viewport mobile --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@100.64.0.9"},{"expect":{"css":".add-host .btn-primary"},"text":"Add 100.64.0.9"},{"shot":"ip-label"}]'
-yv drive hosts --viewport desktop --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@100.64.0.7"},{"click":"role:button:Add 100.64.0.7"},{"expect":"role:button:Select 100.64.0.7"},{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@100.64.0.8"},{"click":"role:button:Add 100.64.0.8"},{"expect":"role:button:Select 100.64.0.8"},{"expect":{"css":".host-row","hasText":"100.64.0.8"}},{"expect":"css:.banner-error","count":0},{"shot":"two-ip-hosts"}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@100.64.0.7"},{"click":"role:button:Add 100.64.0.7"},{"expect":"role:button:Select 100.64.0.7"},{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@100.64.0.8"},{"click":"role:button:Add 100.64.0.8"},{"expect":"role:button:Select 100.64.0.8"},{"expect":{"css":".host-status-chip","hasText":"100.64.0.8"}},{"expect":"css:.banner-error","count":0},{"shot":"two-ip-hosts"}]'
 ```
 
 ### long-name-fits-the-add-button

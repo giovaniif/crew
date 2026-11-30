@@ -848,9 +848,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .group-head .group-toggle { width: 100%; padding-top: 6px; padding-bottom: 6px; }
 .group-head .group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group-head .group-rename { height: 28px; font-family: inherit; font-size: 13px; }
-.archived-dock { flex: 0 0 auto; display: flex; flex-direction: column; padding: 0 8px; border-top: 1px solid var(--line); }
-.archived-dock .list-toggle { padding: 8px 10px; }
-.archived-dock .tool-chevron.open { transform: rotate(-90deg); }
+.archived-dock .list-toggle { position: relative; }
+.archived-dock .list-toggle .dot { position: absolute; top: 4px; right: 4px; }
+.archived-popover { width: min(320px, calc(100vw - 24px)); }
 .archived-list { display: flex; flex-direction: column; gap: 2px; max-height: min(40vh, 320px); overflow: auto; padding-bottom: 4px; }
 .row-menu-note { padding: 4px 8px 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }
 
@@ -1638,7 +1638,11 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .usage-link.btn-text { flex: none; height: 28px; padding: 4px 0; border-radius: 4px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* The bar along the bottom of the window: a chip per account, its fullest
    window and the resets it holds. A chip opens its account's card above it. */
-.usage-bar { flex: none; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border-top: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.usage-bar { flex: none; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border-top: 1px solid var(--line); }
+.usage-accounts, .usage-hosts { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.usage-accounts { flex: 1; }
+.usage-hosts { max-width: 50%; }
+.host-status-chip .host-name { max-width: 12ch; overflow: hidden; text-overflow: ellipsis; }
 .usage-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg); color: var(--ink); font: inherit; font-size: 12px; white-space: nowrap; cursor: pointer; }
 .usage-chip:hover { background: var(--fill); }
 .usage-chip[aria-current="true"] { border-color: var(--line-strong); }
