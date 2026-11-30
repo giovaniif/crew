@@ -46,7 +46,7 @@ An OpenCode 2 Console account fills the chip and the three windows without a sep
 yv iso up --name map-opencode-usage --env YARD_TEST_OPENCODE_V2=1
 trap 'yv iso down --name map-opencode-usage >/dev/null' EXIT
 yv api '{"op":"usage.refresh","engine":"opencode","ref":"opencode-go"}' --iso map-opencode-usage --wait '{"op":"usage.refreshed"}'
-yv drive new --iso map-opencode-usage --steps '[{"expect":"role:button:OpenCode · Default usage","text":"42%"},{"click":"role:button:OpenCode · Default usage"},{"click":"role:button:Refresh usage"},{"expect":"role:dialog:OpenCode · Default","text":"42%"},{"expect":"role:dialog:OpenCode · Default","text":"17%"},{"expect":"role:dialog:OpenCode · Default","text":"9%"},{"expect":"css:.usage-reset","count":3},{"shot":"opencode-go-usage"}]'
+yv drive new --iso map-opencode-usage --steps '[{"expect":"role:button:OpenCode · Default usage","text":"42%"},{"click":"role:button:OpenCode · Default usage"},{"click":"role:button:Refresh usage"},{"expect":"role:dialog:OpenCode · Default","text":"42%"},{"expect":"role:dialog:OpenCode · Default","text":"17%"},{"expect":"role:dialog:OpenCode · Default","text":"9%"},{"expect":"css:.usage-card-limit","count":3},{"shot":"opencode-go-usage"}]'
 ```
 
 ### usage-card-claude
