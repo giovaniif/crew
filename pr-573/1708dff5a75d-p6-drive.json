@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+    "short": "ceb9a79",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T17:33:07.114Z"
+  },
+  "dir": "/tmp/yard-b040-base/.verify/drives/2026-11-30T17-33-22-151Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 1610,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/yard-b040-base/.verify/drives/2026-11-30T17-33-22-151Z/collapsed-archived-approval-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

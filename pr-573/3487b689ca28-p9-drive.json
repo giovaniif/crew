@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+    "short": "ceb9a79",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T17:33:07.114Z"
+  },
+  "dir": "/tmp/yard-b040-base/.verify/drives/2026-11-30T17-33-32-010Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3419,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/yard-b040-base/.verify/drives/2026-11-30T17-33-32-010Z/unread-shortcut-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "localStorage.setItem(\"yard.seen.since\", \"1\"); true",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "!document.querySelector(\".session-list\").contains(document.querySelector(\".sidebar-attention\"))",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

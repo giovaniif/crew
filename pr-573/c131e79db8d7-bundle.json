@@ -1,0 +1,337 @@
+{
+  "v": 1,
+  "claim": "Server status takes space in the sidebar, Archived takes a permanent row, and Slack file shares with incomplete metadata cannot be previewed.",
+  "repo": "/tmp/yard-b040-base",
+  "base": "7a0d55b6b25a49a591d2df574dd07053523cf2f6",
+  "head": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AnchoredPopover.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SettingsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/UsageMeters.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/sidebarHosts.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/approved-design.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/settings.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/browser.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T17:32:57.218Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "design",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-design.json",
+          "sha256": "23c073c1717633bb83f5f96b38ec9fb5b7f1168bcc864bc1a2d432a90928f643"
+        }
+      ],
+      "addedAt": "2026-11-30T17:32:57.266Z",
+      "cmd": "verify/yv design-check --base 7a0d55b6b25a",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7a0d55b6b25a49a591d2df574dd07053523cf2f6",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "3221e4067244a06e7be2020d539d371c7639ca3395dd4569ecb8231bab20702d"
+        },
+        {
+          "path": "p2-old-sidebar-desktop.png",
+          "sha256": "3459657c8b54eb67638a6fa71974320d522a21567889eedfe838a9ccdf5482fe"
+        },
+        {
+          "path": "p2-2-drive.json",
+          "sha256": "fdb0eeefce27fab46f6ad46d41acd79436ff385102cd900ca454cfe75fa68725"
+        },
+        {
+          "path": "p2-old-sidebar-mobile.png",
+          "sha256": "100fb65733fe7f48eff94c26020cda1f2ab119b94a3b2d951ec264255e2bf027"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:01.082Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "7a0d55b6b25a49a591d2df574dd07053523cf2f6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "57d61b48e0efda74b19c01f242f4d4c104647f5ff6e16db5481dc4abb4106b9d"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:01.137Z",
+      "cmd": "verify/yv drive new --iso base-573 --viewport desktop --steps '[{\"expect\":\"css:.usage-bar .host-status-chip\",\"timeout\":2000}]'",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "862b9a6ae76eb7407fe5f97e739e7ea313e944a227a1b48acdb3bd32bf02a7dc"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:11.472Z",
+      "cmd": "CARGO_BUILD_JOBS=1 cargo test -p yardd --bin yardd slack:: && CARGO_BUILD_JOBS=1 cargo test -p yardd --test slack && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "9d1dbd2d3048f5007cd49cf9f165d517142ac9a0f0c2e5727b9c15eb1d9e7138"
+        },
+        {
+          "path": "p5-host-status-bottom-right-mobile.png",
+          "sha256": "0ba297ac111b5be0ac2abd6732496c35726d429eb620ea0076329227d606d3ef"
+        },
+        {
+          "path": "p5-host-status-bottom-right-desktop.png",
+          "sha256": "20d4d9e0eb4e07a6b38793c4bab1d17ab5d478a18122f72252951e580d941f5b"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:32.730Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "1708dff5a75d1e5d6a0f15cad36bd4394a5410a205b7fb7fe256de7bbe2e1c9a"
+        },
+        {
+          "path": "p6-collapsed-archived-approval-desktop.png",
+          "sha256": "1dea17fc63a33453e3e20ee24330de39c6b8dd42ff6c4df7196deac6a9987c8b"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:32.770Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "192375214c5bb0dcc89d185d0da2f226ecf74fcf3402dbd163f24e1c8db00aa8"
+        },
+        {
+          "path": "p7-collapsed-archived-approval-mobile.png",
+          "sha256": "c8be5430926d20d0e23420f92721212060741bbe1831715d9540a35f399044af"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:32.813Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "8f4f0e61c6e034243c7e7b1ee117c2e8ea3b2bf8c10eb7c28ecbedf6005ce5c4"
+        },
+        {
+          "path": "p8-unread-shortcut-desktop.png",
+          "sha256": "539797dce264c5bf1ac3742c05207f882a9d7913ab7a7eaffb3572569e2b77fe"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:32.856Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-drive.json",
+          "sha256": "3487b689ca28e3100a34a0ee3c65c06adf0613acdb3c509d55296e594d8c4490"
+        },
+        {
+          "path": "p9-unread-shortcut-mobile.png",
+          "sha256": "d3fb89754d4914f8e798c225906dea3a8834b939363baafe7e29e077ee26c2ef"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:32.900Z",
+      "failedApi": []
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p10-drive.json",
+          "sha256": "84ca1d32de7febb22f4d3ebce0c1665200e9926c6cf1f637a47192bceaac7fe9"
+        },
+        {
+          "path": "p10-picture-open-desktop.png",
+          "sha256": "e25bed6d6c4e4cccd1149a1d4e7d5a624dd4179a8bab3a223eb42337b6b4ca92"
+        },
+        {
+          "path": "p10-files-desktop.png",
+          "sha256": "3a65d990957f708fde3866e3e313710c8af1100d70b8de6e9dc4bc0fd0d74044"
+        },
+        {
+          "path": "p10-attached-desktop.png",
+          "sha256": "ecf41787112c9186361ad8124e24970ec4b38088825d57838caa1f8d3e9cb1ce"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:32.942Z",
+      "failedApi": []
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p11-drive.json",
+          "sha256": "c94a416f8ff659db15ede4c27c24822471bd9d7ac4163eb7cdc1935f1981efc2"
+        },
+        {
+          "path": "p11-picture-open-mobile.png",
+          "sha256": "a38e0969ec49195821efb942b07cb15abb3880415b6be5d4f03d0fb073bdaafa"
+        },
+        {
+          "path": "p11-files-mobile.png",
+          "sha256": "4af197923c1f881c3bcd30af2e62b1993872c25671b7835054a743b0707e93ae"
+        }
+      ],
+      "addedAt": "2026-11-30T17:35:32.988Z",
+      "failedApi": []
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "note",
+      "at": "ceb9a79c25603de69d8a1b299eefbc7df5586335",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-11-30T17:35:33.031Z",
+      "text": "The archive menu and the persistent Unread shortcut both work after merging main. The Slack checks use scripted events and file downloads. A live Slack workspace and native iOS app were not exercised."
+    }
+  ]
+}
