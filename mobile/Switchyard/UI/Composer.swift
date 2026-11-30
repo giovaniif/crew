@@ -121,11 +121,11 @@ struct Composer: View {
 
     @ViewBuilder private var action: some View {
         if canSend {
-            round("arrow.up", .yardInfo, running ? "Send (queued until the agent's next step)" : "Send") { onSend() }
+            round("arrow.up", .yardAccent, running ? "Send (queued until the agent's next step)" : "Send", glyph: .yardOnAccent) { onSend() }
         } else if running, let onStop {
             round("stop.fill", .yardBad, "Stop") { onStop() }
         } else if allowVoiceMode {
-            round("waveform", .yardInfo, "Voice mode") {
+            round("waveform", .yardAccent, "Voice mode", glyph: .yardOnAccent) {
                 focused = false
                 voice.toggleVoice()
             }
@@ -136,11 +136,11 @@ struct Composer: View {
     }
 
     /// A 46-point glass circle, as big as the + beside the box.
-    private func round(_ symbol: String, _ color: Color, _ label: String, action: @escaping () -> Void) -> some View {
+    private func round(_ symbol: String, _ color: Color, _ label: String, glyph: Color = .white, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(glyph)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 46, height: 46)
                 .contentShape(.circle)
@@ -294,8 +294,8 @@ struct VoicePanel: View {
 
     private var tint: Color {
         switch voice.mode.phase {
-        case .listening: .yardInfo
-        case .speaking: .yardMerged
+        case .listening: .yardAccent
+        case .speaking: .secondary
         case .waiting: .yardWarn
         case .off: .clear
         }
@@ -336,7 +336,7 @@ struct VoiceOrb: View {
                 HStack(spacing: 3) {
                     ForEach(0..<5, id: \.self) { i in
                         Capsule()
-                            .fill(.white)
+                            .fill(phase == .listening ? Color.yardOnAccent : .white)
                             .frame(width: 4, height: barHeight(i, t))
                     }
                 }
@@ -348,8 +348,8 @@ struct VoiceOrb: View {
 
     private var color: Color {
         switch phase {
-        case .listening: .yardInfo
-        case .speaking: .yardMerged
+        case .listening: .yardAccent
+        case .speaking: .secondary
         case .waiting: .yardWarn
         case .off: .gray
         }

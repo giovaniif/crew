@@ -194,7 +194,10 @@ struct SessionView: View {
                     newTitle = session.title
                     renaming = true
                 }
-                Button("Terminal, changes and PR", systemImage: "rectangle.split.2x1") { app.workspace = id }
+                Button("Changes, PR and terminal", systemImage: "rectangle.split.2x1") {
+                    app.workspaceTab = .changes
+                    app.workspace = id
+                }
                 if let branch = session.branch {
                     Button("Copy branch", systemImage: "arrow.triangle.branch") { UIPasteboard.general.string = branch }
                 }

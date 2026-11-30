@@ -1,0 +1,205 @@
+{
+  "changes": {
+    "branch": "yard/ios-native",
+    "truncated": false,
+    "diff": "diff --git a/mobile/Switchyard/UI/WorkspaceView.swift b/mobile/Switchyard/UI/WorkspaceView.swift\nindex 3f2a1c0..9b8d4e2 100644\n--- a/mobile/Switchyard/UI/WorkspaceView.swift\n+++ b/mobile/Switchyard/UI/WorkspaceView.swift\n@@ -1,14 +1,22 @@\n import SwiftUI\n-import WebKit\n\n-/// The host's own web page for one session: its terminals, changes, pull\n-/// request and processes, which the native screens do not redo.\n+/// A session's workspace: its changes, pull request, terminals and processes,\n+/// read from yardd like the web's workspace pane.\n struct WorkspaceView: View {\n-    let host: URL\n+    let yard: Yard\n     let sessionId: String\n-    let title: String\n+    @State private var tab: WorkspaceTab\n+    @State private var terminal: TerminalPaneModel\n     @Environment(\\.dismiss) private var dismiss\n-    @State private var loading = true\n-    @State private var failed: String?\n+\n+    var body: some View {\n+        NavigationStack {\n+            content\n+                .safeAreaInset(edge: .top, spacing: 0) { picker }\n+                .navigationTitle(session?.displayTitle ?? \"Workspace\")\n+        }\n+    }\n@@ -40,9 +48,12 @@ struct WorkspaceView: View {\n     private var pageURL: URL {\n-        var c = URLComponents(url: host, resolvingAgainstBaseURL: false)!\n-        c.path = \"/\"\n-        c.fragment = \"/s/\\(sessionId.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? sessionId)\"\n-        return c.url!\n+        // Long lines scroll sideways rather than wrap, so a diff keeps its shape on a phone screen.\n+        guard let changes = yard.work.changes[sessionId] else { return nil }\n+        return changes.files.first { $0.path == path }.map { DiffScreen(file: $0, diff: changes.diff(for: $0), truncated: changes.truncated) }\n     }\ndiff --git a/mobile/Switchyard/Core/Workspace.swift b/mobile/Switchyard/Core/Workspace.swift\nnew file mode 100644\n--- /dev/null\n+++ b/mobile/Switchyard/Core/Workspace.swift\n@@ -0,0 +1,12 @@\n+import Foundation\n+\n+/// One file of `changes`, with its part of the diff.\n+struct ChangedFile: Identifiable, Equatable, Sendable {\n+    var path: String\n+    var from: String?\n+    var added: Int?\n+    var removed: Int?\n+    var untracked: Bool\n+    var id: String { path }\n+}\n+\ndiff --git a/mobile/Switchyard/UI/Theme.swift b/mobile/Switchyard/UI/Theme.swift\n--- a/mobile/Switchyard/UI/Theme.swift\n+++ b/mobile/Switchyard/UI/Theme.swift\n@@ -3,9 +3,9 @@ import SwiftUI\n extension Color {\n-    static let yardInfo = Color(red: 0.184, green: 0.435, blue: 0.929)\n-    static let yardOk = Color(red: 0.122, green: 0.616, blue: 0.333)\n-    static let yardWarn = Color(red: 0.851, green: 0.604, blue: 0.0)\n+    static let yardInfo = Color(red: 0.36, green: 0.4, blue: 0.47)\n+    static let yardOk = Color(red: 0.2, green: 0.55, blue: 0.36)\n+    static let yardWarn = Color(red: 0.74, green: 0.56, blue: 0.16)\n }\ndiff --git a/mobile/README.md b/mobile/README.md\n--- a/mobile/README.md\n+++ b/mobile/README.md\n@@ -18,4 +18,4 @@\n-- **Workspace**: terminals, changes, pull requests and processes stay in the\n-  host's web page, opened in a sheet from a session's menu.\n+- **Workspace**: changes with their diffs, the pull request, terminals and\n+  processes, native, from a session's menu.\n",
+    "files": [
+      {
+        "path": "mobile/Switchyard/UI/WorkspaceView.swift",
+        "added": 46,
+        "removed": 31
+      },
+      {
+        "path": "mobile/Switchyard/Core/Workspace.swift",
+        "added": 12,
+        "removed": 0
+      },
+      {
+        "path": "mobile/Switchyard/UI/Theme.swift",
+        "added": 3,
+        "removed": 3
+      },
+      {
+        "path": "mobile/README.md",
+        "added": 2,
+        "removed": 2
+      },
+      {
+        "path": "mobile/Switchyard/UI/WorkspaceTerminal.swift",
+        "added": null,
+        "removed": null,
+        "untracked": true
+      }
+    ]
+  },
+  "prs": {
+    "d1": {
+      "number": 553,
+      "title": "iOS: native workspace (changes, PR, terminal, processes)",
+      "url": "https://github.com/example/switchyard/pull/553",
+      "state": "OPEN",
+      "isDraft": false,
+      "base": "main",
+      "head": "yard/ios-native",
+      "reviewDecision": "REVIEW_REQUIRED",
+      "mergeable": "MERGEABLE",
+      "mergeState": "BLOCKED",
+      "checks": [
+        {
+          "name": "rust",
+          "workflow": "CI",
+          "result": "passed",
+          "url": "https://github.com/example/switchyard/actions/runs/1"
+        },
+        {
+          "name": "ui",
+          "workflow": "CI",
+          "result": "passed",
+          "url": "https://github.com/example/switchyard/actions/runs/1"
+        },
+        {
+          "name": "sidecar",
+          "workflow": "CI",
+          "result": "passed",
+          "url": "https://github.com/example/switchyard/actions/runs/1"
+        },
+        {
+          "name": "simulator",
+          "workflow": "iOS app",
+          "result": "running",
+          "url": "https://github.com/example/switchyard/actions/runs/2"
+        },
+        {
+          "name": "verify selftest",
+          "workflow": "CI",
+          "result": "failed",
+          "url": "https://github.com/example/switchyard/actions/runs/1"
+        },
+        {
+          "name": "docs",
+          "workflow": "Pages",
+          "result": "skipped",
+          "url": null
+        }
+      ],
+      "checksTruncated": false,
+      "threads": [
+        {
+          "path": "mobile/Switchyard/UI/WorkspaceTerminal.swift",
+          "line": 42,
+          "resolved": false,
+          "outdated": false,
+          "comments": [
+            {
+              "author": "reviewer-bot",
+              "body": "Attach waits for the first fit here, like the web terminal. Worth a comment saying why.",
+              "url": null
+            }
+          ]
+        },
+        {
+          "path": "mobile/Switchyard/Core/Workspace.swift",
+          "line": 88,
+          "resolved": true,
+          "outdated": false,
+          "comments": [
+            {
+              "author": "you",
+              "body": "Done.",
+              "url": null
+            }
+          ]
+        }
+      ]
+    },
+    "d3": {
+      "number": 412,
+      "title": "Offline sync queue",
+      "url": "https://github.com/example/notes-app/pull/412",
+      "state": "MERGED",
+      "isDraft": false,
+      "base": "main",
+      "head": "sync/offline-queue",
+      "reviewDecision": "APPROVED",
+      "checks": [
+        {
+          "name": "test",
+          "workflow": "CI",
+          "result": "passed",
+          "url": null
+        }
+      ],
+      "threads": []
+    }
+  },
+  "procs": [
+    {
+      "pid": 48211,
+      "ppid": 1,
+      "name": "bun",
+      "cmd": "bun /home/you/.local/share/switchyard/sidecar/yard-claude/src/main.ts",
+      "cpu": 1.2,
+      "memBytes": 182000000,
+      "ageSecs": 2460,
+      "origin": "agent",
+      "start": 1,
+      "engine": true
+    },
+    {
+      "pid": 48230,
+      "ppid": 48211,
+      "name": "claude",
+      "cmd": "/home/you/.local/share/claude/versions/2.4.1/claude --output-format stream-json",
+      "cpu": 3.4,
+      "memBytes": 412000000,
+      "ageSecs": 2455,
+      "origin": "agent",
+      "start": 2,
+      "engine": true
+    },
+    {
+      "pid": 51022,
+      "ppid": 48230,
+      "name": "sh",
+      "cmd": "/bin/sh -c cd ui && bunx vite --host",
+      "cpu": 0,
+      "memBytes": 3100000,
+      "ageSecs": 640,
+      "origin": "agent",
+      "start": 3
+    },
+    {
+      "pid": 51023,
+      "ppid": 51022,
+      "name": "node",
+      "cmd": "node /home/you/www/switchyard/ui/node_modules/.bin/vite --host",
+      "cpu": 7.8,
+      "memBytes": 268000000,
+      "ageSecs": 640,
+      "origin": "agent",
+      "start": 4
+    },
+    {
+      "pid": 51077,
+      "ppid": 51023,
+      "name": "esbuild",
+      "cmd": "/home/you/www/switchyard/ui/node_modules/@esbuild/linux-x64/bin/esbuild --service=0.25.0 --ping",
+      "cpu": 0.4,
+      "memBytes": 41000000,
+      "ageSecs": 638,
+      "origin": "agent",
+      "start": 5
+    },
+    {
+      "pid": 52310,
+      "ppid": 1,
+      "name": "zsh",
+      "cmd": "/usr/bin/zsh -l",
+      "cpu": 0,
+      "memBytes": 9800000,
+      "ageSecs": 1220,
+      "origin": "terminal",
+      "start": 6
+    }
+  ]
+}

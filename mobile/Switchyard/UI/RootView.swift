@@ -29,11 +29,44 @@ struct MainView: View {
 
     var body: some View {
         @Bindable var app = app
+        Group {
+            // Slack has its own stack (list, conversation, thread): the whole screen, on iPad too.
+            if app.section == .slack {
+                SlackHome(yard: yard)
+            } else {
+                split
+            }
+        }
+        .sheet(item: $app.agentForm) { route in
+            AgentFormView(yard: yard, id: route.id)
+        }
+        .sheet(item: $app.automationForm) { route in
+            AutomationFormView(yard: yard, host: route.host, id: route.id)
+        }
+        .sheet(isPresented: $app.showNew) {
+            NewSessionView(yard: yard)
+        }
+        .sheet(isPresented: $app.showSettings) {
+            SettingsView(yard: yard)
+        }
+        .sheet(item: Binding(get: { app.workspace.map(WorkspaceRoute.init) }, set: { app.workspace = $0?.id })) { route in
+            WorkspaceView(yard: yard, sessionId: route.id, tab: app.workspaceTab,
+                          openFirstFile: app.workspaceShot == "diff", focusTerminal: app.workspaceShot == "keys")
+        }
+        .overlay(alignment: .top) {
+            ProblemBanner(yard: yard)
+        }
+    }
+
+    private var split: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
-            SessionsView(yard: yard)
+            SectionList(yard: yard)
         } detail: {
             if let id = app.selected, yard.sessions[id] != nil {
                 SessionView(yard: yard, id: id)
+                    .id(id)
+            } else if let id = app.openAgent, let agent = yard.agents.first(where: { $0.id == id }) {
+                AgentStartView(yard: yard, agent: agent)
                     .id(id)
             } else {
                 ContentUnavailableView {
@@ -46,20 +79,8 @@ struct MainView: View {
                 }
             }
         }
-        .onChange(of: app.selected, initial: true) { _, id in compact = id == nil ? .sidebar : .detail }
-        .onChange(of: compact) { _, column in if column == .sidebar, size == .compact { app.selected = nil } }
-        .sheet(isPresented: $app.showNew) {
-            NewSessionView(yard: yard)
-        }
-        .sheet(isPresented: $app.showSettings) {
-            SettingsView(yard: yard)
-        }
-        .sheet(item: Binding(get: { app.workspace.map(WorkspaceRoute.init) }, set: { app.workspace = $0?.id })) { route in
-            WorkspaceView(host: yard.host, sessionId: route.id, title: yard.sessions[route.id]?.displayTitle ?? "Workspace")
-        }
-        .overlay(alignment: .top) {
-            ProblemBanner(yard: yard)
-        }
+        .onChange(of: app.selected != nil || app.openAgent != nil, initial: true) { _, open in compact = open ? .detail : .sidebar }
+        .onChange(of: compact) { _, column in if column == .sidebar, size == .compact { app.selected = nil; app.openAgent = nil } }
     }
 }
 

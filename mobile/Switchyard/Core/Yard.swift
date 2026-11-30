@@ -23,11 +23,17 @@ final class Yard {
     private(set) var models: [String: Models] = [:]
     private(set) var hosts: [HostEntry] = []
     private(set) var agents: [AgentInfo] = []
+    /// Each host's own automations, by host id (`local` is this one).
+    private(set) var automations: [String: [Automation]] = [:]
     private(set) var hostName = ""
     private(set) var stats: HostStats?
     private(set) var workspace: [String: String] = [:]
     private(set) var home: [String: String] = [:]
     private(set) var dirs: [String: DirListing] = [:]
+    /// His own Slack (Yard+Slack.swift sends its ops).
+    var slack = SlackState()
+    /// Changes, pull requests, processes and terminals (Workspace.swift).
+    let work = WorkspaceStore()
     /// Text Stop or Edit took back from the queue, for that session's reply box.
     var returned: [String: String] = [:]
     /// The last refusal or failure from yardd, shown as a banner.
@@ -138,6 +144,7 @@ final class Yard {
             // A created session is also routed; everything else stops here.
             if msg["op"].string != "created" { return }
         }
+        if work.take(msg) { return }
         switch msg["op"].text {
         case "snapshot":
             link = .online
@@ -148,12 +155,14 @@ final class Yard {
             sessions = next
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
             agents = msg["agents"].list.compactMap(AgentInfo.init)
+            automations["local"] = msg["automations"].list.compactMap(Automation.init)
             models["local"] = parseModels(msg["models"])
             hostName = msg["hostName"].text
             stats = HostStats(msg["host"]) ?? stats
             home["local"] = msg["home"].text
             workspace["local"] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
             lastStatus = sessions.mapValues(\.status)
+            slack.snapshot(msg, hosts: hosts.map(\.id))
             // Events may have been missed while away: reload what is on screen.
             for id in threads.keys { threads[id]?.next = nil }
             opened.removeAll()
@@ -170,8 +179,10 @@ final class Yard {
             }
             sessions = next
             models[hostId] = parseModels(msg["models"])
+            automations[hostId] = msg["automations"].list.compactMap(Automation.init)
             home[hostId] = msg["home"].text
             workspace[hostId] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
+            slack.hostSnapshot(hostId, msg, hosts: hosts.map(\.id))
             for (id, s) in sessions where s.host == hostId {
                 if threads[id] != nil { threads[id]?.next = nil; opened.remove(id) }
                 if viewing[id] != nil { open(id) }
@@ -180,8 +191,12 @@ final class Yard {
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
             let known = Set(["local"] + hosts.map(\.id))
             sessions = sessions.filter { known.contains($0.value.host) }
+            slack.settle(hosts: hosts.map(\.id))
+            automations = automations.filter { known.contains($0.key) }
         case "agents":
             if msg["hostId"].isNull { agents = msg["agents"].list.compactMap(AgentInfo.init) }
+        case "automations":
+            automations[msg["hostId"].string ?? "local"] = msg["automations"].list.compactMap(Automation.init)
         case "session":
             guard var s = SessionMeta(msg["session"]) else { return }
             if let h = msg["hostId"].string, s.host == "local" { s.host = h }
@@ -196,6 +211,7 @@ final class Yard {
             guard let id = msg["sessionId"].string else { return }
             sessions.removeValue(forKey: id)
             threads.removeValue(forKey: id)
+            work.forget(id)
         case "models":
             models[msg["hostId"].string ?? "local"] = parseModels(msg["models"])
         case "host":
@@ -221,8 +237,10 @@ final class Yard {
                 for (id, t) in threads { threads[id]?.items = ThreadReducer.releaseApprovals(t.items) }
             }
             // Status queries an older host does not know are not worth a banner.
-            if ["engines.status", "session.procs", "mobile.connected"].contains(what) { return }
+            if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read"].contains(what) { return }
             problem = msg["message"].string ?? "The host refused that."
+        case let op where op.hasPrefix("slack"):
+            slack.receive(msg, hosts: hosts.map(\.id))
         default:
             break
         }

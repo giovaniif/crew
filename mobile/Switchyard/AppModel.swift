@@ -16,7 +16,23 @@ final class AppModel {
     var showNew = false
     var showSettings = false
     var showConnect = false
+    /// The session whose workspace sheet is open, and its first tab.
     var workspace: String?
+    /// The Slack section's stack (a conversation, a thread).
+    var slackPath: [SlackRoute] = []
+    /// Text the next Slack reply box opens with (the demo's screenshots).
+    var slackDraft: String?
+    /// Which list the sidebar shows.
+    var section = AppSection.sessions
+    /// An agent with no conversation yet, open in the detail column to send it the first message.
+    var openAgent: String?
+    /// The agent form: an agent's id, or `new`.
+    var agentForm: FormRoute?
+    /// The automation form: `host` and the automation's id, or `new`.
+    var automationForm: FormRoute?
+    var workspaceTab = WorkspaceTab.changes
+    /// Demo screenshots of the workspace: `diff` opens a file, `keys` the terminal's keyboard.
+    @ObservationIgnored var workspaceShot = ""
     let voice: VoiceController
     let demo: Bool
     /// `-screen <name>` for screenshots: which screen the demo opens on.
@@ -65,6 +81,7 @@ final class AppModel {
         yard?.stop()
         voice.turnOff()
         selected = nil
+        openAgent = nil
         let yard = Yard(host: url, transport: WebSocketTransport(host: url))
         yard.deviceName = UIDevice.current.name
         yard.onConnected = { [weak self, weak yard] in
@@ -104,13 +121,15 @@ final class AppModel {
         yard?.stop()
         yard = nil
         selected = nil
+        openAgent = nil
         UserDefaults.standard.removeObject(forKey: "selectedHost")
     }
 
     func startDemo() {
         voice.turnOff()
         yard?.stop()
-        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: DemoTransport(), demo: true)
+        let transport = DemoTransport()
+        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: transport, demo: true)
         self.yard = yard
         yard.start()
         guard let screen else { return }
@@ -118,6 +137,40 @@ final class AppModel {
             // Open it once the list knows it: a session picked before then is not shown.
             let id = String(screen.split(separator: ":", maxSplits: 1)[1])
             yard.onConnected = { [weak self] in self?.selected = id }
+        }
+        if screen.hasPrefix("slack") {
+            // slack, slack:<team>/<channel>, slack:<team>/<channel>/<bundled thread ts>,
+            // slack@:<team>/<channel> (the reply box in the middle of an @).
+            let parts = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map { $0.split(separator: "/").map(String.init) } ?? []
+            if screen.hasPrefix("slack@") { slackDraft = "Can you check the release notes @" }
+            yard.onConnected = { [weak self] in
+                self?.section = .slack
+                if parts.count >= 2 { self?.slackPath = [.conversation(team: parts[0], channel: parts[1])] }
+                if parts.count >= 3 { self?.slackPath.append(.thread(team: parts[0], channel: parts[1], ts: transport.slack.moved(parts[2]))) }
+            }
+        }
+        // `agents`, `automations`; `agent-edit:<id>`, `automation-edit:<id>`, `agent-start:<id>`.
+        if let s = AppSection(rawValue: screen) { section = s }
+        let arg = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
+        if screen.hasPrefix("agent") { section = .agents }
+        if screen.hasPrefix("automation") { section = .automations }
+        // Forms read the record when they open: once the snapshot is in.
+        if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
+        if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
+        if screen.hasPrefix("agent-start:") { openAgent = arg }
+        if screen.hasPrefix("work:") {
+            // work:<session>:<changes|diff|pr|terminal|keys|processes>
+            let parts = screen.split(separator: ":").map(String.init)
+            let id = parts.count > 1 ? parts[1] : "d1"
+            workspaceShot = parts.count > 2 ? parts[2] : ""
+            workspaceTab = WorkspaceTab(rawValue: workspaceShot) ?? (workspaceShot == "diff" ? .changes : workspaceShot == "keys" ? .terminal : .changes)
+            yard.onConnected = { [weak self] in
+                self?.selected = id
+                Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(0.8))
+                    self?.workspace = id
+                }
+            }
         }
         if screen == "new" { showNew = true }
         if screen == "settings" { showSettings = true }
