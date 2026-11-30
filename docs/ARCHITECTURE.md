@@ -1635,6 +1635,13 @@ its engine framing and one arm in `origins::reply`.
   - **Messages.** The app routes to its agent’s place, using the app id,
     origin details, reactions and answers above. Its agent can also post on its own, at any time,
     in a thread routed to it (`slack_reply`, see Agents' own tools).
+    A tag can arrive as a channel `message`, an `app_mention`, or both.
+    The agent handles those once per message and answers in the original
+    Slack conversation. For user-token posts from Switchyard, the inbox
+    shares its workspace, user and app IDs with linked agent hosts before
+    posting. The agent matches those IDs against Slack's event, using
+    `bots.info` when Slack supplies only the bot ID. Untagged channel posts
+    from that inbox are attributed to the owner when channel watching is on.
   - **Watched channels** (owner request: On-call, Domain Triage and
     Firefighter only reacted when @mentioned, and every Datadog, PostHog or
     Sentry alert has a `bot_id`, so it was dropped). Design approved by the

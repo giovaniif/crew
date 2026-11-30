@@ -225,6 +225,9 @@ function api(method, p, auth, port) {
       if (token.includes("agent-2")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "agent-2", team_id: "T0TEST", user_id: AGENT_BOT_2, bot_id: "BAGENT2" };
       if (token.includes("agent")) return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "agent", team_id: "T0TEST", user_id: AGENT_BOT, bot_id: "BAGENT" };
       return { ok: true, url: "https://test-workspace.slack.com/", team: "TEST-workspace", user: "switchyard", team_id: "T0TEST", user_id: BOT, bot_id: "BBOT" };
+    case "bots.info":
+      if (kind !== "bot" || p.bot !== "B0YOU") return { ok: false, error: "bot_not_found" };
+      return { ok: true, bot: { id: "B0YOU", app_id: "A0YOU" } };
     case "apps.connections.open":
       if (kind !== "app" || token.includes("bad")) return refused;
       state.opens++;

@@ -1721,6 +1721,106 @@ async fn a_reply_box_thread_mention_reaches_an_agent_on_another_host() {
     assert_eq!(messages[0]["origin"]["ts"], ts);
     assert_eq!(messages[0]["origin"]["user"], "UOWNER");
     assert_eq!(messages[0]["origin"]["guest"], false);
+
+    // A follow-up may include the bot ID without the app ID. Slack still
+    // identifies the publisher, and the message stays in the same place.
+    let seq = agent_client.next_seq(&sid);
+    fake.say(json!({
+        "app": "agent", "user": "UOWNER", "bot_id": "B0YOU", "channel": "C0GENERAL",
+        "thread_ts": thread, "text": "TEST-follow up from the reply box"
+    }));
+    agent_client.wait_turn_done(&sid, seq).await;
+    assert_eq!(user_messages(&agent_client, &sid).last().unwrap()["text"], "TEST-follow up from the reply box");
+    fake.wait("the follow-up answered in the same thread", |s| {
+        s["posts"].as_array().unwrap().iter().any(|p| {
+            p["app"] == "agent" && p["channel"] == "C0GENERAL" && p["thread_ts"] == thread
+                && p["text"].as_str().is_some_and(|t| t.contains("TEST-follow up from the reply box"))
+        })
+    }).await;
+
+    let sid = ask(&mut agent_client, &id, &slack_reply(json!({
+        "channel": "C0GENERAL", "thread_ts": thread, "text": "TEST-later in this thread"
+    }))).await;
+    agent_client.wait_turn_done(&sid, 0).await;
+    let results = tool_results(&agent_sb, "slack_reply");
+    assert_eq!(results.len(), 1, "{results:?}");
+    assert_ne!(results[0]["isError"], true, "{results:?}");
+    assert!(fake.state()["posts"].as_array().unwrap().iter().any(|p| {
+        p["app"] == "agent" && p["channel"] == "C0GENERAL" && p["thread_ts"] == thread && p["text"] == "TEST-later in this thread"
+    }));
+}
+
+#[tokio::test]
+async fn slack_and_reply_box_messages_stay_in_the_agent_dm_or_channel_thread() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-reply-destinations");
+    let daemon = sb.start_with(&[
+        ("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN), ("YARD_SLACK_WATCH_MS", "200"),
+    ]);
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let id = reviewer(&mut c).await;
+    agent_app(&mut c, daemon.port, &id).await;
+    connect_me(&mut c).await;
+
+    let mut dm_session = None;
+    for source in ["Slack", "reply box"] {
+        let tagged = format!("TEST-{source} channel mention");
+        let follow_up = format!("TEST-{source} thread follow-up");
+        let dm = format!("TEST-{source} DM");
+        let mut identity = json!({ "app": "agent", "user": "UOWNER" });
+        if source == "reply box" {
+            identity["bot_id"] = json!("B0YOU");
+            identity["bot_profile"] = json!({ "app_id": "A0YOU" });
+        }
+        let mut root = identity.clone();
+        root["channel"] = json!("C0GENERAL");
+        root["text"] = json!(format!("<@UAGENT> {tagged}"));
+        // Slack sends both callbacks for the native tag. The reply-box tag
+        // exercises the message callback on its own, ahead of channel watching.
+        root["mention"] = json!(source == "Slack");
+        let thread = fake.say(root);
+        let sid = place_of(&mut c, &id, &format!("T0TEST/C0GENERAL/{thread}")).await;
+        c.wait_turn_done(&sid, 0).await;
+
+        let mut reply = identity.clone();
+        reply["channel"] = json!("C0GENERAL");
+        reply["thread_ts"] = json!(thread);
+        reply["text"] = json!(follow_up);
+        let seq = c.next_seq(&sid);
+        fake.say(reply);
+        c.wait_turn_done(&sid, seq).await;
+        let messages = user_messages(&c, &sid);
+        assert_eq!(messages.iter().map(|m| m["text"].as_str().unwrap()).collect::<Vec<_>>(), [&tagged, &follow_up]);
+        assert!(messages.iter().all(|m| m["origin"]["user"] == "UOWNER" && m["origin"]["watched"].is_null()));
+
+        identity["channel"] = json!("D0OWNER");
+        identity["text"] = json!(dm);
+        let dm_ts = fake.say(identity);
+        let dm_sid = place_of(&mut c, &id, "T0TEST/D0OWNER/").await;
+        assert_ne!(dm_sid, sid);
+        if let Some(previous) = dm_session.replace(dm_sid.clone()) {
+            assert_eq!(dm_sid, previous);
+        }
+        c.wait_for("the DM's user message", |m| m["sessionId"] == dm_sid && m["event"]["origin"]["ts"] == dm_ts).await;
+        let st = fake.wait("the replies in their original conversations", |s| s["reactions"][&dm_ts] == json!(["white_check_mark"])).await;
+        for (text, channel, thread) in [(&tagged, "C0GENERAL", &thread), (&follow_up, "C0GENERAL", &thread), (&dm, "D0OWNER", &dm_ts)] {
+            let answers: Vec<_> = st["posts"].as_array().unwrap().iter().filter(|p| p["text"].as_str().unwrap().contains(text)).collect();
+            assert_eq!(answers.len(), 1, "{answers:?}");
+            assert_eq!((answers[0]["app"].as_str(), answers[0]["channel"].as_str(), answers[0]["thread_ts"].as_str()), (Some("agent"), Some(channel), Some(thread.as_str())));
+        }
+    }
+
+    // With no tag, the reply-box post is watched under the person's identity.
+    let ts = fake.say(json!({ "app": "agent", "channel": "C0GENERAL", "user": "UOWNER", "bot_id": "B0YOU", "app_id": "A0YOU", "text": "TEST-watched owner post" }));
+    let sid = chat_of(&mut c, &id).await;
+    c.wait_turn_done(&sid, 0).await;
+    let messages = user_messages(&c, &sid);
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert_eq!(messages[0]["origin"]["watched"], true);
+    assert_eq!(messages[0]["origin"]["user"], "UOWNER");
+    assert_eq!(messages[0]["origin"]["userName"], "TEST-Owner");
+    assert_eq!(messages[0]["origin"]["threadTs"], ts);
 }
 
 #[tokio::test]

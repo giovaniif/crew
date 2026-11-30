@@ -659,16 +659,6 @@ impl Slack {
         self.cfg.lock().unwrap().apps.iter().any(|a| (!user.is_empty() && a.bot_user == user) || (!app_id.is_empty() && a.app_id == app_id))
     }
 
-    /// A message the owner wrote from Switchyard: posted with his user token
-    /// through his own app, so Slack stamps it with that app's `bot_id`, but
-    /// it is him writing, not a bot.
-    fn from_owner_app(&self, ev: &Value) -> bool {
-        let user = ev["user"].as_str().unwrap_or("");
-        let app_id = ev["app_id"].as_str().or(ev["bot_profile"]["app_id"].as_str()).unwrap_or("");
-        let cfg = self.cfg.lock().unwrap();
-        cfg.me.as_ref().is_some_and(|m| !m.app_id.is_empty() && m.app_id == app_id && !m.user_id.is_empty() && m.user_id == user)
-    }
-
     fn first_time(&self, key: String) -> bool {
         let mut seen = self.seen.lock().unwrap();
         if seen.contains(&key) {
@@ -2227,37 +2217,39 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     if kind != "app_mention" && kind != "message" {
         return Ok(());
     }
+    let (Some(channel), Some(ts)) = (ev["channel"].as_str(), ev["ts"].as_str()) else { return Ok(()) };
+    let team = payload["team_id"].as_str().or(ev["team"].as_str()).unwrap_or(&me.team_id);
+    let im = ev["channel_type"] == "im" || (ev["channel_type"].is_null() && channel.starts_with('D'));
+    let raw = ev["text"].as_str().unwrap_or("");
+    let mentioned = mentions_user(raw, &me.bot_user);
+    let owner_post = !ev["bot_id"].is_null() && inbox::from_owner_app(app, team, &me.token, ev).await;
     // A channel the agent's app watches: its top-level messages, alerts
     // included, are data for the agent, before the bots are dropped below.
-    if watch(app, me, &agent, payload).await {
+    if watch(app, me, &agent, payload, owner_post, mentioned).await {
         return Ok(());
     }
     // Bots (this app's own answers too) and edits, deletions and joins; not
     // the owner writing from Switchyard's reply box.
     let subtype = ev["subtype"].as_str();
-    if (!ev["bot_id"].is_null() && !slack.from_owner_app(ev)) || !matches!(subtype, None | Some("file_share") | Some("thread_broadcast")) {
+    if (!ev["bot_id"].is_null() && !owner_post) || !matches!(subtype, None | Some("file_share") | Some("thread_broadcast")) {
         return Ok(());
     }
-    let (Some(user), Some(channel), Some(ts)) = (ev["user"].as_str(), ev["channel"].as_str(), ev["ts"].as_str()) else { return Ok(()) };
-    if user == me.bot_user {
+    let Some(user) = ev["user"].as_str() else { return Ok(()) };
+    if user == me.bot_user || slack.own_bot(ev) {
         return Ok(());
     }
-    let team = payload["team_id"].as_str().or(ev["team"].as_str()).unwrap_or(&me.team_id).to_string();
-    let im = ev["channel_type"] == "im" || (ev["channel_type"].is_null() && channel.starts_with('D'));
-    let thread = ev["thread_ts"].as_str().unwrap_or(ts).to_string();
+    let thread = ev["thread_ts"].as_str().unwrap_or(ts);
     let key = format!("{team}/{channel}/{thread}");
-    let raw = ev["text"].as_str().unwrap_or("");
-    let mention = format!("<@{}", me.bot_user);
-    let known = slack.cfg.lock().unwrap().threads.iter().any(|l| l.key == key && l.agent == agent);
-    if kind == "message" && !im {
-        // A mention comes as app_mention too; a plain channel message counts
-        // only as a follow-up in a thread this agent already has (every app
-        // in the channel hears it), and not when it is addressed to someone
-        // else (a teammate, another agent's bot).
-        if raw.contains(&mention) || !known || ev["thread_ts"].is_null() || addressed_elsewhere(raw, &me.bot_user) {
+    if !im && !mentioned {
+        // A plain channel reply is for this agent only in a thread it has
+        // already taken, and only when it isn't addressed to someone else.
+        if kind != "message" || thread == ts || addressed_elsewhere(raw, &me.bot_user)
+            || !slack.cfg.lock().unwrap().threads.iter().any(|l| l.key == key && l.agent == agent)
+        {
             return Ok(());
         }
     }
+    // Slack can deliver a tag as a message, an app_mention, or both.
     if !slack.first_time(format!("{agent}/{team}/{channel}/{ts}")) {
         return Ok(());
     }
@@ -2271,7 +2263,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     let Some(name) = app.agents.get(&agent).filter(|a| !a.hosted).map(|a| a.name) else { return Ok(()) };
     if text.trim().is_empty() {
         let note = if ev["files"].is_array() { format!("Files are not passed on to {name} yet. Write the message as text.") } else { format!("What should {name} do? Write it after the name.") };
-        slack.post(&token, channel, &thread, &note).await?;
+        slack.post(&token, channel, thread, &note).await?;
         return Ok(());
     }
     let Some(rec) = slack.app_of(&agent).filter(|r| r.bot_token == token && r.team_id == team) else { return Ok(()) };
@@ -2288,7 +2280,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     let first = !slack.cfg.lock().unwrap().places.iter().any(|p| p.key == place_key && p.agent_id == agent
         && places::on_current_host(app, &agent, &p.session_id));
     let history = if first || !trusted {
-        places::recent_history(slack, &token, channel, if im { None } else { Some(&thread) }, ts).await
+        places::recent_history(slack, &token, channel, if im { None } else { Some(thread) }, ts).await
     } else {
         Value::Null
     };
@@ -2323,7 +2315,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         Err(e) => {
             slack.react(&token, channel, ts, "eyes", false).await;
             slack.react(&token, channel, ts, "x", true).await;
-            slack.post(&token, channel, &thread, &format!("Could not reach {name}: {e:#}")).await?;
+            slack.post(&token, channel, thread, &format!("Could not reach {name}: {e:#}")).await?;
         }
     }
     Ok(())
@@ -2339,7 +2331,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
 /// allowlist: nobody asks the agent anything, and the text reaches it framed
 /// as data. Answers whether the message was the watch's (taken, a repeat, or
 /// one of ours).
-async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value) -> bool {
+async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value, owner_post: bool, mentioned: bool) -> bool {
     let slack = &app.slack;
     let ev = &payload["event"];
     if ev["type"] != "message" {
@@ -2361,8 +2353,8 @@ async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value) -> bool {
     if slack.own_bot(ev) || ev["user"].as_str() == Some(me.bot_user.as_str()) {
         return true;
     }
-    let bot = !ev["bot_id"].is_null() || subtype == Some("bot_message");
-    if !bot && ev["text"].as_str().unwrap_or("").contains(&format!("<@{}", me.bot_user)) {
+    let bot = (!ev["bot_id"].is_null() && !owner_post) || subtype == Some("bot_message");
+    if !bot && mentioned {
         return false;
     }
     // Its owner turned watching off: the message is the watch's, and dropped,
@@ -2808,11 +2800,13 @@ pub fn addressed_elsewhere(text: &str, bot_user: &str) -> bool {
         let end = id.find(['>', '|']).unwrap_or(id.len());
         id[..end] != *bot_user
     });
-    let mentioned = text.match_indices("<@").any(|(i, _)| {
-        let id = &text[i + 2..];
-        id.strip_prefix(bot_user).is_some_and(|r| r.starts_with(['>', '|']))
-    });
-    (others || text.contains("<!subteam^")) && !mentioned
+    (others || text.contains("<!subteam^")) && !mentions_user(text, bot_user)
+}
+
+fn mentions_user(text: &str, user: &str) -> bool {
+    !user.is_empty() && text.match_indices("<@").any(|(i, _)| {
+        text[i + 2..].strip_prefix(user).is_some_and(|r| r.starts_with(['>', '|']))
+    })
 }
 
 /// The text without the bot's leading @mention(s).
