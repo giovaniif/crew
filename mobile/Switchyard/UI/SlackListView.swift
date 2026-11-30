@@ -126,3 +126,16 @@ struct SlackConversationFace: View {
         }
     }
 }
+struct SlackUnreadBadge: View {
+    let count: Int
+
+    var body: some View {
+        Text(count > 99 ? "99+" : "\(count)")
+            .font(.caption.weight(.bold).monospacedDigit())
+            .foregroundStyle(Color(uiColor: .systemBackground))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Color.primary, in: .capsule)
+            .accessibilityLabel("\(count) unread")
+    }
+}
