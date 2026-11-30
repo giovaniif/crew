@@ -501,6 +501,7 @@ fn stored_file(f: &Value) -> Value {
         "size": f["size"].as_u64().unwrap_or(0),
         "private": f["url_private_download"].as_str().or(f["url_private"].as_str()).unwrap_or(""),
         "preview": preview,
+        "external": f["is_external"] == true || f["mode"] == "external",
         "w": f["original_w"].as_u64().or(f["thumb_video_w"].as_u64()).unwrap_or(0),
         "h": f["original_h"].as_u64().or(f["thumb_video_h"].as_u64()).unwrap_or(0),
     })
@@ -514,34 +515,53 @@ async fn file_info(app: &App, token: &str, id: &str) -> Result<Value> {
 
 fn partial_file(file: &Value) -> bool {
     file["id"].as_str().is_some_and(|id| !id.is_empty())
-        && file["name"].as_str().is_none_or(|name| name.is_empty() || (name == "Shared file" && file["kind"].as_str().is_none_or(str::is_empty))
-            || (name == "file" && file["url"].as_str().is_none_or(str::is_empty)))
+        && file["external"] != true
+        && file["private"].as_str().is_none_or(str::is_empty)
 }
 
-async fn refresh_file_metadata(app: &App, token: &str, team: &str, channel: &str, ts: &str) -> Option<Value> {
-    let inbox = &app.slack.inbox;
-    let stored: String = inbox.with(|c| c.query_row(
-        "SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0 AND files != '[]'",
-        params![team, channel, ts], |r| r.get(0),
-    ).optional()).flatten()?;
-    let mut files: Vec<Value> = serde_json::from_str(&stored).ok()?;
-    let mut changed = false;
-    for file in files.iter_mut().filter(|file| partial_file(file)) {
-        if let Ok(info) = file_info(app, token, file["id"].as_str()?).await {
-            if !partial_file(&info) {
-                *file = info;
-                changed = true;
+fn missing_metadata(message: &Value) -> bool {
+    message["files"].as_array().is_some_and(|files| files.iter().any(|file| file["pending"] == true))
+}
+
+fn queue_file_metadata(app: &Arc<App>, team: String, channel: String, messages: Vec<String>) {
+    static LOOKUPS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+    if messages.is_empty() { return }
+    let Some(owner) = ready(app).filter(|owner| owner.files && owner.team_id == team) else { return };
+    let app = app.clone();
+    tokio::spawn(async move {
+        for ts in messages {
+            let Ok(_permit) = LOOKUPS.acquire().await else { return };
+            if refresh_file_metadata(&app, &owner.user_token, &team, &channel, &ts).await {
+                send_message(&app, &team, &channel, &ts);
             }
         }
+    });
+}
+
+async fn refresh_file_metadata(app: &App, token: &str, team: &str, channel: &str, ts: &str) -> bool {
+    let inbox = &app.slack.inbox;
+    let Some(stored) = inbox.with(|c| c.query_row(
+        "SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0 AND files != '[]'",
+        params![team, channel, ts], |r| r.get::<_, String>(0),
+    ).optional()).flatten() else { return false };
+    let Ok(mut files) = serde_json::from_str::<Vec<Value>>(&stored) else { return false };
+    let mut changed = false;
+    for file in files.iter_mut().filter(|file| partial_file(file)) {
+        let Some(id) = file["id"].as_str() else { continue };
+        if let Ok(info) = file_info(app, token, id).await {
+            if partial_file(&info) { continue }
+            *file = info;
+            changed = true;
+        }
     }
-    if !changed { return None }
+    if !changed { return false }
     let encoded = Value::Array(files).to_string();
     // The live event may have supplied more data while files.info was in flight.
     let saved = inbox.with(|c| c.execute(
         "UPDATE slack_messages SET files = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND files = ?5 AND deleted = 0",
         params![team, channel, ts, encoded, stored],
     )).unwrap_or(0);
-    (saved > 0).then(|| public_files(&encoded, team, channel))
+    saved > 0
 }
 
 /// The public card carries no private download URLs.
@@ -550,10 +570,11 @@ fn public_files(kept: &str, team: &str, channel: &str) -> Value {
     let list: Vec<Value> = serde_json::from_str(kept).unwrap_or_default();
     list.iter()
         .map(|f| {
-            let name = if partial_file(f) { "Shared file" } else { f["name"].as_str().unwrap_or("Shared file") };
+            let name = f["name"].as_str().filter(|name| !name.is_empty() && (*name != "file" || !partial_file(f))).unwrap_or("Shared file");
             let url = f["url"].as_str().filter(|url| !url.is_empty()).unwrap_or(&fallback);
             let mut v = json!({ "name": name, "url": url, "kind": f["kind"].as_str().unwrap_or("") });
-            if f["id"].as_str().is_some_and(|id| !id.is_empty()) {
+            if partial_file(f) { v["pending"] = json!(true); }
+            if f["id"].as_str().is_some_and(|id| !id.is_empty()) && f["external"] != true {
                 v["id"] = f["id"].clone();
                 v["size"] = f["size"].clone();
                 v["thumb"] = json!(f["preview"].as_str().is_some_and(|u| !u.is_empty()));
@@ -1119,10 +1140,9 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                 }
             };
             if let Some(ts) = changed_ts {
-                if let Some(owner) = ready(app).filter(|owner| owner.files && owner.team_id == team) {
-                    refresh_file_metadata(app, &owner.user_token, &team, channel, &ts).await;
+                if send_message(app, &team, channel, &ts) {
+                    queue_file_metadata(app, team, channel.to_string(), vec![ts]);
                 }
-                send_message(app, &team, channel, &ts);
             }
             inbox.touched();
         }
@@ -1158,10 +1178,12 @@ fn toggle(list: &mut Vec<Value>, name: &str, user: &str, add: bool) {
     list.retain(|r| r["users"].as_array().is_some_and(|u| !u.is_empty()));
 }
 
-fn send_message(app: &App, team: &str, channel: &str, ts: &str) {
-    let Some(m) = app.slack.inbox.message(team, channel, ts) else { return };
+fn send_message(app: &App, team: &str, channel: &str, ts: &str) -> bool {
+    let Some(m) = app.slack.inbox.message(team, channel, ts) else { return false };
+    let partial = missing_metadata(&m);
     let (users, faces) = app.slack.inbox.users_for(team, std::slice::from_ref(&m));
     app.broadcast(json!({ "op": "slack.inbox.message", "team": team, "channel": channel, "message": m, "users": users, "faces": faces }));
+    partial
 }
 
 /// The page's reading ops (see the module notes). Answers the asking window.
@@ -1169,6 +1191,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     let inbox = &app.slack.inbox;
     let me = ready(app);
     let s = |k: &str| msg[k].as_str().unwrap_or("").to_string();
+    let mut pending_files = None;
     let reply = match msg["op"].as_str().unwrap_or("") {
         "slack.inbox.list" => json!({ "op": "slack.inbox", "conversations": inbox.list(me.as_ref().map(|m| m.user_id.as_str()).unwrap_or("")) }),
         "slack.inbox.messages" => {
@@ -1176,7 +1199,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             anyhow::ensure!(!team.is_empty() && !channel.is_empty(), "missing `team` or `channel`");
             let (_, _, _, complete) = inbox.conversation(&team, &channel).context("no such conversation")?;
             let mut more = false;
-            let mut messages = if !thread.is_empty() {
+            let messages = if !thread.is_empty() {
                 // A thread is read fresh from Slack each time it opens.
                 if let Some(m) = &me {
                     if let Ok(v) = app.slack.api(&m.user_token, "conversations.replies", &[("channel", &channel), ("ts", &thread), ("limit", "200")]).await {
@@ -1225,17 +1248,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 rows.reverse();
                 rows
             };
-            if let Some(me) = me.as_ref().filter(|me| me.files && me.team_id == team) {
-                for message in &mut messages {
-                    if !message["files"].as_array().is_some_and(|files| files.iter().any(partial_file)) {
-                        continue;
-                    }
-                    let Some(ts) = message["ts"].as_str() else { continue };
-                    if let Some(files) = refresh_file_metadata(app, &me.user_token, &team, &channel, ts).await {
-                        message["files"] = files;
-                    }
-                }
-            }
+            let partial = messages.iter().filter(|message| missing_metadata(message))
+                .filter_map(|message| message["ts"].as_str().map(str::to_owned)).collect();
+            pending_files = Some((team.clone(), channel.clone(), partial));
             let (users, faces) = inbox.users_for(&team, &messages);
             json!({ "op": "slack.inbox.messages", "team": team, "channel": channel, "thread": if thread.is_empty() { Value::Null } else { json!(thread) }, "before": if before.is_empty() { Value::Null } else { json!(before) }, "messages": messages, "users": users, "faces": faces, "more": more })
         }
@@ -1464,6 +1479,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         reply["ref"] = msg["ref"].clone();
     }
     let _ = direct.send(reply.to_string());
+    if let Some((team, channel, messages)) = pending_files {
+        queue_file_metadata(app, team, channel, messages);
+    }
     Ok(())
 }
 
