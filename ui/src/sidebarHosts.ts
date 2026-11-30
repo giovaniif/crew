@@ -1,6 +1,5 @@
-// Which hosts get a row at the foot of the sidebar (and lend it their plan
-// usage). Per browser, like the sidebar's other preferences. Only the
-// sidebar reads it: the Hosts page, the pickers and sessions list every host.
+// Which hosts contribute status chips and plan usage to the bottom bar.
+// The per-browser preference does not affect the Hosts page or pickers.
 import { useSyncExternalStore } from "react";
 
 export const HIDDEN_HOSTS_KEY = "yard.sidebar.hiddenHosts";
@@ -15,7 +14,7 @@ export function readHidden(raw: string | null): string[] {
   }
 }
 
-/** The hosts the sidebar lists, in their usual order. */
+/** The hosts the bottom bar lists, in their usual order. */
 export const shownHosts = (all: string[], hidden: readonly string[]): string[] => all.filter((id) => !hidden.includes(id));
 
 export function withHostShown(hidden: readonly string[], id: string, show: boolean): string[] {

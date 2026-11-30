@@ -212,12 +212,11 @@ export function SettingsPage({
               </div>
             )}
           </section>
-          <section className="host-card" aria-labelledby="settings-sidebar">
+          <section className="host-card" aria-labelledby="settings-bottom-bar">
             <div className="settings-text">
-              <h2 id="settings-sidebar">Sidebar</h2>
+              <h2 id="settings-bottom-bar">Bottom bar</h2>
               <span className="muted small">
-                The hosts listed at the foot of the sidebar, with CPU and
-                memory. Plan usage there comes from these hosts.
+                Show host status, CPU and memory in the bottom bar. Plan usage comes from these hosts.
               </span>
             </div>
             <div className="settings-list">
@@ -229,9 +228,9 @@ export function SettingsPage({
                       <span className="host-name">{name}</span>
                       {id !== "local" && <Cloud size={12} />}
                     </span>
-                    <span className="muted small">Show in sidebar</span>
+                    <span className="muted small">Show in bottom bar</span>
                     <Switch
-                      label={`Show ${name} in sidebar`}
+                      label={`Show ${name} in bottom bar`}
                       on={!hidden.includes(id)}
                       onChange={() => setHostShown(id, hidden.includes(id))}
                     />
