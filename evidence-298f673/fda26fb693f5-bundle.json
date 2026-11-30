@@ -1,0 +1,207 @@
+{
+  "v": 1,
+  "claim": "A Switchyard reply-box mention reaches its agent on another host and receives an answer in the same Slack thread.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-fix-slack-reply-routing-for-4324",
+  "base": "53a2a279f88affd628a2308f084eed943ec1df27",
+  "head": "298f673625282d644ed4ec0ee12c9181206618b5",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/agents.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/agents.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T23:28:35.301Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "164a629f5b272a3f0236b064917da463ac239b93",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "3aad6eab37ddb0cdcd4620ef22ee1687b32bb0f832f066f82a2c4b1065c1b9e9"
+        }
+      ],
+      "addedAt": "2026-11-30T23:32:12.781Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_reply_box_thread_mention_reaches_an_agent_on_another_host",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "164a629f5b272a3f0236b064917da463ac239b93",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "0ad24e7ec6dc178ebe6f8a19c772be9f6bd655ad2fc2f4bf29852d69ad30bb3f"
+        }
+      ],
+      "addedAt": "2026-11-30T23:32:52.222Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe reply-box-thread-routes-to-the-apps-host",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "164a629f5b272a3f0236b064917da463ac239b93",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "47ce8fb43fe03d507808711a8abb9aebfc5804c37c417ec2a83a62a57fcbfe3d"
+        },
+        {
+          "path": "p3-agents-heading-desktop.png",
+          "sha256": "f6ce8d46e18d244df8c249e08e6e4a71783b9030fbe505b60f4c564d04e345e4"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "2c741022bd42f7e2399090ade13c1aabbb935e1cd80d87cb2be5b8abb7ebff60"
+        },
+        {
+          "path": "p3-agents-heading-mobile.png",
+          "sha256": "09528e3cd7c71672ebfcdcb06a8d8edbbc83748374a67e57611f457e1fe41e56"
+        }
+      ],
+      "addedAt": "2026-11-30T23:33:20.677Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "298f673625282d644ed4ec0ee12c9181206618b5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "e76a5b49d94a192d60326515a720037cacf15af015fce8c2c75cd6ecb4c45fd4"
+        }
+      ],
+      "addedAt": "2026-11-30T23:33:33.116Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "298f673625282d644ed4ec0ee12c9181206618b5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-reply-routing-head.json",
+          "sha256": "c53205ea69d18aea661b2abb542d07345923f7fc80fe5379cdd050b33929f282"
+        }
+      ],
+      "addedAt": "2026-11-30T23:36:38.704Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "slack/reply-box-thread-routes-to-the-apps-host"
+      ]
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "298f673625282d644ed4ec0ee12c9181206618b5",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "2cd3c51316f406ceaf81617b5bb45526b8267f424d17730a4730828b045d60bd"
+        },
+        {
+          "path": "p6-agents-heading-desktop.png",
+          "sha256": "71fd37d7a8566228b47431c038107d417111e481fba706648e114dcd6b65050f"
+        },
+        {
+          "path": "p6-2-drive.json",
+          "sha256": "a2dd76b48f798d7a7c0096384e403a34212af0517e1669b149639ffa0e768359"
+        },
+        {
+          "path": "p6-agents-heading-mobile.png",
+          "sha256": "fc073ae09c8f66a63882b7f4a5e160e60ffea582877f2c63b1a461e63eda1ceb"
+        }
+      ],
+      "addedAt": "2026-11-30T23:36:38.745Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "298f673625282d644ed4ec0ee12c9181206618b5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "385dd09913dad8a30a59ad8a8571268ff47e66190d3389aa0bd4efef421c4d98"
+        }
+      ],
+      "addedAt": "2026-11-30T23:36:38.790Z",
+      "cmd": "verify/yv design-check --base 53a2a279f88a",
+      "exit": 0
+    }
+  ]
+}

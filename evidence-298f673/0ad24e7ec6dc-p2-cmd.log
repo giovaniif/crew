@@ -1,0 +1,33 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe reply-box-thread-routes-to-the-apps-host
+# exit 1 after 18729 ms at 164a629f5b272a3f0236b064917da463ac239b93
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-11-30T23:33:10.946Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "reply-box-thread-routes-to-the-apps-host",
+          "status": "fail",
+          "ms": 14464,
+          "tail": "  \"eventsUrl\": \"\",\n          \"handle\": \"test-routing\",\n          \"iconKey\": \"\",\n          \"ownerName\": \"TEST-Owner\",\n          \"state\": \"connected\",\n          \"step\": \"ready\",\n          \"syncError\": null,\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      },\n      \"allowed\": [\n        {\n          \"id\": \"UOWNER\",\n          \"name\": \"TEST-Owner\"\n        }\n      ],\n      \"canRedirect\": true,\n      \"hosts\": {\n        \"h1a22ecde9f92\": {\n          \"canRedirect\": true,\n          \"me\": null,\n          \"publicUrl\": \"\",\n          \"workspaces\": [\n            {\n              \"teamId\": \"T0TEST\",\n              \"teamName\": \"TEST-workspace\"\n            }\n          ]\n        }\n      },\n      \"me\": {\n        \"appId\": \"A0YOU\",\n        \"appToken\": \"xapp-…TEST\",\n        \"canRedirect\": true,\n        \"error\": null,\n        \"files\": true,\n        \"filesAsked\": false,\n        \"handle\": \"\",\n        \"state\": \"off\",\n        \"step\": \"ready\",\n        \"teamId\": \"T0TEST\",\n        \"teamName\": \"TEST-workspace\",\n        \"userId\": \"UOWNER\",\n        \"userName\": \"TEST-Owner\",\n        \"userToken\": \"xoxp-…TEST\"\n      },\n      \"places\": [],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 9,\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.inbox.import\",\n    \"channel\": \"C0GENERAL\",\n    \"on\": true,\n    \"ref\": \"routing-import\"\n  },\n  \"reply\": {\n    \"channel\": \"C0GENERAL\",\n    \"on\": true,\n    \"op\": \"slack.inbox.imported\",\n    \"ref\": \"routing-import\",\n    \"team\": \"T0TEST\"\n  },\n  \"saved\": {},\n  \"received\": 3,\n  \"problems\": []\n}\n{\n  \"command\": \"var set\",\n  \"ok\": true,\n  \"set\": {\n    \"routing_thread\": \"1795995172.000011\"\n  },\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.inbox.send\",\n    \"team\": \"T0TEST\",\n    \"channel\": \"C0GENERAL\",\n    \"thread\": \"1795995172.000011\",\n    \"text\": \"@test-routing TEST-check the experiment\",\n    \"mentions\": [\n      \"h1a22ecde9f92~g1a22ecdea671\"\n    ],\n    \"ref\": \"routing-send\"\n  },\n  \"reply\": {\n    \"channel\": \"C0GENERAL\",\n    \"op\": \"slack.inbox.sent\",\n    \"ref\": \"routing-send\",\n    \"team\": \"T0TEST\",\n    \"ts\": \"1796081578.000013\"\n  },\n  \"saved\": {\n    \"routing_ts\": \"1796081578.000013\"\n  },\n  \"received\": 1,\n  \"problems\": []\n}\n{\"ts\":\"1796081578.000013\",\"envelopes\":[\"TEST-env-1\"]}false\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/reply-box-thread-routes-to-the-apps-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
