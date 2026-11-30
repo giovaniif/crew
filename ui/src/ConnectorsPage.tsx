@@ -81,19 +81,27 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   }, [engines, state.accounts[host]]);
 
   const [scope, setScope] = useState("all");
-  const shown = accounts.filter((a) => scope === "all" || accountKey(a) === scope);
+  const shown = useMemo(() => accounts.filter((a) => scope === "all" || accountKey(a) === scope), [accounts, scope]);
   const keyOf = (a: ConnectorAccount) => mcpKey(host, a.engine, a.account);
 
-  // Ask for each listable account once per visit, one at a time, and again on "Check again".
+  // One probe per engine at a time. Claude's startup can be slow, so it
+  // must not stop Codex or Switchyard-held accounts from becoming usable.
   const [recheck, setRecheck] = useState<string[]>([]);
-  const listable = accounts.filter((a) => !a.signedOut);
+  const listable = useMemo(() => accounts.filter((a) => !a.signedOut), [accounts]);
   const loading = listable.some((a) => state.mcp[keyOf(a)]?.loading);
-  const pending = listable.find((a) => !state.mcp[keyOf(a)] || recheck.includes(keyOf(a)));
   useEffect(() => {
-    if (!online || loading || !pending) return;
-    actions.mcpStatus(host, pending.engine, pending.account);
-    setRecheck((keys) => keys.filter((k) => k !== keyOf(pending)));
-  }, [actions, host, loading, online, pending && keyOf(pending)]);
+    if (!online) return;
+    const busy = new Set(listable.filter((a) => state.mcp[keyOf(a)]?.loading).map((a) => a.engine));
+    const started = new Set<string>();
+    for (const account of listable) {
+      const key = keyOf(account);
+      if (busy.has(account.engine) || (state.mcp[key] && !recheck.includes(key))) continue;
+      busy.add(account.engine);
+      started.add(key);
+      actions.mcpStatus(host, account.engine, account.account);
+    }
+    if (recheck.some((key) => started.has(key))) setRecheck((keys) => keys.filter((key) => !started.has(key)));
+  }, [actions, host, online, listable, state.mcp, recheck]);
 
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -105,21 +113,31 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     setScope("all");
   }, [host]);
 
-  const listed = groupServices(shown.map((account) => ({ account, servers: state.mcp[keyOf(account)]?.servers ?? [] })));
-  // A flow's service that no account lists yet (just added, or a typed
-  // address) still has its card, where the flow started.
-  // What sessions here asked for and still wait on. Their cards stand under Needs you, so a
-  // request made in a run nobody watched (an automation's) is not lost in its thread.
-  const asks: Ask[] = Object.values(state.sessions)
+  const listed = useMemo(
+    () => groupServices(shown.map((account) => ({ account, servers: state.mcp[keyOf(account)]?.servers ?? [] }))),
+    [host, shown, state.mcp],
+  );
+  // A request made in a run nobody watched still stands under Needs you.
+  const asks = useMemo<Ask[]>(() => Object.values(state.sessions)
     .filter((session) => hostOf(session) === host)
     .flatMap((session) =>
       (session.needsConnector ?? []).filter((c) => !c.outcome).map((c) => {
         const known = knownFor({ name: c.service, source: "user" });
         return { session, requestId: c.requestId, id: known?.id ?? serviceId(c.service), name: known?.name ?? c.service };
       }),
-    );
-  const asked = asks.map((a) => ({ id: a.id, name: a.name, about: "", brand: KNOWN.find((k) => k.id === a.id)?.brand, known: KNOWN.find((k) => k.id === a.id), entries: [] }) as Service);
-  const services = [...listed, ...[...asked, ...availableToAdd(listed), ...Object.values(flows).map((f) => f.service)].filter((s, i, all) => !listed.some((l) => l.id === s.id) && all.findIndex((x) => x.id === s.id) === i)];
+    ), [host, state.sessions]);
+  const services = useMemo(() => {
+    const asked = asks.map((a): Service => {
+      const known = KNOWN.find((k) => k.id === a.id);
+      return { id: a.id, name: a.name, about: "", brand: known?.brand, known, entries: [] };
+    });
+    // A service just added still has its card while its account list catches up.
+    const byId = new Map<string, Service>();
+    for (const service of [...listed, ...asked, ...availableToAdd(listed), ...Object.values(flows).map((f) => f.service)]) {
+      if (!byId.has(service.id)) byId.set(service.id, service);
+    }
+    return [...byId.values()];
+  }, [listed, asks, flows]);
   const found = searchServices(services, query);
   const sectionFor = (s: Service): ServiceSection => flows[s.id]?.section ?? (asks.some((a) => a.id === s.id) ? "needs" : s.entries.length ? sectionOf(s) : "available");
   const inSection = (section: ServiceSection) => found.filter((s) => sectionFor(s) === section);

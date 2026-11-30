@@ -352,7 +352,9 @@ function reduceAction(state: State, action: Action): State {
   switch (action.t) {
     case "socket":
       // A reconnect means a new yardd may be on the other end: reload threads.
-      return action.connected ? { ...state, connected: true } : { ...state, connected: false, threads: {} };
+      return action.connected
+        ? { ...state, connected: true }
+        : { ...state, connected: false, threads: {}, mcp: without(state.mcp, (key) => !!state.mcp[key].loading) };
     case "route":
       return go(state, action.route);
     case "dismiss":
@@ -580,7 +582,11 @@ function reduceServer(state: State, msg: any): State {
     case "accounts":
       return { ...state, accounts: { ...state.accounts, [msg.hostId ?? "local"]: msg.accounts ?? [] } };
     case "host.down":
-      return { ...state, linkDown: { ...state.linkDown, [msg.hostId]: true } };
+      return {
+        ...state,
+        linkDown: { ...state.linkDown, [msg.hostId]: true },
+        mcp: without(state.mcp, (key) => key.startsWith(`${msg.hostId}\n`) && !!state.mcp[key].loading),
+      };
     case "hosts": {
       const hosts = msg.hosts as HostEntry[];
       const known = new Set(["local", ...hosts.map((h) => h.id)]);
@@ -660,7 +666,10 @@ function reduceServer(state: State, msg: any): State {
         const host = msg.hostId ?? "local";
         const error = /unknown op/.test(msg.message ?? "") ? "This host's Switchyard is older and cannot list connectors. Update it from the Hosts page." : msg.message;
         const mcp = { ...state.mcp };
-        for (const [key, st] of Object.entries(mcp)) if (key.startsWith(`${host}\n`) && st.loading) mcp[key] = { ...st, loading: false, error };
+        const target = typeof msg.engine === "string" ? mcpKey(host, msg.engine, msg.account ?? "default") : null;
+        for (const [key, st] of Object.entries(mcp)) {
+          if (st.loading && (target ? key === target : key.startsWith(`${host}\n`))) mcp[key] = { ...st, loading: false, error };
+        }
         return { ...state, mcp };
       }
       // The refusal names no request, so every waiting card gets its buttons back.

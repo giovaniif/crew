@@ -81,6 +81,17 @@ server"; GitHub, a ChatGPT app, links to ChatGPT.
 yv drive connectors --steps '[{"expect": "role:heading:Connectors"}, {"expect": "css:.cx-card", "count": 2}, {"expect": {"css": "section[aria-label=\"Needs you\"] .cx-card", "hasText": "Gmail"}, "text": "No URL configured for this server"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "text": "Not working"}, {"expect": {"css": "section[aria-label=\"Connected\"] .cx-card", "hasText": "chart"}, "text": "widgets"}, {"expect": {"css": ".cx-card", "hasText": "chart"}, "text": "2 of 3 accounts"}, {"expect": "role:button:Connect Datadog"}, {"expect": "role:button:Connect Sentry"}, {"expect": "role:button:Connect Linear"}, {"expect": "role:button:Connect fake-oauth"}, {"expect": "role:link:Connect GitHub on ChatGPT"}, {"expect": {"css": ".cx-avail", "hasText": "Your own server"}}, {"eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth", "equals": true}, {"shot": "page"}]'
 ```
 
+### slow-engine-does-not-block-connectors
+Viewports: both
+Codex and Switchyard-held connectors become available while the first
+Claude list is still checking. Search and account filtering still work.
+
+```sh
+yv iso up --name map-connectors-slow --env YARD_TEST_CLAUDE_CONNECTORS_MS=6000
+trap 'yv iso down --name map-connectors-slow >/dev/null' EXIT
+yv drive connectors --iso map-connectors-slow --steps '[{"expect":"role:link:Connect GitHub on ChatGPT"},{"expect":"role:button:Checking…"},{"click":{"role":"button","name":"Codex","exact":true}},{"fill":"label:Search connectors","value":"GitHub"},{"expect":"role:link:Connect GitHub on ChatGPT"},{"expect":"role:button:Checking…"},{"shot":"codex-ready-while-claude-checks"}]'
+```
+
 ### one-account-at-a-time
 Viewports: both
 A chip per account narrows the page to that account. Codex has no Gmail and

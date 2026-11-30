@@ -278,14 +278,10 @@ for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break;
 
 ### the-first-import
 Viewports: both
-Connecting his Slack says what happens next, on the Connectors page: a
-dialog names what comes (every direct message and group DM with its last 60
-days, channels only when chosen, kept on the machine that runs Switchyard),
-shows how far the import is while it runs, and once it is done says how many
-conversations are in the sidebar. Done closes it in every window, and it
-does not come back on a reload; Choose channels closes it and opens the
-card's channel list. The daemon says how the load went (`slackSync`: all
-of the conversations, nothing running, no error).
+The first Slack import shows its progress inline. Once it is done the
+Connectors page reports how many conversations are in the sidebar. Search
+and the channel picker remain usable, and dismissing the summary hides it
+in every window. The daemon reports the full import with no error.
 
 ```sh
 yv api '{"op":"slack.me.remove","ref":"gone"}' --wait '{"op":"slack"}' || true
@@ -296,8 +292,8 @@ yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '.. | objects | select(has("slackSync")) | .slackSync | (.running == false and .first == true and .seen == false and .done == .total and .total >= 3 and .error == null)' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(has("slackSync")) | .slackSync][0] | (.running == false and .first == true and .seen == false and .done == .total and .total >= 3 and .error == null)'
-yv drive connectors --viewport mobile --steps '[{"expect":"role:dialog:Your Slack is here","inViewport":true},{"expect":{"css":".slack-import"},"text":"conversations with messages in the last 60 days are in the sidebar"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"imported"}]'
-yv drive connectors --viewport desktop --steps '[{"expect":"role:dialog:Your Slack is here"},{"expect":{"css":".slack-import-facts"},"text":"Channels come only when you choose them"},{"shot":"imported"},{"click":{"css":".slack-import button","hasText":"Choose channels"}},{"expect":"role:dialog:Your Slack is here","count":0},{"expect":{"role":"switch","name":"Import #general"}},{"reload":true},{"expect":{"css":".slack-channels"},"text":"all of them, new ones too"},{"expect":"role:dialog:Your Slack is here","count":0}]'
+yv drive connectors --viewport mobile --steps '[{"expect":"css:.slack-import-summary","text":"conversations from the last 60 days in your sidebar"},{"fill":"label:Search connectors","value":"TEST-no-match"},{"expect":"text:No connectors match your search."},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"imported"}]'
+yv drive connectors --viewport desktop --steps '[{"expect":"css:.slack-import-summary"},{"shot":"imported"},{"click":"role:button:Choose channels"},{"expect":{"role":"switch","name":"Import #general"}},{"click":"role:button:Dismiss import summary"},{"expect":"css:.slack-import-summary","count":0},{"reload":true},{"expect":{"css":".slack-channels"},"text":"all of them, new ones too"},{"expect":"css:.slack-import-summary","count":0}]'
 ```
 
 ### fold-filter-and-favorites
@@ -751,11 +747,8 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"cl
   `pick-an-agent-with-the-keys`; the inbox names `<@UAGENT2>` after the
   agent that took it last. So the keys recipe comes after the one that reads
   the name TEST-Far, and checks Slack's posts by bot id, not by name.
-- The first import's dialog covers the Connectors page until a window closes
-  it, so a recipe that clicks in the card after connecting closes it first
-  (`slack.inbox.sync.seen`). The fake's three conversations load in an
-  instant: the dialog's running state (the bar, "N of M", Keep working) is
-  not driven here, only its finished one and the daemon's counts.
+- The first import keeps its progress and result in the Slack card. The
+  fast fake normally completes before the first browser visit.
 - yv's browser blocks every address but its own yardd, so a person's picture
   never loads in a recipe: the page falls back to initials, and recipes
   check the address the daemon keeps, not the drawn image.
