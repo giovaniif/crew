@@ -363,6 +363,17 @@ describe("connectors", () => {
     expect(s.error).toBeNull();
   });
 
+  test("one failed listing leaves other engines checking", () => {
+    let s = server(initial, { op: "mcp.loading", host: "local", engine: "claude", account: "default" });
+    s = server(s, { op: "mcp.loading", host: "local", engine: "codex", account: "default" });
+    s = server(s, { op: "error", for: "mcp.status", engine: "claude", account: "default", message: "Claude is unavailable" });
+    expect(s.mcp[mcpKey("local", "claude")]).toMatchObject({ loading: false, error: "Claude is unavailable" });
+    expect(s.mcp[mcpKey("local", "codex")].loading).toBe(true);
+    s = reduce(s, { t: "socket", connected: false });
+    expect(s.mcp[mcpKey("local", "codex")]).toBeUndefined();
+    expect(s.mcp[mcpKey("local", "claude")].error).toBe("Claude is unavailable");
+  });
+
   test("a remote host's connector error frees its own cards; one that comes while it is down shows in the banner", () => {
     const up = (): State => {
       let s = reduce(initial, { t: "socket", connected: true });
