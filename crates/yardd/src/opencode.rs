@@ -701,6 +701,18 @@ mod tests {
     }
 
     #[test]
+    fn signed_in_v2_usage_reads_millisecond_resets() {
+        let report = go_windows(&json!({ "data": { "go": {
+            "rolling": { "percent": 40, "resetsAt": 1795273200000_i64 },
+            "weekly": { "percent": 0, "resetsAt": null },
+        } } })).unwrap();
+        assert_eq!(report["windows"]["five_hour"], json!({
+            "utilization": 0.4, "label": "5-hour", "resetsAt": 1795273200_i64
+        }));
+        assert_eq!(report["windows"]["seven_day"]["utilization"], 0.0);
+    }
+
+    #[test]
     fn go_usage_reads_the_three_windows_and_reset_times() {
         let report = go_windows(&json!({ "usage": {
             "rolling": { "percent": 100, "resetsAt": "2026-11-21T15:00:00.000Z" },
