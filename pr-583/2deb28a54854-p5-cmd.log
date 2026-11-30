@@ -1,0 +1,29 @@
+$ git restore --source aada9e7d -- crates/yardd/tests/slack.rs && (trap "git restore -- crates/yardd/tests/slack.rs" EXIT; CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=/home/giovani/www/better-than-claude-code/target cargo test -p yardd --test slack watched_phrase_filters_automatic_slack_turns_but_keeps_mentions -- --exact)
+# exit 101 after 3867 ms at 3e7b23f7333a570a468d251fb98db7bcef19c666
+
+
+running 1 test
+test watched_phrase_filters_automatic_slack_turns_but_keeps_mentions ... FAILED
+
+failures:
+
+---- watched_phrase_filters_automatic_slack_turns_but_keeps_mentions stdout ----
+
+thread 'watched_phrase_filters_automatic_slack_turns_but_keeps_mentions' (1831082) panicked at crates/yardd/tests/slack.rs:1246:5:
+assertion `left == right` failed
+  left: Null
+ right: "domain setup failed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-1831081-slack-watch-filter-0 for inspection
+
+
+failures:
+    watched_phrase_filters_automatic_slack_turns_but_keeps_mentions
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.40s
+
+
+   Compiling yardd v0.28.1 (/home/giovani/.yard/agents/g1a212f1d6f21/switchyard-event-filter-base/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 3.39s
+     Running tests/slack.rs (/home/giovani/www/better-than-claude-code/target/debug/build/yardd/e94fa2e0b4541ec4/out/slack-e94fa2e0b4541ec4)
+error: test failed, to rerun pass `-p yardd --test slack`

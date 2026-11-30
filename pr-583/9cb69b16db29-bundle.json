@@ -1,0 +1,147 @@
+{
+  "v": 1,
+  "claim": "Only matching Slack alerts should open a native watched turn and receive a bot reply.",
+  "repo": "/home/giovani/.yard/agents/g1a212f1d6f21/switchyard-event-filter",
+  "base": "3e7b23f7333a570a468d251fb98db7bcef19c666",
+  "head": "999eb46c7dfb8ad5c59c3deaa2656c5e9d08776d",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T21:10:48.490Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "fix",
+      "at": "999eb46c7dfb8ad5c59c3deaa2656c5e9d08776d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-watch-filter-desktop-desktop.png",
+          "sha256": "3a45b67b637e69fddae4c350360822bf4b66e0b509eece6ca6df5653a87d35ab"
+        }
+      ],
+      "addedAt": "2026-11-30T21:10:48.542Z"
+    },
+    {
+      "id": 2,
+      "ref": "head",
+      "kind": "fix",
+      "at": "999eb46c7dfb8ad5c59c3deaa2656c5e9d08776d",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-watch-filter-mobile-mobile.png",
+          "sha256": "a4efb5475bcda99ea636e658223fa381cdd26b2ededb0ed4dc9dbd5fb942313d"
+        }
+      ],
+      "addedAt": "2026-11-30T21:10:48.585Z"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "999eb46c7dfb8ad5c59c3deaa2656c5e9d08776d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "9dae9c6c227efbbc5da251d43ae1e096b66294a700612ba6a4e0bfd620c9c46c"
+        }
+      ],
+      "addedAt": "2026-11-30T21:10:48.626Z",
+      "cmd": "verify/yv design-check --base 3e7b23f7333a",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "3e7b23f7333a570a468d251fb98db7bcef19c666",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-fail-desktop-step2.png",
+          "sha256": "dbd8fce30d771fa82182aea4e28f95dccd5f7e1662b28013aab3e193a8d97407"
+        }
+      ],
+      "addedAt": "2026-11-30T21:10:55.468Z"
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "3e7b23f7333a570a468d251fb98db7bcef19c666",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "2deb28a54854615ac9338e461d26e6e1622a0bad839396ed0118782bc0f8e179"
+        }
+      ],
+      "addedAt": "2026-11-30T21:10:55.525Z",
+      "cmd": "git restore --source aada9e7d -- crates/yardd/tests/slack.rs && (trap \"git restore -- crates/yardd/tests/slack.rs\" EXIT; CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=/home/giovani/www/better-than-claude-code/target cargo test -p yardd --test slack watched_phrase_filters_automatic_slack_turns_but_keeps_mentions -- --exact)",
+      "exit": 101
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "999eb46c7dfb8ad5c59c3deaa2656c5e9d08776d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "fa44a35bd2626381268cecc057d4ee2fef6b9c9c708bad9d1880e3dc7e9e1e16"
+        }
+      ],
+      "addedAt": "2026-11-30T21:11:30.922Z",
+      "cmd": "CARGO_TARGET_DIR=/home/giovani/.yard/agents/g1a212f1d6f21/switchyard-event-filter/target/isolated CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack watched_phrase_filters_automatic_slack_turns_but_keeps_mentions -- --exact",
+      "exit": 0
+    }
+  ]
+}
