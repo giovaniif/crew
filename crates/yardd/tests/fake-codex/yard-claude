@@ -236,7 +236,11 @@ if (mode === "connectors") {
     log(`connectors ${msg.type}${msg.server ? ` ${msg.server}` : ""}`);
     const answer = (result) => out({ id: msg.id, ok: true, result });
     const refuse = (error) => out({ id: msg.id, ok: false, error });
-    if (msg.type === "status") answer(await status());
+    if (msg.type === "status") {
+      const delay = Number(process.env.YARD_TEST_CLAUDE_CONNECTORS_MS || 0);
+      if (delay > 0) await Bun.sleep(delay);
+      answer(await status());
+    }
     else if (msg.type === "auth" && msg.server === "claude.ai Datadog") {
       answer({ url: "https://claude.ai/fake-connect/datadog", paste: false });
       setTimeout(() => {

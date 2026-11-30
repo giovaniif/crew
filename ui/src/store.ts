@@ -37,6 +37,7 @@ import {
   type SlackView,
   type SlackConversation,
   type SlackPerson,
+  type SlackThread,
   type SlackSync,
   type SlackMessage,
   type SlackPage,
@@ -78,7 +79,8 @@ export type Route =
   /** Every engine account's MCP servers (connectors), per host. */
   | { page: "connectors" }
   /** One of the owner's own Slack conversations. */
-  | { page: "slack"; team: string; channel: string }
+  | { page: "slack"; team: string; channel: string; thread?: string; focus?: string }
+  | { page: "slackThreads" }
   /** The create/edit form; `id` is `new` for a new automation. */
   | { page: "automation"; host: string; id: string };
 
@@ -109,8 +111,14 @@ export function routeHash(route: Route): string {
       return "#/automations";
     case "connectors":
       return "#/connectors";
-    case "slack":
-      return `#/slack/${encodeURIComponent(route.team)}/${encodeURIComponent(route.channel)}`;
+    case "slackThreads":
+      return "#/slack/threads";
+    case "slack": {
+      const query = new URLSearchParams();
+      if (route.thread) query.set("thread", route.thread);
+      if (route.focus) query.set("focus", route.focus);
+      return `#/slack/${encodeURIComponent(route.team)}/${encodeURIComponent(route.channel)}${query.size ? `?${query}` : ""}`;
+    }
     case "automation":
       return `#/automations/${encodeURIComponent(route.host)}/${encodeURIComponent(route.id)}`;
     default:
@@ -126,8 +134,13 @@ export function parseHash(hash: string): Route {
     if (e) return { page: "agentEdit", id: decodeURIComponent(e[1]) };
     const g = /^#\/agents\/([^/]+)$/.exec(hash);
     if (g) return { page: "agent", id: decodeURIComponent(g[1]) };
-    const k = /^#\/slack\/([^/]+)\/([^/]+)$/.exec(hash);
-    if (k) return { page: "slack", team: decodeURIComponent(k[1]), channel: decodeURIComponent(k[2]) };
+    const k = /^#\/slack\/([^/?]+)\/([^/?]+)(?:\?(.*))?$/.exec(hash);
+    if (k) {
+      const query = new URLSearchParams(k[3]);
+      const thread = query.get("thread");
+      const focus = query.get("focus");
+      return { page: "slack", team: decodeURIComponent(k[1]), channel: decodeURIComponent(k[2]), ...(thread ? { thread } : {}), ...(focus ? { focus } : {}) };
+    }
     const a = /^#\/automations\/([^/]+)\/([^/]+)$/.exec(hash);
     if (a) return { page: "automation", host: decodeURIComponent(a[1]), id: decodeURIComponent(a[2]) };
   } catch {
@@ -139,6 +152,7 @@ export function parseHash(hash: string): Route {
     const tab = query.get("tab");
     return { page: "hosts", ...(host ? { host } : {}), ...(tab === "sessions" || tab === "engines" || tab === "system" ? { tab } : {}) };
   }
+  if (hash === "#/slack/threads") return { page: "slackThreads" };
   if (hash === "#/subscriptions") return { page: "subscriptions" };
   if (hash === "#/sessions") return { page: "sessions" };
   // Switchy's page became the agents; its question box is the host agent's.
@@ -338,7 +352,9 @@ function reduceAction(state: State, action: Action): State {
   switch (action.t) {
     case "socket":
       // A reconnect means a new yardd may be on the other end: reload threads.
-      return action.connected ? { ...state, connected: true } : { ...state, connected: false, threads: {} };
+      return action.connected
+        ? { ...state, connected: true }
+        : { ...state, connected: false, threads: {}, mcp: without(state.mcp, (key) => !!state.mcp[key].loading) };
     case "route":
       return go(state, action.route);
     case "dismiss":
@@ -566,7 +582,11 @@ function reduceServer(state: State, msg: any): State {
     case "accounts":
       return { ...state, accounts: { ...state.accounts, [msg.hostId ?? "local"]: msg.accounts ?? [] } };
     case "host.down":
-      return { ...state, linkDown: { ...state.linkDown, [msg.hostId]: true } };
+      return {
+        ...state,
+        linkDown: { ...state.linkDown, [msg.hostId]: true },
+        mcp: without(state.mcp, (key) => key.startsWith(`${msg.hostId}\n`) && !!state.mcp[key].loading),
+      };
     case "hosts": {
       const hosts = msg.hosts as HostEntry[];
       const known = new Set(["local", ...hosts.map((h) => h.id)]);
@@ -646,7 +666,10 @@ function reduceServer(state: State, msg: any): State {
         const host = msg.hostId ?? "local";
         const error = /unknown op/.test(msg.message ?? "") ? "This host's Switchyard is older and cannot list connectors. Update it from the Hosts page." : msg.message;
         const mcp = { ...state.mcp };
-        for (const [key, st] of Object.entries(mcp)) if (key.startsWith(`${host}\n`) && st.loading) mcp[key] = { ...st, loading: false, error };
+        const target = typeof msg.engine === "string" ? mcpKey(host, msg.engine, msg.account ?? "default") : null;
+        for (const [key, st] of Object.entries(mcp)) {
+          if (st.loading && (target ? key === target : key.startsWith(`${host}\n`))) mcp[key] = { ...st, loading: false, error };
+        }
         return { ...state, mcp };
       }
       // The refusal names no request, so every waiting card gets its buttons back.
@@ -911,6 +934,8 @@ export interface Actions {
   slackFavorite(team: string, channel: string, on: boolean): void;
   /** The people of his workspace, to mention. */
   slackPeople(): Promise<SlackPerson[]>;
+  slackThreads(offset: number): Promise<{ threads: SlackThread[]; more: boolean } | { error: string }>;
+  slackOpenDm(user: string): Promise<{ team: string; channel: string } | { error: string }>;
   /** The first import's dialog was closed (in every window). */
   slackSyncSeen(): void;
   /** Load his inbox from Slack again, now. */
@@ -1322,6 +1347,14 @@ export function useYard(): { state: State; actions: Actions } {
       slackPeople: async () => {
         const reply = await ask(inboxOp({ op: "slack.inbox.people" }), 30_000);
         return reply.error ? [] : ((reply.people as SlackPerson[] | undefined) ?? []);
+      },
+      slackThreads: async (offset) => {
+        const reply = await ask(inboxOp({ op: "slack.inbox.threads", offset }), 30_000);
+        return reply.error ? { error: reply.error as string } : { threads: reply.threads as SlackThread[], more: !!reply.more };
+      },
+      slackOpenDm: async (user) => {
+        const reply = await ask(inboxOp({ op: "slack.inbox.openDm", user }), 30_000);
+        return reply.error ? { error: reply.error as string } : { team: reply.team as string, channel: reply.channel as string };
       },
       slackSyncSeen: () => post(inboxOp({ op: "slack.inbox.sync.seen" })),
       slackSyncRetry: () => post(inboxOp({ op: "slack.inbox.sync.retry" })),

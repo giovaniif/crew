@@ -194,6 +194,18 @@ export interface SlackConversation {
   face?: string;
 }
 
+/** One thread or mention from the connected Slack inbox. */
+export interface SlackThread {
+  team: string;
+  channel: string;
+  conversation: string;
+  thread: string;
+  latest: string;
+  mention: string | null;
+  preview: string;
+  replies: number;
+}
+
 /** How his inbox loads from Slack (`slack.inbox.sync`, `slackSync` in the snapshot). */
 export interface SlackSync {
   running: boolean;

@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import type { SlackChannel, SlackMe, SlackSync, SlackView } from "./protocol";
 import { hostName, type Actions, type SlackAppOp, type State } from "./store";
-import { Icon, useEscape } from "./App";
+import { Icon } from "./App";
 import { SyncBar } from "./SlackPage";
 import { SLACK_MARK, TokenField } from "./SlackSetup";
 import { allowedSummary, mySteps, slackStatus } from "./slack";
@@ -44,18 +44,11 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
       {me?.step !== "ready" && <ConnectMe view={view} actions={actions} />}
       {me?.step === "ready" && <Channels actions={actions} sync={sync} open={choosing} setOpen={setChoosing} />}
       {me?.step === "ready" && <FilesRow me={me} actions={actions} on={from ? hostName(state, from) : null} />}
-      {me?.step === "ready" && sync?.first && !sync.seen && (
-        <ImportDialog
-          sync={sync}
-          kept={state.slackInbox.length}
-          workspace={me.teamName}
-          onClose={actions.slackSyncSeen}
-          onRetry={actions.slackSyncRetry}
-          onChannels={() => {
-            actions.slackSyncSeen();
-            setChoosing(true);
-          }}
-        />
+      {me?.step === "ready" && sync?.first && !sync.seen && !sync.running && !sync.error && (
+        <div className="row slack-import-summary">
+          <span role="status">{state.slackInbox.length} {state.slackInbox.length === 1 ? "conversation" : "conversations"} from the last 60 days in your sidebar.</span>
+          <button className="btn-text btn-small" onClick={actions.slackSyncSeen}>Dismiss import summary</button>
+        </div>
       )}
       <ul className="connector-list">
         {view.allowed.map((p) => (
@@ -265,76 +258,6 @@ function FilesRow({ me, actions, on }: { me: SlackMe; actions: Actions; on: stri
         {error && <p className="small automation-reason" role="alert">{error}</p>}
       </li>
     </ul>
-  );
-}
-
-/** The first import, said plainly: what comes, how far it is, and what to do
- *  next. Closing it leaves the import running; the card and the sidebar go
- *  on showing it. One window closing it closes it in all (`seen`). */
-function ImportDialog({ sync, kept, workspace, onClose, onRetry, onChannels }: { sync: SlackSync; kept: number; workspace: string; onClose(): void; onRetry(): void; onChannels(): void }) {
-  useEscape(true, onClose);
-  const done = !sync.running && !sync.error;
-  const title = sync.running ? "Importing your Slack" : sync.error ? "The import stopped" : "Your Slack is here";
-  return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal slack-modal slack-import" role="dialog" aria-modal="true" aria-label={title}>
-        <header className="modal-head">
-          <Icon d={SLACK_MARK} size={16} />
-          <h2>{title}</h2>
-          <span className="spacer" />
-          <button className="btn-icon" aria-label="Close" onClick={onClose}>
-            <Icon d="M6 6l12 12M18 6L6 18" size={14} />
-          </button>
-        </header>
-        {sync.running && (
-          <div className="slack-import-progress" role="status">
-            <SyncBar done={sync.done} total={sync.total} />
-            <p className="small">
-              {sync.total ? (
-                <>
-                  <strong>{sync.done} of {sync.total}</strong> conversations{sync.current ? ` · ${sync.current}` : ""}
-                </>
-              ) : (
-                `Finding your conversations${workspace ? ` in ${workspace}` : ""}…`
-              )}
-            </p>
-          </div>
-        )}
-        {done && (
-          <p>
-            <strong>{kept === 1 ? "1 conversation" : `${kept} conversations`}</strong> with messages in the last 60 days {kept === 1 ? "is" : "are"} in the sidebar, under Slack.
-          </p>
-        )}
-        {sync.error && (
-          <p className="small automation-reason" role="alert">
-            {sync.done} of {sync.total} conversations came before it stopped: {sync.error}
-          </p>
-        )}
-        <ul className="slack-import-facts">
-          <li><strong>Direct messages and group DMs</strong> all come, with their last 60 days. Older messages load when you scroll back.</li>
-          <li><strong>Channels</strong> come only when you choose them, one by one.</li>
-          <li><strong>Read here, read in Slack.</strong> What you send goes out as you.</li>
-          <li>Everything is kept on the machine that runs Switchyard, and stays current while your Slack is connected.</li>
-        </ul>
-        <div className="confirm-actions">
-          {sync.running && <span className="muted small">You can keep working: it goes on in the background.</span>}
-          <span className="spacer" />
-          {sync.error && (
-            <button className="btn" onClick={onRetry}>
-              Try again
-            </button>
-          )}
-          {!sync.running && (
-            <button className="btn" onClick={onChannels}>
-              Choose channels
-            </button>
-          )}
-          <button className="btn-primary" onClick={onClose}>
-            {sync.running ? "Keep working" : "Done"}
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
 

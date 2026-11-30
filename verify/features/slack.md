@@ -176,6 +176,27 @@ yv drive connectors --viewport desktop --steps '[{"expect":"css:.slack-card .sla
 ls -l "$(v data)/slack.json" | cut -c1-10 | grep -qx -- "-rw-------"
 ```
 
+### mixed-sidebar-groups-and-new-dm
+Viewports: both
+Group an agent, a session, and a Slack conversation together. Pinning the
+Slack row keeps its group on reload, and unpinning restores it to the group.
+The New session dropdown opens a DM with a teammate who has no conversation
+in the sidebar. Opening it does not post to Slack.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+yv iso seed
+yv api '{"op":"session.update","sessionId":"{{sid_edit}}","archived":true}'
+STEPS='[{"expect":"css:.sidebar-top .nav-row[aria-label=Agents]","count":0},{"expect":"css:.archived-dock svg"},{"eval":"(() => { const a = document.querySelector(\".archived-dock svg\").getBoundingClientRect(); const b = document.querySelector(\".sidebar-collapse svg\").getBoundingClientRect(); return Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 1; })()","equals":true},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Reviewer"},{"shot":"pinned-agent"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Unpin"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:New group…"},{"fill":"label:Group name","value":"TEST-Triage"},{"press":"Enter"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"expect":"css:.group-zone .session-row","count":3},{"shot":"mixed-group"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"reload":true}]'
+AFTER='[{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":2},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Unpin"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:Actions for group TEST-Triage"},{"click":"role:menuitem:Rename"},{"fill":"label:Group name","value":"TEST-Follow up"},{"press":"Enter"},{"expect":{"css":".group-zone","hasText":"TEST-Follow up"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:New conversation options"},{"expect":"role:menuitem:Manage agents"},{"shot":"creation-menu"},{"click":"role:menuitem:New Slack DM"},{"fill":"label:Find a Slack teammate","value":"TEST-Fresh DM"},{"click":{"role":"button","name":"TEST-Fresh DM","exact":true,"within":"role:dialog:New Slack DM"}},{"expect":"role:heading:TEST-Fresh DM"},{"shot":"new-slack-dm"}]'
+yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '$steps + $after')"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '[{"click":"role:button:Open sessions"}] + $steps + [{"click":"role:button:Open sessions"}] + $after')"
+yv state --full | jq -e '.snapshot.slackInbox | any(.team == "T0TEST" and .name == "TEST-Fresh DM" and .lastTs == "")'
+```
+
 ### your-direct-messages
 Viewports: both
 Connected, the owner's DMs and group DMs with a message in the last 60 days
@@ -257,14 +278,10 @@ for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break;
 
 ### the-first-import
 Viewports: both
-Connecting his Slack says what happens next, on the Connectors page: a
-dialog names what comes (every direct message and group DM with its last 60
-days, channels only when chosen, kept on the machine that runs Switchyard),
-shows how far the import is while it runs, and once it is done says how many
-conversations are in the sidebar. Done closes it in every window, and it
-does not come back on a reload; Choose channels closes it and opens the
-card's channel list. The daemon says how the load went (`slackSync`: all
-of the conversations, nothing running, no error).
+The first Slack import shows its progress inline. Once it is done the
+Connectors page reports how many conversations are in the sidebar. Search
+and the channel picker remain usable, and dismissing the summary hides it
+in every window. The daemon reports the full import with no error.
 
 ```sh
 yv api '{"op":"slack.me.remove","ref":"gone"}' --wait '{"op":"slack"}' || true
@@ -275,8 +292,8 @@ yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '.. | objects | select(has("slackSync")) | .slackSync | (.running == false and .first == true and .seen == false and .done == .total and .total >= 3 and .error == null)' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(has("slackSync")) | .slackSync][0] | (.running == false and .first == true and .seen == false and .done == .total and .total >= 3 and .error == null)'
-yv drive connectors --viewport mobile --steps '[{"expect":"role:dialog:Your Slack is here","inViewport":true},{"expect":{"css":".slack-import"},"text":"conversations with messages in the last 60 days are in the sidebar"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"imported"}]'
-yv drive connectors --viewport desktop --steps '[{"expect":"role:dialog:Your Slack is here"},{"expect":{"css":".slack-import-facts"},"text":"Channels come only when you choose them"},{"shot":"imported"},{"click":{"css":".slack-import button","hasText":"Choose channels"}},{"expect":"role:dialog:Your Slack is here","count":0},{"expect":{"role":"switch","name":"Import #general"}},{"reload":true},{"expect":{"css":".slack-channels"},"text":"all of them, new ones too"},{"expect":"role:dialog:Your Slack is here","count":0}]'
+yv drive connectors --viewport mobile --steps '[{"expect":"css:.slack-import-summary","text":"conversations from the last 60 days in your sidebar"},{"fill":"label:Search connectors","value":"TEST-no-match"},{"expect":"text:No connectors match your search."},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"imported"}]'
+yv drive connectors --viewport desktop --steps '[{"expect":"css:.slack-import-summary"},{"shot":"imported"},{"click":"role:button:Choose channels"},{"expect":{"role":"switch","name":"Import #general"}},{"click":"role:button:Dismiss import summary"},{"expect":"css:.slack-import-summary","count":0},{"reload":true},{"expect":{"css":".slack-channels"},"text":"all of them, new ones too"},{"expect":"css:.slack-import-summary","count":0}]'
 ```
 
 ### fold-filter-and-favorites
@@ -695,6 +712,25 @@ yv drive connectors --viewport "$vp" --steps '[{"expect": {"css": ".slack-card"}
 done
 ```
 
+### threads-and-mentions
+Viewports: both
+Threads lists synced conversations with replies or mentions. A reply and a
+standalone mention each open at the matching message, and the thread link
+survives a reload.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+TS=$(yv api '{"op":"slack.inbox.messages","team":"T0TEST","channel":"D0ANA"}' --wait '{"op":"slack.inbox.messages"}' | jq -er '.reply.messages[] | select(.text | startswith("TEST-lunch tomorrow")) | .ts')
+curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d "$(jq -nc --arg root "$TS" '{app:"you",channel:"D0ANA",user:"UANA",thread_ts:$root,text:"<@UOWNER> TEST-thread mention"}')"
+curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d '{"app":"you","channel":"D0ANA","user":"UANA","text":"<@UOWNER> TEST-standalone mention"}'
+STEPS='[{"click":{"role":"button","name":"Threads","exact":true}},{"expect":"role:heading:Threads"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"},"text":"Mention"},{"shot":"threads-and-mentions"},{"click":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"shot":"opened-thread"},{"reload":true},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"eval":"history.back()"},{"expect":"role:heading:Threads"},{"click":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-standalone mention"}]'
+yv drive new --viewport desktop --steps "$STEPS"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Open sessions"}] + $steps')"
+```
+
 ## Gotchas
 
 - The land gate's secret check (`verify/src/land.ts`, `SECRET_TEXT`) blocks
@@ -711,11 +747,8 @@ done
   `pick-an-agent-with-the-keys`; the inbox names `<@UAGENT2>` after the
   agent that took it last. So the keys recipe comes after the one that reads
   the name TEST-Far, and checks Slack's posts by bot id, not by name.
-- The first import's dialog covers the Connectors page until a window closes
-  it, so a recipe that clicks in the card after connecting closes it first
-  (`slack.inbox.sync.seen`). The fake's three conversations load in an
-  instant: the dialog's running state (the bar, "N of M", Keep working) is
-  not driven here, only its finished one and the daemon's counts.
+- The first import keeps its progress and result in the Slack card. The
+  fast fake normally completes before the first browser visit.
 - yv's browser blocks every address but its own yardd, so a person's picture
   never loads in a recipe: the page falls back to initials, and recipes
   check the address the daemon keeps, not the drawn image.

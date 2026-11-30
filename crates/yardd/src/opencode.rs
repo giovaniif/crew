@@ -256,17 +256,36 @@ async fn go_key(app: &App, account: &str) -> Result<Option<String>> {
 }
 
 fn go_windows(answer: &Value) -> Option<Value> {
+    let report = answer.get("usage").unwrap_or(&answer["data"]["go"]);
     let mut windows = serde_json::Map::new();
     for (field, id, label) in [("rolling", "five_hour", "5-hour"), ("weekly", "seven_day", "Week"), ("monthly", "month", "Month")] {
-        let window = &answer["usage"][field];
+        let window = &report[field];
         let Some(percent) = window["percent"].as_f64().filter(|p| (0.0..=100.0).contains(p)) else { continue };
-        let resets = window["resetsAt"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|t| t.timestamp());
+        let resets = window["resetsAt"].as_i64().map(|ms| ms / 1000)
+            .or_else(|| window["resetsAt"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|t| t.timestamp()));
         windows.insert(id.to_owned(), json!({ "utilization": percent / 100.0, "resetsAt": resets, "label": label }));
     }
     (!windows.is_empty()).then(|| json!({ "windows": windows }))
 }
 
 pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
+    // OpenCode 2's Console login supplies Go limits even without a Go API key.
+    let report = tokio::time::timeout(
+        Duration::from_secs(12),
+        run(app, account, &["api", "get", "/api/experimental/usage/limits", "--standalone"]),
+    ).await.ok().and_then(Result::ok).filter(|out| out.status.success())
+        .and_then(|out| serde_json::from_slice(&out.stdout).ok())
+        .and_then(|answer| go_windows(&answer));
+    let usage = match report {
+        Some(usage) => usage,
+        None => read_go_key_usage(app, account).await?,
+    };
+    app.accounts.check("opencode", account)?;
+    app.set_usage("opencode", account, usage);
+    Ok(())
+}
+
+async fn read_go_key_usage(app: &App, account: &str) -> Result<Value> {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     let Some(key) = go_key(app, account).await? else {
         bail!("Connect OpenCode Go to see its subscription limits");
@@ -283,10 +302,7 @@ pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     }
     let body = response.bytes().await.context("Could not read OpenCode Go usage")?;
     let answer = serde_json::from_slice(&body).map_err(|_| anyhow::anyhow!("OpenCode Go returned an unreadable usage report"))?;
-    let usage = go_windows(&answer).context("OpenCode Go reported no usage limits")?;
-    app.accounts.check("opencode", account)?;
-    app.set_usage("opencode", account, usage);
-    Ok(())
+    go_windows(&answer).context("OpenCode Go reported no usage limits")
 }
 
 pub async fn run_usage_refresh(app: Arc<App>) {
@@ -698,6 +714,18 @@ mod tests {
             {"action":"shell","resource":"*","effect":"ask"},
             {"action":"webfetch","resource":"*","effect":"ask"}
         ]));
+    }
+
+    #[test]
+    fn signed_in_v2_usage_reads_millisecond_resets() {
+        let report = go_windows(&json!({ "data": { "go": {
+            "rolling": { "percent": 40, "resetsAt": 1795273200000_i64 },
+            "weekly": { "percent": 0, "resetsAt": null },
+        } } })).unwrap();
+        assert_eq!(report["windows"]["five_hour"], json!({
+            "utilization": 0.4, "label": "5-hour", "resetsAt": 1795273200_i64
+        }));
+        assert_eq!(report["windows"]["seven_day"]["utilization"], 0.0);
     }
 
     #[test]
