@@ -156,25 +156,31 @@ yv drive new --viewport desktop --steps '[{"click":"role:button:Actions for TEST
 yv state --expect '{"sessions":[{"id":"{{sid_echo}}","pinned":false}]}'
 ```
 
+### server-status-in-the-bottom-bar
+Viewports: both
+The host status stays at the right of the bottom bar and opens Hosts.
+
+```sh
+yv drive new --steps '[{"expect":"css:.sidebar .host-status-chip","count":0},{"expect":"css:.usage-bar .host-status-chip","inViewport":true},{"eval":"document.querySelector(\".usage-hosts\").getBoundingClientRect().right > document.querySelector(\".usage-accounts\").getBoundingClientRect().right","equals":true},{"shot":"host-status-bottom-right"},{"click":"css:.host-status-chip"},{"expect":"role:heading:Hosts"}]'
+```
+
 ### archive-and-restore
 Archive moves the row into the collapsed Archived section; Restore brings it back.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Archive"},{"expect":"role:button:Archived"}]'
+yv drive new --viewport desktop --steps '[{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Archive"},{"expect":"role:button:Archived sessions"}]'
 yv state --expect '{"sessions":[{"id":"{{sid_think}}","archived":true}]}'
-yv drive new --viewport desktop --steps '[{"click":"role:button:Archived"},{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Restore"},{"expect":"role:button:Archived","visible":false}]'
+yv drive new --viewport desktop --steps '[{"click":"role:button:Archived sessions"},{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Restore"},{"expect":"role:button:Archived sessions","visible":false}]'
 yv state --expect '{"sessions":[{"id":"{{sid_think}}","archived":false}]}'
 ```
 
 ### archiving-the-open-session-keeps-the-list-closed
 Viewports: desktop
 Archiving the session you are looking at moves its row into Archived and
-leaves that list collapsed; it used to spring open on every archive. Going to
-an archived session (here by its URL) still opens the list, so its row is in
-view. Restore brings it back.
+leaves the Archived menu closed, including after navigating directly to the archived session. Opening the menu lets you restore it.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Archive"},{"expect":"role:button:Archived"},{"wait":600},{"expect":{"css":"button.list-toggle[aria-expanded=\"false\"]","hasText":"Archived"}},{"expect":"css:.archived-list","count":0},{"shot":"archived-open-session"},{"eval":"(location.hash = \"#/\", true)","equals":true},{"eval":"(location.hash = \"#/s/{{sid_echo}}\", true)","equals":true},{"expect":{"css":"button.list-toggle[aria-expanded=\"true\"]","hasText":"Archived"}},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Restore"},{"expect":"role:button:Archived","visible":false}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Archive"},{"expect":"role:button:Archived sessions"},{"wait":600},{"expect":"css:.archived-dock button[aria-expanded=false]"},{"expect":"css:.archived-list","count":0},{"shot":"archived-open-session"},{"eval":"(location.hash = \"#/\", true)","equals":true},{"eval":"(location.hash = \"#/s/{{sid_echo}}\", true)","equals":true},{"expect":"css:.archived-dock button[aria-expanded=false]"},{"click":"role:button:Archived sessions"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Restore"},{"expect":"role:button:Archived sessions","visible":false}]'
 yv state --expect '{"sessions":[{"id":"{{sid_echo}}","archived":false}]}'
 ```
 
@@ -307,19 +313,19 @@ collapsed group ("A session needs approval"); open, the row's own mark says it.
 ```sh
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval"}]}'
 yv api '{"op":"session.update","sessionId":"{{sid_cmd}}","archived":true}' --wait '{"op":"session","session":{"id":"{{sid_cmd}}","archived":true}}'
-yv drive new --viewport desktop --steps '[{"expect":{"css":".archived-dock .list-toggle","hasText":"Archived"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"visible":false},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"},{"click":{"css":".archived-dock .list-toggle"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"}},{"expect":"role:img:A session needs approval","visible":false}]'
-yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":{"css":".archived-dock .list-toggle","hasText":"Archived"}},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"}]'
+yv drive new --viewport desktop --steps '[{"expect":"role:button:Archived sessions"},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"visible":false},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"},{"click":{"css":".archived-dock .list-toggle"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"}},{"expect":"role:img:A session needs approval","visible":false}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Archived sessions"},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"}]'
 yv api '{"op":"session.update","sessionId":"{{sid_cmd}}","archived":false}' --wait '{"op":"session","session":{"id":"{{sid_cmd}}","archived":false}}'
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval","archived":false}]}'
 ```
 
 ### archived-header-stays-at-bottom
-With many sessions the list scrolls, but the Archived header stays at the bottom of the session list, just above the sidebar's footer (usage meters, host rows), and opening it expands upward with its own scroll.
+With many sessions the list scrolls independently of the Archived control in the sidebar heading. The control opens a dialog containing the archived sessions.
 
 ```sh
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"TEST-many '$i'"}' > /dev/null; done
 yv api '{"op":"session.update","sessionId":"{{sid_think}}","archived":true}'
-yv drive new --viewport desktop --steps '[{"eval":"(document.querySelector(\".session-list\").scrollTop = 9999, document.querySelector(\".session-list\").scrollHeight > document.querySelector(\".session-list\").clientHeight)","equals":true},{"expect":"role:button:Archived","inViewport":true},{"eval":"Math.abs(document.querySelector(\".archived-dock\").getBoundingClientRect().bottom - document.querySelector(\".archived-dock\").nextElementSibling.getBoundingClientRect().top) < 2","equals":true},{"click":"role:button:Archived"},{"expect":{"css":".session-row","hasText":"[think] TEST-plan"},"inViewport":true},{"eval":"Math.abs(document.querySelector(\".archived-dock\").getBoundingClientRect().bottom - document.querySelector(\".archived-dock\").nextElementSibling.getBoundingClientRect().top) < 2","equals":true}]'
+yv drive new --viewport desktop --steps '[{"eval":"(document.querySelector(\".session-list\").scrollTop = 9999, document.querySelector(\".session-list\").scrollHeight > document.querySelector(\".session-list\").clientHeight)","equals":true},{"expect":"role:button:Archived sessions","inViewport":true},{"eval":"Math.abs(document.querySelector(\".archived-dock\").getBoundingClientRect().top - document.querySelector(\".sidebar-heading\").getBoundingClientRect().top) < 12","equals":true},{"click":"role:button:Archived sessions"},{"expect":{"css":".session-row","hasText":"[think] TEST-plan"},"inViewport":true},{"eval":"Math.abs(document.querySelector(\".archived-dock\").getBoundingClientRect().top - document.querySelector(\".sidebar-heading\").getBoundingClientRect().top) < 12","equals":true}]'
 ```
 
 ### hand-off-keeps-the-group
