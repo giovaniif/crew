@@ -1,0 +1,17 @@
+$ bun /tmp/yard-widget-origin-test.ts /tmp/yard-notion-origin-before.png
+# exit 1 after 657 ms at f256e57bf600f2a00fbc9f2914afb3e9c921ff22
+
+old {"outer":"null","child":"null","isolated":true,"parentCanRead":false}
+new {"outer":"null","child":"null","isolated":true,"parentCanRead":false}
+
+34 |         document.body.prepend(title);
+35 |       }, { result, childOrigin });
+36 |       await page.screenshot({ path: process.argv[2] });
+37 |     }
+38 |     if (JSON.stringify(result) !== JSON.stringify({ outer: "null", child: expected, isolated: true, parentCanRead: false })) {
+39 |       throw new Error("Unexpected frame origin");
+                     ^
+error: Unexpected frame origin
+      at /tmp/yard-widget-origin-test.ts:39:17
+
+Bun v1.4.4 (Linux x64)

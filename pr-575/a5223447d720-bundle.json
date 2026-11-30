@@ -1,0 +1,168 @@
+{
+  "v": 1,
+  "claim": "Codex Notion previews time out because the hosted widget cannot identify the nested Notion page's origin or resolve its short embed callbacks.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040",
+  "base": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+  "head": "17eea739afa60499d66acfaa8c4ed3162c9b8619",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/widgets.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/connectors.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/WidgetFrame.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/widget.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/widget.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/connectors.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T17:27:11.716Z",
+  "proofs": [
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "86f56bb77066f5d2957d455cad7ffe6af66c5e38f1a3994196f0924063ea0429"
+        }
+      ],
+      "addedAt": "2026-11-30T17:27:13.964Z",
+      "cmd": "bun /tmp/yard-widget-origin-test.ts /tmp/yard-notion-origin-before.png",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-yard-notion-origin-before.png",
+          "sha256": "845311339d393d41a37e31c38811e107240786048a87ae7c900f0c252f5de33f"
+        }
+      ],
+      "addedAt": "2026-11-30T17:27:14.670Z"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "17eea739afa60499d66acfaa8c4ed3162c9b8619",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "03fca7c7fe08fa3c8319ba8cb8548925af54be7ee2b91225aed1b7db7552c487"
+        }
+      ],
+      "addedAt": "2026-11-30T17:28:29.404Z",
+      "cmd": "verify/yv design-check --base f256e57bf600",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "17eea739afa60499d66acfaa8c4ed3162c9b8619",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "7fdd5664d2254d14fc5f76059312c16ad2efc21378855f76be76c3a378fb75ab"
+        }
+      ],
+      "addedAt": "2026-11-30T17:28:41.676Z",
+      "cmd": "bun /tmp/yard-widget-origin-test.ts /tmp/yard-notion-origin-after.png && CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd widgets:: && CARGO_BUILD_JOBS=2 cargo test -p yardd --test connectors && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "17eea739afa60499d66acfaa8c4ed3162c9b8619",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "4652ce94da3f77d7711ef19873197a766e8fa65c12437f923feb119bc3acab34"
+        },
+        {
+          "path": "p5-2-notion-preview-mobile.png",
+          "sha256": "311ee71fb4499460f996b39e413d3bb7692d64f8fc464e908489725eb4cef717"
+        },
+        {
+          "path": "p5-2-notion-preview-desktop.png",
+          "sha256": "c96a9ad6868754ef0f7ca247e8df5bdf9699f6d9408f8a11cd57f0d8a91df388"
+        }
+      ],
+      "addedAt": "2026-11-30T17:29:26.965Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "17eea739afa60499d66acfaa8c4ed3162c9b8619",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-2-yard-notion-origin-after.png",
+          "sha256": "2d96ecc5370e6f69f16d8d4dcc1e5225ccd989838a8efaed288a26085f2a1957"
+        }
+      ],
+      "addedAt": "2026-11-30T17:29:27.013Z"
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "note",
+      "at": "17eea739afa60499d66acfaa8c4ed3162c9b8619",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-11-30T17:29:27.055Z",
+      "text": "Codex CLI discovery without a model turn confirmed the real tool names and annotations. The browser proof uses a synthetic HTTPS child and fake hosted calls. A live Notion page and native WKWebView were not exercised."
+    }
+  ]
+}

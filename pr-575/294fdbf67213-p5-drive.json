@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "session:s1a22d7eda6611",
+  "build": {
+    "sha": "5c757a77fcfae1dba9f3f0fa5c967b81f2fb1e9f",
+    "short": "5c757a7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T17:26:50.284Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-26-58-281Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3327,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-26-58-281Z/notion-preview-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 4,
+          "eval": "document.querySelector(\"iframe.widget-frame\").contentDocument === null",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3264,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-26-58-281Z/notion-preview-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 4,
+          "eval": "document.querySelector(\"iframe.widget-frame\").contentDocument === null",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
