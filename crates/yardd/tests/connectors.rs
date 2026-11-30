@@ -133,10 +133,10 @@ async fn ask(c: &mut Client, mut msg: Value) -> Value {
     c.wait_after(from, "a widget reply", |m| m["ref"] == r.as_str()).await
 }
 
-async fn chart_turn(c: &mut Client, sid: &str) -> String {
+async fn widget_turn(c: &mut Client, sid: &str, server: &str, tool: &str) -> String {
     let done = c.wait_event(sid, "tool_completed", 0).await;
     let app = &done["app"];
-    assert_eq!((app["server"].as_str(), app["tool"].as_str()), (Some("chart"), Some("show_chart")), "{done}");
+    assert_eq!((app["server"].as_str(), app["tool"].as_str()), (Some(server), Some(tool)), "{done}");
     assert!(app["html"].is_null(), "the log keeps only the id: {done}");
     assert_eq!(done["ok"], true);
     app["id"].as_str().unwrap().to_string()
@@ -164,7 +164,7 @@ async fn a_codex_chart_is_kept_served_and_can_load_more_after_a_restart() {
     let d = sb.start();
     let mut c = d.client().await;
     let sid = c.create(&sb.folder("proj"), "[chart] TEST-show p95", json!({})).await;
-    let id = chart_turn(&mut c, &sid).await;
+    let id = widget_turn(&mut c, &sid, "chart", "show_chart").await;
     c.wait_turn_done(&sid, 0).await;
     check_widget(&mut c, &sid, &id, "only read-only tools").await;
     assert_eq!(fs::read_dir(sb.data().join("widgets")).unwrap().count(), 1);
@@ -187,7 +187,7 @@ async fn a_hosted_notion_panel_resolves_short_callbacks_and_checks_embed_consent
     let d = sb.start();
     let mut c = d.client().await;
     let sid = c.create(&sb.folder("proj"), "[notion-panel] TEST-hosted widget", json!({})).await;
-    let id = chart_turn(&mut c, &sid).await;
+    let id = widget_turn(&mut c, &sid, "codex_apps", "notion.notion-page-panel").await;
     c.wait_turn_done(&sid, 0).await;
     let call = |tool: &str, page: &str, consent: bool| json!({
         "op": "widget.call", "sessionId": sid, "id": id, "tool": tool,
@@ -213,7 +213,7 @@ async fn a_claude_chart_calls_back_through_the_sidecar_even_after_a_restart() {
     let mut c = d.client().await;
     let claude = json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" });
     let sid = c.create(&sb.folder("proj"), "[chart] TEST-show p95", claude).await;
-    let id = chart_turn(&mut c, &sid).await;
+    let id = widget_turn(&mut c, &sid, "chart", "show_chart").await;
     c.wait_turn_done(&sid, 0).await;
     check_widget(&mut c, &sid, &id, "haven't granted it").await;
 
