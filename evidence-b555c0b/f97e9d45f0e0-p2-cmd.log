@@ -1,0 +1,45 @@
+$ verify/yv map run slack --recipe inbox-profile-and-file-permissions
+# exit 1 after 29078 ms at a3797886107d4f23ee7f936562c4b437b46407d8
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-11-30T23:16:48.452Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "inbox-profile-and-file-permissions",
+          "status": "fail",
+          "ms": 28375,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 3 {\"expect\":{\"css\":\".slack-message:has(img[src$=\\\"/UOWNER\\\"])\",\"hasText\":\"TEST-my message with an app icon\"}}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-mobile-step3.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"expect\":{\"css\":\".slack-message:has(img[src$=\\\"/UOWNER\\\"])\",\"hasText\":\"TEST-my message with an app icon\"}}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "sup, 1\\\" [pressed]: 👍 1\\n- button \\\"1 reply\\\":\\n  - strong: 1 reply\\n- separator: Today\\n- strong: TEST-Owner\\n- text: APP 8:16 PM TEST-my message with an app icon\\n- strong: TEST-Integration\\n- text: APP 8:16 PM TEST-integration message\\n- strong: TEST-Ana\\n- text: 8:16 PM Image TEST-available.png 74 B\\n- link \\\"Open in Slack\\\":\\n  - /url: https://test-workspace.slack.com/files/UOWNER/F0SH1/TEST-available.png\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- textbox \\\"Message TEST-Ana\\\"\\n- text: Sends as you, in Slack · @ to mention someone\\n- button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 8% · Memory 64%\\\": iso-host 8% · 64%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/inbox-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 3 {\\\"expect\\\":{\\\"css\\\":\\\".slack-message:has(img[src$=\\\\\\\"/UOWNER\\\\\\\"])\\\",\\\"hasText\\\":\\\"TEST-my message with an app icon\\\"}}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-mobile-step3.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"expect\\\":{\\\"css\\\":\\\".slack-message:has(img[src$=\\\\\\\"/UOWNER\\\\\\\"])\\\",\\\"hasText\\\":\\\"TEST-my message with an app icon\\\"}}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/inbox-profile-and-file-permissions",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

@@ -1,0 +1,247 @@
+{
+  "v": 1,
+  "claim": "Slack attachments can be left as links after a failed permission check, owner posts use an app icon, and the New conversation dropdown has excessive padding.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512",
+  "base": "53a2a279f88affd628a2308f084eed943ec1df27",
+  "head": "b555c0bab5acc8c8ed6d6cdaf032d740eab3e64f",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/browser.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T23:16:03.714Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "a3797886107d4f23ee7f936562c4b437b46407d8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "13a006088308f35b4e278cbb0e18da97a54444215852960976c862707cdd6ae2"
+        }
+      ],
+      "addedAt": "2026-11-30T23:16:15.987Z",
+      "cmd": "verify/yv map run navigation --recipe compact-conversation-menu",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "a3797886107d4f23ee7f936562c4b437b46407d8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "f97e9d45f0e08f733f2a138a534f7281cc439ebae20d5b94db44883414560942"
+        }
+      ],
+      "addedAt": "2026-11-30T23:16:19.377Z",
+      "cmd": "verify/yv map run slack --recipe inbox-profile-and-file-permissions",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a3797886107d4f23ee7f936562c4b437b46407d8",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "b166ebdac6d4ca2831eb31a34e44dd4a04b631daa125421d5c1e0027dd893f7d"
+        },
+        {
+          "path": "p3-conversation-menu-desktop.png",
+          "sha256": "3e33d5c9503dc643f5d72c1c707d081a3693115379b23148c90e5ee997b26b3e"
+        },
+        {
+          "path": "p3-fail-desktop-step5.png",
+          "sha256": "fcd829c366f560f0d1de88b1cfe1b9cfb1d9b9cd97138579ed2c4c71a04a0822"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "5c936007b0d5243d5e2f6a7cc14c71f87f75e1e483353dae956a73417d3227a8"
+        },
+        {
+          "path": "p3-inbox-mobile.png",
+          "sha256": "38775e8ed97ef636cc6d124f95468b302d70fa0eb635521021394d093d8cd8ef"
+        },
+        {
+          "path": "p3-fail-mobile-step3.png",
+          "sha256": "dd01149d36073a880abdbef4073816e3fe4fede1c96458a39dfb6bbbb295c8fc"
+        },
+        {
+          "path": "p3-inbox-desktop.png",
+          "sha256": "33ecf13e80210c7a7e961a162e186f632dc78deae1096fd441cbc5b2a4cdcf14"
+        },
+        {
+          "path": "p3-fail-desktop-step3.png",
+          "sha256": "f3e96fdf3df75df644ecc441bf15ff14fe438a77f3faaaafc7130d82f0d0c0c5"
+        }
+      ],
+      "addedAt": "2026-11-30T23:16:48.507Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "b555c0bab5acc8c8ed6d6cdaf032d740eab3e64f",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "08296941223271669070a4c577a897e925ec21bf6d65a23299ec8854d3458cde"
+        },
+        {
+          "path": "p4-conversation-menu-desktop.png",
+          "sha256": "0b7c824c7a8385522d328c228aa58236ccc824b35afe925f917efd778efbe7af"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "702b52457c726a407ed8ee8854b345f6c292bd2ada2d169baa5f6e4aa512b337"
+        },
+        {
+          "path": "p4-inbox-mobile.png",
+          "sha256": "55c39046a7dc22e2054166be6eb142679d34cdf658ffcf1c52cf076e7238c3b0"
+        },
+        {
+          "path": "p4-preview-mobile.png",
+          "sha256": "87676107c1da66b5da993215f14cb00511b781af2c406b2bd2faa8d25f856ae3"
+        },
+        {
+          "path": "p4-inbox-desktop.png",
+          "sha256": "ff896d1c01e58b6836f6dace0651a4454d89577e611b0119a592262a8676aa47"
+        },
+        {
+          "path": "p4-preview-desktop.png",
+          "sha256": "c2a8c973717a479b49af1aad25339553992b13bc35ba3d6ed52b1ce7b26460ee"
+        },
+        {
+          "path": "p4-3-drive.json",
+          "sha256": "189a8bac6b6f76bb48e34e65664d8bf936916e4600311779bf6e508911b0b471"
+        },
+        {
+          "path": "p4-conversation-menu-mobile.png",
+          "sha256": "07479b8ba3d5309d29364270a98945400b0b9e1142eb228ee94a99a5a23a437b"
+        }
+      ],
+      "addedAt": "2026-11-30T23:19:08.018Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "b555c0bab5acc8c8ed6d6cdaf032d740eab3e64f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "d5d326d582194c8179fd59d2632f83e5671078960fc6052f4a149120c3e19a4a"
+        }
+      ],
+      "addedAt": "2026-11-30T23:19:08.065Z",
+      "cmd": "verify/yv design-check --base 53a2a279f88a",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "b555c0bab5acc8c8ed6d6cdaf032d740eab3e64f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "f0a9d8edc8c417d877dee60317eb95820a9175c767cd70459072b41ed7eb42b5"
+        }
+      ],
+      "addedAt": "2026-11-30T23:19:08.153Z",
+      "cmd": "cargo test -p yardd --bin yardd slack:: && cargo test -p yardd --test slack && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "b555c0bab5acc8c8ed6d6cdaf032d740eab3e64f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-yard-6512-final-slack.json",
+          "sha256": "e202ec2b6444f6f52b93ffab06cf2a2bedec6f282416189e81d37068e84e412b"
+        },
+        {
+          "path": "p7-yard-6512-final-menu.json",
+          "sha256": "bc193bc04e16a72100f359a16af991d54c91d69975a62df33679cae7b8d8d024"
+        },
+        {
+          "path": "p7-yard-6512-final-approval.json",
+          "sha256": "3cf24ee8fb27cc84797a2e6d6efd89aee59f442ecfb082ca69ab396a8fe69c4f"
+        },
+        {
+          "path": "p7-yard-6512-final-media.json",
+          "sha256": "007d97d21aacf18111b1fd841d88ba24f08008e9c11f7989ee49245d182e8b48"
+        }
+      ],
+      "addedAt": "2026-11-30T23:19:37.139Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "slack/files-images-and-videos"
+      ]
+    }
+  ]
+}

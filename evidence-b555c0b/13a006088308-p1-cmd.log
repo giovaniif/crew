@@ -1,0 +1,40 @@
+$ verify/yv map run navigation --recipe compact-conversation-menu
+# exit 1 after 3346 ms at a3797886107d4f23ee7f936562c4b437b46407d8
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "navigation",
+      "at": "2026-11-30T23:16:19.331Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "compact-conversation-menu",
+          "status": "fail",
+          "ms": 2449,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 5 {\"eval\":\"(() => { const menu = document.querySelector(\\\"[aria-label=\\\\\\\"New conversation options\\\\\\\"][role=dialog]\\\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= 220 && box.height <= (mobile ? 148 : 120) && (!mobile || [...menu.querySelectorAll(\\\"button\\\")].every(b => b.offsetHeight >= 44)); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-17-097Z/fail-desktop-step5.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"iso-host status · Healthy\\\": iso-host Healthy\\n- dialog \\\"New conversation options\\\":\\n  - menu \\\"New conversation\\\":\\n    - menuitem \\\"New Slack DM\\\"\\n    - menuitem \\\"New agent\\\"\\n    - menuitem \\\"Manage agents\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-17-097Z/conversation-menu-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 5,\n          \"eval\": \"(() => { const menu = document.querySelector(\\\"[aria-label=\\\\\\\"New conversation options\\\\\\\"][role=dialog]\\\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= 220 && box.height <= (mobile ? 148 : 120) && (!mobile || [...menu.querySelectorAll(\\\"button\\\")].every(b => b.offsetHeight >= 44)); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 5 {\\\"eval\\\":\\\"(() => { const menu = document.querySelector(\\\\\\\"[aria-label=\\\\\\\\\\\\\\\"New conversation options\\\\\\\\\\\\\\\"][role=dialog]\\\\\\\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= 220 && box.height <= (mobile ? 148 : 120) && (!mobile || [...menu.querySelectorAll(\\\\\\\"button\\\\\\\")].every(b => b.offsetHeight >= 44)); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-17-097Z/fail-desktop-step5.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "navigation/compact-conversation-menu",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

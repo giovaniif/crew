@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "b555c0bab5acc8c8ed6d6cdaf032d740eab3e64f",
+    "short": "b555c0b",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T23:18:21.770Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-18-22-826Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 1531,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-18-22-826Z/conversation-menu-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 148 : 120) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

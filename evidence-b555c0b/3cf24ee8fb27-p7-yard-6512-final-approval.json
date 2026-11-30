@@ -1,0 +1,22 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-11-30T23:18:50.866Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "allow-files-for-an-older-app",
+          "status": "pass",
+          "ms": 17331
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

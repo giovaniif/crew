@@ -1,0 +1,92 @@
+{
+  "ok": false,
+  "route": "slack:TEST-Ana",
+  "build": {
+    "sha": "a3797886107d4f23ee7f936562c4b437b46407d8",
+    "short": "a379788",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T23:16:15.944Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 13416,
+      "steps": 10,
+      "failed": {
+        "step": 3,
+        "action": {
+          "expect": {
+            "css": ".slack-message:has(img[src$=\"/UOWNER\"])",
+            "hasText": "TEST-my message with an app icon"
+          }
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-mobile-step3.png",
+        "aria": "- banner:\n  - button \"Open sessions\"\n  - heading \"TEST-Ana\" [level=1]\n  - button \"Add TEST-Ana to favorites\"\n- button \"Load older messages\"\n- separator: Friday, November 27\n- strong: TEST-Ana\n- text: 8:16 PM TEST-are you around?\n- strong: bold\n- link \"a link\":\n  - /url: https://example.com\n- separator: Saturday, November 28\n- strong: TEST-Owner\n- text: 8:16 PM TEST-yes, @TEST-Ana\n- separator: Yesterday\n- strong: TEST-Ana\n- text: 8:16 PM TEST-lunch tomorrow?\n- button \"thumbsup, 1\" [pressed]: 👍 1\n- button \"1 reply\":\n  - strong: 1 reply\n- separator: Today\n- strong: TEST-Owner\n- text: APP 8:16 PM TEST-my message with an app icon\n- strong: TEST-Integration\n- text: APP 8:16 PM TEST-integration message\n- strong: TEST-Ana\n- text: 8:16 PM Image TEST-available.png 74 B\n- link \"Open in Slack\":\n  - /url: https://test-workspace.slack.com/files/UOWNER/F0SH1/TEST-available.png\n- toolbar \"Formatting\":\n  - button \"Bold\"\n  - button \"Italic\"\n  - button \"Strikethrough\"\n  - button \"Code\"\n  - button \"Code block\"\n  - button \"Quote\"\n  - button \"Bulleted list\"\n  - button \"Numbered list\"\n  - button \"Link\"\n  - button \"Attach files\"\n- textbox \"Message TEST-Ana\"\n- text: Sends as you, in Slack · @ to mention someone\n- button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 7% · Memory 64%\": iso-host 7% · 64%"
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/inbox-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 12657,
+      "steps": 10,
+      "failed": {
+        "step": 3,
+        "action": {
+          "expect": {
+            "css": ".slack-message:has(img[src$=\"/UOWNER\"])",
+            "hasText": "TEST-my message with an app icon"
+          }
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - button \"Go to session or page\": Switchyard Ctrl K\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - text: No sessions yet.\n  - group \"Slack\":\n    - button \"Slack\" [expanded]\n    - button \"Slack list options\"\n    - button \"Threads\"\n    - button \"TEST-Ana\"\n    - button \"Actions for TEST-Ana\"\n    - button \"TEST-Ana, TEST-Stranger 1 unread\": TEST-Ana, TEST-Stranger 1\n    - button \"Actions for TEST-Ana, TEST-Stranger\"\n  - group \"Agents\":\n    - button \"Agents\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - heading \"TEST-Ana\" [level=1]\n  - text: Direct message\n  - button \"Add TEST-Ana to favorites\"\n- button \"Load older messages\"\n- separator: Friday, November 27\n- strong: TEST-Ana\n- text: 8:16 PM TEST-are you around?\n- strong: bold\n- link \"a link\":\n  - /url: https://example.com\n- separator: Saturday, November 28\n- strong: TEST-Owner\n- text: 8:16 PM TEST-yes, @TEST-Ana\n- separator: Yesterday\n- strong: TEST-Ana\n- text: 8:16 PM TEST-lunch tomorrow?\n- button \"thumbsup, 1\" [pressed]: 👍 1\n- button \"1 reply\":\n  - strong: 1 reply\n- separator: Today\n- strong: TEST-Owner\n- text: APP 8:16 PM TEST-my message with an app icon\n- strong: TEST-Integration\n- text: APP 8:16 PM TEST-integration message\n- strong: TEST-Ana\n- text: 8:16 PM Image TEST-available.png 74 B\n- link \"Open in Slack\":\n  - /url: https://test-workspace.slack.com/files/UOWNER/F0SH1/TEST-available.png\n- toolbar \"Formatting\":\n  - button \"Bold\"\n  - button \"Italic\"\n  - button \"Strikethrough\"\n  - button \"Code\"\n  - button \"Code block\"\n  - button \"Quote\"\n  - button \"Bulleted list\"\n  - button \"Numbered list\"\n  - button \"Link\"\n  - button \"Attach files\"\n- textbox \"Message TEST-Ana\"\n- text: Sends as you, in Slack · @ to mention someone\n- button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 8% · Memory 64%\": iso-host 8% · 64%"
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/inbox-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 3 {\"expect\":{\"css\":\".slack-message:has(img[src$=\\\"/UOWNER\\\"])\",\"hasText\":\"TEST-my message with an app icon\"}}: for: Timeout 10000ms exceeded.",
+      "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-mobile-step3.png and the aria snapshot"
+    },
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"expect\":{\"css\":\".slack-message:has(img[src$=\\\"/UOWNER\\\"])\",\"hasText\":\"TEST-my message with an app icon\"}}: for: Timeout 10000ms exceeded.",
+      "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-still-can-t-see-6512/.verify/drives/2026-11-30T23-16-21-956Z/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}
