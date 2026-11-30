@@ -39,6 +39,7 @@
 //! travel with it (`users`).
 
 use std::{
+    collections::VecDeque,
     path::Path,
     sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
     time::Duration,
@@ -46,6 +47,7 @@ use std::{
 
 use anyhow::{Context, Result};
 use rusqlite::{params, Connection, OptionalExtension};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
 
@@ -142,6 +144,8 @@ pub struct Inbox {
     /// Asks for the list to be broadcast (coalesced).
     changed: Mutex<Option<mpsc::UnboundedSender<()>>>,
     progress: Mutex<Progress>,
+    /// App identities supplied by linked hosts before they post as the owner.
+    publishers: Mutex<VecDeque<Publisher>>,
 }
 
 impl Inbox {
@@ -184,7 +188,7 @@ impl Inbox {
                 None
             }
         };
-        Inbox { db: Mutex::new(db), syncing: AtomicBool::new(false), due: AtomicBool::new(true), changed: Mutex::new(None), progress: Mutex::new(Progress::default()) }
+        Inbox { db: Mutex::new(db), syncing: AtomicBool::new(false), due: AtomicBool::new(true), changed: Mutex::new(None), progress: Mutex::new(Progress::default()), publishers: Mutex::default() }
     }
 
     fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Option<T> {
@@ -864,6 +868,70 @@ fn ready(app: &App) -> Option<MyApp> {
     app.slack.me().filter(|m| m.step() == "ready")
 }
 
+#[derive(Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct Publisher {
+    team_id: String,
+    user_id: String,
+    app_id: String,
+}
+
+impl Publisher {
+    fn valid(&self) -> bool {
+        super::user_id_ok(&self.user_id) && [(&self.team_id, 'T'), (&self.app_id, 'A')].into_iter().all(|(id, prefix)| {
+            (3..=32).contains(&id.len()) && id.starts_with(prefix) && id.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        })
+    }
+}
+
+/// Slack stamps a user-token post with both the author and the posting app.
+/// Match both to an inbox identity learned from this daemon or a linked host.
+pub(super) async fn from_owner_app(app: &App, team: &str, token: &str, event: &Value) -> bool {
+    let (Some(user), Some(bot)) = (event["user"].as_str(), event["bot_id"].as_str()) else { return false };
+    if user.is_empty() || bot.is_empty() {
+        return false;
+    }
+    let slack = &app.slack;
+    let mut ids: Vec<String> = slack.inbox.publishers.lock().unwrap().iter()
+        .filter(|p| p.team_id == team && p.user_id == user).map(|p| p.app_id.clone()).collect();
+    if let Some(me) = slack.cfg.lock().unwrap().me.as_ref().filter(|m| m.team_id == team && m.user_id == user && !m.app_id.is_empty()) {
+        ids.push(me.app_id.clone());
+    }
+    for host in app.remotes.host_agents() {
+        let me = &host.agents.slack["me"];
+        if me["teamId"] == team && me["userId"] == user {
+            ids.extend(me["appId"].as_str().filter(|s| !s.is_empty()).map(str::to_owned));
+        }
+    }
+    if ids.is_empty() {
+        return false;
+    }
+    if let Some(id) = event["app_id"].as_str().or(event["bot_profile"]["app_id"].as_str()).filter(|s| !s.is_empty()) {
+        return ids.iter().any(|known| known == id);
+    }
+    // An event can carry just a bot ID. Resolve it through Slack with the
+    // agent app's existing users:read scope before trusting the author.
+    let form = [("bot", bot)];
+    matches!(tokio::time::timeout(Duration::from_secs(2), slack.api(token, "bots.info", &form)).await,
+        Ok(Ok(reply)) if ids.iter().any(|known| reply["bot"]["app_id"] == known.as_str()))
+}
+
+/// The agent's events go straight to its host. Share the inbox identity before
+/// posting so even a message event that arrives immediately can be recognized.
+async fn share_publisher(app: &Arc<App>, me: &MyApp) {
+    if me.app_id.is_empty() {
+        return;
+    }
+    let update = json!({ "op": "slack.inbox.publisher", "teamId": me.team_id, "userId": me.user_id, "appId": me.app_id });
+    let hosts = app.remotes.host_agents();
+    let requests = hosts.iter().filter(|h| h.connected && h.agents.slack["agentApps"].as_object().is_some_and(|apps| {
+        apps.iter().any(|(id, a)| !id.contains(crate::remote::SEP) && a["teamId"] == me.team_id)
+    })).map(|h| crate::remote::request(app, &h.id, update.clone()));
+    // Slack can still take a post when an older host or a stale connection
+    // does not acknowledge the identity.
+    let _ = tokio::time::timeout(Duration::from_secs(2), futures_util::future::join_all(requests)).await;
+}
+
 /// Starts the coalesced broadcast of the list (once per yardd).
 pub fn start(app: &Arc<App>) {
     let (tx, mut rx) = mpsc::unbounded_channel::<()>();
@@ -1246,6 +1314,17 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     let s = |k: &str| msg[k].as_str().unwrap_or("").to_string();
     let mut pending_files = None;
     let reply = match msg["op"].as_str().unwrap_or("") {
+        "slack.inbox.publisher" => {
+            let publisher: Publisher = serde_json::from_value(msg.clone())?;
+            anyhow::ensure!(publisher.valid(), "invalid Slack inbox publisher");
+            let mut publishers = inbox.publishers.lock().unwrap();
+            publishers.retain(|known| known != &publisher);
+            publishers.push_back(publisher);
+            if publishers.len() > 32 {
+                publishers.pop_front();
+            }
+            json!({ "op": "slack.inbox.publisher" })
+        }
         "slack.inbox.list" => json!({ "op": "slack.inbox", "conversations": inbox.list(me.as_ref().map(|m| m.user_id.as_str()).unwrap_or("")) }),
         "slack.inbox.messages" => {
             let (team, channel, before, thread) = (s("team"), s("channel"), s("before"), s("thread"));
@@ -1441,6 +1520,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             if !thread.is_empty() {
                 form.push(("thread_ts", thread.as_str()));
             }
+            share_publisher(app, &m).await;
             let v = app.slack.api(&m.user_token, "chat.postMessage", &form).await.map_err(|e| anyhow::anyhow!("Slack did not take it ({e:#})."))?;
             let mut posted = v["message"].clone();
             if posted["ts"].is_null() {
@@ -1527,6 +1607,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             if !comment.is_empty() {
                 form.push(("initial_comment", comment.as_str()));
             }
+            share_publisher(app, &m).await;
             app.slack.api(&m.user_token, "files.completeUploadExternal", &form).await.map_err(|e| anyhow::anyhow!("Slack did not share it ({e:#})."))?;
             json!({ "op": "slack.inbox.uploaded", "team": team, "channel": channel })
         }
