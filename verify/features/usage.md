@@ -35,7 +35,7 @@ Viewports: both
 An installed OpenCode account has a bottom bar chip even before a Go key is connected.
 
 ```sh
-yv drive new --steps '[{"expect":"role:button:OpenCode · Default usage","inViewport":true},{"click":"role:button:OpenCode · Default usage"},{"expect":"role:dialog:OpenCode · Default","text":"Connect OpenCode Go to see its subscription limits."},{"shot":"opencode-usage"}]'
+yv drive new --steps '[{"click":"role:button:OpenCode · Default usage"},{"expect":"role:button:OpenCode · Default usage","inViewport":true},{"expect":"role:dialog:OpenCode · Default","text":"Connect OpenCode Go to see its subscription limits."},{"shot":"opencode-usage"}]'
 ```
 
 ### usage-card-claude
@@ -117,10 +117,8 @@ yv api '{"op":"account.remove","id":"{{work_acct}}"}' --wait '{"op":"accounts"}'
 
 ### subscriptions-note-names-every-silent-engine
 Viewports: both
-The note under the meters names every engine that reports no plan limits:
-OpenCode and Gemini. It named only OpenCode and Grok after Gemini was
-added (#226), as if Gemini's limits were shown above. Grok left the note when
-yardd began reading its credit allowance (`_x.ai/billing`).
+The note under the meters names Gemini. Grok reports a credit allowance and
+OpenCode Go reports subscription limits.
 
 ```sh
 yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"expect":"css:.subscription-note","text":"Gemini doesn\u0027t report subscription limits."},{"shot":"subscriptions-note"}]'

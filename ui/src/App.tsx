@@ -92,8 +92,10 @@ export const STATUS_LABEL: Record<Status, string> = {
   error: "Error",
 };
 
-export const modelName = (models: Models, engine: Engine, id: string) =>
-  modelLabel(models[engine]?.find((m) => m.id === id) ?? { id, name: id }, true);
+export const modelName = (models: Models, engine: Engine, id: string) => {
+  const model = models[engine]?.find((m) => m.id === id) ?? { id, name: id };
+  return engine === "opencode" ? modelLabel(model, true) : model.name;
+};
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(bytes > 100 * 1024 ** 3 ? 0 : 1);
 const pct = (n: number) => `${Math.round(n)}%`;
 export const tilde = (path: string, home: string) => (home && path.startsWith(home) ? "~" + path.slice(home.length) : path);
@@ -1672,13 +1674,13 @@ export function ModelPicker(props: {
         className="btn-quiet model-trigger"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`Model ${modelLabel(current ?? { id: value.model, name: value.model }, true)}`}
+        aria-label={`Model ${modelName(models, value.engine, value.model)}`}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <span className="model-provider" aria-hidden="true">
           <EngineIcon engine={value.engine} size={14} />
         </span>
-        <span>{modelLabel(current ?? { id: value.model, name: value.model }, true)}</span>
+        <span>{modelName(models, value.engine, value.model)}</span>
         <span className="muted">
           <Icon d={CHEVRON_DOWN} size={12} />
         </span>
@@ -1799,7 +1801,7 @@ export function ModelPicker(props: {
                                         close();
                                       }}
                                     >
-                                      <span>{modelLabel(m)}</span>
+                                      <span>{engine === "opencode" ? modelLabel(m) : m.name}</span>
                                       {isCurrent && <Icon d={CHECK} size={13} />}
                                     </button>
                                   );
