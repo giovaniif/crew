@@ -1644,8 +1644,18 @@ its engine framing and one arm in `origins::reply`.
       channel is adding that channel to what it watches. Slack only sends the
       app messages for the channels it was added to (it subscribes to
       `message.channels`/`message.groups`), so a message's arrival is the
-      membership. The agent has no tool to change this, and its setup line
-      (`current_setup`) says it watches the channels it is added to.
+      membership. The agent has no tool to change which channels, and its setup
+      line (`current_setup`) says it watches the channels it is added to.
+    - **On or off** (owner request: the only way to stop Firefighter's
+      triage replies was removing its app from the channel, which also lost
+      its @mentions there). `Agent.watchOff` stops the watch for that agent:
+      `watch` still claims a top-level channel message (so it never falls to
+      another path) and drops it, not kept for later, so turning it back on
+      brings no stale storm. @mentions, direct messages and replies in its
+      threads are untouched. The owner flips it in the agent's Slack dialog
+      ("Watch the channels it is in"); the agent flips it with `update_setup`
+      `watch: true|false` when the owner tells it to (a watched turn still
+      cannot change setup). `current_setup` says which it is.
     - **Routing** (`watch`, first thing in `on_event` for an agent's own
       app): a `message` in a channel it is in, top level (no `thread_ts`, or
       its own), with no subtype, `bot_message` or `file_share`, from a person

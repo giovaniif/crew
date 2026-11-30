@@ -755,6 +755,21 @@ async fn a_new_agent_sets_itself_up_with_its_tool() {
     assert!(renamed["text"].as_str().unwrap().starts_with("Saved. Deploy Watcher changed its name."), "{renamed}");
     let m = c.wait_for("the new name", |m| m["op"] == "agents" && agent_in(m, &id)["name"] == "Deploy Watcher").await;
     assert_eq!(agent_in(&m, &id)["handle"], "Deploy-Watcher");
+    // Watching its Slack channels is a yes or no it can change at once.
+    let seq = c.next_seq(&sid);
+    ask(&mut c, &id, &format!("TEST-stop watching {}", marker("update_setup", json!({ "watch": false })))).await;
+    c.wait_turn_done(&sid, seq).await;
+    let off = results(&sb, "update_setup").pop().unwrap();
+    assert_eq!(off["isError"], false, "{off}");
+    assert!(off["text"].as_str().unwrap().contains("watching of its Slack channels (off)"), "{off}");
+    let m = c.wait_for("watching off", |m| m["op"] == "agents" && agent_in(m, &id)["watchOff"] == true).await;
+    assert_eq!(agent_in(&m, &id)["watchOff"], true);
+    let seq = c.next_seq(&sid);
+    ask(&mut c, &id, &format!("TEST-watch again {}", marker("update_setup", json!({ "watch": "on" })))).await;
+    c.wait_turn_done(&sid, seq).await;
+    let on = results(&sb, "update_setup").pop().unwrap();
+    assert!(on["text"].as_str().unwrap().contains("watching of its Slack channels (on)"), "{on}");
+    c.wait_for("watching on", |m| m["op"] == "agents" && agent_in(m, &id)["watchOff"].is_null()).await;
     // A bad name is refused with the reason, in the tool's answer.
     let seq = c.next_seq(&sid);
     ask(&mut c, &id, &format!("TEST-rename {}", marker("update_setup", json!({ "name": "x".repeat(41) })))).await;
