@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "a4b3c84a76b15c1572954584ce5fb94683f406bf",
+    "short": "a4b3c84",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T17:09:24.401Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-09-28-668Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2041,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-09-28-668Z/host-status-bottom-right-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.querySelector(\".usage-hosts\").getBoundingClientRect().right > document.querySelector(\".usage-accounts\").getBoundingClientRect().right",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 1655,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-09-28-668Z/host-status-bottom-right-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.querySelector(\".usage-hosts\").getBoundingClientRect().right > document.querySelector(\".usage-accounts\").getBoundingClientRect().right",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

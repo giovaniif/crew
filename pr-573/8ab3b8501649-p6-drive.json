@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "route": "slack:TEST-Ana",
+  "build": {
+    "sha": "a4b3c84a76b15c1572954584ce5fb94683f406bf",
+    "short": "a4b3c84",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T17:09:24.401Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-09-30-513Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 5786,
+      "steps": 22,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-09-30-513Z/picture-open-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-09-30-513Z/files-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-09-30-513Z/attached-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(i => i.src.startsWith(\"blob:\") && i.naturalWidth === 8)(document.querySelector(\".slack-file-picture img\"))",
+          "value": true
+        },
+        {
+          "step": 3,
+          "eval": "!document.body.innerHTML.includes(\"_fake/file\")",
+          "value": true
+        },
+        {
+          "step": 10,
+          "eval": "document.querySelector(\"video.slack-file-video\").src.startsWith(\"blob:\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
