@@ -1,0 +1,99 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+    "short": "f7d8956",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T17:21:59.175Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-22-22-482Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3387,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-22-22-482Z/command-k-attention-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "localStorage.setItem(\"yard.seen.since\", \"1\"); localStorage.setItem(\"yard.seen\", JSON.stringify({\"s1a22d7a71fd6\": Date.now()})); true",
+          "value": true
+        },
+        {
+          "step": 6,
+          "eval": "[...document.querySelectorAll(\".navigation-results .list-head\")].map(h => h.textContent).slice(0, 3)",
+          "value": [
+            "Needs attention",
+            "Answered",
+            "Sessions"
+          ]
+        },
+        {
+          "step": 7,
+          "eval": "(() => { let group; for (const el of document.querySelector(\".navigation-results\").children) { group = el.querySelector(\".list-head\")?.textContent ?? group; if (el.querySelector(\".navigation-title\").textContent === \"TEST-say hello\") return group; } })()",
+          "value": "Sessions"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3269,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-22-22-482Z/command-k-attention-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "localStorage.setItem(\"yard.seen.since\", \"1\"); localStorage.setItem(\"yard.seen\", JSON.stringify({\"s1a22d7a71fd6\": Date.now()})); true",
+          "value": true
+        },
+        {
+          "step": 6,
+          "eval": "[...document.querySelectorAll(\".navigation-results .list-head\")].map(h => h.textContent).slice(0, 3)",
+          "value": [
+            "Needs attention",
+            "Answered",
+            "Sessions"
+          ]
+        },
+        {
+          "step": 7,
+          "eval": "(() => { let group; for (const el of document.querySelector(\".navigation-results\").children) { group = el.querySelector(\".list-head\")?.textContent ?? group; if (el.querySelector(\".navigation-title\").textContent === \"TEST-say hello\") return group; } })()",
+          "value": "Sessions"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+    "short": "f7d8956",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T17:21:59.175Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-22-29-693Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2686,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040/.verify/drives/2026-11-30T17-22-29-693Z/unread-shortcut-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "localStorage.setItem(\"yard.seen.since\", \"1\"); true",
+          "value": true
+        },
+        {
+          "step": 3,
+          "eval": "!document.querySelector(\".session-list\").contains(document.querySelector(\".sidebar-attention\"))",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

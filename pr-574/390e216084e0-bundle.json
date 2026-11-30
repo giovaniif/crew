@@ -1,0 +1,186 @@
+{
+  "v": 1,
+  "claim": "Command-K ranks busy and recent conversations ahead of approval requests and unread answers, and pending agent replies are easy to miss below the sidebar fold.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040",
+  "base": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+  "head": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/NavigationPalette.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T17:22:15.811Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "design",
+      "at": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-design.json",
+          "sha256": "ce5a5bf89569eeff3193d9752ddc2f1058fe2a215357ef931f7a77fb9e9a0d45"
+        }
+      ],
+      "addedAt": "2026-11-30T17:22:15.862Z",
+      "cmd": "verify/yv design-check --base f256e57bf600",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "2a23fd309a95af56eb12bd2a60e992f906a444c2dce66e258dca7859a51530e4"
+        },
+        {
+          "path": "p2-recency-before-mobile.png",
+          "sha256": "e77913d43a27933ea2f525b6e00b26be78890e285f5b4484a1afc8766bb66867"
+        },
+        {
+          "path": "p2-recency-before-desktop.png",
+          "sha256": "511c1a597c5e2eae4e656544438c8ec75339938cb73b37b5772cf2f6e7b97cda"
+        }
+      ],
+      "addedAt": "2026-11-30T17:22:26.689Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "4f1ad6ebe2c3cd2ffbaca2b1a6ec9e63dba8a585e5a94c4c19f82170935ab4ad"
+        }
+      ],
+      "addedAt": "2026-11-30T17:22:26.738Z",
+      "cmd": "verify/yv drive new --viewport desktop --steps '[{\"press\":\"Meta+k\"},{\"expect\":{\"css\":\".navigation-results .list-head\",\"hasText\":\"Needs attention\"},\"timeout\":2000}]'",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "8ab6b811484536f698b9155b4fd5f9df7190f87e6cd21bfca5a8b2c6ee4be555"
+        }
+      ],
+      "addedAt": "2026-11-30T17:23:01.512Z",
+      "cmd": "(cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "336baa3ebb00d34bc99071d57427e1625cca50efc8ba903ae7e404f748714536"
+        },
+        {
+          "path": "p5-command-k-attention-mobile.png",
+          "sha256": "b951efa7979a5cdd80351833cba4381674cacc4c64d2de7acb7d0eb72e18f689"
+        },
+        {
+          "path": "p5-command-k-attention-desktop.png",
+          "sha256": "9809b8408203d2458f39110d71200333d943b088fe6b7684f62bfe0f7c886160"
+        }
+      ],
+      "addedAt": "2026-11-30T17:23:09.640Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "848550f43e396d0ee7da5a33f8edd3c1c9fb8a42c4a520aab5acbfe4e26e06bf"
+        },
+        {
+          "path": "p6-unread-shortcut-desktop.png",
+          "sha256": "3d77230de4d2667bd71ef17854f010f208c21faff45c26c7c8bcf6019c462f74"
+        }
+      ],
+      "addedAt": "2026-11-30T17:23:09.703Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f7d89563385b2bd2db0835b3b58d8e10d6cb949c",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "7b8338f806def798e8caf9a49398f3220bfdf844be2e79c23cc352897d0df483"
+        },
+        {
+          "path": "p7-unread-shortcut-mobile.png",
+          "sha256": "700fbc0ca2cf62b915a4b39b55f4981ab93b0a987f1e99145c77de7105d58d48"
+        }
+      ],
+      "addedAt": "2026-11-30T17:23:09.753Z",
+      "failedApi": []
+    }
+  ]
+}
