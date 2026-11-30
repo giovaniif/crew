@@ -1232,6 +1232,54 @@ async fn a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batc
 }
 
 #[tokio::test]
+async fn watching_off_drops_channel_messages_but_keeps_mentions() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-watch-off");
+    let window = WINDOW_MS.to_string();
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_SLACK_WATCH_MS", &window)]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = watching_reviewer(&mut c).await;
+    let wait_window = || tokio::time::sleep(Duration::from_millis(WINDOW_MS * 2 + 500));
+
+    // The owner turns watching off: it is saved on the agent.
+    let from = c.mark();
+    c.send(json!({ "op": "agent.save", "agent": { "id": id, "watchOff": true }, "ref": "off" })).await;
+    let saved = c.wait_after(from, "watching off saved", |m| m["op"] == "agent.saved").await;
+    assert_eq!(saved["agent"]["watchOff"], true, "{saved}");
+
+    // A person's message and an alert in its channel reach nobody.
+    fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "USTRANGER", "text": "TEST-ignored while off" }));
+    fake.say(alert("BDATADOG", "Datadog", "TEST-ignored alert", "x"));
+    wait_window().await;
+    c.drain_for(Duration::from_millis(500)).await;
+    assert!(!sb.turn_inputs().iter().any(|i| i.to_string().contains("TEST-ignored")), "a watched notice while off");
+
+    // An @mention in the same channel still reaches it, with its own access.
+    let mention = fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "text": "<@UAGENT> TEST-still hear me?" }));
+    let place = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{mention}")).await;
+    c.wait_turn_done(&place, 0).await;
+    let last = user_messages(&c, &place).last().unwrap().clone();
+    assert!(last["origin"]["watched"].is_null() && last["text"] == "TEST-still hear me?", "{last}");
+    assert_eq!(codex_policies(&sb).last().unwrap(), "dangerFullAccess");
+    // Its setup says watching is off.
+    let input = sb.turn_inputs().last().unwrap()[0]["text"].as_str().unwrap().to_string();
+    assert!(input.contains("watching is off"), "{input}");
+
+    // Back on: a new message is a notice again, and nothing kept from while it was off.
+    let from = c.mark();
+    c.send(json!({ "op": "agent.save", "agent": { "id": id, "watchOff": false }, "ref": "on" })).await;
+    c.wait_after(from, "watching on saved", |m| m["op"] == "agent.saved").await;
+    fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "USTRANGER", "text": "TEST-seen once on" }));
+    let sid = chat_of(&mut c, &id).await;
+    c.wait_turn_done(&sid, 0).await;
+    let msgs = user_messages(&c, &sid);
+    let notice = msgs.iter().find(|m| m["origin"]["watched"] == true).expect("a notice once watching is on");
+    let text = notice["text"].as_str().unwrap();
+    assert!(text.contains("TEST-seen once on") && !text.contains("TEST-ignored"), "{text}");
+}
+
+#[tokio::test]
 async fn a_watched_turn_cannot_change_the_agents_setup_or_pass_its_access_on() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-watch-tools");

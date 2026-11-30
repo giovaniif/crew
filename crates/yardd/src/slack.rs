@@ -39,7 +39,8 @@
 //! An agent's app also watches every channel it is added to: their new
 //! top-level messages, integrations' alerts included, are batched per channel
 //! into one notice that reaches the agent as data, in a turn that is read-only
-//! whatever the agent's permission (see `watch` and origins.rs).
+//! whatever the agent's permission (see `watch` and origins.rs). The agent's
+//! `watchOff` turns that off; its @mentions and threads still reach it.
 //!
 //! `YARD_SLACK_API` points the Web API (and so Socket Mode) elsewhere: tests
 //! and `verify/yv` use the fake in `verify/fakes/fake-slack`.
@@ -2352,6 +2353,11 @@ async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value) -> bool {
     let bot = !ev["bot_id"].is_null() || subtype == Some("bot_message");
     if !bot && ev["text"].as_str().unwrap_or("").contains(&format!("<@{}", me.bot_user)) {
         return false;
+    }
+    // Its owner turned watching off: the message is the watch's, and dropped,
+    // not kept for later (it would arrive as a stale storm when turned on).
+    if app.agents.get(agent).is_some_and(|a| a.watch_off) {
+        return true;
     }
     if !slack.first_time(format!("watch/{agent}/{channel}:{ts}")) {
         return true;

@@ -61,6 +61,14 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
   const [error, setError] = useState<string | null>(null);
   const [paste, setPaste] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [watchBusy, setWatchBusy] = useState(false);
+  const setWatch = async (on: boolean) => {
+    setWatchBusy(true);
+    setError(null);
+    const r = await actions.saveAgent({ id: agent.id, watchOff: !on });
+    setWatchBusy(false);
+    if (r.error) setError(r.error);
+  };
   const run = async (op: SlackAppOp, fields: Record<string, unknown>) => {
     setBusy(true);
     setError(null);
@@ -204,8 +212,15 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
           </button>
           . {s.ownerName || "You"} {s.ownerName ? "is" : "are"} on that list. Anyone else who writes to {agent.name} shows there as a request.
         </p>
+        <label className="slack-watch small">
+          <input type="checkbox" checked={!agent.watchOff} disabled={watchBusy} onChange={(e) => void setWatch(e.target.checked)} />
+          <span>Watch the channels it is in</span>
+        </label>
         <p className="muted small">
-          {agent.name} can @mention anyone it is talking with, and it watches every channel it is added to: their new messages and alerts reach it as a batch to triage read-only, and it asks you before acting. Add @{handle} to a channel to watch it.
+          {agent.watchOff
+            ? `${agent.name} only hears @mentions, direct messages and replies in its threads. New messages in its channels don't reach it.`
+            : `New messages and alerts in every channel ${agent.name} is in reach it as a batch to triage read-only, and it asks you before acting. Add @${handle} to a channel to watch it.`}{" "}
+          It can @mention anyone it is talking with.
         </p>
         <div className="row slack-alt">
           {confirmRemove ? (
