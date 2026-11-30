@@ -1,0 +1,289 @@
+{
+  "v": 1,
+  "claim": "Server status occupies the sidebar, Archived takes a permanent row, and Slack file shares with incomplete metadata or an unavailable thumbnail cannot be previewed.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-the-download-button-doesn-t-b040",
+  "base": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+  "head": "aa46323d78bc89b88106018249751ebea4d71ad3",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AnchoredPopover.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SettingsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/UsageMeters.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/sidebarHosts.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/approved-design.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/settings.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/browser.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T17:09:21.262Z",
+  "proofs": [
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-new.json",
+          "sha256": "50bdbbde3e8c9f7a4f30373bd5a5be167a284f9570102d18db2dd2ba7deaed5b"
+        },
+        {
+          "path": "p2-new-mobile.png",
+          "sha256": "f30325e61692db0d7875cd3c3a99fbd8175528acf1f08e74bfe149a9fd4d9699"
+        },
+        {
+          "path": "p2-new-desktop.png",
+          "sha256": "273d40c3770c3977735d5a6a357ff5c059a077d2168a12bd02da148c429e36c9"
+        }
+      ],
+      "addedAt": "2026-11-30T17:09:34.040Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "f256e57bf600f2a00fbc9f2914afb3e9c921ff22",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "7dd97820c3ce4fe5701ca553cf72fc6c301c50f54cb9e7a3af7db7feea15639e"
+        }
+      ],
+      "addedAt": "2026-11-30T17:09:34.088Z",
+      "cmd": "verify/yv drive new --viewport desktop --steps '[{\"expect\":\"css:.usage-bar .host-status-chip\",\"timeout\":2000}]'",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "2e73e44bb93e422da8c02204c7b061904567c7c39d63ea7b76c820c04d8cf9ea"
+        }
+      ],
+      "addedAt": "2026-11-30T17:12:59.351Z",
+      "cmd": "verify/yv design-check --base f256e57bf600",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "70d3286d2d323759f345fb34a78b7d1a791e20ab61c4dabe22d3010005ab96fb"
+        }
+      ],
+      "addedAt": "2026-11-30T17:13:21.982Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd slack:: && CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-3-drive.json",
+          "sha256": "17eadb59a74d9572e2ca0189446bab46d6e0dfb11ef5061b83e6575b4f2130e5"
+        },
+        {
+          "path": "p5-2-archived-menu-desktop-desktop.png",
+          "sha256": "dc671774acebba3609c272c3b9934c23f387b5bf4dd5e8fe2c006512694a5adb"
+        }
+      ],
+      "addedAt": "2026-11-30T17:14:01.308Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-3-drive.json",
+          "sha256": "9243f353636ccff2534ef75aee89c19cdb7fff34ca9bb8f8696f975cd6445ef3"
+        },
+        {
+          "path": "p6-2-host-status-bottom-right-mobile.png",
+          "sha256": "7a714f5d2c1ac98c6aff7268e0c2f6a940786e9ebb3393f76786ab04078c2b6f"
+        },
+        {
+          "path": "p6-2-host-status-bottom-right-desktop.png",
+          "sha256": "6dd60bc43c2dd6e1e9a0237c0345b0230ae5f8c3faa0ad31fe59847b9839a643"
+        }
+      ],
+      "addedAt": "2026-11-30T17:14:01.362Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-3-drive.json",
+          "sha256": "d314baa43e4c7c1684abf5f53b6fe92c05878cfd4d46cfc0e8dc2cfd5d16e427"
+        },
+        {
+          "path": "p7-picture-open-desktop.png",
+          "sha256": "aae9954d208d87dbe7c3143bbc4a697e495769718d85c44fc4b804d46a55f704"
+        },
+        {
+          "path": "p7-files-desktop.png",
+          "sha256": "de426a5e2ebe2d9d26c76b08ea706c6525e64c1c24deaa995ae397f664f7d62b"
+        },
+        {
+          "path": "p7-attached-desktop.png",
+          "sha256": "bd98a5a2be4a96d22187a62ea139025f7d154d5297acef889fedb1869888e929"
+        }
+      ],
+      "addedAt": "2026-11-30T17:14:01.409Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-3-drive.json",
+          "sha256": "9d8764402ed57531d2dbd846387cc00af740d6f0a84710f55434ed7922c83b5e"
+        },
+        {
+          "path": "p8-2-archived-menu-mobile-mobile.png",
+          "sha256": "319a11eab85b0626f3b242ab1c1a5c2bb97214c8575b1c6bd4299e8363567305"
+        }
+      ],
+      "addedAt": "2026-11-30T17:14:01.457Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-3-drive.json",
+          "sha256": "b3388098bf7b15e3788a42bf102163acbec182cd11710bc9f1f79ba2aff9374c"
+        },
+        {
+          "path": "p9-2-picture-open-mobile.png",
+          "sha256": "f327728965f3ddd0b73a131282a538fa748d4c18da75367687bd4e5de9f6d06d"
+        },
+        {
+          "path": "p9-2-files-mobile.png",
+          "sha256": "8b0b4b9bdcce402a86617428a8661d063dedb987d94688d4ddd550639171d69f"
+        }
+      ],
+      "addedAt": "2026-11-30T17:14:01.508Z",
+      "failedApi": []
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "note",
+      "at": "aa46323d78bc89b88106018249751ebea4d71ad3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-11-30T17:14:01.557Z",
+      "text": "Slack file coverage uses scripted Slack events and permission scopes. A live Slack workspace and native iOS app were not exercised."
+    }
+  ]
+}
