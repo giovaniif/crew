@@ -53,7 +53,7 @@ STEPS='[
 ]'
 yv drive new --iso map-opencode-v2 --viewport desktop --steps "$STEPS"
 yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
-yv state --iso map-opencode-v2 --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","effort":"high","status":"idle"}]}'
+yv state --iso map-opencode-v2 --full --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","effort":"high","status":"idle"}]}'
 ```
 
 ### model-list-scrolls-under-the-header
