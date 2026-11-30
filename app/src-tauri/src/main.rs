@@ -11,6 +11,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::{
+    collections::HashMap,
     fs::{self, OpenOptions},
     io::{Read, Write},
     net::{SocketAddr, TcpStream},
@@ -69,6 +70,29 @@ struct Found {
     notes: String,
     /// None once it is installed over this copy: a restart runs it.
     update: Option<Update>,
+}
+
+/// WebKit chooses a collision-free destination when the download starts, but
+/// its Finished event on macOS carries no path. Keep it by URL until then.
+#[derive(Default)]
+struct DownloadPaths(Mutex<HashMap<Url, Option<PathBuf>>>);
+
+impl DownloadPaths {
+    fn requested(&self, url: Url, destination: &Path) {
+        self.0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .entry(url)
+            // Finished names only the URL. Two in flight for one URL are
+            // ambiguous, so never guess which of their paths to reveal.
+            .and_modify(|saved| *saved = None)
+            .or_insert_with(|| Some(destination.to_path_buf()));
+    }
+
+    fn finished(&self, url: &Url, path: Option<PathBuf>, success: bool) -> Option<PathBuf> {
+        let requested = self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(url).flatten();
+        if success { path.or(requested) } else { None }
+    }
 }
 
 /// "Check for Updates…", which says what a check found.
@@ -481,6 +505,36 @@ mod tests {
     fn a_bracket_without_a_link_stays() {
         assert_eq!(plain_notes("- Keys [Cmd] and [x](y)"), "• Keys [Cmd] and x");
     }
+
+    #[test]
+    fn a_finished_download_uses_the_path_webkit_chose() {
+        let downloads = DownloadPaths::default();
+        let first = Url::parse("blob:http://127.0.0.1/first").unwrap();
+        let second = Url::parse("blob:http://127.0.0.1/second").unwrap();
+        downloads.requested(first.clone(), Path::new("/Downloads/report 2.html"));
+        downloads.requested(second.clone(), Path::new("/Downloads/diagram.svg"));
+        assert_eq!(downloads.finished(&second, None, true), Some(PathBuf::from("/Downloads/diagram.svg")));
+        assert_eq!(downloads.finished(&first, None, true), Some(PathBuf::from("/Downloads/report 2.html")));
+    }
+
+    #[test]
+    fn concurrent_downloads_of_one_url_never_reveal_the_wrong_file() {
+        let downloads = DownloadPaths::default();
+        let url = Url::parse("https://example.com/report").unwrap();
+        downloads.requested(url.clone(), Path::new("/Downloads/report.html"));
+        downloads.requested(url.clone(), Path::new("/Downloads/report 2.html"));
+        assert_eq!(downloads.finished(&url, None, true), None);
+        assert_eq!(downloads.finished(&url, None, true), None);
+    }
+
+    #[test]
+    fn a_failed_download_is_not_revealed_or_reused() {
+        let downloads = DownloadPaths::default();
+        let url = Url::parse("blob:http://127.0.0.1/file").unwrap();
+        downloads.requested(url.clone(), Path::new("/Downloads/report.csv"));
+        assert_eq!(downloads.finished(&url, None, false), None);
+        assert_eq!(downloads.finished(&url, None, true), None);
+    }
 }
 
 /// Make sure our yardd is serving `port`. Returns a problem for the title.
@@ -587,6 +641,7 @@ fn main() {
                 Some(message) => format!("Switchyard: {message}"),
                 None => "Switchyard".to_string(),
             };
+            let downloads = DownloadPaths::default();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 // A newer UI must keep its sidebar entry points in older shells.
                 .initialization_script(if cfg!(target_os = "macos") {
@@ -621,11 +676,17 @@ fn main() {
                 // blob. Without a handler wry cancels every download; with
                 // one, WebKit saves it to ~/Downloads under a free name, and
                 // Finder shows it, since the window has no download list.
-                .on_download(|_, event| {
-                    if let DownloadEvent::Finished { path: Some(path), success: true, .. } = event {
-                        if let Err(e) = Command::new("/usr/bin/open").arg("-R").arg(&path).spawn() {
-                            eprintln!("switchyard: could not show {}: {e}", path.display());
+                .on_download(move |_, event| {
+                    match event {
+                        DownloadEvent::Requested { url, destination } => downloads.requested(url, destination),
+                        DownloadEvent::Finished { url, path, success } => {
+                            if let Some(path) = downloads.finished(&url, path, success) {
+                                if let Err(e) = Command::new("/usr/bin/open").arg("-R").arg(&path).spawn() {
+                                    eprintln!("switchyard: could not show {}: {e}", path.display());
+                                }
+                            }
                         }
+                        _ => {}
                     }
                     true
                 })

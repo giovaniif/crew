@@ -74,3 +74,45 @@ export function shownEffort(models: Models, engine: Engine, model: string, effor
   const efforts = models[engine]?.find((m) => m.id === model)?.efforts ?? [];
   return efforts.length > 0 ? effort : "";
 }
+
+const PROVIDER_NAMES: Record<string, string> = {
+  anthropic: "Anthropic",
+  "github-copilot": "GitHub Copilot",
+  google: "Google",
+  openai: "OpenAI",
+  opencode: "OpenCode",
+  "opencode-go": "OpenCode Go",
+  openrouter: "OpenRouter",
+  xai: "xAI",
+};
+
+const titleWords = (id: string) => id.split("-").filter(Boolean).map((word) => {
+  const known: Record<string, string> = { ai: "AI", gpt: "GPT", claude: "Claude", codex: "Codex", deepseek: "DeepSeek", gemini: "Gemini", grok: "Grok", kimi: "Kimi", llama: "Llama", mistral: "Mistral", oss: "OSS", qwen: "Qwen" };
+  if (/^\d+(?:\.\d+)*[a-z]$/i.test(word)) return word.toUpperCase();
+  return known[word.toLowerCase()] ?? (word ? word[0].toUpperCase() + word.slice(1) : word);
+}).join(" ");
+
+export const modelProvider = (model: Pick<ModelInfo, "id">) => model.id.includes("/") ? model.id.split("/")[0] : "";
+export const providerName = (id: string) => PROVIDER_NAMES[id] ?? titleWords(id);
+
+/** A name for people, even when an older host sent only `provider/model-id`. */
+export function modelLabel(model: Pick<ModelInfo, "id" | "name">, withProvider = false): string {
+  const provider = modelProvider(model);
+  const raw = model.id.split("/").pop() || model.id;
+  let name = !model.name || model.name === model.id || (provider && model.name.startsWith(`${provider}/`)) ? titleWords(raw) : model.name;
+  for (const suffix of [` (${provider})`, ` (${providerName(provider)})`]) {
+    if (provider && name.toLowerCase().endsWith(suffix.toLowerCase())) name = name.slice(0, -suffix.length);
+  }
+  return withProvider && provider ? `${name} (${providerName(provider)})` : name;
+}
+
+/** OpenCode's long flat catalog becomes provider sections; other engines stay flat. */
+export function modelGroups(engine: Engine, models: ModelInfo[]): { id: string; name: string; models: ModelInfo[] }[] {
+  if (engine !== "opencode") return [{ id: "", name: "", models }];
+  const groups = new Map<string, ModelInfo[]>();
+  for (const model of models) {
+    const provider = modelProvider(model);
+    groups.set(provider, [...(groups.get(provider) ?? []), model]);
+  }
+  return [...groups].map(([id, grouped]) => ({ id, name: providerName(id), models: grouped }));
+}

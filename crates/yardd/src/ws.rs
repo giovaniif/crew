@@ -518,6 +518,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 "claude" => claude::refresh_usage(app, account, true).await?,
                 "codex" => crate::codex::refresh_usage(app, account).await?,
                 "grok" => crate::grok::refresh_usage(app, account).await?,
+                "opencode" => crate::opencode::refresh_usage(app, account).await?,
                 _ => bail!("this engine does not report subscription limits"),
             }
             let _ = direct.send(json!({ "op": "usage.refreshed", "ref": msg["ref"] }).to_string());

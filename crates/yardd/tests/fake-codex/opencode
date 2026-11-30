@@ -5,7 +5,7 @@
 //   opencode acp                 the ACP agent in acp-agent.mjs
 //   opencode models [--verbose]  "opencode/fake-free", plus "fakeprov/fake-pro"
 //                                (efforts low and high) once fakeprov is logged in
-//   opencode serve ...           the provider login endpoints yardd uses:
+//   opencode serve ...           /api/model plus the provider login endpoints:
 //                                GET /provider, GET /provider/auth, PUT /auth/:id,
 //                                POST /provider/:id/oauth/{authorize,callback}
 //
@@ -27,6 +27,29 @@ const connected = () => (existsSync(connectedFile) ? JSON.parse(readFileSync(con
 const connect = (id) => writeFileSync(connectedFile, JSON.stringify([...new Set([...connected(), id])]));
 const log = (line) => appendFileSync(`${dir}/opencode.log`, `${line}\n`);
 
+const catalog = () => {
+  const models = [["opencode/fake-free", { name: "Fake Free", variants: {} }]];
+  if (process.env.YARD_TEST_CODEX_LONG_CATALOG === "1") {
+    models.push(
+      ["opencode/gpt-5.5", { name: "opencode/gpt-5.5", variants: {} }],
+      ["opencode/gpt-5.5-pro", { name: "GPT 5.5 Pro", variants: {} }],
+      ["opencode/gpt-5.6-terra", { name: "GPT 5.6 Terra", variants: { low: {}, high: {}, max: {} } }],
+      ["opencode/gpt-6-luna", { name: "GPT 6 Luna", variants: {} }],
+      ["opencode/gpt-6.2-astra", { name: "GPT 6.2 Astra", variants: {} }],
+      ["opencode/grok-4.7", { name: "Grok 4.7", variants: {} }],
+      ["opencode/grok-build-0.1", { name: "Grok Build 0.1", variants: {} }],
+      ["openai/gpt-5.5", { name: "GPT 5.5", variants: {} }],
+      ["openai/gpt-5.6-sol", { name: "GPT 5.6 Sol", variants: {} }],
+      ["openai/gpt-6.2-sol", { name: "GPT 6.2 Sol", variants: {} }],
+      ["anthropic/claude-sonnet-5.5", { name: "Claude Sonnet 5.5", variants: {} }],
+      ["opencode-go/kimi-k3.1-pro", { name: "Kimi K3.1 Pro", variants: { high: {} } }],
+    );
+  }
+  if (connected().includes("fakeprov")) models.push(["fakeprov/fake-pro", { name: "Fake Pro", variants: { low: {}, high: {} } }]);
+  if (v2) models.push(["opencode-go/fake-go", { name: "Fake Go", variants: { high: {} } }]);
+  return models;
+};
+
 const args = process.argv.slice(2);
 const v2 = process.env.YARD_TEST_OPENCODE_V2 === "1";
 log(`run ${args.join(" ")} account=${account}`);
@@ -36,17 +59,8 @@ if (args[0] === "--version") {
 } else if (args[0] === "acp") {
   runAgent({ engine: "opencode", state, account, loggedIn: () => true });
 } else if (args[0] === "models") {
-  if (v2) {
-    if (args.includes("--verbose")) {
-      console.error("Unrecognized flag: --verbose in command opencode models");
-      process.exit(1);
-    }
-    console.log("opencode/fake-free\nopencode-go/fake-go");
-    process.exit(0);
-  }
-  const models = [["opencode/fake-free", { name: "Fake Free", variants: {} }]];
-  if (connected().includes("fakeprov")) models.push(["fakeprov/fake-pro", { name: "Fake Pro", variants: { low: {}, high: {} } }]);
-  for (const [id, m] of models) {
+  if (args.includes("--verbose") && (v2 || process.env.YARD_TEST_CODEX_LONG_CATALOG === "1")) process.exit(2);
+  for (const [id, m] of catalog()) {
     console.log(id);
     if (args.includes("--verbose")) console.log(JSON.stringify(m, null, 2));
   }
@@ -54,6 +68,7 @@ if (args[0] === "--version") {
   const port = Number(args[args.indexOf("--port") + 1]);
   const expected = "Basic " + Buffer.from(`${process.env.OPENCODE_SERVER_USERNAME ?? "opencode"}:${process.env.OPENCODE_SERVER_PASSWORD ?? ""}`).toString("base64");
   const json = (v, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
+  let pluginChecks = 0;
   Bun.serve({
     hostname: "127.0.0.1",
     port,
@@ -62,6 +77,18 @@ if (args[0] === "--version") {
       const url = new URL(req.url);
       const path = url.pathname;
       log(`http ${req.method} ${path}`);
+      if (path === "/api/plugin") {
+        pluginChecks++;
+        return json({ data: pluginChecks > 1 ? [{ id: "TEST-provider" }] : [] });
+      }
+      if (path === "/api/model") {
+        const available = v2 && pluginChecks < 2 ? catalog().filter(([id]) => id.startsWith("opencode/")) : catalog();
+        return json({ data: available.map(([id, m]) => {
+          const [providerID, ...parts] = id.split("/");
+          const alias = parts.join("/");
+          return { id: alias, modelID: alias === "fake-go" ? "upstream-go" : alias, providerID, enabled: true, name: m.name, variants: Object.keys(m.variants).map((id) => ({ id })) };
+        }) });
+      }
       if (path === "/provider") {
         return json({
           all: [

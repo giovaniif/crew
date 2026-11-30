@@ -1,7 +1,7 @@
 // What the workspace's file view shows for a file an agent linked: the parts
 // that need no DOM, so they can be tested. The view is `FileView.tsx`.
 
-export type PreviewKind = "markdown" | "table" | "image" | "text" | "none";
+export type PreviewKind = "markdown" | "table" | "image" | "html" | "diagram" | "text" | "none";
 
 /** Past this, text is not rendered: the Markdown renderer and a DOM table
  *  of that size would freeze the page. The file still downloads. */
@@ -11,15 +11,15 @@ export const TABLE_ROW_LIMIT = 1000;
 /** Lines a text file shows. */
 export const TEXT_LINE_LIMIT = 5000;
 
-const IMAGES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+const IMAGES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
 
 export const extension = (name: string) => {
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 };
 
-/** The image type to show a file as. SVG is left out: it is a document that
- *  can carry script, and it is not worth the care to show one. */
+/** The image type to show a file as. SVG is safe in an <img>: script and
+ *  navigation do not run there, and its document never enters the page's DOM. */
 export const imageMime = (name: string): string | null => IMAGES[extension(name)] ?? null;
 
 /** UTF-8 text, or null for anything binary (a NUL early on, or bytes that are not UTF-8). */
@@ -38,6 +38,8 @@ export function previewKind(name: string, bytes: Uint8Array): PreviewKind {
   if (bytes.length > PREVIEW_MAX_BYTES || decodeText(bytes) === null) return "none";
   if (ext === "md" || ext === "markdown" || ext === "mdx") return "markdown";
   if (ext === "csv" || ext === "tsv") return "table";
+  if (ext === "html" || ext === "htm") return "html";
+  if (ext === "mmd" || ext === "mermaid") return "diagram";
   return "text";
 }
 
@@ -136,9 +138,9 @@ const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-
 /** The line under the file's name: "CSV · 92 rows · 4 columns". */
 export function describe(name: string, kind: PreviewKind, detail: { rows?: number; columns?: number; lines?: number }): string {
   const ext = extension(name).toUpperCase();
-  const parts = [kind === "markdown" ? "Markdown" : ext || "File"];
+  const parts = [kind === "markdown" ? "Markdown" : kind === "diagram" ? "Mermaid" : ext || "File"];
   if (kind === "table" && detail.rows !== undefined) parts.push(count(detail.rows, "row", "rows"), count(detail.columns ?? 0, "column", "columns"));
-  if (kind === "text" && detail.lines !== undefined) parts.push(count(detail.lines, "line", "lines"));
+  if ((kind === "html" || kind === "diagram" || kind === "text") && detail.lines !== undefined) parts.push(count(detail.lines, "line", "lines"));
   return parts.join(" · ");
 }
 
@@ -149,6 +151,9 @@ export function saveFile(name: string, data: Uint8Array) {
   const a = document.createElement("a");
   a.href = url;
   a.download = name || "file";
+  // WebKit can ignore a click on a detached link, even on a user gesture.
+  document.body.append(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

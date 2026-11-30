@@ -354,33 +354,40 @@ Viewports: both
 A file the agent links opens in the workspace from the session's host, whatever
 dialect the link is in: a path relative to the session's folder with a line
 number, ChatGPT's `sandbox:/mnt/data/…`, an absolute path. Its Download button
-saves the bytes as a file, never as a page (an agent's HTML shows as source
-and does not run). A missing file says so in the view, and the page stays put.
+saves the bytes as a file, never as a page on yardd's origin (an agent's HTML
+can run only in its opaque preview frame, never against the host page). A
+missing file says so in the view, and the page stays put.
 
 ```sh
 printf 'org,domain\n1,example.com\n' > "$(v plain)/TEST-report.csv"
-printf '<script>window.top.__pwned=1</script>' > "$(v plain)/TEST-page.html"
+printf '<script>try { window.top.__pwned=1 } catch {}</script>' > "$(v plain)/TEST-page.html"
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST-files\n\n- [TEST report](TEST-report.csv:2)\n- [TEST sandbox copy](sandbox:/mnt/data/TEST-report.csv)\n- [TEST absolute]({{plain}}/TEST-report.csv)\n- [TEST page](TEST-page.html#L1)\n- [TEST missing](TEST-gone.csv)"}' --wait '{"op":"created"}' --save files_sid=sessionId
 yv drive 'session:{{files_sid}}' --steps '[
-  {"eval":"(() => { window.__dl = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__dl.push(fetch(this.href).then((r) => r.blob()).then(async (b) => [this.download, b.type, await b.text()])); return click.call(this); }; return true; })()","equals":true},
+  {"eval":"(() => { window.__dl = []; window.__downloadAttached = false; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__downloadAttached = this.isConnected; window.__dl.push(fetch(this.href).then((r) => r.blob()).then(async (b) => [this.download, b.type, await b.text()])); } return click.call(this); }; return true; })()","equals":true},
   {"click":{"css":".prose button.file-link","hasText":"TEST report"}},
   {"expect":{"css":".file-view .file-name","hasText":"TEST-report.csv"}},
   {"expect":{"css":".file-view .file-meta","hasText":"CSV · 1 row · 2 columns"}},
   {"expect":{"css":".file-table th","hasText":"domain"}},
   {"click":{"css":".file-view button.file-download"}},
   {"wait":1000},
+  {"eval":"window.__downloadAttached","equals":true},
   {"eval":"Promise.all(window.__dl)","equals":[["TEST-report.csv","application/octet-stream","org,domain\n1,example.com\n"]]},
   {"shot":"file-links"}
 ]'
 yv drive 'session:{{files_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST sandbox copy"}},{"expect":{"css":".file-view .file-meta","hasText":"1 row"}},{"expect":{"css":".file-view .file-path","hasText":"TEST-plain-folder/TEST-report.csv"}}]'
 yv drive 'session:{{files_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST absolute"}},{"expect":{"css":".file-view .file-meta","hasText":"1 row"}}]'
 yv drive 'session:{{files_sid}}' --steps '[
-  {"eval":"(() => { window.__dl = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__dl.push(fetch(this.href).then((r) => r.blob()).then(async (b) => [this.download, b.type, await b.text()])); return click.call(this); }; return true; })()","equals":true},
+  {"eval":"(() => { window.__dl = []; window.__downloadAttached = false; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__downloadAttached = this.isConnected; window.__dl.push(fetch(this.href).then((r) => r.blob()).then(async (b) => [this.download, b.type, await b.text()])); } return click.call(this); }; return true; })()","equals":true},
   {"click":{"css":".prose button.file-link","hasText":"TEST page"}},
-  {"expect":{"css":".file-line-hit","hasText":"<script>window.top.__pwned=1</script>"}},
+  {"expect":"css:.file-html iframe"},
+  {"eval":"window.__pwned === undefined","equals":true},
+  {"shot":"file-html-preview"},
+  {"click":"role:button:Show source"},
+  {"expect":{"css":".file-line-hit","hasText":"<script>try { window.top.__pwned=1 } catch {}</script>"}},
   {"click":{"css":".file-view button.file-download"}},
   {"wait":1000},
-  {"eval":"Promise.all(window.__dl)","equals":[["TEST-page.html","application/octet-stream","<script>window.top.__pwned=1</script>"]]},
+  {"eval":"window.__downloadAttached","equals":true},
+  {"eval":"Promise.all(window.__dl)","equals":[["TEST-page.html","application/octet-stream","<script>try { window.top.__pwned=1 } catch {}</script>"]]},
   {"eval":"window.__pwned === undefined","equals":true}
 ]'
 # The refusal is the thing proven here, so its error reply is allowed.
@@ -435,6 +442,60 @@ yv drive 'session:{{kinds_sid}}' --steps '[
 yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST code"}},{"expect":{"css":".file-view .file-meta","hasText":"4 lines"}},{"expect":{"css":".file-line-hit","hasText":"three"}},{"expect":"css:.file-line","count":4},{"shot":"code"}]'
 yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST dot"}},{"expect":"css:.file-image img"},{"eval":"new Promise((done) => { const img = document.querySelector(\".file-image img\"); const check = () => img.complete ? done([img.naturalWidth, img.src.startsWith(\"blob:\")]) : setTimeout(check, 50); check(); })","equals":[1,true]}]'
 yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST bundle"}},{"expect":{"css":".file-view .file-empty","hasText":"No preview for this file"}},{"expect":{"css":".file-view button.file-download"},"enabled":true},{"shot":"no-preview"}]'
+```
+
+### file-viewer-diagrams
+Viewports: both
+HTML artifacts render in an isolated, offline frame with host zoom controls and
+a source view. Standalone Mermaid files use the chat's safe renderer, and SVG
+shows as a blob-backed image; neither kind can run against the host page.
+
+```sh
+printf '%s' '<!doctype html><style>body{font:24px system-ui;padding:24px}div{padding:20px;border:1px solid #aaa}</style><h1>TEST payment flow</h1><div>Cement → Trigger.dev → LangGraph</div><script>try { window.top.__pwned=1 } catch {}</script>' > "$(v plain)/TEST-flow.html"
+printf '<h1>TEST other flow</h1>\n' > "$(v plain)/TEST-other-flow.html"
+printf 'flowchart LR\nA[Cement] --> B[Trigger.dev]\n' > "$(v plain)/TEST-flow.mmd"
+printf '%s' '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="120"><script>window.top.__pwned=1</script><rect width="320" height="120" fill="#eee"/><text x="20" y="65">TEST SVG flow</text></svg>' > "$(v plain)/TEST-flow.svg"
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST-diagram-files\n\n- [TEST HTML flow](TEST-flow.html)\n- [TEST other HTML flow](TEST-other-flow.html)\n- [TEST Mermaid flow](TEST-flow.mmd)\n- [TEST SVG flow](TEST-flow.svg)"}' --wait '{"op":"created"}' --save diagrams_sid=sessionId
+yv drive 'session:{{diagrams_sid}}' --steps '[
+  {"click":{"css":".prose button.file-link","hasText":"TEST HTML flow"}},
+  {"expect":"css:.file-html iframe"},
+  {"expect":{"css":".file-view .file-meta","hasText":"HTML · 1 line"}},
+  {"eval":"document.querySelector(\".file-html iframe\").contentDocument === null && window.__pwned === undefined","equals":true},
+  {"click":"role:button:Zoom in"},
+  {"expect":{"css":".file-zoom-reset","hasText":"125%"}},
+  {"eval":"document.querySelector(\".file-html iframe\").style.transform","equals":"scale(1.25)"},
+  {"click":"role:button:Reset zoom"},
+  {"expect":{"css":".file-zoom-reset","hasText":"100%"}},
+  {"shot":"html-diagram"},
+  {"click":"role:button:Show source"},
+  {"expect":{"css":".file-line","hasText":"TEST payment flow"}},
+  {"click":"role:button:Show preview"},
+  {"expect":"css:.file-html iframe"}
+]'
+yv drive 'session:{{diagrams_sid}}' --viewport desktop --steps '[
+  {"click":{"css":".prose button.file-link","hasText":"TEST HTML flow"}},
+  {"click":"role:button:Zoom in"},
+  {"click":"role:button:Show source"},
+  {"click":{"css":".prose button.file-link","hasText":"TEST other HTML flow"}},
+  {"expect":{"css":".file-view .file-name","hasText":"TEST-other-flow.html"}},
+  {"expect":"css:.file-html iframe"},
+  {"expect":{"css":".file-zoom-reset","hasText":"100%"}}
+]'
+yv drive 'session:{{diagrams_sid}}' --steps '[
+  {"click":{"css":".prose button.file-link","hasText":"TEST Mermaid flow"}},
+  {"expect":{"css":".file-view .file-meta","hasText":"Mermaid · 2 lines"}},
+  {"expect":"css:.file-diagram .mermaid img"},
+  {"eval":"document.querySelector(\".file-diagram .mermaid img\").decode().then(() => true)","equals":true},
+  {"shot":"mermaid-file"},
+  {"click":"role:button:Show source"},
+  {"expect":{"css":".file-diagram .mermaid pre","hasText":"A[Cement] --> B[Trigger.dev]"}}
+]'
+yv drive 'session:{{diagrams_sid}}' --steps '[
+  {"click":{"css":".prose button.file-link","hasText":"TEST SVG flow"}},
+  {"expect":"css:.file-image img"},
+  {"eval":"new Promise((done) => { const img = document.querySelector(\".file-image img\"); const check = () => img.complete ? done([img.naturalWidth, img.src.startsWith(\"blob:\"), window.__pwned === undefined, document.querySelectorAll(\".file-image svg, .file-image script\").length]) : setTimeout(check, 50); check(); })","equals":[320,true,true,0]},
+  {"shot":"svg-diagram"}
+]'
 ```
 
 ### file-reload-reads-it-again

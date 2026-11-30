@@ -126,6 +126,7 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(claude::run_usage_refresh(app.clone()));
     tokio::spawn(claude::run_models_refresh(app.clone()));
     tokio::spawn(grok::run_usage_refresh(app.clone()));
+    tokio::spawn(opencode::run_usage_refresh(app.clone()));
     tokio::spawn(sweep::run(app.clone()));
     tokio::spawn(slack::run(app.clone()));
     tokio::spawn(release::run(app.clone()));

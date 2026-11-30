@@ -39,7 +39,7 @@ import { ConnectCard } from "./ConnectCard";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
-import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelsForAccount, pickerEngines, queuedHint, shownEffort } from "./engines";
+import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelProvider, modelsForAccount, pickerEngines, queuedHint, shownEffort } from "./engines";
 import { didNotRun, duration, handoffLinks, layout, sessionSubagents, stillPinned, summarize, stepCommand, thoughtLine, toolLabel, type Row, type WorkItem } from "./thread";
 import { voiceCue, type Cue } from "./voice";
 import { useVoice } from "./useVoice";
@@ -92,8 +92,10 @@ export const STATUS_LABEL: Record<Status, string> = {
   error: "Error",
 };
 
-export const modelName = (models: Models, engine: Engine, id: string) =>
-  models[engine]?.find((m) => m.id === id)?.name ?? id;
+export const modelName = (models: Models, engine: Engine, id: string) => {
+  const model = models[engine]?.find((m) => m.id === id) ?? { id, name: id };
+  return engine === "opencode" ? modelLabel(model, true) : model.name;
+};
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(bytes > 100 * 1024 ** 3 ? 0 : 1);
 const pct = (n: number) => `${Math.round(n)}%`;
 export const tilde = (path: string, home: string) => (home && path.startsWith(home) ? "~" + path.slice(home.length) : path);
@@ -1619,15 +1621,30 @@ export function ModelPicker(props: {
   const speedTrigger = useRef<HTMLButtonElement>(null);
   const [showSpeed, setShowSpeed] = useState(false);
   const [confirm, setConfirm] = useState<Choice | null>(null);
-  // Engines not in use start folded, each opened on its own.
+  // Engines and OpenCode providers not in use start folded, opened on their own.
   const [expanded, setExpanded] = useState<Engine[]>([]);
+  const [providersExpanded, setProvidersExpanded] = useState<string[]>([]);
   // OpenCode can list a hundred models across its providers.
   const [filter, setFilter] = useState("");
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+  const filtering = words.length > 0;
   const ordered = [value.engine, ...engines.filter((e) => e !== value.engine)];
+  const catalog = ordered.map((engine) => ({
+    engine,
+    models: modelsForAccount(models[engine] ?? [], props.accounts?.[engine], engine === value.engine ? value.model : undefined),
+  }));
+  const filterable = catalog.reduce((n, entry) => n + entry.models.length, 0) > 12;
+  const matches = filtering ? catalog.flatMap(({ engine, models: list }) => {
+    const found = list.filter((m) => {
+      const names = `${ENGINE_NAME[engine]} ${m.name} ${m.id} ${modelLabel(m, true)}`.toLowerCase();
+      return words.every((word) => names.includes(word));
+    });
+    return found.length ? [{ engine, models: found }] : [];
+  }) : catalog;
   const popover = useRef<HTMLDivElement>(null);
   const selectedRow = useRef<HTMLButtonElement>(null);
   const current = models[value.engine]?.find((m) => m.id === value.model);
+  const currentProvider = value.engine === "opencode" ? modelProvider({ id: value.model }) : "";
   const speedOptions = value.engine === "codex" && props.speed && current?.serviceTiers?.length
     ? [STANDARD_SPEED, ...current.serviceTiers.filter((tier) => tier.id !== STANDARD_SPEED.id)] : [];
   const selectedSpeed = speedOptions.find((tier) => tier.id === props.speed?.value) ?? STANDARD_SPEED;
@@ -1647,6 +1664,7 @@ export function ModelPicker(props: {
     setOpen(false);
     setConfirm(null);
     setExpanded([]);
+    setProvidersExpanded([]);
     setFilter("");
   };
   return (
@@ -1656,13 +1674,13 @@ export function ModelPicker(props: {
         className="btn-quiet model-trigger"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`Model ${current?.name ?? value.model}`}
+        aria-label={`Model ${modelName(models, value.engine, value.model)}`}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <span className="model-provider" aria-hidden="true">
           <EngineIcon engine={value.engine} size={14} />
         </span>
-        <span>{current?.name ?? value.model}</span>
+        <span>{modelName(models, value.engine, value.model)}</span>
         <span className="muted">
           <Icon d={CHEVRON_DOWN} size={12} />
         </span>
@@ -1689,6 +1707,16 @@ export function ModelPicker(props: {
                   </button>
                 )}
               </div>
+              {filterable && !confirm && (
+                <input
+                  className="picker-filter"
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  placeholder="Filter by model or provider"
+                  aria-label="Filter models"
+                  spellCheck={false}
+                />
+              )}
               <div className="model-popover" ref={popover}>
                 {confirm && handoff && (
                   <div className="handoff-confirm" role="group" aria-label="Confirm hand-off">
@@ -1715,12 +1743,11 @@ export function ModelPicker(props: {
                     </div>
                   </div>
                 )}
-                {ordered.map((engine) => {
+                {matches.map(({ engine, models: list }) => {
                   const isHandoff = !!handoff && engine !== value.engine;
                   const disabled = isHandoff && handoff.blocked;
-                  const list = modelsForAccount(models[engine] ?? [], props.accounts?.[engine], engine === value.engine ? value.model : undefined);
-                  // The engine in use is open; each other one is a row until asked for.
-                  const folded = engine !== value.engine && !expanded.includes(engine);
+                  // Searching opens every matching engine and provider.
+                  const folded = !filtering && engine !== value.engine && !expanded.includes(engine);
                   return (
                     <div key={engine} className="picker-group">
                       {folded ? (
@@ -1742,40 +1769,44 @@ export function ModelPicker(props: {
                             <div className="picker-note">{disabled ? "Stop the running turn to hand off." : "Picking one hands off to a new session."}</div>
                           )}
                           {list.length === 0 && <div className="picker-empty">Not available</div>}
-                          {list.length > 12 && (
-                            <input
-                              className="picker-filter"
-                              value={filter}
-                              onChange={(e) => setFilter(e.target.value)}
-                              placeholder={`Filter ${ENGINE_NAME[engine]} models`}
-                              aria-label={`Filter ${ENGINE_NAME[engine]} models`}
-                              spellCheck={false}
-                            />
-                          )}
-                          {(list.length > 12 ? list.filter((m) => words.every((w) => `${m.name} ${m.id}`.toLowerCase().includes(w))) : list).map((m) => {
-                            const isCurrent = engine === value.engine && m.id === value.model;
+                          {modelGroups(engine, list).map((group) => {
+                            const providerFolded = engine === "opencode" && !filtering && group.id !== currentProvider && !providersExpanded.includes(group.id);
+                            if (providerFolded) {
+                              return (
+                                <button key={group.id} className="btn-text picker-fold provider-fold" aria-expanded={false} onClick={() => setProvidersExpanded([...providersExpanded, group.id])}>
+                                  <span>{group.name} · {group.models.length} {group.models.length === 1 ? "model" : "models"}</span>
+                                  <span className="muted"><Icon d={CHEVRON_RIGHT} size={12} /></span>
+                                </button>
+                              );
+                            }
                             return (
-                              <button
-                                key={m.id}
-                                ref={isCurrent ? selectedRow : undefined}
-                                className={`picker-item picker-model ${isCurrent ? "active" : ""} ${
-                                  confirm?.engine === engine && confirm.model === m.id ? "active" : ""
-                                }`}
-                                disabled={disabled}
-                                aria-current={isCurrent ? "true" : undefined}
-                                onClick={() => {
-                                  const next = { engine, model: m.id, effort: effortFor(m, value.effort) };
-                                  if (isHandoff) {
-                                    setConfirm(next);
-                                    return;
-                                  }
-                                  onChange(next);
-                                  close();
-                                }}
-                              >
-                                <span>{m.name}</span>
-                                {isCurrent && <Icon d={CHECK} size={13} />}
-                              </button>
+                              <div key={group.id} className="model-provider-group">
+                                {engine === "opencode" && <div className="picker-head model-provider-head"><span>{group.name}</span><span>{group.models.length}</span></div>}
+                                {group.models.map((m) => {
+                                  const isCurrent = engine === value.engine && m.id === value.model;
+                                  return (
+                                    <button
+                                      key={m.id}
+                                      ref={isCurrent ? selectedRow : undefined}
+                                      className={`picker-item picker-model ${isCurrent ? "active" : ""} ${confirm?.engine === engine && confirm.model === m.id ? "active" : ""}`}
+                                      disabled={disabled}
+                                      aria-current={isCurrent ? "true" : undefined}
+                                      onClick={() => {
+                                        const next = { engine, model: m.id, effort: effortFor(m, value.effort) };
+                                        if (isHandoff) {
+                                          setConfirm(next);
+                                          return;
+                                        }
+                                        onChange(next);
+                                        close();
+                                      }}
+                                    >
+                                      <span>{engine === "opencode" ? modelLabel(m) : m.name}</span>
+                                      {isCurrent && <Icon d={CHECK} size={13} />}
+                                    </button>
+                                  );
+                                })}
+                              </div>
                             );
                           })}
                         </>
@@ -1783,6 +1814,9 @@ export function ModelPicker(props: {
                     </div>
                   );
                 })}
+                {filtering && matches.length === 0 && (
+                  <div className="picker-empty">No models match “{filter}”.</div>
+                )}
               </div>
             </>
           )}

@@ -37,7 +37,7 @@ Expect at both viewports: a session started on OpenCode's free model answers
 "Echo: <prompt>" and its row names the model.
 
 ```sh
-PICK='[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free (opencode)"}}]'
+PICK='[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free"}}]'
 REST='[{"fill":"label:Message","value":"TEST-hello from OpenCode"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hello from OpenCode","timeout":15000},{"shot":"opencode-session"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '$a + $b')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson a "$PICK" --argjson b "$REST" '[{"click":"role:button:Session setup"}] + $a + [{"press":"Escape"}] + $b')"
@@ -61,7 +61,7 @@ and Grok into rows that say switching hands off.
 Viewports: desktop
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free (opencode)"}},{"fill":"label:Message","value":"TEST-hand-off source"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hand-off source","timeout":15000},{"click":"css:button[aria-label^=\"Model \"]"},{"expect":"role:button:Grok · 2 models · switching hands off"},{"expect":"role:button:Codex · 2 models · switching hands off"}]'
+yv drive new --viewport desktop --steps '[{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free"}},{"fill":"label:Message","value":"TEST-hand-off source"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-hand-off source","timeout":15000},{"click":"css:button[aria-label^=\"Model \"]"},{"expect":"role:button:Grok · 2 models · switching hands off"},{"expect":"role:button:Codex · 2 models · switching hands off"}]'
 ```
 
 ### queued-message-waits-for-next-turn
@@ -96,7 +96,7 @@ lines, while the setup sheet itself had no Effort row.
 Viewports: mobile
 
 ```sh
-yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free (opencode)"}},{"press":"Escape"},{"expect":"role:button:Session setup: Fake Free (opencode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"new-chip"},{"fill":"label:Message","value":"TEST-opencode chip"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-opencode chip","timeout":15000},{"expect":"role:button:Session setup: Fake Free (opencode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"session-chip"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"OpenCode · Default"}},{"click":"css:button[aria-label^=\"Model \"]"},{"click":{"css":".picker-model","hasText":"Fake Free"}},{"press":"Escape"},{"expect":"role:button:Session setup: Fake Free (OpenCode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"new-chip"},{"fill":"label:Message","value":"TEST-opencode chip"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-opencode chip","timeout":15000},{"expect":"role:button:Session setup: Fake Free (OpenCode), Default, Ask first"},{"expect":"css:.composer-setup .setup-effort","count":0},{"shot":"session-chip"}]'
 ```
 
 ### gemini-separate-account-terminal-login
@@ -110,7 +110,7 @@ yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".a
 ```
 
 ## Gotchas
-- OpenCode and Gemini report no plan usage, so the usage meters and the automations' usage limits ignore them. Grok reports its credit allowance (`_x.ai/billing`), shown in the usage popover and Subscriptions (see usage.md); the automations' usage limits still ignore it.
+- OpenCode Go reports three usage windows. The bottom bar and Subscriptions show them, while scheduled runs do not use these figures. Gemini has no plan meters. Grok reports its credit allowance (`_x.ai/billing`), which the usage bar, Subscriptions and scheduled runs can read.
 - The fake's OpenCode lists one model until a provider (`fakeprov`) is logged in; the logins area adds one.
 
 - Gemini uses `gemini --acp`, its models come from session/new, and its scripted login is pre-seeded by iso up. Fresh Google login runs in a terminal on the selected host; the app checks it without a model turn.

@@ -425,7 +425,7 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .picker-item { height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; text-align: left; }
 .picker-item:hover:not(:disabled) { background: var(--fill); }
 .picker-item.active, .picker-item[aria-checked="true"] { background: var(--fill-strong); font-weight: 500; }
-.picker-model { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: auto; min-height: 36px; padding: 7px 10px; overflow-wrap: anywhere; }
+.picker-model { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: auto; min-height: 32px; padding: 5px 8px; line-height: 1.3; overflow-wrap: anywhere; }
 .picker-model svg { flex: none; }
 .picker-fold { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; text-align: left; font-size: 13px; color: var(--muted); }
 .picker-fold:hover { background: var(--fill); color: var(--ink); }
@@ -1275,7 +1275,7 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .provider-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .provider-methods { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px 8px; }
 .login-key { display: flex; flex-direction: column; gap: 8px; }
-.picker-filter { height: 28px; margin: 0 4px 4px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: 12.5px; }
+.picker-filter { height: 32px; margin: 0 4px 4px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: 12.5px; }
 .provider-filter { flex: none; }
 
 /* Agents: avatars, cards, the start page, @mentions in the composer. */
@@ -1528,7 +1528,12 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .popover-heading strong { font-size: 14px; font-weight: 600; }
 .model-panel { display: flex; flex-direction: column; overflow: hidden; }
 .model-panel > .popover-heading { flex: none; padding: 2px 0 8px; }
-.model-popover { min-height: 0; max-height: min(19rem, 50dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scroll-padding-block: 4px; padding-inline-end: 6px; }
+.model-panel > .picker-filter { flex: none; margin: 0 0 8px; }
+.model-popover { min-height: 0; max-height: min(16rem, 45dvh); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scroll-padding-block: 4px; padding-inline-end: 6px; }
+.model-provider-group + .model-provider-group { margin-top: 4px; }
+.model-provider-head { padding-top: 6px; font-size: 11px; }
+.model-provider-head > span:last-child { font-variant-numeric: tabular-nums; }
+.provider-fold { width: 100%; }
 .model-popover::-webkit-scrollbar { width: 8px; }
 .model-popover::-webkit-scrollbar-track { background: var(--fill); border-radius: 8px; }
 .model-popover::-webkit-scrollbar-thumb { background: var(--muted); border: 2px solid var(--fill); border-radius: 8px; }
@@ -1786,9 +1791,18 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .file-line-hit::before { color: var(--warn-ink); }
 .file-line::before { counter-increment: line; content: counter(line); display: inline-block; width: 40px; margin-right: 14px; padding-right: 10px; border-right: 1px solid var(--line); color: var(--off); text-align: right; user-select: none; }
 
-/* Images on a checkerboard, so transparent ones read as such. */
+/* Images, including SVG documents, on a checkerboard so transparency reads. */
 .file-image { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 16px; background: repeating-conic-gradient(var(--fill) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px; }
 .file-image img { max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
+
+/* HTML artifacts stay in an opaque frame; zoom belongs to the host, so it also
+   works when the artifact has no controls of its own. */
+.file-preview-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--side); }
+.file-zoom { display: flex; align-items: center; gap: 2px; }
+.file-zoom .btn-icon { width: 28px; height: 28px; font-size: 16px; }
+.file-zoom-reset { min-width: 52px; height: 28px; padding-inline: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.file-html { flex: 1 1 0; min-height: 0; overflow: auto; background: var(--bg); }
+.file-html iframe { display: block; border: 0; background: var(--bg); transform-origin: top left; }
 
 /* Beside three fixed tabs a name gets a few letters, so a narrow pane shows the icon: the name heads the view. */
 @container workspace (max-width: 560px) {

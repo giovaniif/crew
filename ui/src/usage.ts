@@ -5,8 +5,8 @@ import type { AccountEntry, CodexLimit, Engine, LimitWindow, Usage } from "./pro
 import { ENGINES, ENGINE_NAME } from "./engines";
 
 /** Claude and Codex report their plan's windows, Grok its credit allowance;
- *  OpenCode and Gemini report none. */
-export const reportsLimits = (engine: Engine) => engine === "claude" || engine === "codex" || engine === "grok";
+ *  OpenCode Go its three windows, and Gemini reports none. */
+export const reportsLimits = (engine: Engine) => engine === "claude" || engine === "codex" || engine === "grok" || engine === "opencode";
 
 /** The Subscriptions page's note on the engines it cannot show, derived from
  *  the engine list so a newly added engine is not left out of it. */
@@ -124,8 +124,8 @@ export function metersFor(engine: Engine, usage: Usage, now?: number): Meter[] {
     }
     return out;
   }
-  if (!reportsLimits(engine)) return [];
-  const c = engine === "grok" ? usage.grok : usage.claude;
+  if (engine === "gemini") return [];
+  const c = usage[engine];
   if (!c) return [];
   const windows: Record<string, LimitWindow> = { ...(c.windows ?? {}) };
   // An older yardd sent only the two fractions.
@@ -287,7 +287,6 @@ function newer(engine: Engine, a: Usage, b: Usage): boolean {
  *  is the same subscription on every machine, so one host's figures stand for
  *  all. Engines in the order given, Default first, then accounts as they appear. */
 export function stripGroups(sources: UsageSource[], engines: Engine[]): StripGroup[] {
-  // OpenCode and Gemini have no plan-limit reports, even with added accounts.
   engines = engines.filter(reportsLimits);
   const found = new Map<string, StripGroup>();
   const offer = (key: string, group: StripGroup) => {

@@ -24,8 +24,8 @@ yv iso down
 
 ### opencode-v2-models-in-new-session
 Viewports: both
-When the OpenCode CLI returns model IDs and rejects `--verbose`, New session
-offers the OpenCode account and the Go model from the host's catalog.
+When the OpenCode CLI rejects `--verbose`, New session offers the Go model
+with its name and efforts from the local API catalog.
 
 ```sh
 yv iso up --name map-opencode-v2 --env YARD_TEST_OPENCODE_V2=1
@@ -37,16 +37,23 @@ STEPS='[
   {"press":"Escape"},
   {"click":"css:.model-trigger"},
   {"click":"role:button:OpenCode · 2 models"},
-  {"click":{"role":"button","name":"opencode-go/fake-go","exact":true}},
-  {"expect":"role:button:Model opencode-go/fake-go"},
+  {"click":"role:button:OpenCode Go · 1 model"},
+  {"click":{"role":"button","name":"Fake Go","exact":true}},
+  {"eval":"(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()","equals":true},
+  {"expect":"role:button:Model Fake Go (OpenCode Go)"},
+  {"click":{"css":"button[aria-label^=\"Effort\"]"}},
+  {"click":"role:menuitemradio:Default"},
+  {"click":"role:button:Effort Default"},
+  {"click":"role:menuitemradio:High"},
   {"shot":"opencode-go-selected"},
+  {"press":"Escape"},
   {"fill":"label:Message","value":"TEST-OpenCode Go"},
   {"click":"role:button:Send"},
   {"expect":"css:.thread","text":"Echo: TEST-OpenCode Go"}
 ]'
 yv drive new --iso map-opencode-v2 --viewport desktop --steps "$STEPS"
-yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + [$steps[] | if has("fill") then {"press":"Escape"}, . else . end]')"
-yv state --iso map-opencode-v2 --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","status":"idle"}]}'
+yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
+yv state --iso map-opencode-v2 --full --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","status":"idle"}]}' | jq -e '[.snapshot.sessions[] | select(.engine == "opencode" and .model == "opencode-go/fake-go" and .effort == "high")] | length == 2'
 ```
 
 ### model-list-scrolls-under-the-header
@@ -74,6 +81,46 @@ STEPS='[
 ]'
 yv drive 'session:{{sid_echo}}' --viewport desktop --show-scrollbars --steps "$STEPS"
 yv drive 'session:{{sid_echo}}' --viewport mobile --show-scrollbars --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
+```
+
+### opencode-catalog-is-compact-and-searchable
+Viewports: both
+OpenCode's large catalog has readable labels and provider folds. A filter pinned
+above the scrolling list searches every provider, and a model with variants gets
+its own Default/Low/High/Max effort menu.
+
+```sh
+STEPS='[
+  {"click":"css:.account-trigger"},
+  {"click":{"role":"menuitemradio","name":"OpenCode · Default"}},
+  {"click":"role:button:Model Fake Free (OpenCode)"},
+  {"expect":"label:Filter models","inViewport":true},
+  {"expect":"role:button:OpenAI · 3 models"},
+  {"eval":"!document.querySelector(\".model-popover\").textContent.includes(\"opencode/gpt-5.5\")","equals":true},
+  {"shot":"opencode-providers"},
+  {"fill":"label:Filter models","value":"terra"},
+  {"expect":"css:.model-popover .picker-model","count":1},
+  {"expect":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
+  {"expect":"css:.provider-fold","count":0},
+  {"click":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
+  {"eval":"(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()","equals":true},
+  {"expect":"role:button:Model GPT 5.6 Terra (OpenCode)"},
+  {"click":{"css":"button[aria-label^=\"Effort\"]"}},
+  {"expect":"role:menuitemradio:Low"},
+  {"expect":"role:menuitemradio:High"},
+  {"expect":"role:menuitemradio:Max"},
+  {"click":"role:menuitemradio:High"},
+  {"expect":"role:button:Effort High"},
+  {"click":"role:button:Model GPT 5.6 Terra (OpenCode)"},
+  {"fill":"label:Filter models","value":"no such model"},
+  {"expect":"css:.model-popover","text":"No models match"},
+  {"fill":"label:Filter models","value":""},
+  {"eval":"window.filterTop = document.querySelector(\".picker-filter\").getBoundingClientRect().top; const list = document.querySelector(\".model-popover\"); list.scrollTop = list.scrollHeight; true","equals":true},
+  {"eval":"document.querySelector(\".picker-filter\").getBoundingClientRect().top === window.filterTop && document.querySelector(\".model-popover\").scrollTop > 0","equals":true},
+  {"shot":"opencode-filter-pinned"}
+]'
+yv drive new --viewport desktop --steps "$STEPS"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Session setup"}] + $steps')"
 ```
 
 ### switch-model-same-engine

@@ -8,9 +8,10 @@
 //! own endpoints: `/provider/auth` lists the ways in, `oauth/authorize` and
 //! `oauth/callback` run a sign-in, `PUT /auth/<provider>` saves an API key.
 //! OpenCode keeps the credentials in its own `auth.json`; yardd only passes a
-//! pasted key through, never stores or logs it.
+//! pasted key through. Usage reads the active Go key in memory and stores
+//! only the returned limit windows.
 
-use std::{collections::HashMap, process::Stdio, sync::Arc, time::Duration};
+use std::{collections::HashMap, process::Stdio, sync::{Arc, OnceLock}, time::Duration};
 
 use anyhow::{bail, Context, Result};
 use base64::Engine as _;
@@ -36,6 +37,24 @@ fn command(app: &App, account: &str) -> Result<Command> {
     Ok(cmd)
 }
 
+fn picker_model(full: String, name: String, mut efforts: Vec<String>) -> Value {
+    let provider = full.split('/').next().unwrap_or("");
+    // Lowest to highest; the JSON's own order is lost in parsing.
+    const ORDER: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+    efforts.sort_by_key(|e| (ORDER.iter().position(|o| o == e).unwrap_or(ORDER.len()), e.clone()));
+    efforts.dedup();
+    efforts.retain(|e| e != "default");
+    // A model with variants runs as itself unless one is picked.
+    if !efforts.is_empty() {
+        efforts.insert(0, "default".into());
+    }
+    let mut model = json!({ "id": full, "name": if name == full { name } else { format!("{name} ({provider})") }, "efforts": efforts });
+    if !efforts.is_empty() {
+        model["defaultEffort"] = json!("default");
+    }
+    model
+}
+
 /// Both CLIs print one `provider/model` id per line. V1's verbose output
 /// adds the name and variants as indented JSON after each id.
 pub fn parse_models(text: &str) -> Vec<Value> {
@@ -45,21 +64,9 @@ pub fn parse_models(text: &str) -> Vec<Value> {
     let mut flush = |id: &mut Option<String>, body: &mut String| {
         if let Some(full) = id.take() {
             let m: Value = serde_json::from_str(body).unwrap_or(Value::Null);
-            let provider = full.split('/').next().unwrap_or("");
-            let name = m["name"].as_str().map_or_else(|| full.clone(), |name| format!("{name} ({provider})"));
-            let mut efforts: Vec<String> = m["variants"].as_object().map(|v| v.keys().cloned().collect()).unwrap_or_default();
-            // Lowest to highest; the JSON's own order is lost in parsing.
-            const ORDER: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
-            efforts.sort_by_key(|e| (ORDER.iter().position(|o| o == e).unwrap_or(ORDER.len()), e.clone()));
-            // A model with variants runs as itself unless one is picked.
-            if !efforts.is_empty() {
-                efforts.insert(0, "default".into());
-            }
-            let mut model = json!({ "id": full, "name": name, "efforts": efforts });
-            if !efforts.is_empty() {
-                model["defaultEffort"] = json!("default");
-            }
-            out.push(model);
+            let name = m["name"].as_str().unwrap_or(&full).to_string();
+            let efforts: Vec<String> = m["variants"].as_object().map(|v| v.keys().cloned().collect()).unwrap_or_default();
+            out.push(picker_model(full, name, efforts));
         }
         body.clear();
     };
@@ -75,6 +82,23 @@ pub fn parse_models(text: &str) -> Vec<Value> {
     }
     flush(&mut id, &mut body);
     out
+}
+
+/// OpenCode 2's `/api/model`: names and variants are richer than the old CLI's
+/// verbose output, and model ids can themselves contain slashes.
+fn parse_api_models(answer: &Value) -> Vec<Value> {
+    answer["data"].as_array().into_iter().flatten().filter_map(|m| {
+        if m["enabled"] == false {
+            return None;
+        }
+        let provider = m["providerID"].as_str()?;
+        // ACP selects the catalog alias; modelID names the upstream model.
+        let id = m["id"].as_str()?;
+        let full = format!("{provider}/{id}");
+        let name = m["name"].as_str().unwrap_or(&full).to_string();
+        let efforts = m["variants"].as_array().into_iter().flatten().filter_map(|v| v["id"].as_str().map(str::to_string)).collect();
+        Some(picker_model(full, name, efforts))
+    }).collect()
 }
 
 async fn run(app: &App, account: &str, args: &[&str]) -> std::io::Result<std::process::Output> {
@@ -124,18 +148,39 @@ fn v2_permission_config(content: &str) -> Result<String> {
     Ok(root.to_string())
 }
 
+fn serve_command(app: &App, account: &str, port: u16, password: &str) -> Result<Command> {
+    // `opencode serve` never reads its stdin, so it would outlive a yardd that
+    // was killed. A shell in front of it stops it once its stdin closes.
+    let mut cmd = Command::new("sh");
+    cmd.args(["-c", r#""$@" & pid=$!; read _; kill $pid 2>/dev/null; wait $pid"#, "sh", "opencode", "serve", "--hostname", "127.0.0.1", "--port"])
+        .arg(port.to_string())
+        // OpenCode 2 accepts only its default username on the API routes.
+        .env("OPENCODE_SERVER_USERNAME", "opencode")
+        .env("OPENCODE_SERVER_PASSWORD", password)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    if let Some(dir) = app.accounts.config_dir("opencode", account)? {
+        cmd.env(crate::accounts::env_var("opencode"), dir);
+    }
+    Ok(cmd)
+}
+
 /// The models of Default's providers. Added accounts share the list, like Codex's.
 pub async fn load_models(app: &Arc<App>) -> Result<()> {
-    let mut out = run(app, DEFAULT, &["models", "--verbose"]).await?;
-    if !out.status.success() {
-        // OpenCode 2 removed --verbose, but its plain catalog still has the
-        // exact model IDs the ACP agent takes.
-        out = run(app, DEFAULT, &["models"]).await?;
-    }
-    if !out.status.success() {
-        bail!("`opencode models` failed");
-    }
-    let models = parse_models(&String::from_utf8_lossy(&out.stdout));
+    let models = match run(app, DEFAULT, &["models", "--verbose"]).await {
+        Ok(out) if out.status.success() => parse_models(&String::from_utf8_lossy(&out.stdout)),
+        _ => match load_api_models(app).await {
+            Ok(models) => models,
+            Err(_) => {
+                let out = run(app, DEFAULT, &["models"]).await?;
+                if !out.status.success() {
+                    bail!("`opencode models` failed");
+                }
+                parse_models(&String::from_utf8_lossy(&out.stdout))
+            }
+        },
+    };
     let all = {
         let mut current = app.models.lock().unwrap();
         current["opencode"] = json!(models);
@@ -143,6 +188,117 @@ pub async fn load_models(app: &Arc<App>) -> Result<()> {
     };
     app.broadcast(json!({ "op": "models", "models": all }));
     Ok(())
+}
+
+async fn load_api_models(app: &Arc<App>) -> Result<Vec<Value>> {
+    let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
+    let password = secret()?;
+    let mut child = serve_command(app, DEFAULT, port, &password)?.spawn().context("could not start `opencode serve`")?;
+    let stdin = child.stdin.take().context("serve stdin")?;
+    let auth = base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"));
+    let deadline = std::time::Instant::now() + Duration::from_secs(60);
+    let initial = loop {
+        if let Ok(answer) = http_within(Duration::from_secs(5), port, &auth, "GET", "/api/model", None).await {
+            let models = parse_api_models(&answer);
+            if !models.is_empty() {
+                break models;
+            }
+        }
+        if child.try_wait().ok().flatten().is_some() {
+            bail!("`opencode serve` exited while loading models");
+        }
+        if std::time::Instant::now() >= deadline {
+            bail!("OpenCode's server did not provide its models");
+        }
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    };
+    // A cold V2 server lists its built-ins before provider plugins activate.
+    // The OpenCode CLI also waits for the plugin list before reading models.
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while let Some(remaining) = deadline.checked_duration_since(std::time::Instant::now()) {
+        let Ok(plugins) = http_within(remaining, port, &auth, "GET", "/api/plugin", None).await else { break };
+        if !plugins["data"].as_array().is_some_and(|plugins| plugins.is_empty()) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    let models = http_within(Duration::from_secs(5), port, &auth, "GET", "/api/model", None).await
+        .ok().map(|answer| parse_api_models(&answer)).filter(|models| !models.is_empty()).unwrap_or(initial);
+    // Closing stdin asks the shell in front of the server to stop it.
+    drop(stdin);
+    Ok(models)
+}
+
+/// Go meters use only the active Go key. Export stdout stays in memory and
+/// is never included in the error returned to the UI.
+async fn go_key(app: &App, account: &str) -> Result<Option<String>> {
+    let account_dir = app.accounts.config_dir("opencode", account)?;
+    let out = run(app, account, &["auth", "export", "opencode-go", "--standalone"]).await?;
+    if out.status.success() {
+        let entries: Vec<Value> = serde_json::from_slice(&out.stdout).context("OpenCode did not return Go credentials")?;
+        return Ok(entries.iter().find(|entry| {
+            entry["integrationID"] == "opencode-go" && entry["active"] == true && entry["value"]["type"] == "key"
+        }).and_then(|entry| entry["value"]["key"].as_str()).filter(|key| !key.is_empty()).map(str::to_owned));
+    }
+    // V1 has no export command. It stores API keys in the XDG data directory.
+    let data = account_dir
+        .or_else(|| std::env::var_os("XDG_DATA_HOME").filter(|p| !p.is_empty()).map(Into::into))
+        .or_else(|| std::env::var_os("HOME").map(|home| std::path::PathBuf::from(home).join(".local/share")));
+    let Some(path) = data.map(|dir| dir.join("opencode/auth.json")) else { return Ok(None) };
+    let bytes = match tokio::fs::read(path).await {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).context("Could not read OpenCode's Go login"),
+    };
+    let auth: Value = serde_json::from_slice(&bytes).map_err(|_| anyhow::anyhow!("OpenCode's logins could not be read"))?;
+    let entry = &auth["opencode-go"];
+    Ok(entry["key"].as_str().filter(|key| entry["type"] == "api" && !key.is_empty()).map(str::to_owned))
+}
+
+fn go_windows(answer: &Value) -> Option<Value> {
+    let mut windows = serde_json::Map::new();
+    for (field, id, label) in [("rolling", "five_hour", "5-hour"), ("weekly", "seven_day", "Week"), ("monthly", "month", "Month")] {
+        let window = &answer["usage"][field];
+        let Some(percent) = window["percent"].as_f64().filter(|p| (0.0..=100.0).contains(p)) else { continue };
+        let resets = window["resetsAt"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|t| t.timestamp());
+        windows.insert(id.to_owned(), json!({ "utilization": percent / 100.0, "resetsAt": resets, "label": label }));
+    }
+    (!windows.is_empty()).then(|| json!({ "windows": windows }))
+}
+
+pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    let Some(key) = go_key(app, account).await? else {
+        bail!("Connect OpenCode Go to see its subscription limits");
+    };
+    let client = CLIENT.get_or_init(|| reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(10))
+        .build().expect("an HTTP client"));
+    let response = client.get("https://opencode.ai/inference/go/v1/usage")
+        .bearer_auth(key)
+        .send().await.context("Could not reach OpenCode Go")?;
+    if !response.status().is_success() {
+        bail!("OpenCode Go returned HTTP {}", response.status());
+    }
+    let body = response.bytes().await.context("Could not read OpenCode Go usage")?;
+    let answer = serde_json::from_slice(&body).map_err(|_| anyhow::anyhow!("OpenCode Go returned an unreadable usage report"))?;
+    let usage = go_windows(&answer).context("OpenCode Go reported no usage limits")?;
+    app.accounts.check("opencode", account)?;
+    app.set_usage("opencode", account, usage);
+    Ok(())
+}
+
+pub async fn run_usage_refresh(app: Arc<App>) {
+    let Some(every) = crate::claude::usage_every() else { return };
+    loop {
+        let mut accounts = vec![DEFAULT.to_string()];
+        accounts.extend(app.accounts.all().into_iter().filter(|a| a.engine == "opencode").map(|a| a.id));
+        for account in accounts {
+            let _ = refresh_usage(&app, &account).await;
+        }
+        tokio::time::sleep(every).await;
+    }
 }
 
 /// Installed, and which providers it can use. It runs with none of its own
@@ -359,23 +515,10 @@ pub async fn start(app: &Arc<App>, account: &str) -> Result<()> {
     report(app, "opencode", account, "starting", json!({}));
     let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
     let password = secret()?;
-    // `opencode serve` never reads its stdin, so it would outlive a yardd that
-    // was killed. A shell in front of it stops it once its stdin closes: when
-    // the login is dropped, or yardd is gone.
-    let mut cmd = Command::new("sh");
-    cmd.args(["-c", r#""$@" & pid=$!; read _; kill $pid 2>/dev/null; wait $pid"#, "sh", "opencode", "serve", "--hostname", "127.0.0.1", "--port"])
-        .arg(port.to_string())
-        .env("OPENCODE_SERVER_USERNAME", "switchyard")
-        .env("OPENCODE_SERVER_PASSWORD", &password)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    if let Some(dir) = app.accounts.config_dir("opencode", account)? {
-        cmd.env(crate::accounts::env_var("opencode"), dir);
-    }
-    let mut child = cmd.spawn().context("could not start `opencode serve`")?;
+    // Closing stdin stops the server when the login is dropped or yardd exits.
+    let mut child = serve_command(app, account, port, &password)?.spawn().context("could not start `opencode serve`")?;
     let stdin = child.stdin.take().context("serve stdin")?;
-    let auth = base64::engine::general_purpose::STANDARD.encode(format!("switchyard:{password}"));
+    let auth = base64::engine::general_purpose::STANDARD.encode(format!("opencode:{password}"));
     let mut methods = None;
     let started = std::time::Instant::now();
     while started.elapsed() < Duration::from_secs(60) {
@@ -505,6 +648,9 @@ fn finish(app: &Arc<App>, account: &str, res: Result<()>) {
                     let _ = load_models(&app).await;
                 }
                 app.broadcast(crate::login::status(&app).await);
+                if crate::claude::usage_every().is_some() {
+                    let _ = refresh_usage(&app, &account).await;
+                }
             });
         }
         Err(e) => report(app, "opencode", account, "failed", json!({ "error": format!("{e:#}") })),
@@ -552,6 +698,34 @@ mod tests {
             {"action":"shell","resource":"*","effect":"ask"},
             {"action":"webfetch","resource":"*","effect":"ask"}
         ]));
+    }
+
+    #[test]
+    fn go_usage_reads_the_three_windows_and_reset_times() {
+        let report = go_windows(&json!({ "usage": {
+            "rolling": { "percent": 100, "resetsAt": "2026-11-21T15:00:00.000Z" },
+            "weekly": { "percent": 35, "resetsAt": null },
+            "monthly": { "percent": 0, "resetsAt": "bad-date" },
+        }})).unwrap();
+        assert_eq!(report["windows"]["five_hour"], json!({
+            "utilization": 1.0, "label": "5-hour", "resetsAt": 1795273200_i64
+        }));
+        assert_eq!(report["windows"]["seven_day"]["utilization"], 0.35);
+        assert_eq!(report["windows"]["month"]["utilization"], 0.0);
+        assert!(go_windows(&json!({ "usage": { "rolling": { "percent": 105 } } })).is_none());
+    }
+
+    #[test]
+    fn api_models_keep_nested_ids_names_and_efforts() {
+        let answer = json!({ "data": [
+            { "providerID": "opencode", "id": "gpt-5.6-terra", "modelID": "provider-terra", "enabled": true, "name": "GPT 5.6 Terra", "variants": [{ "id": "max" }, { "id": "low" }] },
+            { "providerID": "cloudflare-workers-ai", "id": "@cf/openai/gpt-oss-120b", "modelID": "upstream-oss", "enabled": true, "name": "GPT OSS 120B", "variants": [] },
+            { "providerID": "opencode", "id": "disabled", "modelID": "disabled", "enabled": false, "name": "Unavailable", "variants": [] },
+        ]});
+        assert_eq!(parse_api_models(&answer), vec![
+            json!({ "id": "opencode/gpt-5.6-terra", "name": "GPT 5.6 Terra (opencode)", "efforts": ["default", "low", "max"], "defaultEffort": "default" }),
+            json!({ "id": "cloudflare-workers-ai/@cf/openai/gpt-oss-120b", "name": "GPT OSS 120B (cloudflare-workers-ai)", "efforts": [] }),
+        ]);
     }
 
     #[test]

@@ -1,6 +1,8 @@
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { FILE, Icon, IMPORT, Markdown, REFRESH } from "./App";
 import { humanSize } from "./attach";
+import { MermaidDiagram } from "./MermaidDiagram";
+import { frameDocument } from "./widget";
 import {
   decodeText,
   delimiterFor,
@@ -24,8 +26,8 @@ import type { Actions, FileRead } from "./store";
  *  outside a session, where links stay code. */
 export const FileLinks = createContext<((path: string) => Promise<string | null>) | null>(null);
 
-/** One file in the workspace: a preview for Markdown, CSV/TSV, images and
- *  other text, and a Download button for anything. */
+/** One file in the workspace: a preview for Markdown, CSV/TSV, images, HTML
+ *  artifacts, Mermaid diagrams and other text, with Download for anything. */
 export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
   sessionId: string;
   /** As the link wrote it; yardd resolves it on the session's host. */
@@ -93,7 +95,7 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
       ) : !file ? (
         <p className="file-loading muted shimmer">Opening {name}…</p>
       ) : (
-        <FileBody file={file} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
+        <FileBody key={file.path} file={file} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
       )}
     </section>
   );
@@ -107,13 +109,13 @@ export function fileLabel(path: string): string {
 
 function FileMeta({ file, kind }: { file: { name: string; data: Uint8Array }; kind: PreviewKind }) {
   const detail = useMemo(() => {
-    const text = kind === "table" || kind === "text" ? decodeText(file.data) ?? "" : "";
+    const text = kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? decodeText(file.data) ?? "" : "";
     if (kind === "table") {
       const rows = parseDelimited(text, delimiterFor(file.name, text));
       const view = tableView(rows);
       return { rows: view.total, columns: view.columns };
     }
-    if (kind === "text") return { lines: text.split("\n").length - (text.endsWith("\n") ? 1 : 0) };
+    if (kind === "html" || kind === "diagram" || kind === "text") return { lines: text.split("\n").length - (text.endsWith("\n") ? 1 : 0) };
     return {};
   }, [file, kind]);
   return (
@@ -124,7 +126,7 @@ function FileMeta({ file, kind }: { file: { name: string; data: Uint8Array }; ki
 }
 
 function FileBody({ file, kind, line, onOpen }: { file: { name: string; data: Uint8Array }; kind: PreviewKind; line: number | null; onOpen(path: string): Promise<string | null> }) {
-  const text = useMemo(() => (kind === "markdown" || kind === "table" || kind === "text" ? decodeText(file.data) ?? "" : ""), [file, kind]);
+  const text = useMemo(() => (kind === "markdown" || kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? decodeText(file.data) ?? "" : ""), [file, kind]);
   if (kind === "markdown") {
     return (
       <div className="file-doc">
@@ -137,6 +139,14 @@ function FileBody({ file, kind, line, onOpen }: { file: { name: string; data: Ui
   }
   if (kind === "table") return <FileTable name={file.name} text={text} />;
   if (kind === "image") return <FileImage name={file.name} data={file.data} />;
+  if (kind === "html") return <FileHtml name={file.name} text={text} line={line} />;
+  if (kind === "diagram") {
+    return (
+      <div className="file-doc file-diagram">
+        <MermaidDiagram source={text} complete={true} />
+      </div>
+    );
+  }
   if (kind === "text") return <FileText text={text} line={line} />;
   const big = file.data.length > PREVIEW_MAX_BYTES;
   return (
@@ -144,6 +154,53 @@ function FileBody({ file, kind, line, onOpen }: { file: { name: string; data: Ui
       <strong>{big ? "Too large to preview" : "No preview for this file"}</strong>
       <p>{big ? `Previews stop at ${humanSize(PREVIEW_MAX_BYTES)}. Download it to open it on your computer.` : "Download it to open it on your computer."}</p>
     </div>
+  );
+}
+
+const ZOOM_MIN = 50;
+const ZOOM_MAX = 200;
+const ZOOM_STEP = 25;
+
+/** A self-contained HTML artifact gets the same opaque, offline sandbox as an
+ *  MCP widget, but no bridge to tools or the host page. */
+function FileHtml({ name, text, line }: { name: string; text: string; line: number | null }) {
+  const [source, setSource] = useState(false);
+  const [zoom, setZoom] = useState(100);
+  const scale = zoom / 100;
+  return (
+    <>
+      <div className="file-preview-bar">
+        <button className="btn-text" type="button" aria-pressed={source} onClick={() => setSource(!source)}>
+          {source ? "Show preview" : "Show source"}
+        </button>
+        {!source && (
+          <div className="file-zoom" role="group" aria-label="Diagram zoom">
+            <button className="btn-icon" type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => setZoom(Math.max(ZOOM_MIN, zoom - ZOOM_STEP))}>
+              −
+            </button>
+            <button className="btn-text file-zoom-reset" type="button" aria-label="Reset zoom" title="Reset zoom" onClick={() => setZoom(100)}>
+              {zoom}%
+            </button>
+            <button className="btn-icon" type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= ZOOM_MAX} onClick={() => setZoom(Math.min(ZOOM_MAX, zoom + ZOOM_STEP))}>
+              +
+            </button>
+          </div>
+        )}
+      </div>
+      {source ? (
+        <FileText text={text} line={line} />
+      ) : (
+        <div className="file-html" role="region" aria-label={`${name} preview`}>
+          <iframe
+            title={`${name} preview`}
+            sandbox="allow-scripts"
+            referrerPolicy="no-referrer"
+            srcDoc={frameDocument({ html: text, csp: null })}
+            style={{ width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` }}
+          />
+        </div>
+      )}
+    </>
   );
 }
 

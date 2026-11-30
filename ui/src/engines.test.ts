@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ENGINES, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelsForAccount, pickerEngines, queuedHint, reviewEngine, shownEffort } from "./engines";
+import { ENGINES, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelsForAccount, pickerEngines, providerName, queuedHint, reviewEngine, shownEffort } from "./engines";
 import type { ModelInfo, Models } from "./protocol";
 
 const m = (id: string): ModelInfo => ({ id, name: id, efforts: [] });
@@ -52,6 +52,30 @@ test("Gemini is offered on hosts that have it and queues messages for the next t
   expect(pickerEngines({ gemini: [m("auto")] })).toEqual(["claude", "codex", "gemini"]);
   expect(queuedHint("gemini")).toBe("sent when the current turn ends");
   expect(reviewEngine("gemini", { claude: [m("c")] })).toBe("claude");
+});
+
+describe("OpenCode model labels", () => {
+  test("raw provider/model ids become readable names", () => {
+    expect(modelLabel(m("opencode/gpt-5.6-terra"))).toBe("GPT 5.6 Terra");
+    expect(modelLabel(m("opencode/grok-build-0.1"))).toBe("Grok Build 0.1");
+    expect(modelLabel(m("opencode-go/kimi-k3.1-pro"), true)).toBe("Kimi K3.1 Pro (OpenCode Go)");
+    expect(modelLabel(m("cloudflare-ai-gateway/anthropic/claude-fable-5.2"))).toBe("Claude Fable 5.2");
+    expect(modelLabel(m("cloudflare-workers-ai/@cf/openai/gpt-oss-120b"))).toBe("GPT OSS 120B");
+  });
+
+  test("names from a current host stay, without a repeated provider in a group", () => {
+    expect(modelLabel({ id: "fakeprov/fake-pro", name: "Fake Pro (fakeprov)" })).toBe("Fake Pro");
+    expect(modelLabel({ id: "openai/gpt-preview", name: "GPT Preview (OpenAI)" }, true)).toBe("GPT Preview (OpenAI)");
+    expect(modelLabel({ id: "anthropic/claude-x", name: "Claude X (Beta)" })).toBe("Claude X (Beta)");
+    expect(providerName("github-copilot")).toBe("GitHub Copilot");
+    expect(providerName("cloudflare-ai-gateway")).toBe("Cloudflare AI Gateway");
+  });
+
+  test("the catalog groups by provider without changing model order", () => {
+    const models = [m("opencode/gpt-5.5"), m("openai/gpt-5.5"), m("opencode/grok-4.7")];
+    expect(modelGroups("opencode", models).map((g) => [g.name, g.models.length])).toEqual([["OpenCode", 2], ["OpenAI", 1]]);
+    expect(modelGroups("codex", models)[0].models).toEqual(models);
+  });
 });
 
 describe("shownEffort", () => {
