@@ -127,8 +127,7 @@ struct MyApp {
     user_name: String,
     app_token: String,
     /// His token may read and share files (`files:read`, `files:write`):
-    /// asked of Slack each time he approves the app. An app approved before
-    /// files were asked for has it false until he approves again.
+    /// Checked on approval and retried on connection if absent.
     files: bool,
     /// He asked to allow files (`slack.me.files`): the approval link shows.
     files_asked: bool,
@@ -1558,6 +1557,27 @@ async fn me_installed(app: &Arc<App>, mut rec: MyApp) {
     broadcast(app);
 }
 
+/// An older install or a failed check at approval can leave a stale false.
+async fn refresh_file_access(app: &App, token: &str) {
+    let slack = &app.slack;
+    if !slack.me().is_some_and(|m| m.user_token == token && !m.files) {
+        return;
+    }
+    if slack.api(token, "files.list", &[("count", "1")]).await.is_err() {
+        return;
+    }
+    {
+        let mut cfg = slack.cfg.lock().unwrap();
+        let Some(me) = cfg.me.as_mut().filter(|m| m.user_token == token && !m.files) else { return };
+        me.files = true;
+        me.files_asked = false;
+        if let Err(e) = save(&slack.file, &cfg) {
+            eprintln!("yardd: cannot save {}: {e}", slack.file.display());
+        }
+    }
+    broadcast(app);
+}
+
 /// The owner disconnects his Slack: the connection closes, his tokens are
 /// forgotten and his app is deleted (best effort: the configuration token
 /// may have lapsed).
@@ -2091,6 +2111,9 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
                             Some(agent) => app_status(app, agent, status),
                             None => {
                                 slack.set_status(app, |s| *s = status);
+                                let owner = app.clone();
+                                let token = token.to_string();
+                                tokio::spawn(async move { refresh_file_access(&owner, &token).await });
                                 if slack.inbox.due.swap(false, std::sync::atomic::Ordering::SeqCst) {
                                     tokio::spawn(inbox::sync(app.clone()));
                                 }

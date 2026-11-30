@@ -1141,7 +1141,7 @@ function NewSessionButton({ state, actions }: { state: State; actions: Actions }
         <Icon d={CHEVRON_DOWN} size={14} />
       </button>
       {menu === "create" && (
-        <AnchoredPopover anchor={anchor} label="New conversation options" variant="select-panel" onClose={close}>
+        <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
           <div className="choice-menu" role="menu" aria-label="New conversation">
             <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("dm")}><Icon d={SLACK_DM} size={14} />New Slack DM</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New agent</button>

@@ -1406,9 +1406,10 @@ its engine framing and one arm in `origins::reply`.
     and then people (`suggestMentions`, `mentionedPeople`). The star in the
     header is the favorite. Opening it reads it.
   - **Files, images and videos.** His app asks for `files:read` and
-    `files:write`. Whether his token has them is asked of Slack each time he
-    approves (`files.list`), kept as `me.files`; an app approved before they
-    were asked for has it false, and the card's Files row offers Allow files
+    `files:write`. The daemon checks access on approval (`files.list`),
+    keeps it as `me.files` and retries a negative check when Slack connects.
+    When Slack still requires approval, the message links to Connectors and
+    the card's Files row offers Allow files
     (`slack.me.files`: `apps.manifest.update` with today's manifest, then the
     approval link with today's scopes, `filesAsked`; where Slack cannot come
     back, he reinstalls and pastes the user token again). A message's files
