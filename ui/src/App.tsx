@@ -50,7 +50,8 @@ import { isAgentHome, loadChoice, loadFolder, loadHost, readRecent, rememberSess
 export { isAgentHome, loadChoice, readRecent } from "./sessionDefaults";
 export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
-import { navigationEntries, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
+import { useOffscreenUnread } from "./offscreenUnread";
+import { navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -122,6 +123,7 @@ export const IMPORT = "M12 3v12M7 10l5 5 5-5M5 21h14";
 export const CHEVRON_RIGHT = "M9 6l6 6-6 6";
 const CHEVRON_DOWN = "M6 9l6 6 6-6";
 const ARROW_UP = "M12 19V5M5 12l7-7 7 7";
+const ARROW_DOWN = "M12 5v14M19 12l-7 7-7-7";
 export const REFRESH = "M21 12a9 9 0 1 1-3-6.7M21 4v5h-5";
 export const CLOUD = "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z";
 const PAPERCLIP = "M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48";
@@ -223,9 +225,6 @@ export function App() {
     if (mark === "answered") return "Answered";
     if (mark === "unread") return "Unread";
   };
-  const priorityRows = navigationEntries(Object.values(state.sessions), state, "", attentionFor);
-  const unreadCount = priorityRows.filter(({ group }) => group === "Answered" || group === "Unread").length;
-  const actionCount = priorityRows.filter(({ group }) => group === "Needs attention").length;
   const selectedSession = route.page === "session" ? state.sessions[route.id] : agentChat ? state.sessions[agentChat] : undefined;
   const selectedUsageAccount = selectedSession ? { host: hostOf(selectedSession), engine: selectedSession.engine, account: accountOf(selectedSession) }
     : route.page === "new" ? draftUsageAccount : undefined;
@@ -366,8 +365,6 @@ export function App() {
         <Sidebar
           state={state}
           seen={seen}
-          unreadCount={unreadCount}
-          actionCount={actionCount}
           actions={sidebarActions}
           open={drawer}
           hidden={sidebarHidden}
@@ -1073,11 +1070,9 @@ function FoldedMark({ sessions }: { sessions: SessionMeta[] }) {
   );
 }
 
-function Sidebar({ state, seen, unreadCount, actionCount, actions, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
   seen: ReturnType<typeof useSeen>;
-  unreadCount: number;
-  actionCount: number;
   actions: Actions;
   open: boolean;
   hidden: boolean;
@@ -1098,6 +1093,9 @@ function Sidebar({ state, seen, unreadCount, actionCount, actions, open, hidden,
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const [folded, toggleSection] = useCollapsedGroups(SECTIONS_KEY);
   const { route } = state;
+  // Unread rows scrolled out of view, as Slack's sidebar marks them.
+  const sessionList = useRef<HTMLDivElement>(null);
+  const { above: unreadAbove, below: unreadBelow, jump: jumpToUnread } = useOffscreenUnread(sessionList);
   const narrow = useMedia(NARROW);
   // The row being dragged. The ref answers dragover at once; the state (the
   // dimmed row, the empty Sessions slot) renders a tick later, because
@@ -1274,7 +1272,8 @@ function Sidebar({ state, seen, unreadCount, actionCount, actions, open, hidden,
           </>
         )}
       </div>
-      <div className="session-list">
+      <div className="session-list-frame">
+      <div className="session-list" ref={sessionList}>
         {pinned.length > 0 && (
           <div {...dropZone("pinned", { kind: "pinned" })}>
             <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
@@ -1334,15 +1333,19 @@ function Sidebar({ state, seen, unreadCount, actionCount, actions, open, hidden,
           </div>
         )}
       </div>
-      {(unreadCount > 0 || actionCount > 0) && (
-        <div className="sidebar-attention">
-          <button className="btn-quiet" type="button" onClick={onNavigate}
-            aria-label={[unreadCount && `${unreadCount} unread`, actionCount && `${actionCount} need attention`].filter(Boolean).join(", ")}>
-            <span className={`dot ${actionCount ? "dot-needs_approval" : "dot-agents dot-answered"}`} aria-hidden="true" />
-            {unreadCount ? `Unread · ${unreadCount}` : `Needs attention · ${actionCount}`}
-          </button>
-        </div>
+      {unreadAbove && (
+        <button type="button" className="unread-pill unread-pill-top" onClick={() => jumpToUnread("above")}>
+          <Icon d={ARROW_UP} size={12} />
+          Unread
+        </button>
       )}
+      {unreadBelow && (
+        <button type="button" className="unread-pill unread-pill-bottom" onClick={() => jumpToUnread("below")}>
+          <Icon d={ARROW_DOWN} size={12} />
+          Unread
+        </button>
+      )}
+      </div>
       <PressureBanners state={state} actions={actions} place="side" />
     </nav>
   );
