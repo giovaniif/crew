@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WidgetRef } from "./protocol";
 import type { Actions } from "./store";
-import { widgetFrameSource, route, toolResult, type HostEnv, type WidgetRecord } from "./widget";
+import { isNotionPanel, widgetFrameSource, route, toolResult, type HostEnv, type WidgetRecord } from "./widget";
 
 const START_HEIGHT = 180;
 
@@ -18,7 +18,7 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
   const [height, setHeight] = useState(START_HEIGHT);
   const [busy, setBusy] = useState(false);
   const [callError, setCallError] = useState<string | null>(null);
-  const notionPanel = app.server === "codex_apps" && app.tool === "notion.notion-page-panel";
+  const notionPanel = isNotionPanel(app);
   const [notionConsent, setNotionConsent] = useState(false);
   const source = useMemo(() => record && (!notionPanel || notionConsent) && widgetFrameSource(record), [record, notionPanel, notionConsent]);
 

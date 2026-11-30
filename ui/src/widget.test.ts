@@ -34,17 +34,18 @@ test("the policy comes before anything the widget wrote", () => {
   expect(frameDocument({ html: "", csp: { connectDomains: ['https://a.example"><script>'] } })).not.toContain("<script>");
 });
 
-test("only widgets with an allowed HTTPS child use an opaque data document", () => {
+test("only the official Notion panel can embed a child with its real origin", () => {
   const html = "<h1>Relatório</h1>";
-  expect(widgetFrameSource({ html, csp: { frameDomains: ["http://not-allowed.example"] } })).toEqual({
-    srcDoc: frameDocument({ html, csp: { frameDomains: ["http://not-allowed.example"] } }),
-    sandbox: "allow-scripts",
-  });
-  const record = { html, csp: { frameDomains: ["https://panel.example"] } };
+  const csp = { frameDomains: ["https://app.notion.com", "https://another.example"] };
+  const ordinary = { server: "codex_apps", tool: "other.panel", html, csp };
+  expect(widgetFrameSource(ordinary)).toEqual({ srcDoc: frameDocument(ordinary), sandbox: "allow-scripts" });
+  const record = { ...ordinary, tool: "notion.notion-page-panel" };
+  expect(widgetFrameSource({ ...record, server: "other" }).sandbox).toBe("allow-scripts");
+  expect(widgetFrameSource({ ...record, csp: { frameDomains: ["https://another.example"] } }).sandbox).toBe("allow-scripts");
   const nested = widgetFrameSource(record);
   expect(nested.sandbox).toBe("allow-scripts allow-same-origin");
   expect(nested.src?.startsWith("data:text/html;charset=utf-8,")).toBe(true);
-  expect(decodeURIComponent(nested.src!.split(",")[1])).toBe(frameDocument(record));
+  expect(decodeURIComponent(nested.src!.split(",")[1])).toBe(frameDocument({ html, csp: { frameDomains: ["https://app.notion.com"] } }));
 });
 
 describe("messages from the widget", () => {

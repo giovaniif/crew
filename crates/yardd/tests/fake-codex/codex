@@ -400,7 +400,7 @@ async function handle(msg) {
     case "mcpServer/resource/read": {
       if (p.server === "codex_apps" && p.uri === "ui://notion/test-panel") {
         return reply({ contents: [{
-          uri: p.uri, mimeType: "text/html", _meta: { ui: { csp: { frameDomains: ["https://panel.example"] } } },
+          uri: p.uri, mimeType: "text/html", _meta: { ui: { csp: { frameDomains: ["https://app.notion.com"] } } },
           text: `<script>
             for (const [id, name] of [[1, "notion-report-page-load"], [2, "notion-prepare-embed-session"]]) {
               parent.postMessage({jsonrpc: "2.0", id, method: "tools/call", params: {name, arguments: {}}}, "*");

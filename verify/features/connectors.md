@@ -271,7 +271,7 @@ yv drive 'session:TEST-p95 latency' --allow-errors --steps '[{"expect":"css:.thr
 ### codex-notion-preview
 Viewports: both
 A hosted Notion widget waits for the user to open its preview. Its own frame
-stays opaque while declared child frames can keep their HTTPS origin. The
+stays opaque while its Notion child frame can keep its HTTPS origin. The
 widget can request load reporting and embed setup together after the user opens
 the preview. If the setup callback omits the page ID, it uses the panel's page.
 
