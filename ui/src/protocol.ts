@@ -1283,6 +1283,9 @@ export interface Agent {
   /** The connectors (MCP servers) its sessions get; the owner's to set.
    *  Missing: every one but Metabase (a record saved before the list). */
   mcp?: string[] | null;
+  /** Its Slack app stops watching the channels it is in: only @mentions,
+   *  direct messages and replies in its threads reach it. Missing: watching. */
+  watchOff?: boolean;
   /** A record this Mac keeps for a host that refused to take it for good
    *  (another Mac's copy is there): why, so its page can say so. */
   handOverError?: string;
