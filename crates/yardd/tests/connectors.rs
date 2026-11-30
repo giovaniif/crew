@@ -182,6 +182,36 @@ async fn a_codex_chart_is_kept_served_and_can_load_more_after_a_restart() {
 }
 
 #[tokio::test]
+async fn a_hosted_notion_panel_resolves_short_callbacks_and_checks_embed_consent() {
+    let sb = Sandbox::new("widget-notion");
+    let d = sb.start();
+    let mut c = d.client().await;
+    let sid = c.create(&sb.folder("proj"), "[chart] TEST-hosted widget", json!({})).await;
+    let id = chart_turn(&mut c, &sid).await;
+    c.wait_turn_done(&sid, 0).await;
+    let path = sb.data().join("widgets").join(format!("{id}.json"));
+    let mut widget: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    widget["server"] = json!("codex_apps");
+    widget["tool"] = json!("notion.notion-page-panel");
+    widget["input"]["page_id"] = json!("TEST-page");
+    fs::write(path, widget.to_string()).unwrap();
+
+    let call = |tool: &str, page: &str, consent: bool| json!({
+        "op": "widget.call", "sessionId": sid, "id": id, "tool": tool,
+        "arguments": { "page_id": page }, "allowNotionEmbed": consent,
+    });
+    let report = ask(&mut c, call("notion-report-page-load", "TEST-page", false)).await;
+    assert_eq!(report["result"]["structuredContent"]["tool"], "notion.notion-report-page-load");
+    let prepare = "notion-prepare-embed-session";
+    assert!(ask(&mut c, call(prepare, "TEST-page", false)).await["error"].is_string());
+    let allowed = ask(&mut c, call(prepare, "TEST-page", true)).await;
+    assert_eq!(allowed["result"]["structuredContent"]["tool"], "notion.notion-prepare-embed-session");
+    assert!(ask(&mut c, call(prepare, "TEST-other-page", true)).await["error"].is_string());
+    assert!(ask(&mut c, call("notion-update-page", "TEST-page", true)).await["error"].is_string());
+    assert!(ask(&mut c, call("other.read", "TEST-page", true)).await["error"].is_string());
+}
+
+#[tokio::test]
 async fn a_claude_chart_calls_back_through_the_sidecar_even_after_a_restart() {
     let sb = Sandbox::new("widget-claude");
     let sidecar = fake_bin().join("yard-claude");

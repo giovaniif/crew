@@ -924,7 +924,7 @@ export interface Actions {
   /** A tool call's widget: its HTML, CSP, input and result. */
   widget(sessionId: string, id: string): Promise<{ widget?: WidgetRecord; error?: string }>;
   /** A call a widget makes to its own server. */
-  widgetCall(sessionId: string, id: string, tool: string, args: Record<string, unknown>): Promise<{ result?: unknown; error?: string }>;
+  widgetCall(sessionId: string, id: string, tool: string, args: Record<string, unknown>, allowNotionEmbed?: boolean): Promise<{ result?: unknown; error?: string }>;
 }
 
 function socketUrl(): string {
@@ -1348,8 +1348,8 @@ export function useYard(): { state: State; actions: Actions } {
         }
         return p;
       },
-      widgetCall: (sessionId, id, tool, args) =>
-        ask({ op: "widget.call", sessionId, id, tool, arguments: args }, 150_000).then((r) => (r.error ? { error: String(r.error) } : { result: r.result })),
+      widgetCall: (sessionId, id, tool, args, allowNotionEmbed) =>
+        ask({ op: "widget.call", sessionId, id, tool, arguments: args, ...(allowNotionEmbed ? { allowNotionEmbed: true } : {}) }, 150_000).then((r) => (r.error ? { error: String(r.error) } : { result: r.result })),
     }),
     [],
   );

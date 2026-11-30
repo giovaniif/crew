@@ -325,6 +325,13 @@ async function handle(msg) {
       return;
     }
     case "mcpServerStatus/list": {
+      if (p.serverName === "codex_apps") {
+        const tools = Object.fromEntries([
+          ["notion.notion-report-page-load", true], ["notion.notion-prepare-embed-session", false],
+          ["notion.notion-authorize-embed-session", false], ["notion.notion-update-page", false], ["other.read", true],
+        ].map(([name, readOnlyHint]) => [name, { name, annotations: { readOnlyHint }, _meta: { ui: { visibility: ["app"] } } }]));
+        return reply({ data: [{ name: "codex_apps", tools }], nextCursor: null });
+      }
       const { tools } = await rpc("tools/list");
       const oauthOk = state && existsSync(`${state}/mcp-oauth-ok`);
       const okFor = (name) => state && existsSync(`${state}/mcp-oauth-ok-${name}`);
@@ -396,6 +403,7 @@ async function handle(msg) {
       return reply({ contents: read.contents, originCallId: p.originCallId ?? null });
     }
     case "mcpServer/tool/call": {
+      if (p.server === "codex_apps") return reply({ content: [], structuredContent: { tool: p.tool } });
       if (p.server !== "chart") return fail(`no server ${p.server}`);
       if (dir) appendFileSync(`${dir}/mcp-calls.jsonl`, `${JSON.stringify({ threadId: p.threadId, tool: p.tool, arguments: p.arguments })}\n`);
       return reply(await rpc("tools/call", { name: p.tool, arguments: p.arguments ?? {} }));

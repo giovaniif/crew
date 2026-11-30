@@ -18,7 +18,9 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
   const [height, setHeight] = useState(START_HEIGHT);
   const [busy, setBusy] = useState(false);
   const [callError, setCallError] = useState<string | null>(null);
-  const source = useMemo(() => record && widgetFrameSource(record), [record]);
+  const notionPanel = app.server === "codex_apps" && app.tool === "notion.notion-page-panel";
+  const [notionConsent, setNotionConsent] = useState(false);
+  const source = useMemo(() => record && (!notionPanel || notionConsent) && widgetFrameSource(record), [record, notionPanel, notionConsent]);
 
   useEffect(() => {
     const el = box.current;
@@ -43,7 +45,7 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
   }, [near, sessionId, app.id]);
 
   useEffect(() => {
-    if (!record) return;
+    if (!record || !source) return;
     const win = () => frame.current?.contentWindow ?? null;
     // An opaque-origin frame can only be addressed with "*"; what it gets is its own data.
     const send = (msg: object) => win()?.postMessage({ jsonrpc: "2.0", ...msg }, "*");
@@ -81,7 +83,7 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
           calling = true;
           setBusy(true);
           setCallError(null);
-          const r = await actions.widgetCall(sessionId, app.id, step.tool, step.args);
+          const r = await actions.widgetCall(sessionId, app.id, step.tool, step.args, notionPanel && notionConsent);
           calling = false;
           setBusy(false);
           if (r.error) {
@@ -94,7 +96,7 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [record, sessionId, app.id]);
+  }, [record, source, sessionId, app.id, notionPanel, notionConsent]);
 
   const label = `${app.tool} · ${app.server}`;
   return (
@@ -102,6 +104,10 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
       {error ? (
         <div className="widget-note muted small">
           {label}: {error}
+        </div>
+      ) : record && notionPanel && !notionConsent ? (
+        <div className="widget-note">
+          <button type="button" className="btn" onClick={() => setNotionConsent(true)}>Open Notion preview</button>
         </div>
       ) : source ? (
         <iframe
