@@ -496,6 +496,48 @@ curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and 
 yv api '{"op":"host.remove","hostId":"{{slack_box}}"}' --wait '{"op":"hosts"}'
 ```
 
+### reply-box-thread-routes-to-the-apps-host
+A channel reply from the owner's Switchyard inbox tags TEST-Routing, whose
+app lives on another yardd with watching off. Slack delivers the reply as a
+`message` with the sender's app ID and bot ID. The agent answers once as
+its own app in the tagged thread, and records a Slack place for it.
+
+```sh
+yv var set routing_port "$(yv iso up --name map-slack-remote --env "YARD_SLACK_API=$(v slack)/api/,YARD_ALLOW_ORIGIN=https://yard.test" | jq -er .iso.port)"
+yv api '{"op":"host.add","name":"TEST-slack-routing","kind":"direct","url":"ws://127.0.0.1:{{routing_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-slack-routing","status":"connected","ownAgents":true}]}' --save routing_host='hosts[name=TEST-slack-routing].id'
+yv api '{"op":"agent.save","agent":{"name":"TEST-Routing","engine":"codex","model":"fake-fast","effort":"low","watchOff":true,"host":"{{routing_host}}"},"ref":"routing-agent"}' --wait '{"op":"agent.saved","ref":"routing-agent"}' --save routing_agent=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{routing_agent}}","origin":"http://127.0.0.1","ref":"routing-grant"}' --wait '{"op":"slack","ref":"routing-grant"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{routing_agent}}","token":"xoxb-agent-2-TEST","ref":"routing-bot"}' --wait '{"op":"slack","ref":"routing-bot"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{routing_agent}}","token":"xapp-1-agent-TEST","ref":"routing-app"}' --wait '{"op":"slack","ref":"routing-app"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"routing-me"}' --wait '{"op":"slack","ref":"routing-me"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"routing-user"}' --wait '{"op":"slack","ref":"routing-user"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"routing-inbox"}' --wait '{"op":"slack","ref":"routing-inbox"}'
+for i in $(seq 100); do
+  yv state --full | jq -e --arg id "$(v routing_agent)" '.snapshot.slack.agentApps[$id].state == "connected" and .snapshot.slack.me.state == "connected"' > /dev/null && break
+  sleep 0.2
+done
+yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true,"ref":"routing-import"}' --wait '{"op":"slack.inbox.imported","ref":"routing-import"}'
+# Use the fixture's channel message as the thread root when viewed from the inbox.
+for i in $(seq 100); do
+  THREAD=$(yv api '{"op":"slack.inbox.messages","team":"T0TEST","channel":"C0GENERAL","ref":"routing-root"}' --wait '{"op":"slack.inbox.messages","ref":"routing-root"}' | jq -r '.. | objects | select(.text? == "TEST-shipping today") | .ts' | head -1)
+  [ -n "$THREAD" ] && break
+  sleep 0.2
+done
+test -n "$THREAD"
+yv var set routing_thread "$THREAD"
+yv api '{"op":"slack.inbox.send","team":"T0TEST","channel":"C0GENERAL","thread":"{{routing_thread}}","text":"@test-routing TEST-check the experiment","mentions":["{{routing_agent}}"],"ref":"routing-send"}' --wait '{"op":"slack.inbox.sent","ref":"routing-send"}' --save routing_ts=ts
+POST=$(curl -sf "$(v slack)/_fake/state" | jq -ec --arg ts "$(v routing_ts)" '.posts[] | select(.ts == $ts and .text == "<@UAGENT2> TEST-check the experiment")')
+curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -c '. + {app:"agent",user:"UOWNER",app_id:"A0YOU",bot_id:"B0YOU",mention:false}' <<< "$POST")"
+for i in $(seq 50); do
+  curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$(v routing_ts)" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break
+  sleep 0.2
+done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg thread "$THREAD" '[.posts[] | select(.app == "agent" and (.text | contains("TEST-check the experiment")))] | length == 1 and (.[0].thread_ts == $thread and .[0].channel == "C0GENERAL")'
+yv state --full | jq -e --arg id "$(v routing_agent)" --arg thread "$THREAD" '.snapshot.slack.places | any(.agentId == $id and .key == ("T0TEST/C0GENERAL/" + $thread))'
+yv api '{"op":"host.remove","hostId":"{{routing_host}}"}' --wait '{"op":"hosts"}'
+yv iso down --name map-slack-remote
+```
+
 ### pick-an-agent-with-the-keys
 Viewports: both
 With two agents' apps in the workspace (TEST-Reviewer, @test-reviewer, bot

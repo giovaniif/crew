@@ -1665,6 +1665,65 @@ async fn the_owners_mention_from_switchyards_reply_box_reaches_the_agent_and_bot
 }
 
 #[tokio::test]
+async fn a_reply_box_thread_mention_reaches_an_agent_on_another_host() {
+    let fake = FakeSlack::start();
+    let api = fake.api();
+    let env = [("YARD_SLACK_API", api.as_str()), ("YARD_ALLOW_ORIGIN", ORIGIN)];
+    let agent_sb = Sandbox::new("slack-reply-agent");
+    let agent_daemon = agent_sb.start_with(&env);
+    let mut agent_client = agent_daemon.client().await;
+    ready(&mut agent_client).await;
+    let id = reviewer(&mut agent_client).await;
+    agent_app(&mut agent_client, agent_daemon.port, &id).await;
+    let from = agent_client.mark();
+    agent_client.send(json!({ "op": "agent.save", "agent": { "id": id, "watchOff": true }, "ref": "off" })).await;
+    assert_eq!(agent_client.wait_after(from, "watching off", |m| m["ref"] == "off").await["agent"]["watchOff"], true);
+
+    let owner_sb = Sandbox::new("slack-reply-owner");
+    let owner_daemon = owner_sb.start_with(&env);
+    let mut owner = owner_daemon.client().await;
+    ready(&mut owner).await;
+    owner.send(json!({ "op": "host.add", "name": "TEST-agent-host", "kind": "direct", "url": agent_daemon.url() })).await;
+    connect_me(&mut owner).await;
+    let imported = inbox(&mut owner, json!({ "op": "slack.inbox.import", "channel": "C0GENERAL", "on": true })).await;
+    assert_eq!(imported["op"], "slack.inbox.imported", "{imported}");
+    inbox_list(&mut owner, "the channel imported", |l| l.iter().any(|v| v["id"] == "C0GENERAL")).await;
+    let view = slack_state(&mut owner, "the agent's app known to the reply box", |s| {
+        s["agentApps"].as_object().is_some_and(|apps| apps.values().any(|a| a["botUser"] == "UAGENT"))
+    }).await;
+    let far = view["agentApps"].as_object().unwrap().keys().next().unwrap();
+    let thread = "1700000042.000100";
+    let sent = inbox(&mut owner, json!({
+        "op": "slack.inbox.send", "team": "T0TEST", "channel": "C0GENERAL", "thread": thread,
+        "text": "@reviewer TEST-check the rollout", "mentions": [far]
+    })).await;
+    assert_eq!(sent["op"], "slack.inbox.sent", "{sent}");
+    let ts = sent["ts"].as_str().unwrap();
+    let posted = fake.state()["posts"].as_array().unwrap().iter().find(|p| p["ts"] == ts).cloned().unwrap();
+    assert_eq!(posted["text"], "<@UAGENT> TEST-check the rollout");
+
+    // Slack delivers the user-token post as a channel message from the
+    // posting app. There need not be a separate app_mention callback.
+    fake.say(json!({
+        "app": "agent", "user": "UOWNER", "app_id": "A0YOU", "bot_id": "B0YOU",
+        "channel": "C0GENERAL", "thread_ts": thread, "ts": ts, "text": posted["text"], "mention": false
+    }));
+    let sid = place_of(&mut agent_client, &id, &format!("T0TEST/C0GENERAL/{thread}")).await;
+    agent_client.wait_turn_done(&sid, 0).await;
+    let st = fake.wait("the agent's answer in the original thread", |s| {
+        s["posts"].as_array().unwrap().iter().any(|p| p["app"] == "agent" && p["channel"] == "C0GENERAL" && p["thread_ts"] == thread)
+    }).await;
+    let answers: Vec<_> = st["posts"].as_array().unwrap().iter().filter(|p| p["app"] == "agent").collect();
+    assert_eq!(answers.len(), 1, "{answers:?}");
+    assert!(answers[0]["text"].as_str().unwrap().contains("TEST-check the rollout"));
+    let messages = user_messages(&agent_client, &sid);
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert_eq!(messages[0]["origin"]["ts"], ts);
+    assert_eq!(messages[0]["origin"]["user"], "UOWNER");
+    assert_eq!(messages[0]["origin"]["guest"], false);
+}
+
+#[tokio::test]
 async fn an_agent_called_in_another_case_still_hears_it() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-call-case");

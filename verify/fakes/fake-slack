@@ -429,7 +429,7 @@ function eventsFor(p) {
   if (p.thread_ts) base.thread_ts = p.thread_ts;
   for (const k of ["bot_id", "app_id", "subtype", "username", "bot_profile", "attachments", "blocks", "files"]) if (p[k]) base[k] = p[k];
   const list = [{ ...base, type: "message", channel_type: p.channel_type ?? (im ? "im" : inbox[channel]?.kind === "mpim" ? "mpim" : channel.startsWith("G") ? "group" : "channel") }];
-  if (!im && (base.text.includes(`<@${BOT}>`) || base.text.includes(`<@${AGENT_BOT}>`))) list.unshift({ ...base, type: "app_mention" });
+  if (p.mention !== false && !im && (base.text.includes(`<@${BOT}>`) || base.text.includes(`<@${AGENT_BOT}>`))) list.unshift({ ...base, type: "app_mention" });
   return { ts, list };
 }
 
