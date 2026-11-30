@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "9d773000d7377654a3a6cb896757aa50fcc316fe",
+    "short": "9d77300",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T20:27:55.285Z"
+  },
+  "dir": ".verify/connectors-proof/base-overlay",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2312,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/base-overlay/slack-import-blocks-search-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(() => { const el = document.querySelector(\"input[aria-label=\\\"Search connectors\\\"]\"); const r = el.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) !== el; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

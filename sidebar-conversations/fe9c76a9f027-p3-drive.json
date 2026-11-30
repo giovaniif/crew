@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "ded1ac5d8c7c8dfe133e4b449446f4ab8718bc94",
+    "short": "ded1ac5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T20:22:13.727Z"
+  },
+  "dir": ".verify/icons/base-threads",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 1571,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/icons/base-threads/slack-without-threads-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

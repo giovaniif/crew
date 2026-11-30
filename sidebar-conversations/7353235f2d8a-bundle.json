@@ -1,0 +1,370 @@
+{
+  "v": 1,
+  "claim": "Sidebar header icons sit at different heights, only sessions can be pinned or grouped, the top-level Agents button crowds the sidebar, and an OpenCode 2 Console login leaves Go usage blank.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-1-icons-are-misaliged-1368",
+  "base": "331c4492146230110a15e5f917db87de85932b8f",
+  "head": "9dbde14221de9b690d2d3b5c28b313f455a2dc9d",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/opencode.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/opencode"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/UsageMeters.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/sidebarPlacement.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/connectors.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/queue.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/usage.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-11-30T20:18:20.452Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7d61a03ea52c8a9634b6f8999fc8b498fcdfe155",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "65945b442155e4d6eee51445ba2fd0a259add8084c3af5d80d0cea5e38ecfe5c"
+        },
+        {
+          "path": "p1-misaligned-and-missing-actions-desktop.png",
+          "sha256": "4230843ce595770919f9b62c993a016c3fca3b2b5c088e2e84e0a4a857dac19b"
+        },
+        {
+          "path": "p1-2-drive.json",
+          "sha256": "7aaf728b9d207782f183683ee734875b3b4faf702410ee780cc0f5408f443ce4"
+        },
+        {
+          "path": "p1-empty-usage-mobile.png",
+          "sha256": "86a2fd9300ad8811e510aa44c55112a114e8a80b9b8f90ac9010c1b837cc47f1"
+        },
+        {
+          "path": "p1-empty-usage-desktop.png",
+          "sha256": "de1361b8bf4fda3770f68670bd81a827a8e4828c74a090d7a2a2b04bb6a241d9"
+        }
+      ],
+      "addedAt": "2026-11-30T20:19:18.921Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "7d61a03ea52c8a9634b6f8999fc8b498fcdfe155",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "acefcadf54b396a2341c3b69b2867b9f7f96f6508e94f749df299f2169048fa8"
+        }
+      ],
+      "addedAt": "2026-11-30T20:19:22.541Z",
+      "cmd": "cargo test -p yardd --bin yardd signed_in_v2_usage_reads_millisecond_resets",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ded1ac5d8c7c8dfe133e4b449446f4ab8718bc94",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "fe9c76a9f02795506234a4b60cfd77eeac4ae3cdab83a765946ee3dcd00bdee3"
+        },
+        {
+          "path": "p3-slack-without-threads-desktop.png",
+          "sha256": "e6fc6a8500cf179de748d5e08e68589ac826190f524bcdb9b763d72e9fa201f4"
+        }
+      ],
+      "addedAt": "2026-11-30T20:25:04.193Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "9d773000d7377654a3a6cb896757aa50fcc316fe",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "0ae25d0bb00dd902e70ff94aa1b7882246c5b2275e095fd998d65cf990cfbb0a"
+        },
+        {
+          "path": "p4-codex-waits-for-claude-desktop.png",
+          "sha256": "3209e96884591c89868378a8aae9fa5a2e756c2e84ddc4340fc8e771e74d7ba7"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "e85a33309370c922ad83a1d378df87f35129e5862e8be99dda46febc2abdff6a"
+        },
+        {
+          "path": "p4-slack-import-blocks-search-desktop.png",
+          "sha256": "7e7d8442e7649cb4884ecb0089f06e57f0853847282d6667ce5e8895baba082c"
+        }
+      ],
+      "addedAt": "2026-11-30T20:28:56.861Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "9dbde14221de9b690d2d3b5c28b313f455a2dc9d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "253927894daadd7a0f24ad51d74ab5a332f782f147d3939f1a9f640c569f6731"
+        }
+      ],
+      "addedAt": "2026-11-30T20:28:56.915Z",
+      "cmd": "verify/yv design-check --base 331c44921462",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "9dbde14221de9b690d2d3b5c28b313f455a2dc9d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "efcf6024149d7185ccfb4fe0eaf9a0623437d6eddfb09a01229ebe305c87491d"
+        }
+      ],
+      "addedAt": "2026-11-30T20:28:57.064Z",
+      "cmd": "cargo test -p yardd -- --test-threads=4 && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9dbde14221de9b690d2d3b5c28b313f455a2dc9d",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "ed0132a647dc59ccbeb0b790cfd3dc4b83483305f1aeee23bc5b68f0526e1f47"
+        },
+        {
+          "path": "p7-codex-ready-while-claude-checks-mobile.png",
+          "sha256": "86e8969745631aeba6a648623ea697364a72fd205eccc9225bffef04dabd9da8"
+        },
+        {
+          "path": "p7-codex-ready-while-claude-checks-desktop.png",
+          "sha256": "6a6f32a6a31f3362fac6ac0eb1cbd44546c20fff09a7592fed4f9232fd3b2aff"
+        },
+        {
+          "path": "p7-2-drive.json",
+          "sha256": "5ab5b620f8ed377217373e827b5db7be7cd022629c2bbf27a34b997def14af36"
+        },
+        {
+          "path": "p7-slack-import-with-interactive-page-mobile.png",
+          "sha256": "9afe156b93cf44217e7fa59f7f88da02ed28e023d4f75904bc02b1a90360e730"
+        },
+        {
+          "path": "p7-slack-import-with-interactive-page-desktop.png",
+          "sha256": "1d618b6a7732737d5625598cdf08d39ccb3a6ca34388097a58f7418ccfef0d5e"
+        },
+        {
+          "path": "p7-3-drive.json",
+          "sha256": "86972195530b80a6c961fc836b4e0fe8e7faa79e7fcd580cb024f8b2538c7f87"
+        },
+        {
+          "path": "p7-pinned-agent-desktop.png",
+          "sha256": "20319f43a066f244d7da7851b345fb0677fc2ccef1b60bc03803d08c7d0a968e"
+        },
+        {
+          "path": "p7-mixed-group-desktop.png",
+          "sha256": "a153f47d7e63f3ddfd6d37428065a004349bd7a98c3322cdb6d1c9c2165f7104"
+        },
+        {
+          "path": "p7-creation-menu-desktop.png",
+          "sha256": "f51697b672901ec15d55692d8078baa3f00579f9391c5dd848c76476f7d112cf"
+        },
+        {
+          "path": "p7-new-slack-dm-desktop.png",
+          "sha256": "85e7ee86a1ae62f88f975a654dc41c1d81e919647b7c1470b103c82c0d7f2733"
+        },
+        {
+          "path": "p7-4-drive.json",
+          "sha256": "b76c4fa38a6082bd074cc1c96bb2500d86266eb884d0ab2ebe29b8b16c58e63e"
+        },
+        {
+          "path": "p7-pinned-agent-mobile.png",
+          "sha256": "a664b655145d9e9f9d0d8fea21fc754c474630b3c25cfe62c1cb3d61b9d35234"
+        },
+        {
+          "path": "p7-mixed-group-mobile.png",
+          "sha256": "d377c4b233e6214ec6bdcb23d8957427284b3530f8bb1370bf99685ed845c5b4"
+        },
+        {
+          "path": "p7-creation-menu-mobile.png",
+          "sha256": "1525859c099861c4c70627665bebef156083a406011b4092164faa2e6c7e1f0d"
+        },
+        {
+          "path": "p7-new-slack-dm-mobile.png",
+          "sha256": "209c26c96b44ea84ff49bbf0db98d34efc5837bd5709a0ede842d425387e466c"
+        },
+        {
+          "path": "p7-5-drive.json",
+          "sha256": "31bd4d2f60c86f72c00b060b1df07cfcb3921a6d63495777d1082dc6cf30fa6c"
+        },
+        {
+          "path": "p7-threads-and-mentions-desktop.png",
+          "sha256": "624125147aaa7f97ea010ecf2bbdc39944227be3c8142c9643b2233ffc79b5ab"
+        },
+        {
+          "path": "p7-opened-thread-desktop.png",
+          "sha256": "e732c627abba131f9851679a94f628dab600756bd7956d70a7bf65a7c9c03c81"
+        },
+        {
+          "path": "p7-6-drive.json",
+          "sha256": "4baef35b53d14afb1959dbd6d55619a7911e67ac080a3ecd38ab637900f24900"
+        },
+        {
+          "path": "p7-threads-and-mentions-mobile.png",
+          "sha256": "d76fe59e35648ac413530ed06f3ce236326deafe353290ebfbbb54ff855be6f8"
+        },
+        {
+          "path": "p7-opened-thread-mobile.png",
+          "sha256": "00880be59b220f80e98b0f82b8b6cec0e2fcc76b6eb506d6b84effac8abcb701"
+        },
+        {
+          "path": "p7-7-drive.json",
+          "sha256": "c6bda9f33e25b72c68cc0a5dcd983252a1fd69e2dd834e8ef843900e50a4fb1b"
+        },
+        {
+          "path": "p7-opencode-go-usage-mobile.png",
+          "sha256": "d3b2165383c40df32682f936647fb3e7d7434ce80ae6608e7673ea4cc05210f6"
+        },
+        {
+          "path": "p7-opencode-go-usage-desktop.png",
+          "sha256": "5450268a1c8408e1b2d104a61276bd202872d4a76bda99c429171bb02861c1b4"
+        },
+        {
+          "path": "p7-8-drive.json",
+          "sha256": "0056ecbf991924c260638e997529659326f1beebd6c9470b3e6f6f61828ca611"
+        },
+        {
+          "path": "p7-new-agent-mobile.png",
+          "sha256": "77abdeefe09330a2357240503265e55ef5ccd8a5873691993f6b618d15af7d95"
+        },
+        {
+          "path": "p7-sidebar-header.png",
+          "sha256": "71260b151b0417ad3c697accade58e69ae32b615644d7e799dfa3b580ee72a55"
+        }
+      ],
+      "addedAt": "2026-11-30T20:31:54.343Z",
+      "failedApi": []
+    }
+  ]
+}

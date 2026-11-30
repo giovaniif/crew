@@ -1,0 +1,26 @@
+$ cargo test -p yardd --bin yardd signed_in_v2_usage_reads_millisecond_resets
+# exit 101 after 4194 ms at 7d61a03ea52c8a9634b6f8999fc8b498fcdfe155
+
+
+running 1 test
+test opencode::tests::signed_in_v2_usage_reads_millisecond_resets ... FAILED
+
+failures:
+
+---- opencode::tests::signed_in_v2_usage_reads_millisecond_resets stdout ----
+
+thread 'opencode::tests::signed_in_v2_usage_reads_millisecond_resets' (1355694) panicked at crates/yardd/src/opencode.rs:708:17:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    opencode::tests::signed_in_v2_usage_reads_millisecond_resets
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 156 filtered out; finished in 0.00s
+
+
+   Compiling yardd v0.27.1 (/home/giovani/.yard/wt/better-than-claude-code/yard-1-icons-are-misaliged-1368/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 4.13s
+     Running unittests src/main.rs (target/debug/build/yardd/d73dd440e5bba1d7/out/yardd-d73dd440e5bba1d7)
+error: test failed, to rerun pass `-p yardd --bin yardd`

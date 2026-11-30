@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "9dbde14221de9b690d2d3b5c28b313f455a2dc9d",
+    "short": "9dbde14",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T20:28:44.785Z"
+  },
+  "dir": ".verify/connectors-proof/threads-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 5490,
+      "steps": 14,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/threads-desktop/threads-and-mentions-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/threads-desktop/opened-thread-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 10,
+          "eval": "history.back()"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "9dbde14221de9b690d2d3b5c28b313f455a2dc9d",
+    "short": "9dbde14",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T20:28:44.785Z"
+  },
+  "dir": ".verify/connectors-proof/parallel",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3310,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/connectors-proof/parallel/codex-ready-while-claude-checks-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "Math.round(performance.now())",
+          "value": 3119
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2936,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/parallel/codex-ready-while-claude-checks-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "Math.round(performance.now())",
+          "value": 1920
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

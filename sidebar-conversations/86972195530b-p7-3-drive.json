@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "9dbde14221de9b690d2d3b5c28b313f455a2dc9d",
+    "short": "9dbde14",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-11-30T20:28:44.785Z"
+  },
+  "dir": ".verify/connectors-proof/sidebar-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 12704,
+      "steps": 45,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/sidebar-desktop/pinned-agent-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/sidebar-desktop/mixed-group-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/sidebar-desktop/creation-menu-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-proof/sidebar-desktop/new-slack-dm-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const a = document.querySelector('.archived-dock svg').getBoundingClientRect(); const b = document.querySelector('.sidebar-collapse svg').getBoundingClientRect(); return Math.abs(a.y + a.height / 2 - b.y - b.height / 2) < 1; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
