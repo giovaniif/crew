@@ -13,6 +13,18 @@ describe("navigationEntries", () => {
     expect(entries.slice(0, 2).map((e) => e.title)).toEqual(["new", "old"]);
     expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Agents", "Automations", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Import"]);
   });
+  test("attention and answers precede recent sessions, including an archived approval and an agent answer", () => {
+    const agentContext = { ...context, agents: [{ id: "g1", name: "Reviewer", about: "", chat: "chat" }] };
+    const entries = navigationEntries([
+      session("recent", { updatedAt: 50 }),
+      session("approval", { status: "needs_approval", archived: true }),
+      session("answer", { updatedAt: 10 }),
+      session("chat", { agent: "g1" }),
+    ], agentContext, "", (s) => s.id === "approval" ? "Needs attention" : ["answer", "chat"].includes(s.id) ? "Answered" : undefined);
+    expect(entries.slice(0, 4).map(({ title, group }) => [title, group])).toEqual([
+      ["approval", "Needs attention"], ["answer", "Answered"], ["Reviewer", "Answered"], ["recent", "Sessions"],
+    ]);
+  });
   test("search includes archived sessions and runs, matching every word across metadata", () => {
     const s = session("investigation", { host: "remote", archived: true, automation: "a", branch: "fix/login", group: "Backend" });
     expect(navigationEntries([s], context, "DEV login backend")[0]?.route).toEqual({ page: "session", id: "investigation" });

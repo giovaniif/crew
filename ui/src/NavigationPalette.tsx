@@ -1,15 +1,16 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { State } from "./store";
-import { navigationEntries, selectedIndex, type NavigationEntry } from "./navigation";
+import type { SessionMeta } from "./protocol";
+import { navigationEntries, selectedIndex, type Attention, type NavigationEntry } from "./navigation";
 
-export function NavigationPalette({ state, onPick, onClose }: { state: State; onPick(entry: NavigationEntry): void; onClose(): void }) {
+export function NavigationPalette({ state, attention, onPick, onClose }: { state: State; attention(session: SessionMeta): Attention | undefined; onPick(entry: NavigationEntry): void; onClose(): void }) {
   const [query, setQuery] = useState("");
   // By id: sessions re-sort by recency while the palette is open.
   const [active, setActive] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const rows = navigationEntries(Object.values(state.sessions), state, query);
+  const rows = navigationEntries(Object.values(state.sessions), state, query, attention);
   const selected = selectedIndex(rows, active);
   const optionId = (i: number) => `${listId}-${i}`;
 

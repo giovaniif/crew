@@ -50,7 +50,7 @@ import { isAgentHome, loadChoice, loadFolder, loadHost, readRecent, rememberSess
 export { isAgentHome, loadChoice, readRecent } from "./sessionDefaults";
 export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
-import { navigationShortcut, type NavigationEntry } from "./navigation";
+import { navigationEntries, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -215,6 +215,17 @@ export function App() {
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
+  const seen = useSeen(state.sessions, route.page === "session" ? route.id : agentChat ?? null, state.restore);
+  const attentionFor = (session: SessionMeta): Attention | undefined => {
+    const online = hostOnline(state, hostOf(session));
+    const mark = rowState(session, seen.seenAt(session.id), online, seen.isUnread(session.id));
+    if (online && (session.needsYou || mark === "approval" || mark === "connector")) return "Needs attention";
+    if (mark === "answered") return "Answered";
+    if (mark === "unread") return "Unread";
+  };
+  const priorityRows = navigationEntries(Object.values(state.sessions), state, "", attentionFor);
+  const unreadCount = priorityRows.filter(({ group }) => group === "Answered" || group === "Unread").length;
+  const actionCount = priorityRows.filter(({ group }) => group === "Needs attention").length;
   const selectedSession = route.page === "session" ? state.sessions[route.id] : agentChat ? state.sessions[agentChat] : undefined;
   const selectedUsageAccount = selectedSession ? { host: hostOf(selectedSession), engine: selectedSession.engine, account: accountOf(selectedSession) }
     : route.page === "new" ? draftUsageAccount : undefined;
@@ -354,6 +365,9 @@ export function App() {
       <div className={`app ${drawer ? "drawer-open" : ""}`} inert={navigating || undefined} style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
         <Sidebar
           state={state}
+          seen={seen}
+          unreadCount={unreadCount}
+          actionCount={actionCount}
           actions={sidebarActions}
           open={drawer}
           hidden={sidebarHidden}
@@ -466,7 +480,7 @@ export function App() {
           <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
         </div>
       </div>
-      {navigating && <NavigationPalette state={state} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
+      {navigating && <NavigationPalette state={state} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
       {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
       <SlackIcons state={state} actions={actions} />
     </DrawerContext.Provider>
@@ -1059,8 +1073,11 @@ function FoldedMark({ sessions }: { sessions: SessionMeta[] }) {
   );
 }
 
-function Sidebar({ state, actions, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, seen, unreadCount, actionCount, actions, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
+  seen: ReturnType<typeof useSeen>;
+  unreadCount: number;
+  actionCount: number;
   actions: Actions;
   open: boolean;
   hidden: boolean;
@@ -1139,8 +1156,6 @@ function Sidebar({ state, actions, open, hidden, nativeMenu, onImport, onNavigat
   const runsMark = runsAttention(runs);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
-  const agentOpen = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat ?? null : null;
-  const seen = useSeen(state.sessions, route.page === "session" ? route.id : agentOpen, state.restore);
   // The Agents row carries what the sidebar would show for their conversations.
   const slackWaiting = state.slack?.places?.some((p) => {
     const session = state.sessions[p.sessionId];
@@ -1319,6 +1334,15 @@ function Sidebar({ state, actions, open, hidden, nativeMenu, onImport, onNavigat
           </div>
         )}
       </div>
+      {(unreadCount > 0 || actionCount > 0) && (
+        <div className="sidebar-attention">
+          <button className="btn-quiet" type="button" onClick={onNavigate}
+            aria-label={[unreadCount && `${unreadCount} unread`, actionCount && `${actionCount} need attention`].filter(Boolean).join(", ")}>
+            <span className={`dot ${actionCount ? "dot-needs_approval" : "dot-agents dot-answered"}`} aria-hidden="true" />
+            {unreadCount ? `Unread · ${unreadCount}` : `Needs attention · ${actionCount}`}
+          </button>
+        </div>
+      )}
       <PressureBanners state={state} actions={actions} place="side" />
     </nav>
   );
