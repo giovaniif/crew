@@ -944,6 +944,10 @@ export interface Actions {
   slackFavorite(team: string, channel: string, on: boolean): void;
   /** The people of his workspace, to mention. */
   slackPeople(): Promise<SlackPerson[]>;
+  /** Slack members' names by id, as yardd knows them: an agent's answer
+   *  mentions one as `<@U0123>`, and the thread reads it as the person's
+   *  name. Unknown ids are left out (never answered with an id). */
+  slackNames(ids: string[], agentId?: string): Promise<Record<string, string>>;
   slackSearch(query: string): Promise<SlackSearchHit[]>;
   slackThreads(offset: number): Promise<{ threads: SlackThread[]; more: boolean } | { error: string }>;
   slackOpenThread(team: string, channel: string): Promise<{ error?: string }>;
@@ -1388,6 +1392,11 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       slackPeople: async () => {
         const reply = await ask(inboxOp({ op: "slack.inbox.people" }), 30_000);
         return reply.error ? [] : ((reply.people as SlackPerson[] | undefined) ?? []);
+      },
+      slackNames: async (ids, agentId) => {
+        if (!ids.length) return {};
+        const reply = await ask({ op: "slack.people", ids, ...(agentId ? { agentId } : {}) }, 30_000);
+        return reply.error ? {} : ((reply.people as Record<string, string> | undefined) ?? {});
       },
       slackSearch: async (query) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.search", query }), 10_000);

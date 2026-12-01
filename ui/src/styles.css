@@ -423,6 +423,18 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 /* a sent prompt's attachments, right-aligned above its bubble */
 .user-message { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 85%; }
 .user-message .bubble { max-width: 100%; }
+/* A watched channel's notice is Slack's, not his: it reads as the messages
+   Slack showed, across the column, with its badge above it. */
+.user-message-notice { align-self: stretch; max-width: 100%; align-items: stretch; }
+.user-message-notice .origin-badge { align-self: flex-start; }
+.watched-notice { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); overflow-wrap: anywhere; }
+.watched-message { display: flex; flex-direction: column; gap: 4px; }
+.watched-message + .watched-message { padding-top: 12px; border-top: 1px solid var(--line); }
+.watched-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 4px; font-size: 13px; line-height: 1.4; }
+.watched-head .muted { font-size: 12px; }
+.watched-link { margin-left: auto; color: var(--slack-link); font-size: 12px; text-decoration: none; }
+.watched-link:hover { text-decoration: underline; }
+.watched-more { margin: 0; }
 .attachments-sent { justify-content: flex-end; }
 .sent-image { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--fill); }
 .sent-image { height: auto; padding: 0; margin: 0; }

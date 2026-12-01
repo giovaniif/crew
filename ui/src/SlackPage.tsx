@@ -15,7 +15,8 @@ import { ROW_LABEL, type RowState } from "./rowState";
 import { AttachmentPreview } from "./FileView";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { SLACK_MARK } from "./SlackSetup";
-import { parseSlack, emojiChar, type SlackNode } from "./slackText";
+import { parseSlack, emojiChar } from "./slackText";
+import { SlackPreview, render } from "./SlackMarkup";
 import {
   applyFormat, applyLink, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, readListPrefs,
   sidebarConversations, sidebarSlackConversations, startsGroup, suggestMentions, topLevel, SLACK_SHOW_LABEL, SLACK_SORT_LABEL, type CallableAgent, type SlackFormat, type SlackListPrefs,
@@ -323,7 +324,7 @@ function SlackThreadEntry({ entry, opening, onOpen }: { entry: SlackThread; open
           <time className="muted small" dateTime={new Date(Number(entry.latest) * 1000).toISOString()}>{threadTime(entry.latest)}</time>
         </span>
         <span className="slack-thread-entry-author">{author}</span>
-        <span className="slack-thread-preview slack-text">{renderPreview(parseSlack(entry.previewRaw || entry.preview || "Slack message"), entry.users ?? {})}</span>
+        <span className="slack-thread-preview slack-text">{<SlackPreview text={entry.previewRaw || entry.preview || "Slack message"} names={entry.users ?? {}} />}</span>
         <span className="slack-thread-entry-foot">
           <span className="slack-thread-entry-replies">{entry.replies > 0 ? (entry.replies === 1 ? "1 reply" : `${entry.replies} replies`) : "Open in context"}</span>
           <span className="slack-thread-entry-open muted small">{opening ? "Opening…" : "View thread"}</span>
@@ -1116,48 +1117,6 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
 
 /** A thread-card preview is inline and has no nested link: its whole card is
  *  already the button that opens the thread. */
-function renderPreview(nodes: SlackNode[], users: Record<string, string>): ReactNode[] {
-  return render(nodes, users, true);
-}
-
-/** The parsed text as React elements: never HTML. */
-function render(nodes: SlackNode[], users: Record<string, string>, inline = false): ReactNode[] {
-  return nodes.map((n, i) => {
-    switch (n.t) {
-      case "text":
-        return <Fragment key={i}>{n.text}</Fragment>;
-      case "bold":
-        return <strong key={i}>{render(n.children, users, inline)}</strong>;
-      case "italic":
-        return <em key={i}>{render(n.children, users, inline)}</em>;
-      case "strike":
-        return <s key={i}>{render(n.children, users, inline)}</s>;
-      case "code":
-        return <code key={i}>{n.text}</code>;
-      case "pre":
-        return inline ? <span key={i} className="slack-pre">{n.text}</span> : <pre key={i} className="slack-pre">{n.text}</pre>;
-      case "quote":
-        return inline ? <span key={i} className="slack-quote">{render(n.children, users, true)}</span> : <blockquote key={i} className="slack-quote">{render(n.children, users)}</blockquote>;
-      case "link":
-        return inline ? (
-          <span key={i} className="slack-preview-link">{render(n.children, users, true)}</span>
-        ) : (
-          <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
-            {render(n.children, users)}
-          </a>
-        );
-      case "mention":
-        return (
-          <span key={i} className="slack-mention">
-            {n.kind === "user" ? `@${users[n.id] || n.label || n.id}` : n.label}
-          </span>
-        );
-      case "emoji":
-        return <span key={i} title={`:${n.name}:`}>{n.char ?? `:${n.name}:`}</span>;
-    }
-  });
-}
-
 function clock(ts: string): string {
   return new Date(Number(ts) * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }

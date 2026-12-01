@@ -161,6 +161,98 @@ function merge(nodes: SlackNode[]): SlackNode[] {
   return out;
 }
 
+/** One message in a watched channel's notice, as yardd framed it for the
+ *  agent (`slack.rs` `watched_text`): the tags are its, the words are
+ *  Slack's. */
+export interface WatchedMessage {
+  /** Who wrote it: a person's name, or an integration's. */
+  from: string;
+  /** When, on his clock (`2026-12-01 15:34`), empty when unidentified. */
+  at: string;
+  /** The Slack message's ts: the thread's key, and a stable React key. */
+  ts: string;
+  /** A link Slack gave it (an alert's, say), when it has one. */
+  link: string;
+  /** The same words came again this many times inside the window. */
+  repeated: number;
+  /** Slack's markup. */
+  text: string;
+}
+
+/** A watched channel's notice read back into its messages, and the line
+ *  counting the ones too many to list; null when the text is not one (an
+ *  owner's message, or a form this build does not know). */
+export function watchedNotice(text: string): { messages: WatchedMessage[]; more: string | null } | null {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  const messages: WatchedMessage[] = [];
+  let more: string | null = null;
+  let i = 0;
+  while (i < lines.length) {
+    const open = /^<watched ((?:[a-z_]+="[^"]*")(?: [a-z_]+="[^"]*")*)>$/.exec(lines[i]);
+    if (!open) {
+      // Only the counting line, and blank space, may sit outside the tags: a
+      // message of his own that happens to start with a word we know is not
+      // one of these.
+      if (/^\(\d+ more messages in .* were not listed\.\)$/.test(lines[i])) more = lines[i];
+      else if (lines[i].trim()) return null;
+      i++;
+      continue;
+    }
+    const attrs: Record<string, string> = {};
+    for (const m of open[1].matchAll(/([a-z_]+)="([^"]*)"/g)) attrs[m[1]] = m[2];
+    const body: string[] = [];
+    let closed = false;
+    for (i++; i < lines.length; i++) {
+      if (lines[i] === "</watched>") {
+        closed = true;
+        i++;
+        break;
+      }
+      body.push(lines[i]);
+    }
+    if (!closed) return null;
+    messages.push({
+      from: attrs.from ?? "",
+      at: attrs.at ?? "",
+      ts: attrs.thread_ts ?? "",
+      link: attrs.link ?? "",
+      repeated: Number(attrs.repeated) || 0,
+      text: decode(body.join("\n")),
+    });
+  }
+  return messages.length ? { messages, more } : null;
+}
+
+/** A mention of a person by id, with the name we know for them: Slack shows
+ *  `@Ana`, never `@U0123ABCD`, which is what the id reads as to anyone. */
+export function mentionName(id: string, label: string, names: Record<string, string> = {}): string {
+  return names[id] || label || "someone";
+}
+
+/** A text split around the people it mentions: what he reads as it is, then
+ *  each `<@U0123>` (`label`: Slack's own name for them, when it gave one). */
+export type MentionPart = { text: string } | { id: string; label: string };
+
+export function mentionParts(text: string): MentionPart[] {
+  const parts: MentionPart[] = [];
+  let at = 0;
+  for (const m of text.matchAll(/<@([A-Z0-9]{2,})(?:\|([^>]*))?>/g)) {
+    if (m.index! > at) parts.push({ text: text.slice(at, m.index) });
+    parts.push({ id: m[1], label: m[2] ?? "" });
+    at = m.index! + m[0].length;
+  }
+  if (at < text.length) parts.push({ text: text.slice(at) });
+  return parts;
+}
+
+/** The members a text mentions, each once: the ids the thread asks yardd for
+ *  names of (`slack.people`). */
+export function mentionedIds(text: string): string[] {
+  const ids: string[] = [];
+  for (const part of mentionParts(text)) if ("id" in part && !ids.includes(part.id)) ids.push(part.id);
+  return ids;
+}
+
 /** The text a message reads as in one line (previews, titles). */
 export function plainSlack(text: string, names: Record<string, string> = {}): string {
   const walk = (nodes: SlackNode[]): string =>
@@ -174,7 +266,7 @@ export function plainSlack(text: string, names: Record<string, string> = {}): st
           case "emoji":
             return n.char ?? `:${n.name}:`;
           case "mention":
-            return n.kind === "user" ? `@${names[n.id] || n.label || n.id}` : n.label;
+            return n.kind === "user" ? `@${mentionName(n.id, n.label, names)}` : n.label;
           default:
             return walk(n.children);
         }
