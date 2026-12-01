@@ -1,0 +1,141 @@
+{
+  "v": 1,
+  "claim": "A watched channel's alert that mentions a person shows the Slack id (@USTRANGER) in the notice card, because yardd flattens the mention before the agent reads it",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-watched-mention",
+  "base": "4767176438759bc7a68a68e2038aa2e9d5664525",
+  "head": "77ae7724b1f009175fe5f2fb9993534c8ebef2e5",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/slackText.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackText.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T23:04:37.122Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "4767176438759bc7a68a68e2038aa2e9d5664525",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "9c443bbfa8dd3b43284a4987928dc4689c84a8c1d8a365c2b5d57b82325d11de"
+        },
+        {
+          "path": "p1-base-desktop.png",
+          "sha256": "7b9494819070c9a8422e90671329b28637ec78c447eeca3261cf1911a437093b"
+        }
+      ],
+      "addedAt": "2026-12-01T23:04:53.579Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "30c9640d5af8d6a5239bbb189d19b0eb077148dc",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "db66d7f94bd7dba1d3d388e5c6073520aecf8cad18065427befea0a8ee977360"
+        }
+      ],
+      "addedAt": "2026-12-01T23:06:49.547Z",
+      "cmd": "verify/yv map run slack --recipe a-watched-channel",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "77ae7724b1f009175fe5f2fb9993534c8ebef2e5",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "0c9bf232d85c9b7cabcd2f5e9fb535f8b74e36dcaf5707178e41e9b256f6fd21"
+        },
+        {
+          "path": "p3-fixed-mobile.png",
+          "sha256": "6fb4d8f03c76dad159fe756b57becf748b99a29396d0034c6298dfe613d793eb"
+        },
+        {
+          "path": "p3-fixed-desktop.png",
+          "sha256": "0d0272d16aa3752764c9a6d947ffaccff50895bf5538bb0c3c67f660a0775656"
+        }
+      ],
+      "addedAt": "2026-12-01T23:08:56.792Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "77ae7724b1f009175fe5f2fb9993534c8ebef2e5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "bea1fd4e5a714d473b4e9a886adbf7ff3995d6d43ac2c15219d12e33ac51ac24"
+        }
+      ],
+      "addedAt": "2026-12-01T23:09:01.862Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "77ae7724b1f009175fe5f2fb9993534c8ebef2e5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "07b08646507c30d842d47a976051dca15ce1d97f917f9bc3671f94056b732649"
+        }
+      ],
+      "addedAt": "2026-12-01T23:11:23.315Z",
+      "cmd": "verify/yv design-check --base 476717643875",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "77ae7724b1f009175fe5f2fb9993534c8ebef2e5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-slack.json",
+          "sha256": "9d233778b04f73b0e3fd2558b53d27eef90e4bc1725544256d88073755a1a34f"
+        }
+      ],
+      "addedAt": "2026-12-01T23:12:54.065Z",
+      "failedApi": []
+    }
+  ]
+}
