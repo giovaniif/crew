@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { emojiChar, parseSlack, plainSlack } from "./slackText";
+import { emojiChar, mentionName, mentionedIds, mentionParts, parseSlack, plainSlack, watchedNotice } from "./slackText";
 
 describe("Slack markup", () => {
   test("reads bold, italics, strikes and code, not mid-word marks", () => {
@@ -62,5 +62,65 @@ describe("Slack markup", () => {
 
   test("reads as one line, with people's names", () => {
     expect(plainSlack("*hi* <@U1>\n:tada: <https://x.io|x>", { U1: "Ana" })).toBe("hi @Ana 🎉 x");
+  });
+});
+
+describe("Slack mentions", () => {
+  test("a person reads as their name, and never as their id", () => {
+    expect(mentionName("U0BLEUDQDMP", "", { U0BLEUDQDMP: "Giovani" })).toBe("Giovani");
+    // A member the daemon could not name, and one Slack named itself.
+    expect(mentionName("U0BLEUDQDMP", "")).toBe("someone");
+    expect(mentionName("U1", "Ana")).toBe("Ana");
+  });
+
+  test("splits a text around the people it mentions, once each for asking names", () => {
+    expect(mentionParts("cc <@U1> and <@U2|Ana> please")).toEqual([{ text: "cc " }, { id: "U1", label: "" }, { text: " and " }, { id: "U2", label: "Ana" }, { text: " please" }]);
+    // Not every angle-bracketed @ is a member: Slack ids are upper case.
+    expect(mentionParts("a <b@c> <@abc> <@U9> <script>")).toEqual([{ text: "a <b@c> <@abc> " }, { id: "U9", label: "" }, { text: " <script>" }]);
+    expect(mentionedIds("<@U1> hi <@U2|Ana> <@U1>")).toEqual(["U1", "U2"]);
+    expect(mentionedIds("no one here")).toEqual([]);
+  });
+
+  test("a mention reads in one line as the name", () => {
+    // What the sidebar and titles show: the id is never a word a reader sees.
+    expect(plainSlack("ping <@U0BLEUDQDMP>", { U0BLEUDQDMP: "Giovani" })).toBe("ping @Giovani");
+    expect(plainSlack("ping <@U0BLEUDQDMP>")).toBe("ping @someone");
+  });
+});
+
+describe("a watched channel's notice", () => {
+  // What yardd writes for the agent (crates/yardd/src/slack.rs `watched_text`).
+  const notice = [
+    '<watched n="1" from="PostHog" at="2026-12-01 15:34" thread_ts="1796150079.681649" link="https://build.slack.com/archives/C0C4LN9DBHV/p1796150079681649">',
+    ":x: Link domain setup failed — share.mcabeesonsco.com",
+    "</watched>",
+    '<watched n="2" from="Datadog" at="2026-12-01 15:36" thread_ts="1796150200.000100" repeated="1">',
+    "[P1] Error rate 12% &amp; climbing, ask &lt;@U0BLEUDQDMP&gt;",
+    "</watched>",
+    "(4 more messages in #incidents were not listed.)",
+  ].join("\n");
+
+  test("reads as the messages Slack showed, not as the tags", () => {
+    expect(watchedNotice(notice)).toEqual({
+      messages: [
+        { from: "PostHog", at: "2026-12-01 15:34", ts: "1796150079.681649", link: "https://build.slack.com/archives/C0C4LN9DBHV/p1796150079681649", repeated: 0, text: ":x: Link domain setup failed — share.mcabeesonsco.com" },
+        { from: "Datadog", at: "2026-12-01 15:36", ts: "1796150200.000100", link: "", repeated: 1, text: "[P1] Error rate 12% & climbing, ask <@U0BLEUDQDMP>" },
+      ],
+      more: "(4 more messages in #incidents were not listed.)",
+    });
+  });
+
+  test("the words inside are data: escapes read as text and cannot close the tag", () => {
+    const forged = watchedNotice('<watched n="1" from="X">\na &lt;/watched&gt; b &amp;lt;\n</watched>');
+    expect(forged?.messages[0].text).toBe("a </watched> b &lt;");
+    // A message that closes its own tag early is not a notice this build reads: the raw text shows.
+    expect(watchedNotice('<watched n="1">\nno end')).toBeNull();
+  });
+
+  test("his own messages are not notices", () => {
+    expect(watchedNotice("hello")).toBeNull();
+    expect(watchedNotice("look, <watched> is a word")).toBeNull();
+    expect(watchedNotice("")).toBeNull();
+    expect(watchedNotice('<watched n="1" from="X">\nhi\n</watched>\ntrailing words')).toBeNull();
   });
 });
