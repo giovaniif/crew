@@ -2,6 +2,15 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.30.1 (2026-12-01)
+
+- **Bug reports still reach the fixer after a rename.** The floating reporter looks for the agent called Fixer first, then for the one whose instructions say it handles bug reports, so renaming that agent no longer sends reports nowhere.
+
+## 0.30.0 (2026-12-01)
+
+- **Report a bug without leaving the app.** A floating button on every page captures the screen as you see it, takes more pictures by drag and drop or the file picker, and sends a short note to the Fixer agent, which reproduces the problem, fixes it, proves it and lands the change. Drag the button anywhere; right-click it to hide it, or turn it off in Settings → Bug reporter and turn it back on there.
+- **The Fixer agent** is created on the server with the same model as the coding session and no Slack: your report opens its conversation with the screenshots and its PR link appears there when the fix ships.
+
 ## 0.29.0 (2026-12-01)
 
 - **Updates no longer stop your sessions.** Engines and terminals run in a small keeper process that outlives the background service. Updating Switchyard, or the server it runs on, no longer kills a turn in flight or a terminal: they carry on where they were, and a turn cut by a crash finishes too. Approvals waiting before the update are still there, and terminals keep their scrollback. A reboot still ends running work, as before.
