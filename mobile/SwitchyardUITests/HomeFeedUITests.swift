@@ -10,6 +10,7 @@ final class HomeFeedUITests: XCTestCase {
 
         let slack = app.descendants(matching: .any).matching(identifier: "slack-row-C01").firstMatch
         XCTAssertTrue(slack.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.searchFields.firstMatch.exists || app.buttons["Search"].exists)
         slack.tap()
         let conversation = app.navigationBars["#deploys"]
         XCTAssertTrue(conversation.waitForExistence(timeout: 10))

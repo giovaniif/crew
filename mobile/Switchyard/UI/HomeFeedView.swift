@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeFeedView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var size
     @State private var query = ""
     @State private var deleting: AgentInfo?
 
@@ -51,15 +52,15 @@ struct HomeFeedView: View {
                 SlackImportRow(sync: sync)
             }
             if !attention.isEmpty {
-                Section("Needs you") { ForEach(attention) { row($0) } }
+                Section("Needs you") { ForEach(attention) { feedRow($0) } }
             }
             if !latest.isEmpty {
                 Section(latest.contains(where: \.pinned) ? "Pinned, then latest" : "Latest") {
-                    ForEach(latest.filter(\.pinned) + latest.filter { !$0.pinned }) { row($0) }
+                    ForEach(latest.filter(\.pinned) + latest.filter { !$0.pinned }) { feedRow($0) }
                 }
             }
             if !archived.isEmpty {
-                Section("Archived") { ForEach(archived) { row(.session($0)) } }
+                Section("Archived") { ForEach(archived) { feedRow(.session($0)) } }
             }
             if app.feedFilter == .agents && search.isEmpty {
                 Button("New agent", systemImage: "plus", action: newAgent)
@@ -79,6 +80,7 @@ struct HomeFeedView: View {
             }
         }
         .listStyle(.plain)
+        .listSectionSpacing(12)
         .navigationTitle("Switchyard")
         .navigationBarTitleDisplayMode(.large)
         .searchable(text: $query, prompt: "Search Switchyard")
@@ -87,7 +89,12 @@ struct HomeFeedView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Settings", systemImage: "gearshape") { app.showSettings = true }
             }
-            ToolbarSpacer(.flexible, placement: .bottomBar)
+            if size == .compact {
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                ToolbarSpacer(.fixed, placement: .bottomBar)
+            } else {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+            }
             ToolbarItem(placement: .bottomBar) {
                 Menu {
                     Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
@@ -132,7 +139,7 @@ struct HomeFeedView: View {
                                 }
                             }
                             .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 8)
+                            .padding(.horizontal, 7)
                             .frame(minHeight: 36)
                         }
                         .buttonStyle(.plain)
@@ -144,6 +151,11 @@ struct HomeFeedView: View {
             }
         }
         .scrollIndicators(.hidden)
+    }
+
+    private func feedRow(_ item: FeedItem) -> some View {
+        row(item)
+            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
     }
 
     @ViewBuilder private func row(_ item: FeedItem) -> some View {
