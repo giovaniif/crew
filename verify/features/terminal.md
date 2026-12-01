@@ -106,6 +106,18 @@ banner.
 yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Terminal"},{"expect":"css:.xterm","text":"$"},{"type":"echo TEST-gone-$((6*7)); exit\n","target":"label:Terminal input"},{"expect":"css:.xterm","text":"shell exited"},{"reload":true},{"goto":"session:{{sid_echo}}"},{"click":"role:button:Terminal"},{"expect":"css:.xterm-rows","text":"TEST-gone-42"},{"expect":"css:.xterm-rows","text":"shell exited"},{"wait":1500},{"expect":"text:terminal is closed","count":0},{"shot":"exited-after-reload"}]'
 ```
 
+### lives-through-restart
+Viewports: desktop
+A restart of yardd (an update) leaves the shell running in the keeper: after
+the page reconnects the tab is the same, its scrollback is back, and the
+shell still has the variable set before the restart.
+
+```sh
+yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:button:Terminal"},{"expect":"css:.xterm","text":"$"},{"type":"KEPT=TEST-kept; echo TEST-before-$((6*7))\n","target":"label:Terminal input"},{"expect":"css:.xterm","text":"TEST-before-42"}]'
+yv iso restart
+yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:button:Terminal"},{"expect":"css:.xterm-rows","text":"TEST-before-42","timeout":20000},{"expect":"text:shell exited","count":0},{"type":"echo \"$KEPT-$((1+2))\"\n","target":"label:Terminal input"},{"expect":"css:.xterm-rows","text":"TEST-kept-3"},{"shot":"after-restart"}]'
+```
+
 ### close-terminal
 Viewports: desktop
 The selected tab has a "Close terminal" cross. Closing tab 2 removes it and

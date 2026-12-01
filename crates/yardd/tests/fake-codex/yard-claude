@@ -30,6 +30,8 @@
 //   [wakeup] / [cron] / [cron-delete]  a ScheduleWakeup / CronCreate /
 //           CronDelete call, labelled by the real sidecar's toolStarted (so it
 //           carries `keepsAlive` / `endsCron`), then "Echo: <prompt>"
+//   [ask]   asks permission for a Bash command and waits for the answer
+//           (`permission`), then runs it ("Ran it.") or skips it ("Skipped it.")
 //   [chart] an MCP call to `chart` (verify/fakes/mcp-chart) that ends with
 //           its widget on `tool_completed` (`app`), then "Here is the chart."
 //   [[tool NAME {json}]]  calls Switchyard's agent tool NAME through the
@@ -300,6 +302,23 @@ async function runTools(calls) {
 }
 // A [steps] turn in progress: messages that arrive are folded into it.
 let steps = null;
+// [ask] questions waiting for their `permission`, by request id.
+const asking = new Map();
+
+async function runAsk(text) {
+  const requestId = `claude-ask-${process.pid}-${++n}`;
+  emit({ type: "approval_request", requestId, kind: "command", title: "echo asked", detail: "" });
+  const decision = await new Promise((resolve) => asking.set(requestId, resolve));
+  const id = `tool-${process.pid}-${++n}`;
+  if (decision === "deny") {
+    emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: "Skipped it." });
+  } else {
+    emit({ type: "tool_started", itemId: id, kind: "command", title: "Bash", detail: "echo asked" });
+    emit({ type: "tool_completed", itemId: id, ok: true, output: "asked" });
+    emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: "Ran it." });
+  }
+  emit({ type: "turn_completed", status: "completed" });
+}
 
 async function runSteps(text) {
   steps = { folded: [], interrupted: false };
@@ -503,6 +522,10 @@ for await (const line of console) {
       runSteps(text);
       continue;
     }
+    if (behaviorText.includes("[ask]")) {
+      runAsk(text);
+      continue;
+    }
     if (behaviorText.includes("[chart]")) {
       runChart(text);
       continue;
@@ -563,6 +586,11 @@ for await (const line of console) {
   } else if (msg.type === "permission" && question?.requestId === msg.requestId) {
     log(`answer ${JSON.stringify({ decision: msg.decision, answers: msg.answers ?? null })}`);
     answerQuestion(msg);
+  } else if (msg.type === "permission") {
+    log(`permission ${msg.requestId} ${msg.decision}`);
+    const resolve = asking.get(msg.requestId);
+    asking.delete(msg.requestId);
+    resolve?.(msg.decision);
   } else if (msg.type === "interrupt" && question) {
     question = null;
     emit({ type: "turn_completed", status: "interrupted" });

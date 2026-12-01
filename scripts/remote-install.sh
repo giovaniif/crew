@@ -53,6 +53,19 @@ if [ ! -d "$dest" ] && [ -n "$(health)" ]; then
   fail "a Switchyard this installer did not set up (perhaps the Docker image) already runs on port $port; update it where it runs"
 fi
 
+# Running turns and terminals live in yardd's keeper (`yardd keeper`, started
+# by yardd outside its service), so the restart below only swaps yardd. A
+# yardd from before keepers has none: its running turns stop this one time.
+live() {
+  if command -v curl >/dev/null; then
+    curl -fsS "http://127.0.0.1:$port/live" 2>/dev/null || true
+  else
+    wget -qO- "http://127.0.0.1:$port/live" 2>/dev/null || true
+  fi
+}
+live_before="$(live)"
+running_before="$(health)"
+
 echo "Downloading $asset"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -140,6 +153,11 @@ for _ in $(seq 1 30); do
 done
 [ -n "$health" ] || fail "yardd did not answer on port $port; see $logs"
 echo "Running: $health"
+if [ "$live_before" = keeper ]; then
+  echo "Running turns and terminals carried on through the update"
+elif [ -n "$running_before" ]; then
+  echo "The old yardd ran its engines itself, so turns that were running stopped; from now on they carry on through updates"
+fi
 
 # What the engines look like from the service's PATH. OpenCode, Grok and Gemini are
 # optional: they are named only where they are installed.

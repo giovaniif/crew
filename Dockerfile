@@ -83,7 +83,11 @@ COPY --from=web /out/yard-claude /opt/switchyard/yard-claude
 # namespaces in an unprivileged container, so every command would fail. The
 # container is the boundary instead. Approvals are still on-request.
 # YARD_WORKSPACE: where new sessions start and the folder picker opens.
+# YARD_KEEPER=off: a container is updated by replacing it, which ends every
+# process in it, so a keeper that outlives yardd (see keeper.rs) would buy
+# nothing here; yardd runs its engines itself and says so (/live: direct).
 ENV YARD_BIND=0.0.0.0 \
+    YARD_KEEPER=off \
     YARD_WORKSPACE=/workspace \
     YARD_CODEX_SANDBOX=danger-full-access \
     YARD_PORT=47717 \

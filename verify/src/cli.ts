@@ -13,7 +13,7 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
   iso up [--name n] [--engines fake|real] [--logged-out] [--pressure] [--env YARD_X=v,...] [--no-build]
   iso seed [--name n] [--profile basic|empty]
   iso down [--name n | --all] [--keep]
-  iso restart [--name n]         same port and data, like a user restarting yardd
+  iso restart [--name n] [--crash|--full]  same port and data, like an update: running turns go on (--crash SIGKILLs yardd, --full stops its keeper too)
   iso ls
 
   api '<op json>' [--iso n] [--wait '<match json>'] [--expect '<match json>'] [--save k=path,...] [--timeout ms] [--all]
@@ -53,7 +53,7 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
   selftest [--smoke]
 `;
 
-const BOOLS = ["force", "all", "keep", "logged-out", "pressure", "no-build", "full", "video", "show-scrollbars", "dry-run", "resolve", "smoke", "allow-spend", "help", "json", "fix-hint", "keep-open", "allow-errors", "no-fetch", "no-checkout", "apply"];
+const BOOLS = ["force", "all", "keep", "logged-out", "pressure", "no-build", "full", "crash", "video", "show-scrollbars", "dry-run", "resolve", "smoke", "allow-spend", "help", "json", "fix-hint", "keep-open", "allow-errors", "no-fetch", "no-checkout", "apply"];
 
 async function main(argv: string[]): Promise<[string, Result]> {
   const [cmd, ...rest] = argv;

@@ -174,7 +174,7 @@ async fn once(app: &Arc<App>, engine: &str, model: &str, transcript: &str) -> Re
             crate::codex::send(app, &id, &input, &[]).await?;
         } else {
             crate::claude::create(app, &id).await?;
-            crate::claude::send(app, &id, &input, &[])?;
+            crate::claude::send(app, &id, &input, &[]).await?;
         }
         let mut text = String::new();
         loop {

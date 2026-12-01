@@ -376,7 +376,7 @@ async fn send_to(app: &Arc<App>, sid: &str, engine: &str, text: &str, attachment
     match engine {
         "codex" => codex::send(app, sid, text, attachments).await,
         "opencode" | "grok" | "gemini" => acp::send(app, sid, text, attachments).await,
-        _ => claude::send(app, sid, text, attachments),
+        _ => claude::send(app, sid, text, attachments).await,
     }
 }
 
@@ -439,11 +439,7 @@ pub async fn interrupt(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
 
 fn force_stop(app: &Arc<App>, sid: &str, engine: &str) {
     if engine == "codex" {
-        if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
-            if let Backend::Codex { turn_id, .. } = &mut s.backend {
-                *turn_id = None;
-            }
-        }
+        codex::set_turn(app, sid, None);
     }
     if engine != "codex" && engine != "claude" {
         acp::end_turn_here(app, sid);

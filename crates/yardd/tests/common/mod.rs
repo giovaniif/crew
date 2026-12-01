@@ -140,6 +140,7 @@ pub struct Daemon {
     child: Option<Child>,
     pub port: u16,
     pub log: PathBuf,
+    data: PathBuf,
 }
 
 impl Daemon {
@@ -206,6 +207,16 @@ impl Daemon {
             .env_remove("YARD_HOST_NAME")
             .env_remove("YARD_BIND")
             .env_remove("YARD_CODEX_SANDBOX")
+            // A test run from inside the live yardd's service must not look
+            // like that service: its keeper would become a unit of the
+            // user's systemd instead of a child of the test's yardd.
+            .env_remove("INVOCATION_ID")
+            .env_remove("SYSTEMD_EXEC_PID")
+            .env_remove("YARD_KEEPER")
+            // A keeper whose test is gone (a panic past every cleanup)
+            // stops its engines instead of keeping them for a yardd that
+            // never comes.
+            .env("YARD_KEEPER_ORPHAN_SECS", "60")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(stderr);
@@ -218,6 +229,7 @@ impl Daemon {
             child: Some(child),
             port,
             log,
+            data: sandbox.data(),
         };
         daemon.wait_ready(from).then_some(daemon)
     }
@@ -275,10 +287,50 @@ impl Daemon {
         Client::connect(&self.url()).await
     }
 
-    /// A normal stop (SIGTERM): yardd flushes its store, then exits.
+    /// A normal stop of everything (SIGTERM): yardd flushes its store and
+    /// exits, then its keeper stops the engines and terminals, as when the
+    /// machine shuts down.
     pub fn stop(mut self) {
+        let keeper = keeper_pid(&self.data);
+        let kids = children(self.pid());
+        self.term_yardd();
+        stop_keeper(keeper, "-TERM");
+        reap(&kids);
+    }
+
+    /// SIGKILL of yardd and its keeper: no flush, no cleanup, as after a
+    /// power cut.
+    pub fn kill(mut self) {
+        let keeper = keeper_pid(&self.data);
         let mut child = self.child.take().unwrap();
         let kids = children(child.id());
+        let _ = child.kill();
+        let _ = child.wait();
+        stop_keeper(keeper, "-KILL");
+        reap(&kids);
+    }
+
+    /// Stop yardd alone (SIGTERM), as an update does: its keeper keeps the
+    /// engines and terminals running for the next yardd.
+    pub fn stop_yardd(mut self) {
+        self.term_yardd();
+    }
+
+    /// Kill yardd alone (SIGKILL), as a crash does: its keeper keeps the
+    /// engines and terminals running for the next yardd.
+    pub fn crash_yardd(mut self) {
+        let mut child = self.child.take().unwrap();
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+
+    /// The keeper this yardd uses, once it has one.
+    pub fn keeper_pid(&self) -> Option<String> {
+        keeper_pid(&self.data)
+    }
+
+    fn term_yardd(&mut self) {
+        let mut child = self.child.take().unwrap();
         let _ = Command::new("kill")
             .arg("-TERM")
             .arg(child.id().to_string())
@@ -288,32 +340,41 @@ impl Daemon {
             if Instant::now() > deadline {
                 let _ = child.kill();
                 let _ = child.wait();
-                reap(&kids);
                 panic!("yardd did not stop on SIGTERM within {WAIT:?}");
             }
             std::thread::sleep(Duration::from_millis(10));
         }
-        reap(&kids);
-    }
-
-    /// SIGKILL: no flush, no cleanup, as after a crash.
-    pub fn kill(mut self) {
-        let mut child = self.child.take().unwrap();
-        let kids = children(child.id());
-        let _ = child.kill();
-        let _ = child.wait();
-        reap(&kids);
     }
 }
 
 impl Drop for Daemon {
     fn drop(&mut self) {
         if let Some(mut child) = self.child.take() {
+            let keeper = keeper_pid(&self.data);
             let kids = children(child.id());
             let _ = child.kill();
             let _ = child.wait();
+            stop_keeper(keeper, "-TERM");
             reap(&kids);
         }
+    }
+}
+
+/// The keeper writes its pid next to its socket in the data dir.
+fn keeper_pid(data: &Path) -> Option<String> {
+    fs::read_to_string(data.join("keeper-v1.pid")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
+}
+
+/// SIGTERM makes a keeper stop its engines and terminals, then exit.
+fn stop_keeper(pid: Option<String>, signal: &str) {
+    let Some(pid) = pid else { return };
+    let _ = Command::new("kill").args([signal, pid.as_str()]).stderr(Stdio::null()).status();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while alive(&pid) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    if alive(&pid) {
+        let _ = Command::new("kill").args(["-KILL", pid.as_str()]).status();
     }
 }
 

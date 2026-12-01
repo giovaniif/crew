@@ -103,8 +103,27 @@ impl Tools {
         *self.url.lock().unwrap() = url;
     }
 
-    pub fn forget(&self, sid: &str) {
-        self.keys.lock().unwrap().retain(|_, s| s != sid);
+    /// Drop a conversation's key; returns the keys it had.
+    pub fn forget(&self, sid: &str) -> Vec<String> {
+        let mut gone = Vec::new();
+        self.keys.lock().unwrap().retain(|k, s| {
+            if s == sid {
+                gone.push(k.clone());
+            }
+            s != sid
+        });
+        gone
+    }
+
+    /// Keys an earlier yardd made: an engine that outlived it (in the
+    /// keeper) still calls with its conversation's key.
+    pub fn load(&self, live: &HashMap<String, Value>) {
+        let mut keys = self.keys.lock().unwrap();
+        for (k, v) in live {
+            if let (Some(key), Some(sid)) = (k.strip_prefix("toolkey:"), v.as_str()) {
+                keys.insert(key.to_string(), sid.to_string());
+            }
+        }
     }
 
     fn key_for(&self, sid: &str) -> String {
@@ -301,10 +320,16 @@ pub fn launch(app: &App, sid: &str) -> Option<Launch> {
         return None;
     }
     let command = std::env::current_exe().ok()?.to_string_lossy().into_owned();
+    // After an update the running binary's file is replaced: name the new one.
+    let command = command.strip_suffix(" (deleted)").map(str::to_string).unwrap_or(command);
+    let key = app.tools.key_for(sid);
+    if !crate::private::internal(sid) {
+        app.store.live(&format!("toolkey:{key}"), Some(json!(sid)));
+    }
     Some(Launch {
         command,
         args: vec!["agent-tools".into()],
-        env: vec![("YARD_TOOLS_URL".into(), url), ("YARD_TOOLS_KEY".into(), app.tools.key_for(sid))],
+        env: vec![("YARD_TOOLS_URL".into(), url), ("YARD_TOOLS_KEY".into(), key)],
     })
 }
 

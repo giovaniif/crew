@@ -123,7 +123,7 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, mut args: Value, 
     let server = record["server"].as_str().context("the widget names no server")?.to_string();
     let meta = app.meta(sid).context("no such session")?;
     if meta.engine == "claude" {
-        crate::claude::ensure(app, sid)?;
+        crate::claude::ensure(app, sid).await?;
         let r = app.id("wc");
         let tx = match app.sessions.lock().unwrap().get(sid).map(|s| &s.backend) {
             Some(Backend::Claude { tx, .. }) => tx.clone(),

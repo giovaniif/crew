@@ -238,6 +238,8 @@ pub struct App {
     pub slack: crate::slack::Slack,
     /// Agents' own tools: per-conversation keys and rate limits (see agent_tools).
     pub tools: crate::agent_tools::Tools,
+    /// The keeper every engine process and terminal runs in (see `kept`).
+    pub keeper: crate::kept::Slot,
     /// Sessions with queued messages to deliver; drained by a task in main
     /// (emit cannot talk to an engine itself).
     next_turns: mpsc::UnboundedSender<(String, Delivery)>,
@@ -311,6 +313,7 @@ impl App {
             mobile: crate::mobile::Mobile::load(crate::store::data_dir()),
             slack: crate::slack::Slack::load(crate::store::data_dir()),
             tools: crate::agent_tools::Tools::default(),
+            keeper: crate::kept::Slot::default(),
             next_turns,
             next_turns_rx: Mutex::new(Some(next_turns_rx)),
             naming,
@@ -802,9 +805,11 @@ impl App {
     }
 
     /// Put sessions read from disk back in memory. A turn that was open when
-    /// yardd died can never finish, so it is closed out as failed. A queued
-    /// session never started, so it goes back in the queue.
-    pub fn restore(&self, loaded: Vec<crate::store::Loaded>) {
+    /// yardd stopped goes on if its engine still runs in the keeper (`alive`,
+    /// see `kept::alive_turns`); any other can never finish, so it is closed
+    /// out as failed. A queued session never started, so it goes back in the
+    /// queue.
+    pub fn restore(&self, loaded: Vec<crate::store::Loaded>, alive: &std::collections::HashSet<String>) {
         let mut interrupted = Vec::new();
         let mut queued = Vec::new();
         let mut access_cards = Vec::new();
@@ -819,7 +824,7 @@ impl App {
                     if l.meta.status != "needs_approval" {
                         access_cards.push((l.meta.id.clone(), access.event()));
                     }
-                } else if l.meta.status != "idle" {
+                } else if l.meta.status != "idle" && !alive.contains(&l.meta.id) {
                     interrupted.push(l.meta.id.clone());
                 }
                 map.insert(

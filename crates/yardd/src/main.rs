@@ -19,6 +19,8 @@ mod held;
 mod guard;
 mod hosts;
 mod import;
+mod keeper;
+mod kept;
 mod login;
 mod mcp;
 mod mobile;
@@ -68,6 +70,18 @@ async fn health() -> &'static str {
     concat!("yardd ", env!("CARGO_PKG_VERSION"), " ", env!("YARD_BUILD_ID"))
 }
 
+/// Whether restarting this yardd keeps its running turns and terminals:
+/// `keeper` when they run in a keeper outside it, `direct` when they would
+/// stop with it. An older yardd has no such page (they stop). The Mac app
+/// and the installers word their restart question by it.
+async fn live_update(axum::extract::State(app): axum::extract::State<Arc<App>>) -> &'static str {
+    if app.keeper.live() {
+        "keeper"
+    } else {
+        "direct"
+    }
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     // An agent's engine starts this binary as its Switchyard tools' MCP server.
@@ -77,6 +91,12 @@ async fn main() -> anyhow::Result<()> {
     // An ACP agent starts it as the bridge to a connector Switchyard holds.
     if std::env::args().nth(1).as_deref() == Some("mcp-proxy") {
         return held::serve_stdio().await;
+    }
+    // The keeper of yardd's engines and terminals (see keeper.rs): the same
+    // binary, so an install ships nothing new.
+    if std::env::args().nth(1).as_deref() == Some("keeper") {
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        return keeper::main(&args).await;
     }
     let port: u16 = std::env::var("YARD_PORT")
         .ok()
@@ -94,7 +114,9 @@ async fn main() -> anyhow::Result<()> {
     };
 
     let (store, loaded) = store::open(&store::data_dir())?;
+    let live = store.take_live();
     let app = Arc::new(App::new(root.clone(), port, store));
+    app.tools.load(&live);
     // Agents' tools call back over loopback only, so they need yardd there.
     let loopback = binds.iter().find_map(|b| match b {
         b if b.is_loopback() => Some(*b),
@@ -104,7 +126,13 @@ async fn main() -> anyhow::Result<()> {
     });
     app.tools.set_url(loopback.map(|ip| format!("http://{}/agent-tools", std::net::SocketAddr::new(ip, port))));
     app.held.set_base(loopback.map(|ip| format!("http://{}", std::net::SocketAddr::new(ip, port))));
-    app.restore(loaded);
+    // Engines and terminals an earlier yardd left running in the keeper go on:
+    // their turns are not closed out, and they are picked up where they were.
+    kept::ack_saved(&app);
+    let keeper = kept::current(&app).await;
+    let alive = kept::alive_turns(&keeper, &live);
+    app.restore(loaded, &alive);
+    kept::reattach(&app, &keeper, &live);
     agents::retire(&app).await;
     remote::start(&app);
 
@@ -184,6 +212,7 @@ async fn main() -> anyhow::Result<()> {
     let router = Router::new()
         .route("/ws", get(ws::handler))
         .route("/health", get(health))
+        .route("/live", get(live_update))
         .route("/agent-tools", post(agent_tools::http))
         .route("/connector-proxy", post(held::proxy))
         .route("/connector/callback", get(held::callback))

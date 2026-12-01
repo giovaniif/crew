@@ -6,7 +6,6 @@ use std::{process::Stdio, sync::Arc};
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     process::Command,
     sync::{mpsc, oneshot},
 };
@@ -303,13 +302,13 @@ pub fn refresh_models_soon(app: &Arc<App>, account: &str) {
 }
 
 pub async fn create(app: &Arc<App>, sid: &str) -> Result<()> {
-    spawn(app, sid, None)
+    spawn(app, sid, None).await
 }
 
 /// A sidecar for a session that has none (restored after a restart, or
 /// dropped after a login), resuming its conversation. It runs no turn until
 /// a message comes; a widget's tool call needs only the process.
-pub fn ensure(app: &Arc<App>, sid: &str) -> Result<()> {
+pub async fn ensure(app: &Arc<App>, sid: &str) -> Result<()> {
     let pending = {
         let map = app.sessions.lock().unwrap();
         map.get(sid)
@@ -317,112 +316,29 @@ pub fn ensure(app: &Arc<App>, sid: &str) -> Result<()> {
             .map(|s| s.engine_ref.clone())
     };
     match pending {
-        Some(resume) => spawn(app, sid, resume),
+        Some(resume) => spawn(app, sid, resume).await,
         None => Ok(()),
     }
 }
 
-/// Start the sidecar. `resume` is a Claude Code session id to continue.
-fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> {
+/// Start the sidecar, through the keeper (see `kept`). `resume` is a Claude
+/// Code session id to continue.
+async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> {
     let meta = app.meta(sid).context("no such session")?;
     let mut cmd = sidecar_command(app)?;
-    cmd.stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::inherit())
-        .kill_on_drop(true);
     // An added account is its own config folder; Default keeps the environment.
     if let Some(dir) = app.accounts.config_dir("claude", &meta.account)? {
         cmd.env(crate::accounts::env_var("claude"), dir);
     }
-    let mut child = cmd
-        .spawn()
-        .context("could not start the Claude sidecar (YARD_SIDECAR unset: is `bun` on PATH?)")?;
-    // The sidecar's tree (sidecar, CLI, tool commands) is this session's usage.
-    let pid = child.id();
-    if let Some(pid) = pid {
-        app.guard.set_sidecar(sid, pid);
-    }
-    let mut stdin = child.stdin.take().context("sidecar stdin")?;
-    let stdout = child.stdout.take().context("sidecar stdout")?;
-
-    let (tx, mut rx) = mpsc::unbounded_channel::<String>();
-    tokio::spawn(async move {
-        while let Some(line) = rx.recv().await {
-            if stdin.write_all(line.as_bytes()).await.is_err() {
-                break;
-            }
-            if stdin.write_all(b"\n").await.is_err() {
-                break;
-            }
-            let _ = stdin.flush().await;
-        }
-    });
-
-    let (stop, mut stopped) = oneshot::channel::<()>();
-    // Before the reader starts, so a sidecar that dies at once is still the
-    // one the reader finds and clears.
+    // The session's channel exists before the process does, so lines sent
+    // while it starts (the turn's message) wait in it, in order.
+    let (tx, rx) = mpsc::unbounded_channel::<String>();
+    let (stop, stopped) = oneshot::channel::<()>();
     let own = tx.clone();
     if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
         s.backend = Backend::Claude { tx: tx.clone(), _stop: stop };
         s.active_at = crate::state::now_ms();
     }
-    let reader_app = app.clone();
-    let reader_sid = sid.to_string();
-    tokio::spawn(async move {
-        let mut child = child;
-        let mut lines = BufReader::new(stdout).lines();
-        loop {
-            let line = tokio::select! {
-                line = lines.next_line() => line,
-                // The session was deleted.
-                _ = &mut stopped => {
-                    let _ = child.kill().await;
-                    break;
-                }
-            };
-            let Ok(Some(line)) = line else { break };
-            let Ok(msg) = serde_json::from_str::<Value>(&line) else {
-                continue;
-            };
-            match msg["type"].as_str() {
-                Some("event") => reader_app.emit(&reader_sid, msg["event"].clone()),
-                Some("usage") => {
-                    if let Some(account) = reader_app.meta(&reader_sid).map(|m| m.account) {
-                        // A turn names only the windows it touched.
-                        reader_app.update_usage("claude", &account, |kept| crate::usage::merge_claude_turn(kept, &msg["usage"]));
-                    }
-                }
-                Some("reply") => reader_app.mcp.reply(&msg),
-                Some("session") => {
-                    if let Some(id) = msg["claudeSessionId"].as_str() {
-                        reader_app.set_engine_ref(&reader_sid, id);
-                    }
-                }
-                _ => {}
-            }
-        }
-        let _ = child.wait().await;
-        if let Some(pid) = pid {
-            reader_app.guard.clear_sidecar(&reader_sid, pid);
-        }
-        // A dead sidecar left in place swallows the next message, and that
-        // turn never ends. Pending makes the next message start a new one
-        // that resumes the conversation.
-        let mut current = false;
-        if let Some(s) = reader_app.sessions.lock().unwrap().get_mut(&reader_sid) {
-            if matches!(&s.backend, Backend::Claude { tx, .. } if tx.same_channel(&own)) {
-                s.backend = Backend::Pending;
-                current = true;
-            }
-        }
-        drop(own);
-        // The sidecar is gone: close out whatever turn was open. One already
-        // replaced (the host agent starts a fresh one per question) had none.
-        if current {
-            reader_app.fail_open_turn(&reader_sid, "The Claude sidecar exited. The next message starts it again.");
-        }
-    });
-
     let restricted = crate::private::restricted(app, sid);
     // A session gets Switchyard's tools as an MCP server: an agent's, or `request_connector` alone.
     let tools = crate::agent_tools::launch(app, sid).filter(|_| !restricted).map(|l| l.claude());
@@ -446,7 +362,116 @@ fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> {
         })
         .to_string(),
     );
-    Ok(())
+    let mut spec = crate::kept::Spec::from_command(&cmd, json!({ "kind": "claude", "sid": sid }));
+    spec.stderr = true;
+    match crate::kept::spawn(app, spec).await {
+        Ok((proc, out)) => {
+            // The sidecar's tree (sidecar, CLI, tool commands) is this session's usage.
+            app.guard.set_sidecar(sid, proc.pid);
+            run(app, sid, proc, out, rx, stopped, own);
+            Ok(())
+        }
+        Err(e) => {
+            if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
+                if matches!(&s.backend, Backend::Claude { tx, .. } if tx.same_channel(&own)) {
+                    s.backend = Backend::Pending;
+                }
+            }
+            Err(e.context("could not start the Claude sidecar (YARD_SIDECAR unset: is `bun` on PATH?)"))
+        }
+    }
+}
+
+/// A sidecar an earlier yardd started, still running in the keeper: the
+/// session talks to it again, from the output that yardd had not handled.
+/// Its turn, its pending permission prompts (the sidecar holds them) and its
+/// Claude Code session carry on as if nothing happened.
+pub fn adopt(app: &Arc<App>, sid: &str, proc: crate::kept::Proc, out: mpsc::UnboundedReceiver<crate::kept::Out>) {
+    let (tx, rx) = mpsc::unbounded_channel::<String>();
+    let (stop, stopped) = oneshot::channel::<()>();
+    let own = tx.clone();
+    if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
+        s.backend = Backend::Claude { tx, _stop: stop };
+    }
+    app.guard.set_sidecar(sid, proc.pid);
+    run(app, sid, proc, out, rx, stopped, own);
+}
+
+fn run(
+    app: &Arc<App>,
+    sid: &str,
+    proc: crate::kept::Proc,
+    mut out: mpsc::UnboundedReceiver<crate::kept::Out>,
+    mut rx: mpsc::UnboundedReceiver<String>,
+    mut stopped: oneshot::Receiver<()>,
+    own: mpsc::UnboundedSender<String>,
+) {
+    let writer = proc.clone();
+    tokio::spawn(async move {
+        while let Some(line) = rx.recv().await {
+            writer.write_line(&line);
+        }
+    });
+    let pid = Some(proc.pid);
+    let reader_app = app.clone();
+    let reader_sid = sid.to_string();
+    tokio::spawn(async move {
+        loop {
+            let next = tokio::select! {
+                next = out.recv() => next,
+                // The session was deleted, or its sidecar dropped.
+                _ = &mut stopped => {
+                    proc.kill();
+                    break;
+                }
+            };
+            let (line, end) = match next {
+                Some(crate::kept::Out::Line(line, end)) => (line, end),
+                Some(crate::kept::Out::Data(..)) => continue,
+                Some(crate::kept::Out::Exit) | None => break,
+            };
+            let _handled = proc.processed(&reader_app, end);
+            let Ok(msg) = serde_json::from_str::<Value>(&line) else {
+                continue;
+            };
+            match msg["type"].as_str() {
+                Some("event") => reader_app.emit(&reader_sid, msg["event"].clone()),
+                Some("usage") => {
+                    if let Some(account) = reader_app.meta(&reader_sid).map(|m| m.account) {
+                        // A turn names only the windows it touched.
+                        reader_app.update_usage("claude", &account, |kept| crate::usage::merge_claude_turn(kept, &msg["usage"]));
+                    }
+                }
+                Some("reply") => reader_app.mcp.reply(&msg),
+                Some("session") => {
+                    if let Some(id) = msg["claudeSessionId"].as_str() {
+                        reader_app.set_engine_ref(&reader_sid, id);
+                    }
+                }
+                _ => {}
+            }
+        }
+        proc.forget(&reader_app);
+        if let Some(pid) = pid {
+            reader_app.guard.clear_sidecar(&reader_sid, pid);
+        }
+        // A dead sidecar left in place swallows the next message, and that
+        // turn never ends. Pending makes the next message start a new one
+        // that resumes the conversation.
+        let mut current = false;
+        if let Some(s) = reader_app.sessions.lock().unwrap().get_mut(&reader_sid) {
+            if matches!(&s.backend, Backend::Claude { tx, .. } if tx.same_channel(&own)) {
+                s.backend = Backend::Pending;
+                current = true;
+            }
+        }
+        drop(own);
+        // The sidecar is gone: close out whatever turn was open. One already
+        // replaced (the host agent starts a fresh one per question) had none.
+        if current {
+            reader_app.fail_open_turn(&reader_sid, "The Claude sidecar exited. The next message starts it again.");
+        }
+    });
 }
 
 fn line(app: &Arc<App>, sid: &str, msg: Value) -> Result<()> {
@@ -461,9 +486,9 @@ fn line(app: &Arc<App>, sid: &str, msg: Value) -> Result<()> {
 
 /// The sidecar reads image attachments from disk and builds the content
 /// blocks itself; yardd only passes the records.
-pub fn send(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) -> Result<()> {
-    // A session restored after a restart gets a fresh sidecar that resumes
-    // the saved Claude Code session.
+pub async fn send(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) -> Result<()> {
+    // A session restored after a restart with no sidecar left gets a fresh
+    // one that resumes the saved Claude Code session.
     // So does a session whose sidecar was dropped after a login, which may
     // have no Claude Code session to resume yet.
     let pending = {
@@ -473,7 +498,7 @@ pub fn send(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) -> Res
             .map(|s| s.engine_ref.clone())
     };
     if let Some(resume) = pending {
-        spawn(app, sid, resume)?;
+        spawn(app, sid, resume).await?;
     }
     // Each turn names its mode, so a turn on a watched channel's notice runs
     // in Plan and the next one goes back to the session's (the sidecar

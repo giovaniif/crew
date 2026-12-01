@@ -169,7 +169,14 @@ export async function isoUp(a: Args): Promise<Result> {
     YARD_HOST_NAME: str(a, "host-name", "iso-host")!,
     SHELL: "/bin/bash",
     BASH_SILENCE_DEPRECATION_WARNING: "1",
+    // Engines and terminals run in a keeper that outlives yardd (see
+    // keeper.rs). One whose yardd is gone for half an hour stops them, so a
+    // forgotten environment does not keep fakes running for ever.
+    YARD_KEEPER_ORPHAN_SECS: "1800",
   };
+  // The live yardd's service markers: an isolated daemon is no service.
+  delete env.INVOCATION_ID;
+  delete env.SYSTEMD_EXEC_PID;
   if (engines === "fake") {
     // Scripted engines first on PATH, a throwaway HOME, gh and ssh that never leave the machine.
     env.PATH = `${OUR_FAKES}:${TEST_FAKES}:${process.env.PATH}`;
@@ -240,19 +247,26 @@ async function startDaemon(root: string, data: string, port: number, env: Record
   return { pid, body };
 }
 
-async function stopDaemon(pid: number) {
+async function stopDaemon(pid: number, sig: NodeJS.Signals = "SIGTERM") {
   if (!alive(pid)) return;
-  killGroup(pid);
+  killGroup(pid, sig);
   for (let i = 0; i < 30 && alive(pid); i++) await sleep(100);
   if (alive(pid)) killGroup(pid, "SIGKILL");
 }
 
-/** Stops and starts the same daemon on the same port and data: what a user's restart looks like. */
+/**
+ * Stops and starts the same daemon on the same port and data: what a user's
+ * restart (an update) looks like. Its keeper stays, so running turns and
+ * terminals go on. `--crash` kills yardd with SIGKILL instead; `--full` stops
+ * the keeper too, as a reboot would.
+ */
 export async function isoRestart(a: Args): Promise<Result> {
   const name = str(a, "name", DEFAULT_ISO)!;
   const iso = loadIso(name);
   const env: Record<string, string> = readJson(join(ISO_DIR, name, "env.json"));
-  await stopDaemon(iso.pid);
+  const keeper = keeperPid(iso.data);
+  await stopDaemon(iso.pid, a.flags.crash ? "SIGKILL" : "SIGTERM");
+  if (a.flags.full) await stopKeeper(iso.data);
   if (!a.flags["no-build"]) {
     const fresh = buildFreshness();
     if (!fresh.fresh) build();
@@ -260,7 +274,33 @@ export async function isoRestart(a: Args): Promise<Result> {
   const { pid, body } = await startDaemon(iso.root, iso.data, iso.port, env);
   const next = { ...iso, pid, build: readJson(STAMP), startedAt: new Date().toISOString() };
   writeJson(isoFile(name), next);
-  return { ok: true, iso: next, health: body };
+  const live = await fetch(`http://127.0.0.1:${iso.port}/live`, { signal: AbortSignal.timeout(1000) })
+    .then((r) => (r.ok ? r.text() : null))
+    .catch(() => null);
+  return { ok: true, iso: next, health: body, keeper: { before: keeper, after: keeperPid(iso.data), live: live?.trim() ?? null } };
+}
+
+/** The keeper of a data dir writes its pid next to its socket. */
+function keeperPid(data: string): number | null {
+  const file = join(data, "keeper-v1.pid");
+  if (!existsSync(file)) return null;
+  const pid = Number(readFileSync(file, "utf8").trim());
+  return pid > 0 && alive(pid) ? pid : null;
+}
+
+/** SIGTERM makes a keeper stop its engines and terminals, then exit. */
+async function stopKeeper(data: string) {
+  const pid = keeperPid(data);
+  if (!pid) return;
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch {}
+  for (let i = 0; i < 30 && alive(pid); i++) await sleep(100);
+  if (alive(pid)) {
+    try {
+      process.kill(pid, "SIGKILL");
+    } catch {}
+  }
 }
 
 function killGroup(pid: number, sig: NodeJS.Signals = "SIGTERM") {
@@ -284,6 +324,8 @@ export async function isoDown(a: Args): Promise<Result> {
     const cmdline = existsSync(`/proc/${iso.pid}/cmdline`) ? readFileSync(`/proc/${iso.pid}/cmdline`, "utf8") : "";
     const ours = process.platform !== "linux" || cmdline.includes(YARDD) || !alive(iso.pid);
     if (ours) await stopDaemon(iso.pid);
+    // Its keeper, in a session of its own, holds the engines and terminals.
+    if (ours) await stopKeeper(iso.data);
     if (!a.flags.keep && iso.root.startsWith(tmpdir())) rmSync(iso.root, { recursive: true, force: true });
     rmSync(join(ISO_DIR, name), { recursive: true, force: true });
     stopped.push(name);
