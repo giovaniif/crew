@@ -13,6 +13,7 @@ import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { SlackIcons } from "./SlackIcon";
+import { sidebarSlackConversations } from "./slackInbox";
 import { agentHost, agentOf, agentsAttention, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
 import { size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
@@ -1210,7 +1211,9 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   const { placements, place } = useSidebarPlacement();
   const slackKey = (c: SlackConversation) => `slack:${c.team}/${c.id}`;
   const agentKey = (a: Agent) => `agent:${a.id}`;
-  const sidebarKeys = [...state.agents.map(agentKey), ...state.slackInbox.map(slackKey)];
+  // Opened-only channels can feed Threads, but never return to the sidebar.
+  const slackConversations = sidebarSlackConversations(state.slackInbox);
+  const sidebarKeys = [...state.agents.map(agentKey), ...slackConversations.map(slackKey)];
   const extraGroups = new Map<string, string[]>();
   const extraPinned: string[] = [];
   for (const key of sidebarKeys) {
@@ -1231,7 +1234,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   ])].sort((a, b) => a.localeCompare(b));
   const unplaced = (key: string) => !placements[key]?.pinned && !placements[key]?.group;
   const agents = state.agents.filter((a) => unplaced(agentKey(a)));
-  const slack = state.slackInbox.filter((c) => unplaced(slackKey(c)));
+  const slack = slackConversations.filter((c) => unplaced(slackKey(c)));
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const [folded, toggleSection] = useCollapsedGroups(SECTIONS_KEY);
   const { route } = state;
@@ -1351,7 +1354,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   );
   const extraRows = new Map<string, ReactNode>([
     ...state.agents.map((a) => [agentKey(a), agentRow(a)] as const),
-    ...state.slackInbox.map((c) => [slackKey(c), slackRow(c)] as const),
+    ...slackConversations.map((c) => [slackKey(c), slackRow(c)] as const),
   ]);
   const extraSessions = new Map(state.agents.map((agent) => [agentKey(agent), conversationOf(agent, state.sessions)]));
   const placedChats = (keys: string[]) => keys.flatMap((key) => {

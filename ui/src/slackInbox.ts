@@ -43,6 +43,13 @@ export function applyMessage(pages: Record<string, SlackPage>, team: string, cha
   return next;
 }
 
+/** What belongs in the sidebar: DMs, imported channels and favorites. A
+ *  channel opened from Threads is reachable but still not listed here. Older
+ *  yardds do not send `imported`, and every channel they list belongs. */
+export function sidebarSlackConversations(list: SlackConversation[]): SlackConversation[] {
+  return list.filter((c) => c.kind === "im" || c.kind === "mpim" || c.imported !== false || c.favorite);
+}
+
 /** The conversations the sidebar shows: newest first, `limit` of them, but
  *  never hiding one with unread messages or the one open. */
 export function shownConversations(list: SlackConversation[], limit: number, open: string | null): SlackConversation[] {

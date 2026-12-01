@@ -1,13 +1,13 @@
 //! The owner's own Slack, kept in `yard.db`: every direct message and group
-//! DM (new ones too), and the channels he imports, as read through his user
-//! token.
+//! DM (new ones too), and the channels he imports in the sidebar, as read
+//! through his user token. Live messages from other channels feed Threads.
 //!
 //! - **Channels** (`slack.inbox.channels`: those he is in, from
 //!   `users.conversations`; `slack.inbox.import { channel, on }`): an imported
 //!   channel is loaded like a DM (60 days, then live) and listed with them;
-//!   one turned off is forgotten. Its read mark stays here: marking a channel
-//!   read in Slack takes `channels:write`, which can also make and archive
-//!   channels, and his app does not ask for it.
+//!   one turned off leaves the sidebar unless opened from Threads. Its read
+//!   mark stays here: marking a channel read in Slack takes `channels:write`,
+//!   which can also make and archive channels, and his app does not ask for it.
 //!
 //! - **Sync** (`sync`), in the background when his connection says hello the
 //!   first time in this process, and again after a connection that dropped
@@ -18,13 +18,15 @@
 //!   one already loaded catches up from its newest stored message. One
 //!   conversation at a time: the Web API client waits out rate limits.
 //! - **Live** (`on_event`): his user events. A message in a DM or group DM is
-//!   stored, an unknown conversation (someone new wrote) looked up first; an
-//!   edit (`message_changed`) replaces the text, a deletion marks it deleted,
-//!   a thread reply counts on its parent, reactions are kept per message.
+//!   stored, an unknown conversation (someone new wrote) looked up first;
+//!   channel messages feed Threads even when not imported into the sidebar.
+//!   An edit (`message_changed`) replaces the text, a deletion marks it
+//!   deleted, a thread reply counts on its parent, reactions are kept per message.
 //! - **Reading** (`handle`): `slack.inbox.list`, `slack.inbox.messages`
 //!   (a page of the newest top-level messages, `before` a ts for older ones,
 //!   fetched from Slack when the stored ones run out; `thread` a thread,
-//!   fetched fresh), `slack.inbox.read` (his read mark, here and in Slack:
+//!   fetched fresh), `slack.inbox.threads` and `slack.inbox.openThread`,
+//!   `slack.inbox.read` (his read mark, here and in Slack:
 //!   `conversations.mark`). Changes are broadcast as `slack.inbox` (the list)
 //!   and `slack.inbox.message` (one message, new or changed).
 //! - **Replying, as him** (`slack.inbox.send { text, thread? }`:
@@ -209,18 +211,22 @@ impl Inbox {
         }
     }
 
-    /// Conversations with messages or opened by the owner, newest first.
+    /// Sidebar conversations with messages, plus opened (not imported)
+    /// channels whose page a Threads entry reached, newest first.
     pub fn list(&self, me: &str) -> Value {
         let rows = self.with(|c| {
             let mut stmt = c.prepare(
                 "SELECT team, id, kind, name, peer, last_ts, last_read,
                    (SELECT COUNT(*) FROM slack_messages m WHERE m.team = v.team AND m.channel = v.id AND m.ts > v.last_read
                       AND m.user != ?1 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast')),
-                   favorite, COALESCE((SELECT image FROM slack_users u WHERE u.team = v.team AND u.id = v.peer), ''),
+                   favorite, imported, opened, COALESCE((SELECT image FROM slack_users u WHERE u.team = v.team AND u.id = v.peer), ''),
                    (SELECT COUNT(*) FROM slack_messages m WHERE m.team = v.team AND m.channel = v.id AND m.ts > v.last_read
                       AND m.user != ?1 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast')
                       AND (instr(m.text, '<@' || ?1 || '>') > 0 OR instr(m.text, '<@' || ?1 || '|') > 0 OR instr(m.text, '<!channel') > 0 OR instr(m.text, '<!here') > 0 OR instr(m.text, '<!everyone') > 0))
-                 FROM slack_conversations v WHERE last_ts != '' OR opened = 1 ORDER BY last_ts DESC",
+                 FROM slack_conversations v
+                 WHERE (last_ts != '' OR opened = 1)
+                   AND (v.kind IN ('im', 'mpim') OR v.imported = 1 OR v.opened = 1 OR v.favorite = 1)
+                 ORDER BY last_ts DESC",
             )?;
             let rows = stmt.query_map([me], |r| {
                 Ok(json!({
@@ -233,11 +239,13 @@ impl Inbox {
                     "lastRead": r.get::<_, String>(6)?,
                     "unread": r.get::<_, i64>(7)?,
                     "favorite": r.get::<_, i64>(8)? != 0,
-                    "face": r.get::<_, String>(9)?,
+                    "imported": r.get::<_, i64>(9)? != 0,
+                    "opened": r.get::<_, i64>(10)? != 0,
+                    "face": r.get::<_, String>(11)?,
                     // The unread ones that mention him (or @channel, @here,
                     // @everyone): a channel's badge counts these only, as
                     // Slack's does; its other unread messages just bold it.
-                    "mentions": r.get::<_, i64>(10)?,
+                    "mentions": r.get::<_, i64>(12)?,
                 }))
             })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()
@@ -268,15 +276,22 @@ impl Inbox {
         self.with(|c| c.query_row("SELECT name FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional()).flatten()
     }
 
-    /// Threads and mentions the inbox has synced, ordered by the latest cached activity.
+    fn face_of(&self, team: &str, user: &str) -> Option<String> {
+        self.with(|c| c.query_row("SELECT image FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional()).flatten().filter(|s| !s.is_empty())
+    }
+
+    /// Threads and mentions in the connected inbox, including channels that
+    /// are not in the sidebar, ordered by the latest cached activity.
     fn threads(&self, team: &str, me: &str, offset: u64) -> Result<Vec<Value>> {
-        self.with(|c| {
+        let mut rows = self.with(|c| {
             let mut stmt = c.prepare(
                 "WITH activity AS (
                     SELECT channel, CASE WHEN thread_ts = '' THEN ts ELSE thread_ts END AS root,
                            ts, reply_count, thread_ts,
                            CASE WHEN user != ?2 AND (instr(text, '<@' || ?2 || '>') > 0
                                OR instr(text, '<@' || ?2 || '|') > 0
+                               OR instr(attachments, '<@' || ?2 || '>') > 0
+                               OR instr(attachments, '<@' || ?2 || '|') > 0
                                OR instr(text, '<!channel') > 0 OR instr(text, '<!here') > 0
                                OR instr(text, '<!everyone') > 0) THEN ts END AS mention
                     FROM slack_messages WHERE team = ?1 AND deleted = 0
@@ -286,12 +301,11 @@ impl Inbox {
                     WHERE reply_count > 0 OR (thread_ts != '' AND thread_ts != ts) OR mention IS NOT NULL
                     GROUP BY channel, root
                 )
-                SELECT t.channel, v.name, t.root, t.latest, t.mention, m.text, m.attachments, m.reply_count
+                SELECT t.channel, v.name, t.root, t.latest, t.mention, m.text, m.attachments, m.reply_count, m.user, m.username, m.icon
                 FROM threads t JOIN slack_conversations v ON v.team = ?1 AND v.id = t.channel
                 JOIN slack_messages m ON m.team = ?1 AND m.channel = t.channel AND m.ts = COALESCE(
                     (SELECT p.ts FROM slack_messages p WHERE p.team = ?1 AND p.channel = t.channel
                         AND p.ts = t.root AND p.deleted = 0), t.latest)
-                WHERE v.kind IN ('im', 'mpim') OR v.imported = 1
                 ORDER BY t.latest DESC, t.channel DESC, t.root DESC LIMIT ?3 OFFSET ?4",
             )?;
             let rows = stmt.query_map(params![team, me, PAGE as i64 + 1, offset], |r| {
@@ -305,11 +319,36 @@ impl Inbox {
                     "latest": r.get::<_, String>(3)?,
                     "mention": r.get::<_, Option<String>>(4)?,
                     "preview": preview(&text),
+                    "previewRaw": super::clip_line(&text, 300),
                     "replies": r.get::<_, i64>(7)?,
+                    "authorId": r.get::<_, String>(8)?,
+                    "author": r.get::<_, String>(9)?,
+                    "face": r.get::<_, String>(10)?,
                 }))
             })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()
-        }).context("Could not read Slack threads.")
+        }).context("Could not read Slack threads.")?;
+        for entry in &mut rows {
+            let id = entry["authorId"].as_str().unwrap_or("").to_string();
+            let name = self.name_of(team, &id);
+            if entry["author"].as_str().unwrap_or("").is_empty() {
+                entry["author"] = json!(name.clone().unwrap_or_else(|| if id.is_empty() { "Someone".into() } else { id.clone() }));
+            }
+            if entry["face"].as_str().unwrap_or("").is_empty() {
+                entry["face"] = json!(self.face_of(team, &id).unwrap_or_default());
+            }
+            let mut users = serde_json::Map::new();
+            for user in mentions(entry["previewRaw"].as_str().unwrap_or("")) {
+                if let Some(name) = self.name_of(team, &user) {
+                    users.insert(user, json!(name));
+                }
+            }
+            if let (false, Some(name)) = (id.is_empty(), name) {
+                users.insert(id, json!(name));
+            }
+            entry["users"] = Value::Object(users);
+        }
+        Ok(rows)
     }
 
     fn conversation(&self, team: &str, id: &str) -> Option<(String, String, bool, bool)> {
@@ -336,6 +375,12 @@ impl Inbox {
 
     fn imported(&self, team: &str, id: &str) -> bool {
         self.with(|c| c.query_row("SELECT imported FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |r| r.get::<_, i64>(0)).optional())
+            .flatten()
+            .is_some_and(|v| v != 0)
+    }
+
+    fn opened(&self, team: &str, id: &str) -> bool {
+        self.with(|c| c.query_row("SELECT opened FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |r| r.get::<_, i64>(0)).optional())
             .flatten()
             .is_some_and(|v| v != 0)
     }
@@ -383,7 +428,9 @@ impl Inbox {
     fn unread(&self, team: &str, me: &str) -> Vec<(String, String)> {
         self.with(|c| {
             let mut stmt = c.prepare(
-                "SELECT id, last_read FROM slack_conversations v WHERE team = ?1 AND EXISTS (
+                "SELECT id, last_read FROM slack_conversations v WHERE team = ?1
+                   AND (v.kind IN ('im', 'mpim') OR v.imported = 1 OR v.favorite = 1)
+                   AND EXISTS (
                    SELECT 1 FROM slack_messages m WHERE m.team = v.team AND m.channel = v.id AND m.ts > v.last_read
                      AND m.user != ?2 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast'))
                  ORDER BY last_ts DESC LIMIT ?3",
@@ -1217,17 +1264,17 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
     match ev["type"].as_str().unwrap_or("") {
         "message" => {
             let Some(channel) = ev["channel"].as_str() else { return Ok(()) };
-            let kind = ev["channel_type"].as_str().unwrap_or(if channel.starts_with('D') { "im" } else { "" });
-            // A channel counts only once he imported it.
-            if kind != "im" && kind != "mpim" && !inbox.imported(&team, channel) {
-                return Ok(());
-            }
+            // Channels stay out of the sidebar until imported or opened from
+            // Threads, but their live messages still feed Threads and mentions.
+            let event_kind = ev["channel_type"].as_str().unwrap_or(if channel.starts_with('D') { "im" } else { "" });
+            let in_sidebar = event_kind == "im" || event_kind == "mpim" || inbox.imported(&team, channel) || inbox.opened(&team, channel);
             if inbox.conversation(&team, channel).is_none() {
-                // Someone new wrote: a DM yardd has not seen.
+                // Someone new wrote: a conversation yardd has not seen.
                 let info = app.slack.api(token, "conversations.info", &[("channel", channel)]).await?;
                 let (kind, name, peer) = describe(app, token, &team, &me.bot_user, &info["channel"]).await;
                 inbox.put_conversation(&team, channel, &kind, &name, &peer);
-                inbox.with(|c| c.execute("UPDATE slack_conversations SET synced = 1 WHERE team = ?1 AND id = ?2", params![team, channel]));
+                // A later calendar day is read from Slack when it is opened.
+                inbox.with(|c| c.execute("UPDATE slack_conversations SET synced = 0 WHERE team = ?1 AND id = ?2", params![team, channel]));
             }
             let changed_ts = match ev["subtype"].as_str() {
                 Some("message_changed") => {
@@ -1254,15 +1301,19 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                     inbox.put_message(&team, channel, ev, true);
                     let ts = ev["ts"].as_str().map(str::to_string);
                     // A reply changes its parent's count too.
-                    if let Some(parent) = ev["thread_ts"].as_str().filter(|t| Some(*t) != ts.as_deref()) {
-                        send_message(app, &team, channel, parent);
+                    if in_sidebar {
+                        if let Some(parent) = ev["thread_ts"].as_str().filter(|t| Some(*t) != ts.as_deref()) {
+                            send_message(app, &team, channel, parent);
+                        }
                     }
                     ts
                 }
             };
-            if let Some(ts) = changed_ts {
-                if send_message(app, &team, channel, &ts) {
-                    queue_file_metadata(app, team, channel.to_string(), vec![ts]);
+            if in_sidebar {
+                if let Some(ts) = changed_ts {
+                    if send_message(app, &team, channel, &ts) {
+                        queue_file_metadata(app, team, channel.to_string(), vec![ts]);
+                    }
                 }
             }
             inbox.touched();
@@ -1275,7 +1326,10 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
             toggle(&mut list, name, user, kind == "reaction_added");
             learn_user(app, token, &team, user).await;
             inbox.with(|c| c.execute("UPDATE slack_messages SET reactions = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3", params![team, channel, ts, Value::Array(list).to_string()]));
-            send_message(app, &team, channel, ts);
+            let dm = inbox.conversation(&team, channel).is_some_and(|(kind, ..)| kind == "im" || kind == "mpim");
+            if dm || inbox.imported(&team, channel) || inbox.opened(&team, channel) {
+                send_message(app, &team, channel, ts);
+            }
         }
         _ => {}
     }
@@ -1421,6 +1475,19 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let more = threads.len() > PAGE;
             threads.truncate(PAGE);
             json!({ "op": "slack.inbox.threads", "threads": threads, "more": more })
+        }
+        "slack.inbox.openThread" => {
+            let m = me.context("Your Slack is not connected.")?;
+            let (team, channel) = (s("team"), s("channel"));
+            anyhow::ensure!(!team.is_empty() && !channel.is_empty(), "missing `team` or `channel`");
+            anyhow::ensure!(team == m.team_id, "That Slack workspace is not connected here.");
+            inbox.conversation(&team, &channel).context("no such conversation")?;
+            load_conversation(app, &m.user_token, &team, &channel).await?;
+            anyhow::ensure!(ready(app).is_some_and(|current| current.team_id == team && current.user_id == m.user_id), "Your Slack account changed while opening the thread.");
+            inbox.with(|c| c.execute("UPDATE slack_conversations SET opened = 1 WHERE team = ?1 AND id = ?2", params![team, channel]))
+                .filter(|updated| *updated > 0).context("Could not save the Slack conversation.")?;
+            broadcast_list(app);
+            json!({ "op": "slack.inbox.threadOpened", "team": team, "channel": channel })
         }
         "slack.inbox.openDm" => {
             let m = me.context("Your Slack is not connected.")?;
@@ -1757,6 +1824,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("yard-inbox-mentions-{}", std::process::id()));
         let inbox = Inbox::open(&dir);
         inbox.put_conversation("T", "C1", "channel", "#eng", "");
+        inbox.with(|c| c.execute("UPDATE slack_conversations SET imported = 1 WHERE id = 'C1'", []));
         for (ts, user, text) in [
             ("1.000100", "U2", "plain news"),
             ("2.000100", "U2", "<@U1> can you look?"),
@@ -1775,6 +1843,32 @@ mod tests {
         inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = '2.000100' WHERE id = 'C1'", []));
         let list = inbox.list("U1");
         assert_eq!((list[0]["unread"].as_i64(), list[0]["mentions"].as_i64()), (Some(3), Some(2)), "{list:?}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn threads_include_live_channels_and_attachment_mentions() {
+        let dir = std::env::temp_dir().join(format!("yard-inbox-threads-{}", std::process::id()));
+        let inbox = Inbox::open(&dir);
+        inbox.put_conversation("T", "C1", "channel", "#eng", "");
+        inbox.put_member("T", &json!({ "id": "U2", "profile": { "display_name": "Ana", "image_72": "https://example.com/ana.png" } }));
+        inbox.put_member("T", &json!({ "id": "U1ABC", "real_name": "Gio" }));
+        inbox.put_message("T", "C1", &json!({ "ts": "1.000100", "user": "U2", "text": "*hello* root", "reply_count": 1 }), true);
+        inbox.put_message("T", "C1", &json!({ "ts": "2.000100", "user": "U2", "text": "<@U1ABC> reply", "thread_ts": "1.000100" }), true);
+        // Integrations often put the mention in an attachment rather than `text`.
+        inbox.put_message("T", "C1", &json!({ "ts": "3.000100", "user": "U2", "text": "", "attachments": [{ "text": "<@U1ABC> alert" }] }), true);
+        let threads = inbox.threads("T", "U1ABC", 0).unwrap();
+        assert_eq!(threads.len(), 2, "{threads:?}");
+        let root = threads.iter().find(|t| t["thread"] == "1.000100").unwrap();
+        assert_eq!((root["preview"].as_str(), root["previewRaw"].as_str(), root["mention"].as_str()), (Some("*hello* root"), Some("*hello* root"), Some("2.000100")));
+        assert_eq!((root["author"].as_str(), root["face"].as_str()), (Some("Ana"), Some("https://example.com/ana.png")));
+        assert_eq!(threads[0]["mention"], "3.000100", "an attachment mention is a thread entry too: {threads:?}");
+        assert_eq!(threads[0]["previewRaw"], "<@U1ABC> alert");
+        assert_eq!(threads[0]["users"]["U1ABC"], "Gio", "{threads:?}");
+        assert!(inbox.list("U1ABC").as_array().unwrap().is_empty(), "an unimported channel is not listed before it is opened");
+        inbox.with(|c| c.execute("UPDATE slack_conversations SET opened = 1 WHERE id = 'C1'", []));
+        let list = inbox.list("U1");
+        assert_eq!((list[0]["imported"].as_bool(), list[0]["opened"].as_bool()), (Some(false), Some(true)), "its page is reachable without importing it");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

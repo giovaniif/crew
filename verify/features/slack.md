@@ -348,15 +348,15 @@ for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL && break;
 yv state --full | jq -e '[.. | objects | select(.id? == "D0ANA")][0].face | endswith("/_fake/face/UANA")'
 yv drive 'slack:#general' --viewport desktop --steps '[{"expect":{"css":".slack-attachment-title a"},"text":"TEST-Recovered: load balancer"},{"eval":"document.querySelector(\".slack-attachment-title a\").getAttribute(\"href\")","equals":"https://example.com/monitors/1"},{"eval":"getComputedStyle(document.querySelector(\".slack-attachment\"), \"::before\").backgroundColor","equals":"rgb(54, 166, 79)"},{"expect":{"css":".slack-attachment .slack-text a","hasText":"the breakdown"}},{"expect":{"css":".slack-fields"},"text":"TEST-Metric value"},{"expect":{"css":".slack-attachment-footer"},"text":"TEST-Datadog"},{"expect":{"css":".slack-author","hasText":"TEST-Datadog"}},{"expect":{"css":".slack-day span","nth":0}},{"shot":"alert"}]'
 yv drive 'slack:#general' --viewport mobile --steps '[{"expect":{"css":".slack-attachment-title"},"text":"TEST-Recovered"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"alert"}]'
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"click":"css:.slack-replies"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"eval":"Math.abs(document.querySelector(\".slack-thread .bar\").getBoundingClientRect().bottom - document.querySelector(\".slack-main .bar\").getBoundingClientRect().bottom) < 1","equals":true},{"expect":{"css":".slack-reply-count"},"text":"repl"},{"eval":"(document.querySelector(\".slack-thread .resizer\").focus(), true)","equals":true},{"press":"ArrowLeft"},{"press":"ArrowLeft"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432},{"shot":"thread"},{"reload":true},{"click":"css:.slack-replies"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432}]'
+yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":"css:.slack-conversation-head .slack-title"},{"click":"css:.slack-replies"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"expect":"css:.slack-thread-head .slack-thread-title"},{"expect":"css:.slack-thread .slack-thread-root","count":1},{"eval":"(() => { const composer = document.querySelector(\".slack-thread .slack-composer\"); const text = composer.querySelector(\"textarea\"); const tools = composer.querySelector(\".slack-format\"); return Boolean(text && tools && (text.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING)); })()","equals":true},{"eval":"Math.abs(document.querySelector(\".slack-thread .bar\").getBoundingClientRect().bottom - document.querySelector(\".slack-main .bar\").getBoundingClientRect().bottom) < 1","equals":true},{"expect":{"css":".slack-reply-count"},"text":"repl"},{"eval":"(document.querySelector(\".slack-thread .resizer\").focus(), true)","equals":true},{"press":"ArrowLeft"},{"press":"ArrowLeft"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432},{"shot":"thread"},{"reload":true},{"click":"css:.slack-replies"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432}]'
 yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":false,"ref":"off"}' --wait '{"op":"slack.inbox.imported"}'
 for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break; sleep 0.2; done
 ```
 
 ### format-link-and-mention-people
 Viewports: both
-The reply box has Slack's formatting above the text: Bold wraps the
-selection in Slack's marks, Link asks for an address and writes the link,
+The reply box has Slack's formatting below the text, beside Send: Bold wraps
+the selection in Slack's marks, Link asks for an address and writes the link,
 and `@` offers the workspace's people (not apps, not people who left) under
 the agents. A picked person is named under the box ("Mentions
 TEST-Stranger") and reaches Slack as a real mention; the link reaches it as
@@ -799,9 +799,11 @@ done
 
 ### threads-and-mentions
 Viewports: both
-Threads lists synced conversations with replies or mentions. A reply and a
-standalone mention each open at the matching message, and the thread link
-survives a reload.
+Threads lists conversations with replies or mentions, including live messages
+from channels that are not imported into the sidebar (the channel still stays
+out of that sidebar). A reply and a standalone mention each open at the
+matching message, and the thread link survives a reload. Previews use Slack's
+formatting rather than showing its raw marks.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
@@ -811,7 +813,11 @@ for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sl
 TS=$(yv api '{"op":"slack.inbox.messages","team":"T0TEST","channel":"D0ANA"}' --wait '{"op":"slack.inbox.messages"}' | jq -er '.reply.messages[] | select(.text | startswith("TEST-lunch tomorrow")) | .ts')
 curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d "$(jq -nc --arg root "$TS" '{app:"you",channel:"D0ANA",user:"UANA",thread_ts:$root,text:"<@UOWNER> TEST-thread mention"}')"
 curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d '{"app":"you","channel":"D0ANA","user":"UANA","text":"<@UOWNER> TEST-standalone mention"}'
-STEPS='[{"click":{"role":"button","name":"Threads","exact":true}},{"expect":"role:heading:Threads"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"},"text":"Mention"},{"shot":"threads-and-mentions"},{"click":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"shot":"opened-thread"},{"reload":true},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"eval":"history.back()"},{"expect":"role:heading:Threads"},{"click":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-standalone mention"}]'
+yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":false,"ref":"threads-off"}' --wait '{"op":"slack.inbox.imported"}'
+CHANNEL_TS=$(curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d '{"app":"you","channel":"C0GENERAL","user":"UANA","text":"*Urgent* TEST-channel thread","reply_count":1}' | jq -er .ts)
+curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d "$(jq -nc --arg root "$CHANNEL_TS" '{app:"you",channel:"C0GENERAL",user:"UANA",thread_ts:$root,text:"<@UOWNER> TEST-channel reply"}')"
+for i in $(seq 100); do yv api '{"op":"slack.inbox.threads"}' --wait '{"op":"slack.inbox.threads"}' | jq -e '.reply.threads | any(.channel == "C0GENERAL" and .preview == "*Urgent* TEST-channel thread" and .mention != null)' > /dev/null && break; sleep 0.1; done
+STEPS='[{"expect":{"css":".slack-dms .slack-row","hasText":"general"},"count":0},{"click":{"role":"button","name":"Threads","exact":true}},{"expect":"role:heading:Threads"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"},"text":"@TEST-Owner"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-channel thread"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-channel thread"},"text":"Urgent"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-channel thread"},"text":"TEST-Ana"},{"hover":{"css":".slack-thread-entry","hasText":"TEST-channel thread"}},{"eval":"getComputedStyle([...document.querySelectorAll(\".slack-thread-entry\")].find((e) => e.innerText.includes(\"TEST-channel thread\")).querySelector(\".slack-thread-entry-open\")).visibility === \"visible\"","equals":true},{"eval":"[...document.querySelectorAll(\".slack-thread-entry\")].find((e) => e.innerText.includes(\"TEST-channel thread\")).querySelector(\".slack-thread-preview strong\").textContent === \"Urgent\"","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"threads-and-mentions"},{"click":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"shot":"opened-thread"},{"reload":true},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"eval":"history.back()"},{"expect":"role:heading:Threads"},{"click":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-standalone mention"},{"eval":"history.back()"},{"expect":"role:heading:Threads"},{"click":{"css":".slack-thread-entry","hasText":"TEST-channel thread"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-channel reply"},{"expect":{"css":".slack-dms .slack-row","hasText":"general"},"count":0},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"opened-unimported-channel-thread"}]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Open sessions"}] + $steps')"
 ```
@@ -834,6 +840,10 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"cl
   the name TEST-Far, and checks Slack's posts by bot id, not by name.
 - The first import keeps its progress and result in the Slack card. The
   fast fake normally completes before the first browser visit.
+- Threads sees live messages from every channel, but only DMs, imported
+  channels and channels opened from a thread have their 60 days loaded. An
+  older mention in a channel that was never imported or opened is not in the
+  local inbox yet.
 - yv's browser blocks every address but its own yardd, so a person's picture
   never loads in a recipe: the page falls back to initials, and recipes
   check the address the daemon keeps, not the drawn image.

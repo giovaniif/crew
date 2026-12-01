@@ -190,6 +190,10 @@ export interface SlackConversation {
   previewFrom?: string;
   /** His star on it, kept in Switchyard (not Slack's own). */
   favorite?: boolean;
+  /** A channel shown in the sidebar. Live unimported channels feed Threads. */
+  imported?: boolean;
+  /** Opened from Threads: its page is reachable without importing it. */
+  opened?: boolean;
   /** A DM: the other person's picture, when they have one. */
   face?: string;
 }
@@ -203,7 +207,14 @@ export interface SlackThread {
   latest: string;
   mention: string | null;
   preview: string;
+  /** Slack's own markup, for the formatted card (newer yardds). */
+  previewRaw?: string;
   replies: number;
+  /** Who wrote the preview and the people named in it (newer yardds). */
+  authorId?: string;
+  author?: string;
+  face?: string;
+  users?: Record<string, string>;
 }
 
 /** How his inbox loads from Slack (`slack.inbox.sync`, `slackSync` in the snapshot). */

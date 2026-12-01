@@ -16,7 +16,7 @@ import { SLACK_MARK } from "./SlackSetup";
 import { parseSlack, emojiChar, type SlackNode } from "./slackText";
 import {
   applyFormat, applyLink, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, readListPrefs,
-  sidebarConversations, startsGroup, suggestMentions, topLevel, SLACK_SHOW_LABEL, SLACK_SORT_LABEL, type CallableAgent, type SlackFormat, type SlackListPrefs,
+  sidebarConversations, sidebarSlackConversations, startsGroup, suggestMentions, topLevel, SLACK_SHOW_LABEL, SLACK_SORT_LABEL, type CallableAgent, type SlackFormat, type SlackListPrefs,
 } from "./slackInbox";
 
 const CLOSE = "M6 6l12 12M18 6L6 18";
@@ -57,7 +57,9 @@ function ConversationFace({ c }: { c: SlackConversation }) {
   return <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">{c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}</span>;
 }
 
-export function SlackSidebar({ state, actions, route, list, row, open: sectionOpen, onToggle }: { state: State; actions: Actions; route: Route; list: SlackConversation[]; row(c: SlackConversation): ReactNode; open: boolean; onToggle(): void }) {
+export function SlackSidebar({ state, actions, route, list: conversations, row, open: sectionOpen, onToggle }: { state: State; actions: Actions; route: Route; list: SlackConversation[]; row(c: SlackConversation): ReactNode; open: boolean; onToggle(): void }) {
+  // Live channels can feed Threads without becoming sidebar conversations.
+  const list = sidebarSlackConversations(conversations);
   const [all, setAll] = useState(false);
   const [prefs, setPrefs] = useState<SlackListPrefs>(() => readListPrefs(localStorage.getItem(LIST_KEY)));
   const [menu, setMenu] = useState(false);
@@ -237,6 +239,7 @@ export function SlackThreadsPage({ state, actions }: { state: State; actions: Ac
   const [result, setResult] = useState<{ threads: SlackThread[]; more: boolean }>();
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [opening, setOpening] = useState<string | null>(null);
   useEffect(() => {
     if (!connected || !state.connected) return;
     let current = true;
@@ -254,49 +257,83 @@ export function SlackThreadsPage({ state, actions }: { state: State; actions: Ac
     setResult(undefined);
     setOffset(next);
   };
+  const threadKey = (entry: SlackThread) => `${entry.team}/${entry.channel}/${entry.thread}`;
+  const openThread = async (entry: SlackThread) => {
+    setOpening(threadKey(entry));
+    // A listed conversation (every entry an older yardd returns) needs no
+    // opening op: those yardds predate it.
+    const known = state.slackInbox.some((c) => c.team === entry.team && c.id === entry.channel);
+    const reply: { error?: string } = known ? {} : await actions.slackOpenThread(entry.team, entry.channel);
+    setOpening(null);
+    if (reply.error) setError(reply.error);
+    else actions.go({ page: "slack", team: entry.team, channel: entry.channel, thread: entry.thread, focus: entry.mention ?? undefined });
+  };
   return (
     <div className="hosts slack-page">
       <div className="slack-main">
-        <header className="bar">
+        <header className="bar slack-conversation-head">
           <MenuButton />
-          <h1>Threads</h1>
+          <div className="slack-title">
+            <div className="slack-title-line"><h1>Threads</h1></div>
+            <span className="muted small slack-kind">Replies and mentions across your Slack</span>
+          </div>
         </header>
         <div className="scroll">
           <div className="hosts-inner slack-threads">
-            {!connected ? <p className="muted">Connect Slack to see your threads.</p>
-              : error ? (
-                <div role="alert">
-                  <p className="bad">{error}</p>
-                  <button className="btn-text" onClick={() => { setError(""); setRetry((n) => n + 1); }}>Retry</button>
-                </div>
-              ) : !result ? <p className="muted" role="status">Loading threads…</p>
-                : !result.threads.length && <p className="muted">No synced threads or mentions yet.</p>}
-            {connected && result?.threads.map((entry) => (
-              <button
-                key={`${entry.team}/${entry.channel}/${entry.thread}`}
-                className="slack-thread-entry"
-                onClick={() => actions.go({ page: "slack", team: entry.team, channel: entry.channel, thread: entry.thread, focus: entry.mention ?? undefined })}
-              >
-                <span className="row">
-                  <strong>{entry.conversation}</strong>
-                  {entry.mention && <span className="slack-unread">Mention</span>}
-                  <span className="spacer" />
-                  <time className="muted small" dateTime={new Date(Number(entry.latest) * 1000).toISOString()}>{dayLabel(entry.latest)}</time>
-                </span>
-                <span className="slack-thread-preview">{entry.preview || "Slack message"}</span>
-                {entry.replies > 0 && <span className="muted small">{entry.replies === 1 ? "1 reply" : `${entry.replies} replies`}</span>}
-              </button>
-            ))}
+            {!connected ? (
+              <div className="slack-threads-status">
+                <Icon d={THREAD_ICON} size={24} />
+                <strong>Your Slack threads live here</strong>
+                <p className="muted">Connect Slack to catch up on replies and mentions.</p>
+              </div>
+            ) : error ? (
+              <div className="slack-threads-status" role="alert">
+                <p className="bad">{error}</p>
+                <button className="btn" onClick={() => { setError(""); setRetry((n) => n + 1); }}>Try again</button>
+              </div>
+            ) : !result ? (
+              <div className="slack-threads-status" role="status"><span className="working">Loading threads…</span></div>
+            ) : !result.threads.length ? (
+              <div className="slack-threads-status">
+                <Icon d={THREAD_ICON} size={24} />
+                <strong>You're all caught up</strong>
+                <p className="muted">New replies and mentions will appear here as Slack sends them.</p>
+              </div>
+            ) : null}
+            {connected && result?.threads.map((entry) => <SlackThreadEntry key={threadKey(entry)} entry={entry} opening={opening === threadKey(entry)} onOpen={() => void openThread(entry)} />)}
             {connected && result && (offset > 0 || result.more) && (
-              <div className="row">
-                <button className="btn-text" disabled={offset === 0} onClick={() => changePage(offset - THREADS_PAGE)}>Previous</button>
-                <button className="btn-text" disabled={!result.more} onClick={() => changePage(offset + THREADS_PAGE)}>Next</button>
+              <div className="slack-threads-pages">
+                <button className="btn-text" disabled={offset === 0} onClick={() => changePage(offset - THREADS_PAGE)}>Newer threads</button>
+                <span className="muted small">Page {offset / THREADS_PAGE + 1}</span>
+                <button className="btn-text" disabled={!result.more} onClick={() => changePage(offset + THREADS_PAGE)}>Older threads</button>
               </div>
             )}
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+function SlackThreadEntry({ entry, opening, onOpen }: { entry: SlackThread; opening: boolean; onOpen(): void }) {
+  const author = entry.author || "Slack message";
+  return (
+    <button className="btn-quiet slack-thread-entry" disabled={opening} aria-busy={opening} onClick={onOpen}>
+      <SlackFace name={author} src={entry.face} className="slack-thread-entry-face" />
+      <span className="slack-thread-entry-main">
+        <span className="slack-thread-entry-channel">
+          <strong>{entry.conversation}</strong>
+          {entry.mention && <span className="slack-unread">Mention</span>}
+          <time className="muted small" dateTime={new Date(Number(entry.latest) * 1000).toISOString()}>{threadTime(entry.latest)}</time>
+        </span>
+        <span className="slack-thread-entry-author">{author}</span>
+        <span className="slack-thread-preview slack-text">{renderPreview(parseSlack(entry.previewRaw || entry.preview || "Slack message"), entry.users ?? {})}</span>
+        <span className="slack-thread-entry-foot">
+          <span className="slack-thread-entry-replies">{entry.replies > 0 ? (entry.replies === 1 ? "1 reply" : `${entry.replies} replies`) : "Open in context"}</span>
+          <span className="slack-thread-entry-open muted small">{opening ? "Opening…" : "View thread"}</span>
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -357,20 +394,24 @@ export function SlackConversationPage({ state, actions, team, channel, initialTh
   return (
     <div className={`hosts slack-page ${thread ? "slack-has-thread" : ""}`} style={{ "--slack-thread-w": `${threadW}px` } as CSSProperties}>
       <div className="slack-main">
-        <header className="bar">
+        <header className="bar slack-conversation-head">
           <MenuButton />
           {(conversation.kind === "im" || conversation.kind === "mpim") && <ConversationFace c={conversation} />}
-          <h1>{conversation.name}</h1>
-          <span className="muted small slack-kind">{kind}</span>
-          <button
-            className={`btn-icon slack-favorite ${favorite ? "on" : ""}`}
-            aria-pressed={favorite}
-            aria-label={favorite ? `Remove ${conversation.name} from favorites` : `Add ${conversation.name} to favorites`}
-            title={favorite ? "Remove from favorites" : "Add to favorites"}
-            onClick={() => actions.slackFavorite(team, channel, !favorite)}
-          >
-            <Icon d={STAR} size={15} />
-          </button>
+          <div className="slack-title">
+            <div className="slack-title-line">
+              <h1>{conversation.name}</h1>
+              <button
+                className={`btn-icon slack-favorite ${favorite ? "on" : ""}`}
+                aria-pressed={favorite}
+                aria-label={favorite ? `Remove ${conversation.name} from favorites` : `Add ${conversation.name} to favorites`}
+                title={favorite ? "Remove from favorites" : "Add to favorites"}
+                onClick={() => actions.slackFavorite(team, channel, !favorite)}
+              >
+                <Icon d={STAR} size={14} />
+              </button>
+            </div>
+            <span className="muted small slack-kind">{kind}</span>
+          </div>
         </header>
         <MessageList
           page={page}
@@ -402,8 +443,10 @@ function ThreadPane({ state, actions, team, channel, ts, focus, me, connected, c
   return (
     <>
       <header className="bar slack-thread-head">
-        <h2>Thread</h2>
-        <span className="muted small slack-kind">{name}</span>
+        <div className="slack-thread-title">
+          <h2>Thread</h2>
+          <span className="muted small slack-kind">{name}</span>
+        </div>
         <span className="spacer" />
         <button className="btn-icon" aria-label="Close thread" onClick={onClose}>
           <Icon d={CLOSE} size={14} />
@@ -486,7 +529,7 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
           <Fragment key={m.ts}>
             {day && <div className="slack-day" role="separator"><span>{dayLabel(m.ts)}</span></div>}
             {thread && i === 1 && <div className="slack-day slack-reply-count" role="separator"><span>{messages.length === 2 ? "1 reply" : `${messages.length - 1} replies`}</span></div>}
-            <MessageRow m={m} focused={m.ts === focus} head={head} name={name(m)} face={faces[m.user]} users={users} me={me} onThread={onThread} react={react} file={file} picked={picked === m.ts} onPick={() => setPicked(picked === m.ts ? null : m.ts)} />
+            <MessageRow m={m} focused={m.ts === focus} head={head} root={!!thread && i === 0} name={name(m)} face={faces[m.user]} users={users} me={me} onThread={onThread} react={react} file={file} picked={picked === m.ts} onPick={() => setPicked(picked === m.ts ? null : m.ts)} />
           </Fragment>
         );
       })}
@@ -494,10 +537,12 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
   );
 }
 
-function MessageRow({ m, focused, head, name, face, users, me, onThread, react, file, picked, onPick }: {
+function MessageRow({ m, focused, head, root, name, face, users, me, onThread, react, file, picked, onPick }: {
   m: SlackMessage;
   focused: boolean;
   head: boolean;
+  /** The message a thread answers, above its reply separator. */
+  root: boolean;
   name: string;
   face?: string;
   users: Record<string, string>;
@@ -518,7 +563,7 @@ function MessageRow({ m, focused, head, name, face, users, me, onThread, react, 
   };
   return (
     <div
-      className={`slack-message ${head ? "slack-message-head" : ""} ${picked ? "picked" : ""} ${focused ? "slack-message-focused" : ""}`}
+      className={`slack-message ${head ? "slack-message-head" : ""} ${root ? "slack-thread-root" : ""} ${picked ? "picked" : ""} ${focused ? "slack-message-focused" : ""}`}
       onClick={(e) => {
         if (!(e.target as HTMLElement).closest("button, a")) onPick();
       }}
@@ -931,31 +976,6 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
           add([...e.dataTransfer.files]);
         }}
       >
-        <div className="slack-format" role="toolbar" aria-label="Formatting">
-          {FORMATS.map((f) => (
-            <button key={f.format} type="button" className="btn-icon" aria-label={f.label} title={f.label} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => format(f.format)}>
-              <Icon d={f.d} size={15} />
-            </button>
-          ))}
-          <button ref={linkButton} type="button" className="btn-icon" aria-label="Link" title="Link" aria-haspopup="dialog" aria-expanded={!!link} disabled={disabled} onClick={openLink}>
-            <Icon d={LINK} size={15} />
-          </button>
-          <span className="slack-format-gap" aria-hidden="true" />
-          <button type="button" className="btn-icon" aria-label="Attach files" title="Attach files, images or videos" disabled={disabled} onClick={() => (upload ? picker.current?.click() : setError("Allow files for your Slack on the Connectors page first."))}>
-            <Icon d={PAPERCLIP} size={15} />
-          </button>
-          <input
-            ref={picker}
-            type="file"
-            multiple
-            hidden
-            aria-label="Files to attach"
-            onChange={(e) => {
-              add([...(e.target.files ?? [])]);
-              e.target.value = "";
-            }}
-          />
-        </div>
         {link && (
           <AnchoredPopover anchor={linkButton} label="Add a link" onClose={() => setLink(null)}>
             <form
@@ -1044,11 +1064,36 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
             ))}
           </ul>
         )}
-        <div className="composer-row">
-          <span className="muted small">{sending && files.length ? "Sending to Slack…" : hint || "Sends as you, in Slack · @ to mention someone"}</span>
+        <div className="composer-row slack-composer-bottom">
+          <div className="slack-format" role="toolbar" aria-label="Formatting">
+            {FORMATS.map((f) => (
+              <button key={f.format} type="button" className="btn-icon" aria-label={f.label} title={f.label} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => format(f.format)}>
+                <Icon d={f.d} size={15} />
+              </button>
+            ))}
+            <button ref={linkButton} type="button" className="btn-icon" aria-label="Link" title="Link" aria-haspopup="dialog" aria-expanded={!!link} disabled={disabled} onClick={openLink}>
+              <Icon d={LINK} size={15} />
+            </button>
+            <span className="slack-format-gap" aria-hidden="true" />
+            <button type="button" className="btn-icon" aria-label="Attach files" title="Attach files, images or videos" disabled={disabled} onClick={() => (upload ? picker.current?.click() : setError("Allow files for your Slack on the Connectors page first."))}>
+              <Icon d={PAPERCLIP} size={15} />
+            </button>
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              hidden
+              aria-label="Files to attach"
+              onChange={(e) => {
+                add([...(e.target.files ?? [])]);
+                e.target.value = "";
+              }}
+            />
+          </div>
           <button className="send" aria-label="Send" disabled={disabled || sending || (!text.trim() && !files.length)} onClick={() => void go()}>
             {sending ? <span className="send-wait" aria-label="Sending" /> : <Icon d={ARROW_UP} width={2.5} />}
           </button>
+          <span className="muted small slack-compose-hint">{sending && files.length ? "Sending to Slack…" : hint || "Sends as you, in Slack · @ to mention someone"}</span>
         </div>
       </div>
       {error && <p className="small automation-reason" role="alert">{error}</p>}
@@ -1056,26 +1101,34 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
   );
 }
 
+/** A thread-card preview is inline and has no nested link: its whole card is
+ *  already the button that opens the thread. */
+function renderPreview(nodes: SlackNode[], users: Record<string, string>): ReactNode[] {
+  return render(nodes, users, true);
+}
+
 /** The parsed text as React elements: never HTML. */
-function render(nodes: SlackNode[], users: Record<string, string>): ReactNode[] {
+function render(nodes: SlackNode[], users: Record<string, string>, inline = false): ReactNode[] {
   return nodes.map((n, i) => {
     switch (n.t) {
       case "text":
         return <Fragment key={i}>{n.text}</Fragment>;
       case "bold":
-        return <strong key={i}>{render(n.children, users)}</strong>;
+        return <strong key={i}>{render(n.children, users, inline)}</strong>;
       case "italic":
-        return <em key={i}>{render(n.children, users)}</em>;
+        return <em key={i}>{render(n.children, users, inline)}</em>;
       case "strike":
-        return <s key={i}>{render(n.children, users)}</s>;
+        return <s key={i}>{render(n.children, users, inline)}</s>;
       case "code":
         return <code key={i}>{n.text}</code>;
       case "pre":
-        return <pre key={i} className="slack-pre">{n.text}</pre>;
+        return inline ? <span key={i} className="slack-pre">{n.text}</span> : <pre key={i} className="slack-pre">{n.text}</pre>;
       case "quote":
-        return <blockquote key={i} className="slack-quote">{render(n.children, users)}</blockquote>;
+        return inline ? <span key={i} className="slack-quote">{render(n.children, users, true)}</span> : <blockquote key={i} className="slack-quote">{render(n.children, users)}</blockquote>;
       case "link":
-        return (
+        return inline ? (
+          <span key={i} className="slack-preview-link">{render(n.children, users, true)}</span>
+        ) : (
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
             {render(n.children, users)}
           </a>
@@ -1094,6 +1147,11 @@ function render(nodes: SlackNode[], users: Record<string, string>): ReactNode[] 
 
 function clock(ts: string): string {
   return new Date(Number(ts) * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function threadTime(ts: string): string {
+  const day = dayLabel(ts);
+  return day === "Today" ? clock(ts) : day;
 }
 
 function dayLabel(ts: string): string {
