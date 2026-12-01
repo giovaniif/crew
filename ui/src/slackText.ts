@@ -119,6 +119,18 @@ function inline(s: string): SlackNode[] {
         continue;
       }
     }
+    // A person Slack's markup names with <@U0123>, flattened to plain words by
+    // yardd before an agent reads a watched message (`from_slack`): the id is
+    // no one's name, so it is a mention again here, for the page to name.
+    if (c === "@") {
+      const m = /^@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/.exec(s.slice(i));
+      if (m && (i === 0 || !/[A-Za-z0-9_-]/.test(s[i - 1]))) {
+        flush();
+        out.push({ t: "mention", kind: "user", id: m[1], label: "" });
+        i += m[0].length;
+        continue;
+      }
+    }
     if (c === ":") {
       const m = /^:([a-z0-9_+'-]+(?:::skin-tone-\d)?):/.exec(s.slice(i));
       if (m) {
@@ -234,11 +246,15 @@ export function mentionName(id: string, label: string, names: Record<string, str
 export type MentionPart = { text: string } | { id: string; label: string };
 
 export function mentionParts(text: string): MentionPart[] {
+  // Slack's `<@U0123|Ana>`, and the `@U0123` yardd's flattening leaves in a
+  // watched message's words: both are a person to name.
+  const found = /<@([A-Z0-9]{2,})(?:\|([^>]*))?>|(^|[\s(\[{])@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/g;
   const parts: MentionPart[] = [];
   let at = 0;
-  for (const m of text.matchAll(/<@([A-Z0-9]{2,})(?:\|([^>]*))?>/g)) {
-    if (m.index! > at) parts.push({ text: text.slice(at, m.index) });
-    parts.push({ id: m[1], label: m[2] ?? "" });
+  for (const m of text.matchAll(found)) {
+    const start = m[1] ? m.index! : m.index! + m[3].length;
+    if (start > at) parts.push({ text: text.slice(at, start) });
+    parts.push({ id: m[1] ?? m[4], label: m[2] ?? "" });
     at = m.index! + m[0].length;
   }
   if (at < text.length) parts.push({ text: text.slice(at) });
