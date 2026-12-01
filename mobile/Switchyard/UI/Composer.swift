@@ -141,6 +141,7 @@ struct Composer: View {
                     .focused($focused)
                     .padding(.vertical, 12)
                     .accessibilityLabel("Message")
+                    .accessibilityIdentifier("prompt-composer")
                 Button {
                     voice.toggleDictation()
                 } label: {

@@ -56,10 +56,15 @@ pub fn list(cwd: &str) -> Vec<Skill> {
     if let Some(home) = home {
         roots.extend(ROOTS.iter().map(|root| home.join(root)));
         roots.push(home.join(".config/opencode/skills"));
+        roots.push(home.join(".codex/skills/.system"));
     }
     for env in ["CODEX_HOME", "CLAUDE_CONFIG_DIR"] {
         if let Some(path) = std::env::var_os(env).filter(|value| !value.is_empty()) {
-            roots.push(PathBuf::from(path).join("skills"));
+            let skills = PathBuf::from(path).join("skills");
+            if env == "CODEX_HOME" {
+                roots.push(skills.join(".system"));
+            }
+            roots.push(skills);
         }
     }
     let mut found = BTreeMap::new();
