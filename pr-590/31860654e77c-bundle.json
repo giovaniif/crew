@@ -1,0 +1,255 @@
+{
+  "v": 1,
+  "claim": "Slack Threads omitted mentions from live channels outside the imported sidebar and rendered raw, unstyled thread previews; the page should list all synced and live threads, format them like Slack, and open unimported channels on demand without listing them in the sidebar. The model picker's hover row should span the popover.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3",
+  "base": "1e1552fd69889884927425cf2e0c0788eb70be1d",
+  "head": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/models.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T12:36:50.603Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "1e1552fd69889884927425cf2e0c0788eb70be1d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-2-base-threads.png",
+          "sha256": "a8e196539a13ba8b023e1e69a46ffb6ad00503e111ca6826d65e7a044415d89a"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:06.503Z",
+      "text": "Live workspace screenshot: a thread that mentioned the owner was missing from Threads."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "1e1552fd69889884927425cf2e0c0788eb70be1d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-01T12:37:06.558Z",
+      "text": "no-failing-test: the new unit test and Threads recipe encode the missing unimported-channel ingestion; the live workspace screenshot is the reproduction."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "cfc17e085a89808116bfe6e20e52da7664f164a796a6c351037b2ef85e8ce588"
+        },
+        {
+          "path": "p3-threads-and-mentions-desktop.png",
+          "sha256": "dd3d65bc6fc02997b97115d4e4fb5da9ca7d967f69f14b37da9146c827e290c9"
+        },
+        {
+          "path": "p3-opened-thread-desktop.png",
+          "sha256": "abc555e15c387e306d77e2750c577853c741da025c497bf642c375cffb4a9826"
+        },
+        {
+          "path": "p3-opened-unimported-channel-thread-desktop.png",
+          "sha256": "1e0d96eb85c41feb2d5ebce55a7f8030b9fe516f326e70b5138deaf9e4a27d68"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:24.700Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "75b09178d1e620ad5c34e1375888a807a692db4ee26e75cf44d17cfb973a6d05"
+        },
+        {
+          "path": "p4-threads-and-mentions-mobile.png",
+          "sha256": "10324229ed18a560ee6ffacb2a10b22ced3f74f580a25627be362d43861d77e8"
+        },
+        {
+          "path": "p4-opened-thread-mobile.png",
+          "sha256": "7540cc2f0c83766e83ca783c5bb57a9f5819507f1f8509ac4a4d2193331cdd48"
+        },
+        {
+          "path": "p4-opened-unimported-channel-thread-mobile.png",
+          "sha256": "71f9b7737d604fb320a922a7bf93d7153faf163a0fd6ed5c7318803e9196ddc3"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:24.748Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "7ed466fe0e4db2fc8f09ade3a87e45fe780c9b2407acce65bb5cf5664234e6ba"
+        },
+        {
+          "path": "p5-opencode-providers-desktop.png",
+          "sha256": "176cb1ca0a70848784e1338be7c1935098ae15d7c725c11f7745519c6e3572e0"
+        },
+        {
+          "path": "p5-opencode-filter-pinned-desktop.png",
+          "sha256": "adc337c6924c21936775beb8f82fe3776fa050e9facfaef1c929288ea1068909"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:24.794Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "4a5734d5455c322f972db8d0abf6bbf50200284014183fdd04bdb5694e1fc5ba"
+        },
+        {
+          "path": "p6-opencode-providers-mobile.png",
+          "sha256": "9865f7efe39816b2938865f2067b4ff7fbe4e3ef14208ddb724f62cff71e5767"
+        },
+        {
+          "path": "p6-opencode-filter-pinned-mobile.png",
+          "sha256": "cf95bab48de42ca174577c94c8633dcd62472dd8f46ac40a3c699ef48b4ee2ee"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:24.840Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "80592c092979d2a55d6918402737b023b9395234cd6299b44f6699921a2ee78c"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:24.884Z",
+      "cmd": "cargo test -p yardd slack::inbox::tests::threads_include_live_channels_and_attachment_mentions -- --exact",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "test",
+      "at": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-cmd.log",
+          "sha256": "aa3f57539af7d280136f617475c5f30bddd9c0f7e18eb119cdec95392362b90b"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:30.089Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "design",
+      "at": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-design.json",
+          "sha256": "acb6e0e58f36411577436d54ab4990453e5abcea4aa1823ebcfdcedb2b94679d"
+        }
+      ],
+      "addedAt": "2026-12-01T12:37:30.592Z",
+      "cmd": "verify/yv design-check --base 1e1552fd6988",
+      "exit": 0
+    }
+  ]
+}

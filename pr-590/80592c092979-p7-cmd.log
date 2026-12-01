@@ -1,0 +1,97 @@
+$ cargo test -p yardd slack::inbox::tests::threads_include_live_channels_and_attachment_mentions -- --exact
+# exit 0 after 5160 ms at e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9
+
+
+running 1 test
+test slack::inbox::tests::threads_include_live_channels_and_attachment_mentions ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.03s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 23 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 101 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+   Compiling yardd v0.28.3 (/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 4.98s
+     Running unittests src/main.rs (target/debug/build/yardd/1be858e2915752a8/out/yardd-1be858e2915752a8)
+     Running tests/acp.rs (target/debug/build/yardd/2f3a240c00196380/out/acp-2f3a240c00196380)
+     Running tests/agent_tools.rs (target/debug/build/yardd/2f540413a24e3bb5/out/agent_tools-2f540413a24e3bb5)
+     Running tests/agents.rs (target/debug/build/yardd/43ea32f1af25f067/out/agents-43ea32f1af25f067)
+     Running tests/connectors.rs (target/debug/build/yardd/834040ba4b0a6343/out/connectors-834040ba4b0a6343)
+     Running tests/daemon.rs (target/debug/build/yardd/0cff94ecc13b7b28/out/daemon-0cff94ecc13b7b28)
+     Running tests/held.rs (target/debug/build/yardd/55b548f61a05aa76/out/held-55b548f61a05aa76)
+     Running tests/kill.rs (target/debug/build/yardd/f6b3fd631c439665/out/kill-f6b3fd631c439665)
+     Running tests/mobile.rs (target/debug/build/yardd/260997066f6f9acf/out/mobile-260997066f6f9acf)
+     Running tests/naming.rs (target/debug/build/yardd/a4d5c636036ec4b9/out/naming-a4d5c636036ec4b9)
+     Running tests/pr_peek.rs (target/debug/build/yardd/3db0c21b618cc756/out/pr_peek-3db0c21b618cc756)
+     Running tests/pressure.rs (target/debug/build/yardd/3f7f16cbb4ede06d/out/pressure-3f7f16cbb4ede06d)
+     Running tests/release.rs (target/debug/build/yardd/151380f23516a487/out/release-151380f23516a487)
+     Running tests/slack.rs (target/debug/build/yardd/c5a2a1165696bc78/out/slack-c5a2a1165696bc78)
+     Running tests/sweep.rs (target/debug/build/yardd/b99b3b2b64edccfb/out/sweep-b99b3b2b64edccfb)

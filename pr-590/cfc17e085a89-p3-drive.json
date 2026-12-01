@@ -1,0 +1,82 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+    "short": "e512c17",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T12:32:29.985Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/.verify/drives/2026-12-01T12-32-31-843Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 7338,
+      "steps": 30,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/.verify/drives/2026-12-01T12-32-31-843Z/threads-and-mentions-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/.verify/drives/2026-12-01T12-32-31-843Z/opened-thread-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/.verify/drives/2026-12-01T12-32-31-843Z/opened-unimported-channel-thread-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 10,
+          "eval": "getComputedStyle([...document.querySelectorAll(\".slack-thread-entry\")].find((e) => e.innerText.includes(\"TEST-channel thread\")).querySelector(\".slack-thread-entry-open\")).visibility === \"visible\"",
+          "value": true
+        },
+        {
+          "step": 11,
+          "eval": "[...document.querySelectorAll(\".slack-thread-entry\")].find((e) => e.innerText.includes(\"TEST-channel thread\")).querySelector(\".slack-thread-preview strong\").textContent === \"Urgent\"",
+          "value": true
+        },
+        {
+          "step": 12,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        },
+        {
+          "step": 19,
+          "eval": "history.back()"
+        },
+        {
+          "step": 23,
+          "eval": "history.back()"
+        },
+        {
+          "step": 28,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

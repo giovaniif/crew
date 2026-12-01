@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "e512c17ffeac8ec41a9bd8b0ec1c6762bc0883e9",
+    "short": "e512c17",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T12:32:29.985Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/.verify/drives/2026-12-01T12-32-48-797Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3257,
+      "steps": 30,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/.verify/drives/2026-12-01T12-32-48-797Z/opencode-providers-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-this-error-here-impacts-our-c0b3/.verify/drives/2026-12-01T12-32-48-797Z/opencode-filter-pinned-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "!document.querySelector(\".model-popover\").textContent.includes(\"opencode/gpt-5.5\")",
+          "value": true
+        },
+        {
+          "step": 12,
+          "eval": "(() => { const row = document.querySelector(\".model-popover .picker-model\"); return Math.abs(row.getBoundingClientRect().width - row.parentElement.getBoundingClientRect().width) < 1; })()",
+          "value": true
+        },
+        {
+          "step": 14,
+          "eval": "(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()",
+          "value": true
+        },
+        {
+          "step": 27,
+          "eval": "window.filterTop = document.querySelector(\".picker-filter\").getBoundingClientRect().top; const list = document.querySelector(\".model-popover\"); list.scrollTop = list.scrollHeight; true",
+          "value": true
+        },
+        {
+          "step": 28,
+          "eval": "document.querySelector(\".picker-filter\").getBoundingClientRect().top === window.filterTop && document.querySelector(\".model-popover\").scrollTop > 0",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
