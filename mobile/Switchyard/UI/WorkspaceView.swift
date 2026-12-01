@@ -1,36 +1,30 @@
 import SwiftUI
 
 enum WorkspaceTab: String, CaseIterable, Identifiable {
-    case changes, pr, terminal, processes
+    case terminal, processes
     var id: String { rawValue }
 
     var label: String {
         switch self {
-        case .changes: "Changes"
-        case .pr: "PR"
         case .terminal: "Terminal"
         case .processes: "Processes"
         }
     }
 }
 
-/// A session's workspace: its changes, pull request, terminals and processes,
-/// read from yardd like the web's workspace pane.
+/// The session's native terminals and processes.
 struct WorkspaceView: View {
     let yard: Yard
     let sessionId: String
-    /// Demo screenshots: open the first changed file, focus the terminal.
-    var openFirstFile = false
+    /// Demo screenshots: focus the terminal.
     var focusTerminal = false
     @State private var tab: WorkspaceTab
     @State private var terminal: TerminalPaneModel
-    @State private var path: [String] = []
     @Environment(\.dismiss) private var dismiss
 
-    init(yard: Yard, sessionId: String, tab: WorkspaceTab = .changes, openFirstFile: Bool = false, focusTerminal: Bool = false) {
+    init(yard: Yard, sessionId: String, tab: WorkspaceTab = .terminal, focusTerminal: Bool = false) {
         self.yard = yard
         self.sessionId = sessionId
-        self.openFirstFile = openFirstFile
         self.focusTerminal = focusTerminal
         _tab = State(initialValue: tab)
         _terminal = State(initialValue: TerminalPaneModel(yard: yard, sessionId: sessionId))
@@ -39,7 +33,7 @@ struct WorkspaceView: View {
     private var session: SessionMeta? { yard.sessions[sessionId] }
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             content
                 .safeAreaInset(edge: .top, spacing: 0) {
                     Picker("Workspace", selection: $tab) {
@@ -57,397 +51,18 @@ struct WorkspaceView: View {
                         Button("Done", systemImage: "checkmark") { dismiss() }
                     }
                 }
-                .navigationDestination(for: String.self) { filePath in
-                    if let changes = yard.work.changes[sessionId], let file = changes.files.first(where: { $0.path == filePath }) {
-                        DiffScreen(file: file, diff: changes.diff(for: file), truncated: changes.truncated)
-                    }
-                }
+
         }
         .onChange(of: tab, initial: true) { _, t in if t == .terminal { terminal.start() } }
         .onChange(of: yard.link) { _, link in if link == .online { terminal.reconnected() } }
-        .onChange(of: yard.work.changes[sessionId]?.files.first?.path) { _, first in
-            if openFirstFile, path.isEmpty, let first { path = [first] }
-        }
         .onDisappear { terminal.stop() }
     }
 
     @ViewBuilder private var content: some View {
         switch tab {
-        case .changes: ChangesPane(yard: yard, sessionId: sessionId)
-        case .pr: PullRequestPane(yard: yard, sessionId: sessionId)
         case .terminal: TerminalPane(model: terminal, focus: focusTerminal)
         case .processes: ProcessesPane(yard: yard, sessionId: sessionId)
         }
-    }
-}
-
-// MARK: Changes
-
-struct ChangesPane: View {
-    let yard: Yard
-    let sessionId: String
-
-    var body: some View {
-        Group {
-            if let changes = yard.work.changes[sessionId] {
-                if let error = changes.error {
-                    ContentUnavailableView("No changes to show", systemImage: "doc.text.magnifyingglass", description: Text(error))
-                } else if changes.files.isEmpty {
-                    ContentUnavailableView("No changes", systemImage: "checkmark.circle",
-                                           description: Text("The working tree matches \(changes.branch.isEmpty ? "HEAD" : changes.branch)."))
-                } else {
-                    list(changes)
-                }
-            } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-        }
-        .task(id: yard.link == .online) { if yard.link == .online { yard.loadChanges(sessionId) } }
-        // The working tree has probably changed whenever a turn ends.
-        .onChange(of: yard.sessions[sessionId]?.status) { old, new in
-            if old != .idle, new == .idle { yard.loadChanges(sessionId) }
-        }
-    }
-
-    private func list(_ changes: Changes) -> some View {
-        List {
-            Section {
-                ForEach(changes.files) { file in
-                    NavigationLink(value: file.path) { WorkFileRow(file: file) }
-                }
-            } header: {
-                HStack(spacing: 6) {
-                    if !changes.branch.isEmpty {
-                        Image(systemName: "arrow.triangle.branch")
-                        Text(changes.branch).lineLimit(1).truncationMode(.middle)
-                        Text("·")
-                    }
-                    Text("\(changes.files.count) \(changes.files.count == 1 ? "file" : "files")")
-                    Spacer(minLength: 0)
-                    LineCounts(added: changes.added, removed: changes.removed)
-                }
-                .textCase(nil)
-            } footer: {
-                if changes.truncated { Text("The diff is too large to show in full.") }
-            }
-        }
-        .refreshable {
-            yard.loadChanges(sessionId)
-            try? await Task.sleep(for: .milliseconds(500))
-        }
-    }
-}
-
-struct WorkFileRow: View {
-    let file: WorkFile
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: file.untracked ? "doc.badge.plus" : "doc.text")
-                .foregroundStyle(.secondary)
-                .frame(width: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(file.name).font(.subheadline.weight(.medium)).lineLimit(1)
-                if !file.folder.isEmpty || file.from != nil {
-                    Text(file.from.map { "from \($0)" } ?? file.folder)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                }
-            }
-            Spacer(minLength: 8)
-            if file.untracked {
-                Text("New").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            } else if file.added == nil {
-                Text("Binary").font(.caption).foregroundStyle(.secondary)
-            } else {
-                LineCounts(added: file.added ?? 0, removed: file.removed ?? 0)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// "+12 −3", the counts in muted green and red.
-struct LineCounts: View {
-    let added: Int
-    let removed: Int
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text("+\(added)").foregroundStyle(Color.yardOk)
-            Text("−\(removed)").foregroundStyle(Color.yardBad)
-        }
-        .font(.caption.monospacedDigit().weight(.medium))
-        .accessibilityLabel("\(added) added, \(removed) removed")
-    }
-}
-
-/// One file's diff: monospaced, added and removed lines on soft tints,
-/// scrolling sideways for long lines.
-struct DiffScreen: View {
-    let file: WorkFile
-    let lines: [DiffLine]
-    let truncated: Bool
-    private let width: CGFloat
-
-    private static let font = UIFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-
-    init(file: WorkFile, diff: String?, truncated: Bool) {
-        self.file = file
-        self.truncated = truncated
-        lines = diff.map { DiffParser.lines($0.replacingOccurrences(of: "\t", with: "    ")) } ?? []
-        let longest = lines.map(\.text.count).max() ?? 0
-        let char = ("M" as NSString).size(withAttributes: [.font: Self.font]).width
-        width = CGFloat(longest) * char + 32
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            if lines.isEmpty {
-                ContentUnavailableView("No text diff", systemImage: "doc",
-                                       description: Text(truncated ? "This file is past the part of the diff the host sent." : "A binary file, or nothing to compare."))
-                    .frame(width: geo.size.width, height: geo.size.height)
-            } else {
-                ScrollView([.vertical, .horizontal]) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(lines) { line in
-                            row(line, width: max(width, geo.size.width))
-                        }
-                    }
-                    .padding(.vertical, 8)
-                }
-            }
-        }
-        .navigationTitle(file.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if file.untracked {
-                    Text("New").font(.caption).foregroundStyle(.secondary)
-                } else if let added = file.added {
-                    LineCounts(added: added, removed: file.removed ?? 0)
-                }
-            }
-        }
-    }
-
-    private func row(_ line: DiffLine, width: CGFloat) -> some View {
-        Text(line.text.isEmpty ? " " : line.text)
-            .font(.system(size: 12, design: .monospaced))
-            .foregroundStyle(line.kind == .hunk || line.kind == .note ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
-            .lineLimit(1)
-            .padding(.horizontal, 16)
-            .padding(.vertical, line.kind == .hunk ? 4 : 1)
-            .frame(width: width, alignment: .leading)
-            .background(tint(line.kind))
-    }
-
-    private func tint(_ kind: DiffLine.Kind) -> Color {
-        switch kind {
-        case .add: Color.yardOk.opacity(0.13)
-        case .del: Color.yardBad.opacity(0.11)
-        case .hunk: Color.primary.opacity(0.05)
-        case .context, .note: .clear
-        }
-    }
-}
-
-// MARK: Pull request
-
-struct PullRequestPane: View {
-    let yard: Yard
-    let sessionId: String
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        Group {
-            switch yard.work.pr[sessionId] {
-            case nil:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .notRepo:
-                ContentUnavailableView("Not a repository", systemImage: "folder", description: Text("This session's folder is not a git repository."))
-            case .noPr(let branch):
-                ContentUnavailableView("No pull request", systemImage: "arrow.triangle.pull",
-                                       description: Text(branch.isEmpty ? "This branch has no pull request." : "\(branch) has no pull request yet."))
-            case .failed(let message):
-                ContentUnavailableView("Couldn't read the pull request", systemImage: "exclamationmark.triangle", description: Text(message))
-            case .pr(let pr):
-                details(pr)
-            }
-        }
-        .task(id: yard.link == .online) { if yard.link == .online { yard.loadPr(sessionId) } }
-    }
-
-    private func details(_ pr: PullRequest) -> some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        PrStateBadge(pr: pr)
-                        Text("#\(pr.number)").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                    }
-                    Text(pr.title).font(.headline)
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.triangle.branch")
-                        Text(pr.head).lineLimit(1).truncationMode(.middle)
-                        Image(systemName: "arrow.right")
-                        Text(pr.base).lineLimit(1)
-                    }
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                }
-                .padding(.vertical, 4)
-                if let review = pr.review {
-                    // A Label inside LabeledContent sized the row to the whole list.
-                    HStack {
-                        Text("Review")
-                        Spacer()
-                        Image(systemName: pr.reviewDecision == "APPROVED" ? "checkmark.seal" : pr.reviewDecision == "CHANGES_REQUESTED" ? "exclamationmark.bubble" : "person.badge.clock")
-                            .foregroundStyle(.secondary)
-                        Text(review).foregroundStyle(.secondary)
-                    }
-                }
-                if pr.state == .open, let merge = mergeText(pr) {
-                    LabeledContent("Merge", value: merge)
-                }
-                if let url = pr.url {
-                    Button {
-                        openURL(url)
-                    } label: {
-                        Label("Open on GitHub", systemImage: "safari")
-                    }
-                }
-            }
-            Section {
-                if pr.checks.isEmpty {
-                    Text("No checks").foregroundStyle(.secondary)
-                }
-                ForEach(pr.checks) { check in
-                    Button {
-                        if let url = check.url { openURL(url) }
-                    } label: {
-                        CheckRow(check: check)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(check.url == nil)
-                }
-            } header: {
-                Text("Checks")
-            } footer: {
-                if !pr.checks.isEmpty { Text(pr.checksSummary + (pr.checksTruncated ? " · more on GitHub" : "")) }
-            }
-            if !pr.threads.isEmpty || pr.threadsError != nil {
-                Section {
-                    if let error = pr.threadsError { Text(error).foregroundStyle(.secondary) }
-                    ForEach(pr.openThreads) { thread in ThreadRowView(thread: thread) }
-                } header: {
-                    Text("Review threads")
-                } footer: {
-                    let resolved = pr.threads.count - pr.openThreads.count
-                    Text("\(pr.openThreads.count) open\(resolved > 0 ? " · \(resolved) resolved" : "")")
-                }
-            }
-        }
-        .refreshable {
-            yard.loadPr(sessionId)
-            try? await Task.sleep(for: .milliseconds(800))
-        }
-    }
-
-    private func mergeText(_ pr: PullRequest) -> String? {
-        switch pr.mergeable {
-        case "CONFLICTING": return "Has conflicts"
-        case "MERGEABLE":
-            switch pr.mergeState {
-            case "CLEAN": return "Ready to merge"
-            case "BLOCKED": return "Blocked"
-            case "BEHIND": return "Behind \(pr.base)"
-            case "UNSTABLE": return "Checks failing"
-            default: return "Mergeable"
-            }
-        default: return nil
-        }
-    }
-}
-
-struct PrStateBadge: View {
-    let pr: PullRequest
-
-    var body: some View {
-        let (symbol, color): (String, Color) = switch pr.state {
-        case .open: pr.isDraft ? ("pencil.circle", .secondary) : ("arrow.triangle.pull", .yardOk)
-        case .merged: ("arrow.triangle.merge", .yardMerged)
-        case .closed: ("xmark.circle", .yardBad)
-        }
-        HStack(spacing: 4) {
-            Image(systemName: symbol).foregroundStyle(color)
-            Text(pr.stateLabel)
-        }
-        .font(.caption.weight(.semibold))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .background(.fill.tertiary, in: .capsule)
-    }
-}
-
-struct CheckRow: View {
-    let check: PrCheck
-
-    var body: some View {
-        HStack(spacing: 10) {
-            icon.frame(width: 20)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(check.name).font(.subheadline).lineLimit(1)
-                if let workflow = check.workflow, !workflow.isEmpty {
-                    Text(workflow).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            Spacer(minLength: 0)
-            if check.url != nil {
-                Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.tertiary)
-            }
-        }
-        .contentShape(.rect)
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(check.result.rawValue)
-    }
-
-    @ViewBuilder private var icon: some View {
-        switch check.result {
-        case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.yardOk)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Color.yardBad)
-        case .running: Image(systemName: "circle.dotted").foregroundStyle(Color.yardWarn)
-        case .skipped, .neutral: Image(systemName: "minus.circle").foregroundStyle(.secondary)
-        }
-    }
-}
-
-struct ThreadRowView: View {
-    let thread: PrThread
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 4) {
-                Image(systemName: "text.bubble")
-                Text(thread.line.map { "\(thread.path):\($0)" } ?? thread.path).lineLimit(1).truncationMode(.head)
-                if thread.outdated { Text("· outdated") }
-            }
-            .font(.caption.monospaced())
-            .foregroundStyle(.secondary)
-            ForEach(Array(thread.comments.prefix(3).enumerated()), id: \.offset) { _, c in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(c.author).font(.caption.weight(.semibold))
-                    // From GitHub, untrusted: plain text.
-                    Text(verbatim: c.body).font(.subheadline).lineLimit(6)
-                }
-            }
-            if thread.comments.count > 3 {
-                Text("\(thread.comments.count - 3) more").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-        .padding(.vertical, 2)
     }
 }
 

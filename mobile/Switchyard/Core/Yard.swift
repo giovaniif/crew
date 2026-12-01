@@ -364,11 +364,42 @@ final class Yard {
     /// Hosts a new session can start on.
     var launchHosts: [String] { ["local"] + hosts.filter(\.connected).map(\.id) }
 
-    /// Folders sessions ran in, most recent first: the new-session page's shortcuts.
+    struct RecentProject: Identifiable {
+        let path: String
+        let sessionCount: Int
+        let isRepository: Bool
+        let updatedAt: Double
+
+        var id: String { path }
+        var name: String { SessionMeta.name(of: path) }
+    }
+
+    func recentProjects(host: String) -> [RecentProject] {
+        let entries = sessions.values.compactMap { session -> (String, SessionMeta)? in
+            guard session.host == host, agentOf(session) == nil, let path = session.projectPath else { return nil }
+            return (path, session)
+        }
+        return Dictionary(grouping: entries, by: { $0.0 }).map { path, sessions in
+            RecentProject(path: path, sessionCount: sessions.count,
+                          isRepository: sessions.contains { $0.1.repo == path },
+                          updatedAt: sessions.map { $0.1.updatedAt }.max() ?? 0)
+        }.sorted {
+            $0.updatedAt == $1.updatedAt ? $0.path < $1.path : $0.updatedAt > $1.updatedAt
+        }
+    }
+
     func recentFolders(host: String) -> [String] {
-        var seen = Set<String>()
-        return sessions.values.filter { $0.host == host }.sorted { $0.updatedAt > $1.updatedAt }
-            .map { $0.repo ?? $0.cwd }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        recentProjects(host: host).map(\.path)
+    }
+
+    func projectPath(for path: String, host: String) -> String? {
+        guard !path.isEmpty else { return nil }
+        if let match = sessions.values
+            .filter({ $0.host == host && $0.cwd == path && $0.repo?.isEmpty == false })
+            .max(by: { $0.updatedAt < $1.updatedAt }) {
+            return match.repo
+        }
+        return SessionMeta.managedFolder(path) ? nil : path
     }
 }
 

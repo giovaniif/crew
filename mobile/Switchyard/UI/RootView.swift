@@ -29,13 +29,9 @@ struct MainView: View {
 
     var body: some View {
         @Bindable var app = app
-        Group {
-            // Slack has its own stack (list, conversation, thread): the whole screen, on iPad too.
-            if app.section == .slack {
-                SlackHome(yard: yard)
-            } else {
-                split
-            }
+        split
+        .sheet(isPresented: $app.showSlackCompose) {
+            NewSlackMessageView(yard: yard)
         }
         .sheet(item: $app.agentForm) { route in
             AgentFormView(yard: yard, id: route.id)
@@ -51,7 +47,7 @@ struct MainView: View {
         }
         .sheet(item: Binding(get: { app.workspace.map(WorkspaceRoute.init) }, set: { app.workspace = $0?.id })) { route in
             WorkspaceView(yard: yard, sessionId: route.id, tab: app.workspaceTab,
-                          openFirstFile: app.workspaceShot == "diff", focusTerminal: app.workspaceShot == "keys")
+                          focusTerminal: app.workspaceShot == "keys")
         }
         .overlay(alignment: .top) {
             ProblemBanner(yard: yard)
@@ -60,27 +56,48 @@ struct MainView: View {
 
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
-            SectionList(yard: yard)
-        } detail: {
-            if let id = app.selected, yard.sessions[id] != nil {
-                SessionView(yard: yard, id: id)
-                    .id(id)
-            } else if let id = app.openAgent, let agent = yard.agents.first(where: { $0.id == id }) {
-                AgentStartView(yard: yard, agent: agent)
-                    .id(id)
+            if app.showAutomations {
+                AutomationsView(yard: yard)
             } else {
-                ContentUnavailableView {
-                    Label("No session open", systemImage: "bubble.left.and.text.bubble.right")
-                } description: {
-                    Text("Pick a session, or start a new one.")
-                } actions: {
-                    Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
-                        .buttonStyle(.glassProminent)
-                }
+                HomeFeedView(yard: yard)
             }
+        } detail: {
+            detail
         }
-        .onChange(of: app.selected != nil || app.openAgent != nil, initial: true) { _, open in compact = open ? .detail : .sidebar }
-        .onChange(of: compact) { _, column in if column == .sidebar, size == .compact { app.selected = nil; app.openAgent = nil } }
+        .navigationSplitViewStyle(.balanced)
+        .onChange(of: app.selection != nil, initial: true) { _, open in
+            compact = open ? .detail : .sidebar
+        }
+        .onChange(of: compact) { _, column in
+            if column == .sidebar, size == .compact { app.selection = nil }
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        @Bindable var app = app
+        switch app.selection {
+        case .session(let id) where yard.sessions[id] != nil:
+            SessionView(yard: yard, id: id).id(id)
+        case .agent(let id):
+            if let agent = yard.agents.first(where: { $0.id == id }) {
+                AgentStartView(yard: yard, agent: agent).id(id)
+            }
+        case .slack(let team, let channel):
+            NavigationStack(path: $app.slackPath) {
+                SlackConversationView(yard: yard, team: team, channel: channel)
+                    .navigationDestination(for: SlackRoute.self) { route in
+                        switch route {
+                        case .thread(let team, let channel, let ts):
+                            SlackThreadView(yard: yard, team: team, channel: channel, ts: ts)
+                        }
+                    }
+            }
+            .id(app.selection)
+            .tint(.primary)
+        default:
+            ContentUnavailableView("Open a conversation", systemImage: "bubble.left.and.text.bubble.right",
+                                   description: Text("Choose a session, a Slack conversation or an agent."))
+        }
     }
 }
 

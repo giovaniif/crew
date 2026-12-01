@@ -14,11 +14,11 @@ shoot() {
   xcrun simctl io "$udid" screenshot --type=png "$out/$name.png" >/dev/null
 }
 # A first launch is slow (dyld, Speech, the simulator warming up): not one to keep.
-xcrun simctl launch --terminate-running-process "$udid" "$bundle" -demo -screen sessions >/dev/null
+xcrun simctl launch --terminate-running-process "$udid" "$bundle" -demo -screen home >/dev/null
 sleep 10
 for appearance in light dark; do
   xcrun simctl ui "$udid" appearance "$appearance"
-  shoot "$appearance-sessions" sessions
+  shoot "$appearance-home" home
   shoot "$appearance-session-running" session:d1
   shoot "$appearance-voice" voice:d4
   shoot "$appearance-slack" slack
@@ -28,9 +28,6 @@ for appearance in light dark; do
   shoot "$appearance-automations" automations
   shoot "$appearance-agent-edit" agent-edit:reviewer
   shoot "$appearance-automation-edit" automation-edit:au1
-  shoot "$appearance-work-changes" work:d1:changes
-  shoot "$appearance-work-diff" work:d1:diff
-  shoot "$appearance-work-pr" work:d1:pr
   shoot "$appearance-work-terminal" work:d1:terminal
   shoot "$appearance-work-processes" work:d1:processes
   if [ "$appearance" = light ]; then
@@ -49,4 +46,19 @@ for appearance in light dark; do
   fi
 done
 xcrun simctl terminate "$udid" "$bundle" || true
+ipad=$(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+devices = json.load(sys.stdin)["devices"]
+pads = [device["udid"] for runtime, group in devices.items() if "iOS" in runtime
+        for device in group if device["name"].startswith("iPad")]
+print(pads[-1] if pads else "")
+')
+if [ -n "$ipad" ]; then
+  udid=$ipad
+  xcrun simctl bootstatus "$udid" -b >/dev/null
+  xcrun simctl install "$udid" "$app"
+  xcrun simctl ui "$udid" appearance light
+  shoot light-ipad-slack-split slack:T01/C01 12
+  xcrun simctl terminate "$udid" "$bundle" || true
+fi
 ls -la "$out"

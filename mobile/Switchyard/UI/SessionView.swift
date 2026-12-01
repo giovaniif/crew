@@ -5,6 +5,7 @@ struct SessionView: View {
     let id: String
     @Environment(AppModel.self) private var app
     @Environment(VoiceController.self) private var voice
+    @Environment(\.openURL) private var openURL
     @State private var uploads: [UploadDraft] = []
     @State private var renaming = false
     @State private var newTitle = ""
@@ -158,9 +159,25 @@ struct SessionView: View {
         voice.sent()
     }
 
+    private var webPage: URL? {
+        var url = URLComponents(url: yard.host, resolvingAgainstBaseURL: false)
+        url?.path = "/"
+        url?.fragment = "/s/\(id)"
+        return url?.url
+    }
+
     private var menu: some View {
         Menu {
             if let session {
+                Button("Terminal", systemImage: "terminal") {
+                    app.workspaceTab = .terminal
+                    app.workspace = id
+                }
+                Button("Processes", systemImage: "cpu") {
+                    app.workspaceTab = .processes
+                    app.workspace = id
+                }
+                Divider()
                 let models = yard.modelsOn(session.host)[session.engine] ?? []
                 if !models.isEmpty {
                     Picker(selection: Binding(get: { session.model }, set: { m in
@@ -194,12 +211,8 @@ struct SessionView: View {
                     newTitle = session.title
                     renaming = true
                 }
-                Button("Changes, PR and terminal", systemImage: "rectangle.split.2x1") {
-                    app.workspaceTab = .changes
-                    app.workspace = id
-                }
-                if let branch = session.branch {
-                    Button("Copy branch", systemImage: "arrow.triangle.branch") { UIPasteboard.general.string = branch }
+                if !yard.demo, let page = webPage {
+                    Button("Open on the web", systemImage: "safari") { openURL(page) }
                 }
                 Divider()
                 if session.status == .running {
@@ -236,13 +249,9 @@ struct SessionHeader: View {
             }
             HStack(spacing: 6) {
                 Image(systemName: session.isRemote ? "cloud" : "folder")
-                Text(tildePath(session.cwd, home: yard.home[session.host]))
+                Text(session.projectName)
                     .lineLimit(1)
-                    .truncationMode(.head)
-                if let branch = session.branch {
-                    Image(systemName: "arrow.triangle.branch")
-                    Text(branch).lineLimit(1).truncationMode(.middle)
-                }
+                    .truncationMode(.middle)
             }
             .font(.caption.monospaced())
             .foregroundStyle(.secondary)

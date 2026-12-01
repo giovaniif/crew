@@ -627,23 +627,35 @@ interface RowDrag {
 /** An agent in the sidebar, like a direct message: its face where a
  *  session shows its harness, the same status badge, and its name. Opens
  *  its one conversation. */
-function AgentRow({ state, actions, agent, active, seenAt, menu }: { state: State; actions: Actions; agent: Agent; active: boolean; seenAt(id: string): number; menu: ReactNode }) {
+function AgentRow({ state, actions, agent, active, seen, menu }: {
+  state: State;
+  actions: Actions;
+  agent: Agent;
+  active: boolean;
+  seen: ReturnType<typeof useSeen>;
+  menu(read?: SidebarReadAction): ReactNode;
+}) {
   const host = agentHost(agent);
   const online = host === "local" || hostOnline(state, host);
   const chat = conversationOf(agent, state.sessions);
-  const status = agentStatus(agent, state.sessions, Date.now(), chat ? seenAt(chat.id) : Infinity, online ? undefined : hostName(state, host));
+  const status = agentStatus(agent, state.sessions, Date.now(), chat ? seen.seenAt(chat.id) : Infinity, online ? undefined : hostName(state, host));
   // What it waits on from the owner reads as an approval does on a session row.
   const asks = !!(agent.request?.cwd || agent.request?.permission || agent.request?.slack) || !!chat?.needsYou;
-  const mark: RowState = !chat ? (online ? "idle" : "offline") : asks && online ? "approval" : rowState(chat, seenAt(chat.id), online);
+  const unread = !!chat && seen.isUnread(chat.id);
+  const mark: RowState = !chat ? (online ? "idle" : "offline") : asks && online ? "approval" : rowState(chat, seen.seenAt(chat.id), online, unread);
+  const marked = unread || mark === "answered";
   // Which host it lives on, as a remote session's row says it.
   const where = host === "local" ? "" : `On ${hostName(state, host)}`;
-  const detail = [agent.about, where, asks ? "Asks you for something" : status.text].filter(Boolean).join(" · ");
+  const detail = [agent.about, where, asks ? "Asks you for something" : unread ? "Unread" : status.text].filter(Boolean).join(" · ");
   return (
     <div className="session-item agent-item">
       <button
         className={`session-row agent-row ${active ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
         title={detail}
-        onClick={() => actions.go({ page: "agent", id: agent.id })}
+        onClick={() => {
+          if (chat) seen.markRead(chat.id);
+          actions.go({ page: "agent", id: agent.id });
+        }}
       >
         <span className="row-engine row-agent-face">
           <AgentAvatar agent={agent} size="sm" busy={mark === "working"} />
@@ -658,7 +670,10 @@ function AgentRow({ state, actions, agent, active, seenAt, menu }: { state: Stat
           </span>
         </span>
       </button>
-      {menu}
+      {menu(chat ? {
+        marked,
+        toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
+      } : undefined)}
     </div>
   );
 }
@@ -1074,7 +1089,18 @@ function FoldedMark({ sessions, count = sessions.length }: { sessions: SessionMe
   );
 }
 
-function SidebarPlacementMenu({ name, placement, groups, onPlace }: { name: string; placement: Placement; groups: string[]; onPlace(update: Placement): void }) {
+interface SidebarReadAction {
+  marked: boolean;
+  toggle(): void;
+}
+
+function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
+  name: string;
+  placement: Placement;
+  groups: string[];
+  read?: SidebarReadAction;
+  onPlace(update: Placement): void;
+}) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<"actions" | "groups" | "new" | null>(null);
   const [draft, setDraft] = useState("");
@@ -1086,9 +1112,15 @@ function SidebarPlacementMenu({ name, placement, groups, onPlace }: { name: stri
         <Icon d={MORE} size={16} />
       </button>
       {menu &&
-        <AnchoredPopover key={menu} anchor={anchor} label={label} variant="select-panel" onClose={() => setMenu(null)}>
+        <AnchoredPopover key={menu} anchor={anchor} label={label} variant="sidebar-placement-menu" onClose={() => setMenu(null)}>
           {menu === "actions" ? (
             <div className="choice-menu" role="menu" aria-label={label}>
+              {read && (
+                <button className="picker-item menu-item" role="menuitem" onClick={() => { read.toggle(); setMenu(null); }}>
+                  <Icon d={read.marked ? CHECK : "M4 6h16v12H4ZM4 6l8 6 8-6"} size={14} />
+                  {read.marked ? "Mark as read" : "Mark as unread"}
+                </button>
+              )}
               <button className="picker-item menu-item" role="menuitem" onClick={() => apply({ pinned: !placement.pinned })}>
                 <Icon d={PIN} size={14} />{placement.pinned ? "Unpin" : "Pin"}
               </button>
@@ -1294,8 +1326,8 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
       drag={narrow ? undefined : rowDrag(s.id)}
     />
   );
-  const placementMenu = (key: string, name: string) => (
-    <SidebarPlacementMenu name={name} placement={placements[key] ?? {}} groups={groupNames} onPlace={(update) => place([key], update)} />
+  const placementMenu = (key: string, name: string, read?: SidebarReadAction) => (
+    <SidebarPlacementMenu name={name} placement={placements[key] ?? {}} groups={groupNames} read={read} onPlace={(update) => place([key], update)} />
   );
   const agentRow = (a: Agent) => (
     <AgentRow
@@ -1304,8 +1336,8 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
       actions={actions}
       agent={a}
       active={(route.page === "agent" && route.id === a.id) || (route.page === "session" && (route.id === a.chat || !!a.previous?.includes(route.id)))}
-      seenAt={seen.seenAt}
-      menu={placementMenu(agentKey(a), a.name)}
+      seen={seen}
+      menu={(read) => placementMenu(agentKey(a), a.name, read)}
     />
   );
   const slackRow = (c: SlackConversation) => (

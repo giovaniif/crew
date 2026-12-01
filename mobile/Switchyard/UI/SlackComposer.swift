@@ -9,6 +9,7 @@ struct SlackComposer: View {
     let channel: String
     let thread: String?
     let placeholder: String
+    var onSent: (() -> Void)? = nil
 
     @State private var text = ""
     @State private var selection: TextSelection?
@@ -253,6 +254,7 @@ struct SlackComposer: View {
             text = ""
             selection = nil
             picked = []
+            onSent?()
         }
     }
 }

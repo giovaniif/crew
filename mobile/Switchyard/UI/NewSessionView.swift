@@ -11,9 +11,9 @@ struct NewSessionView: View {
     @AppStorage("new.model") private var savedModel = ""
     @AppStorage("new.effort") private var savedEffort = ""
     @AppStorage("new.permission") private var permissionRaw = Permission.ask.rawValue
-    @AppStorage("new.worktree") private var worktree = true
     @AppStorage("new.cwd") private var savedCwd = ""
     @State private var host = "local"
+    @State private var remoteFolders: [String: String] = [:]
     @State private var uploads: [UploadDraft] = []
     @State private var starting = false
     @State private var problem: String?
@@ -28,8 +28,11 @@ struct NewSessionView: View {
     }
     private var permission: Permission { Permission(rawValue: permissionRaw) ?? .ask }
     private var cwd: String {
-        if host == "local", !savedCwd.isEmpty { return savedCwd }
-        return yard.recentFolders(host: host).first ?? yard.workspace[host] ?? ""
+        let saved = host == "local" ? savedCwd : (remoteFolders[host] ?? "")
+        return yard.projectPath(for: saved, host: host)
+            ?? yard.recentFolders(host: host).first
+            ?? yard.projectPath(for: yard.workspace[host] ?? "", host: host)
+            ?? ""
     }
     private var draft: Binding<String> { Binding(get: { yard.drafts[""] ?? "" }, set: { yard.drafts[""] = $0 }) }
 
@@ -37,9 +40,6 @@ struct NewSessionView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("What should it do?")
-                        .font(.largeTitle.weight(.bold))
-                        .padding(.top, 8)
                     enginePicker
                     settings
                     if let problem {
@@ -78,8 +78,9 @@ struct NewSessionView: View {
                 }
             }
             .navigationDestination(isPresented: $pickFolder) {
-                FolderPicker(yard: yard, host: host, start: cwd) { picked in
+                FolderPicker(yard: yard, host: host, start: cwd, title: "Project") { picked in
                     if host == "local" { savedCwd = picked }
+                    else { remoteFolders[host] = picked }
                     pickFolder = false
                 }
             }
@@ -129,12 +130,20 @@ struct NewSessionView: View {
             Button {
                 pickFolder = true
             } label: {
-                row("Folder", "folder") {
-                    HStack(spacing: 4) {
-                        Text(tildePath(cwd, home: yard.home[host]))
-                            .lineLimit(1)
-                            .truncationMode(.head)
-                            .foregroundStyle(.secondary)
+                row("Project", "folder") {
+                    HStack(spacing: 6) {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(cwd.isEmpty ? "Choose a project" : SessionMeta.name(of: cwd))
+                                .font(.subheadline.weight(.semibold))
+                            if !cwd.isEmpty, cwd != yard.home[host] {
+                                Text(tildePath((cwd as NSString).deletingLastPathComponent, home: yard.home[host]))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                    .truncationMode(.head)
+                            }
+                        }
+                        .multilineTextAlignment(.trailing)
                         Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                 }
@@ -165,10 +174,6 @@ struct NewSessionView: View {
                     ForEach(Permission.allCases) { Text($0.label).tag($0.rawValue) }
                 }
             }
-            Divider().padding(.leading, 48)
-            row("Own worktree", "arrow.triangle.branch") {
-                Toggle("Own worktree", isOn: $worktree).labelsHidden()
-            }
         }
         .pickerStyle(.menu)
         .padding(.vertical, 4)
@@ -194,11 +199,11 @@ struct NewSessionView: View {
         let attachments = uploads.compactMap(\.attachment)
         guard !text.isEmpty || !attachments.isEmpty, !starting else { return }
         guard let model else { problem = "\(engine.name) has no models on \(yard.hostLabel(host)). Is it installed and logged in?"; return }
-        guard !cwd.isEmpty else { problem = "Pick a folder for the session."; return }
+        guard !cwd.isEmpty else { problem = "Choose a project for the session."; return }
         starting = true
         problem = nil
         voice.sent()
-        let request = Yard.NewSession(engine: engine, model: model.id, effort: effort, cwd: cwd, text: text, permission: permission, worktree: worktree, host: host, attachments: attachments)
+        let request = Yard.NewSession(engine: engine, model: model.id, effort: effort, cwd: cwd, text: text, permission: permission, worktree: true, host: host, attachments: attachments)
         Task {
             let result = await yard.create(request)
             starting = false
@@ -216,79 +221,108 @@ struct NewSessionView: View {
     }
 }
 
-/// Browses the host's folders (`fs.dirs`); repositories are marked.
+/// Recent projects and the host's directory browser.
 struct FolderPicker: View {
     let yard: Yard
     let host: String
     let start: String
+    var title = "Folder"
     let pick: (String) -> Void
-    @State private var path = ""
+    @State private var path: String?
+    @State private var query = ""
 
     var body: some View {
-        let listing = yard.dirs[DirListing.key(host, path)]
+        let home = yard.home[host] ?? "/"
+        let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let projects = yard.recentProjects(host: host).filter {
+            search.isEmpty || $0.name.localizedStandardContains(search) || $0.path.localizedStandardContains(search)
+        }
         List {
-            Section {
-                Button {
-                    pick(path)
-                } label: {
-                    Label("Use \((path as NSString).lastPathComponent.isEmpty ? path : (path as NSString).lastPathComponent)", systemImage: "checkmark.circle.fill")
-                        .font(.headline)
-                }
-            } footer: {
-                Text(tildePath(path, home: yard.home[host])).font(.caption.monospaced())
-            }
-            let recents = yard.recentFolders(host: host)
-            if !recents.isEmpty, path == start {
-                Section("Recent") {
-                    ForEach(recents.prefix(6), id: \.self) { folder in
-                        Button {
-                            pick(folder)
-                        } label: {
-                            Label(tildePath(folder, home: yard.home[host]), systemImage: "clock.arrow.circlepath")
-                                .lineLimit(1)
-                                .truncationMode(.head)
-                        }
-                    }
-                }
-            }
-            Section(path) {
-                if path != "/" {
-                    Button {
-                        go((path as NSString).deletingLastPathComponent)
-                    } label: {
-                        Label("Up", systemImage: "arrow.up.left")
-                    }
-                }
-                if let listing {
-                    if let error = listing.error {
-                        Text(error).foregroundStyle(Color.yardBad)
-                    }
-                    ForEach(listing.dirs.filter { !$0.name.hasPrefix(".") }) { dir in
-                        Button {
-                            go((path as NSString).appendingPathComponent(dir.name))
-                        } label: {
-                            HStack {
-                                Label(dir.name, systemImage: dir.git ? "arrow.triangle.branch" : "folder")
-                                Spacer()
-                                if dir.git { Text("repo").font(.caption).foregroundStyle(.secondary) }
+            if let path {
+                directory(path, search: search)
+            } else {
+                if !projects.isEmpty {
+                    Section("Recent") {
+                        ForEach(projects) { project in
+                            Button {
+                                pick(project.path)
+                            } label: {
+                                HStack {
+                                    Label {
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(project.name)
+                                            let parent = (project.path as NSString).deletingLastPathComponent
+                                            Text("\(tildePath(parent, home: home)) · \(project.sessionCount) \(project.sessionCount == 1 ? "session" : "sessions")")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    } icon: {
+                                        Image(systemName: project.isRepository ? "folder.fill" : "folder")
+                                    }
+                                    Spacer()
+                                    if project.path == start { Image(systemName: "checkmark").foregroundStyle(.tint) }
+                                }
                             }
                         }
                     }
-                } else {
-                    ProgressView()
+                }
+                if search.isEmpty {
+                    Section("Browse") {
+                        Button("Home", systemImage: "house") { go(home) }
+                        if let workspace = yard.projectPath(for: yard.workspace[host] ?? "", host: host),
+                           workspace != home {
+                            Button(SessionMeta.name(of: workspace), systemImage: "folder") { go(workspace) }
+                        }
+                    }
+                } else if projects.isEmpty {
+                    ContentUnavailableView.search(text: search)
                 }
             }
         }
         .foregroundStyle(.primary)
-        .navigationTitle("Folder")
+        .navigationTitle(path.map { SessionMeta.name(of: $0) } ?? title)
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            if path.isEmpty { go(start.isEmpty ? (yard.home[host] ?? "/") : start) }
+        .searchable(text: $query, prompt: path == nil ? "Search projects" : "Filter folders")
+    }
+
+    @ViewBuilder private func directory(_ path: String, search: String) -> some View {
+        let listing = yard.dirs[DirListing.key(host, path)]
+        Section {
+            Button("Use \(SessionMeta.name(of: path))", systemImage: "checkmark.circle.fill") { pick(path) }
+                .font(.headline)
+        } footer: {
+            Text(tildePath(path, home: yard.home[host]))
+        }
+        Section("Folders") {
+            Button("Recent projects", systemImage: "clock.arrow.circlepath") { self.path = nil; query = "" }
+            if path != "/" {
+                Button("Up", systemImage: "arrow.up.left") { go((path as NSString).deletingLastPathComponent) }
+            }
+            if let listing {
+                if let error = listing.error { Text(error).foregroundStyle(Color.yardBad) }
+                ForEach(listing.dirs.filter {
+                    !$0.name.hasPrefix(".") && (search.isEmpty || $0.name.localizedStandardContains(search))
+                }) { dir in
+                    Button {
+                        go((path as NSString).appendingPathComponent(dir.name))
+                    } label: {
+                        HStack {
+                            Label(dir.name, systemImage: dir.git ? "folder.fill" : "folder")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+            } else {
+                ProgressView()
+            }
         }
     }
 
     private func go(_ p: String) {
-        path = p.isEmpty ? "/" : p
-        yard.listDirs(path, host: host)
+        let next = p.isEmpty ? "/" : p
+        path = next
+        query = ""
+        yard.listDirs(next, host: host)
     }
 }

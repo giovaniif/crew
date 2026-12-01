@@ -25,7 +25,7 @@ jobs:
     # Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
     # GitHub's Xcode 27 image is still a public preview.
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - run: brew install xcodegen
@@ -39,7 +39,7 @@ jobs:
           echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
           xcodebuild test -project Switchyard.xcodeproj -scheme Switchyard -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -resultBundlePath build/Tests.xcresult -jobs 2 CODE_SIGNING_ALLOWED=NO
       - name: Screenshots of the demo
-        if: success()
+        if: ${{ !cancelled() && env.SIM_DEVICE != '' && hashFiles('mobile/build/Build/Products/Debug-iphonesimulator/Switchyard.app/Info.plist') != '' }}
         working-directory: mobile
         run: bash scripts/screenshots.sh "$SIM_DEVICE" build/Build/Products/Debug-iphonesimulator/Switchyard.app build/screenshots
       - uses: actions/upload-artifact@v6

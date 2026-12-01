@@ -133,6 +133,34 @@ yv drive new --viewport desktop --steps '[{"eval":"(()=>{localStorage.setItem(\"
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Agents"},{"expect":{"css":".session-row","hasText":"TEST-while you were away"},"count":0},{"shot":"drawer"}]'
 ```
 
+### agent-row-read-actions
+The sidebar menu marks an agent conversation unread or read. Its unread
+badge is cleared by opening the conversation. The menu fits its actions on
+desktop, and keeps 44 px touch targets in the drawer.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Action Agent","engine":"codex","model":"fake-fast","effort":"low"}}' --wait '{"op":"agent.saved"}' --save action_agent=agent.id
+yv api '{"op":"agent.ask","agentId":"{{action_agent}}","text":"TEST-sidebar read state"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+steps='[
+  {"click":"role:button:Actions for TEST-Action Agent"},
+  {"expect":"role:menuitem:Mark as unread"},
+  {"eval":"(() => { const menu = document.querySelector(\".sidebar-placement-menu\"); const item = menu.querySelector(\"[role=menuitem]\"); return menu.getBoundingClientRect().width <= 210 && item.getBoundingClientRect().height === (innerWidth <= 700 ? 44 : 34); })()","equals":true},
+  {"shot":"agent-menu"},
+  {"click":"role:menuitem:Mark as unread"},
+  {"expect":{"css":".agent-row.unread","hasText":"TEST-Action Agent"}},
+  {"click":"role:button:Actions for TEST-Action Agent"},
+  {"click":"role:menuitem:Mark as read"},
+  {"expect":{"css":".agent-row.unread","hasText":"TEST-Action Agent"},"count":0},
+  {"click":"role:button:Actions for TEST-Action Agent"},
+  {"click":"role:menuitem:Mark as unread"},
+  {"click":{"css":".agent-row","hasText":"TEST-Action Agent"}},
+  {"expect":"css:.thread","text":"Echo: TEST-sidebar read state"},
+  {"eval":"Object.values(JSON.parse(localStorage.getItem(\"yard.seen\") || \"{}\")).includes(-1)","equals":false}
+]'
+yv drive new --viewport desktop --steps "$steps"
+yv drive new --viewport mobile --steps "$(jq -cn --argjson steps "$steps" '[{"click":"role:button:Open sessions"}] + $steps')"
+```
+
 ### agents-message-each-other-with-badges
 An agent's `message_agent` call puts the message into the other agent's one
 conversation, badged "From @Builder" with the sender's face; when that turn

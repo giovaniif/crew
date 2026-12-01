@@ -39,17 +39,17 @@ struct AutomationsView: View {
                 ContentUnavailableView {
                     Label("No automations yet", systemImage: "clock.arrow.2.circlepath")
                 } description: {
-                    Text("An automation starts a session on a schedule, in its own worktree. Its runs are listed here instead of in Sessions.")
+                    Text("An automation starts a session on a schedule. Its runs are listed here.")
                 } actions: {
                     Button("New automation", systemImage: "plus") { app.automationForm = FormRoute(host: "local", id: "new") }
                         .buttonStyle(.glassProminent)
                 }
             }
         }
-        .sectionTitle(.automations)
+        .navigationTitle("Automations")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                HostMenu(yard: yard)
+                Button("Home", systemImage: "chevron.left") { app.showAutomations = false }
             }
             ToolbarItem(placement: .bottomBar) {
                 HostStatsPill(yard: yard)

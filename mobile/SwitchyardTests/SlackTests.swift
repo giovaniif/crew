@@ -201,5 +201,8 @@ final class SlackTests: XCTestCase {
         XCTAssertEqual(yard.slack.pages["T01/C01"]?.messages.first { $0.ts == parent.ts }?.replyCount, 3)
         await yard.slackPeople()
         XCTAssertEqual(yard.slack.people.count, 3)
+        let dm = try await yard.slackOpenDM(user: "UCAR").get()
+        guard case .slack(let team, let channel) = dm else { return XCTFail("Expected a Slack DM") }
+        XCTAssertEqual(yard.slack.conversation(team, channel)?.name, "Carla Dias")
     }
 }

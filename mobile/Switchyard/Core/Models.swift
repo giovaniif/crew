@@ -150,7 +150,29 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     }
 
     var isRemote: Bool { host != "local" && !host.isEmpty }
-    var folderName: String { (cwd as NSString).lastPathComponent }
+    var projectPath: String? {
+        if let repo, !repo.isEmpty { return repo }
+        return cwd.isEmpty || Self.managedFolder(cwd) ? nil : cwd
+    }
+
+    var projectName: String {
+        if let projectPath { return Self.name(of: projectPath) }
+        if let range = cwd.range(of: "/.yard/wt/") {
+            let components = cwd[range.upperBound...].split(separator: "/")
+            if components.count >= 2 { return String(components[0]) }
+        }
+        return "Session folder"
+    }
+
+    static func managedFolder(_ path: String) -> Bool {
+        path.contains("/.yard/wt/") || path.hasSuffix("/.yard/wt")
+            || path.contains("/.yard/agents/") || path.hasSuffix("/.yard/agents")
+    }
+
+    static func name(of path: String) -> String {
+        let name = (path as NSString).lastPathComponent
+        return name.isEmpty ? path : name
+    }
     var updated: Date { Date(timeIntervalSince1970: updatedAt / 1000) }
     var isBusy: Bool { status == .running || status == .queued || status == .needsApproval }
     var displayTitle: String { title.isEmpty ? "New session" : title }
