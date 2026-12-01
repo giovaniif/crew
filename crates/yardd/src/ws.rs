@@ -236,7 +236,11 @@ fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
     if text.is_empty() && files.is_empty() {
         bail!("the message is empty");
     }
-    let next = sessions::take_message(app, sid, text, &files, None)?;
+    let origin = app.meta(sid).and_then(|meta| meta.agent)
+        .and_then(|id| app.agents.get(&id))
+        .filter(|agent| agent.chat.as_deref() == Some(sid))
+        .and_then(|agent| crate::slack::owner_dm_origin(app, &agent.id, text));
+    let next = sessions::take_message(app, sid, text, &files, origin.as_ref())?;
     if !matches!(next, sessions::Taken::Done) {
         let (app, sid) = (app.clone(), sid.to_string());
         tokio::spawn(async move { sessions::follow_up(&app, &sid, next).await });
@@ -659,7 +663,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let items = app.take_all_queued(sid, |_| true);
             // Messages from elsewhere are not the owner's to edit: their
             // senders hear that the turn stopped before reading them.
-            let (theirs, items): (Vec<Value>, Vec<Value>) = items.into_iter().partition(|i| crate::origins::is_tagged(Some(&i["origin"])));
+            let (theirs, items): (Vec<Value>, Vec<Value>) = items.into_iter().partition(|i| crate::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromSwitchyard"] != true);
             if !theirs.is_empty() {
                 let origins = theirs.iter().map(|i| i["origin"].clone()).collect();
                 app.owe(crate::origins::Owed { sid: sid.to_string(), origins, status: "unread".into(), text: String::new() });

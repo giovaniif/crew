@@ -594,7 +594,7 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 bail!("Not posted: the text is empty.");
             }
             // The Slack message that started this turn, if one did.
-            let origin = caller.answering.iter().find(|o| origins::kind(o) == "slack");
+            let origin = caller.answering.iter().find(|o| origins::kind(o) == "slack" && o["fromSwitchyard"] != true);
             let thread = crate::slack::thread_for(&app.slack, &me.id, &arg("channel"), &arg("thread_ts"), origin)?;
             if let Err(until) = app.tools.take(&me.id, tool, SLACK_PER_HOUR, now_ms()) {
                 bail!("Not posted: you already posted {SLACK_PER_HOUR} times in Slack in the last hour. Try again after {}, or put it in your answer.", at_clock(until));

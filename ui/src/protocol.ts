@@ -93,6 +93,7 @@ export type MessageOrigin =
 /** A message from Slack: where it was written and by whom (yardd's slack.rs). */
 export interface SlackOrigin {
   kind: "slack";
+  fromSwitchyard?: boolean;
   team: string;
   channel: string;
   /** `#general`, or `Direct message`. */
@@ -323,6 +324,7 @@ export interface SlackAgentApp {
   /** Its bot's Slack user id (`U…`), which a call from the reply box mentions; empty until installed. Older yardds send none. */
   botUser?: string;
   ownerName: string;
+  ownerDmSync?: boolean;
   /** Slack can send the browser back to Switchyard after the install (an https address). */
   canRedirect: boolean;
   authorizeUrl?: string;

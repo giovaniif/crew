@@ -466,6 +466,7 @@ impl Slack {
                     // on another host by it (`callable_apps`).
                     "botUser": a.bot_user,
                     "ownerName": a.owner_name,
+                    "ownerDmSync": a.step() == "ready" && !a.owner.is_empty(),
                     "canRedirect": !a.redirects.is_empty(),
                     "eventsUrl": a.events_url,
                     "syncError": Some(&a.sync_error).filter(|e| !e.is_empty()),
@@ -595,7 +596,11 @@ impl Slack {
     }
 
     async fn post(&self, token: &str, channel: &str, thread: &str, text: &str) -> Result<()> {
-        self.api(token, "chat.postMessage", &[("channel", channel), ("thread_ts", thread), ("text", text), ("unfurl_links", "false")]).await.map(|_| ())
+        let mut form = vec![("channel", channel), ("text", text), ("unfurl_links", "false")];
+        if !thread.is_empty() {
+            form.push(("thread_ts", thread));
+        }
+        self.api(token, "chat.postMessage", &form).await.map(|_| ())
     }
 
     async fn react(&self, token: &str, channel: &str, ts: &str, name: &str, add: bool) {
@@ -2238,6 +2243,80 @@ async fn handle_events(app: Arc<App>, mut rx: mpsc::UnboundedReceiver<(Me, Value
     }
 }
 
+/// Only a prompt typed into the primary agent conversation is mirrored into
+/// the installer's DM. Store its destination identity with the prompt so a
+/// queued turn cannot be redirected by reconnecting the app.
+pub fn owner_dm_origin(app: &App, agent: &str, text: &str) -> Option<Value> {
+    let binding = app.slack.app_of(agent)?;
+    if binding.owner.is_empty() || binding.team_id.is_empty() || binding.step() != "ready" || text.is_empty() {
+        return None;
+    }
+    Some(json!({
+        "kind": "slack",
+        "sharedDm": true,
+        "fromSwitchyard": true,
+        "app": agent,
+        "appId": binding.app_id,
+        "team": binding.team_id,
+        "user": binding.owner,
+        "channelName": "Direct message",
+        "mirrorId": app.id("dm-"),
+        "mirrorText": text,
+    }))
+}
+
+fn shared_dm_app(slack: &Slack, origin: &Value) -> Option<AgentApp> {
+    let record = slack.app_of(origin["app"].as_str()?)?;
+    (origin["team"] == record.team_id && origin["user"] == record.owner && origin["appId"] == record.app_id && !record.bot_token.is_empty())
+        .then_some(record)
+}
+
+/// Publish prompts from this turn before the engine's answer can be sent.
+/// A failed Slack call leaves the Switchyard turn usable and visible.
+pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
+    let Some(meta) = app.meta(sid) else { return };
+    if !meta.answering.iter().any(|o| o["fromSwitchyard"] == true && o["channel"].is_null()) {
+        return;
+    }
+    let slack = &app.slack;
+    let _posting = slack.posting.lock().await;
+    let Some(meta) = app.meta(sid) else { return };
+    let mut answering = meta.answering;
+    for origin in answering.iter_mut().filter(|o| o["fromSwitchyard"] == true && o["channel"].is_null()) {
+        let result = async {
+            let record = shared_dm_app(slack, origin).context("the Slack connection changed")?;
+            let dm = slack.api(&record.bot_token, "conversations.open", &[("users", &record.owner)]).await?;
+            let channel = dm["channel"]["id"].as_str().filter(|id| id.starts_with('D')).context("Slack did not return the owner's direct message")?;
+            anyhow::ensure!(shared_dm_app(slack, origin).is_some(), "the Slack connection changed");
+            let text = origin["mirrorText"].as_str().context("the prompt is missing")?;
+            let mirror = format!("*You, from Switchyard*\n{}", to_mrkdwn(text));
+            for part in split(&mirror, PART) {
+                slack.post(&record.bot_token, channel, "", &part).await?;
+            }
+            Ok::<_, anyhow::Error>(channel.to_string())
+        }.await;
+        match result {
+            Ok(channel) => origin["channel"] = json!(channel),
+            Err(e) => {
+                app.emit(sid, json!({ "type": "note", "text": format!("Could not sync your prompt to Slack: {e:#}") }));
+            }
+        }
+        if let Some(fields) = origin.as_object_mut() {
+            fields.remove("mirrorText");
+        }
+    }
+    app.update_meta(sid, |m| {
+        for origin in &mut m.answering {
+            if !origin["mirrorId"].is_string() {
+                continue;
+            }
+            if let Some(result) = answering.iter().find(|o| o["mirrorId"] == origin["mirrorId"]) {
+                *origin = result.clone();
+            }
+        }
+    });
+}
+
 /// One Slack event. To an agent's app: a DM, an @mention, or a channel
 /// message that may be a follow-up in a thread routed to it. The owner's own
 /// go to his inbox (`inbox::on_event`).
@@ -2312,6 +2391,20 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         }
     });
     let user_name = slack.user_name(&token, user).await;
+    if im && channel.starts_with('D') && rec.owner == user {
+        let origin = json!({
+            "kind": "slack", "sharedDm": true, "app": agent, "appId": rec.app_id,
+            "team": team, "channel": channel, "channelName": place,
+            "threadTs": thread, "ts": ts, "user": user, "userName": user_name,
+        });
+        slack.react(&token, channel, ts, "eyes", true).await;
+        if let Err(e) = crate::agents::deliver(app, &agent, text.trim(), &origin).await {
+            slack.react(&token, channel, ts, "eyes", false).await;
+            slack.react(&token, channel, ts, "x", true).await;
+            slack.post(&token, channel, ev["thread_ts"].as_str().unwrap_or(""), &format!("Could not reach {name}: {e:#}")).await?;
+        }
+        return Ok(());
+    }
     let place_key = if im { format!("{team}/{channel}/") } else { key };
     let first = !slack.cfg.lock().unwrap().places.iter().any(|p| p.key == place_key && p.agent_id == agent
         && places::on_current_host(app, &agent, &p.session_id));
@@ -2621,7 +2714,7 @@ fn message_text(ev: &Value) -> String {
 /// :eyes: on each message swapped for how the turn ended. `approval` is the
 /// note that the turn waits on the owner; the turn goes on, so :eyes: stays.
 pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value]) {
-    let origins: Vec<_> = origins.iter().filter(|o| o["watched"] != true).cloned().collect();
+    let origins: Vec<_> = origins.iter().filter(|o| o["watched"] != true && !(o["fromSwitchyard"] == true && o["channel"].is_null())).cloned().collect();
     if origins.is_empty() {
         return;
     }
@@ -2635,7 +2728,12 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
     let _order = slack.posting.lock().await;
     // A message is answered through the agent's app it came in on. One that
     // came through the retired shared bot has nothing left to answer with.
-    let token_for = |o: &Value| o["app"].as_str().filter(|a| !a.is_empty()).and_then(|agent| slack.app_of(agent)).map(|a| a.bot_token).unwrap_or_default();
+    let token_for = |o: &Value| {
+        if o["sharedDm"] == true {
+            return shared_dm_app(slack, o).map(|a| a.bot_token).unwrap_or_default();
+        }
+        o["app"].as_str().filter(|a| !a.is_empty()).and_then(|agent| slack.app_of(agent)).map(|a| a.bot_token).unwrap_or_default()
+    };
     // A remote agent's conversation is on its host: the note goes to the log.
     let note = |text: String| {
         if app.meta(&owed.sid).is_some() {
@@ -2654,7 +2752,7 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
             continue;
         }
         let t = (o["channel"].as_str().unwrap_or("").to_string(), o["threadTs"].as_str().unwrap_or("").to_string(), o["channelName"].as_str().unwrap_or("Slack").to_string(), token);
-        if !t.0.is_empty() && !t.1.is_empty() && !threads.iter().any(|x| x.0 == t.0 && x.1 == t.1 && x.3 == t.3) {
+        if !t.0.is_empty() && (!t.1.is_empty() || o["sharedDm"] == true) && !threads.iter().any(|x| x.0 == t.0 && x.1 == t.1 && x.3 == t.3) {
             threads.push(t);
         }
     }

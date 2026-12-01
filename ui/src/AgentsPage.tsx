@@ -784,6 +784,7 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
           )}
           {earlier}
           <AgentRequests state={state} actions={actions} agent={agent} />
+          {state.slack?.agentApps?.[agent.id]?.ownerDmSync && <p className="muted small">Text messages sync with your Slack DM.</p>}
           <Composer
             placeholder={agent.setup ? "What it is for, where it works, what it should never do" : `Message ${agent.name}`}
             rows={1}

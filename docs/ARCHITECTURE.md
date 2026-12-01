@@ -1652,6 +1652,13 @@ its engine framing and one arm in `origins::reply`.
     posting. The agent matches those IDs against Slack's event, using
     `bots.info` when Slack supplies only the bot ID. Untagged channel posts
     from that inbox are attributed to the owner when channel watching is on.
+  - **Owner DM.** The Slack app installer's one-to-one DM and the agent's
+    primary Switchyard conversation use the same agent session. New prompts
+    typed in Switchyard are mirrored by the agent's Slack app in that DM
+    before the turn runs, labelled as coming from Switchyard. Replies to
+    Slack messages still land in their original Slack threads. Other people's
+    DMs and channel investigations keep their own working sessions. Existing
+    messages and attached files are not copied to Slack.
   - **Watched channels** (owner request: On-call, Domain Triage and
     Firefighter only reacted when @mentioned, and every Datadog, PostHog or
     Sentry alert has a `bot_id`, so it was dropped). Design approved by the

@@ -845,6 +845,26 @@ yv api '{"op":"slack.inbox.sync.seen"}'
 yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"triage the release checklist"},{"expect":{"css":".navigation-option","hasText":"Slack message"}},{"shot":"slack-search"},{"click":{"css":".navigation-option","hasText":"Slack message","nth":0}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"},{"expect":"css:.slack-work-bar","text":"TEST-Reviewer"},{"shot":"thread-work-entry"},{"click":{"css":".slack-work-bar button","hasText":"TEST-Reviewer"}},{"expect":"css:.thread .user-message","text":"TEST-triage the release checklist"},{"expect":"css:.thread","text":"Echo:"},{"expect":"css:.slack-work-bar","text":"Private agent work"},{"eval":"(() => { const pane = document.querySelector(\".slack-thread\"); return (pane.getBoundingClientRect().width > 0) === (innerWidth > 700); })()","equals":true},{"shot":"agent-work"},{"click":"role:button:Back to Slack thread"},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"}]'
 ```
 
+### shared-owner-dm
+Viewports: both
+Open an agent connected to Slack and send from Switchyard. The DM gets the
+new prompt and its answer. A new Slack DM from the installer appears in that
+same agent session.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"text:Text messages sync with your Slack DM."},{"fill":"label:Message","value":"TEST-from the agent page"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-from the agent page"}]'
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.channel == "D0OWNER" and (.text | contains("TEST-from the agent page")))] | length == 2' > /dev/null && break; sleep 0.1; done
+curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.channel == "D0OWNER" and (.text | contains("TEST-from the agent page")))] | length == 2'
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"D0OWNER","user":"UOWNER","text":"TEST-from the Slack DM"}' | jq -er .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
+yv drive agents --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Echo: TEST-from the agent page"},{"expect":"css:.thread .origin-slack","text":"From TEST-Owner on Slack"},{"expect":"css:.thread","text":"TEST-from the Slack DM"},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
+```
+
 ## Gotchas
 
 - The land gate's secret check (`verify/src/land.ts`, `SECRET_TEXT`) blocks

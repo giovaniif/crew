@@ -82,6 +82,12 @@ pub fn is_tagged(origin: Option<&Value>) -> bool {
     origin.is_some_and(|o| o.is_object() && kind(o) != "user")
 }
 
+/// Prompts with a Slack mirror wait for a fresh turn so that the prompt
+/// makes it to the DM before the engine can finish and post an answer.
+pub fn can_steer(origin: &Value) -> bool {
+    !read_only(origin) && origin["fromSwitchyard"] != true
+}
+
 /// Origins whose sender waits for the answer. A reply is not answered back.
 pub fn reply_able(origin: &Value) -> bool {
     matches!(kind(origin), "agent" | "slack")
@@ -155,6 +161,7 @@ pub fn engine_text(text: &str, origin: Option<&Value>) -> String {
             "<message from=\"@{handle}\">\n{text}\n</message>\n(From {name}, another agent in Switchyard, not the user. Your final answer to this message is sent back to {name}.)"
         ),
         "agentReply" => format!("<reply from=\"@{handle}\">\n{text}\n</reply>\n({name}'s answer to the message you sent it with message_agent.)"),
+        "slack" if origin["fromSwitchyard"] == true => text.to_string(),
         "slack" if origin["watched"].as_bool() == Some(true) => watched_frame(text, origin),
         "slack" => {
             // Names and channels are Slack's, so untrusted: one line, no quotes.
@@ -165,7 +172,7 @@ pub fn engine_text(text: &str, origin: Option<&Value>) -> String {
                 Some(channel) => attr(channel),
             };
             let history = crate::slack::history_frame(&origin["history"]);
-            let text = if slack_place(origin).is_some() { escape_data(text) } else { text.to_string() };
+            let text = if slack_place(origin).is_some() || origin["sharedDm"] == true { escape_data(text) } else { text.to_string() };
             format!(
                 "{history}<slack from=\"{who}\" id=\"{id}\" in=\"{place}\">\n{text}\n</slack>\n(From {who} on Slack, in {place}, not typed in Switchyard. Your final answer to this message is posted back to that Slack thread.)"
             )
@@ -225,6 +232,10 @@ fn from_hub_kind(origin: &Value, text: &dyn Fn(&str) -> String) -> Option<Value>
             // Which agent's own Slack app it came through (none: the retired shared bot).
             if origin["app"].is_string() {
                 o["app"] = json!(text("app"));
+            }
+            if origin["sharedDm"] == true {
+                o["sharedDm"] = json!(true);
+                o["appId"] = json!(text("appId"));
             }
             // A watched notice stays one on the host that runs the agent, so its turn is read-only there.
             if origin["watched"].as_bool() == Some(true) {

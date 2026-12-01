@@ -3377,6 +3377,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
   // A conversation an agent left behind when it moved: read, not answered.
+  const sharedDm = agent?.chat === meta.id && state.slack?.agentApps?.[agent.id]?.ownerDmSync;
   const earlier = !!agent && (isEarlierConversation(agent, meta.id) || (!!place && host !== agentHost(agent)));
   // The agents live on the hub: a remote session's box offers them only in
   // an agent's own conversation.
@@ -3606,6 +3607,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
               onRemove={(id) => actions.unqueue(meta.id, id, true)}
             />
           )}
+          {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
           {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
           {agentMove.confirm}
           {agentEdit.error && (
@@ -3621,7 +3623,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             mentionHint={toAgent}
             rows={1}
             busy={meta.status === "queued" || !online}
-            queueing={busy ? queuedHint(meta.engine) : undefined}
+            queueing={busy ? sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine) : undefined}
             onEditLastQueued={() => {
               const last = meta.pending?.[meta.pending.length - 1];
               if (!last) return false;
@@ -3787,7 +3789,7 @@ function PendingList({ pending, busy, hint, onSteer, onEdit, onRemove }: {
             <span className="pending-text">{text || quotes.map((q) => q.note || q.text).join(" ") || p.attachments?.map((a) => a.name).join(", ")}</span>
             {quotes.length > 0 && <span className="muted small">{quotes.some((q) => q.note) ? (quotes.length === 1 ? "1 comment" : `${quotes.length} comments`) : quotes.length === 1 ? "1 quote" : `${quotes.length} quotes`}</span>}
             {!!p.attachments?.length && <span className="muted small">{p.attachments.length === 1 ? "1 file" : `${p.attachments.length} files`}</span>}
-            {onSteer && <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>Steer</button>}
+            {onSteer && !(p.origin?.kind === "slack" && p.origin.fromSwitchyard === true) && <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>Steer</button>}
             <button className="btn-text pending-action" aria-label="Edit" title="Back to the reply box (↑)" onClick={() => onEdit(p.id)}>
               Edit
             </button>
