@@ -30,7 +30,8 @@ const PAGES: NavigationEntry[] = [
   { id: "settings", title: "Settings", detail: "Notifications and sidebar", group: "Pages", route: { page: "settings" } },
   { id: "hosts", title: "Hosts", detail: "Local and remote machines", group: "Pages", route: { page: "hosts" } },
   { id: "subscriptions", title: "Subscriptions", detail: "Accounts and usage across hosts", group: "Pages", route: { page: "subscriptions" } },
-  { id: "sessions", title: "Sessions", detail: "Active and archived conversations", group: "Pages", route: { page: "sessions" } },
+  { id: "sessions", title: "Sessions", detail: "Browse your conversations", group: "Pages", route: { page: "sessions" } },
+  { id: "archivedSessions", title: "Archived sessions", detail: "Open or restore past sessions", group: "Pages", route: { page: "archivedSessions" } },
   { id: "import", title: "Import", detail: "Claude Code sessions", group: "Pages", action: "import" },
 ];
 

@@ -873,8 +873,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .group-head .group-rename { height: 28px; font-family: inherit; font-size: 13px; }
 .sidebar-create .btn-icon { position: relative; }
 .sidebar-create .btn-icon .dot { position: absolute; top: 4px; right: 4px; }
-.archived-popover { width: min(320px, calc(100vw - 24px)); }
-.archived-list { display: flex; flex-direction: column; gap: 2px; max-height: min(40vh, 320px); overflow: auto; padding-bottom: 4px; }
 .row-menu-note { padding: 4px 8px 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }
 
 /* reply to part of an answer: the button over a selection */
@@ -1476,6 +1474,9 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 /* Full-width cards: drop .btn-quiet's text-aligning -8px. */
 .focused-page > .host-empty, .focused-hosts > .host-summary { margin-left: 0; }
 .focused-page > .host-empty { height: auto; }
+.archived-session-list { display: flex; flex-direction: column; gap: 2px; }
+.archived-session-list .session-row { --row-bg: var(--bg); min-height: 44px; }
+.archived-session-list .session-row:hover { --row-bg: var(--fill); }
 .focused-hosts { display: flex; flex-direction: column; gap: 8px; }
 .host-summary { height: auto; width: 100%; display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, .7fr)) 14px; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); text-align: left; }
 .host-summary:hover { background: var(--side); }

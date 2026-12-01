@@ -165,22 +165,23 @@ yv drive new --steps '[{"expect":"css:.sidebar .host-status-chip","count":0},{"e
 ```
 
 ### archive-and-restore
-Archive moves the row into the collapsed Archived section; Restore brings it back.
+Archive removes the row from the sidebar. Archived sessions opens a page with
+the row's existing actions, including Restore.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Archive"},{"expect":"role:button:Archived sessions"}]'
+yv drive new --viewport desktop --steps '[{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Archive"},{"expect":{"css":".sidebar .session-row","hasText":"[think] TEST-plan"},"count":0}]'
 yv state --expect '{"sessions":[{"id":"{{sid_think}}","archived":true}]}'
-yv drive new --viewport desktop --steps '[{"click":"role:button:Archived sessions"},{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Restore"},{"expect":"role:button:Archived sessions","visible":false}]'
+yv drive new --viewport desktop --steps '[{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":"role:heading:Archived sessions"},{"click":"role:button:Actions for [think] TEST-plan"},{"click":"role:menuitem:Restore"},{"expect":{"css":".archived-session-list .session-row","hasText":"[think] TEST-plan"},"count":0},{"expect":{"css":".sidebar .session-row","hasText":"[think] TEST-plan"}}]'
 yv state --expect '{"sessions":[{"id":"{{sid_think}}","archived":false}]}'
 ```
 
 ### archiving-the-open-session-keeps-the-list-closed
 Viewports: desktop
-Archiving the session you are looking at moves its row into Archived and
-leaves the Archived menu closed, including after navigating directly to the archived session. Opening the menu lets you restore it.
+Archiving the session you are looking at leaves the session open. Visiting the
+archive and opening that session preserves the browser history in both directions.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Archive"},{"expect":"role:button:Archived sessions"},{"wait":600},{"expect":"css:.archived-dock button[aria-expanded=false]"},{"expect":"css:.archived-list","count":0},{"shot":"archived-open-session"},{"eval":"(location.hash = \"#/\", true)","equals":true},{"eval":"(location.hash = \"#/s/{{sid_echo}}\", true)","equals":true},{"expect":"css:.archived-dock button[aria-expanded=false]"},{"click":"role:button:Archived sessions"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Restore"},{"expect":"role:button:Archived sessions","visible":false}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Archive"},{"expect":{"css":".sidebar .session-row","hasText":"TEST-say hello"},"count":0},{"expect":"css:.thread .user-message","text":"TEST-say hello"},{"shot":"archived-open-session"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":"role:heading:Archived sessions"},{"click":{"css":".archived-session-list .session-row","hasText":"TEST-say hello"}},{"expect":"css:.thread .user-message","text":"TEST-say hello"},{"click":"role:button:Go back"},{"expect":"role:heading:Archived sessions"},{"click":"role:button:Go forward"},{"expect":"css:.thread .user-message","text":"TEST-say hello"},{"click":"role:button:Go back"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Restore"},{"expect":{"css":".sidebar .session-row","hasText":"TEST-say hello"}}]'
 yv state --expect '{"sessions":[{"id":"{{sid_echo}}","archived":false}]}'
 ```
 
@@ -311,19 +312,22 @@ menu to see the session's own mark.
 ```sh
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval"}]}'
 yv api '{"op":"session.update","sessionId":"{{sid_cmd}}","archived":true}' --wait '{"op":"session","session":{"id":"{{sid_cmd}}","archived":true}}'
-yv drive new --viewport desktop --steps '[{"expect":"role:button:New conversation options"},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"visible":false},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"}},{"expect":"role:img:A session needs approval","visible":false}]'
+yv drive new --viewport desktop --steps '[{"expect":"role:button:New conversation options"},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"visible":false},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":"role:heading:Archived sessions"},{"expect":{"css":".archived-session-list .session-row","hasText":"[cmd] TEST-run the migration"}},{"expect":"role:img:A session needs approval","visible":false}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:New conversation options"},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"}]'
 yv api '{"op":"session.update","sessionId":"{{sid_cmd}}","archived":false}' --wait '{"op":"session","session":{"id":"{{sid_cmd}}","archived":false}}'
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval","archived":false}]}'
 ```
 
 ### archive-menu-stays-above-scroll
-With many sessions the list scrolls independently of the New session dropdown. The Archived sessions item opens the archive dialog.
+Viewports: both
+With many sessions the sidebar scrolls independently of the New session dropdown. Archived sessions opens a full page that survives a reload.
 
 ```sh
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"TEST-many '$i'"}' > /dev/null; done
-yv api '{"op":"session.update","sessionId":"{{sid_think}}","archived":true}'
-yv drive new --viewport desktop --steps '[{"eval":"(document.querySelector(\".session-list\").scrollTop = 9999, document.querySelector(\".session-list\").scrollHeight > document.querySelector(\".session-list\").clientHeight)","equals":true},{"expect":"role:button:New conversation options","inViewport":true},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":{"css":".session-row","hasText":"[think] TEST-plan"},"inViewport":true}]'
+yv api '{"op":"session.update","sessionId":"{{sid_think}}","archived":true}' --wait '{"op":"session","session":{"id":"{{sid_think}}","archived":true}}'
+PAGE='[{"click":"role:button:New conversation options"},{"shot":"archive-menu"},{"click":"role:menuitem:Archived sessions"},{"expect":"role:heading:Archived sessions"},{"expect":"role:dialog:Archived sessions","count":0},{"expect":{"css":".archived-session-list .session-row","hasText":"[think] TEST-plan"},"inViewport":true},{"eval":"location.hash","equals":"#/sessions/archived"},{"shot":"archived-sessions-page"},{"reload":true},{"expect":"role:heading:Archived sessions"},{"expect":{"css":".archived-session-list .session-row","hasText":"[think] TEST-plan"}}]'
+yv drive new --viewport desktop --steps "$(jq -cn --argjson page "$PAGE" '[{eval:"(window.__SWITCHYARD_APP_MENU__ = true, true)",equals:true},{eval:"(document.querySelector(\".session-list\").scrollTop = 9999, document.querySelector(\".session-list\").scrollHeight > document.querySelector(\".session-list\").clientHeight)",equals:true},{expect:"role:button:New conversation options",inViewport:true}] + $page')"
+yv drive new --viewport mobile --steps "$(jq -cn --argjson page "$PAGE" '[{click:"role:button:Open sessions"}] + $page')"
 ```
 
 ### hand-off-keeps-the-group

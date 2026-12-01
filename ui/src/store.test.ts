@@ -190,6 +190,7 @@ describe("route in the URL", () => {
       { page: "hosts", host: "h/1 space", tab: "engines" },
       { page: "subscriptions" },
       { page: "sessions" },
+      { page: "archivedSessions" },
       { page: "settings" },
       { page: "session", id: "s1a1e19674866" },
       { page: "automations" },

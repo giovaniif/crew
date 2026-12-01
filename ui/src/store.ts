@@ -70,6 +70,7 @@ export type Route =
   | { page: "hosts"; host?: string; tab?: "sessions" | "engines" | "system" }
   | { page: "subscriptions" }
   | { page: "sessions" }
+  | { page: "archivedSessions" }
   /** Every agent, as cards. */
   | { page: "agents" }
   /** An agent's one conversation (or, before its first message, the empty one). */
@@ -108,6 +109,8 @@ export function routeHash(route: Route): string {
       return "#/subscriptions";
     case "sessions":
       return "#/sessions";
+    case "archivedSessions":
+      return "#/sessions/archived";
     case "settings":
       return "#/settings";
     case "automations":
@@ -160,6 +163,7 @@ export function parseHash(hash: string): Route {
   if (hash === "#/slack/threads") return { page: "slackThreads" };
   if (hash === "#/subscriptions") return { page: "subscriptions" };
   if (hash === "#/sessions") return { page: "sessions" };
+  if (hash === "#/sessions/archived") return { page: "archivedSessions" };
   // Switchy's page became the agents; its question box is the host agent's.
   if (hash === "#/agents" || hash === "#/assistant") return { page: "agents" };
   if (hash === "#/automations") return { page: "automations" };

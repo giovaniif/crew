@@ -217,6 +217,9 @@ const DrawerContext = createContext<{ open: boolean; show(trigger: HTMLButtonEle
 export function App() {
   const { state, actions, navigation } = useYard();
   const { route } = state;
+  const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
+  const sidebarSessions = Object.values(state.sessions).filter((s) => !hiddenFromSidebar(s) && !isAgentConversation(s, state.agents) && !slackSessions.has(s.id));
+  const sessionLayout = sidebarLayout(sidebarSessions);
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
@@ -370,6 +373,8 @@ export function App() {
           state={state}
           seen={seen}
           actions={sidebarActions}
+          sessions={sidebarSessions}
+          layout={sessionLayout}
           open={drawer}
           hidden={sidebarHidden}
           nativeMenu={nativeMenu}
@@ -465,6 +470,7 @@ export function App() {
           {route.page === "hosts" && <Hosts state={state} actions={actions} />}
           {route.page === "subscriptions" && <SubscriptionsPage state={state} actions={actions} />}
           {route.page === "sessions" && <SessionsPage state={state} actions={actions} />}
+          {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={sessionLayout.archived} />}
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "slackThreads" && <SlackThreadsPage key={state.slackFrom ?? "local"} state={state} actions={actions} />}
@@ -1165,9 +1171,9 @@ function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
   );
 }
 
-function NewSessionButton({ state, actions, archived, mark }: { state: State; actions: Actions; archived: ReactNode[]; mark?: "approval" | "working" | null }) {
+function NewSessionButton({ state, actions, mark }: { state: State; actions: Actions; mark?: "approval" | "working" | null }) {
   const anchor = useRef<HTMLButtonElement>(null);
-  const [menu, setMenu] = useState<"create" | "dm" | "archived" | null>(null);
+  const [menu, setMenu] = useState<"create" | "dm" | null>(null);
   const close = () => setMenu(null);
   const active = state.route.page === "new";
   useEffect(() => setMenu(null), [state.route]);
@@ -1186,14 +1192,8 @@ function NewSessionButton({ state, actions, archived, mark }: { state: State; ac
             <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("dm")}><Icon d={SLACK_DM} size={14} />New Slack DM</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New agent</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage agents</button>
-            <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("archived")}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
+            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "archivedSessions" }); }}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
           </div>
-        </AnchoredPopover>
-      )}
-      {menu === "archived" && (
-        <AnchoredPopover anchor={anchor} label="Archived sessions" variant="archived-popover" onClose={close}>
-          <div className="popover-heading"><strong>Archived sessions</strong></div>
-          <div className="archived-list">{archived.length ? archived : <p className="muted pad">No archived sessions.</p>}</div>
         </AnchoredPopover>
       )}
       {menu === "dm" && (
@@ -1205,10 +1205,41 @@ function NewSessionButton({ state, actions, archived, mark }: { state: State; ac
   );
 }
 
-function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode) {
+  const byId = new Map(sessions.map((session) => [session.id, session]));
+  const children = new Map<string, SessionMeta[]>();
+  const nestedIds = new Set<string>();
+  // A hand-off stays in its own section so the group's count matches its rows.
+  for (const session of sessions) {
+    const parent = session.parent ? byId.get(session.parent) : undefined;
+    if (!parent || parent.id === session.id || parent.createdAt > session.createdAt ||
+        !!parent.archived !== !!session.archived || !!parent.pinned !== !!session.pinned ||
+        (parent.group ?? "") !== (session.group ?? "")) continue;
+    const siblings = children.get(parent.id) ?? [];
+    siblings.push(session);
+    children.set(parent.id, siblings);
+    nestedIds.add(session.id);
+  }
+  const tree = (session: SessionMeta): ReactNode => {
+    const subsessions = children.get(session.id);
+    return subsessions?.length ? (
+      <Fragment key={session.id}>
+        {row(session)}
+        <div className="session-children" role="group" aria-label={`Handovers from ${session.title}`}>
+          {subsessions.map(tree)}
+        </div>
+      </Fragment>
+    ) : row(session);
+  };
+  return { roots: (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id)), tree };
+}
+
+function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
   seen: ReturnType<typeof useSeen>;
   actions: Actions;
+  sessions: SessionMeta[];
+  layout: ReturnType<typeof sidebarLayout>;
   open: boolean;
   hidden: boolean;
   nativeMenu: boolean;
@@ -1216,12 +1247,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   onNavigate(): void;
   collapseControl: ReactNode;
 }) {
-  // Runs of automations live on the Automations page, and agents'
-  // conversations on the Agents page, not in this list.
-  const everything = Object.values(state.sessions);
-  const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
-  const all = everything.filter((s) => !hiddenFromSidebar(s) && !isAgentConversation(s, state.agents) && !slackSessions.has(s.id));
-  const { pinned, ungrouped: active, groups, archived } = sidebarLayout(all);
+  const { pinned, ungrouped: active, groups, archived } = layout;
   const { placements, place } = useSidebarPlacement();
   const slackKey = (c: SlackConversation) => `slack:${c.team}/${c.id}`;
   const agentKey = (a: Agent) => `agent:${a.id}`;
@@ -1309,7 +1335,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   }, [overGroup, collapsed]);
   const dragged = dragId ? state.sessions[dragId] : undefined;
   // Runs of automations live on the Automations page, not in this list.
-  const runs = everything.filter(hiddenFromSidebar);
+  const runs = Object.values(state.sessions).filter(hiddenFromSidebar);
   const runsMark = runsAttention(runs);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
@@ -1372,33 +1398,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
     const chat = extraSessions.get(key);
     return chat ? [chat] : [];
   });
-  const shownById = new Map(all.map((session) => [session.id, session]));
-  const children = new Map<string, SessionMeta[]>();
-  const nestedIds = new Set<string>();
-  // A hand-off nests only inside its own section: under a pinned parent an
-  // unpinned child would leave its group's heading counting a row it lacks.
-  for (const session of [...active, ...groups.flatMap((group) => group.sessions), ...archived]) {
-    const parent = session.parent ? shownById.get(session.parent) : undefined;
-    if (!parent || parent.id === session.id || parent.createdAt > session.createdAt ||
-        !!parent.archived !== !!session.archived || !!parent.pinned !== !!session.pinned ||
-        (parent.group ?? "") !== (session.group ?? "")) continue;
-    const siblings = children.get(parent.id) ?? [];
-    siblings.push(session);
-    children.set(parent.id, siblings);
-    nestedIds.add(session.id);
-  }
-  const tree = (session: SessionMeta): ReactNode => {
-    const subsessions = children.get(session.id);
-    return subsessions?.length ? (
-      <Fragment key={session.id}>
-        {row(session)}
-        <div className="session-children" role="group" aria-label={`Handovers from ${session.title}`}>
-          {subsessions.map(tree)}
-        </div>
-      </Fragment>
-    ) : row(session);
-  };
-  const roots = (sessions: SessionMeta[]) => sessions.filter((session) => !nestedIds.has(session.id));
+  const { roots, tree } = sessionTrees([...active, ...groups.flatMap((group) => group.sessions)], row);
   // With no ungrouped rows there is nothing to drop on to leave a group, so a slot stands in.
   const ungroupSlot = active.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
   return (
@@ -1410,7 +1410,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
         {collapseControl}
       </div>
       <div className="sidebar-top">
-        <NewSessionButton state={state} actions={actions} archived={roots(archived).map(tree)} mark={archivedMark} />
+        <NewSessionButton state={state} actions={actions} mark={archivedMark} />
         <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
           <Icon d={CLOCK} />
           Automations
@@ -5897,6 +5897,45 @@ function SessionRows({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function ArchivedSessionsPage({ state, actions, seen, sessions }: {
+  state: State;
+  actions: Actions;
+  seen: ReturnType<typeof useSeen>;
+  sessions: SessionMeta[];
+}) {
+  const { roots, tree } = sessionTrees(sessions, (session) => (
+    <SessionRow
+      key={session.id}
+      state={state}
+      actions={actions}
+      session={session}
+      groups={[]}
+      active={false}
+      seenAt={seen.seenAt(session.id)}
+      unread={seen.isUnread(session.id)}
+      onUnread={() => seen.markUnread(session.id)}
+      onRead={() => seen.markRead(session.id)}
+    />
+  ));
+  return (
+    <div className="hosts">
+      <header className="bar">
+        <MenuButton />
+        <h1>Archived sessions</h1>
+      </header>
+      <div className="scroll">
+        <main className="focused-page">
+          {sessions.length ? (
+            <div className="archived-session-list">{roots(sessions).map(tree)}</div>
+          ) : (
+            <div className="focused-empty" role="status">No archived sessions.</div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
