@@ -5,7 +5,7 @@
 //! Claude: a `yard-claude connectors` process per account, started on demand
 //! and stopped after 10 idle minutes. It runs Claude Code with no prompt, so
 //! listing and signing in spend no usage. Codex: the account's app-server
-//! (`mcpServerStatus/list`, `mcpServer/oauth/login`, `app/list`).
+//! (`mcpServerStatus/list`, `mcpServer/oauth/login`, `app/installed`).
 //!
 //! Ops (each may carry `host`, routed like `engines.status`):
 //! - `mcp.status { engine, account? }` -> broadcast `mcp { engine, account, servers | error }`
@@ -300,10 +300,29 @@ async fn status(app: &Arc<App>, engine: &str, account: &str) -> Result<Vec<Value
             break;
         }
     }
-    // ChatGPT apps (connectors) are a separate list, and older app-servers
-    // or plans without them refuse it: that is not an error here.
-    if let Ok(apps) = c.request("app/list", json!({})).await {
-        rows.extend(apps["data"].as_array().into_iter().flatten().map(codex_app_row));
+    // The account's ChatGPT apps (connectors) are a separate list, and older
+    // app-servers or plans without them refuse it: that is not an error here.
+    // `app/installed` is the account's own apps; `app/list` is the whole
+    // marketplace (5,032 rows on 2026-12-01), which is not a list of
+    // connectors and must never reach the page.
+    match c.request("app/installed", json!({})).await {
+        Ok(reply) => {
+            let apps = reply["apps"].as_array().cloned().unwrap_or_default();
+            let pages = app_pages(&c, &apps).await;
+            rows.extend(apps.iter().map(|a| {
+                let url = a["id"].as_str().and_then(|id| pages.get(id)).map(String::as_str);
+                codex_installed_row(a, url)
+            }));
+        }
+        // An app-server from before `app/installed` keeps the account's apps
+        // in `app/list`; a newer one keeps the marketplace there and marks
+        // only the apps it can call accessible, so only those are taken.
+        Err(_) => {
+            if let Ok(apps) = c.request("app/list", json!({})).await {
+                let usable = apps["data"].as_array().into_iter().flatten().filter(|a| a["isAccessible"].as_bool().unwrap_or(false));
+                rows.extend(usable.map(codex_app_row));
+            }
+        }
     }
     Ok(rows)
 }
@@ -370,6 +389,49 @@ fn codex_app_row(a: &Value) -> Value {
         row["installUrl"] = json!(u);
     }
     row
+}
+
+/// Whether Codex may call the app: off, or installed but not approved yet.
+fn app_ready(a: &Value) -> bool {
+    a["enabled"].as_bool().unwrap_or(true) && a["callable"].as_bool().unwrap_or(false)
+}
+
+/// An app the account has installed (`app/installed`). Its page on
+/// chatgpt.com comes separately, for the ones Codex cannot call yet.
+fn codex_installed_row(a: &Value, install_url: Option<&str>) -> Value {
+    let mut row = json!({
+        "name": clip(a["runtimeName"].as_str().unwrap_or(""), 200),
+        "status": if !a["enabled"].as_bool().unwrap_or(true) { "disabled" } else if app_ready(a) { "connected" } else { "needs-auth" },
+        "source": "chatgpt",
+        "tools": 0,
+        "appTools": 0,
+        "app": true,
+    });
+    if let Some(u) = install_url.filter(|u| u.starts_with("https://")) {
+        row["installUrl"] = json!(u);
+    }
+    row
+}
+
+/// The installed apps' own pages, asked for in one `app/read` and only for
+/// the ones Codex cannot call: fixing one happens there. An app-server that
+/// refuses leaves them without a link.
+async fn app_pages(c: &crate::codex::Client, apps: &[Value]) -> HashMap<String, String> {
+    let ids: Vec<&str> = apps.iter().filter(|a| !app_ready(a)).filter_map(|a| a["id"].as_str()).collect();
+    let mut pages = HashMap::new();
+    if ids.is_empty() {
+        return pages;
+    }
+    if let Ok(reply) = c.request("app/read", json!({ "appIds": ids })).await {
+        for app in reply["apps"].as_array().into_iter().flatten() {
+            if let (Some(id), Some(url)) = (app["id"].as_str(), app["installUrl"].as_str()) {
+                if url.starts_with("https://") {
+                    pages.insert(id.to_string(), url.to_string());
+                }
+            }
+        }
+    }
+    pages
 }
 
 pub(crate) fn auth_state(app: &App, engine: &str, account: &str, server: &str, mut state: Value) {
@@ -644,5 +706,16 @@ mod tests {
         assert_eq!((app["status"].as_str(), app["installUrl"].as_str()), (Some("needs-auth"), Some("https://chatgpt.com/apps/github")));
         let app = codex_app_row(&json!({ "name": "Evil", "isAccessible": false, "installUrl": "javascript:alert(1)" }));
         assert!(app["installUrl"].is_null());
+    }
+
+    #[test]
+    fn installed_apps_say_whether_codex_can_call_them() {
+        let app = |enabled: bool, callable: bool| json!({ "id": "a", "runtimeName": "Linear", "enabled": enabled, "callable": callable });
+        let row = codex_installed_row(&app(true, true), Some("https://chatgpt.com/apps/linear/a"));
+        assert_eq!((row["name"].as_str(), row["status"].as_str(), row["installUrl"].as_str()), (Some("Linear"), Some("connected"), Some("https://chatgpt.com/apps/linear/a")));
+        // Installed, but Codex may not call it yet: the page offers its page.
+        assert_eq!(codex_installed_row(&app(true, false), None)["status"], "needs-auth");
+        assert_eq!(codex_installed_row(&app(false, true), None)["status"], "disabled");
+        assert!(codex_installed_row(&app(true, false), Some("javascript:alert(1)"))["installUrl"].is_null());
     }
 }

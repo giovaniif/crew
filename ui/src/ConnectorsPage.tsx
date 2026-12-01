@@ -9,7 +9,7 @@ import { EngineIcon } from "./EngineIcon";
 import { SelectPicker } from "./SelectPicker";
 import { accountChoices, DEFAULT_ACCOUNT } from "./accounts";
 import {
-  accountKey, accountText, availableToAdd, connectorOn, displayName, entryFor, groupServices, KNOWN, knownFor, newServerProblem, pickableConnectors, removable, searchServices, sectionOf,
+  accountKey, accountText, availablePage, availableToAdd, connectorOn, displayName, entryFor, groupServices, KNOWN, knownFor, newServerProblem, pickableConnectors, removable, searchServices, sectionOf,
   serviceAccounts, serviceId, shortError, STATUS_LABEL, targetFor, whereText,
   type ConnectorAccount, type ConnectTarget, type Service, type ServiceSection,
 } from "./connectors";
@@ -222,6 +222,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const needs = inSection("needs");
   const connected = inSection("connected");
   const available = inSection("available");
+  const page = availablePage(available);
   const opened = open ? services.find((s) => s.id === open) : undefined;
   return (
     <div className="hosts connectors">
@@ -289,13 +290,18 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           {online && (available.length > 0 || !query.trim()) && (
             <Section title="Available" note="Each signs in on the service’s own page.">
               <div className="cx-grid">
-                {available.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
+                {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
                 {!query.trim() && shown.some((a) => !a.signedOut) && (
                   <div className="cx-avail cx-avail-own">
                     <span className="cx-tile cx-tile-md cx-tile-empty" aria-hidden="true"><Icon d={PLUS} size={16} /></span>
                     <span className="cx-avail-text"><strong>Your own server</strong><span className="muted small">Any https MCP address</span></span>
                     <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>Add</button>
                   </div>
+                )}
+                {page.more > 0 && (
+                  <p className="cx-more muted small" role="status">
+                    {page.more} more {page.more === 1 ? "service is" : "services are"} not shown. Search to find one.
+                  </p>
                 )}
               </div>
             </Section>
