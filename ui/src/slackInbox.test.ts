@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackConversation, SlackMessage } from "./protocol";
-import { applyFormat, applyLink, applyMessage, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, readListPrefs, shownConversations, sidebarConversations, startsGroup, suggestAgents, suggestMentions } from "./slackInbox";
+import { applyFormat, applyLink, applyMessage, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, readListPrefs, shownConversations, sidebarConversations, sidebarSlackConversations, startsGroup, suggestAgents, suggestMentions } from "./slackInbox";
 import { initial, parseHash, reduce, routeHash } from "./store";
 // The same cases yardd's `mention_handle` is tested on: the box must say a
 // message calls an agent exactly when yardd will make it a mention.
@@ -151,6 +151,20 @@ describe("the Slack inbox in the store", () => {
     s = reduce(s, { t: "server", msg: { op: "slack.inbox.messages", team: "T", channel: "A", thread: null, before: null, messages: [msg("1")], users: {}, more: true } });
     s = reduce(s, { t: "server", msg: { op: "slack.inbox.message", team: "T", channel: "A", message: msg("2"), users: {} } });
     expect(s.slackPages["T/A"].messages.map((m) => m.ts)).toEqual(["1", "2"]);
+  });
+});
+
+describe("what the Slack sidebar lists", () => {
+  test("DMs, imported channels, favorites and older yardds; not a channel opened only for Threads", () => {
+    const list = [
+      conv("D1"),
+      conv("C1", { kind: "channel", imported: true }),
+      conv("C2", { kind: "channel", imported: false }),
+      conv("C3", { kind: "channel", imported: false, opened: true }),
+      conv("C4", { kind: "channel", imported: false, favorite: true }),
+      conv("C5", { kind: "channel" }),
+    ];
+    expect(sidebarSlackConversations(list).map((c) => c.id)).toEqual(["D1", "C1", "C4", "C5"]);
   });
 });
 

@@ -102,6 +102,8 @@ STEPS='[
   {"expect":"css:.model-popover .picker-model","count":1},
   {"expect":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
   {"expect":"css:.provider-fold","count":0},
+  {"hover":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
+  {"eval":"(() => { const row = document.querySelector(\".model-popover .picker-model\"); return Math.abs(row.getBoundingClientRect().width - row.parentElement.getBoundingClientRect().width) < 1; })()","equals":true},
   {"click":{"css":".model-popover .picker-model","hasText":"GPT 5.6 Terra"}},
   {"eval":"(async () => { await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); const setup = document.querySelector(\".composer-setup[aria-expanded=false]\"); if (setup) setup.click(); return true; })()","equals":true},
   {"expect":"role:button:Model GPT 5.6 Terra (OpenCode)"},
@@ -115,6 +117,7 @@ STEPS='[
   {"fill":"label:Filter models","value":"no such model"},
   {"expect":"css:.model-popover","text":"No models match"},
   {"fill":"label:Filter models","value":""},
+  {"click":{"role":"button","name":"Codex · 10 models","exact":true}},
   {"eval":"window.filterTop = document.querySelector(\".picker-filter\").getBoundingClientRect().top; const list = document.querySelector(\".model-popover\"); list.scrollTop = list.scrollHeight; true","equals":true},
   {"eval":"document.querySelector(\".picker-filter\").getBoundingClientRect().top === window.filterTop && document.querySelector(\".model-popover\").scrollTop > 0","equals":true},
   {"shot":"opencode-filter-pinned"}

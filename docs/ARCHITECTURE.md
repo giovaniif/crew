@@ -263,7 +263,7 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 - **Row marks** (`ui/src/rowState.ts`): a turning ring while running, an amber "!" that breathes while it waits for approval, a blue dot with a bold title and "Answered" for a finished turn not opened yet, red for a failure (live, or an unseen failed turn), a hollow ring when idle; shapes differ so they read without color. yardd stamps every session with `turnEndedAt` and `lastTurn` (`completed`, `failed`, `interrupted`) when a turn ends. Which answers were seen is per browser (`yard.seen` in localStorage, the `turnEndedAt` last had open while the window was in front; other windows follow through `storage`). Turns that ended before the browser first kept track (`yard.seen.since`) count as seen, and a stopped turn never stands out.
 - Archived is a dock under the scrolling list, just above the host rows, so it never scrolls away. It is shown whenever something is archived, collapsed by default; opened, its rows expand upward in a list with its own scroll (max 40% of the window height, at most 320 px). Archived sessions still open and run, so the collapsed dock carries the same dot as a collapsed group when one of them waits for approval or works.
 - The sessions sidebar and the workspace pane are resizable; widths are per browser.
-- Slack’s **Threads** page lists threads and mentions from the connected inbox’s synced conversations. Entries open the existing thread pane and highlight the most recent synced mention when there is one. A standalone mention opens the same pane so it can be answered in context.
+- Slack’s **Threads** page (`slack.inbox.threads`) lists cached threads and mentions across the connected inbox, including live channels not imported into the sidebar. Each flat reading row has the author’s face, channel and time, a formatted preview and reply count. Entries open the existing thread pane and highlight the latest cached mention; standalone mentions open there too.
 - The New session button’s dropdown opens a new Slack DM, creates an agent, or takes you to Manage agents. Slack DMs use the owner’s connected workspace and open the conversation through `conversations.open` without posting a message. Other pages are also available from the navigation palette. **Settings** (`#/settings`, `ui/src/SettingsPage.tsx`) holds what the browser keeps for itself: the Notifications switch and, under Sidebar, a "Show in sidebar" switch per host, This Mac included. The bottom block lists a row per shown host (CPU · memory, opens Hosts) (the usage bar along the bottom of the main column reads only the shown hosts). Hidden hosts are per browser (`yard.sidebar.hiddenHosts`, host ids; `ui/src/sidebarHosts.ts`); the Hosts page, the pickers and the session list still show every host, and Settings links to Hosts for when every row is hidden.
 - Below 700 px (phones on the web version) the sidebar is a drawer over the page, so the page keeps the full width: a menu button first in each page's bar opens it; picking anything in it, any route change, the backdrop or Escape closes it. The workspace pane is already hidden below 1100 px.
 
@@ -1314,19 +1314,24 @@ its engine framing and one arm in `origins::reply`.
     `conversations.info` confirms is a channel). On: the conversation is kept
     with `imported = 1` and its 60 days load in the background, then it is
     live and caught up like a DM, listed with them (a `#` mark). Off: its
-    messages and row are deleted. A message in a channel not imported is
-    ignored. A channel's read mark stays in Switchyard: `conversations.mark`
+    messages and row are deleted. Live channel messages also feed Threads,
+    even when the channel is not imported. Opening one from Threads
+    (`slack.inbox.openThread`) loads 60 days and sets `opened = 1`, which makes
+    its conversation page reachable without listing the channel in the
+    sidebar; `imported` stays false. A channel's read mark stays in
+    Switchyard: `conversations.mark`
     on a channel needs `channels:write`/`groups:write`, which can also make
     and archive channels, and his app does not ask for them.
   - **Read in Slack, read here** (`follow_reads`): Slack does not tell an
     app when he reads something (`im_marked` and `channel_marked` are not in
-    the Events API), so every 30 s (`YARD_SLACK_READ_MS`) each conversation
-    unread here, the 20 newest at most, is asked for its mark
+    the Events API), so every 30 s (`YARD_SLACK_READ_MS`) each sidebar
+    conversation unread here, the 20 newest at most, is asked for its mark
     (`conversations.info last_read`) and takes it when it is newer. Nothing
     unread, nothing asked; so a conversation read in Slack clears here
     within half a minute.
-  - **Live**: `message` in an `im`/`mpim` or an imported channel (an unknown DM is looked up with
-    `conversations.info` first: someone new wrote), `message_changed`,
+  - **Live**: `message` in an `im`/`mpim` or any channel (an unknown
+    conversation is looked up with `conversations.info` first; unimported
+    channels feed Threads but not the sidebar), `message_changed`,
     `message_deleted` (kept as deleted, text dropped), `message_replied`,
     `reaction_added`/`removed`. A reply live for the first time is one more
     on its parent (Slack's count; replies loaded from history are already in
@@ -1350,7 +1355,9 @@ its engine framing and one arm in `origins::reply`.
     before?, thread? }` (50 top-level messages, oldest first, with `users`
     and `more`; past what is kept, `conversations.history latest` a page at a
     time until Slack has no more; a thread is read fresh with
-    `conversations.replies`); `slack.inbox.read { ts }` (his mark here, and
+    `conversations.replies`); `slack.inbox.threads { offset }` and
+    `slack.inbox.openThread { team, channel }` (loads the channel without
+    importing or listing it); `slack.inbox.read { ts }` (his mark here, and
     `conversations.mark` in Slack); `slack.inbox.send { text, thread? }`
     (`chat.postMessage` with his user token; `&`, `<`, `>` escaped so typed
     text is never markup; Slack's answer is stored and broadcast at once, and
@@ -1400,10 +1407,11 @@ its engine framing and one arm in `origins::reply`.
     with its date in a pill, each author has their picture (an `<img>`
     from Slack's own address, no referrer; initials when there is none or
     it fails), an attachment is a card with its coloured bar, and a file
-    shows itself (below). The reply box has a formatting bar that
-    writes Slack's marks (bold, italics, strike, code, a code block, a
-    quote, lists; Ctrl/Cmd+B and I), a link form, and on `@` offers agents
-    and then people (`suggestMentions`, `mentionedPeople`). The star in the
+    shows itself (below). The reply box puts its text first, with formatting,
+    attachments and Send in the row below and the routing hint underneath.
+    Formatting writes Slack's marks (bold, italics, strike, code, a code
+    block, a quote, lists; Ctrl/Cmd+B and I), a link form, and on `@` offers
+    agents and then people (`suggestMentions`, `mentionedPeople`). The star in the
     header is the favorite. Opening it reads it.
   - **Files, images and videos.** His app asks for `files:read` and
     `files:write`. The daemon checks access on approval (`files.list`),

@@ -1565,7 +1565,8 @@ async fn the_owner_imports_the_channels_he_picks_and_only_those() {
     assert_eq!(names, ["#general", "#secret-plans"]);
     assert_eq!(list["channels"][1]["private"], true);
     assert!(list["channels"].as_array().unwrap().iter().all(|c| c["imported"] == false));
-    // A channel's message before it is imported is not kept.
+    // A channel's message before it is imported feeds Threads but stays out
+    // of the sidebar and is not broadcast as an inbox change.
     fake.say(json!({ "app": "you", "user": "UANA", "channel": "G0PRIV", "channel_type": "group", "text": "TEST-not imported" }));
 
     // Imported: its 60 days load, and it is listed with his DMs.

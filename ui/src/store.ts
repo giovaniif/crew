@@ -935,6 +935,7 @@ export interface Actions {
   /** The people of his workspace, to mention. */
   slackPeople(): Promise<SlackPerson[]>;
   slackThreads(offset: number): Promise<{ threads: SlackThread[]; more: boolean } | { error: string }>;
+  slackOpenThread(team: string, channel: string): Promise<{ error?: string }>;
   slackOpenDm(user: string): Promise<{ team: string; channel: string } | { error: string }>;
   /** The first import's dialog was closed (in every window). */
   slackSyncSeen(): void;
@@ -1351,6 +1352,10 @@ export function useYard(): { state: State; actions: Actions } {
       slackThreads: async (offset) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.threads", offset }), 30_000);
         return reply.error ? { error: reply.error as string } : { threads: reply.threads as SlackThread[], more: !!reply.more };
+      },
+      slackOpenThread: async (team, channel) => {
+        const reply = await ask(inboxOp({ op: "slack.inbox.openThread", team, channel }), 120_000);
+        return reply.error ? { error: reply.error as string } : {};
       },
       slackOpenDm: async (user) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.openDm", user }), 30_000);
