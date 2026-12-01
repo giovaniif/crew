@@ -5,7 +5,7 @@ import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, SlackConversation, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
-import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar, SlackThreadsPage } from "./SlackPage";
+import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar, SlackThreadsPage, THREAD_ICON } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
@@ -13,12 +13,12 @@ import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { SlackIcons } from "./SlackIcon";
-import { sidebarSlackConversations } from "./slackInbox";
+import { slackPlaceRoute, sidebarSlackConversations } from "./slackInbox";
 import { agentHost, agentOf, agentsAttention, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
 import { size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
-import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, usageOn, useYard, type Actions, type Route, type State, type UploadTarget } from "./store";
+import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, slackMe, usageOn, useYard, type Actions, type Route, type State, type UploadTarget } from "./store";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
@@ -32,7 +32,7 @@ import { draftOf, fenceSegments, keepDraft, lineCount, onAppend, quoteInComposer
 import { blockSegments, fencedBlocks, type MdTable } from "./markdown";
 import { fileTarget } from "./fileLinks";
 import { saveFile } from "./filePreview";
-import { FileLinks, FileView, fileLabel } from "./FileView";
+import { AttachmentPreview, FileLinks, FileView, fileLabel } from "./FileView";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
@@ -215,15 +215,16 @@ const WORKSPACE_NARROW = "(max-width: 1100px)";
 const DrawerContext = createContext<{ open: boolean; show(trigger: HTMLButtonElement): void }>({ open: false, show: () => {} });
 
 export function App() {
-  const { state, actions } = useYard();
+  const { state, actions, navigation } = useYard();
   const { route } = state;
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
-  const seen = useSeen(state.sessions, route.page === "session" ? route.id : agentChat ?? null, state.restore);
+  const seen = useSeen(state.sessions, route.page === "session" ? route.id : route.page === "slack" ? route.work ?? null : agentChat ?? null, state.restore);
+  const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostOnline(state, hostOf(session)), seen.isUnread(session.id));
   const attentionFor = (session: SessionMeta): Attention | undefined => {
-    const online = hostOnline(state, hostOf(session));
-    const mark = rowState(session, seen.seenAt(session.id), online, seen.isUnread(session.id));
+    const mark = markFor(session);
+    const online = mark !== "offline";
     if (online && (session.needsYou || mark === "approval" || mark === "connector")) return "Needs attention";
     if (mark === "answered") return "Answered";
     if (mark === "unread") return "Unread";
@@ -400,6 +401,10 @@ export function App() {
           />
         )}
         <div className="main" inert={drawer || undefined}>
+          <nav className="history-controls" aria-label="Navigation history">
+            <button className="btn-icon" aria-label="Go back" title="Go back" disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
+            <button className="btn-icon" aria-label="Go forward" title="Go forward" disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
+          </nav>
           {!state.connected && <div className="banner">yardd is not reachable. Reconnecting.</div>}
           {state.error && (
             <div className="banner banner-error">
@@ -463,7 +468,7 @@ export function App() {
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "slackThreads" && <SlackThreadsPage key={state.slackFrom ?? "local"} state={state} actions={actions} />}
-          {route.page === "slack" && <SlackConversationPage key={where} state={state} actions={actions} team={route.team} channel={route.channel} initialThread={route.thread} focus={route.focus} />}
+          {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
@@ -481,7 +486,7 @@ export function App() {
           <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
         </div>
       </div>
-      {navigating && <NavigationPalette state={state} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
+      {navigating && <NavigationPalette state={state} actions={actions} markFor={markFor} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
       {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
       <SlackIcons state={state} actions={actions} />
     </DrawerContext.Provider>
@@ -610,7 +615,7 @@ export function Resizer(props: {
  *  row (the … button, or right-click). */
 /** The row's status mark. Shapes differ as well as colors, so the states
  *  read without color too; the label next to the model says it in words. */
-function RowMark({ state }: { state: RowState }) {
+export function RowMark({ state }: { state: RowState }) {
   return (
     <span className={`mark mark-${state}`} aria-hidden="true">
       {state === "approval" && <span className="mark-bang">!</span>}
@@ -1160,11 +1165,12 @@ function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
   );
 }
 
-function NewSessionButton({ state, actions }: { state: State; actions: Actions }) {
+function NewSessionButton({ state, actions, archived, mark }: { state: State; actions: Actions; archived: ReactNode[]; mark?: "approval" | "working" | null }) {
   const anchor = useRef<HTMLButtonElement>(null);
-  const [menu, setMenu] = useState<"create" | "dm" | null>(null);
+  const [menu, setMenu] = useState<"create" | "dm" | "archived" | null>(null);
   const close = () => setMenu(null);
   const active = state.route.page === "new";
+  useEffect(() => setMenu(null), [state.route]);
   return (
     <div className={`sidebar-create ${active ? "active" : ""}`}>
       <button className={`nav-row ${active ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
@@ -1172,6 +1178,7 @@ function NewSessionButton({ state, actions }: { state: State; actions: Actions }
       </button>
       <button ref={anchor} className="btn-icon" aria-label="New conversation options" title="New conversation options" aria-haspopup="dialog" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "create")}>
         <Icon d={CHEVRON_DOWN} size={14} />
+        {!menu && mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} />}
       </button>
       {menu === "create" && (
         <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
@@ -1179,7 +1186,14 @@ function NewSessionButton({ state, actions }: { state: State; actions: Actions }
             <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("dm")}><Icon d={SLACK_DM} size={14} />New Slack DM</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New agent</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage agents</button>
+            <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("archived")}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
           </div>
+        </AnchoredPopover>
+      )}
+      {menu === "archived" && (
+        <AnchoredPopover anchor={anchor} label="Archived sessions" variant="archived-popover" onClose={close}>
+          <div className="popover-heading"><strong>Archived sessions</strong></div>
+          <div className="archived-list">{archived.length ? archived : <p className="muted pad">No archived sessions.</p>}</div>
         </AnchoredPopover>
       )}
       {menu === "dm" && (
@@ -1305,9 +1319,6 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
     return session?.status === "needs_approval" && hostOnline(state, hostOf(session));
   });
   const agentsMark = slackWaiting ? "approval" : agentsAttention(state.agents, state.sessions, seen.seenAt);
-  const archivedButton = useRef<HTMLButtonElement>(null);
-  const [showArchived, setShowArchived] = useState(false);
-  useEffect(() => setShowArchived(false), [route, open, hidden]);
   // Opened as a drawer, focus moves into it, so the keyboard is where the eyes are.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1396,32 +1407,20 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
         <button className="brand btn-text" onClick={onNavigate} aria-label="Go to session or page" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
           Switchyard <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        {archived.length > 0 && (
-          <div className="archived-dock">
-            <button ref={archivedButton} className="btn-icon list-toggle" aria-label="Archived sessions" title="Archived sessions"
-              aria-haspopup="dialog" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>
-              <Icon d={MORE} size={16} width={3} />
-              {!showArchived && archivedMark && (
-                <span className={`dot ${archivedMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[archivedMark]} />
-              )}
-            </button>
-            {showArchived && (
-              <AnchoredPopover anchor={archivedButton} label="Archived sessions" variant="archived-popover" onClose={() => setShowArchived(false)}>
-                <div className="popover-heading"><strong>Archived sessions</strong><span className="muted">{archived.length}</span></div>
-                <div className="archived-list">{roots(archived).map(tree)}</div>
-              </AnchoredPopover>
-            )}
-          </div>
-        )}
         {collapseControl}
       </div>
       <div className="sidebar-top">
-        <NewSessionButton state={state} actions={actions} />
+        <NewSessionButton state={state} actions={actions} archived={roots(archived).map(tree)} mark={archivedMark} />
         <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
           <Icon d={CLOCK} />
           Automations
           {runsMark && <span className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={RUNS_MARK[runsMark]} title={RUNS_MARK[runsMark]} />}
         </button>
+        {(slackMe(state)?.step === "ready" || route.page === "slackThreads") && (
+          <button className={`nav-row ${route.page === "slackThreads" ? "active" : ""}`} aria-current={route.page === "slackThreads" ? "page" : undefined} onClick={() => actions.go({ page: "slackThreads" })}>
+            <Icon d={THREAD_ICON} size={15} />Threads
+          </button>
+        )}
         <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
           <Icon d={PLUG} />
           Connectors
@@ -1483,7 +1482,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
             </div>
           );
         })}
-        <SlackSidebar state={state} actions={actions} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
+        <SlackSidebar state={state} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
         {(agents.length > 0 || agentsMark) && (
           <div className="agent-dms" role="group" aria-label="Agents">
             <SectionToggle label="Agents" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
@@ -2716,35 +2715,34 @@ function PendingChip({ file, onRemove }: { file: PendingFile; onRemove(): void }
 function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(a: Attachment): Promise<string> }) {
   const image = isInlineImage(a.mime);
   const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!image) return;
     let live = true;
-    load(a).then(
-      (u) => live && setUrl(u),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, [a.id]);
-  if (image && !failed) {
-    return (
-      <a className="sent-image" href={url ?? undefined} target="_blank" rel="noreferrer" title={`${a.name}\n${a.path}`}>
-        {url ? <img src={url} alt={a.name} /> : <span className="sent-image-wait" aria-label={`Loading ${a.name}`} />}
-      </a>
-    );
-  }
+    load(a).then((u) => { if (live) setUrl(u); }, () => {});
+    return () => { live = false; };
+  }, [a.id, image]);
   return (
-    <div className="attachment attachment-ready" title={a.path}>
-      <span className="attachment-icon">
-        <Icon d={FILE} size={16} />
-      </span>
-      <span className="attachment-text">
-        <span className="attachment-name">{a.name}</span>
-        <span className="attachment-meta">{humanSize(a.size)}</span>
-      </span>
-    </div>
+    <>
+      <button
+        type="button"
+        className={url ? "btn-quiet sent-image" : "btn-quiet attachment attachment-ready"}
+        aria-label={`Open ${a.name}`}
+        title={a.name}
+        onClick={() => setOpen(true)}
+      >
+        {url ? <img src={url} alt={a.name} /> : (
+          <>
+            <span className="attachment-icon"><Icon d={FILE} size={16} /></span>
+            <span className="attachment-text">
+              <span className="attachment-name">{a.name}</span>
+              <span className="attachment-meta">{humanSize(a.size)}</span>
+            </span>
+          </>
+        )}
+      </button>
+      {open && <AttachmentPreview key={a.id} attachment={a} load={load} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -3287,7 +3285,7 @@ export function BranchPicker(props: { current: string; branches: string[]; value
 
 /* ---------- session ---------- */
 
-function SessionView({ meta, state, actions, before }: { meta: SessionMeta; state: State; actions: Actions; before?: React.ReactNode }) {
+function SessionView({ meta, state, actions, before, embedded }: { meta: SessionMeta; state: State; actions: Actions; before?: React.ReactNode; embedded?: boolean }) {
   const [workspace, setWorkspace] = useState(false);
   const [workspaceCollapsed, setWorkspaceCollapsed] = usePanelCollapsed("yard.workspaceCollapsed");
   const wide = !useMedia(WORKSPACE_NARROW);
@@ -3376,6 +3374,7 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
   const sessionAccount = accountLabel(accounts, meta);
   // The engines' own /login cannot run inside a session; the app's does it.
   const place = state.slack?.places?.find((p) => p.sessionId === meta.id);
+  const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
   // A conversation an agent left behind when it moved: read, not answered.
   const earlier = !!agent && (isEarlierConversation(agent, meta.id) || (!!place && host !== agentHost(agent)));
@@ -3554,9 +3553,10 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
           }}
         >
           <div className="column">
-            {place && agent && (
+            {place && agent && !embedded && (
             <div className="note agent-earlier">
               {place.name}
+              {slackRoute && <button className="btn-text note-link" onClick={() => actions.go(slackRoute)}>Open Slack conversation</button>}
               <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
                 Back to {agent.name}
               </button>

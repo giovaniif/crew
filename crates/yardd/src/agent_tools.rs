@@ -582,6 +582,9 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
         }
         "update_setup" => Ok(crate::agents::apply_setup(app, &me.id, sid, args).await?.into()),
         "slack_reply" => {
+            if read_only {
+                bail!("Not posted: a read-only Slack notice stays in Switchyard. Wait for an explicit request before posting.");
+            }
             let text = arg("text");
             if text.is_empty() {
                 bail!("Not posted: the text is empty.");

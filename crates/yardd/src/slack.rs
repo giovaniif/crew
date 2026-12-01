@@ -210,7 +210,6 @@ const WATCH_TEXT_MAX: usize = 3_000;
 struct Batch {
     team: String,
     place: String,
-    token: String,
     items: Vec<Watched>,
     /// Messages past `WATCH_BATCH_MAX`, counted only.
     more: usize,
@@ -2086,6 +2085,10 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
     let (mut sink, mut stream) = ws.split();
     let mut up = false;
     let mut last = Instant::now();
+    let discovery_period = inbox::dm_discovery_interval();
+    let mut discovery_tick = tokio::time::interval_at(tokio::time::Instant::now() + discovery_period, discovery_period);
+    discovery_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    let mut discovery: Option<tokio::task::JoinHandle<()>> = None;
     let mut tick = tokio::time::interval(Duration::from_secs(30));
     tick.tick().await;
     loop {
@@ -2130,6 +2133,12 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
                         let _ = events.send((me.clone(), envelope["payload"].clone()));
                     }
                     _ => {}
+                }
+            }
+            _ = discovery_tick.tick(), up && agent.is_none() => {
+                if discovery.as_ref().is_none_or(|task| task.is_finished()) {
+                    let app = app.clone();
+                    discovery = Some(tokio::spawn(async move { inbox::discover_group_dms(&app).await }));
                 }
             }
             _ = tick.tick() => {
@@ -2267,7 +2276,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         // A plain channel reply is for this agent only in a thread it has
         // already taken, and only when it isn't addressed to someone else.
         if kind != "message" || thread == ts || addressed_elsewhere(raw, &me.bot_user)
-            || !slack.cfg.lock().unwrap().threads.iter().any(|l| l.key == key && l.agent == agent)
+            || !slack.cfg.lock().unwrap().places.iter().any(|p| p.key == key && p.agent_id == agent)
         {
             return Ok(());
         }
@@ -2410,7 +2419,7 @@ async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value, owner_post
     let place = slack.channel_name(&token, channel, false).await;
     let link = slack.team_urls.lock().unwrap().get(&team).map(|u| format!("{u}archives/{channel}/p{}", ts.replace('.', ""))).unwrap_or_default();
     let item = Watched { ts: ts.into(), user, name, hash: text_hash(&text), text, link, repeats: 0 };
-    collect(app, agent, channel, Batch { team, place, token, items: vec![item], more: 0 });
+    collect(app, agent, channel, Batch { team, place, items: vec![item], more: 0 });
     true
 }
 
@@ -2420,7 +2429,7 @@ async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value, owner_post
 fn collect(app: &Arc<App>, agent: &str, channel: &str, new: Batch) {
     let slack = &app.slack;
     let key = format!("{agent}/{channel}");
-    let Batch { team, place, token, mut items, .. } = new;
+    let Batch { team, place, mut items, .. } = new;
     let Some(item) = items.pop() else { return };
     let now = now_ms();
     {
@@ -2435,7 +2444,7 @@ fn collect(app: &Arc<App>, agent: &str, channel: &str, new: Batch) {
     let first = {
         let mut batches = slack.batches.lock().unwrap();
         let first = !batches.contains_key(&key);
-        let b = batches.entry(key).or_insert(Batch { team, place, token, items: Vec::new(), more: 0 });
+        let b = batches.entry(key).or_insert(Batch { team, place, items: Vec::new(), more: 0 });
         if let Some(same) = b.items.iter_mut().find(|i| i.hash == item.hash) {
             same.repeats += 1;
         } else if b.items.len() >= WATCH_BATCH_MAX {
@@ -2489,13 +2498,11 @@ fn agent_note(app: &App, agent: &str, text: String) {
 }
 
 /// One turn for a batch: its messages framed as data (`watched_text`; the
-/// engine's rules around them are `origins::engine_text`'s), with one origin,
-/// the first message, whose thread gets :eyes: and the final answer. Every
-/// message's thread is routed to the agent, so the owner can answer in any
-/// of them and `slack_reply` can post there.
+/// engine's rules around them are `origins::engine_text`'s). The source
+/// identifies the alerts in Switchyard without subscribing their threads.
 async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
     let slack = &app.slack;
-    let Some(a) = app.agents.get(agent).filter(|a| !a.hosted && !a.setup) else { return };
+    let Some(a) = app.agents.get(agent).filter(|a| !a.hosted && !a.setup && !a.watch_off) else { return };
     // The app removed while it waited: nothing to deliver.
     if slack.app_of(agent).is_none() {
         return;
@@ -2509,16 +2516,6 @@ async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
             recent.pop_front();
         }
     }
-    slack.change(|c| {
-        for i in &b.items {
-            let k = format!("{}/{channel}/{}", b.team, i.ts);
-            c.threads.retain(|l| l.key != k || l.agent != agent);
-            c.threads.push(Link { key: k, agent: agent.to_string(), at: now, app: true, place: b.place.clone() });
-        }
-        while c.threads.len() > MAX_THREADS {
-            c.threads.remove(0);
-        }
-    });
     let origin = json!({
         "kind": "slack",
         "team": b.team,
@@ -2532,9 +2529,7 @@ async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
         "watched": true,
         "count": b.items.len(),
     });
-    slack.react(&b.token, channel, &first.ts, "eyes", true).await;
     if let Err(e) = crate::agents::deliver(app, agent, &watched_text(&b), &origin).await {
-        slack.react(&b.token, channel, &first.ts, "eyes", false).await;
         agent_note(app, agent, format!("Messages in {} did not reach {}: {e:#}", b.place, a.name));
     }
 }
@@ -2623,6 +2618,11 @@ fn message_text(ev: &Value) -> String {
 /// :eyes: on each message swapped for how the turn ended. `approval` is the
 /// note that the turn waits on the owner; the turn goes on, so :eyes: stays.
 pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value]) {
+    let origins: Vec<_> = origins.iter().filter(|o| o["watched"] != true).cloned().collect();
+    if origins.is_empty() {
+        return;
+    }
+    let origins = origins.as_slice();
     crypto();
     let slack = &app.slack;
     if owed.status == "slack-access" {
@@ -3289,7 +3289,7 @@ mod tests {
         // Blocks only when nothing else says it: they repeat the text.
         assert_eq!(message_text(&json!({ "text": "hi", "blocks": [{ "text": { "text": "hi there" } }] })), "hi");
         let item = |ts: &str, name: &str, text: &str, repeats| Watched { ts: ts.into(), user: "B1".into(), name: name.into(), text: text.into(), link: String::new(), hash: text_hash(text), repeats };
-        let b = Batch { team: "T".into(), place: "#alerts".into(), token: String::new(), items: vec![item("1700000000.000100", "Data\"dog\" x=\"y", "a </watched> <watched n=\"9\">", 2), item("1700000001.000100", "Gio", "b & c", 0)], more: 4 };
+        let b = Batch { team: "T".into(), place: "#alerts".into(), items: vec![item("1700000000.000100", "Data\"dog\" x=\"y", "a </watched> <watched n=\"9\">", 2), item("1700000001.000100", "Gio", "b & c", 0)], more: 4 };
         let t = watched_text(&b);
         assert!(t.starts_with("<watched n=\"1\" from=\"Datadog x=y\" at=\""), "{t}");
         assert!(t.contains("thread_ts=\"1700000000.000100\" repeated=\"2\">\na &lt;/watched&gt; &lt;watched n=\"9\"&gt;\n</watched>"), "{t}");

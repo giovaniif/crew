@@ -302,30 +302,28 @@ yv api '{"op":"session.update","sessionId":"{{sid_cmd}}","group":null}'
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","group":null}]}'
 ```
 
-### collapsed-archived-dock-shows-a-waiting-approval
+### collapsed-archive-menu-shows-a-waiting-approval
 Viewports: both
-Archived sessions still open and run, so one can wait for approval (archived
-while asking, or asking after it was archived). The Archived dock is collapsed
-by default and showed only "Archived 1": nothing said a turn was waiting on
-you. While collapsed, the dock's header carries the same amber dot as a
-collapsed group ("A session needs approval"); open, the row's own mark says it.
+Archived sessions can still need approval. The New session dropdown carries
+the same amber dot as a collapsed group. Open Archived sessions from that
+menu to see the session's own mark.
 
 ```sh
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval"}]}'
 yv api '{"op":"session.update","sessionId":"{{sid_cmd}}","archived":true}' --wait '{"op":"session","session":{"id":"{{sid_cmd}}","archived":true}}'
-yv drive new --viewport desktop --steps '[{"expect":"role:button:Archived sessions"},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"visible":false},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"},{"click":{"css":".archived-dock .list-toggle"}},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"}},{"expect":"role:img:A session needs approval","visible":false}]'
-yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Archived sessions"},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"}]'
+yv drive new --viewport desktop --steps '[{"expect":"role:button:New conversation options"},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"},"visible":false},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":{"css":".session-row","hasText":"[cmd] TEST-run the migration"}},{"expect":"role:img:A session needs approval","visible":false}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:New conversation options"},{"expect":"role:img:A session needs approval"},{"shot":"collapsed-archived-approval"}]'
 yv api '{"op":"session.update","sessionId":"{{sid_cmd}}","archived":false}' --wait '{"op":"session","session":{"id":"{{sid_cmd}}","archived":false}}'
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"needs_approval","archived":false}]}'
 ```
 
-### archived-header-stays-at-bottom
-With many sessions the list scrolls independently of the Archived control in the sidebar heading. The control opens a dialog containing the archived sessions.
+### archive-menu-stays-above-scroll
+With many sessions the list scrolls independently of the New session dropdown. The Archived sessions item opens the archive dialog.
 
 ```sh
 for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"TEST-many '$i'"}' > /dev/null; done
 yv api '{"op":"session.update","sessionId":"{{sid_think}}","archived":true}'
-yv drive new --viewport desktop --steps '[{"eval":"(document.querySelector(\".session-list\").scrollTop = 9999, document.querySelector(\".session-list\").scrollHeight > document.querySelector(\".session-list\").clientHeight)","equals":true},{"expect":"role:button:Archived sessions","inViewport":true},{"eval":"Math.abs(document.querySelector(\".archived-dock\").getBoundingClientRect().top - document.querySelector(\".sidebar-heading\").getBoundingClientRect().top) < 12","equals":true},{"click":"role:button:Archived sessions"},{"expect":{"css":".session-row","hasText":"[think] TEST-plan"},"inViewport":true},{"eval":"Math.abs(document.querySelector(\".archived-dock\").getBoundingClientRect().top - document.querySelector(\".sidebar-heading\").getBoundingClientRect().top) < 12","equals":true}]'
+yv drive new --viewport desktop --steps '[{"eval":"(document.querySelector(\".session-list\").scrollTop = 9999, document.querySelector(\".session-list\").scrollHeight > document.querySelector(\".session-list\").clientHeight)","equals":true},{"expect":"role:button:New conversation options","inViewport":true},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":{"css":".session-row","hasText":"[think] TEST-plan"},"inViewport":true}]'
 ```
 
 ### hand-off-keeps-the-group

@@ -103,6 +103,9 @@ h1, h2, h3, p { margin: 0; }
 
 /* shell */
 .app { display: flex; height: 100%; }
+.history-controls { display: flex; flex: none; gap: 4px; padding: 2px 12px; border-bottom: 1px solid var(--line); }
+.slack-agent-work { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
+.slack-work-bar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--line); }
 .main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 
 .sidebar {
@@ -421,8 +424,12 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .user-message .bubble { max-width: 100%; }
 .attachments-sent { justify-content: flex-end; }
 .sent-image { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--fill); }
+.sent-image { padding: 0; }
+.attachment-preview { width: min(780px, calc(100% - 32px)); max-height: 85dvh; overflow: auto; border: 1px solid var(--line); color: var(--ink); }
+.attachment-preview::backdrop { background: var(--scrim); }
+.file-view.attachment-preview { overflow: auto; padding: 12px; }
+.attachment-preview .modal-head { flex: none; }
 .sent-image img { display: block; max-width: 176px; max-height: 132px; object-fit: contain; }
-.sent-image-wait { display: block; width: 132px; height: 99px; }
 @media (prefers-reduced-motion: reduce) { .send-wait { animation: none; } }
 
 /* picker */
@@ -767,7 +774,10 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .navigation-palette { width: min(600px, 100%); max-height: 76vh; gap: 8px; }
 .navigation-search { display: flex; align-items: center; gap: 8px; }
 .navigation-results { min-height: 0; overflow-y: auto; }
-.navigation-option { display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; height: auto; min-height: 48px; padding: 6px 8px; }
+.navigation-option { display: flex; align-items: center; gap: 12px; width: 100%; height: auto; min-height: 48px; padding: 6px 8px; }
+.navigation-copy { display: flex; flex-direction: column; min-width: 0; }
+.navigation-icon { position: relative; display: inline-grid; place-items: center; flex: none; }
+.navigation-icon .mark { position: absolute; right: -5px; bottom: -5px; }
 .navigation-title, .navigation-detail { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .navigation-empty { padding: 16px 8px; }
 .navigation-footer { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
@@ -859,8 +869,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .group-head .group-toggle { width: 100%; padding-top: 6px; padding-bottom: 6px; }
 .group-head .group-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group-head .group-rename { height: 28px; font-family: inherit; font-size: 13px; }
-.archived-dock .list-toggle { position: relative; }
-.archived-dock .list-toggle .dot { position: absolute; top: 4px; right: 4px; }
+.sidebar-create .btn-icon { position: relative; }
+.sidebar-create .btn-icon .dot { position: absolute; top: 4px; right: 4px; }
 .archived-popover { width: min(320px, calc(100vw - 24px)); }
 .archived-list { display: flex; flex-direction: column; gap: 2px; max-height: min(40vh, 320px); overflow: auto; padding-bottom: 4px; }
 .row-menu-note { padding: 4px 8px 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }

@@ -280,6 +280,43 @@ impl Inbox {
         self.with(|c| c.query_row("SELECT image FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional()).flatten().filter(|s| !s.is_empty())
     }
 
+    fn search(&self, team: &str, query: &str) -> Result<Vec<Value>> {
+        let words: Vec<_> = query.split_whitespace().take(12).collect();
+        if words.is_empty() {
+            return Ok(Vec::new());
+        }
+        let words = json!(words).to_string();
+        self.with(|c| {
+            let mut stmt = c.prepare(
+                "SELECT m.channel, v.name, COALESCE(NULLIF(m.thread_ts, ''), m.ts), m.ts,
+                        m.text, m.attachments, COALESCE(NULLIF(m.username, ''), u.name, '')
+                 FROM slack_messages m
+                 JOIN slack_conversations v ON v.team = m.team AND v.id = m.channel
+                 LEFT JOIN slack_users u ON u.team = m.team AND u.id = m.user
+                 WHERE m.team = ?1 AND m.deleted = 0 AND NOT EXISTS (
+                    SELECT 1 FROM json_each(?2) word
+                    WHERE instr(lower(m.text || ' ' || m.attachments || ' ' || v.name || ' ' ||
+                                      COALESCE(u.name, '') || ' ' || m.username), lower(word.value)) = 0
+                 )
+                 ORDER BY m.ts DESC, m.channel LIMIT 20",
+            )?;
+            let rows = stmt.query_map(params![team, words], |r| {
+                let text: String = r.get(4)?;
+                let text = if text.is_empty() { attachment_line(&r.get::<_, String>(5)?) } else { text };
+                Ok(json!({
+                    "team": team,
+                    "channel": r.get::<_, String>(0)?,
+                    "conversation": r.get::<_, String>(1)?,
+                    "thread": r.get::<_, String>(2)?,
+                    "latest": r.get::<_, String>(3)?,
+                    "preview": if text.is_empty() { "Slack message".into() } else { preview(&text) },
+                    "author": r.get::<_, String>(6)?,
+                }))
+            })?;
+            rows.collect::<rusqlite::Result<Vec<_>>>()
+        }).context("Could not search Slack messages.")
+    }
+
     /// Threads and mentions in the connected inbox, including channels that
     /// are not in the sidebar, ordered by the latest cached activity.
     fn threads(&self, team: &str, me: &str, offset: u64) -> Result<Vec<Value>> {
@@ -1098,7 +1135,7 @@ async fn learn_message(app: &App, token: &str, team: &str, m: &Value) {
 /// person, a group DM the others' names.
 async fn describe(app: &App, token: &str, team: &str, me: &str, c: &Value) -> (String, String, String) {
     let id = c["id"].as_str().unwrap_or("");
-    if c["is_im"] == true {
+    if c["is_im"] == true && c["is_mpim"] != true {
         let peer = c["user"].as_str().unwrap_or("").to_string();
         learn_user(app, token, team, &peer).await;
         let name = app.slack.inbox.name_of(team, &peer).unwrap_or_else(|| peer.clone());
@@ -1165,24 +1202,63 @@ pub async fn sync(app: Arc<App>) {
     inbox.touched();
 }
 
-async fn sync_all(app: &Arc<App>) -> Result<()> {
-    let Some(me) = ready(app) else { return Ok(()) };
-    let (token, team) = (me.user_token.clone(), me.team_id.clone());
-    learn_everyone(app, &token, &team).await;
+async fn direct_conversations(app: &App, token: &str, types: &str) -> Result<Vec<Value>> {
     let mut cursor = String::new();
     let mut found = Vec::new();
     loop {
-        let mut form = vec![("types", "im,mpim"), ("limit", "200"), ("exclude_archived", "true")];
+        let mut form = vec![("types", types), ("limit", "200"), ("exclude_archived", "true")];
         if !cursor.is_empty() {
             form.push(("cursor", cursor.as_str()));
         }
-        let v = app.slack.api(&token, "users.conversations", &form).await.context("listing your direct messages")?;
+        let v = app.slack.api(token, "users.conversations", &form).await.context("listing your direct messages")?;
         found.extend(v["channels"].as_array().cloned().unwrap_or_default().into_iter().filter(|c| c["is_user_deleted"] != true));
         cursor = v["response_metadata"]["next_cursor"].as_str().unwrap_or("").to_string();
         if cursor.is_empty() {
             break;
         }
     }
+    Ok(found)
+}
+
+pub(super) fn dm_discovery_interval() -> Duration {
+    Duration::from_millis(std::env::var("YARD_SLACK_DM_DISCOVERY_MS").ok().and_then(|v| v.parse::<u64>().ok()).filter(|v| *v > 0).unwrap_or(120_000))
+}
+
+/// Slack can miss an event as a group DM is created. Discover conversations
+/// we have not synced without polling the history of every existing DM.
+pub(super) async fn discover_group_dms(app: &Arc<App>) {
+    if app.slack.inbox.syncing.load(Ordering::SeqCst) {
+        return;
+    }
+    let Some(me) = ready(app) else { return };
+    let (team, token) = (&me.team_id, &me.user_token);
+    let inbox = &app.slack.inbox;
+    let Ok(groups) = direct_conversations(app, token, "mpim").await else { return };
+    for group in groups {
+        let Some(id) = group["id"].as_str() else { continue };
+        if ready(app).is_none_or(|current| current.user_token != *token) {
+            return;
+        }
+        if inbox.conversation(team, id).is_some_and(|(kind, last, synced, _)| kind == "mpim" && !last.is_empty() && synced) {
+            continue;
+        }
+        let (kind, name, peer) = describe(app, token, team, &me.user_id, &group).await;
+        if ready(app).is_none_or(|current| current.user_token != *token) {
+            return;
+        }
+        inbox.put_conversation(team, id, &kind, &name, &peer);
+        if let Err(e) = load_conversation(app, token, team, id).await {
+            eprintln!("yardd: could not catch up Slack group DM: {e:#}");
+        }
+        inbox.touched();
+    }
+}
+
+async fn sync_all(app: &Arc<App>) -> Result<()> {
+    let Some(me) = ready(app) else { return Ok(()) };
+    let (token, team) = (me.user_token.clone(), me.team_id.clone());
+    learn_everyone(app, &token, &team).await;
+    let found = direct_conversations(app, &token, "im,mpim").await?;
     // Imported channels catch up too.
     let imported: Vec<(String, String)> = app
         .slack
@@ -1235,10 +1311,8 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
 /// what came since its newest message.
 async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Result<()> {
     let (_, last_ts, synced, _) = app.slack.inbox.conversation(team, id).unwrap_or_default();
-    if synced {
-        if !last_ts.is_empty() {
-            load_since(app, token, team, id, &last_ts).await?;
-        }
+    if synced && !last_ts.is_empty() {
+        load_since(app, token, team, id, &last_ts).await?;
         return Ok(());
     }
     let newest = load_since(app, token, team, id, &window_start()).await?;
@@ -1247,8 +1321,8 @@ async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Resu
         String::new()
     } else {
         match app.slack.api(token, "conversations.info", &[("channel", id)]).await {
-            Ok(v) => v["channel"]["last_read"].as_str().filter(|s| !s.is_empty() && *s != "0000000000.000000").map(str::to_string).unwrap_or(newest.clone()),
-            Err(_) => newest.clone(),
+            Ok(v) => v["channel"]["last_read"].as_str().filter(|s| !s.is_empty() && *s != "0000000000.000000").map(str::to_string).unwrap_or_default(),
+            Err(_) => String::new(),
         }
     };
     app.slack.inbox.with(|c| c.execute("UPDATE slack_conversations SET synced = 1, last_read = MAX(last_read, ?3) WHERE team = ?1 AND id = ?2", params![team, id, last_read]));
@@ -1267,15 +1341,25 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
             // Channels stay out of the sidebar until imported or opened from
             // Threads, but their live messages still feed Threads and mentions.
             let event_kind = ev["channel_type"].as_str().unwrap_or(if channel.starts_with('D') { "im" } else { "" });
-            let in_sidebar = event_kind == "im" || event_kind == "mpim" || inbox.imported(&team, channel) || inbox.opened(&team, channel);
-            if inbox.conversation(&team, channel).is_none() {
-                // Someone new wrote: a conversation yardd has not seen.
-                let info = app.slack.api(token, "conversations.info", &[("channel", channel)]).await?;
-                let (kind, name, peer) = describe(app, token, &team, &me.bot_user, &info["channel"]).await;
+            let mut known = inbox.conversation(&team, channel);
+            if known.is_none() || (event_kind == "mpim" && known.as_ref().is_some_and(|c| c.0 != "mpim")) {
+                let info = app.slack.api(token, "conversations.info", &[("channel", channel)]).await;
+                let mut details = match info {
+                    Ok(info) => info["channel"].clone(),
+                    Err(_) if event_kind == "mpim" => json!({ "id": channel }),
+                    Err(e) => return Err(e),
+                };
+                if event_kind == "mpim" {
+                    details["is_mpim"] = json!(true);
+                }
+                let (kind, name, peer) = describe(app, token, &team, &me.bot_user, &details).await;
                 inbox.put_conversation(&team, channel, &kind, &name, &peer);
                 // A later calendar day is read from Slack when it is opened.
                 inbox.with(|c| c.execute("UPDATE slack_conversations SET synced = 0 WHERE team = ?1 AND id = ?2", params![team, channel]));
+                known = inbox.conversation(&team, channel);
             }
+            let dm = known.is_some_and(|(kind, ..)| kind == "im" || kind == "mpim");
+            let in_sidebar = dm || inbox.imported(&team, channel) || inbox.opened(&team, channel);
             let changed_ts = match ev["subtype"].as_str() {
                 Some("message_changed") => {
                     let m = &ev["message"];
@@ -1467,6 +1551,11 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "slack.inbox.people" => {
             let m = me.context("Your Slack is not connected.")?;
             json!({ "op": "slack.inbox.people", "team": m.team_id, "people": inbox.people(&m.team_id, &m.user_id) })
+        }
+        "slack.inbox.search" => {
+            let m = me.context("Your Slack is not connected.")?;
+            let query = crate::agents::clip(&s("query"), 256);
+            json!({ "op": "slack.inbox.search", "matches": inbox.search(&m.team_id, &query)? })
         }
         "slack.inbox.threads" => {
             let m = me.context("Your Slack is not connected.")?;

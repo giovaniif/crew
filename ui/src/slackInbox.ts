@@ -1,7 +1,8 @@
 // The owner's own Slack in the page: loaded pages of messages (a
 // conversation's, or a thread's), merged as yardd sends them (a page, an
 // older page, one message new or changed), and what the sidebar shows.
-import type { SlackAgentApp, SlackConversation, SlackMessage, SlackPage } from "./protocol";
+import type { Route } from "./store";
+import type { SlackAgentApp, SlackConversation, SlackMessage, SlackPage, SlackPlace } from "./protocol";
 
 /** A conversation's page key, or a thread's. */
 export const pageKey = (team: string, channel: string, thread?: string | null) => (thread ? `${team}/${channel}/${thread}` : `${team}/${channel}`);
@@ -263,4 +264,12 @@ export function initials(name: string): string {
  *  other unread messages bold the row, with no number). */
 export function badgeCount(c: Pick<SlackConversation, "kind" | "unread" | "mentions">): number {
   return c.kind === "im" || c.kind === "mpim" ? c.unread : (c.mentions ?? 0);
+}
+
+/** A DM uses one agent session across its messages. Channel work is scoped to
+ * the exact Slack thread, even when the same agent works in several threads. */
+export function slackPlaceRoute(place: SlackPlace, inbox: SlackConversation[]): Extract<Route, { page: "slack" }> | undefined {
+  const [team, channel, thread] = place.key.split("/");
+  if (!inbox.some((c) => c.team === team && c.id === channel)) return;
+  return { page: "slack", team, channel, ...(thread ? { thread } : {}) };
 }

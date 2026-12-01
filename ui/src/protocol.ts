@@ -217,6 +217,9 @@ export interface SlackThread {
   users?: Record<string, string>;
 }
 
+/** A cached Slack message and the thread to open around it. */
+export type SlackSearchHit = Pick<SlackThread, "team" | "channel" | "conversation" | "thread" | "latest" | "preview" | "author">;
+
 /** How his inbox loads from Slack (`slack.inbox.sync`, `slackSync` in the snapshot). */
 export interface SlackSync {
   running: boolean;

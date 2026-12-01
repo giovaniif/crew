@@ -340,6 +340,14 @@ final class Yard {
         return .failure(YardError(reply["error"].string ?? reply["message"].string ?? "The upload failed."))
     }
 
+    func attachmentData(sessionId: String, attachment: Attachment) async -> Result<Data, YardError> {
+        let reply = await ask(.object([
+            "op": "attach.get", "sessionId": .string(sessionId), "id": .string(attachment.id),
+        ]), timeout: 120)
+        if let encoded = reply["data"].string, let data = Data(base64Encoded: encoded) { return .success(data) }
+        return .failure(YardError(reply["error"].string ?? "The attachment could not be opened."))
+    }
+
     func listDirs(_ path: String, host: String) {
         var msg: [String: JSON] = ["op": "fs.dirs", "path": .string(path)]
         if host != "local" { msg["host"] = .string(host) }
