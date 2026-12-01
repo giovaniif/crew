@@ -1832,8 +1832,8 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .file-line::before { counter-increment: line; content: counter(line); display: inline-block; width: 40px; margin-right: 14px; padding-right: 10px; border-right: 1px solid var(--line); color: var(--off); text-align: right; user-select: none; }
 
 /* Images, including SVG documents, on a checkerboard so transparency reads. */
-.file-image { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 16px; background: repeating-conic-gradient(var(--fill) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px; }
-.file-image img { max-width: 100%; height: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
+.file-image { flex: 1 1 0; min-height: 0; overflow: auto; padding: 16px; background: repeating-conic-gradient(var(--fill) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px; }
+.file-image img { display: block; width: var(--image-zoom, 100%); max-width: none; height: var(--image-zoom, 100%); object-fit: contain; margin-inline: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
 
 /* HTML artifacts stay in an opaque frame; zoom belongs to the host, so it also
    works when the artifact has no controls of its own. */
@@ -2093,10 +2093,6 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .slack-file-play:hover:not(:disabled) { border-color: var(--line-strong); background: var(--fill); }
 .slack-file-play svg { fill: currentColor; }
 .slack-file-play .send-wait { border-color: var(--line-strong); border-top-color: var(--ink); }
-.slack-lightbox { align-items: center; padding: 16px; }
-.slack-lightbox [role="dialog"] { display: grid; gap: 8px; max-width: min(1100px, 100%); max-height: 100%; padding: 10px; border-radius: 12px; background: var(--bg); }
-.slack-lightbox img { display: block; max-width: 100%; max-height: calc(100dvh - 120px); margin: 0 auto; object-fit: contain; border-radius: 6px; }
-.slack-lightbox-bar { display: flex; align-items: center; gap: 8px; }
 .slack-pending { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 2px 6px; list-style: none; }
 .slack-pending .slack-file { max-width: 260px; }
 .slack-format-gap { flex: none; width: 1px; height: 18px; margin: 5px 4px; background: var(--line); }

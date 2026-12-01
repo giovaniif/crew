@@ -292,12 +292,26 @@ function FileTable({ name, text }: { name: string; text: string }) {
 
 function FileImage({ name, data }: { name: string; data: Uint8Array }) {
   const [url, setUrl] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(100);
   useEffect(() => {
     const next = URL.createObjectURL(new Blob([data as BlobPart], { type: imageMime(name) ?? "application/octet-stream" }));
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [name, data]);
-  return <div className="file-image">{url && <img src={url} alt={name} />}</div>;
+  return (
+    <>
+      <div className="file-preview-bar">
+        <div className="file-zoom" role="group" aria-label="Image zoom">
+          <button className="btn-icon" type="button" aria-label="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => setZoom(zoom - ZOOM_STEP)}>−</button>
+          <button className="btn-text file-zoom-reset" type="button" aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom === 100 ? "Fit" : `${zoom}%`}</button>
+          <button className="btn-icon" type="button" aria-label="Zoom in" disabled={zoom >= 400} onClick={() => setZoom(zoom + ZOOM_STEP)}>+</button>
+        </div>
+      </div>
+      <div className="file-image">
+        {url && <img src={url} alt={name} style={{ "--image-zoom": `${zoom}%` } as React.CSSProperties} />}
+      </div>
+    </>
+  );
 }
 
 /** Numbered lines; the line a link named (`a.ts:42`) is marked and scrolled to. */

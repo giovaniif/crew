@@ -705,7 +705,6 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
     // The file is the same for the life of its message.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.id, f.kind, f.thumb, !!fetch]);
-  useEscape(image && open, () => setOpen(false));
   const whole = async (): Promise<{ url?: string; mime?: string }> => {
     if (!fetch) return {};
     setBusy(true);
@@ -761,10 +760,7 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
           aria-label={`Open ${f.name}`}
           style={ratio ? ({ aspectRatio: ratio } as CSSProperties) : undefined}
           disabled={!thumb}
-          onClick={() => {
-            setOpen(true);
-            if (!full) void play();
-          }}
+          onClick={() => setOpen(true)}
         >
           {thumb ? <img src={thumb} alt={f.name} /> : <span className="muted small">{error ? "Not shown" : "Loading…"}</span>}
         </button>
@@ -780,29 +776,12 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
         ))}
       {caption}
       {error && <p className="small automation-reason" role="alert">{error}</p>}
-      {open && what === "File" && (
+      {open && (
         <AttachmentPreview name={f.name} load={async () => {
           const reply = await fetch(false);
           if (!reply.url) throw new Error(reply.error ?? "Slack did not send the file.");
           return reply.url;
         }} onClose={() => setOpen(false)} />
-      )}
-      {open && image && (
-        <div className="modal-backdrop slack-lightbox" onMouseDown={() => setOpen(false)}>
-          <div role="dialog" aria-modal="true" aria-label={f.name} onMouseDown={(e) => e.stopPropagation()}>
-            <img src={full ?? thumb ?? undefined} alt={f.name} />
-            <div className="slack-lightbox-bar small">
-              <span>{f.name}</span>
-              <span className="spacer" />
-              <button className="btn" onClick={() => void save()}>
-                Save
-              </button>
-              <button className="btn-primary" onClick={() => setOpen(false)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );
