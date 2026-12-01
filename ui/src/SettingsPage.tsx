@@ -15,6 +15,7 @@ import { pickerEngines } from "./engines";
 // the sidebar lists). Nothing here goes to yardd.
 import { useNotifySetting } from "./notify";
 import { setHostShown, useHiddenHosts } from "./sidebarHosts";
+import { useBugReporterSetting } from "./bugReporter";
 import { hostName, modelsOn, type Actions, type State } from "./store";
 import {
   Cloud,
@@ -173,6 +174,7 @@ export function SettingsPage({
 }) {
   const notify = useNotifySetting();
   const hidden = useHiddenHosts();
+  const bugReporter = useBugReporterSetting();
   const hosts = ["local", ...state.hosts.map((h) => h.id)];
   return (
     <div className="hosts settings">
@@ -211,6 +213,23 @@ export function SettingsPage({
                 {notify.hint}
               </div>
             )}
+          </section>
+          <section className="host-card" aria-labelledby="settings-bug-reporter">
+            <div className="settings-row">
+              <span className="settings-text">
+                <h2 id="settings-bug-reporter">Bug reporter</h2>
+                <span className="muted small">
+                  A floating button on every page: drag it to move it, right-click it to hide
+                  it, or turn it off here. A report carries a screenshot, any images you add,
+                  and a note to the Fixer agent, which drives the fix and the merge.
+                </span>
+              </span>
+              <Switch
+                label="Bug reporter"
+                on={bugReporter.place.on}
+                onChange={() => bugReporter.update({ on: !bugReporter.place.on })}
+              />
+            </div>
           </section>
           <section className="host-card" aria-labelledby="settings-bottom-bar">
             <div className="settings-text">

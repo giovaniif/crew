@@ -2,7 +2,8 @@
 
 The Settings page (`#/settings`, the gear row in the sidebar's top nav, after
 Import) holds what this browser keeps for itself: the **Notifications** switch
-(see notifications) and, under **Bottom bar**, a "Show in bottom bar" switch per host,
+(see notifications), the **Bug reporter** switch (see bug-reporter) and, under
+**Bottom bar**, a "Show in bottom bar" switch per host,
 This Mac included. A hidden host loses its status chip in the bottom bar and
 lends nothing to the plan-usage strip above the rows; the choice is kept per
 browser (`localStorage` `yard.sidebar.hiddenHosts`, a list of host ids). The
