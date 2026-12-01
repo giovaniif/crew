@@ -47,6 +47,8 @@ async fn codex_servers_are_listed_and_a_pasted_redirect_signs_one_in() {
     assert_eq!((oauth["status"].as_str(), oauth["origin"].as_str()), (Some("needs-auth"), Some("https://mcp.fake-oauth.example")));
     let app = row(&st, "GitHub");
     assert_eq!((app["status"].as_str(), app["installUrl"].as_str(), app["source"].as_str()), (Some("needs-auth"), Some("https://chatgpt.com/apps/github"), Some("chatgpt")));
+    // `app/list` is the marketplace: its apps are not this account's.
+    assert!(st["servers"].as_array().unwrap().iter().all(|s| s["name"] != "00Todo"), "a marketplace app is not a connector: {st}");
 
     let from = c.mark();
     c.send(json!({ "op": "mcp.auth", "engine": "codex", "server": "fake-oauth" })).await;
