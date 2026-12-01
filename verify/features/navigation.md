@@ -41,8 +41,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"lab
 ### command-k-prioritizes-attention
 Viewports: both
 The empty palette puts pending approvals first and unseen answers before recent
-sessions. A conversation whose answer was already seen stays under Sessions. The Unread
-button stays below the scrolling sidebar and opens that same list.
+sessions. A conversation whose answer was already seen stays under Sessions. 
 
 ```sh
 yv drive new --steps '[
@@ -58,7 +57,7 @@ yv drive new --steps '[
 ]'
 ```
 
-### unread-button-opens-priority-list
+### unread-button-scrolls-to-first-offscreen-reply
 Viewports: both
 Unread replies have a shortcut below the scrolling sidebar when a reply is
 off screen. Constrain the list height in both viewports to exercise the same
@@ -71,12 +70,10 @@ STEPS='[
 ]'
 CHECK='[
   {"eval":"document.querySelector(\".session-list\").style.maxHeight = \"100px\"; true","equals":true},
-  {"expect":"css:.sidebar-attention button","text":"Unread","inViewport":true},
-  {"eval":"!document.querySelector(\".session-list\").contains(document.querySelector(\".sidebar-attention\"))","equals":true},
+  {"expect":"css:.unread-pill-bottom","text":"Unread","inViewport":true},
   {"shot":"unread-shortcut"},
-  {"click":"css:.sidebar-attention button"},
-  {"expect":"role:dialog:Go to session or page"},
-  {"expect":{"css":".navigation-results .list-head","exact":true,"hasText":"Answered"}}
+  {"click":"css:.unread-pill-bottom"},
+  {"eval":"(async () => { const list = document.querySelector(\".session-list\"); for (let i = 0; i < 60 && list.scrollTop === 0; i++) await new Promise(requestAnimationFrame); return list.scrollTop > 0; })()","equals":true}
 ]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson check "$CHECK" '$steps + $check')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson check "$CHECK" '$steps + [{"click":"role:button:Open sessions"}] + $check')"
