@@ -2,6 +2,14 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.29.0 (2026-12-01)
+
+- **Updates no longer stop your sessions.** Engines and terminals run in a small keeper process that outlives the background service. Updating Switchyard, or the server it runs on, no longer kills a turn in flight or a terminal: they carry on where they were, and a turn cut by a crash finishes too. Approvals waiting before the update are still there, and terminals keep their scrollback. A reboot still ends running work, as before.
+- **The first update from an older Switchyard still stops turns once.** The restart that installs this version stops the old service, which has no keeper; after that, updates are seamless. The app and the installer say which one happened.
+- **Connectors list the apps you have, not the marketplace.** A Codex account's app-server returns thousands of marketplace apps; Connectors drew all of them. It now shows the account's installed apps, so the page opens and scrolls normally. Search still reads everything.
+- **Slack threads read like the conversation.** Threads keep live messages from channels you have not imported, previews show Slack formatting and authors, a thread opens beside the agent's work, and attachments open from the conversation. Pictures get a full-size preview.
+- **The iPhone and iPad app** shows agents' real faces, suggests skills with `/` in the composer, opens attachments in a preview, and keeps a Slack conversation beside the agent working in it.
+
 ## 0.28.3 (2026-12-01)
 
 - **Mark agent conversations unread.** Use the agent's sidebar menu to mark a conversation read or unread. Opening it clears the unread badge. The action menu takes up less space.
