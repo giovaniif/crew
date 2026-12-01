@@ -402,22 +402,20 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
       </div>
     );
   }
-  if (selected) {
-    return (
-      <div className="slack-agent-work">
-        <div className="slack-work-bar">
-          <button className="btn" onClick={() => actions.go(slackRoute)}>Back to {thread ? "Slack thread" : conversation.name}</button>
-          <span className="muted small">Private agent work</span>
-        </div>
-        {renderWork(selected)}
-      </div>
-    );
-  }
   const kind = { im: "Direct message", mpim: "Group direct message", channel: "Channel", group: "Private channel" }[conversation.kind];
   const favorite = !!conversation.favorite;
   return (
-    <div className={`hosts slack-page ${thread ? "slack-has-thread" : ""}`} style={{ "--slack-thread-w": `${threadW}px` } as CSSProperties}>
-      <div className="slack-main">
+    <div className={`hosts slack-page ${thread ? "slack-has-thread" : ""} ${selected ? "slack-with-agent-work" : ""}`} style={{ "--slack-thread-w": `${threadW}px` } as CSSProperties}>
+      {selected && (
+        <div className="slack-agent-work">
+          <div className="slack-work-bar">
+            <button className="btn" onClick={() => actions.go(slackRoute)}>Back to {thread ? "Slack thread" : conversation.name}</button>
+            <span className="muted small">Private agent work</span>
+          </div>
+          {renderWork(selected)}
+        </div>
+      )}
+      {(!selected || !thread) && <div className="slack-main">
         <header className="bar slack-conversation-head">
           <MenuButton />
           {(conversation.kind === "im" || conversation.kind === "mpim") && <ConversationFace c={conversation} />}
@@ -446,13 +444,13 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
           filter={topLevel}
           file={canFiles ? fetchFile : undefined}
         />
-        {!thread && workBar}
+        {!thread && !selected && workBar}
         <SlackComposer key={`${team}/${channel}`} placeholder={`Message ${conversation.name}`} disabled={!connected} agents={callable} people={mentionable} send={(text, mentions, who) => actions.slackSend(team, channel, text, undefined, mentions, who)} upload={canFiles ? (files, text, mentions, who) => actions.slackUpload(team, channel, files, text, undefined, mentions, who) : undefined} />
-      </div>
+      </div>}
       {thread && (
         <aside className="slack-thread" aria-label="Thread">
           <Resizer width={threadW} min={300} max={720} initial={THREAD_W} dir={-1} cssVar="--slack-thread-w" label="Resize the thread" onWidth={setThreadW} />
-          <ThreadPane key={thread} state={state} actions={actions} team={team} channel={channel} ts={thread} focus={focus} workBar={workBar} me={me} connected={connected} canFiles={canFiles} agents={callable} people={mentionable} name={conversation.name} onClose={() => actions.go({ page: "slack", team, channel })} />
+          <ThreadPane key={thread} state={state} actions={actions} team={team} channel={channel} ts={thread} focus={focus} workBar={selected ? null : workBar} me={me} connected={connected} canFiles={canFiles} agents={callable} people={mentionable} name={conversation.name} onClose={() => actions.go({ page: "slack", team, channel })} />
         </aside>
       )}
     </div>

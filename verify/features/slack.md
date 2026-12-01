@@ -825,7 +825,8 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"cl
 ### search-slack-and-open-agent-work
 Viewports: both
 Search a cached message in an unimported Slack channel, open the exact
-thread, then open the agent's work for that thread and return to Slack.
+thread, then open the agent's work for that thread and return to Slack. The
+thread stays visible next to the agent's work on desktop.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
@@ -841,7 +842,7 @@ curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -nc --arg ts "$TS" '{app:"ag
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
 for i in $(seq 100); do yv state --full | jq -e '.snapshot.slackInbox | any(.id == "D0ANA")' > /dev/null && break; sleep 0.1; done
 yv api '{"op":"slack.inbox.sync.seen"}'
-yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"triage the release checklist"},{"expect":{"css":".navigation-option","hasText":"Slack message"}},{"shot":"slack-search"},{"click":{"css":".navigation-option","hasText":"Slack message","nth":0}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"},{"expect":"css:.slack-work-bar","text":"TEST-Reviewer"},{"shot":"thread-work-entry"},{"click":{"css":".slack-work-bar button","hasText":"TEST-Reviewer"}},{"expect":"css:.thread .user-message","text":"TEST-triage the release checklist"},{"expect":"css:.thread","text":"Echo:"},{"expect":"css:.slack-work-bar","text":"Private agent work"},{"shot":"agent-work"},{"click":"role:button:Back to Slack thread"},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"}]'
+yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"triage the release checklist"},{"expect":{"css":".navigation-option","hasText":"Slack message"}},{"shot":"slack-search"},{"click":{"css":".navigation-option","hasText":"Slack message","nth":0}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"},{"expect":"css:.slack-work-bar","text":"TEST-Reviewer"},{"shot":"thread-work-entry"},{"click":{"css":".slack-work-bar button","hasText":"TEST-Reviewer"}},{"expect":"css:.thread .user-message","text":"TEST-triage the release checklist"},{"expect":"css:.thread","text":"Echo:"},{"expect":"css:.slack-work-bar","text":"Private agent work"},{"eval":"(() => { const pane = document.querySelector(\".slack-thread\"); return (pane.getBoundingClientRect().width > 0) === (innerWidth > 700); })()","equals":true},{"shot":"agent-work"},{"click":"role:button:Back to Slack thread"},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"}]'
 ```
 
 ## Gotchas
