@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "session:s1a232bc1b01d",
+  "build": {
+    "sha": "400ec32cfb7f49999866c0161f53b7ea9b9f0390",
+    "short": "400ec32",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T17:51:57.287Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-is-switchyard-actually-released-1189/.verify/drives/2026-12-01T17-51-58-598Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4365,
+      "steps": 11,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-is-switchyard-actually-released-1189/.verify/drives/2026-12-01T17-51-58-598Z/skill-completion-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4257,
+      "steps": 11,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-is-switchyard-actually-released-1189/.verify/drives/2026-12-01T17-51-58-598Z/skill-completion-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
