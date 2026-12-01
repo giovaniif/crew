@@ -213,8 +213,13 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     await search.press("Enter");
   } else if (route === "settings") {
     await page.getByRole("button", { name: "Settings", exact: true }).first().click();
-  } else if (route === "agents" || route === "automations") {
-    await page.getByRole("button", { name: route === "agents" ? "Agents" : "Automations", exact: true }).first().click();
+  } else if (route === "agents") {
+    // The sidebar's Agents row is now a section of conversations; the page is
+    // reached from a new conversation's options.
+    await page.getByRole("button", { name: "New conversation options" }).click();
+    await page.getByRole("menuitem", { name: "Manage agents" }).click();
+  } else if (route === "automations") {
+    await page.getByRole("button", { name: "Automations", exact: true }).first().click();
   } else if (route === "connectors") {
     await page.getByRole("button", { name: "Connectors" }).first().click();
   } else if (route.startsWith("session:")) {
