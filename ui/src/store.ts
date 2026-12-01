@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { rememberSession } from "./sessionDefaults";
 import { returnToComposer } from "./compose";
 import { peekKey, peekResult, prPeeks, type PeekResult } from "./prPeek";
@@ -37,7 +37,8 @@ import {
   type SlackView,
   type SlackConversation,
   type SlackPerson,
-  type SlackSearchHit, SlackThread,
+  type SlackSearchHit,
+  type SlackThread,
   type SlackSync,
   type SlackMessage,
   type SlackPage,

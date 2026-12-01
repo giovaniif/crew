@@ -20,11 +20,11 @@ yv iso down
 
 ### compact-conversation-menu
 Viewports: both
-The New conversation options menu fits its three actions with compact
+The New conversation options menu fits its four actions with compact
 spacing on desktop and full touch targets on mobile.
 
 ```sh
-STEPS='[{"click":"role:button:New conversation options"},{"expect":"role:menuitem:New Slack DM"},{"expect":"role:menuitem:New agent"},{"expect":"role:menuitem:Manage agents"},{"shot":"conversation-menu"},{"eval":"(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 148 : 120) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()","equals":true},{"press":"Escape"},{"expect":"role:dialog:New conversation options","count":0}]'
+STEPS='[{"click":"role:button:New conversation options"},{"expect":"role:menuitem:New Slack DM"},{"expect":"role:menuitem:New agent"},{"expect":"role:menuitem:Manage agents"},{"expect":"role:menuitem:Archived sessions"},{"shot":"conversation-menu"},{"eval":"(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 192 : 148) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()","equals":true},{"press":"Escape"},{"expect":"role:dialog:New conversation options","count":0}]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "[{\"click\":\"role:button:Open sessions\"},${STEPS#\[}"
 ```
@@ -35,7 +35,7 @@ Open from the composer, search sessions and pages, select with arrows and Enter,
 and dismiss an empty search with Escape while restoring focus.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"label:Message","value":"TEST-unsent navigation draft"},{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"expect":"role:combobox:Search sessions and pages"},{"eval":"window.__firstOption = document.querySelector(\"[role=option][aria-selected=true]\").id; true","equals":true},{"press":"ArrowDown"},{"eval":"document.querySelector(\"[role=option][aria-selected=true]\").id !== window.__firstOption","equals":true},{"press":"ArrowUp"},{"press":"Tab"},{"eval":"document.activeElement.getAttribute(\"aria-label\")","equals":"Close"},{"press":"Tab"},{"eval":"document.activeElement.getAttribute(\"role\")","equals":"combobox"},{"press":"Escape"},{"eval":"document.activeElement.getAttribute(\"aria-label\")","equals":"Message"},{"expect":"label:Message","value":"TEST-unsent navigation draft"},{"press":"Meta+k"},{"shot":"palette"},{"fill":"role:combobox:Search sessions and pages","value":"TEST-hello from Claude"},{"expect":"role:option","count":1},{"press":"Enter"},{"expect":"css:.thread","text":"Echo: TEST-hello from Claude"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"connectors"},{"press":"Enter"},{"expect":"role:heading:Connectors"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"automations"},{"press":"Enter"},{"expect":"role:heading:Automations"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions and pages","value":"no-such-destination-xyz"},{"expect":"role:status","text":"No sessions or pages match."},{"shot":"empty"},{"press":"Escape"},{"expect":"role:dialog:Go to session or page","visible":false}]'
+yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"label:Message","value":"TEST-unsent navigation draft"},{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"expect":"role:combobox:Search sessions, pages and Slack"},{"eval":"window.__firstOption = document.querySelector(\"[role=option][aria-selected=true]\").id; true","equals":true},{"press":"ArrowDown"},{"eval":"document.querySelector(\"[role=option][aria-selected=true]\").id !== window.__firstOption","equals":true},{"press":"ArrowUp"},{"press":"Tab"},{"eval":"document.activeElement.getAttribute(\"aria-label\")","equals":"Close"},{"press":"Tab"},{"eval":"document.activeElement.getAttribute(\"role\")","equals":"combobox"},{"press":"Escape"},{"eval":"document.activeElement.getAttribute(\"aria-label\")","equals":"Message"},{"expect":"label:Message","value":"TEST-unsent navigation draft"},{"press":"Meta+k"},{"shot":"palette"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-hello from Claude"},{"expect":"role:option","count":1},{"press":"Enter"},{"expect":"css:.thread","text":"Echo: TEST-hello from Claude"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"connectors"},{"press":"Enter"},{"expect":"role:heading:Connectors"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"automations"},{"press":"Enter"},{"expect":"role:heading:Automations"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"no-such-destination-xyz"},{"expect":"role:status","text":"No results."},{"shot":"empty"},{"press":"Escape"},{"expect":"role:dialog:Go to session or page","visible":false}]'
 ```
 
 ### command-k-prioritizes-attention
@@ -86,7 +86,7 @@ The palette lists Agents, and Switchy's old name
 still finds it (Switchy's page became the Agents page).
 
 ```sh
-yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions and pages","value":"Switchy"},{"expect":{"css":".navigation-option","hasText":"Agents"}},{"shot":"agents-search"},{"press":"Enter"},{"expect":"role:heading:Agents"}]'
+yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Switchy"},{"expect":{"css":".navigation-option","hasText":"Agents"}},{"shot":"agents-search"},{"press":"Enter"},{"expect":"role:heading:Agents"}]'
 ```
 
 ### command-k-rows-name-repo-and-branch
@@ -97,7 +97,7 @@ under yardd's data dir, which cut off before the branch (#212). Its path still
 matches a search.
 
 ```sh
-yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions and pages","value":"TEST-fix the greeting"},{"expect":{"css":".navigation-option","hasText":"TEST-fix the greeting"}},{"eval":"/^Codex · iso-host · TEST-demo-app · yard\\/edit-test-fix-the-greeting-[0-9a-f]+$/.test(document.querySelector(\".navigation-option .navigation-detail\").textContent)","equals":true},{"shot":"repo-and-branch"},{"fill":"role:combobox:Search sessions and pages","value":"wt/TEST-demo-app/yard-edit"},{"expect":{"css":".navigation-option","hasText":"TEST-fix the greeting"}}]'
+yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-fix the greeting"},{"expect":{"css":".navigation-option","hasText":"TEST-fix the greeting"}},{"eval":"/^Codex · iso-host · TEST-demo-app · yard\\/edit-test-fix-the-greeting-[0-9a-f]+$/.test(document.querySelector(\".navigation-option .navigation-detail\").textContent)","equals":true},{"shot":"repo-and-branch"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"wt/TEST-demo-app/yard-edit"},{"expect":{"css":".navigation-option","hasText":"TEST-fix the greeting"}}]'
 ```
 
 ### recent-list-skips-automation-runs
@@ -110,7 +110,7 @@ out of the empty palette; searching still finds a run.
 yv api '{"op":"automation.save","automation":{"name":"TEST-Nav runs","prompt":"TEST-say hello","cwd":"{{repo}}","engine":"codex","model":"fake-fast","effort":"low","permission":"ask","schedule":{"kind":"daily","time":"09:30"}}}' --wait '{"op":"automation.saved"}' --save nav_auto=automation.id
 for i in 1 2 3 4 5 6 7 8 9; do yv api '{"op":"automation.run","id":"{{nav_auto}}","force":true}' --wait '{"op":"event","event":{"type":"turn_completed"}}'; done
 yv state --expect '{"sessions":[{"title":"~TEST-Nav runs · ","archived":true}]}'
-yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"expect":{"css":".navigation-option","hasText":"TEST-say hello"}},{"expect":{"css":".navigation-option","hasText":"TEST-hello from Claude"}},{"expect":{"css":".navigation-option","hasText":"TEST-Nav runs"},"visible":false},{"shot":"recent"},{"fill":"role:combobox:Search sessions and pages","value":"TEST-Nav runs"},{"expect":{"css":".navigation-option","hasText":"TEST-Nav runs"}},{"shot":"search-finds-runs"}]'
+yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"expect":{"css":".navigation-option","hasText":"TEST-say hello"}},{"expect":{"css":".navigation-option","hasText":"TEST-hello from Claude"}},{"expect":{"css":".navigation-option","hasText":"TEST-Nav runs"},"visible":false},{"shot":"recent"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Nav runs"},{"expect":{"css":".navigation-option","hasText":"TEST-Nav runs"}},{"shot":"search-finds-runs"}]'
 ```
 
 ### selection-survives-a-re-sort
@@ -163,10 +163,21 @@ open from Go to), while Settings, Import and Go to remain accessible through
 the menu bridge.
 
 ```sh
-yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"settings\"})); true","equals":true},{"expect":"role:heading:Settings"},{"eval":"[...document.querySelectorAll(\".sidebar-top .nav-row\")].map(e => e.textContent.trim())","equals":["New session","Automations","Connectors"]},{"shot":"mac-sidebar"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"import\"})); true","equals":true},{"expect":"role:dialog:Import from Claude Code"},{"shot":"menu-import"},{"press":"Escape"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"navigation\"})); true","equals":true},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions and pages","value":"import"},{"press":"Enter"},{"expect":"role:dialog:Import from Claude Code"}]'
+yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"settings\"})); true","equals":true},{"expect":"role:heading:Settings"},{"eval":"[...document.querySelectorAll(\".sidebar-top .nav-row\")].map(e => e.textContent.trim())","equals":["New session","Automations","Connectors"]},{"shot":"mac-sidebar"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"import\"})); true","equals":true},{"expect":"role:dialog:Import from Claude Code"},{"shot":"menu-import"},{"press":"Escape"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"navigation\"})); true","equals":true},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"import"},{"press":"Enter"},{"expect":"role:dialog:Import from Claude Code"}]'
 ```
 
 ## Gotchas
 - `.session-title` is also every sidebar row's title, so `document.querySelector(".session-title")` reads the top row, not the open session. The open session is `.session-row.active .session-title`; it is in the DOM on a phone too, inside the closed drawer.
 - A `wait` or `expect` on a target needs it visible: on a phone the drawer's rows are hidden, so wait on `css:.thread` and read the row with `eval`. `selection-survives-a-re-sort` timed out at mobile on `.session-row.active` until it did that (2026-11-26).
 - A message moves its session to the top of the empty palette for the rest of the area run. A recipe that re-sorts the list once per viewport needs a different target each time, checked to sit below the highlighted row first; otherwise the second viewport re-sorts nothing and passes on the bug (seen at mobile on 2026-11-26, before the guard).
+
+### history-and-sent-file
+Viewports: both
+Open a sent text file and return to the same session, then use Back and
+Forward through pages. A reload on an earlier entry keeps Forward available.
+
+```sh
+printf 'TEST-preview contents
+' > "$(v work)/TEST-preview.txt"
+yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/TEST-preview.txt"]},{"fill":"label:Message","value":"TEST-preview the file"},{"click":"role:button:Send"},{"click":"role:button:Open TEST-preview.txt"},{"expect":"role:dialog:TEST-preview.txt","text":"TEST-preview contents"},{"expect":"role:button:Download"},{"shot":"sent-file"},{"press":"Escape"},{"expect":"role:dialog:TEST-preview.txt","count":0},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"click":"role:button:Go back"},{"expect":"role:button:Open TEST-preview.txt"},{"reload":true},{"click":"role:button:Go forward"},{"expect":"role:heading:Settings"},{"shot":"history-forward"}]'
+```

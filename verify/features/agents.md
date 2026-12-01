@@ -309,7 +309,7 @@ conversation.
 Viewports: desktop
 
 ```sh
-yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/assistant\"; true","equals":true},{"expect":"role:heading:Agents"},{"press":"Control+k"},{"fill":"role:combobox:Search sessions and pages","value":"switchy"},{"expect":{"css":".navigation-option","hasText":"Agents"}},{"press":"Enter"},{"expect":"role:heading:Agents"},{"press":"Control+k"},{"fill":"role:combobox:Search sessions and pages","value":"reviewer"},{"expect":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"click":{"css":".navigation-option","hasText":"TEST-reviews pull requests"}},{"expect":"css:.agent-bar","text":"TEST-Reviewer"}]'
+yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/assistant\"; true","equals":true},{"expect":"role:heading:Agents"},{"press":"Control+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"switchy"},{"expect":{"css":".navigation-option","hasText":"Agents"}},{"press":"Enter"},{"expect":"role:heading:Agents"},{"press":"Control+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"reviewer"},{"expect":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"click":{"css":".navigation-option","hasText":"TEST-reviews pull requests"}},{"expect":"css:.agent-bar","text":"TEST-Reviewer"}]'
 ```
 
 ### deleting-an-agent-deletes-its-conversation
