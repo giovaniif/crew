@@ -9,8 +9,9 @@ gives the note, the page address and the time to the **Fixer** agent's one
 conversation, where the app opens. The button can be dragged anywhere on
 screen and remembers where in this browser (`localStorage`
 `yard.bugReporter`); a right-click menu hides it or puts it back in the
-corner, and Settings → Bug reporter shows it again. Reports go only to an
-agent called `Fixer` on this server; without one the popover says so and Send
+corner, and Settings → Bug reporter shows it again. Reports go to the agent
+called `Fixer` on this server, or one renamed since but whose instructions
+still say it handles bug reports; without one the popover says so and Send
 is disabled.
 
 ## Setup
@@ -55,6 +56,17 @@ the browser.
 
 ```sh
 yv drive settings --viewport desktop --steps '[{"expect":"role:switch:Bug reporter"},{"click":"role:switch:Bug reporter"},{"goto":"session:{{sid_echo}}"},{"expect":"role:button:Report a bug","count":0},{"goto":"settings"},{"click":"role:switch:Bug reporter"},{"goto":"session:{{sid_echo}}"},{"expect":"role:button:Report a bug"}]'
+```
+
+### report-after-a-rename
+Viewports: desktop
+Renaming the bug-fix agent does not lose reports: with no agent called Fixer
+left, an agent whose instructions say it handles bug reports gets the report.
+
+```sh
+yv api '{"op":"agent.delete","id":"{{fixer_id}}"}' --wait '{"op":"agent.deleted","id":"{{fixer_id}}"}'
+yv api '{"op":"agent.save","agent":{"name":"TEST-Engineer","engine":"codex","model":"fake-fast","effort":"low","permission":"full","instructions":"You are the Switchyard engineer: you handle bug reports from the in-app reporter."}}' --wait '{"op":"agent.saved"}'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Report a bug"},{"expect":"role:dialog:Bug report","timeout":20000},{"expect":"css:.bug-report-foot","text":"@TEST-Engineer"},{"fill":"label:What went wrong?","value":"TEST-renamed fixer"},{"click":"role:button:Send report"},{"expect":"css:.thread","text":"TEST-renamed fixer","timeout":20000},{"shot":"report-renamed"}]'
 ```
 
 ## Gotchas

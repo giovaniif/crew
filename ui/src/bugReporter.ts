@@ -63,10 +63,16 @@ export function clampReporter(
   };
 }
 
-/** The agent reports go to: one called Fixer, here rather than on a host. */
+/** The agent reports go to: one called Fixer, here rather than on a host.
+ *  Renaming it keeps the reports coming: one whose own instructions say it
+ *  handles bug reports is the same agent under another name. */
 export function fixerAgent(agents: Agent[]): Agent | undefined {
+  const local = (a: Agent) => (a.host ?? "local") === "local";
   const named = agents.filter((a) => (a.handle ?? a.name).toLowerCase() === FIXER_HANDLE || a.name.trim().toLowerCase() === FIXER_HANDLE);
-  return named.find((a) => (a.host ?? "local") === "local") ?? named[0];
+  const chosen = named.find(local) ?? named[0];
+  if (chosen) return chosen;
+  const described = agents.filter((a) => /bug[- ]?(report|fix)/i.test(`${a.about} ${a.instructions ?? ""}`));
+  return described.find(local) ?? described[0];
 }
 
 /** What the Fixer gets: the owner's words, and where they were. */
