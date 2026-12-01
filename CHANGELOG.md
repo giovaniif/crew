@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.30.1 (2026-12-01)
+
+- **Bug reports still reach the fixer after a rename.** The floating reporter looks for the agent called Fixer first, then for the one whose instructions say it handles bug reports, so renaming that agent no longer sends reports nowhere.
+
 ## 0.30.0 (2026-12-01)
 
 - **Report a bug without leaving the app.** A floating button on every page captures the screen as you see it, takes more pictures by drag and drop or the file picker, and sends a short note to the Fixer agent, which reproduces the problem, fixes it, proves it and lands the change. Drag the button anywhere; right-click it to hide it, or turn it off in Settings → Bug reporter and turn it back on there.
