@@ -2135,7 +2135,7 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
                     _ => {}
                 }
             }
-            _ = discovery_tick.tick(), up && agent.is_none() => {
+            _ = discovery_tick.tick(), if up && agent.is_none() => {
                 if discovery.as_ref().is_none_or(|task| task.is_finished()) {
                     let app = app.clone();
                     discovery = Some(tokio::spawn(async move { inbox::discover_group_dms(&app).await }));
