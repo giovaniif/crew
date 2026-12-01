@@ -61,6 +61,7 @@ struct NewSessionView: View {
                 Composer(
                     text: draft, uploads: $uploads,
                     placeholder: "Describe the task",
+                    skillScope: PromptSkillScope(yard: yard, host: host, cwd: cwd),
                     onSend: start,
                     upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: nil, host: host) }
                 )

@@ -208,6 +208,7 @@ pub struct Agents {
     ends_rx: Mutex<Option<UnboundedReceiver<String>>>,
     /// Hand-overs to a host and moves run one at a time.
     moving: tokio::sync::Mutex<()>,
+    creating_chat: tokio::sync::Mutex<()>,
     /// Steps of a hand-over still owed to another host (or here), retried on
     /// each connection and every few seconds (`run_pending`).
     pending_file: PathBuf,
@@ -362,6 +363,7 @@ impl Agents {
             ends,
             ends_rx: Mutex::new(Some(ends_rx)),
             moving: tokio::sync::Mutex::new(()),
+            creating_chat: tokio::sync::Mutex::new(()),
             pending_file,
             pending: Mutex::new(pending),
             retry: Mutex::default(),
@@ -1435,15 +1437,18 @@ async fn ask(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value
     if text.is_empty() && files.is_empty() {
         bail!("the message is empty");
     }
-    let conversation = a.chat.clone().filter(|sid| app.meta(sid).is_some());
+    let origin = crate::slack::owner_dm_origin(app, &a.id, &text);
+    let _create = app.agents.creating_chat.lock().await;
+    let conversation = app.agents.get(id).and_then(|a| a.chat).filter(|sid| app.meta(sid).is_some());
     if let Some(sid) = conversation {
+        drop(_create);
         if app.meta(&sid).is_some_and(|m| m.status == "queued") {
             bail!("{} is waiting for room on the host. Open its conversation to start it.", a.name);
         }
         let _ = direct.send(json!({ "op": "created", "sessionId": sid, "agentId": id, "ref": msg["ref"] }).to_string());
-        return crate::sessions::send_message(app, &sid, &text, &files, None).await;
+        return crate::sessions::send_message(app, &sid, &text, &files, origin.as_ref()).await;
     }
-    start_chat(app, Some(direct), &a, &text, &msg["attachments"], &msg["ref"], None).await?;
+    start_chat(app, Some(direct), &a, &text, &msg["attachments"], &msg["ref"], origin.as_ref()).await?;
     Ok(())
 }
 
@@ -1459,7 +1464,9 @@ pub async fn deliver(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Re
     if a.host != LOCAL {
         return send_remote(app, &a, text, &Value::Null, Some(origin)).await;
     }
-    if let Some(sid) = a.chat.clone().filter(|sid| app.meta(sid).is_some()) {
+    let _create = app.agents.creating_chat.lock().await;
+    if let Some(sid) = app.agents.get(id).and_then(|a| a.chat).filter(|sid| app.meta(sid).is_some()) {
+        drop(_create);
         if !app.queue_while(&sid, &["queued"], text, &[], Some(origin)) {
             crate::sessions::send_message(app, &sid, text, &[], Some(origin)).await?;
         }

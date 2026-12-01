@@ -5,7 +5,7 @@ import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, SlackConversation, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
-import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar, SlackThreadsPage } from "./SlackPage";
+import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar, SlackThreadsPage, THREAD_ICON } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
@@ -13,12 +13,12 @@ import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { SlackIcons } from "./SlackIcon";
-import { sidebarSlackConversations } from "./slackInbox";
+import { slackPlaceRoute, sidebarSlackConversations } from "./slackInbox";
 import { agentHost, agentOf, agentsAttention, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
 import { size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
-import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, usageOn, useYard, type Actions, type Route, type State, type UploadTarget } from "./store";
+import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, slackMe, usageOn, useYard, type Actions, type PromptSkill, type Route, type State, type UploadTarget } from "./store";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
@@ -32,7 +32,7 @@ import { draftOf, fenceSegments, keepDraft, lineCount, onAppend, quoteInComposer
 import { blockSegments, fencedBlocks, type MdTable } from "./markdown";
 import { fileTarget } from "./fileLinks";
 import { saveFile } from "./filePreview";
-import { FileLinks, FileView, fileLabel } from "./FileView";
+import { AttachmentPreview, FileLinks, FileView, fileLabel } from "./FileView";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
@@ -215,15 +215,19 @@ const WORKSPACE_NARROW = "(max-width: 1100px)";
 const DrawerContext = createContext<{ open: boolean; show(trigger: HTMLButtonElement): void }>({ open: false, show: () => {} });
 
 export function App() {
-  const { state, actions } = useYard();
+  const { state, actions, navigation } = useYard();
   const { route } = state;
+  const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
+  const sidebarSessions = Object.values(state.sessions).filter((s) => !hiddenFromSidebar(s) && !isAgentConversation(s, state.agents) && !slackSessions.has(s.id));
+  const sessionLayout = sidebarLayout(sidebarSessions);
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
-  const seen = useSeen(state.sessions, route.page === "session" ? route.id : agentChat ?? null, state.restore);
+  const seen = useSeen(state.sessions, route.page === "session" ? route.id : route.page === "slack" ? route.work ?? null : agentChat ?? null, state.restore);
+  const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostOnline(state, hostOf(session)), seen.isUnread(session.id));
   const attentionFor = (session: SessionMeta): Attention | undefined => {
-    const online = hostOnline(state, hostOf(session));
-    const mark = rowState(session, seen.seenAt(session.id), online, seen.isUnread(session.id));
+    const mark = markFor(session);
+    const online = mark !== "offline";
     if (online && (session.needsYou || mark === "approval" || mark === "connector")) return "Needs attention";
     if (mark === "answered") return "Answered";
     if (mark === "unread") return "Unread";
@@ -369,6 +373,8 @@ export function App() {
           state={state}
           seen={seen}
           actions={sidebarActions}
+          sessions={sidebarSessions}
+          layout={sessionLayout}
           open={drawer}
           hidden={sidebarHidden}
           nativeMenu={nativeMenu}
@@ -400,6 +406,10 @@ export function App() {
           />
         )}
         <div className="main" inert={drawer || undefined}>
+          <nav className="history-controls" aria-label="Navigation history">
+            <button className="btn-icon" aria-label="Go back" title="Go back" disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
+            <button className="btn-icon" aria-label="Go forward" title="Go forward" disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
+          </nav>
           {!state.connected && <div className="banner">yardd is not reachable. Reconnecting.</div>}
           {state.error && (
             <div className="banner banner-error">
@@ -460,10 +470,11 @@ export function App() {
           {route.page === "hosts" && <Hosts state={state} actions={actions} />}
           {route.page === "subscriptions" && <SubscriptionsPage state={state} actions={actions} />}
           {route.page === "sessions" && <SessionsPage state={state} actions={actions} />}
+          {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={sessionLayout.archived} />}
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "slackThreads" && <SlackThreadsPage key={state.slackFrom ?? "local"} state={state} actions={actions} />}
-          {route.page === "slack" && <SlackConversationPage key={where} state={state} actions={actions} team={route.team} channel={route.channel} initialThread={route.thread} focus={route.focus} />}
+          {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
@@ -481,7 +492,7 @@ export function App() {
           <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
         </div>
       </div>
-      {navigating && <NavigationPalette state={state} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
+      {navigating && <NavigationPalette state={state} actions={actions} markFor={markFor} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
       {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
       <SlackIcons state={state} actions={actions} />
     </DrawerContext.Provider>
@@ -610,7 +621,7 @@ export function Resizer(props: {
  *  row (the … button, or right-click). */
 /** The row's status mark. Shapes differ as well as colors, so the states
  *  read without color too; the label next to the model says it in words. */
-function RowMark({ state }: { state: RowState }) {
+export function RowMark({ state }: { state: RowState }) {
   return (
     <span className={`mark mark-${state}`} aria-hidden="true">
       {state === "approval" && <span className="mark-bang">!</span>}
@@ -1160,11 +1171,12 @@ function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
   );
 }
 
-function NewSessionButton({ state, actions }: { state: State; actions: Actions }) {
+function NewSessionButton({ state, actions, mark }: { state: State; actions: Actions; mark?: "approval" | "working" | null }) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<"create" | "dm" | null>(null);
   const close = () => setMenu(null);
   const active = state.route.page === "new";
+  useEffect(() => setMenu(null), [state.route]);
   return (
     <div className={`sidebar-create ${active ? "active" : ""}`}>
       <button className={`nav-row ${active ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
@@ -1172,6 +1184,7 @@ function NewSessionButton({ state, actions }: { state: State; actions: Actions }
       </button>
       <button ref={anchor} className="btn-icon" aria-label="New conversation options" title="New conversation options" aria-haspopup="dialog" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "create")}>
         <Icon d={CHEVRON_DOWN} size={14} />
+        {!menu && state.route.page !== "archivedSessions" && mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} />}
       </button>
       {menu === "create" && (
         <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
@@ -1179,6 +1192,7 @@ function NewSessionButton({ state, actions }: { state: State; actions: Actions }
             <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("dm")}><Icon d={SLACK_DM} size={14} />New Slack DM</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New agent</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage agents</button>
+            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "archivedSessions" }); }}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
           </div>
         </AnchoredPopover>
       )}
@@ -1191,10 +1205,41 @@ function NewSessionButton({ state, actions }: { state: State; actions: Actions }
   );
 }
 
-function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode) {
+  const byId = new Map(sessions.map((session) => [session.id, session]));
+  const children = new Map<string, SessionMeta[]>();
+  const nestedIds = new Set<string>();
+  // A hand-off stays in its own section so the group's count matches its rows.
+  for (const session of sessions) {
+    const parent = session.parent ? byId.get(session.parent) : undefined;
+    if (!parent || parent.id === session.id || parent.createdAt > session.createdAt ||
+        !!parent.archived !== !!session.archived || !!parent.pinned !== !!session.pinned ||
+        (parent.group ?? "") !== (session.group ?? "")) continue;
+    const siblings = children.get(parent.id) ?? [];
+    siblings.push(session);
+    children.set(parent.id, siblings);
+    nestedIds.add(session.id);
+  }
+  const tree = (session: SessionMeta): ReactNode => {
+    const subsessions = children.get(session.id);
+    return subsessions?.length ? (
+      <Fragment key={session.id}>
+        {row(session)}
+        <div className="session-children" role="group" aria-label={`Handovers from ${session.title}`}>
+          {subsessions.map(tree)}
+        </div>
+      </Fragment>
+    ) : row(session);
+  };
+  return { roots: (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id)), tree };
+}
+
+function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
   state: State;
   seen: ReturnType<typeof useSeen>;
   actions: Actions;
+  sessions: SessionMeta[];
+  layout: ReturnType<typeof sidebarLayout>;
   open: boolean;
   hidden: boolean;
   nativeMenu: boolean;
@@ -1202,12 +1247,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   onNavigate(): void;
   collapseControl: ReactNode;
 }) {
-  // Runs of automations live on the Automations page, and agents'
-  // conversations on the Agents page, not in this list.
-  const everything = Object.values(state.sessions);
-  const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
-  const all = everything.filter((s) => !hiddenFromSidebar(s) && !isAgentConversation(s, state.agents) && !slackSessions.has(s.id));
-  const { pinned, ungrouped: active, groups, archived } = sidebarLayout(all);
+  const { pinned, ungrouped: active, groups, archived } = layout;
   const { placements, place } = useSidebarPlacement();
   const slackKey = (c: SlackConversation) => `slack:${c.team}/${c.id}`;
   const agentKey = (a: Agent) => `agent:${a.id}`;
@@ -1295,7 +1335,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
   }, [overGroup, collapsed]);
   const dragged = dragId ? state.sessions[dragId] : undefined;
   // Runs of automations live on the Automations page, not in this list.
-  const runs = everything.filter(hiddenFromSidebar);
+  const runs = Object.values(state.sessions).filter(hiddenFromSidebar);
   const runsMark = runsAttention(runs);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
@@ -1305,9 +1345,6 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
     return session?.status === "needs_approval" && hostOnline(state, hostOf(session));
   });
   const agentsMark = slackWaiting ? "approval" : agentsAttention(state.agents, state.sessions, seen.seenAt);
-  const archivedButton = useRef<HTMLButtonElement>(null);
-  const [showArchived, setShowArchived] = useState(false);
-  useEffect(() => setShowArchived(false), [route, open, hidden]);
   // Opened as a drawer, focus moves into it, so the keyboard is where the eyes are.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1361,33 +1398,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
     const chat = extraSessions.get(key);
     return chat ? [chat] : [];
   });
-  const shownById = new Map(all.map((session) => [session.id, session]));
-  const children = new Map<string, SessionMeta[]>();
-  const nestedIds = new Set<string>();
-  // A hand-off nests only inside its own section: under a pinned parent an
-  // unpinned child would leave its group's heading counting a row it lacks.
-  for (const session of [...active, ...groups.flatMap((group) => group.sessions), ...archived]) {
-    const parent = session.parent ? shownById.get(session.parent) : undefined;
-    if (!parent || parent.id === session.id || parent.createdAt > session.createdAt ||
-        !!parent.archived !== !!session.archived || !!parent.pinned !== !!session.pinned ||
-        (parent.group ?? "") !== (session.group ?? "")) continue;
-    const siblings = children.get(parent.id) ?? [];
-    siblings.push(session);
-    children.set(parent.id, siblings);
-    nestedIds.add(session.id);
-  }
-  const tree = (session: SessionMeta): ReactNode => {
-    const subsessions = children.get(session.id);
-    return subsessions?.length ? (
-      <Fragment key={session.id}>
-        {row(session)}
-        <div className="session-children" role="group" aria-label={`Handovers from ${session.title}`}>
-          {subsessions.map(tree)}
-        </div>
-      </Fragment>
-    ) : row(session);
-  };
-  const roots = (sessions: SessionMeta[]) => sessions.filter((session) => !nestedIds.has(session.id));
+  const { roots, tree } = sessionTrees([...active, ...groups.flatMap((group) => group.sessions)], row);
   // With no ungrouped rows there is nothing to drop on to leave a group, so a slot stands in.
   const ungroupSlot = active.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
   return (
@@ -1396,32 +1407,20 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
         <button className="brand btn-text" onClick={onNavigate} aria-label="Go to session or page" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
           Switchyard <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        {archived.length > 0 && (
-          <div className="archived-dock">
-            <button ref={archivedButton} className="btn-icon list-toggle" aria-label="Archived sessions" title="Archived sessions"
-              aria-haspopup="dialog" aria-expanded={showArchived} onClick={() => setShowArchived(!showArchived)}>
-              <Icon d={MORE} size={16} width={3} />
-              {!showArchived && archivedMark && (
-                <span className={`dot ${archivedMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[archivedMark]} />
-              )}
-            </button>
-            {showArchived && (
-              <AnchoredPopover anchor={archivedButton} label="Archived sessions" variant="archived-popover" onClose={() => setShowArchived(false)}>
-                <div className="popover-heading"><strong>Archived sessions</strong><span className="muted">{archived.length}</span></div>
-                <div className="archived-list">{roots(archived).map(tree)}</div>
-              </AnchoredPopover>
-            )}
-          </div>
-        )}
         {collapseControl}
       </div>
       <div className="sidebar-top">
-        <NewSessionButton state={state} actions={actions} />
+        <NewSessionButton state={state} actions={actions} mark={archivedMark} />
         <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
           <Icon d={CLOCK} />
           Automations
           {runsMark && <span className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={RUNS_MARK[runsMark]} title={RUNS_MARK[runsMark]} />}
         </button>
+        {(slackMe(state)?.step === "ready" || route.page === "slackThreads") && (
+          <button className={`nav-row ${route.page === "slackThreads" ? "active" : ""}`} aria-current={route.page === "slackThreads" ? "page" : undefined} onClick={() => actions.go({ page: "slackThreads" })}>
+            <Icon d={THREAD_ICON} size={15} />Threads
+          </button>
+        )}
         <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
           <Icon d={PLUG} />
           Connectors
@@ -1483,7 +1482,7 @@ function Sidebar({ state, seen, actions, open, hidden, nativeMenu, onImport, onN
             </div>
           );
         })}
-        <SlackSidebar state={state} actions={actions} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
+        <SlackSidebar state={state} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
         {(agents.length > 0 || agentsMark) && (
           <div className="agent-dms" role="group" aria-label="Agents">
             <SectionToggle label="Agents" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
@@ -2060,6 +2059,7 @@ export function Composer(props: {
   mentions?: Agent[];
   /** What a leading `@Name` does with this message, shown above the box; null says nothing. */
   mentionHint?(agent: Agent): string | null;
+  skills?: { host: string; cwd: string; load: Actions["listSkills"] };
   children: ReactNode;
 }) {
   const toolbar = useRef<HTMLDivElement>(null);
@@ -2277,6 +2277,29 @@ export function Composer(props: {
   const mention = props.mentions?.length ? mentionAt(text, caret) : null;
   const offered = mention && dismissed !== text ? matchAgents(props.mentions!, mention.query) : [];
   useEffect(() => setPick(0), [mention?.query, offered.length]);
+  const skillQuery = /^\s*\/([a-zA-Z0-9_-]*)$/.exec(text)?.[1]?.toLowerCase();
+  const [catalog, setCatalog] = useState<{ scope: string; entries: PromptSkill[] }>();
+  const skillScope = props.skills;
+  const skillKey = skillScope ? `${skillScope.host}\n${skillScope.cwd}` : "";
+  const showSkills = !!skillScope && skillQuery !== undefined && dismissed !== text;
+  useEffect(() => {
+    if (!showSkills || !skillScope) return;
+    let live = true;
+    void skillScope.load(skillScope.host, skillScope.cwd).then((entries) => {
+      if (live) setCatalog({ scope: skillKey, entries });
+    });
+    return () => { live = false; };
+  }, [showSkills, skillKey]);
+  const matchingSkills = showSkills && catalog?.scope === skillKey
+    ? catalog.entries.filter((skill) => skill.name.startsWith(skillQuery ?? "")).slice(0, 8)
+    : [];
+  useEffect(() => setPick(0), [skillQuery, matchingSkills.length]);
+  const chooseSkill = (skill: PromptSkill) => {
+    const value = `/${skill.name} `;
+    setText(value);
+    setCaret(value.length);
+    area.current?.focus();
+  };
   const routed = props.mentions ? leadingMention(text, props.mentions) : null;
   const hint = routed && props.mentionHint ? props.mentionHint(routed.agent) : null;
   const choose = (agent: Agent) => {
@@ -2292,15 +2315,17 @@ export function Composer(props: {
     });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (offered.length && !e.nativeEvent.isComposing) {
+    const choices = matchingSkills.length || offered.length;
+    if (choices && !e.nativeEvent.isComposing) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        setPick((p) => (p + (e.key === "ArrowDown" ? 1 : offered.length - 1)) % offered.length);
+        setPick((p) => (p + (e.key === "ArrowDown" ? 1 : choices - 1)) % choices);
         return;
       }
       if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
         e.preventDefault();
-        choose(offered[Math.min(pick, offered.length - 1)]);
+        if (matchingSkills.length) chooseSkill(matchingSkills[Math.min(pick, matchingSkills.length - 1)]);
+        else choose(offered[Math.min(pick, offered.length - 1)]);
         return;
       }
       if (e.key === "Escape") {
@@ -2425,6 +2450,18 @@ export function Composer(props: {
           ))}
         </div>
       )}
+      {matchingSkills.length > 0 && (
+        <div className="mention-list" id="skill-list" role="listbox" aria-label="Skills">
+          {matchingSkills.map((skill, i) => (
+            <button key={skill.name} id={`skill-${skill.name}`} type="button"
+              className={`picker-item menu-item ${i === pick ? "active" : ""}`} role="option" aria-selected={i === pick}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => chooseSkill(skill)}>
+              <span className="mention-name">/{skill.name}</span>
+              {skill.description && <span className="muted small mention-about">{skill.description}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         ref={area}
         aria-label="Message"
@@ -2432,10 +2469,10 @@ export function Composer(props: {
         maxLength={props.maxLength}
         placeholder={props.placeholder}
         value={text}
-        aria-autocomplete={props.mentions ? "list" : undefined}
-        aria-expanded={props.mentions ? offered.length > 0 : undefined}
-        aria-controls={offered.length ? "mention-list" : undefined}
-        aria-activedescendant={offered.length ? `mention-${offered[Math.min(pick, offered.length - 1)].id}` : undefined}
+        aria-autocomplete={props.mentions || props.skills ? "list" : undefined}
+        aria-expanded={props.mentions || props.skills ? offered.length + matchingSkills.length > 0 : undefined}
+        aria-controls={matchingSkills.length ? "skill-list" : offered.length ? "mention-list" : undefined}
+        aria-activedescendant={matchingSkills.length ? `skill-${matchingSkills[Math.min(pick, matchingSkills.length - 1)].name}` : offered.length ? `mention-${offered[Math.min(pick, offered.length - 1)].id}` : undefined}
         onChange={(e) => {
           setText(e.target.value);
           setCaret(e.target.selectionStart ?? e.target.value.length);
@@ -2716,35 +2753,34 @@ function PendingChip({ file, onRemove }: { file: PendingFile; onRemove(): void }
 function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(a: Attachment): Promise<string> }) {
   const image = isInlineImage(a.mime);
   const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!image) return;
     let live = true;
-    load(a).then(
-      (u) => live && setUrl(u),
-      () => live && setFailed(true),
-    );
-    return () => {
-      live = false;
-    };
-  }, [a.id]);
-  if (image && !failed) {
-    return (
-      <a className="sent-image" href={url ?? undefined} target="_blank" rel="noreferrer" title={`${a.name}\n${a.path}`}>
-        {url ? <img src={url} alt={a.name} /> : <span className="sent-image-wait" aria-label={`Loading ${a.name}`} />}
-      </a>
-    );
-  }
+    load(a).then((u) => { if (live) setUrl(u); }, () => {});
+    return () => { live = false; };
+  }, [a.id, image]);
   return (
-    <div className="attachment attachment-ready" title={a.path}>
-      <span className="attachment-icon">
-        <Icon d={FILE} size={16} />
-      </span>
-      <span className="attachment-text">
-        <span className="attachment-name">{a.name}</span>
-        <span className="attachment-meta">{humanSize(a.size)}</span>
-      </span>
-    </div>
+    <>
+      <button
+        type="button"
+        className={`btn-quiet ${url ? "sent-image" : "attachment attachment-ready"}`}
+        aria-label={`Open ${a.name}`}
+        title={a.name}
+        onClick={() => setOpen(true)}
+      >
+        {url ? <img src={url} alt={a.name} /> : (
+          <>
+            <span className="attachment-icon"><Icon d={FILE} size={16} /></span>
+            <span className="attachment-text">
+              <span className="attachment-name">{a.name}</span>
+              <span className="attachment-meta">{humanSize(a.size)}</span>
+            </span>
+          </>
+        )}
+      </button>
+      {open && <AttachmentPreview key={a.id} name={a.name} load={() => load(a)} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -2906,6 +2942,7 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
           keepText
           draft={NEW_TASK_DRAFT}
           target={uploadTarget}
+          skills={{ host: target, cwd, load: actions.listSkills }}
           upload={actions.upload}
           onSubmit={start}
           voice={{ scope: NEW_TASK_DRAFT, cue: null, approval: false, carry: true }}
@@ -3287,7 +3324,7 @@ export function BranchPicker(props: { current: string; branches: string[]; value
 
 /* ---------- session ---------- */
 
-function SessionView({ meta, state, actions, before }: { meta: SessionMeta; state: State; actions: Actions; before?: React.ReactNode }) {
+function SessionView({ meta, state, actions, before, embedded }: { meta: SessionMeta; state: State; actions: Actions; before?: React.ReactNode; embedded?: boolean }) {
   const [workspace, setWorkspace] = useState(false);
   const [workspaceCollapsed, setWorkspaceCollapsed] = usePanelCollapsed("yard.workspaceCollapsed");
   const wide = !useMedia(WORKSPACE_NARROW);
@@ -3376,8 +3413,10 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
   const sessionAccount = accountLabel(accounts, meta);
   // The engines' own /login cannot run inside a session; the app's does it.
   const place = state.slack?.places?.find((p) => p.sessionId === meta.id);
+  const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
   // A conversation an agent left behind when it moved: read, not answered.
+  const sharedDm = agent?.chat === meta.id && state.slack?.agentApps?.[agent.id]?.ownerDmSync;
   const earlier = !!agent && (isEarlierConversation(agent, meta.id) || (!!place && host !== agentHost(agent)));
   // The agents live on the hub: a remote session's box offers them only in
   // an agent's own conversation.
@@ -3554,9 +3593,10 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
           }}
         >
           <div className="column">
-            {place && agent && (
+            {place && agent && !embedded && (
             <div className="note agent-earlier">
               {place.name}
+              {slackRoute && <button className="btn-text note-link" onClick={() => actions.go(slackRoute)}>Open Slack conversation</button>}
               <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
                 Back to {agent.name}
               </button>
@@ -3606,6 +3646,7 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
               onRemove={(id) => actions.unqueue(meta.id, id, true)}
             />
           )}
+          {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
           {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
           {agentMove.confirm}
           {agentEdit.error && (
@@ -3621,7 +3662,7 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
             mentionHint={toAgent}
             rows={1}
             busy={meta.status === "queued" || !online}
-            queueing={busy ? queuedHint(meta.engine) : undefined}
+            queueing={busy ? sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine) : undefined}
             onEditLastQueued={() => {
               const last = meta.pending?.[meta.pending.length - 1];
               if (!last) return false;
@@ -3630,6 +3671,7 @@ function SessionView({ meta, state, actions, before }: { meta: SessionMeta; stat
             }}
             appendFor={meta.id}
             target={uploadTarget}
+            skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
             upload={actions.upload}
             onSubmit={submit}
             voice={voice}
@@ -3787,7 +3829,7 @@ function PendingList({ pending, busy, hint, onSteer, onEdit, onRemove }: {
             <span className="pending-text">{text || quotes.map((q) => q.note || q.text).join(" ") || p.attachments?.map((a) => a.name).join(", ")}</span>
             {quotes.length > 0 && <span className="muted small">{quotes.some((q) => q.note) ? (quotes.length === 1 ? "1 comment" : `${quotes.length} comments`) : quotes.length === 1 ? "1 quote" : `${quotes.length} quotes`}</span>}
             {!!p.attachments?.length && <span className="muted small">{p.attachments.length === 1 ? "1 file" : `${p.attachments.length} files`}</span>}
-            {onSteer && <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>Steer</button>}
+            {onSteer && !(p.origin?.kind === "slack" && p.origin.fromSwitchyard === true) && <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>Steer</button>}
             <button className="btn-text pending-action" aria-label="Edit" title="Back to the reply box (↑)" onClick={() => onEdit(p.id)}>
               Edit
             </button>
@@ -5855,6 +5897,45 @@ function SessionRows({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function ArchivedSessionsPage({ state, actions, seen, sessions }: {
+  state: State;
+  actions: Actions;
+  seen: ReturnType<typeof useSeen>;
+  sessions: SessionMeta[];
+}) {
+  const { roots, tree } = sessionTrees(sessions, (session) => (
+    <SessionRow
+      key={session.id}
+      state={state}
+      actions={actions}
+      session={session}
+      groups={[]}
+      active={false}
+      seenAt={seen.seenAt(session.id)}
+      unread={seen.isUnread(session.id)}
+      onUnread={() => seen.markUnread(session.id)}
+      onRead={() => seen.markRead(session.id)}
+    />
+  ));
+  return (
+    <div className="hosts">
+      <header className="bar">
+        <MenuButton />
+        <h1>Archived sessions</h1>
+      </header>
+      <div className="scroll">
+        <main className="focused-page">
+          {sessions.length ? (
+            <div className="archived-session-list">{roots(sessions).map(tree)}</div>
+          ) : (
+            <div className="focused-empty" role="status">No archived sessions.</div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

@@ -23,9 +23,14 @@ struct SlackConversationView: View {
                     }
                     .toolbar {
                         ToolbarItem(placement: .principal) {
-                            VStack(spacing: 0) {
-                                Text(conversation.name).font(.headline).lineLimit(1)
-                                Text(conversation.kindLabel).font(.caption).foregroundStyle(.secondary)
+                            HStack(spacing: 6) {
+                                if let agent = yard.slackAgent(conversation) {
+                                    AgentAvatar(agent: agent, size: 34)
+                                }
+                                VStack(spacing: 0) {
+                                    Text(conversation.name).font(.headline).lineLimit(1)
+                                    Text(conversation.kindLabel).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                         }
                         ToolbarItem(placement: .topBarTrailing) {
@@ -48,8 +53,8 @@ struct SlackConversationView: View {
         .navigationTitle(conversation?.name ?? "Slack")
         .accessibilityIdentifier("slack-conversation-\(channel)")
         // Loaded once per connection; live messages keep it current.
-        .task(id: online) {
-            guard online else { return }
+        .task(id: online && slack.connected && conversation != nil ? slack.epoch : -1) {
+            guard online, slack.connected, conversation != nil else { return }
             yard.slackLoad(team: team, channel: channel)
             await yard.slackPeople()
         }
@@ -86,8 +91,8 @@ struct SlackThreadView: View {
             }
             .navigationTitle("Thread")
             .navigationBarTitleDisplayMode(.inline)
-            .task(id: online) {
-                guard online else { return }
+            .task(id: online && yard.slack.connected ? yard.slack.epoch : -1) {
+                guard online, yard.slack.connected else { return }
                 yard.slackLoad(team: team, channel: channel, thread: ts)
                 await yard.slackPeople()
             }

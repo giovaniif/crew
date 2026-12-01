@@ -33,6 +33,7 @@ mod release;
 mod remote;
 mod scope;
 mod sessions;
+mod skills;
 mod slack;
 mod state;
 mod store;

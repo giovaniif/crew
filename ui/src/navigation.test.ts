@@ -11,7 +11,7 @@ describe("navigationEntries", () => {
   test("recent sessions come first, followed by every page and Import", () => {
     const entries = navigationEntries([session("old"), session("new", { updatedAt: 5 })], context, "");
     expect(entries.slice(0, 2).map((e) => e.title)).toEqual(["new", "old"]);
-    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Agents", "Automations", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Import"]);
+    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Agents", "Automations", "Threads", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
   });
   test("attention and answers precede recent sessions, including an archived approval and an agent answer", () => {
     const agentContext = { ...context, agents: [{ id: "g1", name: "Reviewer", about: "", chat: "chat" }] };
@@ -31,6 +31,15 @@ describe("navigationEntries", () => {
     expect(navigationEntries([s], context, "login absent")).toEqual([]);
     expect(navigationEntries([s], context, "archived").find(e => e.group === "Sessions")?.title).toBe("investigation");
   });
+  test("status marks survive filtering and unread Slack conversations open their own page", () => {
+    const c = { team: "T1", id: "G1", kind: "mpim" as const, name: "Demo group", peer: "", lastTs: "2", lastRead: "1", unread: 1, preview: "group handoff" };
+    const withSlack = { ...context, slackInbox: [c] };
+    const working = session("handoff", { status: "running" });
+    const rows = navigationEntries([working], withSlack, "handoff", undefined, () => "working");
+    expect(rows.find((e) => e.title === "handoff")?.mark).toBe("working");
+    expect(rows.find((e) => e.title === c.name)).toMatchObject({ mark: "unread", route: { page: "slack", team: "T1", channel: "G1" } });
+    expect(navigationEntries([], withSlack, "")[0]?.group).toBe("Slack");
+  });
   test("a session's detail names its repository and branch, not the worktree path under the data dir", () => {
     const s = session("fix login", { cwd: "/home/me/.yard/wt/app/yard-fix-login-1a2b", repo: "/work/app", branch: "yard/fix-login-1a2b" });
     const [row] = navigationEntries([s], context, "");
@@ -45,6 +54,7 @@ describe("navigationEntries", () => {
     const entries = navigationEntries([session("Settings work")], context, "settings");
     expect(entries[0].route).toEqual({ page: "settings" });
     expect(entries[1].route).toEqual({ page: "session", id: "Settings work" });
+    expect(navigationEntries([], context, "archived sessions")[0]?.route).toEqual({ page: "archivedSessions" });
     expect(navigationEntries([], context, "import")[0].action).toBe("import");
   });
   test("agents are destinations; their conversations are not listed apart", () => {

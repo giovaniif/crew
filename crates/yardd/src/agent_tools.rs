@@ -539,6 +539,10 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 bail!("Not sent: you already sent {MESSAGES_PER_HOUR} messages to agents in the last hour. Try again after {}.", at_clock(until));
             }
             let mut origin = json!({ "kind": "agent", "agentId": me.id, "name": me.name, "handle": crate::agents::mention(me), "hops": hops });
+            let reply_session = app.meta(sid).filter(|m| m.slack_place.is_some() && m.agent.as_deref() == Some(&me.id)).map(|_| sid.to_string());
+            if let Some(session) = &reply_session {
+                origin["replySession"] = json!(session);
+            }
             // Passing a watched notice on to another agent does not get it more access.
             if read_only {
                 origin["readOnly"] = json!(true);
@@ -551,7 +555,7 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 if let Err(e) = crate::agents::deliver(&app2, &target2.id, &text, &origin).await {
                     let back = json!({ "kind": "agentReply", "agentId": target2.id, "name": target2.name, "handle": crate::agents::mention(&target2), "hops": hops });
                     let note = origins::answer_text(&target2.name, "undelivered", &format!("{e:#}"));
-                    if let Err(e) = crate::agents::deliver(&app2, &me.id, &note, &back).await {
+                    if let Err(e) = origins::deliver_agent_reply(&app2, &me.id, reply_session.as_deref(), &note, &back).await {
                         eprintln!("yardd: could not tell {} its message failed: {e:#}", me.name);
                     }
                 }
@@ -582,12 +586,15 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
         }
         "update_setup" => Ok(crate::agents::apply_setup(app, &me.id, sid, args).await?.into()),
         "slack_reply" => {
+            if read_only {
+                bail!("Not posted: a read-only Slack notice stays in Switchyard. Wait for an explicit request before posting.");
+            }
             let text = arg("text");
             if text.is_empty() {
                 bail!("Not posted: the text is empty.");
             }
             // The Slack message that started this turn, if one did.
-            let origin = caller.answering.iter().find(|o| origins::kind(o) == "slack");
+            let origin = caller.answering.iter().find(|o| origins::kind(o) == "slack" && o["fromSwitchyard"] != true);
             let thread = crate::slack::thread_for(&app.slack, &me.id, &arg("channel"), &arg("thread_ts"), origin)?;
             if let Err(until) = app.tools.take(&me.id, tool, SLACK_PER_HOUR, now_ms()) {
                 bail!("Not posted: you already posted {SLACK_PER_HOUR} times in Slack in the last hour. Try again after {}, or put it in your answer.", at_clock(until));

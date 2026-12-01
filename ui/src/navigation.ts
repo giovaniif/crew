@@ -1,7 +1,8 @@
-import type { Agent, HostEntry, SessionMeta } from "./protocol";
+import type { Agent, HostEntry, SessionMeta, SlackConversation } from "./protocol";
 import type { Route } from "./store";
 import { ENGINE_NAME } from "./engines";
 import { hiddenFromSidebar } from "./automations";
+import type { RowState } from "./rowState";
 import { handleOf, isAgentConversation } from "./agents";
 
 export type Attention = "Needs attention" | "Answered" | "Unread";
@@ -12,7 +13,9 @@ export interface NavigationEntry {
   detail: string;
   /** Matched by search but not shown. */
   search?: string;
-  group: "Sessions" | "Agents" | "Pages" | Attention;
+  group: "Sessions" | "Agents" | "Pages" | "Slack" | Attention;
+  mark?: RowState;
+  engine?: SessionMeta["engine"];
   route?: Route;
   action?: "import";
 }
@@ -22,18 +25,20 @@ const PAGES: NavigationEntry[] = [
   // Switchy's page became this one; the old name still finds it.
   { id: "agents", title: "Agents", detail: "Your named agents: @mention them anywhere, or in Slack", search: "switchy assistant ask bots", group: "Pages", route: { page: "agents" } },
   { id: "automations", title: "Automations", detail: "Scheduled work and runs", group: "Pages", route: { page: "automations" } },
+  { id: "slackThreads", title: "Threads", detail: "Slack replies and mentions", group: "Pages", route: { page: "slackThreads" } },
   { id: "connectors", title: "Connectors", detail: "MCP servers and connections", group: "Pages", route: { page: "connectors" } },
   { id: "settings", title: "Settings", detail: "Notifications and sidebar", group: "Pages", route: { page: "settings" } },
   { id: "hosts", title: "Hosts", detail: "Local and remote machines", group: "Pages", route: { page: "hosts" } },
   { id: "subscriptions", title: "Subscriptions", detail: "Accounts and usage across hosts", group: "Pages", route: { page: "subscriptions" } },
-  { id: "sessions", title: "Sessions", detail: "Active and archived conversations", group: "Pages", route: { page: "sessions" } },
+  { id: "sessions", title: "Sessions", detail: "Browse your conversations", group: "Pages", route: { page: "sessions" } },
+  { id: "archivedSessions", title: "Archived sessions", detail: "Open or restore past sessions", group: "Pages", route: { page: "archivedSessions" } },
   { id: "import", title: "Import", detail: "Claude Code sessions", group: "Pages", action: "import" },
 ];
 
 /** Search the whole session catalog, including archived conversations and runs.
  *  The empty query lists recent sessions the sidebar shows: an hourly
  *  automation's archived runs would otherwise be all of them. */
-export function navigationEntries(sessions: SessionMeta[], context: { localName: string; hosts: Pick<HostEntry, "id" | "name">[]; agents?: Pick<Agent, "id" | "name" | "handle" | "about" | "chat" | "previous" | "host">[] }, query: string, attention: (s: SessionMeta) => Attention | undefined = () => undefined): NavigationEntry[] {
+export function navigationEntries(sessions: SessionMeta[], context: { localName: string; hosts: Pick<HostEntry, "id" | "name">[]; slackInbox?: SlackConversation[]; agents?: Pick<Agent, "id" | "name" | "handle" | "about" | "chat" | "previous" | "host">[] }, query: string, attention: (s: SessionMeta) => Attention | undefined = () => undefined, markFor: (s: SessionMeta) => RowState | undefined = () => undefined): NavigationEntry[] {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matches = (e: NavigationEntry) => words.every((word) => `${e.title} ${e.detail} ${e.search ?? ""}`.toLowerCase().includes(word));
   // Agents' conversations are reached through their agent, below.
@@ -50,6 +55,7 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
     const name = folder.replace(/\/+$/, "").split("/").pop() || folder;
     return {
       id: `session-${s.id}`, title: s.title, group: mark ?? "Sessions", route: { page: "session", id: s.id },
+      mark: markFor(s), engine: s.engine,
       detail: [ENGINE_NAME[s.engine], host, name, s.branch, s.group, s.archived && "Archived", s.automation && "Automation"].filter(Boolean).join(" · "),
       search: [s.cwd, s.repo].filter(Boolean).join(" "),
     };
@@ -61,18 +67,33 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
       const host = a.host && a.host !== "local" ? (context.hosts.find((h) => h.id === a.host)?.name ?? a.host) : "";
       const chat = a.chat ? byId.get(a.chat) : undefined;
       const mark = chat && !words.length ? attention(chat) : undefined;
-      return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Agent", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: mark ?? "Agents", route: { page: "agent", id: a.id } };
+      return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Agent", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: mark ?? "Agents", mark: chat ? markFor(chat) : undefined, engine: chat?.engine, route: { page: "agent", id: a.id } };
     })
     .filter(matches);
   const pages = PAGES.filter(matches);
-  if (words.length) return [...pages, ...agents, ...rows.slice(0, 40)];
+  const slack = (context.slackInbox ?? [])
+    .filter((c) => words.length || c.unread > 0)
+    .map((c): NavigationEntry => ({
+      id: `slack-${c.team}/${c.id}`,
+      title: c.name,
+      detail: ["Slack", c.previewFrom && c.preview ? `${c.previewFrom}: ${c.preview}` : c.preview].filter(Boolean).join(" · "),
+      group: "Slack",
+      mark: c.unread > 0 ? "unread" : undefined,
+      route: { page: "slack", team: c.team, channel: c.id },
+    }))
+    .filter(matches)
+    .slice(0, 8);
+  if (words.length) return [...pages, ...agents, ...slack, ...rows.slice(0, 40)];
   const conversations = [...rows, ...agents];
+  const live = (entry: NavigationEntry) => entry.mark === "working" || entry.mark === "queued" || entry.mark === "failed";
   return [
     ...conversations.filter((entry) => entry.group === "Needs attention"),
     ...conversations.filter((entry) => entry.group === "Answered"),
     ...conversations.filter((entry) => entry.group === "Unread"),
-    ...rows.filter((entry) => entry.group === "Sessions").slice(0, 8),
+    ...rows.filter((entry) => entry.group === "Sessions" && live(entry)),
+    ...rows.filter((entry) => entry.group === "Sessions" && !live(entry)).slice(0, 8),
     ...agents.filter((entry) => entry.group === "Agents"),
+    ...slack,
     ...pages,
   ];
 }

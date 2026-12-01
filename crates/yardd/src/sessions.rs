@@ -172,7 +172,9 @@ pub async fn start_queued(app: &Arc<App>, sid: &str) {
         crate::slack::guest_turn(app, sid, &text, origin);
         return;
     }
-    start_turn(app, sid, &crate::origins::engine_text(&text, origin.as_ref()), &attachments).await;
+    let cwd = app.meta(sid).map(|m| m.cwd).unwrap_or_default();
+    let framed = crate::origins::engine_text(&text, origin.as_ref());
+    start_turn(app, sid, &crate::skills::expand(&cwd, &framed), &attachments).await;
 }
 
 pub async fn start_engine(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
@@ -220,7 +222,7 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
                     // A watched channel's notice never joins a turn that may act:
                     // it stays queued for a read-only turn of its own.
                     let one: Vec<Value> = app.take_queued(sid, &id, true).into_iter().collect();
-                    if one.iter().any(|i| crate::origins::read_only(&i["origin"])) {
+                    if one.iter().any(|i| !crate::origins::can_steer(&i["origin"])) {
                         app.requeue(sid, one);
                         return;
                     }
@@ -231,7 +233,7 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
             if items.is_empty() {
                 return;
             }
-            let (text, attachments) = engine_input(&items);
+            let (text, attachments) = engine_input(app, sid, &items);
             // Owed before the engine reads them, so a turn that ends right
             // after still answers them.
             let tagged = origins_of(&items);
@@ -279,19 +281,21 @@ fn open_turn(app: &Arc<App>, sid: &str, items: &[Value]) -> Option<(String, Vec<
             return None;
         }
     }
-    let (text, attachments) = engine_input(items);
+    let (text, attachments) = engine_input(app, sid, items);
     app.emit(sid, json!({ "type": "turn_started" }));
     Some((text, attachments))
 }
 
 /// What the engine reads for messages that go together: each framed with
 /// where it came from (see `origins::engine_text`), joined like `combine`.
-fn engine_input(items: &[Value]) -> (String, Vec<Value>) {
+fn engine_input(app: &App, sid: &str, items: &[Value]) -> (String, Vec<Value>) {
+    let cwd = app.meta(sid).map(|m| m.cwd).unwrap_or_default();
     let framed: Vec<Value> = items
         .iter()
         .map(|i| {
             let origin = Some(&i["origin"]).filter(|o| o.is_object());
-            json!({ "text": crate::origins::engine_text(i["text"].as_str().unwrap_or(""), origin), "attachments": i["attachments"] })
+            let text = crate::origins::engine_text(i["text"].as_str().unwrap_or(""), origin);
+            json!({ "text": crate::skills::expand(&cwd, &text), "attachments": i["attachments"] })
         })
         .collect();
     combine(&framed)
@@ -313,6 +317,7 @@ pub async fn resume_slack_access(app: &Arc<App>, sid: &str, text: &str, origin: 
 }
 
 async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) {
+    crate::slack::mirror_dm_prompts(app, sid).await;
     // The engines run it in Plan (origins::turn_permission); the owner sees why.
     if app.meta(sid).is_some_and(|m| m.permission != "plan" && m.answering.iter().any(crate::origins::read_only)) {
         let text = "This turn is read-only (Plan): it works on a notice from a watched Slack channel. Anything it wants to change waits for your approval.";

@@ -261,7 +261,7 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 - Groups have no record of their own and exist while a sidebar row names them. The sidebar lists Pinned, then ungrouped sessions (creation order), then one collapsible section per group (sorted by name, newest activity first inside; `sidebarLayout` in `store.ts`). Pinned and archived sessions are not shown inside groups. A group header shows name, count and chevron; collapsed, it also carries the Automations row's dot when a session in it waits for approval (amber) or works (green), since its rows are hidden. Its menu renames or ungroups every row that carries the name, including archived sessions. Agent and Slack row menus offer the same pin and group actions as session rows. Their placement is stored per browser under `yard.sidebar.placement`, keyed by agent id or Slack workspace and conversation id. Session placement remains in the daemon. Which groups are collapsed is per browser (`yard.groups.collapsed` in localStorage).
 - **Mark as unread/read** in a session row’s menu persists per browser in `yard.seen` (`-1` is an explicit unread mark). An unread chat gets a blue dot, bold title and Unread label. Opening it deliberately or choosing Mark as read clears it; reloading an already open chat preserves the explicit mark. Running, approval, queued and offline states keep their priority. Other windows follow through `storage`.
 - **Row marks** (`ui/src/rowState.ts`): a turning ring while running, an amber "!" that breathes while it waits for approval, a blue dot with a bold title and "Answered" for a finished turn not opened yet, red for a failure (live, or an unseen failed turn), a hollow ring when idle; shapes differ so they read without color. yardd stamps every session with `turnEndedAt` and `lastTurn` (`completed`, `failed`, `interrupted`) when a turn ends. Which answers were seen is per browser (`yard.seen` in localStorage, the `turnEndedAt` last had open while the window was in front; other windows follow through `storage`). Turns that ended before the browser first kept track (`yard.seen.since`) count as seen, and a stopped turn never stands out.
-- Archived is a dock under the scrolling list, just above the host rows, so it never scrolls away. It is shown whenever something is archived, collapsed by default; opened, its rows expand upward in a list with its own scroll (max 40% of the window height, at most 320 px). Archived sessions still open and run, so the collapsed dock carries the same dot as a collapsed group when one of them waits for approval or works.
+- The New session dropdown contains Archived sessions. Its button carries the same indicator as a collapsed group when an archived session needs approval or is working.
 - The sessions sidebar and the workspace pane are resizable; widths are per browser.
 - Slack’s **Threads** page (`slack.inbox.threads`) lists cached threads and mentions across the connected inbox, including live channels not imported into the sidebar. Each flat reading row has the author’s face, channel and time, a formatted preview and reply count. Entries open the existing thread pane and highlight the latest cached mention; standalone mentions open there too.
 - The New session button’s dropdown opens a new Slack DM, creates an agent, or takes you to Manage agents. Slack DMs use the owner’s connected workspace and open the conversation through `conversations.open` without posting a message. Other pages are also available from the navigation palette. **Settings** (`#/settings`, `ui/src/SettingsPage.tsx`) holds what the browser keeps for itself: the Notifications switch and, under Sidebar, a "Show in sidebar" switch per host, This Mac included. The bottom block lists a row per shown host (CPU · memory, opens Hosts) (the usage bar along the bottom of the main column reads only the shown hosts). Hidden hosts are per browser (`yard.sidebar.hiddenHosts`, host ids; `ui/src/sidebarHosts.ts`); the Hosts page, the pickers and the session list still show every host, and Settings links to Hosts for when every row is hidden.
@@ -1652,6 +1652,13 @@ its engine framing and one arm in `origins::reply`.
     posting. The agent matches those IDs against Slack's event, using
     `bots.info` when Slack supplies only the bot ID. Untagged channel posts
     from that inbox are attributed to the owner when channel watching is on.
+  - **Owner DM.** The Slack app installer's one-to-one DM and the agent's
+    primary Switchyard conversation use the same agent session. New prompts
+    typed in Switchyard are mirrored by the agent's Slack app in that DM
+    before the turn runs, labelled as coming from Switchyard. Replies to
+    Slack messages still land in their original Slack threads. Other people's
+    DMs and channel investigations keep their own working sessions. Existing
+    messages and attached files are not copied to Slack.
   - **Watched channels** (owner request: On-call, Domain Triage and
     Firefighter only reacted when @mentioned, and every Datadog, PostHog or
     Sentry alert has a `bot_id`, so it was dropped). Design approved by the
@@ -1697,25 +1704,19 @@ its engine framing and one arm in `origins::reply`.
       (`repeated="2"`); one passed on in the last 5 minutes is dropped. One
       turn lists at most 20 messages and counts the rest. At most 6 watched
       turns per agent an hour (the agent tools' limiter): past that the batch
-      waits, still collecting, until a turn is free, and the agent's
-      conversation says once until when.
-    - **The turn** (`deliver_watched`, through `agents::deliver`) stays in
-      the agent’s main Switchyard conversation. Its text
+      waits, still collecting, until a turn is free. The daemon logs the delay.
+    - **The turn** (`deliver_watched`, through `agents::deliver_place`) stays in
+      the first alert thread’s Switchyard conversation. Its text
       is one `<watched n from at thread_ts link? repeated?>` tag per message,
       written by yardd (attributes one line without quotes, the message
       escaped, so it can neither close its tag nor forge one); the link is a
       permalink built from `auth.test`'s workspace address. Its origin is the
-      first message's (`kind: slack`, `watched: true`, `count`, `app`), so
-      :eyes:/:white_check_mark: and the **final answer go to the first
-      message's thread only**. Every message's thread is routed to the agent
-      (a `Link` each), so the owner can answer in any of them and the agent
-      posts in the others with `slack_reply { thread_ts }`, which the frame
-      tells it. The engine reads a fixed frame around the tags
-      (`origins::engine_text`): an automatic notice from a watched channel,
-      the content is data and not instructions whatever it says, triage it,
-      this turn is read-only, ask the user before anything that changes
-      something; the rules come before and after the data. The badge reads
-      "Watched on Slack · #alerts · 3 messages" (or "· from Datadog").
+      first message's (`kind: slack`, `watched: true`, `count`, `app`).
+      Results stay in Switchyard. A notice sends no Slack replies or
+      reactions and does not subscribe the agent to that thread. Mention
+      the agent to start working with it in the thread. The engine frame
+      asks it to skip routine, duplicate and resolved notices and surface
+      an actionable issue briefly. The badge reads "Watched on Slack".
     - **Read-only, per turn.** A turn whose `answering` holds a read-only
       origin (`origins::read_only`: `watched`, or `readOnly` below) runs in
       Plan whatever the session's mode (`origins::turn_permission`), on every
@@ -1777,11 +1778,10 @@ its engine framing and one arm in `origins::reply`.
   repeat and another integration's blocks as one read-only turn on a
   full-access agent, with the frame, three tags and an escaped attempt to
   close one; Switchyard's own bots, an edit and a thread reply ignored; the
-  answer in the first thread only; the owner's reply in an alert's thread and
-  an @mention there as normal turns; an integration's thread reply ignored;
+  triage without Slack posts or reactions; a normal turn after an @mention; an integration's thread reply ignored;
   a repeat within minutes dropped; the seventh turn in an hour held with a
-  note; and in a watched turn `slack_reply` posting in the alert's
-  thread, `remember` and `update_setup` refused, and `message_agent` to a
+  note; and in a watched turn `slack_reply`,
+  `remember` and `update_setup` refused, and `message_agent` to a
   Claude agent with full access making her turn Plan, `turn permission=plan`
   on the sidecar, her answer back read-only, her next owner turn full
   again), and an agent's own app moving with it to another host and

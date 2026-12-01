@@ -237,7 +237,7 @@ final class Yard {
                 for (id, t) in threads { threads[id]?.items = ThreadReducer.releaseApprovals(t.items) }
             }
             // Status queries an older host does not know are not worth a banner.
-            if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read"].contains(what) { return }
+            if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read", "skills.list"].contains(what) { return }
             problem = msg["message"].string ?? "The host refused that."
         case let op where op.hasPrefix("slack"):
             slack.receive(msg, hosts: hosts.map(\.id))
@@ -338,6 +338,14 @@ final class Yard {
         let reply = await ask(.object(msg), timeout: 300)
         if let a = Attachment(reply["attachment"]) { return .success(a) }
         return .failure(YardError(reply["error"].string ?? reply["message"].string ?? "The upload failed."))
+    }
+
+    func attachmentData(sessionId: String, attachment: Attachment) async -> Result<Data, YardError> {
+        let reply = await ask(.object([
+            "op": "attach.get", "sessionId": .string(sessionId), "id": .string(attachment.id),
+        ]), timeout: 120)
+        if let encoded = reply["data"].string, let data = Data(base64Encoded: encoded) { return .success(data) }
+        return .failure(YardError(reply["error"].string ?? "The attachment could not be opened."))
     }
 
     func listDirs(_ path: String, host: String) {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { rememberSession } from "./sessionDefaults";
 import { returnToComposer } from "./compose";
 import { peekKey, peekResult, prPeeks, type PeekResult } from "./prPeek";
@@ -37,6 +37,7 @@ import {
   type SlackView,
   type SlackConversation,
   type SlackPerson,
+  type SlackSearchHit,
   type SlackThread,
   type SlackSync,
   type SlackMessage,
@@ -54,6 +55,8 @@ import { mergePages } from "./pressure";
 
 /** Where an upload goes: a host from the new-session page, or the host of a
  *  session from its reply box. Empty means this machine. */
+export interface PromptSkill { name: string; description: string }
+
 export type UploadTarget = { host?: string; sessionId?: string };
 
 /** Thumbnails already fetched, as object URLs, by session and attachment.
@@ -67,6 +70,7 @@ export type Route =
   | { page: "hosts"; host?: string; tab?: "sessions" | "engines" | "system" }
   | { page: "subscriptions" }
   | { page: "sessions" }
+  | { page: "archivedSessions" }
   /** Every agent, as cards. */
   | { page: "agents" }
   /** An agent's one conversation (or, before its first message, the empty one). */
@@ -79,7 +83,7 @@ export type Route =
   /** Every engine account's MCP servers (connectors), per host. */
   | { page: "connectors" }
   /** One of the owner's own Slack conversations. */
-  | { page: "slack"; team: string; channel: string; thread?: string; focus?: string }
+  | { page: "slack"; team: string; channel: string; thread?: string; focus?: string; work?: string }
   | { page: "slackThreads" }
   /** The create/edit form; `id` is `new` for a new automation. */
   | { page: "automation"; host: string; id: string };
@@ -105,6 +109,8 @@ export function routeHash(route: Route): string {
       return "#/subscriptions";
     case "sessions":
       return "#/sessions";
+    case "archivedSessions":
+      return "#/sessions/archived";
     case "settings":
       return "#/settings";
     case "automations":
@@ -117,6 +123,7 @@ export function routeHash(route: Route): string {
       const query = new URLSearchParams();
       if (route.thread) query.set("thread", route.thread);
       if (route.focus) query.set("focus", route.focus);
+      if (route.work) query.set("work", route.work);
       return `#/slack/${encodeURIComponent(route.team)}/${encodeURIComponent(route.channel)}${query.size ? `?${query}` : ""}`;
     }
     case "automation":
@@ -139,7 +146,8 @@ export function parseHash(hash: string): Route {
       const query = new URLSearchParams(k[3]);
       const thread = query.get("thread");
       const focus = query.get("focus");
-      return { page: "slack", team: decodeURIComponent(k[1]), channel: decodeURIComponent(k[2]), ...(thread ? { thread } : {}), ...(focus ? { focus } : {}) };
+      const work = query.get("work");
+      return { page: "slack", team: decodeURIComponent(k[1]), channel: decodeURIComponent(k[2]), ...(thread ? { thread } : {}), ...(focus ? { focus } : {}), ...(work ? { work } : {}) };
     }
     const a = /^#\/automations\/([^/]+)\/([^/]+)$/.exec(hash);
     if (a) return { page: "automation", host: decodeURIComponent(a[1]), id: decodeURIComponent(a[2]) };
@@ -155,6 +163,7 @@ export function parseHash(hash: string): Route {
   if (hash === "#/slack/threads") return { page: "slackThreads" };
   if (hash === "#/subscriptions") return { page: "subscriptions" };
   if (hash === "#/sessions") return { page: "sessions" };
+  if (hash === "#/sessions/archived") return { page: "archivedSessions" };
   // Switchy's page became the agents; its question box is the host agent's.
   if (hash === "#/agents" || hash === "#/assistant") return { page: "agents" };
   if (hash === "#/automations") return { page: "automations" };
@@ -797,6 +806,7 @@ export interface Actions {
   slackApp(op: SlackAppOp, fields: Record<string, unknown>): Promise<{ slack?: SlackView; error?: string }>;
 
   go(route: Route): void;
+  listSkills(host: string, cwd: string): Promise<PromptSkill[]>;
   dismissError(): void;
   create(input: {
     engine: Engine;
@@ -934,6 +944,7 @@ export interface Actions {
   slackFavorite(team: string, channel: string, on: boolean): void;
   /** The people of his workspace, to mention. */
   slackPeople(): Promise<SlackPerson[]>;
+  slackSearch(query: string): Promise<SlackSearchHit[]>;
   slackThreads(offset: number): Promise<{ threads: SlackThread[]; more: boolean } | { error: string }>;
   slackOpenThread(team: string, channel: string): Promise<{ error?: string }>;
   slackOpenDm(user: string): Promise<{ team: string; channel: string } | { error: string }>;
@@ -963,7 +974,7 @@ function socketUrl(): string {
 
 const onHost = (host: string, msg: object) => (host === "local" ? msg : { ...msg, host });
 
-export function useYard(): { state: State; actions: Actions } {
+export function useYard(): { state: State; actions: Actions; navigation: { back: boolean; forward: boolean } } {
   const [state, dispatch] = useReducer(reduce, initial, (s) => go(s, parseHash(location.hash)));
   const socket = useRef<WebSocket | null>(null);
   const opened = useRef(new Set<string>());
@@ -1117,7 +1128,8 @@ export function useYard(): { state: State; actions: Actions } {
   // A host snapshot drops that host's threads, so reload whatever is gone.
   // An agent's page shows its conversation.
   const agentChat = state.route.page === "agent" ? (state.agents.find((a) => a.id === (state.route as { id: string }).id)?.chat ?? null) : null;
-  const routeId = state.route.page === "session" ? state.route.id : agentChat && state.sessions[agentChat] ? agentChat : null;
+  const slackWork = state.route.page === "slack" ? state.route.work : undefined;
+  const routeId = state.route.page === "session" ? state.route.id : slackWork && state.sessions[slackWork] ? slackWork : agentChat && state.sessions[agentChat] ? agentChat : null;
   const routeHost = routeId ? hostOf(state.sessions[routeId]) : "local";
   const online = routeId ? hostOnline(state, routeHost) : false;
   const loaded = routeId ? historyLoaded(state, routeId) : false;
@@ -1129,22 +1141,46 @@ export function useYard(): { state: State; actions: Actions } {
     post({ op: "changes.get", sessionId: routeId });
   }, [routeId, online, state.hostEpoch]);
 
-  // Keep the open screen in the URL: phone browsers reload tabs they
-  // discarded, and Back should move between sessions.
+  // Track only this app's entries so Back never leaves the app. The latest
+  // index survives reloads, including a reload while looking at an older entry.
+  const [nav, setNav] = useState<{ key: string; index: number }>(() => history.state?.yard ?? { key: crypto.randomUUID?.() ?? String(Date.now()), index: 0 });
+  const tipKey = `yard.history.${nav.key}`;
+  const [tip, setTip] = useState(() => Math.max(nav.index, Number(sessionStorage.getItem(tipKey)) || 0));
   const hash = routeHash(state.route);
   useEffect(() => {
-    if (state.restore || location.hash === hash) return;
+    if (state.restore) return;
+    if (location.hash === hash) {
+      if (!history.state?.yard) history.replaceState({ yard: nav }, "", hash);
+      return;
+    }
     const shown = parseHash(location.hash);
-    // A blank first URL, or a session that was deleted, is not worth a Back stop.
     const stale = !location.hash || (shown.page === "session" && !state.sessions[shown.id]);
-    if (stale) history.replaceState(null, "", hash);
-    else history.pushState(null, "", hash);
+    if (stale) {
+      history.replaceState({ yard: nav }, "", hash);
+    } else {
+      const next = { ...nav, index: nav.index + 1 };
+      history.pushState({ yard: next }, "", hash);
+      sessionStorage.setItem(tipKey, String(next.index));
+      setNav(next);
+      setTip(next.index);
+    }
   }, [hash, state.restore]);
   useEffect(() => {
-    const back = () => dispatch({ t: "route", route: parseHash(location.hash) });
-    window.addEventListener("popstate", back);
-    return () => window.removeEventListener("popstate", back);
-  }, []);
+    const navigate = () => {
+      const entry = history.state?.yard;
+      if (entry?.key === nav.key) {
+        setNav(entry);
+      } else {
+        const next = { key: crypto.randomUUID?.() ?? String(Date.now()), index: 0 };
+        history.replaceState({ yard: next }, "", location.href);
+        setNav(next);
+        setTip(0);
+      }
+      dispatch({ t: "route", route: parseHash(location.hash) });
+    };
+    window.addEventListener("popstate", navigate);
+    return () => window.removeEventListener("popstate", navigate);
+  }, [nav.key]);
 
   // Ask each reachable host whether its engines are logged in, once per snapshot.
   const unknownEngines = state.connected
@@ -1201,6 +1237,10 @@ export function useYard(): { state: State; actions: Actions } {
         return reply.error ? { error: reply.error as string } : { slack: reply.slack as SlackView };
       },
       go: (route) => dispatch({ t: "route", route }),
+      listSkills: async (host, cwd) => {
+        const reply = await ask(onHost(host, { op: "skills.list", cwd }), 10_000);
+        return Array.isArray(reply.skills) ? reply.skills as PromptSkill[] : [];
+      },
       dismissError: () => dispatch({ t: "dismiss" }),
       create: (input) => post({ op: "session.create", ...input }),
       post,
@@ -1349,6 +1389,10 @@ export function useYard(): { state: State; actions: Actions } {
         const reply = await ask(inboxOp({ op: "slack.inbox.people" }), 30_000);
         return reply.error ? [] : ((reply.people as SlackPerson[] | undefined) ?? []);
       },
+      slackSearch: async (query) => {
+        const reply = await ask(inboxOp({ op: "slack.inbox.search", query }), 10_000);
+        return Array.isArray(reply.matches) ? reply.matches as SlackSearchHit[] : [];
+      },
       slackThreads: async (offset) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.threads", offset }), 30_000);
         return reply.error ? { error: reply.error as string } : { threads: reply.threads as SlackThread[], more: !!reply.more };
@@ -1392,5 +1436,5 @@ export function useYard(): { state: State; actions: Actions } {
     [],
   );
 
-  return { state, actions };
+  return { state, actions, navigation: { back: nav.index > 0, forward: nav.index < tip } };
 }

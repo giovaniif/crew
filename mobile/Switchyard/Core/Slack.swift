@@ -11,6 +11,7 @@ struct SlackConversation: Identifiable, Equatable, Sendable {
     var channel: String
     /// `im`, `mpim`, `channel` or `group`.
     var kind: String
+    var peer: String
     var name: String
     var lastTs: String
     var lastRead: String
@@ -39,6 +40,7 @@ struct SlackConversation: Identifiable, Equatable, Sendable {
         self.team = team
         channel = id
         kind = j["kind"].string ?? "im"
+        peer = j["peer"].text
         name = j["name"].text
         lastTs = j["lastTs"].text
         lastRead = j["lastRead"].text
@@ -204,6 +206,7 @@ struct SlackState: Equatable {
     var from: String?
     /// The workspace's people, for @ (asked once per connection).
     var people: [SlackPerson] = []
+    var epoch = 0
 
     var inbox: [SlackConversation] { sides[from ?? "local"]?.inbox ?? [] }
     var sync: SlackSync? { sides[from ?? "local"]?.sync }
@@ -212,7 +215,7 @@ struct SlackState: Equatable {
     var meUser: String { me["userId"].text }
     var unread: Int { inbox.reduce(0) { $0 + $1.unread } }
     /// Worth a place in the sidebar: something to show, or the first import running.
-    var shown: Bool { !inbox.isEmpty || (sync?.running ?? false) }
+    var shown: Bool { connected || !inbox.isEmpty || (sync?.running ?? false) }
 
     func conversation(_ team: String, _ channel: String) -> SlackConversation? {
         inbox.first { $0.team == team && $0.channel == channel }
@@ -226,12 +229,21 @@ struct SlackState: Equatable {
     // MARK: Messages from yardd
 
     mutating func snapshot(_ msg: JSON, hosts: [String]) {
+        epoch &+= 1
         view = msg["slack"]
+        pages = [:]
+        people = []
+        sides = sides.filter { hosts.contains($0.key) }
         sides["local"] = Side(inbox: msg["slackInbox"].list.compactMap(SlackConversation.init), sync: SlackSync(msg["slackSync"]))
         settle(hosts: hosts)
     }
 
     mutating func hostSnapshot(_ hostId: String, _ msg: JSON, hosts: [String]) {
+        if from == hostId {
+            epoch &+= 1
+            pages = [:]
+            people = []
+        }
         sides[hostId] = Side(inbox: msg["slackInbox"].list.compactMap(SlackConversation.init), sync: SlackSync(msg["slackSync"]))
         settle(hosts: hosts)
     }
@@ -272,6 +284,7 @@ struct SlackState: Equatable {
         // Another side's pages, or a disconnect: what was loaded goes too.
         if next != from {
             from = next
+            epoch &+= 1
             pages = [:]
             people = []
         } else if inbox.isEmpty {

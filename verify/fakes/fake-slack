@@ -439,11 +439,16 @@ function eventsFor(p) {
 function events(p) {
   const { ts, list } = eventsFor(p);
   if (p.app === "you") {
-    const c = (inbox[list[0].channel] ??= { kind: "im", user: list[0].user, members: ["UOWNER", list[0].user], messages: [] });
+    const c = (inbox[list[0].channel] ??= {
+      kind: p.channel_type === "mpim" ? "mpim" : "im",
+      user: list[0].user,
+      members: p.members ?? ["UOWNER", list[0].user],
+      messages: [],
+    });
     const { type, channel_type, event_ts, team, ...m } = list[list.length - 1];
     c.messages.push({ type: "message", ...m });
   }
-  const envelopes = list.map((event) => {
+  const envelopes = p.silent ? [] : list.map((event) => {
     const id = `TEST-env-${++envelopeN}`;
     send({ envelope_id: id, type: "events_api", accepts_response_payload: false, retry_attempt: 0, retry_reason: "", payload: { type: "event_callback", team_id: "T0TEST", api_app_id: "A0TEST", event, event_id: `Ev${envelopeN}`, event_time: clock } }, p.app);
     return id;

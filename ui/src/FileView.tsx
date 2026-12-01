@@ -1,4 +1,5 @@
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FILE, Icon, IMPORT, Markdown, REFRESH } from "./App";
 import { humanSize } from "./attach";
 import { MermaidDiagram } from "./MermaidDiagram";
@@ -98,6 +99,49 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
         <FileBody key={file.path} file={file} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
       )}
     </section>
+  );
+}
+
+/** Preview a sent file after its host or Slack connection resolves access. */
+export function AttachmentPreview({ name, load, onClose }: {
+  name: string;
+  load(): Promise<string>;
+  onClose(): void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [file, setFile] = useState<{ name: string; data: Uint8Array }>();
+  const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
+  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    let live = true;
+    void load()
+      .then((url) => fetch(url))
+      .then((response) => response.arrayBuffer())
+      .then((data) => { if (live) setFile({ name, data: new Uint8Array(data) }); })
+      .catch(() => { if (live) setError("The attachment could not be loaded."); });
+    return () => { live = false; };
+  }, [name, attempt]);
+  return createPortal(
+    <dialog className="modal attachment-preview file-view" ref={dialog} aria-label={name} onClose={onClose}>
+      <header className="modal-head">
+        <h2 className="file-name" title={name}>{name}</h2>
+        <span className="spacer" />
+        {file && <button className="btn" onClick={() => saveFile(file.name, file.data)}>Download</button>}
+        <button className="btn-text" onClick={onClose} autoFocus>Close</button>
+      </header>
+      {file ? (
+        <FileLinks.Provider value={null}>
+          <FileBody file={file} kind={previewKind(file.name, file.data)} line={null} onOpen={async () => "This attachment does not include linked files."} />
+        </FileLinks.Provider>
+      ) : error ? (
+        <div className="file-empty" role="alert">
+          <p>{error}</p>
+          <button className="btn" onClick={() => { setError(""); retry((n) => n + 1); }}>Try again</button>
+        </div>
+      ) : <p className="file-loading muted" role="status">Opening {name}…</p>}
+    </dialog>,
+    document.body,
   );
 }
 
@@ -248,12 +292,26 @@ function FileTable({ name, text }: { name: string; text: string }) {
 
 function FileImage({ name, data }: { name: string; data: Uint8Array }) {
   const [url, setUrl] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(100);
   useEffect(() => {
     const next = URL.createObjectURL(new Blob([data as BlobPart], { type: imageMime(name) ?? "application/octet-stream" }));
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [name, data]);
-  return <div className="file-image">{url && <img src={url} alt={name} />}</div>;
+  return (
+    <>
+      <div className="file-preview-bar">
+        <div className="file-zoom" role="group" aria-label="Image zoom">
+          <button className="btn-icon" type="button" aria-label="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => setZoom(zoom - ZOOM_STEP)}>−</button>
+          <button className="btn-text file-zoom-reset" type="button" aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom === 100 ? "Fit" : `${zoom}%`}</button>
+          <button className="btn-icon" type="button" aria-label="Zoom in" disabled={zoom >= 400} onClick={() => setZoom(zoom + ZOOM_STEP)}>+</button>
+        </div>
+      </div>
+      <div className="file-image">
+        {url && <img src={url} alt={name} style={{ "--image-zoom": `${zoom}%` } as React.CSSProperties} />}
+      </div>
+    </>
+  );
 }
 
 /** Numbered lines; the line a link named (`a.ts:42`) is marked and scrolled to. */

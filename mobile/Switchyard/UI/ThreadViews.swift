@@ -66,13 +66,14 @@ struct UserBubble: View {
     let text: String
     let attachments: [Attachment]
     let steered: Bool
+    let openAttachment: (Attachment) -> Void
 
     var body: some View {
         HStack {
             Spacer(minLength: 48)
             VStack(alignment: .trailing, spacing: 6) {
                 if !attachments.isEmpty {
-                    FlowChips(attachments: attachments)
+                    FlowChips(attachments: attachments, open: openAttachment)
                 }
                 if !text.isEmpty {
                     Text(Markdown.inline(text))
@@ -80,6 +81,7 @@ struct UserBubble: View {
                         .foregroundStyle(.primary)
                         .tint(.primary)
                         .textSelection(.enabled)
+                        .accessibilityLabel("You: \(text)")
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
                         .background(Color.yardBubble, in: .rect(cornerRadius: 22, style: .continuous))
@@ -91,16 +93,23 @@ struct UserBubble: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("You: \(text)")
     }
 }
 
 struct FlowChips: View {
     let attachments: [Attachment]
+    let open: (Attachment) -> Void
+
     var body: some View {
-        HStack(spacing: 6) {
-            ForEach(attachments) { a in
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { chips }
+            VStack(alignment: .trailing, spacing: 6) { chips }
+        }
+    }
+
+    private var chips: some View {
+        ForEach(attachments) { a in
+            Button { open(a) } label: {
                 Label(a.name, systemImage: a.isImage ? "photo" : "doc")
                     .font(.caption)
                     .lineLimit(1)
@@ -108,6 +117,8 @@ struct FlowChips: View {
                     .padding(.vertical, 6)
                     .background(.fill.tertiary, in: .capsule)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open \(a.name)")
         }
     }
 }

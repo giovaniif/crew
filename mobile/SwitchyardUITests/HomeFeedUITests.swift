@@ -31,5 +31,13 @@ final class HomeFeedUITests: XCTestCase {
         app.buttons["new-session"].tap()
         XCTAssertTrue(app.navigationBars["New session"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Project"].exists)
+        let prompt = app.descendants(matching: .any).matching(identifier: "prompt-composer").firstMatch
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5))
+        prompt.tap()
+        prompt.typeText("/rev")
+        let skill = app.buttons["skill-review"]
+        XCTAssertTrue(skill.waitForExistence(timeout: 5))
+        skill.tap()
+        XCTAssertTrue((prompt.value as? String)?.hasPrefix("/review ") == true)
     }
 }

@@ -4,6 +4,7 @@ struct HomeFeedView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var size
+    @Environment(\.openURL) private var openURL
     @State private var query = ""
     @State private var deleting: AgentInfo?
 
@@ -24,24 +25,8 @@ struct HomeFeedView: View {
 
         List(selection: $app.selection) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Button {
-                        app.showAutomations = true
-                    } label: {
-                        HStack(spacing: 6) {
-                            Label("Automations", systemImage: "clock.arrow.2.circlepath")
-                            if yard.sessions.values.contains(where: { $0.automation != nil && $0.status == .running }) {
-                                PulsingDot(color: .yardOk)
-                                    .accessibilityLabel("Run active")
-                            }
-                            Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.subheadline)
-                    Spacer(minLength: 4)
-                    HostStatsPill(yard: yard)
-                }
+                HostStatsPill(yard: yard)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
                 filters(feed)
             }
             .listRowSeparator(.hidden)
@@ -71,9 +56,15 @@ struct HomeFeedView: View {
                     ProgressView("Connecting…")
                 } else if !search.isEmpty {
                     ContentUnavailableView.search(text: search)
-                } else if app.feedFilter == .slack && !yard.slack.shown {
-                    ContentUnavailableView("Connect Slack", systemImage: "number",
-                                           description: Text("Set up Slack under Connectors on the desktop."))
+                } else if app.feedFilter == .slack && !yard.slack.connected && !yard.slack.shown {
+                    ContentUnavailableView {
+                        Label("Connect Slack", systemImage: "number")
+                    } description: {
+                        Text("Use the same Switchyard host on your phone and desktop to share your Slack inbox.")
+                    } actions: {
+                        Button("Open Connectors", action: openConnectors)
+                            .buttonStyle(.borderless)
+                    }
                 } else if app.feedFilter != .agents {
                     ContentUnavailableView("Nothing here yet", systemImage: "bubble.left.and.bubble.right")
                 }
@@ -87,7 +78,11 @@ struct HomeFeedView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { HostMenu(yard: yard) }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Settings", systemImage: "gearshape") { app.showSettings = true }
+                Menu("More", systemImage: "ellipsis.circle") {
+                    Button("Automations", systemImage: "clock.arrow.2.circlepath") { app.showAutomations = true }
+                    Button("Connectors", systemImage: "powerplug", action: openConnectors)
+                    Button("Settings", systemImage: "gearshape") { app.showSettings = true }
+                }
             }
             if size == .compact {
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)
@@ -108,7 +103,10 @@ struct HomeFeedView: View {
                 .accessibilityIdentifier("compose-menu")
             }
         }
-        .refreshable { yard.resume() }
+        .refreshable {
+            yard.resume()
+            if app.feedFilter == .all || app.feedFilter == .slack { yard.slackSyncNow() }
+        }
         .confirmationDialog("Delete this agent?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { agent in
             Button("Delete \(agent.name)", role: .destructive) {
                 Task { if let problem = await yard.deleteAgent(agent.id) { yard.problem = problem } }
@@ -139,15 +137,16 @@ struct HomeFeedView: View {
                                 }
                             }
                             .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 7)
-                            .frame(minHeight: 36)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.tint(app.feedFilter == filter ? Color.accentColor.opacity(0.25) : .clear).interactive(), in: .capsule)
                         .accessibilityAddTraits(app.feedFilter == filter ? .isSelected : [])
                     }
                 }
-                .padding(.vertical, 5)
+                .padding(.vertical, 8)
             }
         }
         .scrollIndicators(.hidden)
@@ -234,6 +233,12 @@ struct HomeFeedView: View {
 
     private func edit(_ agent: AgentInfo) -> some View {
         Button("Edit", systemImage: "pencil") { app.agentForm = FormRoute(host: agent.host, id: agent.id) }
+    }
+
+    private func openConnectors() {
+        guard var address = URLComponents(url: yard.host, resolvingAgainstBaseURL: false) else { return }
+        address.fragment = "/connectors"
+        if let url = address.url { openURL(url) }
     }
 
     private func newAgent() {

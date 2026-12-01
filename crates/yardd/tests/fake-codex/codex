@@ -679,7 +679,15 @@ async function runTurn(threadId, cwd, turn, text) {
     return finish("completed");
   }
 
-  const answer = `Echo: ${typed(text)}`;
+  let answer;
+  if (dir) {
+    try {
+      answer = JSON.parse(readFileSync(`${dir}/prompt-replies.json`, "utf8"))[typed(text)];
+    } catch (e) {
+      if (e.code !== "ENOENT") throw e;
+    }
+  }
+  answer ??= `Echo: ${typed(text)}`;
   const third = Math.ceil(answer.length / 3);
   say(answer, [answer.slice(0, third), answer.slice(third, 2 * third), answer.slice(2 * third)]);
   finish("completed");

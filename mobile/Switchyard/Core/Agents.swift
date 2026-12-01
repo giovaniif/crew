@@ -79,8 +79,12 @@ extension Yard {
     /// The agent a session is a chat with: on this host by its tag; on a remote host
     /// only when an agent names it as its conversation (a remote's tag may name its own).
     func agentOf(_ s: SessionMeta) -> AgentInfo? {
-        if s.isRemote { return agents.first { $0.chat == s.id || $0.previous.contains(s.id) } }
-        return s.agent.flatMap { id in agents.first { $0.id == id } }
+        let placeAgent = slack.view["places"].list.first { $0["sessionId"].string == s.id }?["agentId"].string
+        if s.isRemote {
+            return agents.first { $0.chat == s.id || $0.previous.contains(s.id) || $0.id == placeAgent }
+        }
+        let id = s.agent ?? placeAgent
+        return agents.first { $0.id == id }
     }
 
     func isOnline(_ host: String) -> Bool {

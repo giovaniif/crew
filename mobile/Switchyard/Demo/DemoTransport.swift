@@ -86,6 +86,11 @@ final class DemoTransport: YardTransport {
         let ref = msg["ref"]
         let sid = msg["sessionId"].text
         switch op {
+        case "skills.list":
+            deliver(after: 0.1) { [
+                "op": "skills.list", "ref": ref,
+                "skills": [["name": "review", "description": "Review the proposed changes."]],
+            ] }
         case "session.open":
             deliver(after: 0.1) { [self] in ["op": "history", "sessionId": .string(sid), "events": .array(histories[sid] ?? [])] }
         case "session.send":

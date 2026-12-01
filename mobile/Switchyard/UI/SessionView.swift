@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 
 struct SessionView: View {
@@ -9,6 +10,42 @@ struct SessionView: View {
     @State private var uploads: [UploadDraft] = []
     @State private var renaming = false
     @State private var newTitle = ""
+    @State private var attachmentPreview: URL?
+    @State private var attachmentDirectory: URL?
+    @State private var openingAttachment = false
+    @State private var attachmentError: String?
+
+    private func openAttachment(_ attachment: Attachment) {
+        guard !openingAttachment else { return }
+        openingAttachment = true
+        Task {
+            defer { openingAttachment = false }
+            switch await yard.attachmentData(sessionId: id, attachment: attachment) {
+            case .success(let data):
+                let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+                do {
+                    let name = (attachment.name as NSString).lastPathComponent
+                    let filename = ["", ".", ".."].contains(name) ? "Attachment" : name
+                    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                    let url = directory.appendingPathComponent(filename)
+                    try data.write(to: url, options: .atomic)
+                    removeAttachmentPreview()
+                    attachmentDirectory = directory
+                    attachmentPreview = url
+                } catch {
+                    try? FileManager.default.removeItem(at: directory)
+                    attachmentError = error.localizedDescription
+                }
+            case .failure(let error):
+                attachmentError = error.message
+            }
+        }
+    }
+
+    private func removeAttachmentPreview() {
+        if let attachmentDirectory { try? FileManager.default.removeItem(at: attachmentDirectory) }
+        attachmentDirectory = nil
+    }
 
     private var session: SessionMeta? { yard.sessions[id] }
     private var draft: Binding<String> {
@@ -44,6 +81,18 @@ struct SessionView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
+        .quickLookPreview($attachmentPreview)
+        .onChange(of: attachmentPreview) { _, url in
+            if url == nil { removeAttachmentPreview() }
+        }
+        .alert("Couldn’t open attachment", isPresented: Binding(
+            get: { attachmentError != nil },
+            set: { if !$0 { attachmentError = nil } }
+        )) {
+            Button("OK") { attachmentError = nil }
+        } message: {
+            Text(attachmentError ?? "")
+        }
         .defaultScrollAnchor(.bottom)
         .defaultScrollAnchor(.bottom, for: .sizeChanges)
         .scrollDismissesKeyboard(.interactively)
@@ -57,6 +106,7 @@ struct SessionView: View {
                     text: draft, uploads: $uploads,
                     placeholder: placeholder,
                     running: running,
+                    skillScope: PromptSkillScope(yard: yard, host: session?.host ?? "local", cwd: session?.cwd ?? ""),
                     onSend: send,
                     onStop: { yard.interrupt(id) },
                     upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: id, host: session?.host ?? "local") }
@@ -67,6 +117,15 @@ struct SessionView: View {
         .navigationTitle(session?.displayTitle ?? "Session")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if let session, let agent = yard.agentOf(session) {
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 6) {
+                        AgentAvatar(agent: agent, size: 34)
+                        Text(agent.name).font(.headline).lineLimit(1)
+                    }
+                    .accessibilityIdentifier("agent-conversation-title")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) { menu }
         }
         .onAppear {
@@ -109,7 +168,7 @@ struct SessionView: View {
         case .item(let item):
             switch item {
             case .user(_, let text, let attachments, let steered):
-                UserBubble(text: text, attachments: attachments, steered: steered)
+                UserBubble(text: text, attachments: attachments, steered: steered, openAttachment: openAttachment)
             case .assistant(_, _, let text, let streaming):
                 AssistantText(text: text, streaming: streaming)
             case .reasoning(_, _, let text, let streaming):
