@@ -822,6 +822,28 @@ yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Open sessions"}] + $steps')"
 ```
 
+### search-slack-and-open-agent-work
+Viewports: both
+Search a cached message in an unimported Slack channel, open the exact
+thread, then open the agent's work for that thread and return to Slack.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 2' > /dev/null && break; sleep 0.1; done
+yv api '{"op":"slack.allow","user":"UOWNER","name":"TEST-Owner"}' --wait '{"op":"slack"}'
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-triage the release checklist"}' | jq -er .ts)
+curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -nc --arg ts "$TS" '{app:"agent",user:"UOWNER",channel:"C0GENERAL",ts:$ts,text:"<@UAGENT> TEST-triage the release checklist"}')"
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
+for i in $(seq 100); do yv state --full | jq -e '.snapshot.slackInbox | any(.id == "D0ANA")' > /dev/null && break; sleep 0.1; done
+yv api '{"op":"slack.inbox.sync.seen"}'
+yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"triage the release checklist"},{"expect":{"css":".navigation-option","hasText":"Slack message"}},{"shot":"slack-search"},{"click":{"css":".navigation-option","hasText":"Slack message","nth":0}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"},{"expect":"css:.slack-work-bar","text":"TEST-Reviewer"},{"shot":"thread-work-entry"},{"click":{"css":".slack-work-bar button","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"Echo: TEST-triage the release checklist"},{"expect":"css:.slack-work-bar","text":"Private agent work"},{"shot":"agent-work"},{"click":"role:button:Back to Slack thread"},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-triage the release checklist"}]'
+```
+
 ## Gotchas
 
 - The land gate's secret check (`verify/src/land.ts`, `SECRET_TEXT`) blocks
