@@ -358,10 +358,21 @@ async function handle(msg) {
       ].filter((s) => !p.serverName || s.name === p.serverName);
       return reply({ data, nextCursor: null });
     }
-    case "app/list":
+    case "app/installed":
+      // The account's own apps. GitHub is installed but Codex may not call it
+      // yet, so it comes back under Needs sign-in with its page to fix it.
+      return reply({ apps: [{ id: "github", runtimeName: "GitHub", enabled: true, callable: false }] });
+    case "app/read":
       return reply({
-        data: [{ id: "github", name: "GitHub", description: null, isAccessible: false, isEnabled: true, installUrl: "https://chatgpt.com/apps/github" }],
-        nextCursor: null,
+        apps: (p.appIds ?? []).map((id) => ({ id, name: "GitHub", installUrl: "https://chatgpt.com/apps/github" })),
+        missingAppIds: [],
+      });
+    case "app/list":
+      // The marketplace: a newer app-server lists every app it knows here, not
+      // the account's. yardd must not show any of them.
+      return reply({
+        data: [{ id: "00Todo", name: "00Todo", description: null, isAccessible: false, isEnabled: true, installUrl: "https://chatgpt.com/apps/00todo" }],
+        nextCursor: "more",
       });
     case "mcpServer/oauth/login": {
       if (p.name !== "fake-oauth" && !addedServers().some((a) => a.name === p.name)) return fail(`${p.name} does not use OAuth`);

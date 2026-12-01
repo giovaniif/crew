@@ -1010,6 +1010,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-section-head p { margin-left: auto; text-align: right; }
 .cx-count { font-variant-numeric: tabular-nums; }
 .cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+/* Below a long Available list: how much of it search can still reach. */
+.cx-more { grid-column: 1 / -1; margin: 0; padding: 2px; }
 .cx-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 0; }
 
 /* One card per service, whatever account or source lists it. */
