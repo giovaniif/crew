@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "fc7d86c5b7932dcd531c166248b9d73e1d0ad583",
+    "short": "fc7d86c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T23:33:42.392Z"
+  },
+  "dir": "/tmp/opencode/mhead3-drive",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3113,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/mhead3-drive/fixed-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "!document.querySelector(\".user-message-notice\").innerText.includes(\"USTRANGER\")",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(document.querySelector(\".watched-notice\").scrollIntoView({block:\"center\"}), document.documentElement.scrollWidth <= document.documentElement.clientWidth)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2485,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/mhead3-drive/fixed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "!document.querySelector(\".user-message-notice\").innerText.includes(\"USTRANGER\")",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(document.querySelector(\".watched-notice\").scrollIntoView({block:\"center\"}), document.documentElement.scrollWidth <= document.documentElement.clientWidth)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

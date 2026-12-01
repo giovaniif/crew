@@ -1,0 +1,153 @@
+{
+  "v": 1,
+  "claim": "A watched channel's alert that mentions a person shows the Slack id (@USTRANGER) in the notice card, because yardd flattens the mention before the agent reads it",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-watched-mention",
+  "base": "4767176438759bc7a68a68e2038aa2e9d5664525",
+  "head": "fc7d86c5b7932dcd531c166248b9d73e1d0ad583",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/SlackMarkup.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackMarkup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackText.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackText.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T23:04:37.122Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "4767176438759bc7a68a68e2038aa2e9d5664525",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "9c443bbfa8dd3b43284a4987928dc4689c84a8c1d8a365c2b5d57b82325d11de"
+        },
+        {
+          "path": "p1-base-desktop.png",
+          "sha256": "7b9494819070c9a8422e90671329b28637ec78c447eeca3261cf1911a437093b"
+        }
+      ],
+      "addedAt": "2026-12-01T23:04:53.579Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "30c9640d5af8d6a5239bbb189d19b0eb077148dc",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "db66d7f94bd7dba1d3d388e5c6073520aecf8cad18065427befea0a8ee977360"
+        }
+      ],
+      "addedAt": "2026-12-01T23:06:49.547Z",
+      "cmd": "verify/yv map run slack --recipe a-watched-channel",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "fc7d86c5b7932dcd531c166248b9d73e1d0ad583",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "7704c07aa96e31a115791a4ef160cb1dd93d2548dc7099e6ce6be8cdf95b9235"
+        },
+        {
+          "path": "p3-3-fixed-mobile.png",
+          "sha256": "cbe107094e447747d380314048f3fac6f5f478fcd85caf02b702c54fa34515a1"
+        },
+        {
+          "path": "p3-3-fixed-desktop.png",
+          "sha256": "c90ef7ca41353713f4b19a43956ea6e0b8f8a3f86da1377ce00543abdfb3d00d"
+        }
+      ],
+      "addedAt": "2026-12-01T23:33:59.595Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "fc7d86c5b7932dcd531c166248b9d73e1d0ad583",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "82642e55f4adb26bd326568e476bb9b3607e1b8f1bfd295be6fbe5f91f60e3de"
+        }
+      ],
+      "addedAt": "2026-12-01T23:33:59.637Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "fc7d86c5b7932dcd531c166248b9d73e1d0ad583",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "e37b4ce5c66070db19df8efb9d053a88c223f4b95a3c6332f31d727c3c1491a2"
+        }
+      ],
+      "addedAt": "2026-12-01T23:36:02.757Z",
+      "cmd": "verify/yv design-check --base 476717643875",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "fc7d86c5b7932dcd531c166248b9d73e1d0ad583",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-3-slack.json",
+          "sha256": "ea412eed193ad111f9ff0d67359a458948fe561652b2e57de9ca50ebf69b8339"
+        }
+      ],
+      "addedAt": "2026-12-01T23:37:28.099Z",
+      "failedApi": []
+    }
+  ]
+}

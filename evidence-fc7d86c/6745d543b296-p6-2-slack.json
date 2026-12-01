@@ -1,0 +1,23 @@
+{
+  "area": "slack",
+  "at": "2026-12-01T23:31:43.068Z",
+  "counts": {
+    "fail": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "a-watched-channel",
+      "status": "fail",
+      "ms": 80198,
+      "problems": [
+        {
+          "code": "step-failed",
+          "msg": "desktop: step 15 {\"eval\":\"[...document.querySelectorAll(\\\".prose\\\")].every((p) => !p.innerText.includes(\\\"USTRANGER\\\"))\",\"equals\":true}: eval returned false, expected true",
+          "hint": "see /home/giovani/.yard/wt/switchyard/fix-watched-mention/.verify/drives/2026-12-01T23-31-38-455Z/fail-desktop-step15.png and the aria snapshot"
+        }
+      ],
+      "tail": "me-sensitive problem that needs a human decision.\\\"\\n  - text: TEST-cc <@USTRANGER> on this\\n  - strong: TEST-Oncall\\n  - paragraph: \\\"Echo: TEST-cc @TEST-Stranger on this\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply to TEST-Oncall\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"iso-host\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 9% · Memory 71%\\\": iso-host 9% · 71%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-watched-mention/.verify/drives/2026-12-01T23-31-38-455Z/notice-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 6,\n          \"eval\": \"!document.querySelector(\\\".user-message-notice\\\").innerText.includes(\\\"USTRANGER\\\")\",\n          \"value\": true\n        },\n        {\n          \"step\": 7,\n          \"eval\": \"(t => !t.includes(\\\"<watched\\\") && !t.includes(\\\"thread_ts=\\\"))(document.querySelector(\\\".user-message-notice\\\").innerText)\",\n          \"value\": true\n        },\n        {\n          \"step\": 10,\n          \"eval\": \"document.documentElement.scrollWidth <= document.documentElement.clientWidth\",\n          \"value\": true\n        },\n        {\n          \"step\": 15,\n          \"eval\": \"[...document.querySelectorAll(\\\".prose\\\")].every((p) => !p.innerText.includes(\\\"USTRANGER\\\"))\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 15 {\\\"eval\\\":\\\"[...document.querySelectorAll(\\\\\\\".prose\\\\\\\")].every((p) => !p.innerText.includes(\\\\\\\"USTRANGER\\\\\\\"))\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-watched-mention/.verify/drives/2026-12-01T23-31-38-455Z/fail-desktop-step15.png and the aria snapshot\"\n    }\n  ]\n}\n"
+    }
+  ]
+}

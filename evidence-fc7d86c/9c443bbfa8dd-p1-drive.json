@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "4767176438759bc7a68a68e2038aa2e9d5664525",
+    "short": "4767176",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T23:01:42.109Z"
+  },
+  "dir": "/tmp/opencode/m-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2862,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/m-base/base-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(document.querySelector(\".watched-text\").scrollIntoView({block:\"center\"}), true)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

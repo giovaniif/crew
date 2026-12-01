@@ -1,0 +1,15 @@
+{
+  "area": "slack",
+  "at": "2026-12-01T23:12:54.017Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "a-watched-channel",
+      "status": "pass",
+      "ms": 84516
+    }
+  ]
+}
