@@ -41,7 +41,7 @@ yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"lab
 ### command-k-prioritizes-attention
 Viewports: both
 The empty palette puts pending approvals first and unseen answers before recent
-sessions. A conversation whose answer was already seen stays under Sessions. 
+sessions. A conversation whose answer was already seen stays under Sessions.
 
 ```sh
 yv drive new --steps '[
