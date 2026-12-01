@@ -1,0 +1,238 @@
+{
+  "v": 1,
+  "claim": "Search Slack and open agent work in context, navigate in both directions, preview sent files, and catch missed group DMs while keeping automatic alert triage quiet.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-is-switchyard-actually-released-1189",
+  "base": "f6a14c5ff5cf169bdcacb40259998f944ca1e1d1",
+  "head": "7e398e09f322733983c2f68f05267e9f9c45688a",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/Core/Yard.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/FileView.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/NavigationPalette.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/agents.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T15:13:49.031Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "45befb0973d8ff5c92a79e00030a2b7a0ec97450",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "be400b83838b0d4499ccb1a96fd40080ddc4383e1cb9082998734728023ee359"
+        },
+        {
+          "path": "p1-before-sent-file-mobile.png",
+          "sha256": "544289d0f4248c88f7be540d41c9ea28a3f63792d60b43f9485566f967c95a29"
+        },
+        {
+          "path": "p1-before-sent-file-desktop.png",
+          "sha256": "1348a6e1bfd3f37b6722bf330da1ebcf545d8226f727b11a4f3ca74c07e60540"
+        }
+      ],
+      "addedAt": "2026-12-01T15:13:49.072Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "45befb0973d8ff5c92a79e00030a2b7a0ec97450",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "b318dd6c2aff95810ebd3931eedc4479719d0cf48e4ea5993c01668756359466"
+        }
+      ],
+      "addedAt": "2026-12-01T15:13:49.124Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_watched_channel_reaches",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "7e398e09f322733983c2f68f05267e9f9c45688a",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "0e6a923b6dfc3ce826178bd0206b5aa2aae5d75a8a50087ecd5edc2ddd7d876b"
+        },
+        {
+          "path": "p3-shared-owner-dm-mobile.png",
+          "sha256": "ccc87de8424d51ee90c197f759e9a0e7a64c8cca1e994a922f25dfca9cb753ca"
+        },
+        {
+          "path": "p3-shared-owner-dm-desktop.png",
+          "sha256": "a3f5fbbc33d6adbd94fea3d4b3b647f97bc49c4dfeac80199b5e1d288ee07165"
+        }
+      ],
+      "addedAt": "2026-12-01T15:51:14.071Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "7e398e09f322733983c2f68f05267e9f9c45688a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "d94611be264a64e72b65c50d66cb14d7bcb19dea1b713f2025d32f2a9e34b950"
+        }
+      ],
+      "addedAt": "2026-12-01T15:51:14.108Z",
+      "cmd": "verify/yv design-check --base f6a14c5ff5cf",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "7e398e09f322733983c2f68f05267e9f9c45688a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "c2ec12746bbb5cf673523315964dc4bee2c1c1bc11640bc654673ea10f7e4300"
+        }
+      ],
+      "addedAt": "2026-12-01T15:51:14.191Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack --test agent_tools && (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}

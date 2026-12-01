@@ -1,0 +1,25 @@
+{
+  "label": "slack-navigation",
+  "commit": "d5bdbc97878c5968f6ecd9479181a65ee2266db3",
+  "urls": {
+    "p5-agent-work-desktop.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/ee0a9cc9248d-p5-agent-work-desktop.png",
+    "p5-thread-work-entry-mobile.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/496b174b2257-p5-thread-work-entry-mobile.png",
+    "p5-history-forward-mobile.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/00819f38ead7-p5-history-forward-mobile.png",
+    "p1-drive.json": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/be400b83838b-p1-drive.json",
+    "p2-cmd.log": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/b318dd6c2aff-p2-cmd.log",
+    "p5-sent-file-desktop.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/96ed8cbf2794-p5-sent-file-desktop.png",
+    "p1-before-sent-file-desktop.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/1348a6e1bfd3-p1-before-sent-file-desktop.png",
+    "p5-agent-work-mobile.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/cec2a5808a11-p5-agent-work-mobile.png",
+    "p5-thread-work-entry-desktop.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/698a01727493-p5-thread-work-entry-desktop.png",
+    "p5-drive.json": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/8c76a05114e6-p5-drive.json",
+    "p5-history-forward-desktop.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/534cad64d4a4-p5-history-forward-desktop.png",
+    "p5-sent-file-mobile.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/ece7a2b0c0f0-p5-sent-file-mobile.png",
+    "p5-slack-search-desktop.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/c4adf77ef315-p5-slack-search-desktop.png",
+    "bundle.json": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/58ddfa38a405-bundle.json",
+    "p3-design.json": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/1d473a5c636a-p3-design.json",
+    "p5-slack-search-mobile.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/a64caa510a4a-p5-slack-search-mobile.png",
+    "p5-2-drive.json": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/4d82e18768ba-p5-2-drive.json",
+    "p1-before-sent-file-mobile.png": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/544289d0f424-p1-before-sent-file-mobile.png",
+    "p4-cmd.log": "https://raw.githubusercontent.com/giovaniif/switchyard/d5bdbc97878c5968f6ecd9479181a65ee2266db3/slack-navigation/3c6ecf642d1f-p4-cmd.log"
+  }
+}
