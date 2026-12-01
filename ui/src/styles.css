@@ -2173,3 +2173,32 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 @media (max-width: 700px) {
   .slack-compose .mention-list { left: 14px; right: 14px; }
 }
+
+/* The bug reporter: a floating button (BugReporter.tsx), draggable, with a
+   popover that carries a screenshot and a note to the Fixer agent. */
+.bug-reporter { position: fixed; right: 18px; bottom: 72px; z-index: 46; }
+.bug-reporter[style] { right: auto; bottom: auto; }
+.bug-fab { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--bg); color: var(--muted); box-shadow: var(--shadow-pop); cursor: grab; touch-action: none; user-select: none; }
+.bug-fab:hover { color: var(--ink); border-color: var(--ink); }
+.bug-fab:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.bug-fab:active { cursor: grabbing; }
+.bug-fab.capturing { opacity: 0.55; cursor: progress; }
+.bug-menu { position: absolute; right: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; gap: 1px; min-width: 170px; padding: 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: var(--shadow-pop); }
+.bug-menu button { padding: 7px 9px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); font-size: 13px; text-align: left; cursor: pointer; }
+.bug-menu button:hover { background: var(--fill); }
+.bug-menu button:disabled { color: var(--off); cursor: default; }
+.bug-report { display: flex; flex-direction: column; gap: 10px; }
+.bug-report-head { display: flex; align-items: center; gap: 8px; }
+.bug-report-head strong { flex: 1; font-size: 13px; }
+.bug-shots { display: flex; flex-wrap: wrap; gap: 8px; }
+.bug-shot { position: relative; width: 108px; height: 76px; margin: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--fill); }
+.bug-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.bug-shot .btn-icon { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); box-shadow: var(--shadow-pop); }
+.bug-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; }
+.bug-drop.over { border-color: var(--ink); background: var(--side); }
+.bug-drop .btn { margin-left: auto; height: 28px; }
+.bug-text { width: 100%; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; outline: 0; }
+.bug-text:focus { border-color: var(--ink); }
+.bug-error { color: var(--bad-ink); font-size: 12px; }
+.bug-report-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bug-report-foot .btn-primary { height: 30px; }
