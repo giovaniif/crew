@@ -12,8 +12,10 @@ export type SlackNode =
   | { t: "pre"; text: string }
   | { t: "quote"; children: SlackNode[] }
   | { t: "link"; href: string; children: SlackNode[] }
-  /** `user`: id, a name to show when the map has none; `channel`, `group`, `special`: label only. */
-  | { t: "mention"; kind: "user" | "channel" | "group" | "special"; id: string; label: string }
+  /** `user`: id, a name to show when the map has none; `channel`, `group`, `special`: label only.
+   *  `flat`: read out of the words a watched message carries (`@U0123`), not Slack's
+   *  own markup: a word that is no member's (`@WIP`) stays the word it was. */
+  | { t: "mention"; kind: "user" | "channel" | "group" | "special"; id: string; label: string; flat?: boolean }
   | { t: "emoji"; name: string; char: string | null };
 
 const EMOJI: Record<string, string> = {
@@ -116,18 +118,6 @@ function inline(s: string): SlackNode[] {
         flush();
         out.push({ t: mark, children: inline(s.slice(i + 1, end)) });
         i = end + 1;
-        continue;
-      }
-    }
-    // A person Slack's markup names with <@U0123>, flattened to plain words by
-    // yardd before an agent reads a watched message (`from_slack`): the id is
-    // no one's name, so it is a mention again here, for the page to name.
-    if (c === "@") {
-      const m = /^@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/.exec(s.slice(i));
-      if (m && (i === 0 || !/[A-Za-z0-9_-]/.test(s[i - 1]))) {
-        flush();
-        out.push({ t: "mention", kind: "user", id: m[1], label: "" });
-        i += m[0].length;
         continue;
       }
     }
@@ -246,26 +236,50 @@ export function mentionName(id: string, label: string, names: Record<string, str
 export type MentionPart = { text: string } | { id: string; label: string };
 
 export function mentionParts(text: string): MentionPart[] {
-  // Slack's `<@U0123|Ana>`, and the `@U0123` yardd's flattening leaves in a
-  // watched message's words: both are a person to name.
-  const found = /<@([A-Z0-9]{2,})(?:\|([^>]*))?>|(^|[\s(\[{])@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/g;
   const parts: MentionPart[] = [];
   let at = 0;
-  for (const m of text.matchAll(found)) {
-    const start = m[1] ? m.index! : m.index! + m[3].length;
-    if (start > at) parts.push({ text: text.slice(at, start) });
-    parts.push({ id: m[1] ?? m[4], label: m[2] ?? "" });
+  for (const m of text.matchAll(/<@([A-Z0-9]{2,})(?:\|([^>]*))?>/g)) {
+    if (m.index! > at) parts.push({ text: text.slice(at, m.index) });
+    parts.push({ id: m[1], label: m[2] ?? "" });
     at = m.index! + m[0].length;
   }
   if (at < text.length) parts.push({ text: text.slice(at) });
   return parts;
 }
 
+/** Slack's member id, as it survives yardd's flattening of a watched
+ *  message: `@U0123ABCD`. A word that starts with U or W and goes on in
+ *  capitals (`@WIP`, `@UTC`) is a candidate too: the page names one only
+ *  when Slack does. */
+const FLAT_MEMBER = /(^|[\s(\[{])@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/g;
+
+/** A watched message's words with the people yardd flattened back as
+ *  mentions (`flat`, so an unknown one stays the word it was). Code, links and
+ *  quotes' words are as they are: a member's id inside them is text. */
+export function unflattenMentions(nodes: SlackNode[]): SlackNode[] {
+  return nodes.flatMap((n) => {
+    if (n.t !== "text") return "children" in n ? [{ ...n, children: unflattenMentions(n.children) }] : [n];
+    const out: SlackNode[] = [];
+    let at = 0;
+    for (const m of n.text.matchAll(FLAT_MEMBER)) {
+      const start = m.index! + m[1].length;
+      if (start > at) out.push({ t: "text", text: n.text.slice(at, start) });
+      out.push({ t: "mention", kind: "user", id: m[2], label: "", flat: true });
+      at = m.index! + m[0].length;
+    }
+    if (!out.length) return [n];
+    if (at < n.text.length) out.push({ t: "text", text: n.text.slice(at) });
+    return out;
+  });
+}
+
 /** The members a text mentions, each once: the ids the thread asks yardd for
- *  names of (`slack.people`). */
-export function mentionedIds(text: string): string[] {
+ *  names of (`slack.people`). `flat`: the text is a watched message's words,
+ *  where yardd flattened Slack's own markup (`from_slack`). */
+export function mentionedIds(text: string, flat = false): string[] {
   const ids: string[] = [];
   for (const part of mentionParts(text)) if ("id" in part && !ids.includes(part.id)) ids.push(part.id);
+  if (flat) for (const m of text.matchAll(FLAT_MEMBER)) if (!ids.includes(m[2])) ids.push(m[2]);
   return ids;
 }
 
