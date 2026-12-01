@@ -348,7 +348,7 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
     if (!agent || !session) return null;
     const mark = markFor(session);
     return (
-      <button key={p.sessionId} className="btn btn-quiet" onClick={() => actions.go({ ...slackRoute, work: p.sessionId })}>
+      <button key={p.sessionId} className="btn" onClick={() => actions.go({ ...slackRoute, work: p.sessionId })}>
         <RowMark state={mark} />{agent.name} · {ROW_LABEL[mark]}
       </button>
     );

@@ -2140,7 +2140,7 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
                     let app = app.clone();
                     discovery = Some(tokio::spawn(async move { inbox::discover_group_dms(&app).await }));
                 }
-            }
+            },
             _ = tick.tick() => {
                 if last.elapsed() > SILENT {
                     bail!("Slack stopped answering");

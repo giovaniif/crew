@@ -166,18 +166,17 @@ the menu bridge.
 yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"settings\"})); true","equals":true},{"expect":"role:heading:Settings"},{"eval":"[...document.querySelectorAll(\".sidebar-top .nav-row\")].map(e => e.textContent.trim())","equals":["New session","Automations","Connectors"]},{"shot":"mac-sidebar"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"import\"})); true","equals":true},{"expect":"role:dialog:Import from Claude Code"},{"shot":"menu-import"},{"press":"Escape"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"navigation\"})); true","equals":true},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"import"},{"press":"Enter"},{"expect":"role:dialog:Import from Claude Code"}]'
 ```
 
-## Gotchas
-- `.session-title` is also every sidebar row's title, so `document.querySelector(".session-title")` reads the top row, not the open session. The open session is `.session-row.active .session-title`; it is in the DOM on a phone too, inside the closed drawer.
-- A `wait` or `expect` on a target needs it visible: on a phone the drawer's rows are hidden, so wait on `css:.thread` and read the row with `eval`. `selection-survives-a-re-sort` timed out at mobile on `.session-row.active` until it did that (2026-11-26).
-- A message moves its session to the top of the empty palette for the rest of the area run. A recipe that re-sorts the list once per viewport needs a different target each time, checked to sit below the highlighted row first; otherwise the second viewport re-sorts nothing and passes on the bug (seen at mobile on 2026-11-26, before the guard).
-
 ### history-and-sent-file
 Viewports: both
 Open a sent text file and return to the same session, then use Back and
 Forward through pages. A reload on an earlier entry keeps Forward available.
 
 ```sh
-printf 'TEST-preview contents
-' > "$(v work)/TEST-preview.txt"
+printf 'TEST-preview contents\n' > "$(v work)/TEST-preview.txt"
 yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/TEST-preview.txt"]},{"fill":"label:Message","value":"TEST-preview the file"},{"click":"role:button:Send"},{"click":"role:button:Open TEST-preview.txt"},{"expect":"role:dialog:TEST-preview.txt","text":"TEST-preview contents"},{"expect":"role:button:Download"},{"shot":"sent-file"},{"press":"Escape"},{"expect":"role:dialog:TEST-preview.txt","count":0},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"click":"role:button:Go back"},{"expect":"role:button:Open TEST-preview.txt"},{"reload":true},{"click":"role:button:Go forward"},{"expect":"role:heading:Settings"},{"shot":"history-forward"}]'
 ```
+
+## Gotchas
+- `.session-title` is also every sidebar row's title, so `document.querySelector(".session-title")` reads the top row, not the open session. The open session is `.session-row.active .session-title`; it is in the DOM on a phone too, inside the closed drawer.
+- A `wait` or `expect` on a target needs it visible: on a phone the drawer's rows are hidden, so wait on `css:.thread` and read the row with `eval`. `selection-survives-a-re-sort` timed out at mobile on `.session-row.active` until it did that (2026-11-26).
+- A message moves its session to the top of the empty palette for the rest of the area run. A recipe that re-sorts the list once per viewport needs a different target each time, checked to sit below the highlighted row first; otherwise the second viewport re-sorts nothing and passes on the bug (seen at mobile on 2026-11-26, before the guard).

@@ -2726,7 +2726,7 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
     <>
       <button
         type="button"
-        className={url ? "btn-quiet sent-image" : "btn-quiet attachment attachment-ready"}
+        className={`btn-quiet ${url ? "sent-image" : "attachment attachment-ready"}`}
         aria-label={`Open ${a.name}`}
         title={a.name}
         onClick={() => setOpen(true)}

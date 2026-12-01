@@ -424,7 +424,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .user-message .bubble { max-width: 100%; }
 .attachments-sent { justify-content: flex-end; }
 .sent-image { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--fill); }
-.sent-image { padding: 0; }
+.sent-image { height: auto; padding: 0; margin: 0; }
+.attachments-sent .attachment { margin: 0; }
 .attachment-preview { width: min(780px, calc(100% - 32px)); max-height: 85dvh; overflow: auto; border: 1px solid var(--line); color: var(--ink); }
 .attachment-preview::backdrop { background: var(--scrim); }
 .file-view.attachment-preview { overflow: auto; padding: 12px; }
