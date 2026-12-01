@@ -55,6 +55,8 @@ import { mergePages } from "./pressure";
 
 /** Where an upload goes: a host from the new-session page, or the host of a
  *  session from its reply box. Empty means this machine. */
+export interface PromptSkill { name: string; description: string }
+
 export type UploadTarget = { host?: string; sessionId?: string };
 
 /** Thumbnails already fetched, as object URLs, by session and attachment.
@@ -800,6 +802,7 @@ export interface Actions {
   slackApp(op: SlackAppOp, fields: Record<string, unknown>): Promise<{ slack?: SlackView; error?: string }>;
 
   go(route: Route): void;
+  listSkills(host: string, cwd: string): Promise<PromptSkill[]>;
   dismissError(): void;
   create(input: {
     engine: Engine;
@@ -1230,6 +1233,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         return reply.error ? { error: reply.error as string } : { slack: reply.slack as SlackView };
       },
       go: (route) => dispatch({ t: "route", route }),
+      listSkills: async (host, cwd) => {
+        const reply = await ask(onHost(host, { op: "skills.list", cwd }), 10_000);
+        return Array.isArray(reply.skills) ? reply.skills as PromptSkill[] : [];
+      },
       dismissError: () => dispatch({ t: "dismiss" }),
       create: (input) => post({ op: "session.create", ...input }),
       post,

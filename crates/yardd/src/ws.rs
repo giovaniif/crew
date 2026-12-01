@@ -501,6 +501,11 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "session.create" => {
             create_session(app, Some(direct), msg, None, None, None, None).await?;
         }
+        "skills.list" => {
+            let cwd = msg["cwd"].as_str().unwrap_or("").to_string();
+            let skills = tokio::task::spawn_blocking(move || crate::skills::list(&cwd)).await?;
+            let _ = direct.send(json!({ "op": "skills.list", "skills": skills, "ref": msg["ref"] }).to_string());
+        }
         "git.branches" => {
             let cwd = str_field(msg, "cwd")?;
             // New session asks this for the folder it remembers, which may be

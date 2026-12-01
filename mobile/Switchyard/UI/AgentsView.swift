@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 func agentRunsOn(_ agent: AgentInfo, models list: [ModelInfo]) -> String {
     let fallback = list.first(where: \.isDefault) ?? list.first
@@ -6,21 +7,50 @@ func agentRunsOn(_ agent: AgentInfo, models list: [ModelInfo]) -> String {
     return [model, agent.effort.capitalized, agent.permission.label].filter { !$0.isEmpty }.joined(separator: " · ")
 }
 
-/// An agent's face: its colour and initial.
+/// The same face and colour the desktop shows, using its artwork atlas.
 struct AgentAvatar: View {
-    let name: String
+    let id: String
     let color: String
+    let face: String
     var size: CGFloat = 40
 
+    init(agent: AgentInfo, size: CGFloat = 40) {
+        self.init(id: agent.id, color: agent.color, face: agent.face, size: size)
+    }
+
+    init(id: String, color: String, face: String, size: CGFloat = 40) {
+        self.id = id
+        self.color = color
+        self.face = face
+        self.size = size
+    }
+
+    private static let faces: [UIImage] = {
+        guard let atlas = UIImage(named: "AgentFaces")?.cgImage else { return [] }
+        let columns = AgentRules.faces.count
+        let width = atlas.width / columns
+        let height = atlas.height / AgentRules.colors.count
+        return (0..<(columns * AgentRules.colors.count)).compactMap { index in
+            atlas.cropping(to: CGRect(x: index % columns * width, y: index / columns * height, width: width, height: height))
+                .map { UIImage(cgImage: $0) }
+        }
+    }()
+
     var body: some View {
-        Circle().fill(agentColor(color).gradient)
-            .frame(width: size, height: size)
-            .overlay {
-                Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-                    .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+        let hash = id.utf16.reduce(UInt32(0)) { $0 &* 31 &+ UInt32($1) }
+        let faceIndex = AgentRules.faces.firstIndex(of: face) ?? Int(hash % UInt32(AgentRules.faces.count))
+        let colorIndex = AgentRules.colors.firstIndex(of: color) ?? AgentRules.colors.count - 1
+        let index = colorIndex * AgentRules.faces.count + faceIndex
+        Group {
+            if Self.faces.indices.contains(index) {
+                Image(uiImage: Self.faces[index]).resizable().scaledToFit()
+            } else {
+                Image(systemName: "face.smiling.fill").resizable().scaledToFit()
+                    .foregroundStyle(agentColor(color))
             }
-            .accessibilityHidden(true)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -32,7 +62,7 @@ struct AgentRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            AgentAvatar(name: agent.name, color: agent.color, size: 38)
+            AgentAvatar(agent: agent, size: 38)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(agent.name).font(.body.weight(.semibold)).lineLimit(1)
@@ -101,7 +131,7 @@ struct AgentStartView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
-                AgentAvatar(name: agent.name, color: agent.color, size: 84)
+                AgentAvatar(agent: agent, size: 84)
                     .padding(.top, 32)
                 Text(agent.setup ? "Hi! What should I do?" : "Message \(agent.name)")
                     .font(.title.weight(.bold))
@@ -136,6 +166,7 @@ struct AgentStartView: View {
                 text: draft, uploads: $uploads,
                 placeholder: agent.setup ? "What it is for, where it works" : "Message \(agent.name)",
                 allowVoiceMode: false,
+                skillScope: PromptSkillScope(yard: yard, host: agent.host, cwd: agent.cwd),
                 onSend: send,
                 upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: nil, host: agent.host) }
             )

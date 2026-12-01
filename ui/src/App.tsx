@@ -18,7 +18,7 @@ import { agentHost, agentOf, agentsAttention, agentStatus, conversationOf, handl
 import { size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
-import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, slackMe, usageOn, useYard, type Actions, type Route, type State, type UploadTarget } from "./store";
+import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, slackMe, usageOn, useYard, type Actions, type PromptSkill, type Route, type State, type UploadTarget } from "./store";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
@@ -2059,6 +2059,7 @@ export function Composer(props: {
   mentions?: Agent[];
   /** What a leading `@Name` does with this message, shown above the box; null says nothing. */
   mentionHint?(agent: Agent): string | null;
+  skills?: { host: string; cwd: string; load: Actions["listSkills"] };
   children: ReactNode;
 }) {
   const toolbar = useRef<HTMLDivElement>(null);
@@ -2276,6 +2277,29 @@ export function Composer(props: {
   const mention = props.mentions?.length ? mentionAt(text, caret) : null;
   const offered = mention && dismissed !== text ? matchAgents(props.mentions!, mention.query) : [];
   useEffect(() => setPick(0), [mention?.query, offered.length]);
+  const skillQuery = /^\s*\/([a-zA-Z0-9_-]*)$/.exec(text)?.[1]?.toLowerCase();
+  const [catalog, setCatalog] = useState<{ scope: string; entries: PromptSkill[] }>();
+  const skillScope = props.skills;
+  const skillKey = skillScope ? `${skillScope.host}\n${skillScope.cwd}` : "";
+  const showSkills = !!skillScope && skillQuery !== undefined && dismissed !== text;
+  useEffect(() => {
+    if (!showSkills || !skillScope) return;
+    let live = true;
+    void skillScope.load(skillScope.host, skillScope.cwd).then((entries) => {
+      if (live) setCatalog({ scope: skillKey, entries });
+    });
+    return () => { live = false; };
+  }, [showSkills, skillKey]);
+  const matchingSkills = showSkills && catalog?.scope === skillKey
+    ? catalog.entries.filter((skill) => skill.name.startsWith(skillQuery ?? "")).slice(0, 8)
+    : [];
+  useEffect(() => setPick(0), [skillQuery, matchingSkills.length]);
+  const chooseSkill = (skill: PromptSkill) => {
+    const value = `/${skill.name} `;
+    setText(value);
+    setCaret(value.length);
+    area.current?.focus();
+  };
   const routed = props.mentions ? leadingMention(text, props.mentions) : null;
   const hint = routed && props.mentionHint ? props.mentionHint(routed.agent) : null;
   const choose = (agent: Agent) => {
@@ -2291,15 +2315,17 @@ export function Composer(props: {
     });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (offered.length && !e.nativeEvent.isComposing) {
+    const choices = matchingSkills.length || offered.length;
+    if (choices && !e.nativeEvent.isComposing) {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        setPick((p) => (p + (e.key === "ArrowDown" ? 1 : offered.length - 1)) % offered.length);
+        setPick((p) => (p + (e.key === "ArrowDown" ? 1 : choices - 1)) % choices);
         return;
       }
       if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
         e.preventDefault();
-        choose(offered[Math.min(pick, offered.length - 1)]);
+        if (matchingSkills.length) chooseSkill(matchingSkills[Math.min(pick, matchingSkills.length - 1)]);
+        else choose(offered[Math.min(pick, offered.length - 1)]);
         return;
       }
       if (e.key === "Escape") {
@@ -2424,6 +2450,18 @@ export function Composer(props: {
           ))}
         </div>
       )}
+      {matchingSkills.length > 0 && (
+        <div className="mention-list" id="skill-list" role="listbox" aria-label="Skills">
+          {matchingSkills.map((skill, i) => (
+            <button key={skill.name} id={`skill-${skill.name}`} type="button"
+              className={`picker-item menu-item ${i === pick ? "active" : ""}`} role="option" aria-selected={i === pick}
+              onMouseDown={(e) => e.preventDefault()} onClick={() => chooseSkill(skill)}>
+              <span className="mention-name">/{skill.name}</span>
+              {skill.description && <span className="muted small mention-about">{skill.description}</span>}
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         ref={area}
         aria-label="Message"
@@ -2431,10 +2469,10 @@ export function Composer(props: {
         maxLength={props.maxLength}
         placeholder={props.placeholder}
         value={text}
-        aria-autocomplete={props.mentions ? "list" : undefined}
-        aria-expanded={props.mentions ? offered.length > 0 : undefined}
-        aria-controls={offered.length ? "mention-list" : undefined}
-        aria-activedescendant={offered.length ? `mention-${offered[Math.min(pick, offered.length - 1)].id}` : undefined}
+        aria-autocomplete={props.mentions || props.skills ? "list" : undefined}
+        aria-expanded={props.mentions || props.skills ? offered.length + matchingSkills.length > 0 : undefined}
+        aria-controls={matchingSkills.length ? "skill-list" : offered.length ? "mention-list" : undefined}
+        aria-activedescendant={matchingSkills.length ? `skill-${matchingSkills[Math.min(pick, matchingSkills.length - 1)].name}` : offered.length ? `mention-${offered[Math.min(pick, offered.length - 1)].id}` : undefined}
         onChange={(e) => {
           setText(e.target.value);
           setCaret(e.target.selectionStart ?? e.target.value.length);
@@ -2904,6 +2942,7 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
           keepText
           draft={NEW_TASK_DRAFT}
           target={uploadTarget}
+          skills={{ host: target, cwd, load: actions.listSkills }}
           upload={actions.upload}
           onSubmit={start}
           voice={{ scope: NEW_TASK_DRAFT, cue: null, approval: false, carry: true }}
@@ -3632,6 +3671,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             }}
             appendFor={meta.id}
             target={uploadTarget}
+            skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
             upload={actions.upload}
             onSubmit={submit}
             voice={voice}

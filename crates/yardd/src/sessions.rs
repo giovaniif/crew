@@ -172,7 +172,9 @@ pub async fn start_queued(app: &Arc<App>, sid: &str) {
         crate::slack::guest_turn(app, sid, &text, origin);
         return;
     }
-    start_turn(app, sid, &crate::origins::engine_text(&text, origin.as_ref()), &attachments).await;
+    let cwd = app.meta(sid).map(|m| m.cwd).unwrap_or_default();
+    let framed = crate::origins::engine_text(&text, origin.as_ref());
+    start_turn(app, sid, &crate::skills::expand(&cwd, &framed), &attachments).await;
 }
 
 pub async fn start_engine(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
@@ -231,7 +233,7 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
             if items.is_empty() {
                 return;
             }
-            let (text, attachments) = engine_input(&items);
+            let (text, attachments) = engine_input(app, sid, &items);
             // Owed before the engine reads them, so a turn that ends right
             // after still answers them.
             let tagged = origins_of(&items);
@@ -279,19 +281,21 @@ fn open_turn(app: &Arc<App>, sid: &str, items: &[Value]) -> Option<(String, Vec<
             return None;
         }
     }
-    let (text, attachments) = engine_input(items);
+    let (text, attachments) = engine_input(app, sid, items);
     app.emit(sid, json!({ "type": "turn_started" }));
     Some((text, attachments))
 }
 
 /// What the engine reads for messages that go together: each framed with
 /// where it came from (see `origins::engine_text`), joined like `combine`.
-fn engine_input(items: &[Value]) -> (String, Vec<Value>) {
+fn engine_input(app: &App, sid: &str, items: &[Value]) -> (String, Vec<Value>) {
+    let cwd = app.meta(sid).map(|m| m.cwd).unwrap_or_default();
     let framed: Vec<Value> = items
         .iter()
         .map(|i| {
             let origin = Some(&i["origin"]).filter(|o| o.is_object());
-            json!({ "text": crate::origins::engine_text(i["text"].as_str().unwrap_or(""), origin), "attachments": i["attachments"] })
+            let text = crate::origins::engine_text(i["text"].as_str().unwrap_or(""), origin);
+            json!({ "text": crate::skills::expand(&cwd, &text), "attachments": i["attachments"] })
         })
         .collect();
     combine(&framed)

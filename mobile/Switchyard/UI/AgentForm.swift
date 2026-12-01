@@ -134,7 +134,7 @@ struct AgentFormView: View {
             Form {
                 Section {
                     HStack(spacing: 14) {
-                        AgentAvatar(name: name.isEmpty ? "?" : name, color: color, size: 56)
+                        AgentAvatar(id: existing?.id ?? "new", color: color, face: face, size: 56)
                         TextField("Name it", text: $name)
                             .font(.title3.weight(.semibold))
                             .textInputAutocapitalization(.words)

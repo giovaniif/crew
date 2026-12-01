@@ -237,7 +237,7 @@ final class Yard {
                 for (id, t) in threads { threads[id]?.items = ThreadReducer.releaseApprovals(t.items) }
             }
             // Status queries an older host does not know are not worth a banner.
-            if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read"].contains(what) { return }
+            if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read", "skills.list"].contains(what) { return }
             problem = msg["message"].string ?? "The host refused that."
         case let op where op.hasPrefix("slack"):
             slack.receive(msg, hosts: hosts.map(\.id))

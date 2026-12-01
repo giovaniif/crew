@@ -10,6 +10,30 @@ final class SlackTests: XCTestCase {
         return SlackMessage(.object(j))!
     }
 
+    func testConnectedInboxIsAvailableBeforeItHasMessagesAndReloadsAfterReconnect() {
+        var state = SlackState()
+        let snapshot: JSON = ["slack": ["hosts": ["server": ["me": ["step": "ready"]]]]]
+        state.snapshot(snapshot, hosts: ["server"])
+        XCTAssertEqual(state.from, "server")
+        XCTAssertTrue(state.connected)
+        XCTAssertTrue(state.shown)
+
+        let key = SlackState.pageKey("T", "D")
+        state.markLoading(key)
+        let epoch = state.epoch
+        state.hostSnapshot("server", [:], hosts: ["server"])
+        XCTAssertGreaterThan(state.epoch, epoch)
+        XCTAssertNil(state.pages[key])
+    }
+
+    func testSkillQueryOnlyMatchesAnUnfinishedLeadingCommand() {
+        XCTAssertEqual(PromptSkill.query("/"), "")
+        XCTAssertEqual(PromptSkill.query("  /Review-fix"), "review-fix")
+        XCTAssertNil(PromptSkill.query("/review "))
+        XCTAssertNil(PromptSkill.query("look at /review"))
+        XCTAssertNil(PromptSkill.query("/tmp/file"))
+    }
+
     // MARK: Markup
 
     func testParsesSlackMarkup() {

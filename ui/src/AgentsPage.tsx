@@ -791,6 +791,7 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
             large
             draft={`agent:${agent.id}`}
             target={target}
+            skills={{ host, cwd: agent.cwd, load: actions.listSkills }}
             upload={actions.upload}
             busy={sending || !online}
             onSubmit={send}

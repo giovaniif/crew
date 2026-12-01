@@ -175,6 +175,23 @@ printf 'TEST-preview contents\n' > "$(v work)/TEST-preview.txt"
 yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/TEST-preview.txt"]},{"fill":"label:Message","value":"TEST-preview the file"},{"click":"role:button:Send"},{"click":"role:button:Open TEST-preview.txt"},{"expect":"role:dialog:TEST-preview.txt","text":"TEST-preview contents"},{"expect":"role:button:Download"},{"shot":"sent-file"},{"press":"Escape"},{"expect":"role:dialog:TEST-preview.txt","count":0},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"click":"role:button:Go back"},{"expect":"role:button:Open TEST-preview.txt"},{"reload":true},{"click":"role:button:Go forward"},{"expect":"role:heading:Settings"},{"shot":"history-forward"}]'
 ```
 
+### cross-harness-skills
+Viewports: both
+The composer offers skills from the selected host and folder. Selecting one
+leaves the slash command in the transcript and sends its local instructions
+path to the engine.
+
+```sh
+DIR="$(v work)/TEST-skills"
+mkdir -p "$DIR/.agents/skills/fixture-review"
+printf '%s\n' '---' 'name: fixture-review' 'description: Review the test changes' '---' 'Check the fixture.' > "$DIR/.agents/skills/fixture-review/SKILL.md"
+yv var set skill_dir "$DIR"
+yv api '{"op":"skills.list","cwd":"{{skill_dir}}","ref":"test-skills"}' --wait '{"op":"skills.list","skills":[{"name":"fixture-review","description":"Review the test changes"}]}'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{skill_dir}}","text":"TEST-start skill fixture"}' --wait '{"op":"created"}' --save skill_sid=sessionId
+yv drive 'session:{{skill_sid}}' --steps '[{"fill":"label:Message","value":"/fixture"},{"expect":"role:listbox:Skills"},{"expect":"role:option:/fixture-review","text":"Review the test changes"},{"shot":"skill-completion"},{"press":"Enter"},{"expect":{"label":"Message"},"value":"/fixture-review "},{"fill":"label:Message","value":"/fixture-review TEST-check this"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Use the fixture-review skill."},{"expect":"css:.thread .user-message","text":"/fixture-review TEST-check this"}]'
+jq -se 'any(.[][]; .text? and (.text | contains("fixture-review/SKILL.md")))' "$(v fake)/turn-inputs.jsonl"
+```
+
 ## Gotchas
 - `.session-title` is also every sidebar row's title, so `document.querySelector(".session-title")` reads the top row, not the open session. The open session is `.session-row.active .session-title`; it is in the DOM on a phone too, inside the closed drawer.
 - A `wait` or `expect` on a target needs it visible: on a phone the drawer's rows are hidden, so wait on `css:.thread` and read the row with `eval`. `selection-survives-a-re-sort` timed out at mobile on `.session-row.active` until it did that (2026-11-26).

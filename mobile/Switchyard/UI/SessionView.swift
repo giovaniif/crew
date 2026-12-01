@@ -106,6 +106,7 @@ struct SessionView: View {
                     text: draft, uploads: $uploads,
                     placeholder: placeholder,
                     running: running,
+                    skillScope: PromptSkillScope(yard: yard, host: session?.host ?? "local", cwd: session?.cwd ?? ""),
                     onSend: send,
                     onStop: { yard.interrupt(id) },
                     upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: id, host: session?.host ?? "local") }
@@ -116,6 +117,15 @@ struct SessionView: View {
         .navigationTitle(session?.displayTitle ?? "Session")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            if let session, let agent = yard.agentOf(session) {
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 6) {
+                        AgentAvatar(agent: agent, size: 34)
+                        Text(agent.name).font(.headline).lineLimit(1)
+                    }
+                    .accessibilityIdentifier("agent-conversation-title")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) { menu }
         }
         .onAppear {

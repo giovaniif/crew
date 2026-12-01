@@ -26,6 +26,7 @@ struct Composer: View {
     /// The session is working: an empty box offers Stop.
     var running = false
     var allowVoiceMode = true
+    var skillScope: PromptSkillScope?
     var onSend: () -> Void
     var onStop: (() -> Void)?
     var upload: (String, String, Data) async -> Result<Attachment, YardError>
@@ -36,6 +37,15 @@ struct Composer: View {
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var showPhotos = false
     @State private var showFiles = false
+
+    @State private var skills: [PromptSkill] = []
+    @State private var loadedScope: String?
+
+    private var skillQuery: String? { PromptSkill.query(text) }
+    private var skillOptions: [PromptSkill] {
+        guard let query = skillQuery, loadedScope == skillScope?.key else { return [] }
+        return Array(skills.filter { $0.name.hasPrefix(query) }.prefix(6))
+    }
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var uploading: Bool { uploads.contains { $0.state == .uploading } }
@@ -53,6 +63,7 @@ struct Composer: View {
                         .glassEffectID("bar", in: glass)
                         .transition(.blurReplace)
                 } else {
+                    if !skillOptions.isEmpty { skillSuggestions }
                     inputRow
                 }
             }
@@ -67,11 +78,46 @@ struct Composer: View {
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             if case .success(let urls) = result { for url in urls { attachFile(url) } }
         }
+        .task(id: skillQuery == nil ? nil : skillScope?.key) {
+            guard let scope = skillScope, skillQuery != nil else { return }
+            let catalog = await scope.load()
+            guard !Task.isCancelled else { return }
+            skills = catalog
+            loadedScope = scope.key
+        }
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
             photoItems = []
             for (i, item) in items.enumerated() { attachPhoto(item, n: i + 1) }
         }
+    }
+
+    private var skillSuggestions: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(skillOptions) { skill in
+                    Button {
+                        text = "/\(skill.name) "
+                        focused = true
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("/\(skill.name)").font(.subheadline.weight(.semibold))
+                            if !skill.description.isEmpty {
+                                Text(skill.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(maxHeight: 200)
+        .glassEffect(.regular, in: .rect(cornerRadius: 18))
+        .accessibilityLabel("Skills")
     }
 
     private var inputRow: some View {
