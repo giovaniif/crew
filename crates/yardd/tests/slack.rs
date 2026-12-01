@@ -1198,6 +1198,43 @@ async fn watching_reviewer(c: &mut Client) -> String {
     id
 }
 
+/// The thread shows a person an answer mentions by name: Slack's mention
+/// (`<@U0123ABCD>`) is asked of Slack once with the agent's own app, and an id
+/// nobody can name is left out rather than echoed back as the id.
+#[tokio::test]
+async fn a_member_a_thread_mentions_is_named_and_never_shown_as_an_id() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-people");
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+
+    // No Slack connected at all: nothing is made up, and the id comes back as nothing.
+    let from = c.mark();
+    c.send(json!({ "op": "slack.people", "ids": ["U0BLEUDQDMP"], "ref": "nobody" })).await;
+    let none = c.wait_after(from, "names without Slack", |m| m["op"] == "slack.people" && m["ref"] == "nobody").await;
+    assert_eq!(none["people"], json!({}), "{none}");
+
+    // Its workspace's members, through the agent's app (`users:read`).
+    let id = watching_reviewer(&mut c).await;
+    let from = c.mark();
+    c.send(json!({ "op": "slack.people", "agentId": id, "ids": ["UANA", "USTRANGER", "not-an-id"], "ref": "people" })).await;
+    let names = c.wait_after(from, "the names", |m| m["op"] == "slack.people" && m["ref"] == "people").await;
+    assert_eq!(names["people"], json!({ "UANA": "TEST-Ana", "USTRANGER": "TEST-Stranger" }), "{names}");
+    let asked = fake.state()["calls"].as_array().unwrap().clone();
+    assert!(asked.iter().any(|c| c["method"] == "users.info" && c["params"]["user"] == "UANA"), "asked Slack for the name: {asked:?}");
+
+    // Asked again, the names are kept: no second trip to Slack.
+    let before = asked.len();
+    let from = c.mark();
+    c.send(json!({ "op": "slack.people", "agentId": id, "ids": ["UANA"], "ref": "again" })).await;
+    let again = c.wait_after(from, "the kept name", |m| m["op"] == "slack.people" && m["ref"] == "again").await;
+    assert_eq!(again["people"], json!({ "UANA": "TEST-Ana" }), "{again}");
+    let after = fake.state()["calls"].as_array().unwrap().clone();
+    assert_eq!(after.iter().filter(|c| c["method"] == "users.info" && c["params"]["user"] == "UANA").count(), 1, "{after:?}");
+    assert!(after.len() >= before);
+}
+
 /// An integration's alert, as Slack sends a `bot_message`: no user, the
 /// words in an attachment.
 fn alert(bot: &str, name: &str, title: &str, text: &str) -> Value {

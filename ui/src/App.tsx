@@ -50,6 +50,8 @@ import { MobileSetup, MobileSetupButton } from "./MobileSetup";
 import { CopyButton } from "./CopyButton";
 import { phoneTargets } from "./mobile";
 import { isAgentHome, loadChoice, loadFolder, loadHost, readRecent, rememberSession, validChoice, type Choice } from "./sessionDefaults";
+import { mentionName, mentionedIds, mentionParts, watchedNotice } from "./slackText";
+import { SlackBody } from "./SlackMarkup";
 export { isAgentHome, loadChoice, readRecent } from "./sessionDefaults";
 export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
@@ -3326,6 +3328,35 @@ export function BranchPicker(props: { current: string; branches: string[]; value
 
 /* ---------- session ---------- */
 
+/** The texts a thread draws with Slack's markup: an agent's answers (it writes
+ *  `<@U0123>` when it means a person, because Slack does), and what came in
+ *  from Slack (a watched notice's messages are escaped inside its tags). */
+function slackTextsOf(item: Item): string[] {
+  if (item.kind === "assistant") return [item.text];
+  if (item.kind !== "user" || item.origin?.kind !== "slack") return [];
+  return item.origin.watched ? (watchedNotice(item.text)?.messages.map((m) => m.text) ?? []) : [item.text];
+}
+
+/** Slack members by id, for the thread's mentions: the ids it draws are asked
+ *  of yardd once each (`slack.people`), and kept as the answers come. */
+function useSlackNames(items: Item[], agentId: string | undefined, actions: Actions): Record<string, string> {
+  const [names, setNames] = useState<Record<string, string>>({});
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    const ids = items.flatMap(slackTextsOf).flatMap(mentionedIds).filter((id) => !asked.current.has(id));
+    if (!ids.length) return;
+    for (const id of new Set(ids)) asked.current.add(id);
+    let live = true;
+    void actions.slackNames([...new Set(ids)], agentId).then((found) => {
+      if (live && Object.keys(found).length) setNames((known) => ({ ...known, ...found }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [items, agentId, actions]);
+  return names;
+}
+
 function SessionView({ meta, state, actions, before, embedded }: { meta: SessionMeta; state: State; actions: Actions; before?: React.ReactNode; embedded?: boolean }) {
   const [workspace, setWorkspace] = useState(false);
   const [workspaceCollapsed, setWorkspaceCollapsed] = usePanelCollapsed("yard.workspaceCollapsed");
@@ -3345,6 +3376,9 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   useEffect(() => setWorkspace(false), [wide]);
   const thread = state.threads[meta.id];
   const items = thread?.items ?? [];
+  // A Slack mention shows the person, not their id: the ids the thread draws,
+  // resolved once each (slack.people).
+  const slackNames = useSlackNames(items, meta.agent ?? undefined, actions);
   const changes = state.changes[meta.id];
   const busy = meta.status === "running" || meta.status === "needs_approval";
   const host = hostOf(meta);
@@ -3519,6 +3553,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       onDecide={(id, d, answers) => actions.approve(meta.id, id, d, answers)}
       asker={ENGINE_NAME[meta.engine]}
       agents={state.agents}
+      names={slackNames}
     />
     )}
     </Fragment>
@@ -4303,6 +4338,53 @@ export function QueueNotice({ reason, starting, onStart }: {reason: string; star
   );
 }
 
+/* ---------- a watched channel's notice ---------- */
+
+/** Where a notice's link goes: Slack's own page when it is one, else the host
+ *  that serves it. Only an http(s) address is a link. */
+function noticeLink(url: string): { href: string; label: string } | null {
+  const href = webHref(url);
+  if (!href) return null;
+  try {
+    const { hostname } = new URL(href);
+    return { href, label: /(^|\.)slack\.com$/.test(hostname) ? "Open in Slack" : hostname };
+  } catch {
+    return null;
+  }
+}
+
+/** A watched channel's notice reads as the messages Slack showed: who wrote
+ *  it, when, and what it said. yardd hands it to the agent as `<watched>` tags
+ *  so it treats them as data (slack.rs `watched_text`); the tags are not for
+ *  him to read, and a message of his own is never one. */
+function WatchedNotice({ notice, names }: { notice: NonNullable<ReturnType<typeof watchedNotice>>; names: Record<string, string> }) {
+  return (
+    <div className="watched-notice">
+      {notice.messages.map((m, i) => {
+        const link = noticeLink(m.link);
+        return (
+          <div className="watched-message" key={m.ts || i}>
+            <div className="watched-head">
+              <strong>{m.from || "Someone"}</strong>
+              {m.repeated > 0 && <span className="muted"> · the same words {m.repeated + 1} times</span>}
+              {m.at && <span className="muted"> · {m.at}</span>}
+              {link && (
+                <a className="watched-link" href={link.href} target="_blank" rel="noopener noreferrer">
+                  {link.label}
+                </a>
+              )}
+            </div>
+            <div className="slack-text watched-text">
+              <SlackBody text={m.text} names={names} />
+            </div>
+          </div>
+        );
+      })}
+      {notice.more && <p className="muted small watched-more">{notice.more}</p>}
+    </div>
+  );
+}
+
 function ItemView(props: {
   item: Item;
   /** For a hand-off note: the session on the other side. */
@@ -4319,6 +4401,8 @@ function ItemView(props: {
   asker?: string;
   /** Whose face goes on a message from another agent. */
   agents: Agent[];
+  /** Slack members by id: a mention in an answer or a notice reads as the person. */
+  names?: Record<string, string>;
 }) {
   const { item, onDecide } = props;
   switch (item.kind) {
@@ -4326,8 +4410,9 @@ function ItemView(props: {
       const origin = originLabel(item.origin);
       if (!item.attachments?.length && !origin) return <UserBubble text={item.text} />;
       const from = origin && props.agents.find((a) => a.id === origin.agentId);
+      const notice = item.origin?.kind === "slack" && item.origin.watched ? watchedNotice(item.text) : null;
       return (
-        <div className="user-message">
+        <div className={notice ? "user-message user-message-notice" : "user-message"}>
           {origin && (
             <div className={`origin-badge origin-${item.origin!.kind}`} title={item.origin!.kind === "slack" ? "Its answer is posted back to the Slack thread." : undefined}>
               {from ? <AgentAvatar agent={from} size="xs" /> : <span className="origin-dot" aria-hidden="true" />}
@@ -4341,7 +4426,7 @@ function ItemView(props: {
             ))}
             </div>
           ) : null}
-          {item.text && <UserBubble text={item.text} />}
+          {item.text && (notice ? <WatchedNotice notice={notice} names={props.names ?? {}} /> : <UserBubble text={item.text} />)}
         </div>
       );
     }
@@ -4357,7 +4442,7 @@ function ItemView(props: {
         </div>
       );
     case "assistant":
-      return <Markdown text={item.text} quotable />;
+      return <Markdown text={item.text} quotable names={props.names} />;
     case "tool":
     case "reasoning":
       return <WorkEntry entry={item} />;
@@ -4521,9 +4606,25 @@ function webHref(raw: string): string | null {
   }
 }
 
-function inline(text: string): ReactNode[] {
+/** Slack writes a mention of a person as `<@U0123ABCD>`; an agent's answer is
+ *  posted to Slack as it is, so the thread must not show the id. The names
+ *  come from yardd (`slack.people`), and a member it could not name reads as
+ *  "someone", never as an id. */
+function mentions(text: string, names: Record<string, string>): ReactNode[] {
+  return mentionParts(text).map((part, i) =>
+    "text" in part ? (
+      <Fragment key={i}>{part.text}</Fragment>
+    ) : (
+      <span key={i} className="slack-mention" title={names[part.id] ? undefined : `A Slack member (${part.id})`}>
+        {`@${mentionName(part.id, part.label, names)}`}
+      </span>
+    ),
+  );
+}
+
+function inline(text: string, names?: Record<string, string>): ReactNode[] {
   return text.split(INLINE).map((part, i) => {
-    if (i % 2 === 0) return part;
+    if (i % 2 === 0) return names ? mentions(part, names) : part;
     const link = part.match(/^\[`?([^\]`]+)`?\]\(([^)]+)\)$/);
     const destination = link?.[2] ?? part.replace(/[.,;:!?]+$/, "");
     const href = webHref(destination);
@@ -4541,7 +4642,7 @@ function inline(text: string): ReactNode[] {
     if (file) return <FileLink key={i} path={file} label={link[1]} />;
     if (link) return <code key={i}>{link[1]}</code>;
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return <code key={i}>{part.slice(1, -1)}</code>;
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{inline(part.slice(2, -2))}</strong>;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{inline(part.slice(2, -2), names)}</strong>;
     return part;
   });
 }
@@ -4577,7 +4678,9 @@ function MdTableView({ table }: { table: MdTable }) {
   );
 }
 
-export function Markdown({ text, quotable }: { text: string; quotable?: boolean }) {
+/** An agent's answer, as Markdown. `names`: Slack members by id, so a mention
+ *  it wrote for Slack (`<@U0123>`) reads as the person, in the thread too. */
+export function Markdown({ text, quotable, names }: { text: string; quotable?: boolean; names?: Record<string, string> }) {
   const blocks = fencedBlocks(text);
   return (
     <div className="prose" data-quotable={quotable ? "" : undefined}>
@@ -4599,7 +4702,7 @@ export function Markdown({ text, quotable }: { text: string; quotable?: boolean 
                 case "heading":
                   return (
                     <h3 key={key} data-level={seg.level}>
-                      {inline(seg.text)}
+                      {inline(seg.text, names)}
                     </h3>
                   );
                 case "quote":
@@ -4608,7 +4711,7 @@ export function Markdown({ text, quotable }: { text: string; quotable?: boolean 
                       {seg.lines.map((l, k) => (
                         <span key={k}>
                           {k > 0 && <br />}
-                          {inline(l)}
+                          {inline(l, names)}
                         </span>
                       ))}
                     </blockquote>
@@ -4619,7 +4722,7 @@ export function Markdown({ text, quotable }: { text: string; quotable?: boolean 
                   return (
                     <List key={key} start={seg.kind === "ol" ? seg.start : undefined}>
                       {seg.items.map((item, k) => (
-                        <li key={k}>{inline(item)}</li>
+                        <li key={k}>{inline(item, names)}</li>
                       ))}
                     </List>
                   );
@@ -4630,7 +4733,7 @@ export function Markdown({ text, quotable }: { text: string; quotable?: boolean 
                       {seg.lines.map((l, k) => (
                         <span key={k}>
                           {k > 0 && <br />}
-                          {inline(l)}
+                          {inline(l, names)}
                         </span>
                       ))}
                     </p>

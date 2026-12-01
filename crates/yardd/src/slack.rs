@@ -994,6 +994,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     if msg["op"].as_str().is_some_and(|op| op.starts_with("slack.inbox.")) {
         return inbox::handle(app, direct, msg).await;
     }
+    if msg["op"] == "slack.people" {
+        return people(app, direct, msg).await;
+    }
     let slack = &app.slack;
     let agent = || -> Result<crate::agents::Agent> { app.agents.get(msg["agentId"].as_str().context("missing `agentId`")?).filter(|a| !a.hosted).context("no such agent") };
     let token = || msg["token"].as_str().unwrap_or("").trim().to_string();
@@ -1164,6 +1167,53 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     }
     broadcast(app);
     let _ = direct.send(json!({ "op": "slack", "slack": view(app), "ref": msg["ref"] }).to_string());
+    Ok(())
+}
+
+/// Names for the Slack members a conversation mentions, by id. Slack writes
+/// a person as `<@U0123ABCD>`, and an agent's answer goes to Slack as it is
+/// written, so a thread that showed the id showed nothing a reader knows.
+/// Names seen in the workspace's own traffic are kept already; the rest are
+/// asked of Slack once each (`users:read`), with the agent's own app when the
+/// ids are from its workspace, else his. An id Slack cannot name is left out:
+/// the page reads it as an unnamed person, never as the id.
+async fn people(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
+    let slack = &app.slack;
+    let ids: Vec<String> = msg["ids"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str())
+        .map(|id| id.trim().to_uppercase())
+        .filter(|id| user_id_ok(id))
+        .take(50)
+        .collect();
+    let token = msg["agentId"]
+        .as_str()
+        .and_then(|agent| slack.app_of(agent))
+        .map(|app| app.bot_token)
+        .filter(|t| !t.is_empty())
+        .or_else(|| slack.me().filter(|m| m.step() == "ready").map(|m| m.user_token))
+        .unwrap_or_default();
+    let mut names = serde_json::Map::new();
+    for id in ids {
+        if let Some(name) = slack.names.lock().unwrap().get(&id).cloned() {
+            names.insert(id, json!(name));
+            continue;
+        }
+        if token.is_empty() {
+            continue;
+        }
+        let name = slack.user_name(&token, &id).await;
+        if name != id {
+            names.insert(id, json!(name));
+        }
+    }
+    let mut reply = json!({ "op": "slack.people", "people": names });
+    if !msg["ref"].is_null() {
+        reply["ref"] = msg["ref"].clone();
+    }
+    let _ = direct.send(reply.to_string());
     Ok(())
 }
 
