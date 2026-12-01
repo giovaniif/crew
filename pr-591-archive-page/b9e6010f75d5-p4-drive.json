@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "912358ab53beb97e1421803fccf9c30a54a5037d",
+    "short": "912358a",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T18:03:24.013Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-is-switchyard-actually-released-1189/.verify/drives/2026-12-01T18-03-31-540Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3739,
+      "steps": 14,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-is-switchyard-actually-released-1189/.verify/drives/2026-12-01T18-03-31-540Z/archive-menu-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-is-switchyard-actually-released-1189/.verify/drives/2026-12-01T18-03-31-540Z/archived-sessions-page-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(window.__SWITCHYARD_APP_MENU__ = true, true)",
+          "value": true
+        },
+        {
+          "step": 1,
+          "eval": "(document.querySelector(\".session-list\").scrollTop = 9999, document.querySelector(\".session-list\").scrollHeight > document.querySelector(\".session-list\").clientHeight)",
+          "value": true
+        },
+        {
+          "step": 9,
+          "eval": "location.hash",
+          "value": "#/sessions/archived"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
