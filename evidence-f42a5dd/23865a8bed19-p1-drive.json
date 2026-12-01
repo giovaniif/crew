@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "32431b1c6164d177d84c78f884b53899601d01d8",
+    "short": "32431b1",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T21:15:38.127Z"
+  },
+  "dir": "/tmp/opencode/base-drive",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2915,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/base-drive/before-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

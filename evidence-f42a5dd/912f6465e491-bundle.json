@@ -1,0 +1,320 @@
+{
+  "v": 1,
+  "claim": "A watched Slack channel's notice shows yardd's <watched> tags and a thread_ts in the conversation, and an answer's mention of a person shows the raw id (<@U0BLEUDQDMP>) instead of the name",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-thread-render",
+  "base": "b2b71d81636ac991cc63f6d6e23cb291c6411781",
+  "head": "f42a5dd1f3db22e505816d7c38b9255efe35109d",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/SlackMarkup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackText.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackText.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T21:15:17.873Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "32431b1c6164d177d84c78f884b53899601d01d8",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "23865a8bed19b400878de1146608a640fed37b6af68fb0d196f74525ac2fad3f"
+        },
+        {
+          "path": "p1-before-desktop.png",
+          "sha256": "a1339e40dbe715188dd3db916fed4e98a0cc43a987d582391be6074c6b567048"
+        }
+      ],
+      "addedAt": "2026-12-01T21:16:01.783Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "32431b1c6164d177d84c78f884b53899601d01d8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "4594884d5d59976bbc4a741d4f1faa23bddb5e996129f47c7b50624799bcf08f"
+        }
+      ],
+      "addedAt": "2026-12-01T21:16:05.917Z",
+      "cmd": "verify/yv map run slack --recipe a-watched-channel",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "regression",
+      "at": "7ec2f875822d7c19e6f60267652fb264c7d6d393",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-map-slack.json",
+          "sha256": "330f9742147627342b80ea50c1e5fdb6a16fc5758e59b83801798d694da01fde"
+        }
+      ],
+      "addedAt": "2026-12-01T21:35:20.840Z",
+      "cmd": "verify/yv map run slack",
+      "exit": 1,
+      "failingRecipes": [
+        "slack/fold-filter-and-favorites",
+        "slack/inbox-profile-and-file-permissions",
+        "slack/a-watched-channel",
+        "slack/a-watched-message-filter"
+      ],
+      "passingRecipes": [
+        "slack/not-connected",
+        "slack/an-agents-own-slack-app",
+        "slack/allow-from-an-agents-app",
+        "slack/answer-in-the-slack-thread",
+        "slack/connect-your-slack",
+        "slack/tokens-stay-in-yardd",
+        "slack/mixed-sidebar-groups-and-new-dm",
+        "slack/your-direct-messages",
+        "slack/reply-react-and-read",
+        "slack/someone-new-writes",
+        "slack/import-a-channel",
+        "slack/the-first-import",
+        "slack/messages-as-slack-draws-them",
+        "slack/format-link-and-mention-people",
+        "slack/files-images-and-videos",
+        "slack/allow-files-for-an-older-app",
+        "slack/call-an-agent-from-slack",
+        "slack/call-an-agent-on-another-host",
+        "slack/reply-box-thread-routes-to-the-apps-host",
+        "slack/pick-an-agent-with-the-keys",
+        "slack/one-icon-per-picture",
+        "slack/one-token-with-a-public-address",
+        "slack/read-in-slack-read-here",
+        "slack/your-slack-from-another-device",
+        "slack/double-click-on-disconnect-only-asks",
+        "slack/threads-and-mentions",
+        "slack/search-slack-and-open-agent-work",
+        "slack/shared-owner-dm"
+      ]
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f42a5dd1f3db22e505816d7c38b9255efe35109d",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-3-drive.json",
+          "sha256": "fdf764ecae89d74c221b1e04bdea3f433173235d985e1dc3bce9e71bf4b00533"
+        },
+        {
+          "path": "p4-2-after-mobile.png",
+          "sha256": "3a6e22bf7a5913932ca450d9bd4f9b953de6894ab2e03bb16a56678106db1685"
+        },
+        {
+          "path": "p4-2-after-desktop.png",
+          "sha256": "1d19c1f5530991d055b95f368531143d5be7fd3eaa3ff1606051df9c890e9023"
+        },
+        {
+          "path": "p4-4-drive.json",
+          "sha256": "a0426ebd5dd8726a60556785887c220bf84ec57206f0b20bfa0777f10f816190"
+        },
+        {
+          "path": "p4-2-mention-desktop.png",
+          "sha256": "4d6e9b27c76c617d0b0bdc43ab4e77c30dfc96ecee167b3a6429379b18cb6f94"
+        }
+      ],
+      "addedAt": "2026-12-01T22:06:50.632Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "f42a5dd1f3db22e505816d7c38b9255efe35109d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "354f9fd1cd683bf1a8442e9332ad1b6e3bd9578de8fc3036a5e3e886f25bc20e"
+        }
+      ],
+      "addedAt": "2026-12-01T22:06:50.679Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "f42a5dd1f3db22e505816d7c38b9255efe35109d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "0ad0c2dc9c5091d0623609976088f00de24d1e4558153cbd5e4fc13df0abf4d5"
+        }
+      ],
+      "addedAt": "2026-12-01T22:09:16.678Z",
+      "cmd": "verify/yv design-check --base b2b71d81636a",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "f42a5dd1f3db22e505816d7c38b9255efe35109d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-map-slack.json",
+          "sha256": "850eccc819a6b0ea86f3cfe50ffd7fbcbd085a213722769b07e930e15b69de63"
+        }
+      ],
+      "addedAt": "2026-12-01T22:09:20.580Z",
+      "cmd": "verify/yv map run slack",
+      "exit": 1,
+      "failingRecipes": [
+        "slack/reply-react-and-read",
+        "slack/fold-filter-and-favorites",
+        "slack/format-link-and-mention-people",
+        "slack/files-images-and-videos",
+        "slack/inbox-profile-and-file-permissions",
+        "slack/call-an-agent-from-slack",
+        "slack/call-an-agent-on-another-host",
+        "slack/reply-box-thread-routes-to-the-apps-host",
+        "slack/pick-an-agent-with-the-keys",
+        "slack/one-icon-per-picture",
+        "slack/your-slack-from-another-device",
+        "slack/double-click-on-disconnect-only-asks"
+      ],
+      "passingRecipes": [
+        "slack/not-connected",
+        "slack/an-agents-own-slack-app",
+        "slack/allow-from-an-agents-app",
+        "slack/answer-in-the-slack-thread",
+        "slack/connect-your-slack",
+        "slack/tokens-stay-in-yardd",
+        "slack/mixed-sidebar-groups-and-new-dm",
+        "slack/your-direct-messages",
+        "slack/someone-new-writes",
+        "slack/import-a-channel",
+        "slack/the-first-import",
+        "slack/messages-as-slack-draws-them",
+        "slack/allow-files-for-an-older-app",
+        "slack/one-token-with-a-public-address",
+        "slack/a-watched-channel",
+        "slack/a-watched-message-filter",
+        "slack/read-in-slack-read-here",
+        "slack/threads-and-mentions",
+        "slack/search-slack-and-open-agent-work",
+        "slack/shared-owner-dm"
+      ]
+    },
+    {
+      "id": 8,
+      "ref": "base",
+      "kind": "regression",
+      "at": "b2b71d81636ac991cc63f6d6e23cb291c6411781",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map-slack.json",
+          "sha256": "4afd8dcef4ec660dbb45e08211ea428f3b2e758e6e07f8f8b758b41e3be61651"
+        }
+      ],
+      "addedAt": "2026-12-01T22:31:28.960Z",
+      "cmd": "verify/yv map run slack",
+      "exit": 1,
+      "failingRecipes": [
+        "slack/reply-react-and-read",
+        "slack/fold-filter-and-favorites",
+        "slack/format-link-and-mention-people",
+        "slack/files-images-and-videos",
+        "slack/inbox-profile-and-file-permissions",
+        "slack/call-an-agent-from-slack",
+        "slack/call-an-agent-on-another-host",
+        "slack/reply-box-thread-routes-to-the-apps-host",
+        "slack/pick-an-agent-with-the-keys",
+        "slack/one-icon-per-picture",
+        "slack/a-watched-channel",
+        "slack/a-watched-message-filter",
+        "slack/your-slack-from-another-device",
+        "slack/double-click-on-disconnect-only-asks"
+      ],
+      "passingRecipes": [
+        "slack/not-connected",
+        "slack/an-agents-own-slack-app",
+        "slack/allow-from-an-agents-app",
+        "slack/answer-in-the-slack-thread",
+        "slack/connect-your-slack",
+        "slack/tokens-stay-in-yardd",
+        "slack/mixed-sidebar-groups-and-new-dm",
+        "slack/your-direct-messages",
+        "slack/someone-new-writes",
+        "slack/import-a-channel",
+        "slack/the-first-import",
+        "slack/messages-as-slack-draws-them",
+        "slack/allow-files-for-an-older-app",
+        "slack/one-token-with-a-public-address",
+        "slack/read-in-slack-read-here",
+        "slack/threads-and-mentions",
+        "slack/search-slack-and-open-agent-work",
+        "slack/shared-owner-dm"
+      ]
+    }
+  ]
+}

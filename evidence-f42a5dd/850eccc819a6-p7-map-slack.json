@@ -1,0 +1,315 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-01T22:20:04.168Z",
+      "counts": {
+        "pass": 20,
+        "fail": 12
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "not-connected",
+          "status": "pass",
+          "ms": 7409
+        },
+        {
+          "label": "an-agents-own-slack-app",
+          "status": "pass",
+          "ms": 13265
+        },
+        {
+          "label": "allow-from-an-agents-app",
+          "status": "pass",
+          "ms": 16611
+        },
+        {
+          "label": "answer-in-the-slack-thread",
+          "status": "pass",
+          "ms": 7877
+        },
+        {
+          "label": "connect-your-slack",
+          "status": "pass",
+          "ms": 12510
+        },
+        {
+          "label": "tokens-stay-in-yardd",
+          "status": "pass",
+          "ms": 2810
+        },
+        {
+          "label": "mixed-sidebar-groups-and-new-dm",
+          "status": "pass",
+          "ms": 21819
+        },
+        {
+          "label": "your-direct-messages",
+          "status": "pass",
+          "ms": 10853
+        },
+        {
+          "label": "reply-react-and-read",
+          "status": "fail",
+          "ms": 13596,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"click\":\"role:button:Send\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-10-55-183Z/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "T-Stranger 1 unread\\\": TEST-Ana, TEST-Stranger 1\\n    - button \\\"Actions for TEST-Ana, TEST-Stranger\\\"\\n    - button \\\"TEST-Fresh DM\\\"\\n    - button \\\"Actions for TEST-Fresh DM\\\"\\n  - group \\\"Agents\\\":\\n    - button \\\"Agents\\\" [expanded]\\n    - button \\\"TEST-Reviewer · Idle\\\"\\n    - button \\\"Actions for TEST-Reviewer\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- navigation \\\"Navigation history\\\":\\n  - button \\\"Go back\\\"\\n  - button \\\"Go forward\\\" [disabled]\\n- banner:\\n  - heading \\\"TEST-Ana\\\" [level=1]\\n  - button \\\"Add TEST-Ana to favorites\\\"\\n  - text: Direct message\\n- separator: Saturday, September 12\\n- strong: TEST-Ana\\n- text: 7:09 PM TEST-old news\\n- separator: Tuesday, September 22\\n- strong: TEST-Ana\\n- text: 7:09 PM TEST-older still\\n- separator: Saturday, November 28\\n- strong: TEST-Ana\\n- text: 7:09 PM TEST-are you around?\\n- strong: bold\\n- link \\\"a link\\\":\\n  - /url: https://example.com\\n- separator: Sunday, November 29\\n- strong: TEST-Owner\\n- text: 7:09 PM TEST-yes, @TEST-Ana\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 7:09 PM TEST-lunch tomorrow?\\n- button \\\"thumbsup, 1\\\" [pressed]: 👍 1\\n- button \\\"1 reply\\\":\\n  - strong: 1 reply\\n- textbox \\\"Message TEST-Ana\\\": TEST-on my way <desktop>\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\"\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 14% · Memory 67%\\\": iso-host 14% · 67%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"click\\\":\\\"role:button:Send\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-10-55-183Z/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "someone-new-writes",
+          "status": "pass",
+          "ms": 3952
+        },
+        {
+          "label": "import-a-channel",
+          "status": "pass",
+          "ms": 46423
+        },
+        {
+          "label": "the-first-import",
+          "status": "pass",
+          "ms": 10344
+        },
+        {
+          "label": "fold-filter-and-favorites",
+          "status": "fail",
+          "ms": 15281,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"eval\":\"Math.round(document.querySelector(\\\".slack-row:hover .slack-unread\\\").getBoundingClientRect().right) === window.at\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-12-21-148Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\n- banner:\\n  - heading \\\"TEST-Ana\\\" [level=1]\\n  - button \\\"Remove TEST-Ana from favorites\\\" [pressed]\\n  - text: Direct message\\n- button \\\"Load older messages\\\"\\n- separator: Saturday, November 28\\n- strong: TEST-Ana\\n- text: 7:09 PM TEST-are you around?\\n- strong: bold\\n- link \\\"a link\\\":\\n  - /url: https://example.com\\n- separator: Sunday, November 29\\n- strong: TEST-Owner\\n- text: 7:09 PM TEST-yes, @TEST-Ana\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 7:09 PM TEST-lunch tomorrow?\\n- button \\\"thumbsup, 1\\\" [pressed]: 👍 1\\n- button \\\"1 reply\\\":\\n  - strong: 1 reply\\n- separator: Today\\n- strong: TEST-Ana\\n- text: 7:12 PM TEST-and one from Ana\\n- textbox \\\"Message TEST-Ana\\\"\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 18% · Memory 67%\\\": iso-host 18% · 67%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 0,\n          \"eval\": \"(window.at = Math.round(document.querySelector(\\\".slack-row .slack-unread\\\").getBoundingClientRect().right), true)\",\n          \"value\": true\n        },\n        {\n          \"step\": 2,\n          \"eval\": \"Math.round(document.querySelector(\\\".slack-row:hover .slack-unread\\\").getBoundingClientRect().right) === window.at\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"eval\\\":\\\"Math.round(document.querySelector(\\\\\\\".slack-row:hover .slack-unread\\\\\\\").getBoundingClientRect().right) === window.at\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-12-21-148Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "messages-as-slack-draws-them",
+          "status": "pass",
+          "ms": 41738
+        },
+        {
+          "label": "format-link-and-mention-people",
+          "status": "fail",
+          "ms": 15983,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 16 {\"click\":\"role:button:Send\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-07-159Z/fail-desktop-step16.png and the aria snapshot"
+            }
+          ],
+          "tail": "om\\n- separator: Sunday, November 29\\n- strong: TEST-Owner\\n- text: 7:09 PM TEST-yes, @TEST-Ana\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 7:09 PM TEST-lunch tomorrow?\\n- button \\\"thumbsup, 1\\\" [pressed]: 👍 1\\n- button \\\"1 reply\\\":\\n  - strong: 1 reply\\n- separator: Today\\n- strong: TEST-Ana\\n- text: 7:12 PM TEST-and one from Ana\\n- textbox \\\"Message TEST-Ana\\\": TEST-fmt <b> @TEST-Stranger *[TEST-docs](https://example.com/docs)*\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\"\\n- text: Mentions TEST-Stranger\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 18% · Memory 67%\\\": iso-host 18% · 67%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-07-159Z/people-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        },\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-07-159Z/link-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 4,\n          \"eval\": \"!document.querySelector(\\\".slack-mention-list\\\").innerText.includes(\\\"UGONE\\\") && !document.querySelector(\\\".slack-mention-list\\\").innerText.includes(\\\"DATADOG\\\")\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 16 {\\\"click\\\":\\\"role:button:Send\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-07-159Z/fail-desktop-step16.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "files-images-and-videos",
+          "status": "fail",
+          "ms": 18726,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 18 {\"click\":\"role:button:Send\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-23-924Z/fail-desktop-step18.png and the aria snapshot"
+            }
+          ],
+          "tail": "de\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\"\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 13% · Memory 69%\\\": iso-host 13% · 69%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-23-924Z/picture-open-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        },\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-23-924Z/files-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        },\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-23-924Z/attached-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 2,\n          \"eval\": \"(i => i.src.startsWith(\\\"blob:\\\") && i.naturalWidth === 8)(document.querySelector(\\\".slack-file-picture img\\\"))\",\n          \"value\": true\n        },\n        {\n          \"step\": 3,\n          \"eval\": \"!document.body.innerHTML.includes(\\\"_fake/file\\\")\",\n          \"value\": true\n        },\n        {\n          \"step\": 10,\n          \"eval\": \"document.querySelector(\\\"video.slack-file-video\\\").src.startsWith(\\\"blob:\\\")\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 18 {\\\"click\\\":\\\"role:button:Send\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-23-924Z/fail-desktop-step18.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "inbox-profile-and-file-permissions",
+          "status": "fail",
+          "ms": 585,
+          "tail": " false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\ntrue\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.me.userToken\",\n    \"token\": \"xoxp-you-TEST\",\n    \"ref\": \"user\"\n  },\n  \"reply\": {\n    \"op\": \"slack\",\n    \"ref\": \"user\",\n    \"slack\": {\n      \"agentApps\": {\n        \"g1a233a7be621\": {\n          \"appId\": \"A0AGENT\",\n          \"botUser\": \"UAGENT\",\n          \"canRedirect\": true,\n          \"error\": null,\n          \"eventsUrl\": \"\",\n          \"handle\": \"test-reviewer\",\n          \"iconKey\": \"v1-a44bcd561a0aea81\",\n          \"ownerDmSync\": true,\n          \"ownerName\": \"TEST-Owner\",\n          \"state\": \"connected\",\n          \"step\": \"ready\",\n          \"syncError\": null,\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      },\n      \"allowed\": [\n        {\n          \"id\": \"UOWNER\",\n          \"name\": \"UOWNER\"\n        }\n      ],\n      \"canRedirect\": true,\n      \"hosts\": {},\n      \"me\": {\n        \"appId\": \"A0YOU\",\n        \"appToken\": \"xapp-…TEST\",\n        \"canRedirect\": true,\n        \"error\": null,\n        \"files\": false,\n        \"filesAsked\": false,\n        \"handle\": \"test-owner\",\n        \"state\": \"connecting\",\n        \"step\": \"ready\",\n        \"teamId\": \"T0TEST\",\n        \"teamName\": \"TEST-workspace\",\n        \"userId\": \"UOWNER\",\n        \"userName\": \"TEST-Owner\",\n        \"userToken\": \"xoxp-…TEST\"\n      },\n      \"places\": [\n        {\n          \"agentId\": \"g1a233a7be621\",\n          \"at\": 1796162998781,\n          \"key\": \"T0TEST/C0GENERAL/1700000007.000100\",\n          \"name\": \"#general · thread · TEST-check the release notes\",\n          \"sessionId\": \"s1a233a851f95\"\n        },\n        {\n          \"agentId\": \"g1a233a7be621\",\n          \"at\": 1796162982085,\n          \"key\": \"T0TEST/DSTRANGER/\",\n          \"name\": \"DM with TEST-Stranger\",\n          \"sessionId\": \"s1a233a810c44\"\n        },\n        {\n          \"agentId\": \"g1a233a7be621\",\n          \"at\": 1796162978460,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a233a802943\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\nfalse\n"
+        },
+        {
+          "label": "allow-files-for-an-older-app",
+          "status": "pass",
+          "ms": 16875
+        },
+        {
+          "label": "call-an-agent-from-slack",
+          "status": "fail",
+          "ms": 15341,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 7 {\"click\":\"role:button:Send\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-58-967Z/fail-desktop-step7.png and the aria snapshot"
+            }
+          ],
+          "tail": " button \\\"TEST-Ana, TEST-Stranger\\\"\\n    - button \\\"Actions for TEST-Ana, TEST-Stranger\\\"\\n    - button \\\"TEST-UNEW 1 unread\\\": TEST-UNEW 1\\n    - button \\\"Actions for TEST-UNEW\\\"\\n  - group \\\"Agents\\\":\\n    - button \\\"Agents\\\" [expanded]\\n    - button \\\"TEST-Reviewer · Idle\\\"\\n    - button \\\"Actions for TEST-Reviewer\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- navigation \\\"Navigation history\\\":\\n  - button \\\"Go back\\\"\\n  - button \\\"Go forward\\\" [disabled]\\n- banner:\\n  - heading \\\"TEST-Ana, TEST-Stranger\\\" [level=1]\\n  - button \\\"Add TEST-Ana, TEST-Stranger to favorites\\\"\\n  - text: Group direct message\\n- button \\\"Load older messages\\\"\\n- separator: Thursday, November 26\\n- strong: TEST-Stranger\\n- text: 7:09 PM TEST-hello all\\n- separator: Today\\n- strong: TEST-Stranger\\n- text: 7:12 PM TEST-ping for the filter\\n- textbox \\\"Message TEST-Ana, TEST-Stranger\\\": \\\"@test-reviewer check the deploy desktop\\\"\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\"\\n- text: \\\"Calls TEST-Reviewer: it answers here if its app is in this conversation\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 13% · Memory 64%\\\": iso-host 13% · 64%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-58-967Z/suggest-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 7 {\\\"click\\\":\\\"role:button:Send\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-13-58-967Z/fail-desktop-step7.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "call-an-agent-on-another-host",
+          "status": "fail",
+          "ms": 16546,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 11 {\"click\":\"role:button:Send\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-14-15-151Z/fail-desktop-step11.png and the aria snapshot"
+            }
+          ],
+          "tail": " button \\\"Agents\\\" [expanded]\\n    - button \\\"TEST-Reviewer · Idle\\\"\\n    - button \\\"Actions for TEST-Reviewer\\\"\\n    - button \\\"TEST-Far · Idle · On TEST-slack-box\\\"\\n    - button \\\"Actions for TEST-Far\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- navigation \\\"Navigation history\\\":\\n  - button \\\"Go back\\\"\\n  - button \\\"Go forward\\\" [disabled]\\n- banner:\\n  - heading \\\"TEST-Ana, TEST-Stranger\\\" [level=1]\\n  - button \\\"Add TEST-Ana, TEST-Stranger to favorites\\\"\\n  - text: Group direct message\\n- button \\\"Load older messages\\\"\\n- separator: Thursday, November 26\\n- strong: TEST-Stranger\\n- text: 7:09 PM TEST-hello all\\n- separator: Today\\n- strong: TEST-Stranger\\n- text: 7:12 PM TEST-ping for the filter\\n- textbox \\\"Message TEST-Ana, TEST-Stranger\\\": \\\"@test-far and @test-reviewer look desktop\\\"\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\"\\n- text: \\\"Calls TEST-Reviewer, TEST-Far: it answers here if its app is in this conversation\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 20% · Memory 70%\\\": iso-host 20% · 70%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 19% · Memory 70%\\\": TEST-slack-box 19% · 70%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-14-15-151Z/suggest-both-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 11 {\\\"click\\\":\\\"role:button:Send\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-14-15-151Z/fail-desktop-step11.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "reply-box-thread-routes-to-the-apps-host",
+          "status": "fail",
+          "ms": 2030,
+          "tail": " },\n      \"me\": {\n        \"appId\": \"A0YOU\",\n        \"appToken\": \"xapp-…TEST\",\n        \"canRedirect\": true,\n        \"error\": null,\n        \"files\": true,\n        \"filesAsked\": false,\n        \"handle\": \"test-owner\",\n        \"state\": \"connected\",\n        \"step\": \"ready\",\n        \"teamId\": \"T0TEST\",\n        \"teamName\": \"TEST-workspace\",\n        \"userId\": \"UOWNER\",\n        \"userName\": \"TEST-Owner\",\n        \"userToken\": \"xoxp-…TEST\"\n      },\n      \"places\": [\n        {\n          \"agentId\": \"g1a233a7be621\",\n          \"at\": 1796162998781,\n          \"key\": \"T0TEST/C0GENERAL/1700000007.000100\",\n          \"name\": \"#general · thread · TEST-check the release notes\",\n          \"sessionId\": \"s1a233a851f95\"\n        },\n        {\n          \"agentId\": \"g1a233a7be621\",\n          \"at\": 1796162982085,\n          \"key\": \"T0TEST/DSTRANGER/\",\n          \"name\": \"DM with TEST-Stranger\",\n          \"sessionId\": \"s1a233a810c44\"\n        },\n        {\n          \"agentId\": \"g1a233a7be621\",\n          \"at\": 1796162978460,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a233a802943\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.inbox.import\",\n    \"channel\": \"C0GENERAL\",\n    \"on\": true,\n    \"ref\": \"routing-import\"\n  },\n  \"reply\": {\n    \"channel\": \"C0GENERAL\",\n    \"on\": true,\n    \"op\": \"slack.inbox.imported\",\n    \"ref\": \"routing-import\",\n    \"team\": \"T0TEST\"\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"var set\",\n  \"ok\": true,\n  \"set\": {\n    \"routing_thread\": \"1796076560.000011\"\n  },\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.inbox.send\",\n    \"team\": \"T0TEST\",\n    \"channel\": \"C0GENERAL\",\n    \"thread\": \"1796076560.000011\",\n    \"text\": \"@test-routing TEST-check the experiment\",\n    \"mentions\": [\n      \"h1a233ac748316~g1a233ac74f63\"\n    ],\n    \"ref\": \"routing-send\"\n  },\n  \"reply\": {\n    \"channel\": \"C0GENERAL\",\n    \"op\": \"slack.inbox.sent\",\n    \"ref\": \"routing-send\",\n    \"team\": \"T0TEST\",\n    \"ts\": \"1796163271.000020\"\n  },\n  \"saved\": {\n    \"routing_ts\": \"1796163271.000020\"\n  },\n  \"received\": 5,\n  \"problems\": []\n}\n{\"envelope\":\"TEST-env-14\"}false\n"
+        },
+        {
+          "label": "pick-an-agent-with-the-keys",
+          "status": "fail",
+          "ms": 27957,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 9 {\"click\":\"role:button:Send\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-14-45-156Z/fail-mobile-step9.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\n  - strong: 1 reply\\n  - text: View thread\\n- text: ping exact desktop @TEST-Reviewer\\n- textbox \\\"Message TEST-Ana, TEST-Stranger\\\": \\\"@test-reviewer-two tap mobile\\\"\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\"\\n- text: \\\"Calls TEST-Reviewer Two: it answers here if its app is in this conversation\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 13% · Memory 73%\\\": iso-host 13% · 73%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 13% · Memory 73%\\\": TEST-slack-box 13% · 73%\\n  - button \\\"TEST-slack-routing status · Healthy · CPU 13% · Memory 73%\\\": TEST-slack-routing 13% · 73%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-14-45-156Z/suggest-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 3,\n          \"eval\": \"[...document.querySelectorAll(\\\"[role=option]\\\")].every((o) => { const r = o.getBoundingClientRect(), t = o.querySelector(\\\"strong\\\").getBoundingClientRect(); return Math.abs((t.top + t.bottom) / 2 - (r.top + r.bottom) / 2) <= 2; })\",\n          \"value\": true\n        },\n        {\n          \"step\": 4,\n          \"eval\": \"(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0)(document.querySelector(\\\".slack-compose .mention-list\\\").getBoundingClientRect())\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 9 {\\\"click\\\":\\\"role:button:Send\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-14-45-156Z/fail-mobile-step9.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "one-icon-per-picture",
+          "status": "fail",
+          "ms": 12927,
+          "problems": [],
+          "tail": "85,\n          \"key\": \"T0TEST/DSTRANGER/\",\n          \"name\": \"DM with TEST-Stranger\",\n          \"sessionId\": \"s1a233a810c44\"\n        },\n        {\n          \"agentId\": \"g1a233a7be621\",\n          \"at\": 1796162978460,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a233a802943\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"agents\",\n  \"build\": {\n    \"sha\": \"f42a5dd1f3db22e505816d7c38b9255efe35109d\",\n    \"short\": \"f42a5dd\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-01T22:06:18.177Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-15-00-362Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 2914,\n      \"steps\": 2,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-15-00-362Z/painter-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"agents\",\n  \"build\": {\n    \"sha\": \"f42a5dd1f3db22e505816d7c38b9255efe35109d\",\n    \"short\": \"f42a5dd\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-01T22:06:18.177Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-15-05-657Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"mobile\",\n      \"ms\": 5255,\n      \"steps\": 3,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-15-05-657Z/painter-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\n"
+        },
+        {
+          "label": "one-token-with-a-public-address",
+          "status": "pass",
+          "ms": 12235
+        },
+        {
+          "label": "a-watched-channel",
+          "status": "pass",
+          "ms": 87861
+        },
+        {
+          "label": "a-watched-message-filter",
+          "status": "pass",
+          "ms": 89687
+        },
+        {
+          "label": "read-in-slack-read-here",
+          "status": "pass",
+          "ms": 9540
+        },
+        {
+          "label": "your-slack-from-another-device",
+          "status": "fail",
+          "ms": 17426,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 4 {\"click\":\"role:button:Send\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-18-34-940Z/fail-desktop-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": "\"TEST-Far · Idle · On TEST-slack-server\\\"\\n    - button \\\"Actions for TEST-Far\\\"\\n    - button \\\"TEST-Routing · Idle · On TEST-slack-server\\\"\\n    - button \\\"Actions for TEST-Routing\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- navigation \\\"Navigation history\\\":\\n  - button \\\"Go back\\\"\\n  - button \\\"Go forward\\\" [disabled]\\n- banner:\\n  - heading \\\"TEST-Ana, TEST-Stranger\\\" [level=1]\\n  - button \\\"Add TEST-Ana, TEST-Stranger to favorites\\\"\\n  - text: Group direct message\\n- button \\\"Load older messages\\\"\\n- separator: Thursday, November 26\\n- strong: TEST-Stranger\\n- text: 7:09 PM TEST-hello all\\n- separator: Today\\n- strong: TEST-Stranger\\n- text: 7:12 PM TEST-ping for the filter\\n- strong: TEST-Owner\\n- text: 7:14 PM @TEST-Far keys desktop ping exact desktop @TEST-UAGENT\\n- strong: TEST-Stranger\\n- text: 7:18 PM TEST-read me in Slack\\n- textbox \\\"Message TEST-Ana, TEST-Stranger\\\": TEST-from another device desktop\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\"\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 12% · Memory 74%\\\": iso-host 12% · 74%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 12% · Memory 74%\\\": TEST-slack-box 12% · 74%\\n  - button \\\"TEST-slack-routing status · Healthy · CPU 12% · Memory 74%\\\": TEST-slack-routing 12% · 74%\\n  - button \\\"TEST-slack-server status · Healthy · CPU 12% · Memory 74%\\\": TEST-slack-server 12% · 74%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 4 {\\\"click\\\":\\\"role:button:Send\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-18-34-940Z/fail-desktop-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "double-click-on-disconnect-only-asks",
+          "status": "fail",
+          "ms": 21651,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 12 {\"expect\":{\"css\":\".slack-card .connector-account-state\"},\"text\":\"Not connected\"}: expected {\"css\":\".slack-card .connector-account-state\"} to contain \"Not connected\", got \"Connected\"",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-18-50-872Z/fail-desktop-step12.png and the aria snapshot"
+            }
+          ],
+          "tail": ": 2,\n          \"eval\": \"(async () => { const b = [...document.querySelectorAll(\\\"button\\\")].find((x) => x.getAttribute(\\\"aria-label\\\") === \\\"Remove TEST-Doubler\\\"); b.scrollIntoView({ block: \\\"center\\\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\\\"mousedown\\\", \\\"mouseup\\\", \\\"click\\\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\\\"button\\\"); const label = second ? second.getAttribute(\\\"aria-label\\\") : \\\"none\\\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 1500)); return \\\"second click hit: \\\" + label; })()\",\n          \"value\": \"second click hit: Confirm removing TEST-Doubler\"\n        },\n        {\n          \"step\": 5,\n          \"eval\": \"(async () => { const b = [...document.querySelectorAll(\\\"button\\\")].find((x) => x.getAttribute(\\\"aria-label\\\") === \\\"Disconnect your Slack\\\"); b.scrollIntoView({ block: \\\"center\\\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\\\"mousedown\\\", \\\"mouseup\\\", \\\"click\\\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\\\"button\\\"); const label = second ? second.getAttribute(\\\"aria-label\\\") : \\\"none\\\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 1500)); return \\\"second click hit: \\\" + label; })()\",\n          \"value\": \"second click hit: Confirm disconnecting your Slack\"\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 12 {\\\"expect\\\":{\\\"css\\\":\\\".slack-card .connector-account-state\\\"},\\\"text\\\":\\\"Not connected\\\"}: expected {\\\"css\\\":\\\".slack-card .connector-account-state\\\"} to contain \\\"Not connected\\\", got \\\"Connected\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T22-18-50-872Z/fail-desktop-step12.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "threads-and-mentions",
+          "status": "pass",
+          "ms": 23701
+        },
+        {
+          "label": "search-slack-and-open-agent-work",
+          "status": "pass",
+          "ms": 16039
+        },
+        {
+          "label": "shared-owner-dm",
+          "status": "pass",
+          "ms": 12986
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/reply-react-and-read",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/fold-filter-and-favorites",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/format-link-and-mention-people",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/files-images-and-videos",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/inbox-profile-and-file-permissions",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/call-an-agent-from-slack",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/call-an-agent-on-another-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/reply-box-thread-routes-to-the-apps-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/pick-an-agent-with-the-keys",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/one-icon-per-picture",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/your-slack-from-another-device",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/double-click-on-disconnect-only-asks",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}

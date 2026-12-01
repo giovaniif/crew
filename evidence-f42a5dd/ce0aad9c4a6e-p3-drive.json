@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "c2bc974277a63ffc7b9bff6a2ddf5af79688476a",
+    "short": "c2bc974",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T21:18:02.211Z"
+  },
+  "dir": "/tmp/opencode/head-drive",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3648,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/head-drive/after-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "!document.querySelector(\".user-message-notice\").innerText.includes(\"<watched\")",
+          "value": true
+        },
+        {
+          "step": 6,
+          "eval": "(document.querySelector(\".watched-notice\").scrollIntoView({block:\"center\"}), document.documentElement.scrollWidth <= document.documentElement.clientWidth)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3305,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/head-drive/after-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "!document.querySelector(\".user-message-notice\").innerText.includes(\"<watched\")",
+          "value": true
+        },
+        {
+          "step": 6,
+          "eval": "(document.querySelector(\".watched-notice\").scrollIntoView({block:\"center\"}), document.documentElement.scrollWidth <= document.documentElement.clientWidth)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
