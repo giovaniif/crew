@@ -12,6 +12,7 @@ import { dragHasFiles, humanSize, pastedFiles, tooLarge } from "./attach";
 import { slackMe, type Actions, type Route, type State } from "./store";
 import { Icon, MenuButton, RowMark, Resizer, SectionToggle, useEscape, useWidth } from "./App";
 import { ROW_LABEL, type RowState } from "./rowState";
+import { AttachmentPreview } from "./FileView";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { SLACK_MARK } from "./SlackSetup";
 import { parseSlack, emojiChar, type SlackNode } from "./slackText";
@@ -704,7 +705,7 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
     // The file is the same for the life of its message.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.id, f.kind, f.thumb, !!fetch]);
-  useEscape(open, () => setOpen(false));
+  useEscape(image && open, () => setOpen(false));
   const whole = async (): Promise<{ url?: string; mime?: string }> => {
     if (!fetch) return {};
     setBusy(true);
@@ -734,7 +735,9 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
   const caption = (
     <span className="slack-file-caption small">
       <span className="slack-file-kind">{what}</span>
-      <span className="slack-file-name">{f.name}</span>
+      {fetch && what === "File" ? (
+        <button className="btn-text slack-file-name" aria-label={`Open ${f.name}`} onClick={() => setOpen(true)}>{f.name}</button>
+      ) : <span className="slack-file-name">{f.name}</span>}
       {size && <span className="muted">{size}</span>}
       {fetch && (
         <button className="btn-icon" aria-label={`Save ${f.name}`} title="Save" disabled={busy} onClick={() => void save()}>
@@ -777,6 +780,13 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
         ))}
       {caption}
       {error && <p className="small automation-reason" role="alert">{error}</p>}
+      {open && what === "File" && (
+        <AttachmentPreview name={f.name} load={async () => {
+          const reply = await fetch(false);
+          if (!reply.url) throw new Error(reply.error ?? "Slack did not send the file.");
+          return reply.url;
+        }} onClose={() => setOpen(false)} />
+      )}
       {open && image && (
         <div className="modal-backdrop slack-lightbox" onMouseDown={() => setOpen(false)}>
           <div role="dialog" aria-modal="true" aria-label={f.name} onMouseDown={(e) => e.stopPropagation()}>

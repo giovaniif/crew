@@ -2741,7 +2741,7 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
           </>
         )}
       </button>
-      {open && <AttachmentPreview key={a.id} attachment={a} load={load} onClose={() => setOpen(false)} />}
+      {open && <AttachmentPreview key={a.id} name={a.name} load={() => load(a)} onClose={() => setOpen(false)} />}
     </>
   );
 }

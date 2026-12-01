@@ -1,6 +1,5 @@
 import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { Attachment } from "./protocol";
 import { FILE, Icon, IMPORT, Markdown, REFRESH } from "./App";
 import { humanSize } from "./attach";
 import { MermaidDiagram } from "./MermaidDiagram";
@@ -103,10 +102,10 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
   );
 }
 
-/** Sent files use the attachment's access check, including on a remote host. */
-export function AttachmentPreview({ attachment, load, onClose }: {
-  attachment: Attachment;
-  load(attachment: Attachment): Promise<string>;
+/** Preview a sent file after its host or Slack connection resolves access. */
+export function AttachmentPreview({ name, load, onClose }: {
+  name: string;
+  load(): Promise<string>;
   onClose(): void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -116,17 +115,17 @@ export function AttachmentPreview({ attachment, load, onClose }: {
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
     let live = true;
-    void load(attachment)
+    void load()
       .then((url) => fetch(url))
       .then((response) => response.arrayBuffer())
-      .then((data) => { if (live) setFile({ name: attachment.name, data: new Uint8Array(data) }); })
+      .then((data) => { if (live) setFile({ name, data: new Uint8Array(data) }); })
       .catch(() => { if (live) setError("The attachment could not be loaded."); });
     return () => { live = false; };
-  }, [attachment.id, attempt]);
+  }, [name, attempt]);
   return createPortal(
-    <dialog className="modal attachment-preview file-view" ref={dialog} aria-label={attachment.name} onClose={onClose}>
+    <dialog className="modal attachment-preview file-view" ref={dialog} aria-label={name} onClose={onClose}>
       <header className="modal-head">
-        <h2 className="file-name" title={attachment.name}>{attachment.name}</h2>
+        <h2 className="file-name" title={name}>{name}</h2>
         <span className="spacer" />
         {file && <button className="btn" onClick={() => saveFile(file.name, file.data)}>Download</button>}
         <button className="btn-text" onClick={onClose} autoFocus>Close</button>
@@ -140,7 +139,7 @@ export function AttachmentPreview({ attachment, load, onClose }: {
           <p>{error}</p>
           <button className="btn" onClick={() => { setError(""); retry((n) => n + 1); }}>Try again</button>
         </div>
-      ) : <p className="file-loading muted" role="status">Opening {attachment.name}…</p>}
+      ) : <p className="file-loading muted" role="status">Opening {name}…</p>}
     </dialog>,
     document.body,
   );
