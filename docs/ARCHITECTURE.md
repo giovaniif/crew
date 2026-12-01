@@ -864,8 +864,9 @@ the composer and session view in `App.tsx`.
   list, its groups, Pinned and Archived, and of Cmd-K's session rows
   (`isAgentConversation`). Their attention shows on the **Agents** nav row
   instead: a dot for the most pressing state of any agent's conversation
-  (needs approval, working, an unseen failure, an unseen answer; seen as in
-  the sidebar, `yard.seen`), and on each agent's card. Cmd-K lists the agents
+  (needs approval, needs you, working, or an unseen failure). Unseen answers
+  mark the agent's own sidebar row and card (seen as in the sidebar,
+  `yard.seen`). Cmd-K lists the agents
   themselves (group Agents, found by name or `@handle`), each opening its
   conversation. An OS
   notification about an agent's turn opens its conversation.
@@ -1405,9 +1406,10 @@ its engine framing and one arm in `origins::reply`.
     and then people (`suggestMentions`, `mentionedPeople`). The star in the
     header is the favorite. Opening it reads it.
   - **Files, images and videos.** His app asks for `files:read` and
-    `files:write`. Whether his token has them is asked of Slack each time he
-    approves (`files.list`), kept as `me.files`; an app approved before they
-    were asked for has it false, and the card's Files row offers Allow files
+    `files:write`. The daemon checks access on approval (`files.list`),
+    keeps it as `me.files` and retries a negative check when Slack connects.
+    When Slack still requires approval, the message links to Connectors and
+    the card's Files row offers Allow files
     (`slack.me.files`: `apps.manifest.update` with today's manifest, then the
     approval link with today's scopes, `filesAsked`; where Slack cannot come
     back, he reinstalls and pastes the user token again). A message's files
@@ -1635,6 +1637,13 @@ its engine framing and one arm in `origins::reply`.
   - **Messages.** The app routes to its agent’s place, using the app id,
     origin details, reactions and answers above. Its agent can also post on its own, at any time,
     in a thread routed to it (`slack_reply`, see Agents' own tools).
+    A tag can arrive as a channel `message`, an `app_mention`, or both.
+    The agent handles those once per message and answers in the original
+    Slack conversation. For user-token posts from Switchyard, the inbox
+    shares its workspace, user and app IDs with linked agent hosts before
+    posting. The agent matches those IDs against Slack's event, using
+    `bots.info` when Slack supplies only the bot ID. Untagged channel posts
+    from that inbox are attributed to the owner when channel watching is on.
   - **Watched channels** (owner request: On-call, Domain Triage and
     Firefighter only reacted when @mentioned, and every Datadog, PostHog or
     Sentry alert has a `bot_id`, so it was dropped). Design approved by the
@@ -1648,6 +1657,10 @@ its engine framing and one arm in `origins::reply`.
       `message.channels`/`message.groups`), so a message's arrival is the
       membership. The agent has no tool to change which channels, and its setup
       line (`current_setup`) says it watches the channels it is added to.
+    - **Text filter.** The owner can set `Agent.watchFilter` in the Slack
+      dialog. When set, automatic notices must contain that phrase in the
+      normalized message text, ignoring case. Nonmatching messages never enter
+      a batch. @mentions and replies in existing threads keep their own routing.
     - **On or off** (owner request: the only way to stop Firefighter's
       triage replies was removing its app from the channel, which also lost
       its @mentions there). `Agent.watchOff` stops the watch for that agent:

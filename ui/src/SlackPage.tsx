@@ -328,9 +328,9 @@ export function SlackConversationPage({ state, actions, team, channel, initialTh
   const fetchFile: FetchFile = (ts, id, thumb) => actions.slackFile(team, channel, ts, id, thumb);
   useEffect(() => {
     actions.slackLoad(team, channel);
-    // A conversation opened is loaded once; live messages keep it current.
+    // Reload when file access changes so stored placeholders can be resolved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [team, channel, state.connected]);
+  }, [team, channel, state.connected, canFiles]);
   // Read up to the newest message shown, here and in Slack.
   const newest = page?.messages.filter(topLevel).at(-1)?.ts;
   useEffect(() => {
@@ -398,7 +398,7 @@ function ThreadPane({ state, actions, team, channel, ts, focus, me, connected, c
   useEffect(() => {
     actions.slackLoad(team, channel, { thread: ts });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [team, channel, ts]);
+  }, [team, channel, ts, canFiles]);
   return (
     <>
       <header className="bar slack-thread-head">
@@ -486,7 +486,7 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
           <Fragment key={m.ts}>
             {day && <div className="slack-day" role="separator"><span>{dayLabel(m.ts)}</span></div>}
             {thread && i === 1 && <div className="slack-day slack-reply-count" role="separator"><span>{messages.length === 2 ? "1 reply" : `${messages.length - 1} replies`}</span></div>}
-            <MessageRow m={m} focused={m.ts === focus} head={head} name={name(m)} face={m.icon || faces[m.user]} users={users} me={me} onThread={onThread} react={react} file={file} picked={picked === m.ts} onPick={() => setPicked(picked === m.ts ? null : m.ts)} />
+            <MessageRow m={m} focused={m.ts === focus} head={head} name={name(m)} face={faces[m.user]} users={users} me={me} onThread={onThread} react={react} file={file} picked={picked === m.ts} onPick={() => setPicked(picked === m.ts ? null : m.ts)} />
           </Fragment>
         );
       })}
@@ -510,6 +510,7 @@ function MessageRow({ m, focused, head, name, face, users, me, onThread, react, 
 }) {
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const appPost = (!me || m.user !== me) && !!(m.icon || m.subtype === "bot_message");
   const toggle = async (r: string, add: boolean) => {
     setMore(false);
     const res = await react(m.ts, r, add);
@@ -522,12 +523,12 @@ function MessageRow({ m, focused, head, name, face, users, me, onThread, react, 
         if (!(e.target as HTMLElement).closest("button, a")) onPick();
       }}
     >
-      <span className="slack-gutter">{head ? <SlackFace name={name} src={face} /> : <span className="slack-time-hover">{clock(m.ts)}</span>}</span>
+      <span className="slack-gutter">{head ? <SlackFace name={name} src={appPost ? m.icon || face : face} /> : <span className="slack-time-hover">{clock(m.ts)}</span>}</span>
       <div className="slack-content">
         {head && (
           <div className="slack-author">
             <strong>{name}</strong>
-            {(m.icon || m.subtype === "bot_message") && <span className="slack-app-tag">APP</span>}
+            {appPost && <span className="slack-app-tag">APP</span>}
             <span className="muted small">{clock(m.ts)}</span>
           </div>
         )}
@@ -550,6 +551,9 @@ function MessageRow({ m, focused, head, name, face, users, me, onThread, react, 
               <FileView key={f.id ?? i} f={f} fetch={file && f.id ? (thumb) => file(m.ts, f.id!, thumb) : undefined} />
             ))}
           </div>
+        )}
+        {!file && m.files.some((f) => f.id) && (
+          <a className="small slack-file-permission" href="#/connectors">Manage Slack file access</a>
         )}
         {m.reactions.length > 0 && (
           <div className="slack-reactions">

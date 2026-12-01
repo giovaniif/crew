@@ -908,7 +908,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .dot-agents.dot-working { background: var(--ok); }
 .dot-agents.dot-approval { background: var(--warn); }
 .dot-agents.dot-failed { background: var(--bad-ink); }
-.dot-agents:is(.dot-answered, .dot-unread) { background: var(--info); box-shadow: 0 0 0 3px var(--info-soft); }
 /* An agent asked for the user: amber like an approval, breathing like the card's mark. */
 .dot-agents.dot-needsYou { background: var(--warn); animation: breathe 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .dot-agents.dot-needsYou { animation: none; } }
@@ -1565,6 +1564,12 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 @media (max-width: 700px) {
   .sidebar-placement-menu .picker-item { min-height: 44px; }
 }
+.conversation-options { width: min(210px, calc(100vw - 16px)); padding: 4px 6px; }
+.conversation-options .choice-menu { gap: 2px; }
+.conversation-options .menu-item { min-height: 32px; padding: 4px 8px; }
+@media (max-width: 700px) {
+  .conversation-options .menu-item { min-height: 44px; }
+}
 .chip-popover { width: min(300px, calc(100vw - 16px)); }
 .chip-popover-wide { width: min(420px, calc(100vw - 16px)); }
 .chip-menu-content { display: flex; flex-direction: column; gap: 4px; }
@@ -1873,6 +1878,8 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .slack-connection.is-live .slack-dot { background: var(--ok); }
 .slack-watch { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .slack-watch input { margin: 0; }
+.slack-watch-filter, .slack-watch-filter label { display: grid; gap: 6px; }
+.slack-watch-filter button { justify-self: start; }
 /* Agents' avatars drawn out of sight, for their Slack apps' icons (SlackIcon.tsx). */
 .slack-icon-source { position: fixed; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
 /* On a phone the header keeps Slack's mark only; its name stays for screen readers. */
@@ -2028,6 +2035,7 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .slack-fields dt { font-size: 13px; font-weight: 700; }
 .slack-fields dd { margin: 0; }
 .slack-files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 4px; }
+.slack-file-permission { display: inline-block; margin-top: 4px; color: var(--slack-link); }
 /* A file: a picture shows itself, a video plays, anything else is a line with Save and its link to Slack. */
 .slack-file { display: grid; gap: 4px; max-width: min(100%, 420px); min-width: 0; }
 .slack-file-plain { display: inline-flex; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }

@@ -120,15 +120,16 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"fill":"label:Mess
 
 ### one-conversation-and-the-agents-mark
 Every message to an agent lands in its one conversation. An answer the user
-has not opened marks the Agents row and the agent's card, which quotes it;
-opening the conversations clears both. (The drive forgets what this browser
+has not opened marks the individual agent row and its card, which quotes
+it. The section heading stays clear of the blue unread dot. Opening the
+conversation clears the agent's unread mark. (The drive forgets what this browser
 has seen first, so every answer counts as new, as the sidebar recipes do.)
 
 ```sh
 yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-while you were away"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save away=sessionId
 yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-one more","fresh":true}' --wait '{"op":"created"}' --save again=sessionId
 test "$(yv var get away | jq -r .value)" = "$(yv var get again | jq -r .value)"
-yv drive new --viewport desktop --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.seen.since\",\"1\");localStorage.removeItem(\"yard.seen\");return 1})()"},{"reload":true},{"expect":"css:.agent-dms .dot-answered"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage agents"},{"expect":{"css":".agent-card[aria-label=\"TEST-Reviewer\"] .automation-status","hasText":"Answered"}},{"expect":{"css":".agent-card[aria-label=\"TEST-Reviewer\"] .automation-status","hasText":"Echo: TEST-one more"}},{"expect":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .mark-answered"},{"shot":"answered"},{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"TEST-while you were away"},{"expect":"css:.thread","text":"Echo: TEST-look at the diff"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage agents"},{"expect":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .mark-done"},{"expect":"css:.agent-dms .dot-answered","count":0}]'
+yv drive new --viewport desktop --steps '[{"eval":"(()=>{localStorage.setItem(\"yard.seen.since\",\"1\");localStorage.removeItem(\"yard.seen\");return 1})()"},{"reload":true},{"expect":"css:.agent-dms .dot-answered","count":0},{"expect":"css:.agent-dms .agent-row .mark-answered"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage agents"},{"expect":{"css":".agent-card[aria-label=\"TEST-Reviewer\"] .automation-status","hasText":"Answered"}},{"expect":{"css":".agent-card[aria-label=\"TEST-Reviewer\"] .automation-status","hasText":"Echo: TEST-one more"}},{"expect":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .mark-answered"},{"shot":"answered"},{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"TEST-while you were away"},{"expect":"css:.thread","text":"Echo: TEST-look at the diff"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage agents"},{"expect":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .mark-done"},{"expect":"css:.agent-dms .agent-row .mark-answered","count":0}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Agents"},{"expect":{"css":".session-row","hasText":"TEST-while you were away"},"count":0},{"shot":"drawer"}]'
 ```
 

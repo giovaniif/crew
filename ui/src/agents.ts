@@ -217,10 +217,7 @@ export function agentStatus(agent: Agent, sessions: Record<string, SessionMeta>,
 
 /** What the Agents nav row shows: the most pressing state of any agent's
  *  conversation, as the sidebar marks a session. */
-export function agentsAttention(
-  agents: Agent[], sessions: Record<string, SessionMeta>, seenAt: (id: string) => number,
-  isUnread: (id: string) => boolean = () => false,
-): "approval" | "needsYou" | "working" | "failed" | "answered" | "unread" | null {
+export function agentsAttention(agents: Agent[], sessions: Record<string, SessionMeta>, seenAt: (id: string) => number): "approval" | "needsYou" | "working" | "failed" | null {
   const tones = agents.map((a) => agentStatus(a, sessions, 0, conversationOf(a, sessions) ? seenAt(a.chat!) : Infinity).tone);
   const failedUnseen = agents.some((a) => {
     const c = conversationOf(a, sessions);
@@ -230,9 +227,7 @@ export function agentsAttention(
   // An agent working on behind a call for the user still needs them.
   if (agents.some((a) => conversationOf(a, sessions)?.needsYou)) return "needsYou";
   if (tones.includes("live")) return "working";
-  if (agents.some((a) => a.chat && sessions[a.chat] && isUnread(a.chat))) return "unread";
   if (failedUnseen) return "failed";
-  if (tones.includes("answered")) return "answered";
   return null;
 }
 

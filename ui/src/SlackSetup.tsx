@@ -62,6 +62,14 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
   const [paste, setPaste] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [watchBusy, setWatchBusy] = useState(false);
+  const [watchFilter, setWatchFilter] = useState(agent.watchFilter ?? "");
+  const saveWatchFilter = async () => {
+    setWatchBusy(true);
+    setError(null);
+    const r = await actions.saveAgent({ id: agent.id, watchFilter: watchFilter.trim() });
+    setWatchBusy(false);
+    if (r.error) setError(r.error);
+  };
   const setWatch = async (on: boolean) => {
     setWatchBusy(true);
     setError(null);
@@ -222,6 +230,14 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
             : `New messages and alerts in every channel ${agent.name} is in reach it as a batch to triage read-only, and it asks you before acting. Add @${handle} to a channel to watch it.`}{" "}
           It can @mention anyone it is talking with.
         </p>
+        <form className="slack-watch-filter" onSubmit={(e) => { e.preventDefault(); void saveWatchFilter(); }}>
+          <label className="small">
+            Only watch messages containing
+              <input className="field" value={watchFilter} onChange={(e) => setWatchFilter(e.target.value)} maxLength={200} />
+          </label>
+          <button className="btn btn-small" disabled={watchBusy || watchFilter.trim() === (agent.watchFilter ?? "")}>Save filter</button>
+          <p className="muted small">Leave blank to watch all messages. The filter ignores letter case.</p>
+        </form>
         <div className="row slack-alt">
           {confirmRemove ? (
             <>

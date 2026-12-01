@@ -402,6 +402,27 @@ curl -sf "$(v slack)/_fake/state" | jq -e '(.uploads | any(.channel == "D0ANA" a
 yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":"css:.slack-file-picture img"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png","inViewport":true},{"shot":"picture-open"},{"click":"role:button:Close"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"click":"role:button:Remove TEST-upload.txt"},{"expect":"css:.slack-pending","count":0},{"shot":"files"}]'
 ```
 
+### inbox-profile-and-file-permissions
+Viewports: both
+If Slack cannot answer the first file permission check, the inbox checks again
+on connection. A shared picture then opens in the app. A post carrying Slack
+app metadata uses the signed-in member's profile when Slack identifies them as
+the author. An integration's post retains its app attribution.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+curl -sf -XPOST "$(v slack)/_fake/fail-file-check" | jq -e .ok
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv state --full | jq -e '.snapshot.slack.me.files == false'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+yv api '{"op":"slack.inbox.sync.seen"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"D0ANA","user":"UOWNER","text":"TEST-my message with an app icon","bot_profile":{"icons":{"image_72":"'"$(v slack)"'/_fake/face/APP"}}}' > /dev/null
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"D0ANA","user":null,"bot_id":"B0INTEGRATION","subtype":"bot_message","text":"TEST-integration message","bot_profile":{"name":"TEST-Integration","icons":{"image_72":"'"$(v slack)"'/_fake/face/APP"}}}' > /dev/null
+curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-available.png"}' > /dev/null
+yv drive 'slack:TEST-Ana' --steps '[{"expect":{"css":".slack-message","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message","hasText":"TEST-available.png"}},{"shot":"inbox"},{"expect":{"css":".slack-message:has(img[src$=\"/UOWNER\"])","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-my message with an app icon"},"count":0},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-integration message"}},{"expect":"css:.slack-file-picture img"},{"click":"role:button:Open TEST-available.png"},{"expect":"role:dialog:TEST-available.png"},{"shot":"preview"}]'
+```
+
 ### allow-files-for-an-older-app
 Viewports: desktop
 A Slack app approved before files were asked for may not read or share
@@ -422,10 +443,11 @@ yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"old"}' --wait 
 yv state --full | jq -e '.snapshot.slack.me.files == false'
 curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-before.png","text":"TEST-a picture before files were allowed"}' > /dev/null
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "D0ANA")][0].preview == "TEST-a picture before files were allowed"' > /dev/null && break; sleep 0.2; done
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-file-plain","hasText":"TEST-before.png"},"text":"Open in Slack"},{"expect":{"css":".slack-message","hasText":"TEST-a picture before files were allowed"}},{"eval":"!document.querySelector(\".slack-message:last-child .slack-file-picture\")","equals":true},{"click":"role:button:Attach files"},{"expect":"role:alert","text":"Allow files for your Slack on the Connectors page first."},{"shot":"not-allowed"}]'
+yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-file-plain","hasText":"TEST-before.png"},"text":"Open in Slack"},{"expect":{"css":".slack-message","hasText":"TEST-a picture before files were allowed"}},{"eval":"!document.querySelector(\".slack-message:last-child .slack-file-picture\")","equals":true},{"click":"role:button:Attach files"},{"expect":"role:alert","text":"Allow files for your Slack on the Connectors page first."},{"shot":"not-allowed"},{"click":"role:link:Manage Slack file access"},{"expect":"role:button:Allow files"}]'
 yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-files-row"},"text":"need your approval in Slack"},{"click":"role:button:Allow files"},{"expect":"role:link:Approve in Slack"},{"eval":"decodeURIComponent(document.querySelector(\".slack-files-approve a.btn-primary\").href).includes(\"files:read,files:write\")","equals":true},{"eval":"(document.querySelector(\".slack-files-row\").scrollIntoView({block:\"center\"}), true)","equals":true},{"shot":"approve-again"}]'
 curl -sf "$(v slack)/_fake/state" | jq -e '.updates | any(.app_id == "A0YOU" and (.manifest.oauth_config.scopes.user | index("files:read") and index("files:write")))'
 # He approves it again: Slack gives the token its new scopes.
+curl -sf -XPOST "$(v slack)/_fake/approve-files" | jq -e .ok
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"again"}' --wait '{"op":"slack","ref":"again"}'
 yv state --full | jq -e '.snapshot.slack.me | (.files == true and .filesAsked == false)'
 yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-files-row"},"text":"shown here, shared as you"},{"expect":"role:button:Allow files","count":0}]'
@@ -494,6 +516,48 @@ done
 curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and (.text | startswith("<@UAGENT2> still there")))] | length == 2'
 # The recipes after this one know no such host.
 yv api '{"op":"host.remove","hostId":"{{slack_box}}"}' --wait '{"op":"hosts"}'
+```
+
+### reply-box-thread-routes-to-the-apps-host
+A channel reply from the owner's Switchyard inbox tags TEST-Routing, whose
+app lives on another yardd with watching off. Slack delivers the reply as a
+`message` with the sender's app ID and bot ID. The agent answers once as
+its own app in the tagged thread, and records a Slack place for it.
+
+```sh
+yv var set routing_port "$(yv iso up --name map-slack-remote --env "YARD_SLACK_API=$(v slack)/api/,YARD_ALLOW_ORIGIN=https://yard.test" | jq -er .iso.port)"
+yv api '{"op":"host.add","name":"TEST-slack-routing","kind":"direct","url":"ws://127.0.0.1:{{routing_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-slack-routing","status":"connected","ownAgents":true}]}' --save routing_host='hosts[name=TEST-slack-routing].id'
+yv api '{"op":"agent.save","agent":{"name":"TEST-Routing","engine":"codex","model":"fake-fast","effort":"low","watchOff":true,"host":"{{routing_host}}"},"ref":"routing-agent"}' --wait '{"op":"agent.saved","ref":"routing-agent"}' --save routing_agent=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{routing_agent}}","origin":"http://127.0.0.1","ref":"routing-grant"}' --wait '{"op":"slack","ref":"routing-grant"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{routing_agent}}","token":"xoxb-agent-2-TEST","ref":"routing-bot"}' --wait '{"op":"slack","ref":"routing-bot"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{routing_agent}}","token":"xapp-1-agent-TEST","ref":"routing-app"}' --wait '{"op":"slack","ref":"routing-app"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"routing-me"}' --wait '{"op":"slack","ref":"routing-me"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"routing-user"}' --wait '{"op":"slack","ref":"routing-user"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"routing-inbox"}' --wait '{"op":"slack","ref":"routing-inbox"}'
+for i in $(seq 100); do
+  yv state --full | jq -e --arg id "$(v routing_agent)" '.snapshot.slack.agentApps[$id].state == "connected" and .snapshot.slack.me.state == "connected"' > /dev/null && break
+  sleep 0.2
+done
+yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true,"ref":"routing-import"}' --wait '{"op":"slack.inbox.imported","ref":"routing-import"}'
+# Use the fixture's channel message as the thread root when viewed from the inbox.
+for i in $(seq 100); do
+  THREAD=$(yv api '{"op":"slack.inbox.messages","team":"T0TEST","channel":"C0GENERAL","ref":"routing-root"}' --wait '{"op":"slack.inbox.messages","ref":"routing-root"}' | jq -r '.. | objects | select(.text? == "TEST-shipping today") | .ts' | head -1)
+  [ -n "$THREAD" ] && break
+  sleep 0.2
+done
+test -n "$THREAD"
+yv var set routing_thread "$THREAD"
+yv api '{"op":"slack.inbox.send","team":"T0TEST","channel":"C0GENERAL","thread":"{{routing_thread}}","text":"@test-routing TEST-check the experiment","mentions":["{{routing_agent}}"],"ref":"routing-send"}' --wait '{"op":"slack.inbox.sent","ref":"routing-send"}' --save routing_ts=ts
+POST=$(curl -sf "$(v slack)/_fake/state" | jq -ec --arg ts "$(v routing_ts)" '.posts[] | select(.ts == $ts and .text == "<@UAGENT2> TEST-check the experiment")')
+curl -sf -XPOST "$(v slack)/_fake/raw" -d "$(jq -c '{app:"agent",event:(. + {type:"message",channel_type:"channel",user:"UOWNER",app_id:"A0YOU",bot_id:"B0YOU"} | del(.app))}' <<< "$POST")"
+for i in $(seq 50); do
+  curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$(v routing_ts)" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break
+  sleep 0.2
+done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg thread "$THREAD" '[.posts[] | select(.app == "agent" and (.text | contains("TEST-check the experiment")))] | length == 1 and (.[0].thread_ts == $thread and .[0].channel == "C0GENERAL")'
+yv state --full | jq -e --arg id "$(v routing_agent)" --arg thread "$THREAD" '.snapshot.slack.places | any(.agentId == $id and .key == ("T0TEST/C0GENERAL/" + $thread))'
+yv api '{"op":"host.remove","hostId":"{{routing_host}}"}' --wait '{"op":"hosts"}'
+yv iso down --name map-slack-remote
 ```
 
 ### pick-an-agent-with-the-keys
@@ -625,6 +689,27 @@ curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.posts | map(select(.
 yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents · from TEST-Datadog"}},{"expect":{"css":".user-message .bubble","hasText":"TEST-High error rate on api"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"}]'
 yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"},{"click":"role:button:In Slack"},{"expect":"css:.slack-modal","text":"watches every channel it is added to"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"in-slack"}]'
 yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"op":"slack"}'
+```
+
+### a-watched-message-filter
+Viewports: both
+Set a phrase in the agent's Slack dialog. A matching integration alert reaches
+the agent's conversation and gets a reply in its Slack thread. A routine event
+in the same channel creates neither a turn nor a reply.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Domain","engine":"codex","model":"fake-fast","effort":"low"},"ref":"domain"}' --wait '{"op":"agent.saved"}' --save domain=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{domain}}","origin":"http://127.0.0.1"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{domain}}","token":"xoxb-agent-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{domain}}","token":"xapp-1-agent-TEST"}' --wait '{"op":"slack"}'
+yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":"role:button:In Slack"},{"fill":"label:Only watch messages containing","value":"domain setup failed"},{"click":"role:button:Save filter"},{"expect":{"css":".slack-watch-filter button:disabled"}},{"shot":"watch-filter-desktop"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":"role:button:In Slack"},{"expect":"label:Only watch messages containing","value":"domain setup failed"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"watch-filter-mobile"}]'
+ROUTINE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Custom Domains upsell viewed"}' | jq -r .ts)
+FAILURE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Link Domain Setup Failed"}' | jq -r .ts)
+for i in $(seq 150); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$FAILURE" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" --arg routine "$ROUTINE" '(.posts | map(select(.thread_ts == $failed and .app == "agent")) | length == 1) and (.posts | all(.thread_ts != $routine))'
+yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".user-message .bubble","hasText":"TEST-Link Domain Setup Failed"}},{"expect":{"css":".user-message .bubble","hasText":"TEST-Custom Domains upsell viewed"},"count":0},{"shot":"failure-in-conversation"}]'
+yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'
 ```
 
 ### read-in-slack-read-here
