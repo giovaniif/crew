@@ -1184,7 +1184,7 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
       </button>
       <button ref={anchor} className="btn-icon" aria-label="New conversation options" title="New conversation options" aria-haspopup="dialog" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "create")}>
         <Icon d={CHEVRON_DOWN} size={14} />
-        {!menu && mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} />}
+        {!menu && state.route.page !== "archivedSessions" && mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} />}
       </button>
       {menu === "create" && (
         <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
