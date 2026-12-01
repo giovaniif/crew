@@ -94,6 +94,7 @@ export type MessageOrigin =
 export interface SlackOrigin {
   kind: "slack";
   fromSwitchyard?: boolean;
+  sharedDm?: boolean;
   team: string;
   channel: string;
   /** `#general`, or `Direct message`. */

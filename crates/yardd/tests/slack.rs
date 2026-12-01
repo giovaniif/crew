@@ -78,6 +78,13 @@ impl FakeSlack {
     fn posts(state: &Value, thread: &str) -> Vec<String> {
         state["posts"].as_array().unwrap().iter().filter(|p| p["thread_ts"] == thread).map(|p| p["text"].as_str().unwrap().to_string()).collect()
     }
+
+    fn owner_dm_posts(state: &Value) -> Vec<&str> {
+        state["posts"].as_array().unwrap().iter()
+            .filter(|p| p["channel"] == "D0OWNER" && p["thread_ts"].is_null())
+            .filter_map(|p| p["text"].as_str())
+            .collect()
+    }
 }
 
 impl Drop for FakeSlack {
@@ -215,10 +222,18 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_switchyard() {
     let seq = c.next_seq(&sid);
     let ts = fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UOWNER", "text": "TEST-from Slack" }));
     c.wait_turn_done(&sid, seq).await;
-    fake.wait("the Slack answer", |s| FakeSlack::posts(s, &ts).len() == 1).await;
+    let state = fake.wait("the answer in the main DM", |s| posts(s).len() == 3).await;
+    let dm = posts(&state);
+    assert_eq!(dm[2]["text"], "Echo: TEST-from Slack");
+    assert!(dm[2]["thread_ts"].is_null());
+
+    let seq = c.next_seq(&sid);
+    fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UOWNER", "thread_ts": ts, "text": "TEST-reply in a thread" }));
+    c.wait_turn_done(&sid, seq).await;
+    fake.wait("the answer inside an explicit thread", |s| FakeSlack::posts(s, &ts).len() == 1).await;
     let messages = user_messages(&c, &sid);
     assert_eq!(messages.iter().map(|m| m["text"].as_str().unwrap()).collect::<Vec<_>>(), [
-        "TEST-old private message", "TEST-from the agent page", "TEST-from Slack",
+        "TEST-old private message", "TEST-from the agent page", "TEST-from Slack", "TEST-reply in a thread",
     ]);
     assert_eq!(messages[2]["origin"]["sharedDm"], true);
     assert_eq!(chat_of(&mut c, &id).await, sid);
@@ -385,7 +400,7 @@ async fn claude_guests_use_a_fresh_tool_less_sidecar_and_can_ask_for_access() {
 }
 
 #[tokio::test]
-async fn an_agents_app_takes_human_messages_and_answers_in_the_thread() {
+async fn an_agents_app_answers_in_the_dm_or_thread_where_it_was_called() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-route");
     let daemon = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
@@ -413,8 +428,8 @@ async fn an_agents_app_takes_human_messages_and_answers_in_the_thread() {
     // The installer's direct conversation reaches the engine as an ordinary user message.
     let input = sb.turn_inputs()[0][0]["text"].as_str().unwrap().to_string();
     assert!(input.ends_with("TEST-look at the build") && !input.contains("<slack"), "{input}");
-    let st = fake.wait("the answer in the thread", |s| !FakeSlack::posts(s, &ts).is_empty() && s["reactions"][&ts] == json!(["white_check_mark"])).await;
-    let answer = FakeSlack::posts(&st, &ts);
+    let st = fake.wait("the answer in the main DM", |s| s["reactions"][&ts] == json!(["white_check_mark"])).await;
+    let answer = FakeSlack::owner_dm_posts(&st);
     assert_eq!(answer.len(), 1);
     assert!(answer[0].starts_with("Echo: ") && answer[0].contains("TEST-look at the build"), "{answer:?}");
     assert!(st["calls"].as_array().unwrap().iter().any(|c| c["method"] == "reactions.add" && c["params"]["name"] == "eyes" && c["params"]["timestamp"] == ts.as_str()));
@@ -423,8 +438,8 @@ async fn an_agents_app_takes_human_messages_and_answers_in_the_thread() {
     let seq = c.next_seq(&sid);
     fake.say(json!({ "app": "agent", "user": "UOWNER", "text": "TEST-and the tests?", "thread_ts": ts }));
     c.wait_turn_done(&sid, seq).await;
-    let st = fake.wait("the follow-up's answer", |s| FakeSlack::posts(s, &ts).len() == 2).await;
-    assert!(FakeSlack::posts(&st, &ts)[1].contains("TEST-and the tests?"));
+    let st = fake.wait("the follow-up's answer", |s| FakeSlack::posts(s, &ts).len() == 1).await;
+    assert!(FakeSlack::posts(&st, &ts)[0].contains("TEST-and the tests?"));
 
     // A bot's message never reaches it, nor its own.
     fake.say(json!({ "app": "agent", "user": "UOWNER", "bot_id": "BOTHER", "text": "TEST-from a bot" }));
@@ -432,7 +447,7 @@ async fn an_agents_app_takes_human_messages_and_answers_in_the_thread() {
     let seq = c.next_seq(&sid);
     let plain = fake.say(json!({ "app": "agent", "user": "UOWNER", "text": "TEST-plain question" }));
     c.wait_turn_done(&sid, seq).await;
-    fake.wait("the answer", |s| !FakeSlack::posts(s, &plain).is_empty()).await;
+    fake.wait("the answer", |s| s["reactions"][&plain] == json!(["white_check_mark"])).await;
     let texts: Vec<String> = user_messages(&c, &sid).iter().map(|m| m["text"].as_str().unwrap().to_string()).collect();
     assert!(texts.contains(&"TEST-plain question".to_string()));
     assert!(!texts.iter().any(|t| t.contains("from a bot") || t.contains("from myself")), "{texts:?}");
@@ -455,30 +470,32 @@ async fn an_agents_app_takes_human_messages_and_answers_in_the_thread() {
     let texts: Vec<String> = user_messages(&c, &channel_sid).iter().map(|m| m["text"].as_str().unwrap().to_string()).collect();
     assert!(texts.contains(&"TEST-in the thread".to_string()) && !texts.contains(&"TEST-chatter".to_string()), "{texts:?}");
 
-    // A failed turn says so in the thread and marks the message with :x:.
+    // A failed turn says so in the DM and marks the message with :x:.
     let seq = c.next_seq(&sid);
     let failing = fake.say(json!({ "app": "agent", "user": "UOWNER", "text": "[fail] TEST-break" }));
     c.wait_turn_done(&sid, seq).await;
-    let st = fake.wait("the failure post", |s| !FakeSlack::posts(s, &failing).is_empty() && s["reactions"][&failing] == json!(["x"])).await;
-    assert!(FakeSlack::posts(&st, &failing)[0].starts_with("Reviewer could not finish"));
+    let st = fake.wait("the failure post", |s| s["reactions"][&failing] == json!(["x"])).await;
+    let before = FakeSlack::owner_dm_posts(&st);
+    assert!(before.last().unwrap().starts_with("Reviewer could not finish"));
+    let before = before.len();
 
     // A turn waiting on an approval says so once; Stop then reports it.
     let seq = c.next_seq(&sid);
     let asking = fake.say(json!({ "app": "agent", "user": "UOWNER", "text": "[cmd] TEST-run it" }));
     c.wait_event(&sid, "approval_request", seq).await;
-    fake.wait("the approval note", |s| FakeSlack::posts(s, &asking).len() == 1).await;
+    fake.wait("the approval note", |s| FakeSlack::owner_dm_posts(s).len() == before + 1).await;
     // A message that arrives meanwhile waits in the queue; Stop hands it back
     // to its sender unread (the owner cannot edit someone else's message).
     let waiting = fake.say(json!({ "app": "agent", "user": "UOWNER", "text": "TEST-after that" }));
     c.wait_for("the Slack message queued", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["pending"].as_array().is_some_and(|p| p.iter().any(|q| q["origin"]["ts"] == waiting.as_str()))).await;
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
     c.wait_turn_done(&sid, seq).await;
-    let st = fake.wait("the stop note", |s| FakeSlack::posts(s, &asking).len() == 2 && s["reactions"][&asking] == json!(["x"])).await;
-    let notes = FakeSlack::posts(&st, &asking);
+    let st = fake.wait("the stop and unread notes", |s| s["reactions"][&asking] == json!(["x"]) && s["reactions"][&waiting] == json!(["x"])).await;
+    let notes = &FakeSlack::owner_dm_posts(&st)[before..];
+    assert_eq!(notes.len(), 3);
     assert!(notes[0].starts_with("Reviewer needs your approval in Switchyard"), "{notes:?}");
-    assert_eq!(notes[1], "Reviewer was stopped in Switchyard.");
-    let st = fake.wait("the unread note", |s| !FakeSlack::posts(s, &waiting).is_empty() && s["reactions"][&waiting] == json!(["x"])).await;
-    assert_eq!(FakeSlack::posts(&st, &waiting), ["Reviewer was stopped in Switchyard before it read your message."]);
+    assert!(notes[1..].contains(&"Reviewer was stopped in Switchyard."));
+    assert!(notes[1..].contains(&"Reviewer was stopped in Switchyard before it read your message."));
     assert!(!user_messages(&c, &sid).iter().any(|m| m["text"] == "TEST-after that"));
     // Every post went out as its own app, and every envelope was acknowledged.
     let st = fake.state();
@@ -487,7 +504,7 @@ async fn an_agents_app_takes_human_messages_and_answers_in_the_thread() {
 }
 
 #[tokio::test]
-async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_thread() {
+async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm() {
     let fake = FakeSlack::start();
     let remote_sb = Sandbox::new("slack-far-remote");
     let remote = remote_sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
@@ -520,9 +537,9 @@ async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_th
     assert_eq!(msgs[0]["origin"]["userName"], "TEST-Owner");
     let input = remote_sb.turn_inputs()[0][0]["text"].as_str().unwrap().to_string();
     assert!(input.ends_with("TEST-how is the box?") && !input.contains("<slack"), "{input}");
-    // ...and the answer the remote's turn made is posted by its app, in that thread.
-    let st = fake.wait("the answer in the thread", |s| !FakeSlack::posts(s, &ts).is_empty() && s["reactions"][&ts] == json!(["white_check_mark"])).await;
-    let answer = FakeSlack::posts(&st, &ts);
+    // ...and the answer the remote's turn made is posted by its app in the main DM.
+    let st = fake.wait("the answer in the DM", |s| s["reactions"][&ts] == json!(["white_check_mark"])).await;
+    let answer = FakeSlack::owner_dm_posts(&st);
     assert_eq!(answer.len(), 1);
     assert!(answer[0].starts_with("Echo: ") && answer[0].contains("TEST-how is the box?"), "{answer:?}");
 
@@ -1905,10 +1922,10 @@ async fn slack_and_reply_box_messages_stay_in_the_agent_dm_or_channel_thread() {
         }
         c.wait_for("the DM's user message", |m| m["sessionId"] == dm_sid && m["event"]["origin"]["ts"] == dm_ts).await;
         let st = fake.wait("the replies in their original conversations", |s| s["reactions"][&dm_ts] == json!(["white_check_mark"])).await;
-        for (text, channel, thread) in [(&tagged, "C0GENERAL", &thread), (&follow_up, "C0GENERAL", &thread), (&dm, "D0OWNER", &dm_ts)] {
+        for (text, channel, thread) in [(&tagged, "C0GENERAL", Some(thread.as_str())), (&follow_up, "C0GENERAL", Some(thread.as_str())), (&dm, "D0OWNER", None)] {
             let answers: Vec<_> = st["posts"].as_array().unwrap().iter().filter(|p| p["text"].as_str().unwrap().contains(text)).collect();
             assert_eq!(answers.len(), 1, "{answers:?}");
-            assert_eq!((answers[0]["app"].as_str(), answers[0]["channel"].as_str(), answers[0]["thread_ts"].as_str()), (Some("agent"), Some(channel), Some(thread.as_str())));
+            assert_eq!((answers[0]["app"].as_str(), answers[0]["channel"].as_str(), answers[0]["thread_ts"].as_str()), (Some("agent"), Some(channel), thread));
         }
     }
 

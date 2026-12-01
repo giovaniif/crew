@@ -39,6 +39,7 @@ export function isSlack(origin: MessageOrigin | undefined): origin is SlackOrigi
 /** The badge's words over a message from Slack: `From Gio on Slack · #general`,
  *  or for a watched channel's notice `Watched on Slack · #alerts · 3 messages`. */
 export function slackFrom(origin: SlackOrigin): string {
+  if (origin.sharedDm) return "Via Slack";
   const who = origin.userName || origin.user || "someone";
   const place = origin.channelName || origin.channel;
   if (origin.watched) {

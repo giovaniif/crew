@@ -2751,7 +2751,12 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
             }
             continue;
         }
-        let t = (o["channel"].as_str().unwrap_or("").to_string(), o["threadTs"].as_str().unwrap_or("").to_string(), o["channelName"].as_str().unwrap_or("Slack").to_string(), token);
+        let thread = if o["sharedDm"] == true && o["threadTs"] == o["ts"] {
+            ""
+        } else {
+            o["threadTs"].as_str().unwrap_or("")
+        };
+        let t = (o["channel"].as_str().unwrap_or("").to_string(), thread.to_string(), o["channelName"].as_str().unwrap_or("Slack").to_string(), token);
         if !t.0.is_empty() && (!t.1.is_empty() || o["sharedDm"] == true) && !threads.iter().any(|x| x.0 == t.0 && x.1 == t.1 && x.3 == t.3) {
             threads.push(t);
         }

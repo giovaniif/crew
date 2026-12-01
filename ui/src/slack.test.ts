@@ -52,6 +52,7 @@ describe("a message from Slack in the thread", () => {
     expect(item.kind === "user" && item.origin).toEqual(origin);
     expect(originLabel(origin)).toEqual({ text: "From Gio on Slack · #general", agentId: null });
     expect(originLabel({ ...origin, channelName: "Direct message" })?.text).toBe("From Gio on Slack · Direct message");
+    expect(originLabel({ ...origin, channelName: "Direct message", sharedDm: true })?.text).toBe("Via Slack");
     expect(originLabel({ ...origin, channelName: "", userName: "" })?.text).toBe("From U1 on Slack · C1");
     expect(originLabel({ kind: "slack" })?.text).toBe("From someone on Slack");
     // A watched channel's notice: where it came from and how many.

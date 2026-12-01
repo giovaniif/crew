@@ -849,7 +849,7 @@ yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions
 Viewports: both
 Open an agent connected to Slack and send from Switchyard. The DM gets the
 new prompt and its answer. A new Slack DM from the installer appears in that
-same agent session.
+same agent session, and the reply lands in the main Slack DM.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
@@ -863,7 +863,8 @@ curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.channel == "D0OWN
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"D0OWNER","user":"UOWNER","text":"Add a step to verify the public beta."}' | jq -er .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
-yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"expect":"css:.thread .origin-slack","text":"From TEST-Owner on Slack"},{"expect":"css:.thread","text":"Add a step to verify the public beta."},{"expect":"css:.thread","text":"Added a public beta check to the checklist."},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
+curl -sf "$(v slack)/_fake/state" | jq -e 'any(.posts[]; .channel == "D0OWNER" and .thread_ts == null and .text == "Added a public beta check to the checklist.")'
+yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"expect":"css:.thread .origin-slack","text":"Via Slack"},{"expect":"css:.thread","text":"Add a step to verify the public beta."},{"expect":"css:.thread","text":"Added a public beta check to the checklist."},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
 ```
 
 ## Gotchas
