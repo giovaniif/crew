@@ -10,7 +10,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSS
 import type { SlackAttachment, SlackConversation, SlackFile, SlackMessage, SessionMeta, SlackPage as Page, SlackPerson, SlackThread } from "./protocol";
 import { dragHasFiles, humanSize, pastedFiles, tooLarge } from "./attach";
 import { slackMe, type Actions, type Route, type State } from "./store";
-import { Icon, MenuButton, RowMark, Resizer, SectionToggle, useEscape, useWidth } from "./App";
+import { Icon, MenuButton, RowMark, Resizer, SectionToggle, useWidth } from "./App";
 import { ROW_LABEL, type RowState } from "./rowState";
 import { AttachmentPreview } from "./FileView";
 import { AnchoredPopover } from "./AnchoredPopover";
