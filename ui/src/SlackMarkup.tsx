@@ -2,11 +2,14 @@
 // people's. The Slack page draws its messages with it, and so does a watched
 // channel's notice in an agent's conversation.
 import { Fragment, type ReactNode } from "react";
-import { mentionName, parseSlack, type SlackNode } from "./slackText";
+import { mentionName, parseSlack, unflattenMentions, type SlackNode } from "./slackText";
 
-/** Slack's markup as elements. `names`: names by user id, for mentions. */
-export function SlackBody({ text, names }: { text: string; names: Record<string, string> }) {
-  return <>{render(parseSlack(text), names)}</>;
+/** Slack's markup as elements. `names`: names by user id, for mentions.
+ *  `flat`: the words came through yardd's flattening (a watched message), so a
+ *  person is `@U0123` there and is read back. */
+export function SlackBody({ text, names, flat }: { text: string; names: Record<string, string>; flat?: boolean }) {
+  const nodes = parseSlack(text);
+  return <>{render(flat ? unflattenMentions(nodes) : nodes, names)}</>;
 }
 
 /** One line, for previews: code and quotes stay inline. */
@@ -40,12 +43,16 @@ export function render(nodes: SlackNode[], names: Record<string, string>, inline
             {render(n.children, names)}
           </a>
         );
-      case "mention":
+      case "mention": {
+        // A candidate read out of flattened words that Slack does not name is
+        // the word itself (`@WIP`), never "someone".
+        if (n.flat && !names[n.id]) return <Fragment key={i}>{`@${n.id}`}</Fragment>;
         return (
           <span key={i} className="slack-mention" title={n.kind === "user" && !names[n.id] ? `A Slack member (${n.id})` : undefined}>
             {n.kind === "user" ? `@${mentionName(n.id, n.label, names)}` : n.label}
           </span>
         );
+      }
       case "emoji":
         return <span key={i} title={`:${n.name}:`}>{n.char ?? `:${n.name}:`}</span>;
     }

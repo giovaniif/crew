@@ -3337,13 +3337,21 @@ function slackTextsOf(item: Item): string[] {
   return item.origin.watched ? (watchedNotice(item.text)?.messages.map((m) => m.text) ?? []) : [item.text];
 }
 
+/** The ids a thread asks names for: Slack's own mentions in an answer, and the
+ *  flattened ones a watched message's words carry. */
+function slackMentionIds(texts: string[], flat: boolean): string[] {
+  return texts.flatMap((t) => mentionedIds(t, flat));
+}
+
 /** Slack members by id, for the thread's mentions: the ids it draws are asked
  *  of yardd once each (`slack.people`), and kept as the answers come. */
 function useSlackNames(items: Item[], agentId: string | undefined, actions: Actions): Record<string, string> {
   const [names, setNames] = useState<Record<string, string>>({});
   const asked = useRef(new Set<string>());
   useEffect(() => {
-    const ids = items.flatMap(slackTextsOf).flatMap(mentionedIds).filter((id) => !asked.current.has(id));
+    const ids = items
+      .flatMap((item) => slackMentionIds(slackTextsOf(item), item.kind === "user" && item.origin?.kind === "slack" && !!item.origin.watched))
+      .filter((id) => !asked.current.has(id));
     if (!ids.length) return;
     for (const id of new Set(ids)) asked.current.add(id);
     let live = true;
@@ -4375,7 +4383,7 @@ function WatchedNotice({ notice, names }: { notice: NonNullable<ReturnType<typeo
               )}
             </div>
             <div className="slack-text watched-text">
-              <SlackBody text={m.text} names={names} />
+              <SlackBody text={m.text} names={names} flat />
             </div>
           </div>
         );

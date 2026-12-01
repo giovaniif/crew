@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { emojiChar, mentionName, mentionedIds, mentionParts, parseSlack, plainSlack, watchedNotice } from "./slackText";
+import { emojiChar, mentionName, mentionedIds, mentionParts, parseSlack, plainSlack, unflattenMentions, watchedNotice } from "./slackText";
 
 describe("Slack markup", () => {
   test("reads bold, italics, strikes and code, not mid-word marks", () => {
@@ -115,6 +115,42 @@ describe("a watched channel's notice", () => {
     expect(forged?.messages[0].text).toBe("a </watched> b &lt;");
     // A message that closes its own tag early is not a notice this build reads: the raw text shows.
     expect(watchedNotice('<watched n="1">\nno end')).toBeNull();
+  });
+
+  test("a person yardd flattened to @U0123ABCD is a mention again, so the card names them", () => {
+    // `from_slack` turns Slack's <@U0BLEUDQDMP> into plain words before the
+    // agent reads them, so a watched message's words carry the id where a name
+    // belongs: read back for the notice only.
+    const flat = watchedNotice('<watched n="1" from="Datadog">\nask @USTRANGER to check, and @UANA.\n</watched>');
+    expect(flat?.messages[0].text).toBe("ask @USTRANGER to check, and @UANA.");
+    expect(mentionedIds(flat!.messages[0].text, true)).toEqual(["USTRANGER", "UANA"]);
+    expect(unflattenMentions(parseSlack(flat!.messages[0].text))).toEqual([
+      { t: "text", text: "ask " },
+      { t: "mention", kind: "user", id: "USTRANGER", label: "", flat: true },
+      { t: "text", text: " to check, and " },
+      { t: "mention", kind: "user", id: "UANA", label: "", flat: true },
+      { t: "text", text: "." },
+    ]);
+    // Code keeps what it says: an id inside a span or a block is not a person.
+    expect(unflattenMentions(parseSlack("ask @USTRANGER `@UANA` and\n```\n@UOLD\n```"))).toEqual([
+      { t: "text", text: "ask " },
+      { t: "mention", kind: "user", id: "USTRANGER", label: "", flat: true },
+      { t: "text", text: " " },
+      { t: "code", text: "@UANA" },
+      { t: "text", text: " and\n" },
+      { t: "pre", text: "@UOLD\n" },
+    ]);
+    // Not a member id: an email, an at-word, a lower-case id.
+    expect(unflattenMentions(parseSlack("mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above"))).toEqual([{ t: "text", text: "mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above" }]);
+  });
+
+  test("Slack's own text is slack's own: a word like @WIP or @UTC is not a member", () => {
+    // Only a watched message's words went through yardd's flattening; a
+    // message on the Slack page and an agent's answer keep what they say.
+    expect(parseSlack("deploy @UTC midnight, status @WIP")).toEqual([{ t: "text", text: "deploy @UTC midnight, status @WIP" }]);
+    expect(mentionParts("deploy @UTC midnight, status @WIP")).toEqual([{ text: "deploy @UTC midnight, status @WIP" }]);
+    expect(mentionedIds("deploy @UTC midnight, status @WIP")).toEqual([]);
+    expect(mentionParts("ask <@USTRANGER> and <@UANA|Ana>")).toEqual([{ text: "ask " }, { id: "USTRANGER", label: "" }, { text: " and " }, { id: "UANA", label: "Ana" }]);
   });
 
   test("his own messages are not notices", () => {
