@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "c2bc974277a63ffc7b9bff6a2ddf5af79688476a",
+    "short": "c2bc974",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T21:18:02.211Z"
+  },
+  "dir": "/tmp/opencode/head-mention",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4063,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/head-mention/mention-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "[...document.querySelectorAll(\".prose\")].every((p) => !p.innerText.includes(\"USTRANGER\"))",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

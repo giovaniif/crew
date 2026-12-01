@@ -1,0 +1,217 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-01T21:44:03.698Z",
+      "counts": {
+        "pass": 28,
+        "fail": 4
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "not-connected",
+          "status": "pass",
+          "ms": 6110
+        },
+        {
+          "label": "an-agents-own-slack-app",
+          "status": "pass",
+          "ms": 14451
+        },
+        {
+          "label": "allow-from-an-agents-app",
+          "status": "pass",
+          "ms": 15813
+        },
+        {
+          "label": "answer-in-the-slack-thread",
+          "status": "pass",
+          "ms": 7954
+        },
+        {
+          "label": "connect-your-slack",
+          "status": "pass",
+          "ms": 13280
+        },
+        {
+          "label": "tokens-stay-in-yardd",
+          "status": "pass",
+          "ms": 2963
+        },
+        {
+          "label": "mixed-sidebar-groups-and-new-dm",
+          "status": "pass",
+          "ms": 22674
+        },
+        {
+          "label": "your-direct-messages",
+          "status": "pass",
+          "ms": 11022
+        },
+        {
+          "label": "reply-react-and-read",
+          "status": "pass",
+          "ms": 19131
+        },
+        {
+          "label": "someone-new-writes",
+          "status": "pass",
+          "ms": 4401
+        },
+        {
+          "label": "import-a-channel",
+          "status": "pass",
+          "ms": 46458
+        },
+        {
+          "label": "the-first-import",
+          "status": "pass",
+          "ms": 10749
+        },
+        {
+          "label": "fold-filter-and-favorites",
+          "status": "fail",
+          "ms": 14737,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"eval\":\"Math.round(document.querySelector(\\\".slack-row:hover .slack-unread\\\").getBoundingClientRect().right) === window.at\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-38-41-288Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": " \\\"Remove TEST-Ana from favorites\\\" [pressed]\\n  - text: Direct message\\n- button \\\"Load older messages\\\"\\n- separator: Saturday, November 28\\n- strong: TEST-Ana\\n- text: 6:35 PM TEST-are you around?\\n- strong: bold\\n- link \\\"a link\\\":\\n  - /url: https://example.com\\n- separator: Sunday, November 29\\n- strong: TEST-Owner\\n- text: 6:35 PM TEST-yes, @TEST-Ana\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 6:35 PM TEST-lunch tomorrow?\\n- button \\\"thumbsup, 1\\\" [pressed]: 👍 1\\n- button \\\"1 reply\\\":\\n  - strong: 1 reply\\n- separator: Today\\n- strong: TEST-Owner\\n- text: 6:37 PM TEST-on my way <desktop> TEST-on my way <mobile>\\n- strong: TEST-Ana\\n- text: 6:38 PM TEST-and one from Ana\\n- textbox \\\"Message TEST-Ana\\\"\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 8% · Memory 71%\\\": iso-host 8% · 71%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 0,\n          \"eval\": \"(window.at = Math.round(document.querySelector(\\\".slack-row .slack-unread\\\").getBoundingClientRect().right), true)\",\n          \"value\": true\n        },\n        {\n          \"step\": 2,\n          \"eval\": \"Math.round(document.querySelector(\\\".slack-row:hover .slack-unread\\\").getBoundingClientRect().right) === window.at\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"eval\\\":\\\"Math.round(document.querySelector(\\\\\\\".slack-row:hover .slack-unread\\\\\\\").getBoundingClientRect().right) === window.at\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-38-41-288Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "messages-as-slack-draws-them",
+          "status": "pass",
+          "ms": 42475
+        },
+        {
+          "label": "format-link-and-mention-people",
+          "status": "pass",
+          "ms": 10143
+        },
+        {
+          "label": "files-images-and-videos",
+          "status": "pass",
+          "ms": 13955
+        },
+        {
+          "label": "inbox-profile-and-file-permissions",
+          "status": "fail",
+          "ms": 579,
+          "tail": "   \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\ntrue\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.me.userToken\",\n    \"token\": \"xoxp-you-TEST\",\n    \"ref\": \"user\"\n  },\n  \"reply\": {\n    \"op\": \"slack\",\n    \"slack\": {\n      \"agentApps\": {\n        \"g1a23388d1f01\": {\n          \"appId\": \"A0AGENT\",\n          \"botUser\": \"UAGENT\",\n          \"canRedirect\": true,\n          \"error\": null,\n          \"eventsUrl\": \"\",\n          \"handle\": \"test-reviewer\",\n          \"iconKey\": \"v1-bf6fb40e91ce7fc0\",\n          \"ownerDmSync\": true,\n          \"ownerName\": \"TEST-Owner\",\n          \"state\": \"connected\",\n          \"step\": \"ready\",\n          \"syncError\": null,\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      },\n      \"allowed\": [\n        {\n          \"id\": \"UOWNER\",\n          \"name\": \"UOWNER\"\n        }\n      ],\n      \"canRedirect\": true,\n      \"hosts\": {},\n      \"me\": {\n        \"appId\": \"A0YOU\",\n        \"appToken\": \"xapp-…TEST\",\n        \"canRedirect\": true,\n        \"error\": null,\n        \"files\": false,\n        \"filesAsked\": false,\n        \"handle\": \"test-owner\",\n        \"state\": \"connected\",\n        \"step\": \"ready\",\n        \"teamId\": \"T0TEST\",\n        \"teamName\": \"TEST-workspace\",\n        \"userId\": \"UOWNER\",\n        \"userName\": \"TEST-Owner\",\n        \"userToken\": \"xoxp-…TEST\"\n      },\n      \"places\": [\n        {\n          \"agentId\": \"g1a23388d1f01\",\n          \"at\": 1796160971271,\n          \"key\": \"T0TEST/C0GENERAL/1700000007.000100\",\n          \"name\": \"#general · thread · TEST-check the release notes\",\n          \"sessionId\": \"s1a2338962035\"\n        },\n        {\n          \"agentId\": \"g1a23388d1f01\",\n          \"at\": 1796160955361,\n          \"key\": \"T0TEST/DSTRANGER/\",\n          \"name\": \"DM with TEST-Stranger\",\n          \"sessionId\": \"s1a2338923e04\"\n        },\n        {\n          \"agentId\": \"g1a23388d1f01\",\n          \"at\": 1796160950917,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a23389127f3\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\nfalse\n"
+        },
+        {
+          "label": "allow-files-for-an-older-app",
+          "status": "pass",
+          "ms": 17771
+        },
+        {
+          "label": "call-an-agent-from-slack",
+          "status": "pass",
+          "ms": 13765
+        },
+        {
+          "label": "call-an-agent-on-another-host",
+          "status": "pass",
+          "ms": 24714
+        },
+        {
+          "label": "reply-box-thread-routes-to-the-apps-host",
+          "status": "pass",
+          "ms": 2800
+        },
+        {
+          "label": "pick-an-agent-with-the-keys",
+          "status": "pass",
+          "ms": 19470
+        },
+        {
+          "label": "one-icon-per-picture",
+          "status": "pass",
+          "ms": 11381
+        },
+        {
+          "label": "one-token-with-a-public-address",
+          "status": "pass",
+          "ms": 9207
+        },
+        {
+          "label": "a-watched-channel",
+          "status": "fail",
+          "ms": 14141,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"expect\":\"css:.slack-modal\",\"text\":\"watches every channel it is added to\"}: expected \"css:.slack-modal\" to contain \"watches every channel it is added to\", got \"TEST-Oncall is in Slack",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-41-31-336Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "Mention @test-oncall in any channel it is in, or message it directly; it answers in the thread. Add it to a channel with /invite @test-oncall.\\n    - paragraph: Connected\\n    - paragraph:\\n      - text: \\\"Who can ask: the people allowed under\\\"\\n      - button \\\"Connectors, Slack\\\"\\n      - text: . TEST-Owner is on that list. Anyone else who writes to TEST-Oncall shows there as a request.\\n    - checkbox \\\"Watch the channels it is in\\\" [checked]\\n    - text: Watch the channels it is in\\n    - paragraph: New messages and alerts in every channel TEST-Oncall is in reach it as a batch to triage read-only, and it asks you before acting. Add @test-oncall to a channel to watch it. It can @mention anyone it is talking with.\\n    - text: Only watch messages containing\\n    - textbox \\\"Only watch messages containing\\\"\\n    - button \\\"Save filter\\\" [disabled]\\n    - paragraph: Leave blank to watch all messages. The filter ignores letter case.\\n    - button \\\"Remove from Slack\\\"\\n    - button \\\"Done\\\"\\n- button \\\"Face and colour of TEST-Oncall\\\"\\n- heading \\\"Message TEST-Oncall\\\" [level=1]\\n- paragraph:\\n  - button \\\"TEST-triages alerts\\\"\\n- paragraph: Text messages sync with your Slack DM.\\n- textbox \\\"Message\\\":\\n  - /placeholder: Message TEST-Oncall\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Model Fake Fast\\\": Fake Fast\\n- button \\\"Effort Low\\\": Low\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- text: Works in its own folder\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 7% · Memory 71%\\\": iso-host 7% · 71%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"expect\\\":\\\"css:.slack-modal\\\",\\\"text\\\":\\\"watches every channel it is added to\\\"}: expected \\\"css:.slack-modal\\\" to contain \\\"watches every channel it is added to\\\", got \\\"TEST-Oncall is in Slack\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-41-31-336Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "a-watched-message-filter",
+          "status": "fail",
+          "ms": 45771,
+          "tail": "t\": 1796160950917,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a23389127f3\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"new\",\n  \"build\": {\n    \"sha\": \"7ec2f875822d7c19e6f60267652fb264c7d6d393\",\n    \"short\": \"7ec2f87\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-01T21:35:34.143Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-41-45-285Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 2956,\n      \"steps\": 6,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-41-45-285Z/watch-filter-desktop-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"new\",\n  \"build\": {\n    \"sha\": \"7ec2f875822d7c19e6f60267652fb264c7d6d393\",\n    \"short\": \"7ec2f87\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-01T21:35:34.143Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-41-48-778Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"mobile\",\n      \"ms\": 2721,\n      \"steps\": 6,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-slack-thread-render/.verify/drives/2026-12-01T21-41-48-778Z/watch-filter-mobile-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 4,\n          \"eval\": \"document.documentElement.scrollWidth <= document.documentElement.clientWidth\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\nfalse\n"
+        },
+        {
+          "label": "read-in-slack-read-here",
+          "status": "pass",
+          "ms": 8423
+        },
+        {
+          "label": "your-slack-from-another-device",
+          "status": "pass",
+          "ms": 23966
+        },
+        {
+          "label": "double-click-on-disconnect-only-asks",
+          "status": "pass",
+          "ms": 19824
+        },
+        {
+          "label": "threads-and-mentions",
+          "status": "pass",
+          "ms": 16203
+        },
+        {
+          "label": "search-slack-and-open-agent-work",
+          "status": "pass",
+          "ms": 13709
+        },
+        {
+          "label": "shared-owner-dm",
+          "status": "pass",
+          "ms": 10902
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/fold-filter-and-favorites",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/inbox-profile-and-file-permissions",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/a-watched-channel",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/a-watched-message-filter",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
