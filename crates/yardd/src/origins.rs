@@ -209,6 +209,9 @@ fn from_hub_kind(origin: &Value, text: &dyn Fn(&str) -> String) -> Option<Value>
             if origin["handle"].is_string() {
                 o["handle"] = json!(text("handle"));
             }
+            if kind(origin) == "agent" && origin["replySession"].is_string() {
+                o["replySession"] = json!(text("replySession"));
+            }
             if read_only(origin) {
                 o["readOnly"] = json!(true);
             }
@@ -278,6 +281,19 @@ pub async fn reply(app: &Arc<App>, owed: Owed) {
     answer(app, answerer, Owed { origins: here, ..owed }).await;
 }
 
+/// A delegated answer follows the conversation that asked for it. A
+/// deleted Slack place must not spill its answer into the agent's direct chat.
+pub async fn deliver_agent_reply(app: &Arc<App>, agent: &str, session: Option<&str>, text: &str, origin: &Value) -> anyhow::Result<()> {
+    if let Some(sid) = session {
+        anyhow::ensure!(
+            app.meta(sid).is_some_and(|meta| meta.slack_place.is_some() && meta.agent.as_deref() == Some(agent)),
+            "the Slack conversation that requested the answer is no longer available"
+        );
+        return crate::sessions::send_message(app, sid, text, &[], Some(origin)).await;
+    }
+    crate::agents::deliver(app, agent, text, origin).await.map(|_| ())
+}
+
 /// One arm per kind. `answerer`: the agent whose turn it was, as this yardd
 /// knows it.
 pub async fn answer(app: &Arc<App>, answerer: Option<crate::agents::Agent>, owed: Owed) {
@@ -304,7 +320,7 @@ pub async fn answer(app: &Arc<App>, answerer: Option<crate::agents::Agent>, owed
                 if owed.origins.iter().any(read_only) {
                     back["readOnly"] = json!(true);
                 }
-                if let Err(e) = crate::agents::deliver(app, to, &text, &back).await {
+                if let Err(e) = deliver_agent_reply(app, to, origin["replySession"].as_str(), &text, &back).await {
                     eprintln!("yardd: could not deliver {from_name}'s answer to agent {to}: {e:#}");
                 }
             }

@@ -1697,10 +1697,9 @@ its engine framing and one arm in `origins::reply`.
       (`repeated="2"`); one passed on in the last 5 minutes is dropped. One
       turn lists at most 20 messages and counts the rest. At most 6 watched
       turns per agent an hour (the agent tools' limiter): past that the batch
-      waits, still collecting, until a turn is free, and the agent's
-      conversation says once until when.
-    - **The turn** (`deliver_watched`, through `agents::deliver`) stays in
-      the agent’s main Switchyard conversation. Its text
+      waits, still collecting, until a turn is free. The daemon logs the delay.
+    - **The turn** (`deliver_watched`, through `agents::deliver_place`) stays in
+      the first alert thread’s Switchyard conversation. Its text
       is one `<watched n from at thread_ts link? repeated?>` tag per message,
       written by yardd (attributes one line without quotes, the message
       escaped, so it can neither close its tag nor forge one); the link is a

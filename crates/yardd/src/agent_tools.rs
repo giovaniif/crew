@@ -539,6 +539,10 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 bail!("Not sent: you already sent {MESSAGES_PER_HOUR} messages to agents in the last hour. Try again after {}.", at_clock(until));
             }
             let mut origin = json!({ "kind": "agent", "agentId": me.id, "name": me.name, "handle": crate::agents::mention(me), "hops": hops });
+            let reply_session = app.meta(sid).filter(|m| m.slack_place.is_some() && m.agent.as_deref() == Some(&me.id)).map(|_| sid.to_string());
+            if let Some(session) = &reply_session {
+                origin["replySession"] = json!(session);
+            }
             // Passing a watched notice on to another agent does not get it more access.
             if read_only {
                 origin["readOnly"] = json!(true);
@@ -551,7 +555,7 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 if let Err(e) = crate::agents::deliver(&app2, &target2.id, &text, &origin).await {
                     let back = json!({ "kind": "agentReply", "agentId": target2.id, "name": target2.name, "handle": crate::agents::mention(&target2), "hops": hops });
                     let note = origins::answer_text(&target2.name, "undelivered", &format!("{e:#}"));
-                    if let Err(e) = crate::agents::deliver(&app2, &me.id, &note, &back).await {
+                    if let Err(e) = origins::deliver_agent_reply(&app2, &me.id, reply_session.as_deref(), &note, &back).await {
                         eprintln!("yardd: could not tell {} its message failed: {e:#}", me.name);
                     }
                 }

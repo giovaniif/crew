@@ -2276,7 +2276,11 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         // A plain channel reply is for this agent only in a thread it has
         // already taken, and only when it isn't addressed to someone else.
         if kind != "message" || thread == ts || addressed_elsewhere(raw, &me.bot_user)
-            || !slack.cfg.lock().unwrap().places.iter().any(|p| p.key == key && p.agent_id == agent)
+            || {
+                let cfg = slack.cfg.lock().unwrap();
+                !cfg.threads.iter().any(|l| l.key == key && l.agent == agent)
+                    || !cfg.places.iter().any(|p| p.key == key && p.agent_id == agent)
+            }
         {
             return Ok(());
         }
@@ -2465,8 +2469,7 @@ fn watch_window() -> Duration {
 }
 
 /// After the window, the batch becomes one turn; past the hourly cap it
-/// waits (still collecting) until a turn is free, and the agent's
-/// conversation says so once.
+/// waits (still collecting) until a turn is free.
 async fn flush_watched(app: Arc<App>, agent: String, channel: String) {
     let slack = &app.slack;
     let key = format!("{agent}/{channel}");
@@ -2478,7 +2481,7 @@ async fn flush_watched(app: Arc<App>, agent: String, channel: String) {
         if !told {
             told = true;
             let place = slack.batches.lock().unwrap().get(&key).map(|b| b.place.clone()).unwrap_or_default();
-            agent_note(&app, &agent, format!("New messages in {place} wait until {}: at most {WATCH_TURNS_PER_HOUR} turns an hour work on watched channels. They will come as one notice.", crate::agent_tools::at_clock(until)));
+            eprintln!("yardd: slack: {agent}: new messages in {place} wait until {}: at most {WATCH_TURNS_PER_HOUR} watched turns an hour", crate::agent_tools::at_clock(until));
         }
         tokio::time::sleep(Duration::from_millis(until.saturating_sub(now) + 1_000)).await;
         if !slack.batches.lock().unwrap().contains_key(&key) {
@@ -2487,14 +2490,6 @@ async fn flush_watched(app: Arc<App>, agent: String, channel: String) {
     }
     let Some(b) = slack.batches.lock().unwrap().remove(&key) else { return };
     deliver_watched(&app, &agent, &channel, b).await;
-}
-
-/// A note in the agent's conversation, or the log when it has none.
-fn agent_note(app: &App, agent: &str, text: String) {
-    match app.agents.get(agent).and_then(|a| a.chat).filter(|sid| app.meta(sid).is_some()) {
-        Some(sid) => app.emit(&sid, json!({ "type": "note", "text": text })),
-        None => eprintln!("yardd: slack: {agent}: {text}"),
-    }
 }
 
 /// One turn for a batch: its messages framed as data (`watched_text`; the
@@ -2516,8 +2511,15 @@ async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
             recent.pop_front();
         }
     }
+    // The batch has one investigation at the first alert's thread. A
+    // later direct mention there resumes that context with normal access.
+    let place_key = format!("{}/{channel}/{}", b.team, first.ts);
+    let label = format!("{} · thread · {}", b.place, clip_line(&first.text, 64));
     let origin = json!({
         "kind": "slack",
+        "placeKey": place_key,
+        "placeLabel": label,
+        "guest": false,
         "team": b.team,
         "channel": channel,
         "channelName": b.place,
@@ -2529,8 +2531,9 @@ async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
         "watched": true,
         "count": b.items.len(),
     });
-    if let Err(e) = crate::agents::deliver(app, agent, &watched_text(&b), &origin).await {
-        agent_note(app, agent, format!("Messages in {} did not reach {}: {e:#}", b.place, a.name));
+    match crate::agents::deliver_place(app, agent, &watched_text(&b), &origin).await {
+        Ok(sid) => places::record(app, agent, &place_key, &label, &sid),
+        Err(e) => eprintln!("yardd: slack: messages in {} did not reach {}: {e:#}", b.place, a.name),
     }
 }
 
