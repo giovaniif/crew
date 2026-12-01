@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.28.3 (2026-12-01)
+
+- **Mark agent conversations unread.** Use the agent's sidebar menu to mark a conversation read or unread. Opening it clears the unread badge. The action menu takes up less space.
+- **Slack previews and profile photos are back.** The sidebar shows message previews and people’s photos again, and the New session menu is more compact.
+- **Slack replies reach agents across hosts.** Replies from Switchyard follow the thread to the agent on the host where it runs.
+- **One home feed in the iPhone and iPad app.** Sessions, Slack, and agents share a searchable feed. Compose opens a menu, Automations has a row under the title, and iPad keeps the feed beside the open conversation. New sessions show the project name, and the workspace offers Terminal and Processes.
+
 ## 0.28.2 (2026-11-30)
 
 - **Your @mentions from Switchyard reach agents.** Tagging an agent in a Slack thread from Switchyard's reply box now wakes it, the same as a tag sent from the Slack app. Posts from other bots and integrations are still ignored.
