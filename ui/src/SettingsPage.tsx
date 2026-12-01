@@ -221,7 +221,7 @@ export function SettingsPage({
                 <span className="muted small">
                   A floating button on every page: drag it to move it, right-click it to hide
                   it, or turn it off here. A report carries a screenshot, any images you add,
-                  and a note to the Fixer agent, which drives the fix and the merge.
+                  and a note to the bug-fix agent (the one called Fixer, or renamed, its instructions), which drives the fix and the merge.
                 </span>
               </span>
               <Switch
