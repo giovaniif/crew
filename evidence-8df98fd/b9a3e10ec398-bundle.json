@@ -1,0 +1,198 @@
+{
+  "v": 1,
+  "claim": "The Connectors page lists the whole ChatGPT marketplace as if they were the account's apps: a Codex app-server returns 5,032 rows, the page drew 4,984 Available cards (46,218 DOM elements, a 125,000 px list) and every websocket update blocked the main thread for 100-300 ms. It must list only the account's installed apps.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-run-a-performance-analysis-on-6412",
+  "base": "f6a14c5ff5cf169bdcacb40259998f944ca1e1d1",
+  "head": "8df98fdf300cf48bdc84b8ae4bf32890752e7fd2",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/mcp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/connectors.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/connectors.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/connectors.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/connectors.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/browser.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T15:44:55.929Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "525b12f9e7b76857bcfdd7a5c495012cfe6e2ea9",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-2-connectors.json",
+          "sha256": "7cc8799c220c89662adbfb71bc5ebd7e73b3e3ddc78837985112dab4e0d400fa"
+        },
+        {
+          "path": "p1-2-connectors-mobile.png",
+          "sha256": "112381a28ff4c8870271a8b244a143fc5d3827de9fca4ba963e30ff875d57512"
+        },
+        {
+          "path": "p1-2-connectors-desktop.png",
+          "sha256": "833bc8ddc422f3dc15c39015f4198ee729e453a87cf611324ee21b6c4626684b"
+        }
+      ],
+      "addedAt": "2026-12-01T15:45:30.899Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "525b12f9e7b76857bcfdd7a5c495012cfe6e2ea9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "9b09dbc5d2fda5b6da1032916bf8e9571e0bbcc76f1156509aeb00d5f0960dca"
+        }
+      ],
+      "addedAt": "2026-12-01T15:45:30.948Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test connectors codex_servers_are_listed",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8df98fdf300cf48bdc84b8ae4bf32890752e7fd2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-4-drive.json",
+          "sha256": "188639a12649d51196ed6c904c0a0e7fe6b2b28b7849baea04da10124bdc8286"
+        },
+        {
+          "path": "p3-4-after-mobile.png",
+          "sha256": "7c6011a5f2afcc9cce73518614b122fbc58080108f11bd41e9a44e71fba9c17b"
+        },
+        {
+          "path": "p3-4-after-desktop.png",
+          "sha256": "f0693290224243bcaacd2115dddfede3903c281203946086d6ca9647ac4e79ae"
+        }
+      ],
+      "addedAt": "2026-12-01T16:00:05.009Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "8df98fdf300cf48bdc84b8ae4bf32890752e7fd2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "5d496a076f0b5eec14eb1f6a49eb492128f6dd1a5bdc896c653b85bf29f7b8b1"
+        }
+      ],
+      "addedAt": "2026-12-01T16:00:05.057Z",
+      "cmd": "verify/yv design-check --base f6a14c5ff5cf",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "regression",
+      "at": "8df98fdf300cf48bdc84b8ae4bf32890752e7fd2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-map-connectors.json",
+          "sha256": "5ebe25f6e7861a60e57d8cb1da3702f47e00ebdfa9d1066f859ffe64fd6e33e1"
+        }
+      ],
+      "addedAt": "2026-12-01T16:00:09.203Z",
+      "cmd": "verify/yv map run connectors",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "connectors/connectors-page",
+        "connectors/slow-engine-does-not-block-connectors",
+        "connectors/one-account-at-a-time",
+        "connectors/search",
+        "connectors/retry-a-failed-server",
+        "connectors/a-card-opens-its-sheet",
+        "connectors/claude-sign-in",
+        "connectors/codex-sign-in-pasted",
+        "connectors/connect-linear-on-two-accounts",
+        "connectors/double-click-on-remove-only-asks",
+        "connectors/your-own-server",
+        "connectors/held-by-switchyard",
+        "connectors/connect-card-in-a-conversation",
+        "connectors/connect-card-skipped",
+        "connectors/asked-for-on-the-page",
+        "connectors/an-agent-asks-and-the-owner-allows",
+        "connectors/codex-chart",
+        "connectors/codex-notion-preview",
+        "connectors/claude-chart",
+        "connectors/many-services-stay-findable"
+      ]
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "8df98fdf300cf48bdc84b8ae4bf32890752e7fd2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "136ea0924621ed3efc4a9e1fe88c21c919054d5ec393584c7e7404536977e742"
+        }
+      ],
+      "addedAt": "2026-12-01T16:02:48.160Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}

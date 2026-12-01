@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "525b12f9e7b76857bcfdd7a5c495012cfe6e2ea9",
+    "short": "525b12f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T15:45:11.843Z"
+  },
+  "dir": ".verify/shots/connectors-base2",
+  "shots": [
+    {
+      "viewport": "mobile",
+      "file": ".verify/shots/connectors-base2/connectors-mobile.png",
+      "size": {
+        "width": 780,
+        "height": 1688
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 2804,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "file": ".verify/shots/connectors-base2/connectors-desktop.png",
+      "size": {
+        "width": 2880,
+        "height": 1800
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 2789,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

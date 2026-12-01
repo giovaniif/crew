@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "3f7e7fcb6e31c969b2fe02e1d7a39987db40d390",
+    "short": "3f7e7fc",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T15:52:07.054Z"
+  },
+  "dir": ".verify/shots/connectors-head3",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2601,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/shots/connectors-head3/after-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.body.innerText.includes(\"00Todo\")",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2976,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/shots/connectors-head3/after-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.body.innerText.includes(\"00Todo\")",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

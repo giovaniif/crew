@@ -1,0 +1,27 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test connectors codex_servers_are_listed
+# exit 101 after 878 ms at 525b12f9e7b76857bcfdd7a5c495012cfe6e2ea9
+
+
+running 1 test
+test codex_servers_are_listed_and_a_pasted_redirect_signs_one_in ... FAILED
+
+failures:
+
+---- codex_servers_are_listed_and_a_pasted_redirect_signs_one_in stdout ----
+
+thread 'codex_servers_are_listed_and_a_pasted_redirect_signs_one_in' (3455260) panicked at crates/yardd/tests/connectors.rs:16:28:
+no server GitHub in {"account":"default","at":1796139931677,"engine":"codex","op":"mcp","servers":[{"appTools":2,"name":"chart","source":"config","status":"connected","tools":3},{"appTools":0,"name":"fake-oauth","origin":"https://mcp.fake-oauth.example","source":"config","status":"needs-auth","tools":0},{"app":true,"appTools":0,"installUrl":"https://chatgpt.com/apps/00todo","name":"00Todo","source":"chatgpt","status":"needs-auth","tools":0}]}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-3455259-mcp-codex-0 for inspection
+
+
+failures:
+    codex_servers_are_listed_and_a_pasted_redirect_signs_one_in
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.18s
+
+
+   Compiling yardd v0.28.3 (/home/giovani/.yard/wt/better-than-claude-code/yard-run-a-performance-analysis-on-6412/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.64s
+     Running tests/connectors.rs (target/debug/build/yardd/834040ba4b0a6343/out/connectors-834040ba4b0a6343)
+error: test failed, to rerun pass `-p yardd --test connectors`
