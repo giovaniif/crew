@@ -1,0 +1,26 @@
+$ cd ui && bun test src/bugReporter.test.ts
+# exit 1 after 17 ms at c38dc7e59548b7b0b3ec808698441c1b8cc62a69
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/bugReporter.test.ts:
+76 |       id: "r1",
+77 |       name: "Switchyard - Engineer",
+78 |       handle: "Switchyard-Engineer",
+79 |       instructions: "You are Fixer, Switchyard's bug-fix agent. Each message here is a bug report from the Switchyard app's floating reporter.",
+80 |     });
+81 |     expect(fixerAgent([renamed])?.id).toBe("r1");
+                                           ^
+error: expect(received).toBe(expected)
+
+Expected: "r1"
+Received: undefined
+
+      at <anonymous> (/home/giovani/.yard/wt/better-than-claude-code/yard-bug-reporter/ui/src/bugReporter.test.ts:81:39)
+(fail) who gets the report > finds it under another name by what it is for [1.71ms]
+
+ 7 pass
+ 1 fail
+ 16 expect() calls
+Ran 8 tests across 1 file. [12.00ms]

@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a2337ec3ef6",
+  "build": {
+    "sha": "bef703fa0c986d570a617d50a2722e87d48e728b",
+    "short": "bef703f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T21:24:35.070Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-bug-reporter/.verify/drives/2026-12-01T21-24-51-206Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4351,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-bug-reporter/.verify/drives/2026-12-01T21-24-51-206Z/report-renamed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

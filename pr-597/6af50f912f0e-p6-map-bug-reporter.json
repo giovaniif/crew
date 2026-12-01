@@ -1,0 +1,37 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "bug-reporter",
+      "at": "2026-12-01T21:25:52.503Z",
+      "counts": {
+        "pass": 4
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "report-from-a-session",
+          "status": "pass",
+          "ms": 5464
+        },
+        {
+          "label": "report-at-390",
+          "status": "pass",
+          "ms": 4510
+        },
+        {
+          "label": "hidden-and-shown-again",
+          "status": "pass",
+          "ms": 4525
+        },
+        {
+          "label": "report-after-a-rename",
+          "status": "pass",
+          "ms": 5114
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
