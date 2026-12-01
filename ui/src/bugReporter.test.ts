@@ -70,6 +70,17 @@ describe("who gets the report", () => {
     expect(fixerAgent([agent({ name: "fixer", handle: undefined })])?.id).toBe("g1");
     expect(fixerAgent([agent({ name: "Firefighter", handle: "Firefighter" })])).toBeUndefined();
   });
+
+  test("finds it under another name by what it is for", () => {
+    const renamed = agent({
+      id: "r1",
+      name: "Switchyard - Engineer",
+      handle: "Switchyard-Engineer",
+      instructions: "You are Fixer, Switchyard's bug-fix agent. Each message here is a bug report from the Switchyard app's floating reporter.",
+    });
+    expect(fixerAgent([renamed])?.id).toBe("r1");
+    expect(fixerAgent([agent({ name: "Engineer", handle: "Engineer", about: "Ships features", instructions: "Work on features." })])).toBeUndefined();
+  });
 });
 
 describe("the report", () => {
