@@ -1,0 +1,72 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "7ec2f875822d7c19e6f60267652fb264c7d6d393",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/App.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/BugReporterButton.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SettingsPage.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/bugReporter.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/bugReporter.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/styles.css"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "raw-svg",
+      "severity": "warn",
+      "file": "ui/src/BugReporterButton.tsx",
+      "line": 262,
+      "text": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"1.8\" strokeLinecap=\"round\" strokeLinejoin=\"round\" aria-hidden=\"true\">",
+      "hint": "use <Icon d={PATH} /> like the rest of the UI"
+    },
+    {
+      "rule": "raw-svg",
+      "severity": "warn",
+      "file": "ui/src/BugReporterButton.tsx",
+      "line": 282,
+      "text": "<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\" strokeLinecap=\"round\" aria-hidden=\"true\"><path d={CLOSE} /></svg>",
+      "hint": "use <Icon d={PATH} /> like the rest of the UI"
+    },
+    {
+      "rule": "raw-svg",
+      "severity": "warn",
+      "file": "ui/src/BugReporterButton.tsx",
+      "line": 291,
+      "text": "<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\" strokeLinecap=\"round\" aria-hidden=\"true\"><path d={CLOSE} /></svg>",
+      "hint": "use <Icon d={PATH} /> like the rest of the UI"
+    }
+  ],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

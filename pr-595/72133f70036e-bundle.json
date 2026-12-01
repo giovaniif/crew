@@ -1,0 +1,188 @@
+{
+  "v": 1,
+  "claim": "There is no way to report a bug from inside Switchyard. A floating button should capture the page as seen, take more images and a short note, and send them to the Fixer agent, which drives the fix and the merge; the button can be moved and hidden.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-bug-reporter",
+  "base": "7ec2f875822d7c19e6f60267652fb264c7d6d393",
+  "head": "53abc26ef037831b4cb3c2149baec090b408d64b",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "ui/package.json"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/BugReporterButton.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SettingsPage.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/bugReporter.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/bugReporter.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/README.md"
+    },
+    {
+      "status": "A",
+      "path": "verify/features/bug-reporter.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/settings.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T20:47:34.460Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "fix",
+      "at": "53abc26ef037831b4cb3c2149baec090b408d64b",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "cc33d69b5892d6da48ee0b595196fa6a771323aec1e5bc5b79fb9374314f590a"
+        },
+        {
+          "path": "p1-report-sent-desktop.png",
+          "sha256": "2c9f577a197113d2dd4a8cec7e0fb3c40359e5171382157f67f7c4607d4faab9"
+        },
+        {
+          "path": "p1-2-report-sent-desktop.png",
+          "sha256": "2c9f577a197113d2dd4a8cec7e0fb3c40359e5171382157f67f7c4607d4faab9"
+        }
+      ],
+      "addedAt": "2026-12-01T20:47:34.501Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "head",
+      "kind": "fix",
+      "at": "53abc26ef037831b4cb3c2149baec090b408d64b",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "6f8e54dc8d00787520da3cef591b625d5128be41e874a4d79505323dfd55953a"
+        },
+        {
+          "path": "p2-report-sent-mobile.png",
+          "sha256": "97fc3ca614f5dad21a070315ea0a2f4b67a94162a0fe098dbfa848476500d05b"
+        },
+        {
+          "path": "p2-2-report-sent-mobile.png",
+          "sha256": "97fc3ca614f5dad21a070315ea0a2f4b67a94162a0fe098dbfa848476500d05b"
+        }
+      ],
+      "addedAt": "2026-12-01T20:47:34.546Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "53abc26ef037831b4cb3c2149baec090b408d64b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "fa384bc75080393668eac7f4555573e11cf44148d4b0cbbd0fba72dc4fa701d6"
+        }
+      ],
+      "addedAt": "2026-12-01T20:47:34.589Z",
+      "cmd": "cd ui && bun test src",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "53abc26ef037831b4cb3c2149baec090b408d64b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "ecd512defd46632791340841d7a8198c3fbf569b64107a3535d020541bc07d72"
+        }
+      ],
+      "addedAt": "2026-12-01T20:47:35.049Z",
+      "cmd": "verify/yv design-check --base 7ec2f875822d",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "regression",
+      "at": "53abc26ef037831b4cb3c2149baec090b408d64b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-map-bug-reporter.json",
+          "sha256": "74c25d352cce49d5dc58c9d49b0479527d63c851f5418a79b751b5c7f1aa4edc"
+        }
+      ],
+      "addedAt": "2026-12-01T20:47:35.143Z",
+      "cmd": "verify/yv map run bug-reporter",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "bug-reporter/report-from-a-session",
+        "bug-reporter/report-at-390",
+        "bug-reporter/hidden-and-shown-again"
+      ]
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "note",
+      "at": "53abc26ef037831b4cb3c2149baec090b408d64b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-01T20:47:51.783Z",
+      "text": "no-repro: a new feature; there is no bug button on base, so there is nothing to reproduce before it exists."
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "note",
+      "at": "53abc26ef037831b4cb3c2149baec090b408d64b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-01T20:47:51.823Z",
+      "text": "no-failing-test: a new UI feature, covered by ui/src/bugReporter.test.ts and the new bug-reporter recipes (report-from-a-session, report-at-390, hidden-and-shown-again)."
+    }
+  ]
+}
