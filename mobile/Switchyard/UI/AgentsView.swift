@@ -26,7 +26,13 @@ struct AgentAvatar: View {
     }
 
     private static let faces: [UIImage] = {
-        guard let atlas = UIImage(named: "AgentFaces")?.cgImage else { return [] }
+        guard let image = UIImage(named: "AgentFaces") else { return [] }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let raster = image.cgImage ?? UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+            image.draw(at: .zero)
+        }.cgImage
+        guard let atlas = raster else { return [] }
         let columns = AgentRules.faces.count
         let width = atlas.width / columns
         let height = atlas.height / AgentRules.colors.count
