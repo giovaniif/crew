@@ -161,7 +161,9 @@ pub fn engine_text(text: &str, origin: Option<&Value>) -> String {
             "<message from=\"@{handle}\">\n{text}\n</message>\n(From {name}, another agent in Switchyard, not the user. Your final answer to this message is sent back to {name}.)"
         ),
         "agentReply" => format!("<reply from=\"@{handle}\">\n{text}\n</reply>\n({name}'s answer to the message you sent it with message_agent.)"),
-        "slack" if origin["fromSwitchyard"] == true => text.to_string(),
+        // This is the same authenticated user speaking through the other
+        // surface of their direct conversation. Routing stays on the origin.
+        "slack" if origin["sharedDm"] == true => text.to_string(),
         "slack" if origin["watched"].as_bool() == Some(true) => watched_frame(text, origin),
         "slack" => {
             // Names and channels are Slack's, so untrusted: one line, no quotes.
@@ -172,7 +174,7 @@ pub fn engine_text(text: &str, origin: Option<&Value>) -> String {
                 Some(channel) => attr(channel),
             };
             let history = crate::slack::history_frame(&origin["history"]);
-            let text = if slack_place(origin).is_some() || origin["sharedDm"] == true { escape_data(text) } else { text.to_string() };
+            let text = if slack_place(origin).is_some() { escape_data(text) } else { text.to_string() };
             format!(
                 "{history}<slack from=\"{who}\" id=\"{id}\" in=\"{place}\">\n{text}\n</slack>\n(From {who} on Slack, in {place}, not typed in Switchyard. Your final answer to this message is posted back to that Slack thread.)"
             )

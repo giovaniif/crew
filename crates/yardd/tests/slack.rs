@@ -410,10 +410,9 @@ async fn an_agents_app_takes_human_messages_and_answers_in_the_thread() {
     assert_eq!(origin["user"], "UOWNER");
     assert_eq!(origin["userName"], "TEST-Owner");
     assert_eq!(origin["app"], id.as_str());
-    // The engine reads the text framed with who sent it and where (origins::engine_text).
+    // The installer's direct conversation reaches the engine as an ordinary user message.
     let input = sb.turn_inputs()[0][0]["text"].as_str().unwrap().to_string();
-    assert!(input.contains("<slack from=\"TEST-Owner\" id=\"UOWNER\" in=\"a direct message\">\nTEST-look at the build\n</slack>"), "{input}");
-    assert!(input.contains("posted back to that Slack thread"), "{input}");
+    assert!(input.ends_with("TEST-look at the build") && !input.contains("<slack"), "{input}");
     let st = fake.wait("the answer in the thread", |s| !FakeSlack::posts(s, &ts).is_empty() && s["reactions"][&ts] == json!(["white_check_mark"])).await;
     let answer = FakeSlack::posts(&st, &ts);
     assert_eq!(answer.len(), 1);
@@ -520,7 +519,7 @@ async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_th
     assert_eq!(msgs[0]["origin"]["threadTs"], ts.as_str());
     assert_eq!(msgs[0]["origin"]["userName"], "TEST-Owner");
     let input = remote_sb.turn_inputs()[0][0]["text"].as_str().unwrap().to_string();
-    assert!(input.contains("<slack from=\"TEST-Owner\" id=\"UOWNER\" in=\"a direct message\">\nTEST-how is the box?\n</slack>"), "{input}");
+    assert!(input.ends_with("TEST-how is the box?") && !input.contains("<slack"), "{input}");
     // ...and the answer the remote's turn made is posted by its app, in that thread.
     let st = fake.wait("the answer in the thread", |s| !FakeSlack::posts(s, &ts).is_empty() && s["reactions"][&ts] == json!(["white_check_mark"])).await;
     let answer = FakeSlack::posts(&st, &ts);
