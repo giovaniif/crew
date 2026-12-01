@@ -908,7 +908,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .dot-agents.dot-working { background: var(--ok); }
 .dot-agents.dot-approval { background: var(--warn); }
 .dot-agents.dot-failed { background: var(--bad-ink); }
-.dot-agents.dot-answered { background: var(--info); box-shadow: 0 0 0 3px var(--info-soft); }
+.dot-agents:is(.dot-answered, .dot-unread) { background: var(--info); box-shadow: 0 0 0 3px var(--info-soft); }
 /* An agent asked for the user: amber like an approval, breathing like the card's mark. */
 .dot-agents.dot-needsYou { background: var(--warn); animation: breathe 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .dot-agents.dot-needsYou { animation: none; } }
@@ -1558,6 +1558,13 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .select-trigger span { min-width: 0; overflow-wrap: anywhere; }
 .select-trigger svg { flex: none; }
 .select-panel { width: min(300px, calc(100vw - 16px)); }
+.anchored-popover.sidebar-placement-menu { width: min(208px, calc(100vw - 16px)); padding: 5px; }
+.sidebar-placement-menu .choice-menu { gap: 2px; }
+.sidebar-placement-menu .picker-item { display: flex; min-height: 34px; gap: 8px; padding: 4px 8px; }
+.sidebar-placement-menu .menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) {
+  .sidebar-placement-menu .picker-item { min-height: 44px; }
+}
 .chip-popover { width: min(300px, calc(100vw - 16px)); }
 .chip-popover-wide { width: min(420px, calc(100vw - 16px)); }
 .chip-menu-content { display: flex; flex-direction: column; gap: 4px; }
