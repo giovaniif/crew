@@ -60,8 +60,9 @@ yv drive new --steps '[
 
 ### unread-button-opens-priority-list
 Viewports: both
-Unread replies have a shortcut below the scrolling sidebar, even when the
-conversation rows are off screen.
+Unread replies have a shortcut below the scrolling sidebar when a reply is
+off screen. Constrain the list height in both viewports to exercise the same
+overflow condition on a large desktop window.
 
 ```sh
 STEPS='[
@@ -69,6 +70,7 @@ STEPS='[
   {"reload":true}
 ]'
 CHECK='[
+  {"eval":"document.querySelector(\".session-list\").style.maxHeight = \"100px\"; true","equals":true},
   {"expect":"css:.sidebar-attention button","text":"Unread","inViewport":true},
   {"eval":"!document.querySelector(\".session-list\").contains(document.querySelector(\".sidebar-attention\"))","equals":true},
   {"shot":"unread-shortcut"},

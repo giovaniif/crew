@@ -426,8 +426,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .attachments-sent { justify-content: flex-end; }
 .sent-image { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--fill); }
 .sent-image { height: auto; padding: 0; margin: 0; }
-.attachments-sent .attachment { margin: 0; }
-.attachment-preview { width: min(780px, calc(100% - 32px)); max-height: 85dvh; overflow: auto; border: 1px solid var(--line); color: var(--ink); }
+.attachments-sent .attachment { margin: 0; text-align: left; }
+.attachment-preview { width: min(780px, calc(100% - 32px)); height: min(620px, 85dvh); border: 1px solid var(--line); color: var(--ink); }
 .attachment-preview::backdrop { background: var(--scrim); }
 .file-view.attachment-preview { overflow: auto; padding: 12px; }
 .attachment-preview .modal-head { flex: none; }
