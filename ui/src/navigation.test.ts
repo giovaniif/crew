@@ -11,7 +11,7 @@ describe("navigationEntries", () => {
   test("recent sessions come first, followed by every page and Import", () => {
     const entries = navigationEntries([session("old"), session("new", { updatedAt: 5 })], context, "");
     expect(entries.slice(0, 2).map((e) => e.title)).toEqual(["new", "old"]);
-    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Agents", "Automations", "Threads", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Import"]);
+    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Agents", "Automations", "Threads", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
   });
   test("attention and answers precede recent sessions, including an archived approval and an agent answer", () => {
     const agentContext = { ...context, agents: [{ id: "g1", name: "Reviewer", about: "", chat: "chat" }] };
@@ -54,6 +54,7 @@ describe("navigationEntries", () => {
     const entries = navigationEntries([session("Settings work")], context, "settings");
     expect(entries[0].route).toEqual({ page: "settings" });
     expect(entries[1].route).toEqual({ page: "session", id: "Settings work" });
+    expect(navigationEntries([], context, "archived sessions")[0]?.route).toEqual({ page: "archivedSessions" });
     expect(navigationEntries([], context, "import")[0].action).toBe("import");
   });
   test("agents are destinations; their conversations are not listed apart", () => {
