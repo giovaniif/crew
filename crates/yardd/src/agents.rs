@@ -1438,7 +1438,7 @@ async fn ask(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value
         bail!("the message is empty");
     }
     let origin = crate::slack::owner_dm_origin(app, &a.id, &text);
-    let _create = if a.chat.as_ref().is_some_and(|sid| app.meta(sid).is_some()) { None } else { Some(app.agents.creating_chat.lock().await) };
+    let _create = app.agents.creating_chat.lock().await;
     let conversation = app.agents.get(id).and_then(|a| a.chat).filter(|sid| app.meta(sid).is_some());
     if let Some(sid) = conversation {
         drop(_create);
@@ -1464,7 +1464,7 @@ pub async fn deliver(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Re
     if a.host != LOCAL {
         return send_remote(app, &a, text, &Value::Null, Some(origin)).await;
     }
-    let _create = if a.chat.as_ref().is_some_and(|sid| app.meta(sid).is_some()) { None } else { Some(app.agents.creating_chat.lock().await) };
+    let _create = app.agents.creating_chat.lock().await;
     if let Some(sid) = app.agents.get(id).and_then(|a| a.chat).filter(|sid| app.meta(sid).is_some()) {
         drop(_create);
         if !app.queue_while(&sid, &["queued"], text, &[], Some(origin)) {

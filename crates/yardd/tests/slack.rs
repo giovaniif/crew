@@ -527,19 +527,29 @@ async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_th
     assert_eq!(answer.len(), 1);
     assert!(answer[0].starts_with("Echo: ") && answer[0].contains("TEST-how is the box?"), "{answer:?}");
 
+    let seq = c.next_seq(&sid);
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-sent through the hub" })).await;
+    c.wait_turn_done(&sid, seq).await;
+    fake.wait("the hub prompt and answer in the remote agent's DM", |s| {
+        s["posts"].as_array().unwrap().iter().filter(|p| {
+            p["channel"] == "D0OWNER" && p["thread_ts"].is_null()
+                && p["text"].as_str().is_some_and(|text| text.contains("TEST-sent through the hub"))
+        }).count() == 2
+    }).await;
+
     let guest = fake.say(json!({ "app": "agent", "channel": "DSTRANGER", "user": "USTRANGER", "text": "TEST-ask before reading on the box" }));
     let guest_sid = place_of(&mut c, &far, "T0TEST/DSTRANGER/").await;
     assert_ne!(sid, guest_sid);
     let seq = 0;
     let card = c.wait_event(&guest_sid, "approval_request", seq).await;
     let dm = approval_dm(&fake, card["requestId"].as_str().unwrap()).await;
-    assert_eq!(remote_sb.turn_inputs().len(), 1);
+    assert_eq!(remote_sb.turn_inputs().len(), 2);
     assert!(sb.turn_inputs().is_empty());
     c.send(json!({ "op": "session.approve", "sessionId": guest_sid, "requestId": card["requestId"], "decision": "allow" })).await;
     c.wait_turn_done(&guest_sid, seq).await;
     dm_outcome(&fake, &dm, "Approved once").await;
     fake.wait("the approved remote reply", |s| s["reactions"][&guest] == json!(["white_check_mark"])).await;
-    assert_eq!(remote_sb.turn_inputs().len(), 2);
+    assert_eq!(remote_sb.turn_inputs().len(), 3);
     assert!(sb.turn_inputs().is_empty());
 }
 

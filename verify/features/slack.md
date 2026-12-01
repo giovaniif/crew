@@ -856,13 +856,13 @@ yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}
 yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"text:Text messages sync with your Slack DM."},{"fill":"label:Message","value":"TEST-from the agent page"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-from the agent page"}]'
+yv drive new --viewport desktop --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"text:Text messages sync with your Slack DM."},{"fill":"label:Message","value":"TEST-from the agent page"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-from the agent page"}]'
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.channel == "D0OWNER" and (.text | contains("TEST-from the agent page")))] | length == 2' > /dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.channel == "D0OWNER" and (.text | contains("TEST-from the agent page")))] | length == 2'
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"D0OWNER","user":"UOWNER","text":"TEST-from the Slack DM"}' | jq -er .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
-yv drive agents --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Echo: TEST-from the agent page"},{"expect":"css:.thread .origin-slack","text":"From TEST-Owner on Slack"},{"expect":"css:.thread","text":"TEST-from the Slack DM"},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
+yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"Echo: TEST-from the agent page"},{"expect":"css:.thread .origin-slack","text":"From TEST-Owner on Slack"},{"expect":"css:.thread","text":"TEST-from the Slack DM"},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
 ```
 
 ## Gotchas
