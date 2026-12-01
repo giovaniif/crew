@@ -117,6 +117,32 @@ describe("a watched channel's notice", () => {
     expect(watchedNotice('<watched n="1">\nno end')).toBeNull();
   });
 
+  test("a person yardd flattened to @U0123ABCD is a mention again, so the card names them", () => {
+    // `from_slack` turns Slack's <@U0BLEUDQDMP> into plain words before the
+    // agent reads them, so an alert's words carry the id where a name belongs.
+    const flat = watchedNotice('<watched n="1" from="Datadog">\nask @USTRANGER to check, and @UANA\n</watched>');
+    expect(flat?.messages[0].text).toBe("ask @USTRANGER to check, and @UANA");
+    expect(mentionedIds(flat!.messages[0].text)).toEqual(["USTRANGER", "UANA"]);
+    expect(parseSlack("ask @USTRANGER, then @UANA.")).toEqual([
+      { t: "text", text: "ask " },
+      { t: "mention", kind: "user", id: "USTRANGER", label: "" },
+      { t: "text", text: ", then " },
+      { t: "mention", kind: "user", id: "UANA", label: "" },
+      { t: "text", text: "." },
+    ]);
+    // Code keeps what it says: an id inside a span or a block is not a person.
+    expect(parseSlack("ask @USTRANGER `@UANA` and\n```\n@UOLD\n```")).toEqual([
+      { t: "text", text: "ask " },
+      { t: "mention", kind: "user", id: "USTRANGER", label: "" },
+      { t: "text", text: " " },
+      { t: "code", text: "@UANA" },
+      { t: "text", text: " and\n" },
+      { t: "pre", text: "@UOLD\n" },
+    ]);
+    // Not a member id: an email, an at-word, a lowercase id.
+    expect(parseSlack("mail ana@uol.com.br or @unoteam, and @u0123abcd")).toEqual([{ t: "text", text: "mail ana@uol.com.br or @unoteam, and @u0123abcd" }]);
+  });
+
   test("his own messages are not notices", () => {
     expect(watchedNotice("hello")).toBeNull();
     expect(watchedNotice("look, <watched> is a word")).toBeNull();
