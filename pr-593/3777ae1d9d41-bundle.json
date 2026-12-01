@@ -1,0 +1,187 @@
+{
+  "v": 1,
+  "claim": "Updating the server restarted yardd and killed every running turn and terminal, so each session had to be sent again. Engines and terminals must run in a keeper that outlives yardd: an update or a crash leaves turns, approvals and terminals going; only a reboot ends them, as before.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-live-update-keeper",
+  "base": "efb95bbf257819e0ee58fffd837579176c2afd08",
+  "head": "af14f1d9799be9b0d818d8791e7b27100f818996",
+  "changed": [
+    {
+      "status": "M",
+      "path": "Cargo.lock"
+    },
+    {
+      "status": "M",
+      "path": "Dockerfile"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/Cargo.toml"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/codex.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/keeper.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/kept.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/naming.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/pty.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/places.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/store.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/widgets.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/common/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/acp-agent.mjs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/live_update.rs"
+    },
+    {
+      "status": "M",
+      "path": "scripts/install-host.sh"
+    },
+    {
+      "status": "M",
+      "path": "scripts/remote-install.sh"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/persistence.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/terminal.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/cli.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/iso.ts"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-01T18:34:55.829Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "fix",
+      "at": "af14f1d9799be9b0d818d8791e7b27100f818996",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-map-persistence3.log",
+          "sha256": "912e4828b816e7a7d9865dbacdbc0e524e85d6e15b6d773e3cb7defeddb4ccac"
+        },
+        {
+          "path": "p1-map-terminal.log",
+          "sha256": "d0403430a476483ed12753852cc18e1b38141c0eeeef2efb297816e0cffa4100"
+        }
+      ],
+      "addedAt": "2026-12-01T18:35:00.077Z"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "af14f1d9799be9b0d818d8791e7b27100f818996",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-01T18:35:00.121Z",
+      "text": "no-failing-test: the keeper, its store and crates/yardd/tests/live_update.rs land in one commit, so the test cannot compile on base; without_a_keeper_yardd_runs_its_engines_itself_as_before covers the pre-fix path inside the new test file."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "af14f1d9799be9b0d818d8791e7b27100f818996",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "3d4b9aef9ba98ac4cc25e9124182fef33a6dc0b8c245820ec0018443935d8866"
+        }
+      ],
+      "addedAt": "2026-12-01T18:35:03.335Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test live_update",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "note",
+      "at": "af14f1d9799be9b0d818d8791e7b27100f818996",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-01T18:35:15.590Z",
+      "text": "no-repro: the base (main, efb95bb) has no keeper by construction; the mid-turn-full-restart recipe on head reproduces exactly the old restart path, where the keeper is stopped and the turn ends with 'yardd restarted during this turn.'"
+    }
+  ]
+}

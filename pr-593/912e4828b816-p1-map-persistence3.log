@@ -1,0 +1,53 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "persistence",
+      "at": "2026-12-01T18:34:08.135Z",
+      "counts": {
+        "pass": 6,
+        "manual": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "survives-restart",
+          "status": "pass",
+          "ms": 5657
+        },
+        {
+          "label": "mid-turn-restart-goes-on",
+          "status": "pass",
+          "ms": 7827
+        },
+        {
+          "label": "mid-turn-crash-goes-on",
+          "status": "pass",
+          "ms": 890
+        },
+        {
+          "label": "mid-turn-full-restart",
+          "status": "pass",
+          "ms": 3578
+        },
+        {
+          "label": "resume-after-restart",
+          "status": "pass",
+          "ms": 506
+        },
+        {
+          "label": "reload-keeps-open-session",
+          "status": "pass",
+          "ms": 11546
+        },
+        {
+          "label": "claude-resume-after-restart",
+          "status": "manual",
+          "why": "needs a real Claude turn"
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

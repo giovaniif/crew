@@ -1,0 +1,93 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "terminal",
+      "at": "2026-12-01T18:33:23.717Z",
+      "counts": {
+        "pass": 14,
+        "manual": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "runs-command",
+          "status": "pass",
+          "ms": 5060
+        },
+        {
+          "label": "keys-arrive-in-order",
+          "status": "pass",
+          "ms": 5478
+        },
+        {
+          "label": "second-terminal",
+          "status": "pass",
+          "ms": 4050
+        },
+        {
+          "label": "scrollback-after-reload",
+          "status": "pass",
+          "ms": 4590
+        },
+        {
+          "label": "scrollback-keeps-wrapped-lines",
+          "status": "pass",
+          "ms": 4628
+        },
+        {
+          "label": "scrollback-matches-after-reloads",
+          "status": "pass",
+          "ms": 14633
+        },
+        {
+          "label": "scrollback-does-not-reply-to-old-probes",
+          "status": "pass",
+          "ms": 10720
+        },
+        {
+          "label": "last-terminal-closed-offers-a-new-one",
+          "status": "pass",
+          "ms": 4811
+        },
+        {
+          "label": "exited-shell-survives-reload",
+          "status": "pass",
+          "ms": 6898
+        },
+        {
+          "label": "lives-through-restart",
+          "status": "pass",
+          "ms": 8081
+        },
+        {
+          "label": "close-terminal",
+          "status": "pass",
+          "ms": 4504
+        },
+        {
+          "label": "folder-gone",
+          "status": "pass",
+          "ms": 7682
+        },
+        {
+          "label": "attach-terminal-rows",
+          "status": "pass",
+          "ms": 7894
+        },
+        {
+          "label": "first-terminal-opens-at-the-pane-size",
+          "status": "pass",
+          "ms": 9919
+        },
+        {
+          "label": "attach-terminal-selection",
+          "status": "manual",
+          "why": "needs a mouse selection inside xterm"
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

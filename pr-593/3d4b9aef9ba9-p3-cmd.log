@@ -1,0 +1,25 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test live_update
+# exit 0 after 2478 ms at af14f1d9799be9b0d818d8791e7b27100f818996
+
+
+running 14 tests
+test a_keeper_whose_yardd_never_comes_back_leaves_when_idle ... ok
+test without_a_keeper_yardd_runs_its_engines_itself_as_before ... ok
+test an_opencode_approval_asked_before_a_crash_is_answered_after_it ... ok
+test a_claude_approval_asked_before_an_update_is_answered_after_it ... ok
+test a_terminal_lives_on_across_an_update ... ok
+test a_terminal_lives_on_across_a_crash ... ok
+test a_codex_approval_asked_before_a_crash_is_answered_after_it ... ok
+test a_codex_approval_asked_before_an_update_is_answered_after_it ... ok
+test a_claude_turn_goes_on_across_a_crash ... ok
+test a_codex_turn_goes_on_across_a_crash ... ok
+test a_claude_turn_goes_on_across_an_update ... ok
+test a_codex_turn_goes_on_across_an_update ... ok
+test an_opencode_turn_goes_on_across_an_update ... ok
+test an_opencode_turn_goes_on_across_a_crash ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+
+
+    Finished `test` profile [unoptimized] target(s) in 0.23s
+     Running tests/live_update.rs (target/debug/build/yardd/6616a576ea87318c/out/live_update-6616a576ea87318c)
