@@ -4,7 +4,6 @@
 
 use std::{
     collections::HashMap,
-    process::Stdio,
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex,
@@ -14,24 +13,31 @@ use std::{
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     process::Command,
     sync::{mpsc, oneshot},
 };
 
 use crate::{
     attachments,
+    kept::{Out, Proc, Spec},
     state::{App, Backend},
 };
 
 pub struct Client {
     /// The account this app-server runs for (`CODEX_HOME` is its folder).
     account: String,
-    /// Fires to stop the app-server: the reader ends and its child is killed.
-    stop: Mutex<Option<oneshot::Sender<()>>>,
-    tx: mpsc::UnboundedSender<String>,
+    app: Arc<App>,
+    /// The app-server, in the keeper (see `kept`).
+    proc: Proc,
     pending: Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>,
     next: AtomicU64,
+    /// Request ids up to here are taken, also across a yardd restart (saved).
+    reserved: AtomicU64,
+    /// Requests an earlier yardd sent whose answer still matters: `turn/start`.
+    /// id -> { sid, method }
+    orphans: Mutex<HashMap<u64, Value>>,
+    /// This yardd's requests that are saved as such until answered.
+    saved: Mutex<std::collections::HashSet<u64>>,
     /// thread id -> session id
     threads: Mutex<HashMap<String, String>>,
     /// our request id -> the JSON-RPC id the server is waiting on
@@ -54,78 +60,23 @@ struct Asked {
     secret: bool,
 }
 
+/// Request ids are reserved this many at a time; a restarted yardd starts
+/// past the saved mark, beyond anything the old one can have sent.
+const ID_BLOCK: u64 = 1000;
+
 impl Client {
     async fn start(app: Arc<App>, account: String) -> Result<Arc<Client>> {
         let mut cmd = Command::new("codex");
         if let Some(home) = app.accounts.config_dir("codex", &account)? {
             cmd.env(crate::accounts::env_var("codex"), home);
         }
-        let mut child = cmd
-            .arg("app-server")
-            // Codex offers its question tool only in Plan mode unless this is
-            // on; without it a question arrives as plain text in the reply.
-            .args(["-c", "features.default_mode_request_user_input=true"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .kill_on_drop(true)
-            .spawn()
-            .context("could not start `codex app-server`")?;
-        if let Some(pid) = child.id() {
-            app.guard.set_codex_server(&account, pid);
-        }
-        let mut stdin = child.stdin.take().context("codex stdin")?;
-        let stdout = child.stdout.take().context("codex stdout")?;
-
-        let (tx, mut rx) = mpsc::unbounded_channel::<String>();
-        tokio::spawn(async move {
-            while let Some(line) = rx.recv().await {
-                if stdin.write_all(line.as_bytes()).await.is_err() {
-                    break;
-                }
-                if stdin.write_all(b"\n").await.is_err() {
-                    break;
-                }
-                let _ = stdin.flush().await;
-            }
-        });
-
-        let (stop, stopped) = oneshot::channel::<()>();
-        let client = Arc::new(Client {
-            account,
-            stop: Mutex::new(Some(stop)),
-            tx,
-            pending: Mutex::new(HashMap::new()),
-            next: AtomicU64::new(1),
-            threads: Mutex::new(HashMap::new()),
-            approvals: Mutex::new(HashMap::new()),
-            questions: Mutex::new(HashMap::new()),
-            lifecycle: tokio::sync::Mutex::new(()),
-            dead: AtomicBool::new(false),
-        });
-
-        let reader = client.clone();
-        tokio::spawn(async move {
-            let mut child = child; // killed when the reader ends (kill_on_drop)
-            let mut stopped = stopped;
-            let mut lines = BufReader::new(stdout).lines();
-            loop {
-                tokio::select! {
-                    line = lines.next_line() => match line {
-                        Ok(Some(line)) => reader.on_line(&app, &line),
-                        _ => break,
-                    },
-                    // The account was removed.
-                    _ = &mut stopped => {
-                        let _ = child.kill().await;
-                        break;
-                    }
-                }
-            }
-            eprintln!("yardd: codex app-server exited");
-            reader.exited(&app);
-        });
-
+        cmd.arg("app-server");
+        // Codex offers its question tool only in Plan mode unless this is
+        // on; without it a question arrives as plain text in the reply.
+        cmd.args(["-c", "features.default_mode_request_user_input=true"]);
+        let spec = Spec::from_command(&cmd, json!({ "kind": "codex", "account": account }));
+        let (proc, out) = crate::kept::spawn(&app, spec).await.context("could not start `codex app-server`")?;
+        let client = Client::run(app, account, proc, out, 1, HashMap::new());
         client
             .request(
                 "initialize",
@@ -140,39 +91,93 @@ impl Client {
         Ok(client)
     }
 
-    /// The process is gone (it died, or the account was removed). The next use
-    /// of the account starts a new app-server; every session that had a thread
-    /// here resumes it with its next turn, and a turn that was running ends.
-    fn exited(self: &Arc<Self>, app: &Arc<App>) {
+    fn run(app: Arc<App>, account: String, proc: Proc, mut out: mpsc::UnboundedReceiver<Out>, next: u64, orphans: HashMap<u64, Value>) -> Arc<Client> {
+        app.guard.set_codex_server(&account, proc.pid);
+        let client = Arc::new(Client {
+            account,
+            app: app.clone(),
+            proc: proc.clone(),
+            pending: Mutex::new(HashMap::new()),
+            next: AtomicU64::new(next),
+            reserved: AtomicU64::new(next),
+            orphans: Mutex::new(orphans),
+            saved: Mutex::new(Default::default()),
+            threads: Mutex::new(HashMap::new()),
+            approvals: Mutex::new(HashMap::new()),
+            questions: Mutex::new(HashMap::new()),
+            lifecycle: tokio::sync::Mutex::new(()),
+            dead: AtomicBool::new(false),
+        });
+        let reader = client.clone();
+        tokio::spawn(async move {
+            while let Some(o) = out.recv().await {
+                match o {
+                    Out::Line(line, end) => {
+                        let _handled = proc.processed(&app, end);
+                        reader.on_line(&app, &line);
+                    }
+                    Out::Data(..) => {}
+                    Out::Exit => break,
+                }
+            }
+            reader.gone(&app);
+        });
+        client
+    }
+
+    /// The app-server exited (or was stopped): requests waiting on it fail,
+    /// its sessions' running turns end, and the next use starts a new one.
+    fn gone(self: &Arc<Self>, app: &Arc<App>) {
+        eprintln!("yardd: codex app-server ({}) exited", self.account);
         self.dead.store(true, Ordering::SeqCst);
         app.codex_exited(&self.account, self);
         // Dropping the senders fails every request still waiting.
         self.pending.lock().unwrap().clear();
         self.approvals.lock().unwrap().clear();
+        app.guard.clear_codex_server(&self.account);
         let threads: Vec<(String, String)> = self.threads.lock().unwrap().drain().collect();
         for (thread_id, sid) in threads {
             detach(app, &sid, &thread_id, "Codex stopped during this turn (its app-server exited). The next message resumes the conversation.");
         }
+        self.proc.forget(app);
     }
 
     /// Stop the app-server, for an account that was removed.
     pub fn shutdown(&self) {
-        if let Some(stop) = self.stop.lock().unwrap().take() {
-            let _ = stop.send(());
-        }
+        self.proc.kill();
     }
 
     fn send(&self, msg: Value) {
-        let _ = self.tx.send(msg.to_string());
+        self.proc.write_line(&msg.to_string());
+    }
+
+    fn take_id(&self) -> u64 {
+        let id = self.next.fetch_add(1, Ordering::Relaxed);
+        if id >= self.reserved.load(Ordering::Relaxed) {
+            let mark = id + ID_BLOCK;
+            self.reserved.store(mark, Ordering::Relaxed);
+            self.proc.save(&self.app, "rpc-next", Some(json!(mark)));
+        }
+        id
     }
 
     pub async fn request(&self, method: &str, params: Value) -> Result<Value> {
-        let id = self.next.fetch_add(1, Ordering::Relaxed);
+        self.request_for(method, params, None).await
+    }
+
+    /// A request whose answer must reach the session even if this yardd is
+    /// restarted before it comes (see `orphans`).
+    async fn request_for(&self, method: &str, params: Value, sid: Option<&str>) -> Result<Value> {
+        let id = self.take_id();
         let (tx, rx) = oneshot::channel();
         self.pending.lock().unwrap().insert(id, tx);
         if self.dead.load(Ordering::SeqCst) {
             self.pending.lock().unwrap().remove(&id);
             bail!("codex {method}: the app-server exited");
+        }
+        if let Some(sid) = sid.filter(|_| self.proc.kept()) {
+            self.saved.lock().unwrap().insert(id);
+            self.proc.save(&self.app, &format!("codex-rpc:{id}"), Some(json!({ "sid": sid, "method": method })));
         }
         self.send(json!({ "id": id, "method": method, "params": params }));
         match rx.await {
@@ -198,16 +203,30 @@ impl Client {
             // Response to one of our requests.
             (true, None) => {
                 let Some(id) = msg["id"].as_u64() else { return };
+                let error = (!msg["error"].is_null()).then(|| {
+                    msg["error"]["message"].as_str().map(str::to_string).unwrap_or_else(|| msg["error"].to_string())
+                });
                 if let Some(tx) = self.pending.lock().unwrap().remove(&id) {
-                    let result = if msg["error"].is_null() {
-                        Ok(msg["result"].clone())
-                    } else {
-                        Err(msg["error"]["message"]
-                            .as_str()
-                            .map(str::to_string)
-                            .unwrap_or_else(|| msg["error"].to_string()))
-                    };
-                    let _ = tx.send(result);
+                    // Saved with this line: a restart now does not see it again.
+                    if self.saved.lock().unwrap().remove(&id) {
+                        self.proc.save(app, &format!("codex-rpc:{id}"), None);
+                    }
+                    let _ = tx.send(match error {
+                        None => Ok(msg["result"].clone()),
+                        Some(e) => Err(e),
+                    });
+                    return;
+                }
+                // Sent by the yardd before a restart. Any other answer of
+                // theirs is no longer wanted and is dropped.
+                let Some(orphan) = self.orphans.lock().unwrap().remove(&id) else { return };
+                self.proc.save(app, &format!("codex-rpc:{id}"), None);
+                let Some(sid) = orphan["sid"].as_str() else { return };
+                if orphan["method"] == "turn/start" {
+                    match error {
+                        None => set_turn(app, sid, msg["result"]["turn"]["id"].as_str()),
+                        Some(e) => crate::sessions::fail_turn(app, sid, &anyhow!("codex turn/start: {e}")),
+                    }
                 }
             }
             // Server asks us something: approvals.
@@ -446,7 +465,10 @@ fn detach(app: &Arc<App>, sid: &str, thread_id: &str, why: &str) {
     }
 }
 
-fn set_turn(app: &Arc<App>, sid: &str, turn: Option<&str>) {
+/// The running turn's id, which Stop and steering need, is kept for a yardd
+/// that restarts mid-turn.
+pub fn set_turn(app: &Arc<App>, sid: &str, turn: Option<&str>) {
+    let mut changed = false;
     if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
         if let Backend::Codex { turn_id, ended, .. } = &mut s.backend {
             // The reader saw this turn end before its turn/start answer got
@@ -454,8 +476,12 @@ fn set_turn(app: &Arc<App>, sid: &str, turn: Option<&str>) {
             if turn.is_some() && turn == ended.as_deref() {
                 return;
             }
+            changed = turn_id.as_deref() != turn;
             *turn_id = turn.map(str::to_string);
         }
+    }
+    if changed && !crate::private::internal(sid) {
+        app.store.live(&format!("s:{sid}:codex-turn"), turn.map(|t| json!(t)));
     }
 }
 
@@ -919,6 +945,10 @@ pub async fn create(app: &Arc<App>, sid: &str) -> Result<()> {
 
 fn attach(app: &Arc<App>, c: &Client, sid: &str, thread_id: String) {
     c.threads.lock().unwrap().insert(thread_id.clone(), sid.to_string());
+    // Which threads this app-server has open, for a yardd that adopts it.
+    if !crate::private::internal(sid) {
+        c.proc.save(app, &format!("codex-thread:{thread_id}"), Some(json!(sid)));
+    }
     app.set_engine_ref(sid, &thread_id);
     if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
         s.backend = Backend::Codex { thread_id, turn_id: None, ended: None };
@@ -968,6 +998,7 @@ pub async fn forget(app: &Arc<App>, sid: &str) {
     c.threads.lock().unwrap().remove(&thread_id);
     // Unloaded, or the thread keeps its MCP connections for the server's life.
     let _ = tokio::time::timeout(UNSUBSCRIBE_WAIT, c.request("thread/unsubscribe", json!({ "threadId": thread_id }))).await;
+    c.proc.save(app, &format!("codex-thread:{thread_id}"), None);
 }
 
 const UNSUBSCRIBE_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -1004,6 +1035,65 @@ pub async fn release(app: &Arc<App>, sid: &str) -> Result<bool> {
         loaded.map_or("?".to_string(), |n| n.to_string())
     );
     Ok(true)
+}
+
+/// An app-server an earlier yardd started, still running in the keeper.
+/// Its open threads, the running turns' ids, open approvals (their JSON-RPC
+/// id is in the request id) and a `turn/start` still unanswered come back
+/// from what was saved, so turns continue and can be stopped, steered and
+/// answered. It is not initialized again: it already is.
+pub fn adopt(app: &Arc<App>, account: &str, proc: Proc, out: mpsc::UnboundedReceiver<Out>, live: &HashMap<String, Value>) {
+    let mut next = 1;
+    let mut orphans = HashMap::new();
+    let mut threads = Vec::new();
+    for (key, value) in crate::kept::saved(live, &proc.id) {
+        if key == "rpc-next" {
+            // Past every id the old yardd can have used, even one whose new
+            // mark it had no time to save.
+            next = value.as_u64().unwrap_or(0) + ID_BLOCK + 1;
+        } else if let Some(id) = key.strip_prefix("codex-rpc:").and_then(|i| i.parse::<u64>().ok()) {
+            orphans.insert(id, value.clone());
+        } else if let (Some(thread), Some(sid)) = (key.strip_prefix("codex-thread:"), value.as_str()) {
+            threads.push((thread.to_string(), sid.to_string()));
+        }
+    }
+    let c = Client::run(app.clone(), account.to_string(), proc, out, next, orphans);
+    for (thread, sid) in threads {
+        let turn = live.get(&format!("s:{sid}:codex-turn")).and_then(|t| t.as_str()).map(str::to_string);
+        let open = {
+            let mut map = app.sessions.lock().unwrap();
+            let Some(s) = map.get_mut(&sid) else { continue };
+            s.backend = Backend::Codex { thread_id: thread.clone(), turn_id: turn, ended: None };
+            open_approvals(&s.events)
+        };
+        c.threads.lock().unwrap().insert(thread, sid.clone());
+        for request_id in open {
+            if let Some(id) = request_id.strip_prefix("codex-").and_then(|rpc| serde_json::from_str::<Value>(rpc).ok()) {
+                c.approvals.lock().unwrap().insert(request_id, id);
+            }
+        }
+    }
+    let cell = app.codex_cell(account);
+    if cell.set(c.clone()).is_err() {
+        // Another app-server for the account already started: this one is
+        // of no use any more.
+        c.shutdown();
+    }
+}
+
+/// Approvals asked in the latest turn that nobody answered yet.
+pub fn open_approvals(events: &[Value]) -> Vec<String> {
+    let start = events.iter().rposition(|e| e["type"] == "turn_started").unwrap_or(0);
+    let mut open: Vec<String> = Vec::new();
+    for e in &events[start..] {
+        let Some(id) = e["requestId"].as_str() else { continue };
+        match e["type"].as_str() {
+            Some("approval_request") => open.push(id.to_string()),
+            Some("approval_resolved") => open.retain(|o| o != id),
+            _ => {}
+        }
+    }
+    open
 }
 
 /// The session's thread for a widget's call, resumed first when the session
@@ -1075,7 +1165,7 @@ pub async fn send(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) 
     if let Some(tier) = meta.service_tier {
         params["serviceTierForTurn"] = json!(tier);
     }
-    let res = c.request("turn/start", params).await?;
+    let res = c.request_for("turn/start", params, Some(sid)).await?;
     set_turn(app, sid, res["turn"]["id"].as_str());
     Ok(())
 }

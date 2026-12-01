@@ -22,19 +22,23 @@ use anyhow::{anyhow, bail, Context, Result};
 use base64::Engine as _;
 use serde_json::{json, Value};
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     process::Command,
     sync::{mpsc, oneshot},
 };
 
 use crate::{
     attachments,
+    kept::{Out, Proc, Spec},
     state::{App, Backend},
 };
 
 /// Tells a session attached to an older agent process from one on the
 /// current process, so it resumes before its next prompt.
 static EPOCH: AtomicU64 = AtomicU64::new(1);
+
+/// Request ids are reserved this many at a time; a yardd that adopts the
+/// agent starts past the saved mark (see `codex::ID_BLOCK`).
+const ID_BLOCK: u64 = 1000;
 
 /// Tool output kept per call; a `cat` of a large file should not fill the log.
 const MAX_OUTPUT: usize = 50_000;
@@ -89,10 +93,17 @@ pub struct Client {
     pub engine: String,
     pub account: String,
     pub epoch: u64,
-    stop: Mutex<Option<oneshot::Sender<()>>>,
-    tx: mpsc::UnboundedSender<String>,
+    app: Arc<App>,
+    /// The agent, in the keeper (see `kept`).
+    proc: Proc,
     pending: Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>,
+    /// Running `session/prompt`s: JSON-RPC id -> (our session, turn token).
+    /// Their answer ends the turn, so it is handled with the line that
+    /// carries it, and they are saved for a yardd that adopts the agent.
+    prompts: Mutex<HashMap<u64, (String, u64)>>,
     next: AtomicU64,
+    /// Ids up to here are taken, across restarts too (see codex's `ID_BLOCK`).
+    reserved: AtomicU64,
     /// ACP session id -> our session id
     sessions: Mutex<HashMap<String, String>>,
     /// our request id -> the agent's waiting permission request
@@ -119,56 +130,9 @@ impl Client {
             crate::opencode::configure_agent(&app, &account, &mut cmd).await?;
         }
         let label = crate::engines::name(&engine);
-        let mut child = cmd.spawn().with_context(|| format!("could not start {label}: is it installed here?"))?;
-        if let Some(pid) = child.id() {
-            app.guard.set_codex_server(&key(&engine, &account), pid);
-        }
-        let mut stdin = child.stdin.take().context("agent stdin")?;
-        let stdout = child.stdout.take().context("agent stdout")?;
-        let (tx, mut rx) = mpsc::unbounded_channel::<String>();
-        tokio::spawn(async move {
-            while let Some(line) = rx.recv().await {
-                if stdin.write_all(line.as_bytes()).await.is_err() || stdin.write_all(b"\n").await.is_err() {
-                    break;
-                }
-                let _ = stdin.flush().await;
-            }
-        });
-        let (stop, stopped) = oneshot::channel::<()>();
-        let client = Arc::new(Client {
-            engine: engine.clone(),
-            account: account.clone(),
-            epoch: EPOCH.fetch_add(1, Ordering::Relaxed),
-            stop: Mutex::new(Some(stop)),
-            tx,
-            pending: Mutex::new(HashMap::new()),
-            next: AtomicU64::new(1),
-            sessions: Mutex::new(HashMap::new()),
-            approvals: Mutex::new(HashMap::new()),
-            streams: Mutex::new(HashMap::new()),
-            options: Mutex::new(HashMap::new()),
-            info: Mutex::new(Value::Null),
-        });
-        let reader = client.clone();
-        let reader_app = app.clone();
-        tokio::spawn(async move {
-            let mut child = child;
-            let mut stopped = stopped;
-            let mut lines = BufReader::new(stdout).lines();
-            loop {
-                tokio::select! {
-                    line = lines.next_line() => match line {
-                        Ok(Some(line)) => reader.on_line(&reader_app, &line),
-                        _ => break,
-                    },
-                    _ = &mut stopped => {
-                        let _ = child.kill().await;
-                        break;
-                    }
-                }
-            }
-            reader.gone(&reader_app);
-        });
+        let spec = Spec::from_command(&cmd, json!({ "kind": "acp", "engine": engine, "account": account }));
+        let (proc, out) = crate::kept::spawn(&app, spec).await.with_context(|| format!("could not start {label}: is it installed here?"))?;
+        let client = Client::run(app.clone(), engine, account, proc, out, 1);
         let info = client
             .request(
                 "initialize",
@@ -180,35 +144,87 @@ impl Client {
                 }),
             )
             .await?;
+        client.proc.save(&app, "acp-info", Some(info.clone()));
         *client.info.lock().unwrap() = info;
         Ok(client)
+    }
+
+    fn run(app: Arc<App>, engine: String, account: String, proc: Proc, mut out: mpsc::UnboundedReceiver<Out>, next: u64) -> Arc<Client> {
+        app.guard.set_codex_server(&key(&engine, &account), proc.pid);
+        let client = Arc::new(Client {
+            engine,
+            account,
+            epoch: EPOCH.fetch_add(1, Ordering::Relaxed),
+            app: app.clone(),
+            proc: proc.clone(),
+            pending: Mutex::new(HashMap::new()),
+            prompts: Mutex::new(HashMap::new()),
+            next: AtomicU64::new(next),
+            reserved: AtomicU64::new(next),
+            sessions: Mutex::new(HashMap::new()),
+            approvals: Mutex::new(HashMap::new()),
+            streams: Mutex::new(HashMap::new()),
+            options: Mutex::new(HashMap::new()),
+            info: Mutex::new(Value::Null),
+        });
+        let reader = client.clone();
+        tokio::spawn(async move {
+            while let Some(o) = out.recv().await {
+                match o {
+                    Out::Line(line, end) => {
+                        let _handled = proc.processed(&app, end);
+                        reader.on_line(&app, &line);
+                    }
+                    Out::Data(..) => {}
+                    Out::Exit => break,
+                }
+            }
+            reader.gone(&app);
+        });
+        client
     }
 
     /// The process ended (or was stopped): requests waiting on it fail, so a
     /// running turn ends with an error, and the slot is freed for a new one.
     fn gone(self: &Arc<Self>, app: &Arc<App>) {
         self.pending.lock().unwrap().clear();
-        let key = key(&self.engine, &self.account);
-        let mut map = app.acp.lock().unwrap();
-        if map.get(&key).and_then(|c| c.get()).is_some_and(|c| Arc::ptr_eq(c, self)) {
-            map.remove(&key);
-            app.guard.clear_codex_server(&key);
+        let label = crate::engines::name(&self.engine);
+        let prompts: Vec<(String, u64)> = self.prompts.lock().unwrap().drain().map(|(_, p)| p).collect();
+        for (sid, token) in prompts {
+            self.finish_prompt(app, &sid, token, Err(format!("{label} stopped before answering session/prompt")));
         }
+        let key = key(&self.engine, &self.account);
+        {
+            let mut map = app.acp.lock().unwrap();
+            if map.get(&key).and_then(|c| c.get()).is_some_and(|c| Arc::ptr_eq(c, self)) {
+                map.remove(&key);
+                app.guard.clear_codex_server(&key);
+            }
+        }
+        self.proc.forget(app);
         eprintln!("yardd: {} agent ({}) exited", self.engine, self.account);
     }
 
     pub fn shutdown(&self) {
-        if let Some(stop) = self.stop.lock().unwrap().take() {
-            let _ = stop.send(());
-        }
+        self.proc.kill();
     }
 
     fn send(&self, msg: Value) {
-        let _ = self.tx.send(msg.to_string());
+        self.proc.write_line(&msg.to_string());
+    }
+
+    fn take_id(&self) -> u64 {
+        let id = self.next.fetch_add(1, Ordering::Relaxed);
+        if id >= self.reserved.load(Ordering::Relaxed) {
+            let mark = id + ID_BLOCK;
+            self.reserved.store(mark, Ordering::Relaxed);
+            self.proc.save(&self.app, "rpc-next", Some(json!(mark)));
+        }
+        id
     }
 
     pub async fn request(&self, method: &str, params: Value) -> Result<Value> {
-        let id = self.next.fetch_add(1, Ordering::Relaxed);
+        let id = self.take_id();
         let (tx, rx) = oneshot::channel();
         self.pending.lock().unwrap().insert(id, tx);
         self.send(json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": params }));
@@ -234,8 +250,16 @@ impl Client {
         match (has_id, msg["method"].as_str()) {
             (true, None) => {
                 let Some(id) = msg["id"].as_u64() else { return };
+                let result = if msg["error"].is_null() { Ok(msg["result"].clone()) } else { Err(error_text(&msg["error"])) };
+                let prompt = self.prompts.lock().unwrap().remove(&id);
+                if let Some((sid, token)) = prompt {
+                    self.proc.save(app, &format!("acp-prompt:{id}"), None);
+                    self.finish_prompt(app, &sid, token, result);
+                    return;
+                }
+                // An answer nobody waits for (a request of a yardd that was
+                // restarted since) is dropped.
                 if let Some(tx) = self.pending.lock().unwrap().remove(&id) {
-                    let result = if msg["error"].is_null() { Ok(msg["result"].clone()) } else { Err(error_text(&msg["error"])) };
                     let _ = tx.send(result);
                 }
             }
@@ -305,11 +329,13 @@ impl Client {
             "config_option_update" => {
                 self.options.lock().unwrap().entry(acp_sid.to_string()).or_insert_with(|| json!({}))["configOptions"] =
                     u["configOptions"].clone();
+                self.save_session(acp_sid);
             }
             "current_mode_update" => {
                 if let Some(o) = self.options.lock().unwrap().get_mut(acp_sid) {
                     o["modes"]["currentModeId"] = u["currentModeId"].clone();
                 }
+                self.save_session(acp_sid);
             }
             _ => {}
         }
@@ -417,7 +443,9 @@ impl Client {
             self.reply(id, json!({ "outcome": answer(&options, decision) }));
             return;
         }
-        let request_id = format!("acp-{}", self.next.fetch_add(1, Ordering::Relaxed));
+        let request_id = format!("acp-{}", self.take_id());
+        // Kept for a yardd that adopts this agent, so the owner can still answer.
+        self.proc.save(app, &format!("acp-appr:{request_id}"), Some(json!({ "id": id, "sid": sid, "options": options })));
         self.approvals.lock().unwrap().insert(request_id.clone(), Approval { id: id.clone(), sid: sid.clone(), options });
         let (title, detail) = match approval_kind {
             "command" => (detail, String::new()),
@@ -434,25 +462,39 @@ impl Client {
     pub fn approve(&self, request_id: &str, decision: &str, resolved: impl FnOnce()) -> Result<()> {
         let a = self.approvals.lock().unwrap().remove(request_id).context("approval is no longer pending")?;
         resolved();
+        self.proc.save(&self.app, &format!("acp-appr:{request_id}"), None);
         self.reply(&a.id, json!({ "outcome": answer(&a.options, decision) }));
         Ok(())
     }
 
     /// Stop asking: a cancelled turn's open questions are answered `cancelled`, as ACP wants.
     fn cancel_approvals(&self, sid: &str) {
-        let open: Vec<Approval> = {
+        let open: Vec<(String, Approval)> = {
             let mut map = self.approvals.lock().unwrap();
             let ids: Vec<String> = map.iter().filter(|(_, a)| a.sid == sid).map(|(k, _)| k.clone()).collect();
-            ids.into_iter().filter_map(|k| map.remove(&k)).collect()
+            ids.into_iter().filter_map(|k| map.remove(&k).map(|a| (k, a))).collect()
         };
-        for a in open {
+        for (request_id, a) in open {
+            self.proc.save(&self.app, &format!("acp-appr:{request_id}"), None);
             self.reply(&a.id, json!({ "outcome": { "outcome": "cancelled" } }));
         }
+    }
+
+    /// What a yardd that adopts this agent needs to know of one of its
+    /// sessions: whose it is and the options it offers.
+    fn save_session(&self, acp_sid: &str) {
+        let Some(sid) = self.session_of(acp_sid) else { return };
+        if crate::private::internal(&sid) {
+            return;
+        }
+        let options = self.options.lock().unwrap().get(acp_sid).cloned().unwrap_or(Value::Null);
+        self.proc.save(&self.app, &format!("acp-sess:{acp_sid}"), Some(json!({ "sid": sid, "options": options })));
     }
 
     fn attach(&self, app: &Arc<App>, sid: &str, acp_sid: &str, answer: &Value, servers: Value) {
         self.sessions.lock().unwrap().insert(acp_sid.to_string(), sid.to_string());
         self.options.lock().unwrap().insert(acp_sid.to_string(), json!({ "configOptions": answer["configOptions"], "modes": answer["modes"] }));
+        self.save_session(acp_sid);
         if self.engine == "gemini" && self.account == crate::accounts::DEFAULT {
             crate::gemini::publish_models(app, answer);
         }
@@ -481,6 +523,7 @@ impl Client {
         if res["configOptions"].is_array() {
             self.options.lock().unwrap().entry(acp_sid.to_string()).or_insert_with(|| json!({}))["configOptions"] =
                 res["configOptions"].clone();
+            self.save_session(acp_sid);
         }
         Ok(())
     }
@@ -551,6 +594,7 @@ impl Client {
                     if let Some(o) = self.options.lock().unwrap().get_mut(acp_sid) {
                         o["modes"]["currentModeId"] = json!(mode);
                     }
+                    self.save_session(acp_sid);
                 }
             }
         }
@@ -834,54 +878,170 @@ pub async fn send(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Res
         }
     }
     let blocks = prompt(&c, text, files);
-    let (app, sid) = (app.clone(), sid.to_string());
-    tokio::spawn(async move {
-        let res = c.request("session/prompt", json!({ "sessionId": acp_sid, "prompt": blocks })).await;
+    // The prompt's answer is the turn's end. It is handled with the line
+    // that carries it (`on_line`), saved first, so a yardd that restarts
+    // mid-turn still ends the turn when the answer comes.
+    let id = c.take_id();
+    c.prompts.lock().unwrap().insert(id, (sid.to_string(), token));
+    if !crate::private::internal(sid) {
+        c.proc.save(app, &format!("acp-prompt:{id}"), Some(json!({ "sid": sid })));
+    }
+    c.send(json!({ "jsonrpc": "2.0", "id": id, "method": "session/prompt", "params": { "sessionId": acp_sid, "prompt": blocks } }));
+    Ok(())
+}
+
+impl Client {
+    fn finish_prompt(&self, app: &Arc<App>, sid: &str, token: u64, res: Result<Value, String>) {
         // Ended here already (Stop that the agent ignored): nothing more to say.
-        let ours = match app.sessions.lock().unwrap().get_mut(&sid).map(|s| &mut s.backend) {
+        let ours = match app.sessions.lock().unwrap().get_mut(sid).map(|s| &mut s.backend) {
             Some(Backend::Acp { turn, .. }) if *turn == Some(token) => {
                 *turn = None;
                 true
             }
             _ => false,
         };
-        c.flush(&app, &sid);
+        self.flush(app, sid);
         // A turn spends Grok's credits: read what is left, on the agent at hand.
-        if c.engine == "grok" {
-            let (c, app) = (c.clone(), app.clone());
-            tokio::spawn(async move {
-                if let Ok(answer) = c.request(crate::grok::BILLING, json!({})).await {
-                    let _ = crate::grok::store_usage(&app, &c.account, &answer);
-                }
-            });
+        if self.engine == "grok" {
+            if let Some(c) = running(app, &self.engine, &self.account) {
+                let app = app.clone();
+                tokio::spawn(async move {
+                    if let Ok(answer) = c.request(crate::grok::BILLING, json!({})).await {
+                        let _ = crate::grok::store_usage(&app, &c.account, &answer);
+                    }
+                });
+            }
         }
         if !ours {
             return;
         }
-        app.guard.turn_done(&sid);
+        app.guard.turn_done(sid);
+        let label = crate::engines::name(&self.engine);
         match res {
             Ok(r) => {
                 let status = match r["stopReason"].as_str().unwrap_or("end_turn") {
                     "cancelled" => "interrupted",
                     "refusal" => {
-                        app.emit(&sid, json!({ "type": "error", "message": "The model refused to continue." }));
+                        app.emit(sid, json!({ "type": "error", "message": "The model refused to continue." }));
                         "failed"
                     }
                     "max_tokens" | "max_turn_requests" => {
-                        app.emit(&sid, json!({ "type": "note", "text": "The turn stopped at the engine's length limit." }));
+                        app.emit(sid, json!({ "type": "note", "text": "The turn stopped at the engine's length limit." }));
                         "completed"
                     }
                     _ => "completed",
                 };
-                app.emit(&sid, json!({ "type": "turn_completed", "status": status }));
+                app.emit(sid, json!({ "type": "turn_completed", "status": status }));
             }
             Err(e) => {
-                app.emit(&sid, json!({ "type": "error", "message": format!("{e:#}") }));
-                app.emit(&sid, json!({ "type": "turn_completed", "status": "failed" }));
+                let message = if e.contains("stopped before answering") { e } else { format!("{label} session/prompt: {e}") };
+                app.emit(sid, json!({ "type": "error", "message": message }));
+                app.emit(sid, json!({ "type": "turn_completed", "status": "failed" }));
             }
         }
-    });
-    Ok(())
+    }
+}
+
+/// An agent an earlier yardd started, still running in the keeper. Its
+/// sessions stay attached (no resume), a running prompt still ends its turn
+/// when the agent answers, open approvals can be answered, and the text and
+/// thinking it was streaming carry on from what was saved of them.
+pub fn adopt(app: &Arc<App>, engine: &str, account: &str, proc: Proc, out: mpsc::UnboundedReceiver<Out>, live: &HashMap<String, Value>) {
+    let mut next = 1;
+    let mut info = Value::Null;
+    let mut sessions = Vec::new();
+    let mut prompts = Vec::new();
+    let mut approvals = Vec::new();
+    for (key, value) in crate::kept::saved(live, &proc.id) {
+        if key == "rpc-next" {
+            next = value.as_u64().unwrap_or(0) + ID_BLOCK + 1;
+        } else if key == "acp-info" {
+            info = value.clone();
+        } else if let Some(acp_sid) = key.strip_prefix("acp-sess:") {
+            sessions.push((acp_sid.to_string(), value.clone()));
+        } else if let Some(id) = key.strip_prefix("acp-prompt:").and_then(|i| i.parse::<u64>().ok()) {
+            prompts.push((id, value["sid"].as_str().unwrap_or("").to_string()));
+        } else if let Some(request_id) = key.strip_prefix("acp-appr:") {
+            approvals.push((request_id.to_string(), value.clone()));
+        }
+    }
+    let c = Client::run(app.clone(), engine.to_string(), account.to_string(), proc, out, next);
+    *c.info.lock().unwrap() = info;
+    for (acp_sid, saved) in sessions {
+        let Some(sid) = saved["sid"].as_str().map(str::to_string) else { continue };
+        // Read before taking `sessions`: it asks the session what it may use.
+        let servers = mcp_servers(app, &sid);
+        let prompt = prompts.iter().find(|(_, s)| *s == sid).map(|(id, _)| *id);
+        let token = prompt.map(|_| EPOCH.fetch_add(1, Ordering::Relaxed));
+        let stream = {
+            let mut map = app.sessions.lock().unwrap();
+            let Some(s) = map.get_mut(&sid) else { continue };
+            s.backend = Backend::Acp { session_id: acp_sid.clone(), epoch: c.epoch, turn: token, applied: None, servers };
+            rebuild_stream(&s.events, &acp_sid)
+        };
+        c.sessions.lock().unwrap().insert(acp_sid.clone(), sid.clone());
+        c.options.lock().unwrap().insert(acp_sid.clone(), saved["options"].clone());
+        if token.is_some() {
+            c.streams.lock().unwrap().insert(sid.clone(), stream);
+        }
+        if let (Some(id), Some(token)) = (prompt, token) {
+            c.prompts.lock().unwrap().insert(id, (sid.clone(), token));
+        }
+    }
+    for (request_id, a) in approvals {
+        let Some(sid) = a["sid"].as_str().map(str::to_string) else { continue };
+        let options = a["options"].as_array().cloned().unwrap_or_default();
+        c.approvals.lock().unwrap().insert(request_id, Approval { id: a["id"].clone(), sid, options });
+    }
+    let cell = app.acp.lock().unwrap().entry(key(engine, account)).or_default().clone();
+    if cell.set(c.clone()).is_err() {
+        c.shutdown();
+    }
+}
+
+/// A turn's stream as the log has it: the message and thought still open
+/// (their deltas so far), the tool calls announced and finished, and the
+/// last item number, so new items do not take an old one's id.
+fn rebuild_stream(events: &[Value], acp_sid: &str) -> Stream {
+    let start = events.iter().rposition(|e| e["type"] == "turn_started").unwrap_or(0);
+    let mut s = Stream::default();
+    let mut texts: Vec<(String, String)> = Vec::new();
+    let mut thoughts: Vec<(String, String)> = Vec::new();
+    let number = |id: &str, kind: char| -> Option<u64> { id.strip_prefix(acp_sid)?.strip_prefix('-')?.strip_prefix(kind)?.parse().ok() };
+    for e in &events[start..] {
+        let id = e["itemId"].as_str().unwrap_or("").to_string();
+        if let Some(n) = number(&id, 't').or_else(|| number(&id, 'r')) {
+            s.n = s.n.max(n);
+        }
+        let text = e["text"].as_str().unwrap_or("");
+        match e["type"].as_str().unwrap_or("") {
+            "assistant_delta" => match texts.iter_mut().find(|(i, _)| *i == id) {
+                Some((_, acc)) => acc.push_str(text),
+                None => texts.push((id, text.to_string())),
+            },
+            "assistant_message" => texts.retain(|(i, _)| *i != id),
+            "reasoning_delta" => match thoughts.iter_mut().find(|(i, _)| *i == id) {
+                Some((_, acc)) => acc.push_str(text),
+                None => thoughts.push((id, text.to_string())),
+            },
+            "reasoning" => thoughts.retain(|(i, _)| *i != id),
+            "tool_started" => {
+                s.started.insert(id);
+            }
+            "tool_completed" => {
+                s.done.insert(id);
+            }
+            "file_change" => {
+                if let Some(call) = id.strip_suffix("-diff") {
+                    s.diffs.insert(call.to_string());
+                }
+            }
+            _ => {}
+        }
+    }
+    s.text = texts.pop();
+    s.thought = thoughts.pop();
+    s
 }
 
 fn current(app: &App, sid: &str) -> Result<(Arc<Client>, String)> {
@@ -913,6 +1073,13 @@ fn in_turn(app: &App, sid: &str) -> bool {
 pub fn end_turn_here(app: &Arc<App>, sid: &str) {
     if let Ok((c, _)) = current(app, sid) {
         c.flush(app, sid);
+        // Its prompt no longer ends anything: a late answer is dropped, and
+        // a yardd that adopts the agent does not take the turn for running.
+        let ids: Vec<u64> = c.prompts.lock().unwrap().iter().filter(|(_, (s, _))| s == sid).map(|(id, _)| *id).collect();
+        for id in ids {
+            c.prompts.lock().unwrap().remove(&id);
+            c.proc.save(app, &format!("acp-prompt:{id}"), None);
+        }
     }
     if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
         if let Backend::Acp { turn, .. } = &mut s.backend {
@@ -934,6 +1101,7 @@ pub fn forget(app: &Arc<App>, sid: &str) {
         c.sessions.lock().unwrap().remove(&acp_sid);
         c.streams.lock().unwrap().remove(sid);
         c.options.lock().unwrap().remove(&acp_sid);
+        c.proc.save(app, &format!("acp-sess:{acp_sid}"), None);
     }
 }
 

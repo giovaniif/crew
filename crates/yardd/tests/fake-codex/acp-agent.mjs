@@ -13,6 +13,8 @@
 //            it streams a thought and "Late words", then still never ends
 //   [fail]   the prompt fails with an error
 //   [exit]   the agent process exits mid-turn
+//   [steps]  a thought, three commands 400 ms apart, then "Echo: " and,
+//            600 ms later, the prompt's first line
 //   [[tool NAME {json}]]  calls Switchyard's agent tool NAME through the
 //            `switchyard` server in the session's `mcpServers` (see
 //            agent-tools.mjs): a `switchyard_NAME` tool call that asks
@@ -177,6 +179,22 @@ export function runAgent({ engine, state, account, loggedIn }) {
         update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "failed" });
         await say("Left it alone.");
       }
+      return write({ id, result: { stopReason: "end_turn" } });
+    }
+    if (text.includes("[steps]")) {
+      update(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Planning the steps." } });
+      for (let i = 1; i <= 3; i++) {
+        const call = { toolCallId: `call-${++n}`, title: "bash", kind: "execute", status: "in_progress", rawInput: { command: `echo step ${i}` } };
+        update(sid, { sessionUpdate: "tool_call", ...call });
+        await sleep(400);
+        update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "completed", content: [{ type: "content", content: { type: "text", text: `step ${i}` } }] });
+        if (cancelled.get(sid)) return write({ id, result: { stopReason: "cancelled" } });
+      }
+      // The answer streams in two parts with a pause between, so a yardd
+      // restarted in the pause has to finish a message it did not start.
+      update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Echo: " } });
+      await sleep(600);
+      update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: text.split("\n")[0] } });
       return write({ id, result: { stopReason: "end_turn" } });
     }
     if (text.includes("[slow]") || text.includes("[stuck]") || text.includes("[late]")) {

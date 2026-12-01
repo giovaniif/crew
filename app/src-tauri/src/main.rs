@@ -137,19 +137,36 @@ fn from_repo() -> Result<Daemon, String> {
 /// A bare TCP connect is not enough: another program can hold the port
 /// (LocalStack did, on 4517).
 fn health(port: u16) -> Option<String> {
+    let body = get(port, "/health")?;
+    body.starts_with("yardd ").then_some(body)
+}
+
+/// A page's body from the yardd on `port`, if it answers 200.
+fn get(port: u16, path: &str) -> Option<String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_millis(300)).ok()?;
     let _ = stream.set_read_timeout(Some(Duration::from_millis(800)));
     let _ = stream.set_write_timeout(Some(Duration::from_millis(800)));
-    let request = format!("GET /health HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
+    let request = format!("GET {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nConnection: close\r\n\r\n");
     stream.write_all(request.as_bytes()).ok()?;
     let mut response = String::new();
     let _ = stream.read_to_string(&mut response);
     if !response.starts_with("HTTP/1.1 200") {
         return None;
     }
-    let body = response.split_once("\r\n\r\n")?.1.trim();
-    body.starts_with("yardd ").then(|| body.to_string())
+    Some(response.split_once("\r\n\r\n")?.1.trim().to_string())
+}
+
+/// What restarting the running yardd does to its work, in the restart
+/// question. A yardd that runs its engines and terminals in a keeper
+/// (`/live` says `keeper`) hands them to the next one; an older one, or one
+/// without a keeper, takes a running turn down with it.
+fn restart_effect(port: u16) -> &'static str {
+    if get(port, "/live").as_deref() == Some("keeper") {
+        "Sessions, running turns and terminals carry on."
+    } else {
+        "Sessions and their history are kept. A turn that is running now stops."
+    }
 }
 
 /// `yardd <version> <build id>`. A yardd from before build ids has none.
@@ -244,7 +261,8 @@ fn stop_yardd(port: u16) -> Result<(), String> {
 }
 
 /// Restarts the app, and the background yardd with it, so both run the
-/// installed version: sessions come back, a running turn stops.
+/// installed version: sessions come back; running turns and terminals go on
+/// in the keeper, which the stop leaves alone (it is not on the port).
 fn restart_now(app: &AppHandle, port: u16) {
     if let Err(e) = stop_yardd(port) {
         eprintln!("switchyard: {e}");
@@ -252,7 +270,7 @@ fn restart_now(app: &AppHandle, port: u16) {
     app.restart();
 }
 
-/// Asked first: a running turn stops.
+/// Asked first: the message says what happens to running turns (`restart_effect`).
 fn ask_restart(app: &AppHandle, port: u16, message: String) {
     let handle = app.clone();
     app.dialog()
@@ -363,10 +381,7 @@ fn show_notes(app: &AppHandle, port: u16, found: Found) {
         n if n.is_empty() => "No release notes.".to_string(),
         n => n,
     };
-    let message = format!(
-        "You have {current}.\n\n{notes}\n\n\
-         Installing restarts Switchyard. Sessions and their history are kept; a turn that is running now stops."
-    );
+    let message = format!("You have {current}.\n\n{notes}\n\nInstalling restarts Switchyard. {}", restart_effect(port));
     let handle = app.clone();
     app.dialog()
         .message(message)
@@ -704,9 +719,11 @@ fn main() {
                     ask_restart(
                         app.handle(),
                         port,
-                        "Switchyard was updated, but the background service still runs the old version. \
-                         Restart it now?\n\nSessions and their history are kept. A turn that is running now stops."
-                            .to_string(),
+                        format!(
+                            "Switchyard was updated, but the background service still runs the old version. \
+                             Restart it now?\n\n{}",
+                            restart_effect(port)
+                        ),
                     );
                 }
                 let handle = app.handle().clone();
@@ -718,11 +735,7 @@ fn main() {
                         "restart" if found.update.is_none() => ask_restart(
                             &handle,
                             port,
-                            format!(
-                                "Restart to update to Switchyard {}?\n\n\
-                                 Sessions and their history are kept. A turn that is running now stops.",
-                                found.version
-                            ),
+                            format!("Restart to update to Switchyard {}?\n\n{}", found.version, restart_effect(port)),
                         ),
                         _ => {}
                     }

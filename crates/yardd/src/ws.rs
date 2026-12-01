@@ -775,12 +775,12 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         }
         "term.open" => {
             let sid = str_field(msg, "sessionId")?;
-            let opened = pty::open(app, sid, dim(msg, "cols", 80), dim(msg, "rows", 24))?;
+            let opened = pty::open(app, sid, dim(msg, "cols", 80), dim(msg, "rows", 24)).await?;
             let _ = direct.send(opened.to_string());
         }
         "term.new" => {
             let sid = str_field(msg, "sessionId")?;
-            let opened = pty::new(app, sid, dim(msg, "cols", 80), dim(msg, "rows", 24))?;
+            let opened = pty::new(app, sid, dim(msg, "cols", 80), dim(msg, "rows", 24)).await?;
             let _ = direct.send(opened.to_string());
         }
         "term.attach" => {
@@ -995,7 +995,9 @@ pub async fn delete_session(app: &Arc<App>, sid: &str, meta: &crate::state::Meta
         _ => {}
     }
     pty::close_session(app, sid);
-    app.tools.forget(sid);
+    for key in app.tools.forget(sid) {
+        app.store.live(&format!("toolkey:{key}"), None);
+    }
     app.held.forget(sid);
     app.remove_session(sid);
 }

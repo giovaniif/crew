@@ -310,7 +310,7 @@ async fn claude_answer(app: &Arc<App>, parent: &Meta, text: &str, origin: &Value
     );
     let result = tokio::time::timeout(Duration::from_secs(90), async {
         crate::claude::create(app, &id).await?;
-        crate::claude::send(app, &id, &input, &[])?;
+        crate::claude::send(app, &id, &input, &[]).await?;
         let mut answer = String::new();
         loop {
             let (sid, event) = events.recv().await.context("lost the reply events")?;

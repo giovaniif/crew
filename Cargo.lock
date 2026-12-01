@@ -5965,6 +5965,7 @@ dependencies = [
  "chrono",
  "futures-util",
  "jsonc-parser",
+ "libc",
  "portable-pty",
  "reqwest",
  "ring",

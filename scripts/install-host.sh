@@ -62,9 +62,20 @@ RestartSec=3
 WantedBy=default.target
 EOF
 
+# Running turns and terminals live in yardd's keeper (`yardd keeper`, its own
+# user unit, started by yardd), so the restart below only swaps yardd. A yardd
+# from before keepers has none: its running turns stop this one time.
+live_before="$(curl -fsS "http://127.0.0.1:$port/live" 2>/dev/null || true)"
+running_before="$(curl -fsS "http://127.0.0.1:$port/health" 2>/dev/null || true)"
+
 systemctl --user daemon-reload
 systemctl --user enable yardd.service >/dev/null
 systemctl --user restart yardd.service
+if [ "$live_before" = keeper ]; then
+  echo "==> restarted yardd; running turns and terminals carried on"
+elif [ -n "$running_before" ]; then
+  echo "==> restarted yardd; the old one ran its engines itself, so turns that were running stopped (from now on they carry on through updates)"
+fi
 # Keep it running while logged out.
 loginctl show-user "$USER" -p Linger | grep -q yes || loginctl enable-linger "$USER"
 
