@@ -452,7 +452,7 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
       {thread && (
         <aside className="slack-thread" aria-label="Thread">
           <Resizer width={threadW} min={300} max={720} initial={THREAD_W} dir={-1} cssVar="--slack-thread-w" label="Resize the thread" onWidth={setThreadW} />
-          <ThreadPane state={state} actions={actions} team={team} channel={channel} ts={thread} focus={focus} workBar={workBar} me={me} connected={connected} canFiles={canFiles} agents={callable} people={mentionable} name={conversation.name} onClose={() => actions.go({ page: "slack", team, channel })} />
+          <ThreadPane key={thread} state={state} actions={actions} team={team} channel={channel} ts={thread} focus={focus} workBar={workBar} me={me} connected={connected} canFiles={canFiles} agents={callable} people={mentionable} name={conversation.name} onClose={() => actions.go({ page: "slack", team, channel })} />
         </aside>
       )}
     </div>
