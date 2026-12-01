@@ -1,0 +1,249 @@
+{
+  "v": 1,
+  "claim": "Agent conversation actions support read and unread in a compact sidebar menu",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-we-need-to-work-on-6638",
+  "base": "a59a02a28abbb9415af5063fa980d802561cb400",
+  "head": "9762f498ec2c08d17138aebc846bcfb96f098491",
+  "changed": [
+    {
+      "status": "M",
+      "path": ".github/workflows/ios-app.yml"
+    },
+    {
+      "status": "A",
+      "path": "design/mobile-redesign.html"
+    },
+    {
+      "status": "M",
+      "path": "mobile/README.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/AppModel.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/Switchyard/Core/HomeFeed.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/Core/Models.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/Core/Slack.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/Core/Yard+Slack.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/Core/Yard.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/Demo/DemoSlack.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/AutomationsView.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/Switchyard/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/NewSessionView.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/Switchyard/UI/NewSlackMessageView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/Sections.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/SessionsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/SlackComposer.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/SlackConversationView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/SlackListView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Switchyard/UI/WorkspaceView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/SwitchyardTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/SwitchyardTests/HomeFeedTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/SwitchyardTests/SlackTests.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/SwitchyardUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/project.yml"
+    },
+    {
+      "status": "M",
+      "path": "mobile/scripts/screenshots.sh"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-01T11:53:14.573Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9762f498ec2c08d17138aebc846bcfb96f098491",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-switchyard-588-head-desktop.json",
+          "sha256": "7f2fc57435d169f951bb599b19b452ffb2b56735f532e263316ada45fa2ae8ab"
+        },
+        {
+          "path": "p1-agent-menu-desktop.png",
+          "sha256": "3cb10e01ce913411cff95ce021d248b49993a57cecfd51272245fcc0deb6bc77"
+        },
+        {
+          "path": "p1-switchyard-588-head-mobile.json",
+          "sha256": "ae388cb5c3735edbd872d503ada30b7aab86f9397a53b919be6c2cd98d3fa686"
+        },
+        {
+          "path": "p1-agent-menu-mobile.png",
+          "sha256": "6aa6ebfc1cda6da5598d12257c867922f8996457a381260588424fb1ac6fba03"
+        }
+      ],
+      "addedAt": "2026-12-01T11:53:40.894Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "head",
+      "kind": "test",
+      "at": "9762f498ec2c08d17138aebc846bcfb96f098491",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "bcf59244f067794466a790f7150d66a36beba96440aabd72499c6a1b70a35161"
+        }
+      ],
+      "addedAt": "2026-12-01T11:53:40.938Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "9762f498ec2c08d17138aebc846bcfb96f098491",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "4d6b93a9a670c93b04a762db98989192f5e8c72c49afde62ca368189c3b6ac44"
+        }
+      ],
+      "addedAt": "2026-12-01T11:53:41.475Z",
+      "cmd": "verify/yv design-check --base a59a02a28abb",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a59a02a28abbb9415af5063fa980d802561cb400",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-switchyard-588-base-repro.json",
+          "sha256": "6fc70a3ffebcbf61dd77b6a5661b0ae202c64fe8d762d1a082a73f90cf138399"
+        },
+        {
+          "path": "p4-agent-menu-desktop.png",
+          "sha256": "1fdd16c59117f6c091b2c5c7e14c4b2918a36f09c5f2332beafa033b9acf00ab"
+        },
+        {
+          "path": "p4-fail-desktop-step2.png",
+          "sha256": "1b046a921274067bfaa623bc71f81ef9edb40b1a5ef26e230a4963608472d68a"
+        }
+      ],
+      "addedAt": "2026-12-01T11:55:33.944Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "a59a02a28abbb9415af5063fa980d802561cb400",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "1ad3855757ad4c3bf422a7cb6e9179d24a741514155bc467ab7952668493588b"
+        }
+      ],
+      "addedAt": "2026-12-01T11:55:34.020Z",
+      "cmd": "/tmp/switchyard-588-proof.sh base desktop",
+      "exit": 1
+    }
+  ]
+}

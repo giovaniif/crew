@@ -1,0 +1,52 @@
+{
+  "command": "drive",
+  "ok": false,
+  "route": "new",
+  "build": {
+    "sha": "a59a02a28abbb9415af5063fa980d802561cb400",
+    "short": "a59a02a",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T11:54:52.548Z"
+  },
+  "dir": "/tmp/switchyard-588-base-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 11894,
+      "steps": 3,
+      "failed": {
+        "step": 2,
+        "action": {
+          "expect": "role:menuitem:Mark as unread"
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": "/tmp/switchyard-588-base-desktop/fail-desktop-step2.png",
+        "aria": "- navigation \"Sessions\":\n  - button \"Go to session or page\": Switchyard Ctrl K\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - text: No sessions yet.\n  - group \"Agents\":\n    - button \"Agents\" [expanded]\n    - button \"TEST-Action Agent · Idle\"\n    - button \"Actions for TEST-Action Agent\" [expanded]\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - button \"Set up iPhone app\"\n- heading \"What should we work on?\" [level=1]\n- textbox \"Message\":\n  - /placeholder: Describe the task\n- button \"Attach files\"\n- button \"Dictate\"\n- button \"Voice mode\"\n- button \"Model Opus 5.5\": Opus 5.5\n- 'button \"Account: Claude, Default\"'\n- button \"Effort High\": High\n- button \"Ask first\"\n- button \"Send\" [disabled]\n- button \"iso-host\"\n- button \"work\"\n- text: Works in the folder itself\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 12% · Memory 79%\": iso-host 12% · 79%\n- dialog \"Actions for TEST-Action Agent\":\n  - menu \"Actions for TEST-Action Agent\":\n    - menuitem \"Pin\"\n    - menuitem \"Move to group…\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/switchyard-588-base-desktop/agent-menu-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 2 {\"expect\":\"role:menuitem:Mark as unread\"}: for: Timeout 10000ms exceeded.",
+      "hint": "see /tmp/switchyard-588-base-desktop/fail-desktop-step2.png and the aria snapshot"
+    }
+  ]
+}

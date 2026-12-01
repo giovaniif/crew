@@ -1,0 +1,49 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "9762f498ec2c08d17138aebc846bcfb96f098491",
+    "short": "9762f49",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T11:53:23.341Z"
+  },
+  "dir": "/tmp/switchyard-588-head-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2850,
+      "steps": 14,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/switchyard-588-head-desktop/agent-menu-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const menu = document.querySelector(\".sidebar-placement-menu\"); const item = menu.querySelector(\"[role=menuitem]\"); return menu.getBoundingClientRect().width <= 210 && item.getBoundingClientRect().height === (innerWidth <= 700 ? 44 : 34); })()",
+          "value": true
+        },
+        {
+          "step": 13,
+          "eval": "Object.values(JSON.parse(localStorage.getItem(\"yard.seen\") || \"{}\")).includes(-1)",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
