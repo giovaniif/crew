@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-  accountText, actionFor, availableToAdd, connectorOn, CATALOG, displayName, entryFor, groupServices, knownFor, newServerProblem, pickableConnectors, removable, searchServices,
+  accountText, actionFor, AVAILABLE_LIMIT, availablePage, availableToAdd, connectorOn, CATALOG, displayName, entryFor, groupServices, knownFor, newServerProblem, pickableConnectors, removable, searchServices,
   sectionOf, shortError, sortServers, targetFor, toggleConnector, whereText, type ConnectorAccount,
 } from "./connectors";
 import type { McpServer } from "./protocol";
@@ -115,6 +115,16 @@ test("Available offers the known servers no shown account lists, Linear first", 
   const have = groupServices([{ account: claude, servers: [s("claude.ai Datadog", "connected", { source: "claudeai", origin: "https://mcp-proxy.anthropic.com" }), s("plugin:linear:linear", "connected", { source: "plugin", origin: "https://mcp.linear.app" }), s("my-sentry", "needs-auth", { origin: "https://mcp.sentry.dev" })] }]);
   expect(availableToAdd(have).map((x) => x.id)).toEqual(["posthog", "notion", "atlassian", "vercel"]);
   expect(availableToAdd([]).length).toBe(CATALOG.length);
+});
+
+test("Available draws a page of a huge list, and says how much it left", () => {
+  const list = Array.from({ length: AVAILABLE_LIMIT + 5 }, (_, i) => ({ id: `s${i}`, name: `S${i}`, about: "", entries: [] }));
+  const page = availablePage(list);
+  expect(page.shown).toHaveLength(AVAILABLE_LIMIT);
+  expect(page.more).toBe(5);
+  expect(page.shown[0].id).toBe("s0");
+  const short = list.slice(0, 3);
+  expect(availablePage(short)).toEqual({ shown: short, more: 0 });
 });
 
 test("search matches the service's name, what it is for and where it comes from", () => {

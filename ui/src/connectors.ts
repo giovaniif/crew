@@ -282,6 +282,17 @@ export function availableToAdd(services: Service[]): Service[] {
   return CATALOG.filter((k) => !have.has(k.id)).map((k) => ({ id: k.id, name: k.name, about: k.about, brand: k.brand, known: k, entries: [] }));
 }
 
+/** How many services Available draws at once. A Codex app-server once handed
+ *  the page the whole ChatGPT marketplace (5,032 rows, 46k elements, a 125,000
+ *  px page); a page of it keeps any list bounded, and search reads them all. */
+export const AVAILABLE_LIMIT = 60;
+
+/** The Available section's rows, and how many were left out. */
+export function availablePage(services: Service[]): { shown: Service[]; more: number } {
+  if (services.length <= AVAILABLE_LIMIT) return { shown: services, more: 0 };
+  return { shown: services.slice(0, AVAILABLE_LIMIT), more: services.length - AVAILABLE_LIMIT };
+}
+
 /** Services whose name, description or source has every word typed. */
 export function searchServices(services: Service[], query: string): Service[] {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
