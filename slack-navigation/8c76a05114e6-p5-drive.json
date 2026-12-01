@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "route": "session:s1a2321f10166",
+  "build": {
+    "sha": "6271b2e96384fbd2cdb687955cb00a4904bc6306",
+    "short": "6271b2e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T15:13:55.812Z"
+  },
+  "dir": "/tmp/yard-1189-final-drive",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 7042,
+      "steps": 19,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/yard-1189-final-drive/sent-file-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/tmp/yard-1189-final-drive/history-forward-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 7493,
+      "steps": 19,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/yard-1189-final-drive/sent-file-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/tmp/yard-1189-final-drive/history-forward-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

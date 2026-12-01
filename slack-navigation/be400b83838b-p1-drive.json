@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "session:s1a23227cb5d6",
+  "build": {
+    "sha": "45befb0973d8ff5c92a79e00030a2b7a0ec97450",
+    "short": "45befb0",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-01T15:12:14.687Z"
+  },
+  "dir": "/tmp/yard-1189-base-clean",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2476,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/yard-1189-base-clean/before-sent-file-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2536,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/yard-1189-base-clean/before-sent-file-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
