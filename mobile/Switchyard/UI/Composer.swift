@@ -112,6 +112,7 @@ struct Composer: View {
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("skill-\(skill.name)")
                 }
             }
         }

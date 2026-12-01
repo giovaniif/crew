@@ -35,7 +35,7 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(prompt.waitForExistence(timeout: 5))
         prompt.tap()
         prompt.typeText("/rev")
-        let skill = app.buttons.containing(.staticText, identifier: "/review").firstMatch
+        let skill = app.buttons["skill-review"]
         XCTAssertTrue(skill.waitForExistence(timeout: 5))
         skill.tap()
         XCTAssertTrue((prompt.value as? String)?.hasPrefix("/review ") == true)

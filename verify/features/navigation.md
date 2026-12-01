@@ -188,7 +188,7 @@ printf '%s\n' '---' 'name: fixture-review' 'description: Review the test changes
 yv var set skill_dir "$DIR"
 yv api '{"op":"skills.list","cwd":"{{skill_dir}}","ref":"test-skills"}' --wait '{"op":"skills.list","skills":[{"name":"fixture-review","description":"Review the test changes"}]}'
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{skill_dir}}","text":"TEST-start skill fixture"}' --wait '{"op":"created"}' --save skill_sid=sessionId
-yv drive 'session:{{skill_sid}}' --steps '[{"fill":"label:Message","value":"/fixture"},{"expect":"role:listbox:Skills"},{"expect":"role:option:/fixture-review","text":"Review the test changes"},{"shot":"skill-completion"},{"press":"Enter"},{"expect":{"label":"Message"},"value":"/fixture-review "},{"fill":"label:Message","value":"/fixture-review TEST-check this"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Use the fixture-review skill."},{"expect":"css:.thread .user-message","text":"/fixture-review TEST-check this"}]'
+yv drive 'session:{{skill_sid}}' --steps '[{"fill":"label:Message","value":"/fixture"},{"expect":"role:listbox:Skills"},{"expect":"role:option:/fixture-review","text":"Review the test changes"},{"shot":"skill-completion"},{"press":"Enter"},{"expect":{"label":"Message"},"value":"/fixture-review "},{"fill":"label:Message","value":"/fixture-review TEST-check this"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Use the fixture-review skill."},{"expect":"css:.thread .bubble","text":"/fixture-review TEST-check this"}]'
 jq -se 'any(.[].input[]; .text? and (.text | contains("fixture-review/SKILL.md")))' "$(v fake)/turn-inputs.jsonl"
 ```
 
