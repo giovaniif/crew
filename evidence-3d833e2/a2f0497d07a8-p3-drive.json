@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "session:s1a2376d57506",
+  "build": {
+    "sha": "3d833e2558eed0280ccd38fa0f60c3ae1957106c",
+    "short": "3d833e2",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-02T15:44:01.842Z"
+  },
+  "dir": "/tmp/opencode/label-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3878,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/label-head/after-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{ window.__TAURI__ = {}; window.__SWITCHYARD_APP_MENU__ = true; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; return typeof window.webkitSpeechRecognition })()",
+          "value": "undefined"
+        },
+        {
+          "step": 2,
+          "eval": "(document.querySelector(\".mic-btn\").click(), 1)",
+          "value": 1
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3111,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/label-head/after-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{ window.__TAURI__ = {}; window.__SWITCHYARD_APP_MENU__ = true; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; return typeof window.webkitSpeechRecognition })()",
+          "value": "undefined"
+        },
+        {
+          "step": 2,
+          "eval": "(document.querySelector(\".mic-btn\").click(), 1)",
+          "value": 1
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

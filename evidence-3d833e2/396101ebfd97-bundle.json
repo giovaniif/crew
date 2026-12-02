@@ -1,0 +1,150 @@
+{
+  "v": 1,
+  "claim": "The app's way out of its speechless window is labelled \"Open in Safari\", but the shell opens the default browser, which may be Chrome, Edge or Firefox",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-voice-link-label",
+  "base": "6adb7c15bad972c1bcb3739405f923756bad7d25",
+  "head": "3d833e2558eed0280ccd38fa0f60c3ae1957106c",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/useVoice.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/voice.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/voice.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/voice.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-02T15:42:56.694Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "3434c9d9fee4e3e739214c4fbf675d230655fa01",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "64e27175f59376e6fc701e1e46a8268b067e5c7348f508d9a0a7d11e79237875"
+        }
+      ],
+      "addedAt": "2026-12-02T15:42:56.750Z",
+      "cmd": "verify/yv map run voice --recipe voice-unavailable-in-the-app",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "3434c9d9fee4e3e739214c4fbf675d230655fa01",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "851f7d21221c68779b363dc56a3816104c93cc89f69a0205576f477a9a3db289"
+        },
+        {
+          "path": "p2-before-mobile.png",
+          "sha256": "540ca1dc068dcf55badb0920e8169699ce5dc08acb708c55ee94a29e59f7fea1"
+        },
+        {
+          "path": "p2-before-desktop.png",
+          "sha256": "ea18267605f5178e2e49968ebc3b45e8f50762fdaaaa900bb8ec55d77a2a93b3"
+        }
+      ],
+      "addedAt": "2026-12-02T15:43:30.378Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "3d833e2558eed0280ccd38fa0f60c3ae1957106c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "a2f0497d07a8d14c9531006aeb32d873856e13077180f6918aa6d97f9f74781e"
+        },
+        {
+          "path": "p3-after-mobile.png",
+          "sha256": "316a85b1460642b01b7853710216614aaafcca03bf7868a49babef5214a2802e"
+        },
+        {
+          "path": "p3-after-desktop.png",
+          "sha256": "e24d9d7552ae02fec7ff8a16877864761dbcc5f337e1b87d17bf544f5f3a5607"
+        }
+      ],
+      "addedAt": "2026-12-02T15:44:18.156Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "3d833e2558eed0280ccd38fa0f60c3ae1957106c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "69454b608c71add97068eb06bf9e214fa1c95e1e0663650970e491d63b1c87b9"
+        }
+      ],
+      "addedAt": "2026-12-02T15:44:18.202Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "3d833e2558eed0280ccd38fa0f60c3ae1957106c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "0b41a4e888ba4eba8cd3cb02614cde111fdfa27d73fb58ad93389fce89cf75ac"
+        }
+      ],
+      "addedAt": "2026-12-02T15:44:18.803Z",
+      "cmd": "verify/yv design-check --base 6adb7c15bad9",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "3d833e2558eed0280ccd38fa0f60c3ae1957106c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-voice.json",
+          "sha256": "939a063f47edebf9449db5dab5ced7e7b3cce0aa454d8291d4237d350722f577"
+        }
+      ],
+      "addedAt": "2026-12-02T15:44:27.848Z",
+      "failedApi": []
+    }
+  ]
+}

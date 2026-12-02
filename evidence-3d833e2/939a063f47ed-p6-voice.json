@@ -1,0 +1,15 @@
+{
+  "area": "voice",
+  "at": "2026-12-02T15:44:27.774Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "voice-unavailable-in-the-app",
+      "status": "pass",
+      "ms": 7952
+    }
+  ]
+}
