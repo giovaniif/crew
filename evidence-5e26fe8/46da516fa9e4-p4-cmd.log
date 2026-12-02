@@ -1,0 +1,10 @@
+$ cd ui && bun test
+# exit 0 after 559 ms at 5e26fe874470739050f4f048f6896026188e57e1
+
+bun test v1.4.4 (38afee6c8)
+
+
+ 603 pass
+ 0 fail
+ 5358 expect() calls
+Ran 603 tests across 43 files. [548.00ms]

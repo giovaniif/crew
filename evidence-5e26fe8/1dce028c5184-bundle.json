@@ -1,0 +1,146 @@
+{
+  "v": 1,
+  "claim": "In the desktop app, dictation and voice mode do nothing: the app's window has no speech recognition, the buttons are greyed out, and nothing says why or where voice works",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-voice-in-app",
+  "base": "b1faffbab7ec2067492bf9e8c0377001411912c0",
+  "head": "5e26fe874470739050f4f048f6896026188e57e1",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/useVoice.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/voice.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/voice.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/voice.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-02T13:42:18.915Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "243e0c9fa0378d894b7681ad6260ad16c71ae19a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "d016664e2aa6c139a0f7c9eeb4a3b8da8e512e72ffc57613694b6e9c1c472035"
+        }
+      ],
+      "addedAt": "2026-12-02T13:42:18.958Z",
+      "cmd": "verify/yv map run voice --recipe voice-unavailable-in-the-app",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "243e0c9fa0378d894b7681ad6260ad16c71ae19a",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "434ab438b4ef27248ad452a6b5cf9214cf2290ea0e8495132ae69b4a497df71a"
+        },
+        {
+          "path": "p2-before-mobile.png",
+          "sha256": "cd9e88a452f89c03efa1ea6bb7163ab4ffb978e9b5e2f1a014f187e27ec86a6b"
+        },
+        {
+          "path": "p2-before-desktop.png",
+          "sha256": "b8f9f79f6e98d87352bfab59f5acc7d755501fef13455f8b02e9766b041ad99f"
+        }
+      ],
+      "addedAt": "2026-12-02T13:42:42.943Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "5e26fe874470739050f4f048f6896026188e57e1",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "e6a81feb4f950946aeae3b029f2a4327f4bcce9ed7001ce3ad55d27ad26451a3"
+        },
+        {
+          "path": "p3-3-after-mobile.png",
+          "sha256": "73c613ab7a8f403a0aacb38ff52d74e2970fbb2075d887bef0d3ff181b58b43d"
+        },
+        {
+          "path": "p3-3-after-desktop.png",
+          "sha256": "c66aae4579bce3958fbb8eaf6c8b0de5e58b4e0bae220ccb1393b136e052171d"
+        }
+      ],
+      "addedAt": "2026-12-02T14:56:35.176Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "5e26fe874470739050f4f048f6896026188e57e1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "46da516fa9e4efbf701c0996b5547180cdc756d70ddc47f47beede691c02d887"
+        }
+      ],
+      "addedAt": "2026-12-02T14:56:35.223Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "5e26fe874470739050f4f048f6896026188e57e1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "9f4f104f93de38f5bd86cb0dc46b9557f5bb72385481fb282fbfac0995e2540c"
+        }
+      ],
+      "addedAt": "2026-12-02T14:56:35.823Z",
+      "cmd": "verify/yv design-check --base b1faffbab7ec",
+      "exit": 0
+    }
+  ]
+}

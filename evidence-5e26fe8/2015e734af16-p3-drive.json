@@ -1,0 +1,101 @@
+{
+  "ok": true,
+  "route": "session:s1a236fe883b6",
+  "build": {
+    "sha": "d637075f679e5ab69e4fbadff514189ad1b76016",
+    "short": "d637075",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-02T13:43:00.046Z"
+  },
+  "dir": "/tmp/opencode/voice-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3074,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/voice-head/after-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{ window.__TAURI__ = {}; window.__SWITCHYARD_APP_MENU__ = true; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; return typeof window.webkitSpeechRecognition })()",
+          "value": "undefined"
+        },
+        {
+          "step": 2,
+          "eval": "(document.querySelector(\".mic-btn\").click(), 1)",
+          "value": 1
+        },
+        {
+          "step": 5,
+          "eval": "document.querySelector(\".voice-away\").target",
+          "value": "_blank"
+        },
+        {
+          "step": 7,
+          "eval": "(document.querySelector(\".voice-btn\").click(), 1)",
+          "value": 1
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3215,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/voice-head/after-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(()=>{ window.__TAURI__ = {}; window.__SWITCHYARD_APP_MENU__ = true; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; return typeof window.webkitSpeechRecognition })()",
+          "value": "undefined"
+        },
+        {
+          "step": 2,
+          "eval": "(document.querySelector(\".mic-btn\").click(), 1)",
+          "value": 1
+        },
+        {
+          "step": 5,
+          "eval": "document.querySelector(\".voice-away\").target",
+          "value": "_blank"
+        },
+        {
+          "step": 7,
+          "eval": "(document.querySelector(\".voice-btn\").click(), 1)",
+          "value": 1
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

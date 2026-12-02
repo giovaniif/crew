@@ -1,0 +1,40 @@
+$ verify/yv map run voice --recipe voice-unavailable-in-the-app
+# exit 1 after 7776 ms at 243e0c9fa0378d894b7681ad6260ad16c71ae19a
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "voice",
+      "at": "2026-12-02T13:42:26.730Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "voice-unavailable-in-the-app",
+          "status": "fail",
+          "ms": 3957,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"eval\":\"document.querySelector(\\\".mic-btn\\\").title.includes(\\\"Open Switchyard in Safari\\\")\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-voice-in-app/.verify/drives/2026-12-02T13-42-22-884Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": "- button \\\"Actions for [fail] TEST-failing turn\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- main:\\n  - heading \\\"TEST-say hello\\\" [level=1]\\n  - code: yard/test-say-hello-3145\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Collapse workspace\\\" [expanded]\\n  - button \\\"Delete\\\"\\n  - text: TEST-say hello\\n  - paragraph: \\\"Echo: TEST-say hello\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n    - text: TEST-typed\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate (not available here)\\\" [disabled]\\n  - button \\\"Voice mode\\\" [disabled]\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\"\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\" [pressed]\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\"\\n  - tablist \\\"Terminals\\\":\\n    - tab \\\"1\\\" [selected]\\n    - button \\\"Close terminal\\\"\\n    - button \\\"New terminal\\\"\\n    - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 8% · Memory 76%\\\": iso-host 8% · 76%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 0,\n          \"eval\": \"(()=>{ window.__TAURI__ = {}; window.__SWITCHYARD_APP_MENU__ = true; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; return typeof window.webkitSpeechRecognition })()\",\n          \"value\": \"undefined\"\n        },\n        {\n          \"step\": 2,\n          \"eval\": \"document.querySelector(\\\".mic-btn\\\").title.includes(\\\"Open Switchyard in Safari\\\")\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"eval\\\":\\\"document.querySelector(\\\\\\\".mic-btn\\\\\\\").title.includes(\\\\\\\"Open Switchyard in Safari\\\\\\\")\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-voice-in-app/.verify/drives/2026-12-02T13-42-22-884Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "voice/voice-unavailable-in-the-app",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
