@@ -2602,6 +2602,13 @@ export function Composer(props: {
       {voice.error && (
         <div className="voice-error error-line small" role="alert">
           {voice.error}
+          {/* The app's window cannot listen; a browser can, and the app opens
+              it outside for this page. */}
+          {voice.unavailable && voice.away && (
+            <a className="voice-away" href={location.href} target="_blank" rel="noopener noreferrer">
+              {voice.away}
+            </a>
+          )}
         </div>
       )}
     </div>
