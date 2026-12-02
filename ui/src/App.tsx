@@ -28,7 +28,7 @@ import { SessionHandover } from "./SessionHandover";
 import { PeekScope, PrLink } from "./PrHoverCard";
 import { PR_URL_SOURCE, prLink, shortLabel } from "./prPeek";
 import { ProcPane } from "./ProcPane";
-import { PressureBanners, PressureHistory, StallNote } from "./PressurePanel";
+import { PressureHistory, StallNote } from "./PressurePanel";
 import { draftOf, fenceSegments, keepDraft, lineCount, onAppend, quoteInComposer, quoteSegments, type Quote, type Snippet, splitComments, splitQuotes, withQuotes } from "./compose";
 import { blockSegments, fencedBlocks, type MdTable } from "./markdown";
 import { fileTarget } from "./fileLinks";
@@ -443,8 +443,6 @@ export function App() {
               </span>
             </div>
           )}
-          {/* The sidebar says it where it is a column; a phone's drawer is closed. */}
-          {(narrow || sidebarHidden) && <PressureBanners state={state} actions={actions} place="main" />}
           {route.page === "new" && (
             <>
               {/* The page has no bar of its own; narrow windows need one for the menu button. */}
@@ -1531,7 +1529,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
         </button>
       )}
       </div>
-      <PressureBanners state={state} actions={actions} place="side" />
     </nav>
   );
 }

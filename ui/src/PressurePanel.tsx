@@ -1,55 +1,11 @@
-// What the owner sees of overload episodes (yardd's pressure.rs): a banner
-// while a host is overloaded, the note under a turn that stalled meanwhile,
-// and the history on the host's System tab. Words come from pressure.ts.
+// What the owner sees of overload episodes (yardd's pressure.rs): the note
+// under a turn that stalled while a host was overloaded, and the history on
+// the host's System tab. No banner: an overload is told where the host is,
+// not over every page. Words come from pressure.ts.
 import type { Host, PressureEpisode } from "./protocol";
 import { ENGINE_NAME } from "./engines";
-import { bannerText, culprit, episodeLength, episodePeaks, episodeStart, mergePages, stallNote, useText } from "./pressure";
-import { hostName, hostOnline, hostOf, type Actions, type State } from "./store";
-
-/** One line per host that is overloaded now, any host: the one the owner is
- *  looking at may not be the one in trouble. Nothing when all are calm. */
-export function PressureBanners({ state, actions, place }: { state: State; actions: Actions; place: "side" | "main" }) {
-  const ids = ["local", ...state.hosts.map((h) => h.id)].filter((id) => (id === "local" || hostOnline(state, id)) && state.host[id]?.episode);
-  if (ids.length === 0) return null;
-  return (
-    <>
-      {ids.map((id) => (
-        <PressureBanner key={id} state={state} actions={actions} id={id} place={place} />
-      ))}
-    </>
-  );
-}
-
-function PressureBanner({ state, actions, id, place }: { state: State; actions: Actions; id: string; place: "side" | "main" }) {
-  const host = state.host[id];
-  const ep = host.episode!;
-  const name = hostName(state, id);
-  const worst = culprit(ep);
-  // The worst session as this window knows it: Open always, Stop while its
-  // turn runs (the session's own Stop; nothing here kills a process).
-  const session = worst?.kind === "session" ? state.sessions[worst.session.id] : undefined;
-  const busy = session && (session.status === "running" || session.status === "needs_approval") && hostOnline(state, hostOf(session));
-  return (
-    <div className={`pressure-banner pressure-${place}`} role="status" aria-label={`${name} is overloaded`}>
-      <span className="pressure-text">{bannerText(name, host)}</span>
-      <span className="pressure-actions">
-        {session && (
-          <button className="btn-text" aria-label={`Open ${session.title}`} onClick={() => actions.go({ page: "session", id: session.id })}>
-            Open
-          </button>
-        )}
-        {session && busy && (
-          <button className="btn-text" aria-label={`Stop ${session.title}`} onClick={() => actions.interrupt(session.id)}>
-            Stop
-          </button>
-        )}
-        <button className="btn-text" aria-label={`${name} pressure details`} onClick={() => actions.go({ page: "hosts", host: id, tab: "system" })}>
-          Details
-        </button>
-      </span>
-    </div>
-  );
-}
+import { episodeLength, episodePeaks, episodeStart, mergePages, stallNote, useText } from "./pressure";
+import type { Actions, State } from "./store";
 
 /** Under a running turn that has said nothing for 5 minutes while its host
  *  is overloaded. Gone once yardd stops listing it (events resumed). */
