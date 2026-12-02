@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "session:s1a2343b18a06",
+  "build": {
+    "sha": "0e21f537d17c0c828b6696e2af4409b74e97e7b3",
+    "short": "0e21f53",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-02T00:50:17.518Z"
+  },
+  "dir": "/tmp/opencode/nav-h-m",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2949,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/nav-h-m/fixed-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

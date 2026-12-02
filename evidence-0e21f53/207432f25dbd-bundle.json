@@ -1,0 +1,154 @@
+{
+  "v": 1,
+  "claim": "Back and forward sit in a bar of their own above every page, and the page loses a row to it; the owner wants them at the left in the sidebar, with the page keeping the top of the window",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-nav-arrows-header",
+  "base": "d43003d1b37e68dff44a8cfe567a80e6be998c01",
+  "head": "0e21f537d17c0c828b6696e2af4409b74e97e7b3",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-02T00:49:28.804Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "24127baf7e0706752840a7db2406f1d0ccf81da2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "40c8496a48b841226c6ce93d5d6fdda9ad156d237736a2c73d5478c762024538"
+        },
+        {
+          "path": "p1-strip-mobile.png",
+          "sha256": "f93d049f4a8f984daf994e99b721149de22b02fc7f4396d5c58d71db0ca40863"
+        },
+        {
+          "path": "p1-strip-desktop.png",
+          "sha256": "160ec1b081d6fe24fa4781c28dfe5b0c9c9bf7734600944251115e811d78b486"
+        }
+      ],
+      "addedAt": "2026-12-02T00:49:41.814Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "24127baf7e0706752840a7db2406f1d0ccf81da2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "9c5eea16e655b76bb8528a1449ee99ac75fae98ab54beed1be8c5434e257f4e4"
+        }
+      ],
+      "addedAt": "2026-12-02T00:49:41.862Z",
+      "cmd": "verify/yv map run navigation --recipe back-and-forward-live-in-the-sidebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "0e21f537d17c0c828b6696e2af4409b74e97e7b3",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "7fb298119eb2205b7747e97b7a70dfb296c1e0e636f4e0e3826a95c22573734c"
+        },
+        {
+          "path": "p3-fixed-desktop.png",
+          "sha256": "275569d51c75a8da08ba4b196e2e5fbc21c24f250b88e84d08bba548934f1e5b"
+        },
+        {
+          "path": "p3-collapsed-desktop.png",
+          "sha256": "546694621cc6834805a444d838cb14b6dcf9353c6faf4e7b5285be653dbd9114"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "753056fae31158794741376d8317fc96099bcc2bc7ef728d08d75262e655663e"
+        },
+        {
+          "path": "p3-fixed-mobile.png",
+          "sha256": "5ded19a813f6e1710b6c612164d310f09202e4ba5c3ca22497ffb863489fd4bc"
+        }
+      ],
+      "addedAt": "2026-12-02T00:50:50.104Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "0e21f537d17c0c828b6696e2af4409b74e97e7b3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "0e743d2dd4a8a369c878041d775a46e697a8c4e3fb77f98c5e31f5f5b38ba13d"
+        }
+      ],
+      "addedAt": "2026-12-02T00:50:50.148Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "0e21f537d17c0c828b6696e2af4409b74e97e7b3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "940b1d08de2e637703cddf442e5adf17865fabe15896600f5e3d6cb906e49392"
+        }
+      ],
+      "addedAt": "2026-12-02T00:52:53.812Z",
+      "cmd": "verify/yv design-check --base d43003d1b37e",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "0e21f537d17c0c828b6696e2af4409b74e97e7b3",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-navigation.json",
+          "sha256": "cf2d2a5140396f7a6afd46e02b9b8ec66081584ffc0e3502cb8ce9ffdf0fedef"
+        }
+      ],
+      "addedAt": "2026-12-02T00:53:02.653Z",
+      "failedApi": []
+    }
+  ]
+}
