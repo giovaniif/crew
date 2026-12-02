@@ -984,6 +984,27 @@ async fn resume(app: &Arc<App>, sid: &str) -> Result<()> {
     Ok(())
 }
 
+/// Whether an error says the app-server does not know a thread: it was
+/// replaced (a restart without the keeper, another account's app-server), its
+/// rollout is gone, or the thread was closed elsewhere. Such a thread never
+/// comes back, so the conversation has to move to a new one.
+pub fn thread_lost(e: &anyhow::Error) -> bool {
+    let text = format!("{e:#}").to_lowercase();
+    text.contains("thread not found") || text.contains("no such thread")
+}
+
+/// Forget the thread the app-server no longer knows and open a new one for the
+/// same session. The conversation is yardd's own, so the caller primes the new
+/// thread with it (as an agent's fresh context is primed).
+pub async fn restart(app: &Arc<App>, sid: &str) -> Result<()> {
+    forget(app, sid).await;
+    if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
+        s.backend = Backend::Pending;
+        s.engine_ref = None;
+    }
+    create(app, sid).await
+}
+
 /// Detach a session that is being deleted: stop its turn and drop its thread
 /// mapping, so late notifications go nowhere.
 pub async fn forget(app: &Arc<App>, sid: &str) {
@@ -1187,6 +1208,30 @@ pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str
         }
         app.emit(sid, ev);
     })
+}
+
+#[cfg(test)]
+mod thread_tests {
+    use super::*;
+
+    #[test]
+    fn a_thread_the_app_server_does_not_know_is_recognised() {
+        for lost in [
+            "codex turn/start: thread not found: 01a2335c-0c33-72d1-982b-3a347ce8ab69",
+            "codex thread/resume: no such thread: 01a2335c",
+            "no such thread",
+        ] {
+            assert!(thread_lost(&anyhow!("{lost}")), "{lost}");
+        }
+        for other in [
+            "codex turn/start: thread not loaded: 01a2335c",
+            "codex turn/start: rate limited",
+            "codex thread/resume: rollout is corrupt",
+            "This session's folder no longer exists",
+        ] {
+            assert!(!thread_lost(&anyhow!("{other}")), "{other}");
+        }
+    }
 }
 
 #[cfg(test)]

@@ -76,6 +76,24 @@ yv api '{"op":"session.send","sessionId":"{{sid_echo}}","text":"TEST-after resta
 grep -q "req thread/resume" "$(v fake)/codex.log"
 ```
 
+### lost-thread-carries-on
+A Codex thread the app-server no longer knows (its rollout is gone: an
+app-server replaced by one with another state folder, an account's server
+swapped, a restart that lost it) does not end the session. The answer says so
+once, and the turn goes on in a new thread primed with the conversation so
+far, so every later message does not fail with "thread not found".
+
+```sh
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-first words"}' --wait '{"op":"created"}' --save lost_sid=sessionId
+for i in $(seq 100); do yv state --full 2>/dev/null | jq -e --arg id "$(v lost_sid)" '.sessions[] | select(.id == $id and .status == "idle")' > /dev/null && break; sleep 0.2; done
+# The app-server that comes back reads its threads at startup: an empty list
+# is one that never knew this thread.
+rm -f "$(v fake)/threads.json"
+yv iso restart --full
+yv api '{"op":"session.send","sessionId":"{{lost_sid}}","text":"TEST-carry on"}' --wait '{"op":"event","sessionId":"{{lost_sid}}","event":{"type":"turn_completed"}}'
+yv drive 'session:{{lost_sid}}' --viewport desktop --steps '[{"expect":"css:.thread","text":"lost this conversation"},{"expect":"css:.thread","text":"TEST-carry on"},{"expect":"css:.thread","text":"TEST-first words"},{"shot":"carried-on"}]'
+```
+
 ### reload-keeps-open-session
 A reload keeps the open session (phone browsers reload discarded tabs), and
 Back returns to the session opened before.

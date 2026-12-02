@@ -2181,6 +2181,14 @@ fn setup_part(app: &App, a: &Agent, tools: bool) -> String {
 
 /// The latest exchanges of a session, for a conversation that takes over
 /// from it on another host.
+/// The conversation so far, as records, for an engine thread that had to be
+/// replaced: the question being answered now is left out, since it is sent
+/// again after the recap.
+pub fn recap_before(app: &App, sid: &str) -> String {
+    let map = app.sessions.lock().unwrap();
+    map.get(sid).map(|s| recap(&exchanges(&s.events, true))).unwrap_or_default()
+}
+
 fn recap_of(app: &App, sid: &str) -> String {
     let map = app.sessions.lock().unwrap();
     map.get(sid).map(|s| recap(&exchanges(&s.events, false))).unwrap_or_default()

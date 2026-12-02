@@ -719,7 +719,7 @@ async fn sessions_survive_a_restart_and_resume_their_thread() {
 }
 
 #[tokio::test]
-async fn resuming_a_thread_the_engine_lost_fails_the_turn() {
+async fn a_thread_the_engine_lost_carries_on_in_a_new_one() {
     let sb = Sandbox::new("lost");
     let d = sb.start();
     let mut c = d.client().await;
@@ -727,15 +727,31 @@ async fn resuming_a_thread_the_engine_lost_fails_the_turn() {
     c.wait_turn_done(&sid, 0).await;
     c.wait_status(&sid, "idle").await;
     d.stop();
+    // The app-server that comes back does not know the thread: its rollout is
+    // gone (a replaced app-server, another account, a lost state folder).
     fs::remove_file(sb.fake_state().join("threads.json")).unwrap();
 
     let d = sb.start();
     let mut c = d.client().await;
     let next = c.history(&sid).await.len() as u64;
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "hello?" })).await;
-    let err = c.wait_event(&sid, "error", next).await;
-    assert!(err["message"].as_str().unwrap().contains("no such thread"), "{err}");
-    assert_eq!(c.wait_turn_done(&sid, next).await["status"], "failed");
+    // The conversation says what happened and goes on: the turn answers.
+    let done = c.wait_turn_done(&sid, next).await;
+    assert_eq!(done["status"], "completed", "{done}");
+    let history = c.history(&sid).await;
+    assert!(
+        history.iter().any(|e| e["type"] == "note" && e["text"].as_str().unwrap_or("").contains("Codex lost this conversation's thread")),
+        "a note says why the thread changed: {history:?}"
+    );
+    // It answers the question, with the conversation before it as records.
+    let answer = history.iter().filter(|e| e["type"] == "assistant_message").last().expect("an answer");
+    assert!(answer["text"].as_str().unwrap_or("").contains("hello?"), "{answer}");
+    assert!(answer["text"].as_str().unwrap_or("").contains("<earlier_in_this_conversation>"), "{answer}");
+    // Same session and folder; its engine thread is a new one (the fake writes
+    // a line per thread/start: one when the session was made, one now).
+    let starts = std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap_or_default().lines().count();
+    assert_eq!(starts, 2, "the turn opened a new thread");
+    assert!(!history.iter().any(|e| e["type"] == "error" && e["message"].as_str().unwrap_or("").contains("no such thread")), "{history:?}");
 }
 
 #[tokio::test]
