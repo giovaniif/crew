@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "session:s1a237f7ebfb6",
+  "build": {
+    "sha": "e753e49e0dd658e12c444ff6713deb2530f107b0",
+    "short": "e753e49",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-02T18:12:49.314Z"
+  },
+  "dir": "/tmp/opencode/pressure-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2850,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/pressure-base/banner-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3218,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/pressure-base/banner-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,130 @@
+$ verify/yv map run pressure
+# exit 1 after 154659 ms at e753e49e0dd658e12c444ff6713deb2530f107b0
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "pressure",
+      "at": "2026-12-02T18:15:16.307Z",
+      "counts": {
+        "pass": 4,
+        "fail": 4
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "quiet-when-calm",
+          "status": "pass",
+          "ms": 17980
+        },
+        {
+          "label": "full-swap-on-a-calm-host",
+          "status": "pass",
+          "ms": 12085
+        },
+        {
+          "label": "overload-is-told-on-the-system-tab",
+          "status": "fail",
+          "ms": 26417,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 0 {\"expect\":\"css:.pressure-banner\",\"count\":0}: expected \"css:.pressure-banner\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-13-20-552Z/fail-mobile-step0.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 0 {\"expect\":\"css:.pressure-banner\",\"count\":0}: expected \"css:.pressure-banner\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-13-20-552Z/fail-desktop-step0.png and the aria snapshot"
+            }
+          ],
+          "tail": "rloaded\\\":\\n    - text: iso-host is overloaded · load 140 · mostly [slow] TEST-busy build (8.0 cores, 9.0 GB)\\n    - button \\\"Open [slow] TEST-busy build\\\": Open\\n    - button \\\"Stop [slow] TEST-busy build\\\": Stop\\n    - button \\\"iso-host pressure details\\\": Details\\n- separator \\\"Resize the sessions sidebar\\\"\\n- main:\\n  - heading \\\"TEST-say hello\\\" [level=1]\\n  - code: yard/test-say-hello-f7b5\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Collapse workspace\\\" [expanded]\\n  - button \\\"Delete\\\"\\n  - text: TEST-say hello\\n  - paragraph: \\\"Echo: TEST-say hello\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\" [pressed]\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\"\\n  - tablist \\\"Terminals\\\":\\n    - tab \\\"1\\\" [selected]\\n    - button \\\"Close terminal\\\"\\n    - button \\\"New terminal\\\"\\n    - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Under pressure · CPU 6% · Memory 53%\\\": iso-host 6% · 53%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 0 {\\\"expect\\\":\\\"css:.pressure-banner\\\",\\\"count\\\":0}: expected \\\"css:.pressure-banner\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-13-20-552Z/fail-mobile-step0.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 0 {\\\"expect\\\":\\\"css:.pressure-banner\\\",\\\"count\\\":0}: expected \\\"css:.pressure-banner\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-13-20-552Z/fail-desktop-step0.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "stop-from-the-sessions-own-thread",
+          "status": "fail",
+          "ms": 12904,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 0 {\"expect\":\"css:.pressure-banner\",\"count\":0}: expected \"css:.pressure-banner\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-13-47-510Z/fail-desktop-step0.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\n    - /placeholder: https://your-host.ts.net\\n  - paragraph:\\n    - text: None of your hosts lists one yet. It is the address in the host's\\n    - code: YARD_ALLOW_ORIGIN\\n    - text: \\\", such as its Tailscale name.\\\"\\n- button \\\"Select iso-host\\\" [pressed]:\\n  - strong: iso-host\\n  - text: This machine Under pressure CPU\\n  - strong: 8%\\n  - text: Memory\\n  - strong: 12.3 GB\\n  - text: Disk\\n  - strong: 192 GB\\n- region \\\"iso-host details\\\":\\n  - heading \\\"iso-host\\\" [level=2]\\n  - text: Under pressure\\n  - tablist \\\"Host details\\\":\\n    - tab \\\"Sessions · 4\\\" [selected]\\n    - tab \\\"Engine logins\\\"\\n    - tab \\\"System\\\"\\n  - tabpanel \\\"Sessions · 4\\\":\\n    - button \\\"[slow] TEST-busy build Codex · Default Running —\\\":\\n      - strong: \\\"[slow] TEST-busy build\\\"\\n      - text: Codex · Default Running —\\n    - button \\\"[cmd] TEST-run the migration Codex · Default Needs approval —\\\":\\n      - strong: \\\"[cmd] TEST-run the migration\\\"\\n      - text: Codex · Default Needs approval —\\n    - button \\\"TEST-hello from Claude Claude · Default Idle 26 MB 0.0 cores\\\":\\n      - strong: TEST-hello from Claude\\n      - text: Claude · Default Idle 26 MB 0.0 cores\\n    - button \\\"TEST-say hello Codex · Default Idle 6 MB 0.0 cores\\\":\\n      - strong: TEST-say hello\\n      - text: Codex · Default Idle 6 MB 0.0 cores\\n    - button \\\"View all sessions →\\\"\\n- button \\\"Run sessions on another machine Add a server or desktop you reach over SSH.\\\":\\n  - strong: Run sessions on another machine\\n  - text: Add a server or desktop you reach over SSH.\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Under pressure · CPU 8% · Memory 53%\\\": iso-host 8% · 53%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 0 {\\\"expect\\\":\\\"css:.pressure-banner\\\",\\\"count\\\":0}: expected \\\"css:.pressure-banner\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-13-47-510Z/fail-desktop-step0.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "stalled-turn-note",
+          "status": "pass",
+          "ms": 13932
+        },
+        {
+          "label": "history-on-the-system-tab",
+          "status": "pass",
+          "ms": 9632
+        },
+        {
+          "label": "a-stray-process-is-named",
+          "status": "fail",
+          "ms": 24606,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 0 {\"expect\":\"css:.pressure-banner\",\"count\":0}: expected \"css:.pressure-banner\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-23-492Z/fail-mobile-step0.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 0 {\"expect\":\"css:.pressure-banner\",\"count\":0}: expected \"css:.pressure-banner\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-23-492Z/fail-desktop-step0.png and the aria snapshot"
+            }
+          ],
+          "tail": "trong: 12.3 GB\\n  - text: Disk\\n  - strong: 192 GB\\n- region \\\"iso-host details\\\":\\n  - heading \\\"iso-host\\\" [level=2]\\n  - text: Under pressure\\n  - tablist \\\"Host details\\\":\\n    - tab \\\"Sessions · 4\\\" [selected]\\n    - tab \\\"Engine logins\\\"\\n    - tab \\\"System\\\"\\n  - tabpanel \\\"Sessions · 4\\\":\\n    - button \\\"[slow] TEST-busy build Codex · Default Running 5 MB 0.0 cores\\\":\\n      - strong: \\\"[slow] TEST-busy build\\\"\\n      - text: Codex · Default Running 5 MB 0.0 cores\\n    - button \\\"[cmd] TEST-run the migration Codex · Default Needs approval —\\\":\\n      - strong: \\\"[cmd] TEST-run the migration\\\"\\n      - text: Codex · Default Needs approval —\\n    - button \\\"TEST-hello from Claude Claude · Default Idle 26 MB 0.0 cores\\\":\\n      - strong: TEST-hello from Claude\\n      - text: Claude · Default Idle 26 MB 0.0 cores\\n    - button \\\"TEST-say hello Codex · Default Idle 6 MB 0.0 cores\\\":\\n      - strong: TEST-say hello\\n      - text: Codex · Default Idle 6 MB 0.0 cores\\n    - button \\\"View all sessions →\\\"\\n- button \\\"Run sessions on another machine Add a server or desktop you reach over SSH.\\\":\\n  - strong: Run sessions on another machine\\n  - text: Add a server or desktop you reach over SSH.\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Under pressure · CPU 7% · Memory 53%\\\": iso-host 7% · 53%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 0 {\\\"expect\\\":\\\"css:.pressure-banner\\\",\\\"count\\\":0}: expected \\\"css:.pressure-banner\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-23-492Z/fail-mobile-step0.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 0 {\\\"expect\\\":\\\"css:.pressure-banner\\\",\\\"count\\\":0}: expected \\\"css:.pressure-banner\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-23-492Z/fail-desktop-step0.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "a-remote-hosts-own-episodes",
+          "status": "fail",
+          "ms": 28143,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 0 {\"expect\":\"css:.pressure-banner\",\"count\":0}: expected \"css:.pressure-banner\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-48-631Z/fail-mobile-step0.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 0 {\"expect\":\"css:.pressure-banner\",\"count\":0}: expected \"css:.pressure-banner\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-48-631Z/fail-desktop-step0.png and the aria snapshot"
+            }
+          ],
+          "tail": "s, 5.0 GB)\\n    - button \\\"Open [slow] TEST-remote hog\\\": Open\\n    - button \\\"Stop [slow] TEST-remote hog\\\": Stop\\n    - button \\\"TEST-remote pressure details\\\": Details\\n- separator \\\"Resize the sessions sidebar\\\"\\n- main:\\n  - heading \\\"TEST-say hello\\\" [level=1]\\n  - code: yard/test-say-hello-f7b5\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Collapse workspace\\\" [expanded]\\n  - button \\\"Delete\\\"\\n  - text: TEST-say hello\\n  - paragraph: \\\"Echo: TEST-say hello\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\" [pressed]\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\"\\n  - tablist \\\"Terminals\\\":\\n    - tab \\\"1\\\" [selected]\\n    - button \\\"Close terminal\\\"\\n    - button \\\"New terminal\\\"\\n    - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Under pressure · CPU 7% · Memory 53%\\\": iso-host 7% · 53%\\n  - button \\\"TEST-remote status · Under pressure · CPU 7% · Memory 53%\\\": TEST-remote 7% · 53%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 0 {\\\"expect\\\":\\\"css:.pressure-banner\\\",\\\"count\\\":0}: expected \\\"css:.pressure-banner\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-48-631Z/fail-mobile-step0.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 0 {\\\"expect\\\":\\\"css:.pressure-banner\\\",\\\"count\\\":0}: expected \\\"css:.pressure-banner\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-pressure-banners/.verify/drives/2026-12-02T18-14-48-631Z/fail-desktop-step0.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "pressure/overload-is-told-on-the-system-tab",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "pressure/stop-from-the-sessions-own-thread",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "pressure/a-stray-process-is-named",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "pressure/a-remote-hosts-own-episodes",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
