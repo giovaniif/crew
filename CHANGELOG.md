@@ -2,6 +2,14 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.31.0 (2026-12-02)
+
+- **Back and forward moved into the sidebar.** The arrows open the sidebar's heading, at the left before the name, and no strip stands over the page: every page keeps the top row of the window. On a narrow window they sit in the page's bar beside the sessions button, and a collapsed sidebar keeps them in its rail.
+- **Slack reads as Slack in an agent's conversation.** A watched channel's notice shows each message the way Slack showed it — who wrote it, when, the words, a link — instead of the tags yardd wraps around it for the agent. A person it mentions reads by name, in the notice and in the agent's answer.
+- **Voice says why the app's window cannot listen.** Pressing the microphone or voice mode in the desktop app now explains that its window has no speech recognition, points at Safari or Chrome and at the Mac's own dictation, and offers a link that opens this page in a browser, where voice works.
+- **A lost Codex thread no longer ends a session.** When the app's Codex server no longer knows a conversation's thread (a replaced server, an account change, a lost rollout), the next message opens a new thread, says so once, and carries the conversation over instead of failing every message with "thread not found".
+- **No more overload banner.** A line over the sidebar named the load and the biggest session on every screen; the host's System tab says it now, with the episode, its peaks and a link to each session. A turn that stalls while the host is overloaded still says why in its thread.
+
 ## 0.30.1 (2026-12-01)
 
 - **Bug reports still reach the fixer after a rename.** The floating reporter looks for the agent called Fixer first, then for the one whose instructions say it handles bug reports, so renaming that agent no longer sends reports nowhere.
