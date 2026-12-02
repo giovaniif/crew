@@ -1,0 +1,13 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon a_thread_the_engine_lost
+# exit 0 after 1653 ms at 18a366b9bcd0676622bac37b740c98337ac0d7a8
+
+
+running 1 test
+test a_thread_the_engine_lost_carries_on_in_a_new_one ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.46s
+
+
+   Compiling yardd v0.30.1 (/home/giovani/.yard/wt/switchyard/fix-sweep-sessions/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 1.13s
+     Running tests/daemon.rs (target/debug/build/yardd/1f8f66477e7b1a97/out/daemon-1f8f66477e7b1a97)

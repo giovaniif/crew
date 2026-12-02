@@ -1,0 +1,15 @@
+{
+  "area": "persistence",
+  "at": "2026-12-02T17:07:52.102Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "lost-thread-carries-on",
+      "status": "pass",
+      "ms": 4013
+    }
+  ]
+}

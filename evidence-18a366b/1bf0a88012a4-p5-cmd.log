@@ -1,0 +1,5 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --lib
+# exit 101 after 229 ms at 18a366b9bcd0676622bac37b740c98337ac0d7a8
+
+
+error: no library targets found in package `yardd`

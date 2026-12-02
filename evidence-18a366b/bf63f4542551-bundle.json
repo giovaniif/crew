@@ -1,0 +1,99 @@
+{
+ "v": 1,
+ "claim": "A Codex session whose engine thread the app-server no longer knows fails every message with \"codex turn/start: thread not found\" and cannot continue; nothing says why or offers a way on",
+ "repo": "/home/giovani/.yard/wt/switchyard/fix-sweep-sessions",
+ "base": "6adb7c15bad972c1bcb3739405f923756bad7d25",
+ "head": "18a366b9bcd0676622bac37b740c98337ac0d7a8",
+ "changed": [
+  {
+   "status": "M",
+   "path": "crates/yardd/src/agents.rs"
+  },
+  {
+   "status": "M",
+   "path": "crates/yardd/src/codex.rs"
+  },
+  {
+   "status": "M",
+   "path": "crates/yardd/src/sessions.rs"
+  },
+  {
+   "status": "M",
+   "path": "crates/yardd/tests/daemon.rs"
+  },
+  {
+   "status": "M",
+   "path": "verify/features/persistence.md"
+  }
+ ],
+ "ui": false,
+ "createdAt": "2026-12-02T17:06:48.386Z",
+ "proofs": [
+  {
+   "id": 1,
+   "ref": "base",
+   "kind": "test",
+   "at": "ef0754df238aaa294f1125e9e2c26fd948a061d2",
+   "dirty": false,
+   "viewports": [],
+   "artifacts": [
+    {
+     "path": "p1-cmd.log",
+     "sha256": "69cfe2a17711c4b3c597ecdca6faf12ee372e91a69c97433d01e26f52e476b87"
+    }
+   ],
+   "addedAt": "2026-12-02T17:06:48.426Z",
+   "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon a_thread_the_engine_lost",
+   "exit": 101
+  },
+  {
+   "id": 2,
+   "ref": "base",
+   "kind": "repro",
+   "at": "ef0754df238aaa294f1125e9e2c26fd948a061d2",
+   "dirty": false,
+   "viewports": [],
+   "artifacts": [
+    {
+     "path": "p2-persistence.json",
+     "sha256": "3be5b4ca17cafb0cd1f5b45a002d31fd7fb369781389110153f8959053cd2783"
+    }
+   ],
+   "addedAt": "2026-12-02T17:07:33.083Z",
+   "failedApi": []
+  },
+  {
+   "id": 3,
+   "ref": "head",
+   "kind": "fix",
+   "at": "18a366b9bcd0676622bac37b740c98337ac0d7a8",
+   "dirty": false,
+   "viewports": [],
+   "artifacts": [
+    {
+     "path": "p3-persistence.json",
+     "sha256": "915cac2caa4f0fc31ccc40b7338bd89d6f5d38572585af4b317034b5fca0c67f"
+    }
+   ],
+   "addedAt": "2026-12-02T17:07:58.160Z",
+   "failedApi": []
+  },
+  {
+   "id": 4,
+   "ref": "head",
+   "kind": "test",
+   "at": "18a366b9bcd0676622bac37b740c98337ac0d7a8",
+   "dirty": false,
+   "viewports": [],
+   "artifacts": [
+    {
+     "path": "p4-cmd.log",
+     "sha256": "3ee4780456c2633d8aba577451a9eebc1aaa20503417b395c8a3d322aad28de9"
+    }
+   ],
+   "addedAt": "2026-12-02T17:07:58.200Z",
+   "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon a_thread_the_engine_lost",
+   "exit": 0
+  }
+ ]
+}

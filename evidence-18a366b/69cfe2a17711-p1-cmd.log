@@ -1,0 +1,29 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon a_thread_the_engine_lost
+# exit 101 after 1702 ms at ef0754df238aaa294f1125e9e2c26fd948a061d2
+
+
+running 1 test
+test a_thread_the_engine_lost_carries_on_in_a_new_one ... FAILED
+
+failures:
+
+---- a_thread_the_engine_lost_carries_on_in_a_new_one stdout ----
+
+thread 'a_thread_the_engine_lost_carries_on_in_a_new_one' (3319754) panicked at crates/yardd/tests/daemon.rs:740:5:
+assertion `left == right` failed: {"at":1796231209995,"seq":7,"status":"failed","type":"turn_completed"}
+  left: String("failed")
+ right: "completed"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-3319753-lost-0 for inspection
+
+
+failures:
+    a_thread_the_engine_lost_carries_on_in_a_new_one
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.47s
+
+
+   Compiling yardd v0.30.1 (/home/giovani/.yard/wt/switchyard/fix-sweep-sessions/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 1.18s
+     Running tests/daemon.rs (target/debug/build/yardd/1f8f66477e7b1a97/out/daemon-1f8f66477e7b1a97)
+error: test failed, to rerun pass `-p yardd --test daemon`
