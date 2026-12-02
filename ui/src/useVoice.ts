@@ -367,7 +367,10 @@ export function useVoice(opts: VoiceOptions) {
     unavailable,
     /** In the desktop app, the words for the way out: its window cannot listen,
      *  a browser can. Null in a browser, which is already one. */
-    away: inAppWindow() ? (macAppWindow() ? "Open in Safari" : "Open in a browser") : null,
+    // The shell opens a link's page in the default browser (`/usr/bin/open`),
+    // not Safari: the words above name the ones that can listen, the link is
+    // only the way out.
+    away: inAppWindow() ? "Open in a browser" : null,
     error,
     dictating,
     toggleDictation: () => (dictating ? stopDictation() : startDictation()),
