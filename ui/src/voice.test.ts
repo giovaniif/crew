@@ -8,6 +8,7 @@ import {
   isStopWord,
   joinDictation,
   markEnd,
+  noRecognitionText,
   recognitionProblem,
   speakable,
   speechChunks,
@@ -126,6 +127,23 @@ describe("echo and stop words", () => {
     expect(isStopWord("okay stop")).toBe(true);
     expect(isStopWord("be quiet")).toBe(true);
     expect(isStopWord("stop the server and restart it")).toBe(false);
+  });
+});
+
+describe("noRecognitionText", () => {
+  test("a browser without it names the browsers that have it", () => {
+    expect(noRecognitionText("browser")).toBe("Voice input is not available in this browser. Chrome, Edge and Safari have it.");
+  });
+  test("the Mac app's window points at Safari and at the Mac's own dictation", () => {
+    const text = noRecognitionText("macApp");
+    expect(text).toContain("This app's window can't listen");
+    expect(text).toContain("Open Switchyard in Safari");
+    expect(text).toContain("microphone key twice");
+  });
+  test("another app window points at a browser, not at Safari", () => {
+    const text = noRecognitionText("app");
+    expect(text).toContain("Open Switchyard in a browser");
+    expect(text).not.toContain("Safari");
   });
 });
 

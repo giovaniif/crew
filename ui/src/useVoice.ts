@@ -10,6 +10,7 @@ import {
   isStopWord,
   joinDictation,
   markEnd,
+  noRecognitionText,
   recognitionProblem,
   SILENCE_MS,
   START,
@@ -27,9 +28,16 @@ import {
 const recognitionClass = (): (new () => any) | undefined => (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 const synthesis = (): SpeechSynthesis | undefined => (window as any).speechSynthesis;
 
+/** The desktop app's window: a Tauri web view, which the page cannot ask for
+ *  a microphone (the app would have to listen itself, as the iPhone app does). */
+const inAppWindow = () => !!(window as any).__TAURI__;
+/** That window, on macOS (`main.rs` sets this), where Safari and the Mac's own
+ *  dictation are the ways to speak. */
+const macAppWindow = () => (window as any).__SWITCHYARD_APP_MENU__ === true;
+
 /** Why the microphone cannot be used here, or null when it can. */
 export function micUnavailable(): string | null {
-  if (!recognitionClass()) return "Voice input is not available in this browser. Chrome, Edge and Safari have it.";
+  if (!recognitionClass()) return noRecognitionText(inAppWindow() ? (macAppWindow() ? "macApp" : "app") : "browser");
   if (!window.isSecureContext) return "Voice input needs a secure page (https or this computer).";
   return null;
 }
@@ -357,6 +365,9 @@ export function useVoice(opts: VoiceOptions) {
 
   return {
     unavailable,
+    /** In the desktop app, the words for the way out: its window cannot listen,
+     *  a browser can. Null in a browser, which is already one. */
+    away: inAppWindow() ? (macAppWindow() ? "Open in Safari" : "Open in a browser") : null,
     error,
     dictating,
     toggleDictation: () => (dictating ? stopDictation() : startDictation()),
