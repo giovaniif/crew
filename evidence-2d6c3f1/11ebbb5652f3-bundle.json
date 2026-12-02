@@ -1,0 +1,150 @@
+{
+  "v": 1,
+  "claim": "Back and forward sit in a bar of their own above every page, and the page loses a row to it; the owner wants them at the left in the sidebar, with the page keeping the top of the window",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-nav-arrows-header",
+  "base": "d43003d1b37e68dff44a8cfe567a80e6be998c01",
+  "head": "2d6c3f1d16ba1f51bf4e9e5064b9e1571e2be562",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-02T00:13:36.922Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "eb9c9137cfe6d013c24d9345dd56a4924c008735",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "5670f70d978902948cbd57084ef3f3458bb4f4f2a03cff51a412f99a4c25b88a"
+        }
+      ],
+      "addedAt": "2026-12-02T00:14:14.553Z",
+      "cmd": "verify/yv map run navigation --recipe back-and-forward-live-in-the-sidebar",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "eb9c9137cfe6d013c24d9345dd56a4924c008735",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "252fbbc0607c5671795968959cfb8e94ad30b75640228a20ae7dac27d0bde663"
+        },
+        {
+          "path": "p2-strip-mobile.png",
+          "sha256": "56d621647f4ac3efa869503a001286bacf8073306084340133d37ebb1d47d50c"
+        },
+        {
+          "path": "p2-strip-desktop.png",
+          "sha256": "1625c94a822a3a774bb0269c4cc740483de92b89f4a37362f9a4558a131805e8"
+        }
+      ],
+      "addedAt": "2026-12-02T00:15:39.095Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2d6c3f1d16ba1f51bf4e9e5064b9e1571e2be562",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "f72d0888b28215d05ee2107443a00da0f6f84abcd46251a290364e29c9425d6f"
+        },
+        {
+          "path": "p3-fixed-desktop.png",
+          "sha256": "f5459422727bd7a21e61963430a23ac02440cae30f1eb0a86dcbf02517640568"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "90ab6a79e60f2e1b865a6e3e6063063cc4a8612881bd7e8c540dbc9c8d4bae49"
+        },
+        {
+          "path": "p3-fixed-mobile.png",
+          "sha256": "d5c4a7d7c4708edcc3c30630b9222c98ac40265fbd350e29af3c0a55634c0866"
+        }
+      ],
+      "addedAt": "2026-12-02T00:16:32.732Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "2d6c3f1d16ba1f51bf4e9e5064b9e1571e2be562",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "9315e3a5ac5fb9b8f0b98a83e679e1c2246ac921ebc703187c332586a4db74bf"
+        }
+      ],
+      "addedAt": "2026-12-02T00:16:32.776Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "2d6c3f1d16ba1f51bf4e9e5064b9e1571e2be562",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "940b1d08de2e637703cddf442e5adf17865fabe15896600f5e3d6cb906e49392"
+        }
+      ],
+      "addedAt": "2026-12-02T00:19:04.364Z",
+      "cmd": "verify/yv design-check --base d43003d1b37e",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "2d6c3f1d16ba1f51bf4e9e5064b9e1571e2be562",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-navigation.json",
+          "sha256": "4c88caabb657f755408c2d2eeaf11cf3067d0a80d596711f7189780db5dccfad"
+        }
+      ],
+      "addedAt": "2026-12-02T00:19:12.446Z",
+      "failedApi": []
+    }
+  ]
+}

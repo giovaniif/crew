@@ -1,0 +1,15 @@
+{
+  "area": "navigation",
+  "at": "2026-12-02T00:19:12.395Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "back-and-forward-live-in-the-sidebar",
+      "status": "pass",
+      "ms": 6976
+    }
+  ]
+}

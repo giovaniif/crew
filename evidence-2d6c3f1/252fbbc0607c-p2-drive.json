@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "session:s1a2341a51a66",
+  "build": {
+    "sha": "eb9c9137cfe6d013c24d9345dd56a4924c008735",
+    "short": "eb9c913",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-02T00:13:40.042Z"
+  },
+  "dir": "/tmp/opencode/nav-base2",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2473,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/nav-base2/strip-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".main > .history-controls\").getBoundingClientRect().height > 20",
+          "value": true
+        },
+        {
+          "step": 2,
+          "eval": "Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) > 0",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2515,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/nav-base2/strip-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".main > .history-controls\").getBoundingClientRect().height > 20",
+          "value": true
+        },
+        {
+          "step": 2,
+          "eval": "Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) > 0",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
