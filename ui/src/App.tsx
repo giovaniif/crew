@@ -370,6 +370,7 @@ export function App() {
     };
   }, []);
   return (
+    <HistoryContext.Provider value={navigation}>
     <DrawerContext.Provider value={drawerCtx}>
       <div className={`app ${drawer ? "drawer-open" : ""}`} inert={navigating || undefined} style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
         <Sidebar
@@ -395,6 +396,9 @@ export function App() {
             <button ref={sidebarExpandButton} className="btn-icon" aria-label="Expand sessions sidebar" title="Expand sessions sidebar" aria-controls="sidebar" aria-expanded={false} onClick={toggleSidebar}>
               <Icon d={LEFT_PANEL} size={18} />
             </button>
+            {/* The heading is gone with the sidebar: the rail keeps its arrows
+                at the left, under the button that brings it back. */}
+            <HistoryControls stacked />
           </div>
         ) : (
           <Resizer
@@ -409,10 +413,6 @@ export function App() {
           />
         )}
         <div className="main" inert={drawer || undefined}>
-          <nav className="history-controls" aria-label="Navigation history">
-            <button className="btn-icon" aria-label="Go back" title="Go back" disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
-            <button className="btn-icon" aria-label="Go forward" title="Go forward" disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
-          </nav>
           {!state.connected && <div className="banner">yardd is not reachable. Reconnecting.</div>}
           {state.error && (
             <div className="banner banner-error">
@@ -500,17 +500,37 @@ export function App() {
       <SlackIcons state={state} actions={actions} />
       <BugReporter state={state} actions={actions} />
     </DrawerContext.Provider>
+    </HistoryContext.Provider>
   );
 }
 
-/** First in each page's bar on narrow windows: opens the sessions drawer.
+/** First in each page's bar on narrow windows: opens the sessions drawer, and
+ *  the way back and forward (a wide window has both in the sidebar's heading).
  *  Hidden where the sidebar is a column. */
 export function MenuButton() {
   const { open, show } = useContext(DrawerContext);
   return (
-    <button className="btn-icon menu-button" aria-label="Open sessions" aria-controls="sidebar" aria-expanded={open} onClick={(event) => show(event.currentTarget)}>
-      <Icon d={MENU} size={18} />
-    </button>
+    <div className="bar-lead">
+      <button className="btn-icon menu-button" aria-label="Open sessions" aria-controls="sidebar" aria-expanded={open} onClick={(event) => show(event.currentTarget)}>
+        <Icon d={MENU} size={18} />
+      </button>
+      <HistoryControls inBar />
+    </div>
+  );
+}
+
+const HistoryContext = createContext<{ back: boolean; forward: boolean }>({ back: false, forward: false });
+
+/** Back and forward, in the sidebar's heading on a wide window (the page keeps
+ *  the top of the window) and in each page's bar on a narrow one, where the
+ *  sidebar is a drawer. */
+export function HistoryControls({ inBar, stacked }: { inBar?: boolean; stacked?: boolean }) {
+  const navigation = useContext(HistoryContext);
+  return (
+    <nav className={`history-controls${inBar ? " history-bar" : " history-side"}${stacked ? " history-stacked" : ""}`} aria-label="Navigation history">
+      <button className="btn-icon" aria-label="Go back" title="Go back" disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
+      <button className="btn-icon" aria-label="Go forward" title="Go forward" disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
+    </nav>
   );
 }
 
@@ -1408,6 +1428,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   return (
     <nav ref={nav} id="sidebar" className="sidebar" aria-label="Sessions" hidden={hidden}>
       <div className="sidebar-heading">
+        <HistoryControls />
         <button className="brand btn-text" onClick={onNavigate} aria-label="Go to session or page" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
           Switchyard <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
         </button>

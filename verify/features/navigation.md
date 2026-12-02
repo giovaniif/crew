@@ -140,6 +140,19 @@ yv drive new --viewport desktop --steps '[{"expect":"role:button:Go to session o
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Go to session or page"},{"expect":"css:.sidebar-heading .brand kbd","visible":false},{"shot":"no-hint-mobile"},{"click":"role:button:Go to session or page"},{"expect":"role:dialog:Go to session or page"}]'
 ```
 
+### back-and-forward-live-in-the-sidebar
+Viewports: both
+Back and forward sit at the left, in the sidebar's heading, before the app's
+name: no strip stands over the page, and a page keeps the top of the window. A
+narrow window's sidebar is a drawer, so there they are in the page's own bar,
+beside the sessions button; a collapsed sidebar keeps them in its rail, under
+the button that brings it back. They stay in reach in every state.
+
+```sh
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":{"css":".sidebar-heading [aria-label=\"Go back\"]"},"visible":true},{"expect":{"css":".sidebar-heading [aria-label=\"Go forward\"]"},"visible":true},{"eval":"(() => { const h = document.querySelector(\".sidebar-heading\"); const a = h.querySelector(\"[aria-label=\\\"Go back\\\"]\").getBoundingClientRect(); const b = h.querySelector(\".brand\").getBoundingClientRect(); return a.right <= b.left + 1; })()","equals":true},{"expect":"css:.main > .history-controls","count":0},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"arrows-desktop"},{"click":"role:button:Collapse sessions sidebar"},{"expect":"role:button:Expand sessions sidebar"},{"expect":{"css":".sidebar-rail [aria-label=\"Go back\"]"},"visible":true},{"expect":{"css":".sidebar-rail [aria-label=\"Go forward\"]"},"visible":true},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"arrows-collapsed"},{"click":"role:button:Expand sessions sidebar"},{"expect":{"css":".sidebar-heading [aria-label=\"Go back\"]"},"visible":true}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":{"css":".bar-lead [aria-label=\"Go back\"]"},"visible":true},{"expect":{"css":".bar-lead [aria-label=\"Go forward\"]"},"visible":true},{"expect":"css:.main > .history-controls","count":0},{"eval":"Math.round(document.querySelector(\".main .bar\").getBoundingClientRect().top) === 0","equals":true},{"shot":"arrows-mobile"}]'
+```
+
 ### palette-keyboard-hints-only-with-a-keyboard
 Viewports: both
 The Go to palette's footer ("↑ ↓ to navigate", "Enter to open") and its
