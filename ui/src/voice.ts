@@ -189,7 +189,7 @@ export function isStopWord(text: string): boolean {
  *  web view that does not expose one (`app`), and a browser without the Web
  *  Speech API leaves the page without it. Each names the way that does work. */
 export function noRecognitionText(place: "browser" | "macApp" | "app"): string {
-  if (place === "macApp") return "This app's window can't listen. Open Switchyard in Safari, or use your Mac's dictation (press the microphone key twice).";
+  if (place === "macApp") return "This app's window can't listen. Open Switchyard in Safari or Chrome, or use your Mac's dictation (press the microphone key twice).";
   if (place === "app") return "This app's window can't listen. Open Switchyard in a browser, or use your system's dictation.";
   return "Voice input is not available in this browser. Chrome, Edge and Safari have it.";
 }
