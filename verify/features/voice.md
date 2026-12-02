@@ -138,6 +138,20 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"eval":"(()=>{dele
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{delete window.SpeechRecognition;delete window.webkitSpeechRecognition;return typeof window.webkitSpeechRecognition})()","equals":"undefined"},{"fill":"label:Message","value":"TEST-typed"},{"expect":"role:button:Dictate (not available here)"},{"expect":{"css":"button[aria-label=\"Voice mode\"][aria-disabled=\"true\"]"},"count":1},{"eval":"document.querySelector(\".mic-btn\").getAttribute(\"aria-disabled\")","equals":"true"},{"eval":"document.querySelector(\".mic-btn\").title","equals":"Voice input is not available in this browser. Chrome, Edge and Safari have it."},{"eval":"(document.querySelector(\".mic-btn\").click(),1)"},{"expect":"css:.voice-error","text":"not available in this browser"},{"expect":"label:Message","value":"TEST-typed"},{"shot":"unavailable"}]'
 ```
 
+### voice-unavailable-in-the-app
+Viewports: both
+The desktop app's window is a web view the page cannot open a microphone
+from, so the mic and voice mode cannot listen there. Pressing either says so
+in the app's words and offers the place that does listen — Safari on a Mac,
+where the Mac's own dictation also works — as a link that opens this page in
+the browser.
+
+```sh
+APPSTEPS='[{"eval":"(()=>{ window.__TAURI__ = {}; window.__SWITCHYARD_APP_MENU__ = true; delete window.SpeechRecognition; delete window.webkitSpeechRecognition; return typeof window.webkitSpeechRecognition })()","equals":"undefined"},{"fill":"label:Message","value":"TEST-typed"},{"eval":"document.querySelector(\".mic-btn\").title.includes(\"Open Switchyard in Safari\")","equals":true},{"eval":"document.querySelector(\".mic-btn\").title.includes(\"dictation\")","equals":true},{"eval":"(document.querySelector(\".mic-btn\").click(), 1)"},{"expect":"css:.voice-error","text":"Open Switchyard in Safari"},{"expect":"role:link:Open in Safari"},{"eval":"document.querySelector(\".voice-away\").target","equals":"_blank"},{"eval":"document.querySelector(\".voice-away\").href === location.href","equals":true},{"shot":"app-unavailable"},{"eval":"(document.querySelector(\".voice-btn\").click(), 1)"},{"expect":"css:.voice-error","text":"Open Switchyard in Safari"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps "$APPSTEPS"
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps "$APPSTEPS"
+```
+
 ### voice-mic-blocked
 When recognition reports `not-allowed`, dictation and voice mode both say the
 microphone is blocked (with where to allow it) and stay off.
