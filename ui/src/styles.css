@@ -1530,12 +1530,6 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .host-system dd { margin: 0; overflow-wrap: anywhere; }
 /* Overload episodes (PressurePanel.tsx): the banner while one lasts, the
    history on the System tab, the note under a stalled turn. */
-.pressure-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 12px; color: var(--warn-ink); background: var(--warn-fill); }
-.pressure-side { margin: 8px 8px 0; padding: 6px 4px 6px 10px; border: 1px solid var(--warn-border); border-radius: 8px; }
-.pressure-main { padding: 6px 16px; border-bottom: 1px solid var(--warn-border); }
-.pressure-text { min-width: 0; flex: 1 1 160px; overflow-wrap: anywhere; }
-.pressure-actions { display: flex; flex-shrink: 0; gap: 2px; margin-left: auto; }
-.pressure-actions .btn-text { height: 24px; padding: 0 6px; font-size: 12px; color: var(--warn-ink); }
 .pressure-history { display: flex; flex-direction: column; gap: 8px; }
 .pressure-history h3 { font-size: 14px; font-weight: 600; }
 .pressure-history > .btn-text { align-self: flex-start; }

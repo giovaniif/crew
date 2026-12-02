@@ -1,25 +1,8 @@
 // Overload episodes as yardd records them (crates/yardd/src/pressure.rs):
-// the words for the banner, the stalled-turn note and the System tab's
-// history. Pure, so they are tested without a browser.
-import type { Host, PressureEpisode, PressureProc, PressureSession } from "./protocol";
+// the stalled-turn note and the System tab's history. Pure, so they are
+// tested without a browser.
+import type { Host, PressureEpisode } from "./protocol";
 import { size } from "./hosts";
-
-export type Culprit = ({ kind: "session"; session: PressureSession } | { kind: "proc"; proc: PressureProc }) & { byCpu: boolean };
-
-/** Who used the most at the episode's worst sample: by CPU when load was the
- *  trouble, by memory otherwise. Sessions and stray processes compete. */
-export function culprit(ep: PressureEpisode): Culprit | null {
-  const byCpu = ep.reasons.includes("load");
-  const key = (u: { cpuCores: number; memBytes: number }) => (byCpu ? u.cpuCores : u.memBytes);
-  const session = [...ep.top.sessions].sort((a, b) => key(b) - key(a))[0];
-  const proc = [...ep.top.procs].sort((a, b) => key(b) - key(a))[0];
-  if (session && (!proc || key(session) >= key(proc))) return { kind: "session", session, byCpu };
-  if (proc) return { kind: "proc", proc, byCpu };
-  return null;
-}
-
-/** `TEST-hog` or `node, pid 9`. */
-export const culpritName = (c: Culprit) => (c.kind === "session" ? c.session.title : `${c.proc.name}, pid ${c.proc.pid}`);
 
 /** `(8.0 cores, 9.0 GB)`. */
 export function useText(u: { cpuCores: number; memBytes: number }): string {
@@ -35,17 +18,6 @@ export function pressureMetric(host: Host, ep: PressureEpisode): string {
     return ep.reasons.includes("swap") && host.swapTotal ? `${free}, swap ${Math.round(((host.swapUsed ?? 0) / host.swapTotal) * 100)}% full` : free;
   }
   return "pressure forced on";
-}
-
-/** `box is overloaded · load 140 · mostly TEST-hog (8.0 cores, 9.0 GB)`, or
- *  null when the host is calm. */
-export function bannerText(name: string, host: Host): string | null {
-  const ep = host.episode;
-  if (!ep) return null;
-  const worst = culprit(ep);
-  const parts = [`${name} is overloaded`, pressureMetric(host, ep)];
-  if (worst) parts.push(`mostly ${culpritName(worst)} (${useText(worst.kind === "session" ? worst.session : worst.proc)})`);
-  return parts.join(" · ");
 }
 
 /** The note under a running turn that has said nothing for a while on an
