@@ -353,10 +353,22 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         }
     }
     let mut sent = send_to(app, sid, &engine, &text, attachments).await;
-    // An agent's conversation outlives its engine thread: one that cannot
-    // be resumed is replaced, with the conversation so far, and tried again.
+    // A conversation outlives its engine thread. Codex's app-server can lose
+    // one (replaced, its rollout gone, another account): any session carries on
+    // in a new thread, primed with its own conversation, rather than failing
+    // every message from then on with "thread not found".
     if let Err(e) = &sent {
-        if crate::agents::may_refresh(app, sid) {
+        if engine == "codex" && crate::codex::thread_lost(e) && !crate::agents::may_refresh(app, sid) {
+            eprintln!("yardd: {sid}: {e:#}; opening a new Codex thread for this conversation");
+            let recap = crate::agents::recap_before(app, sid);
+            sent = match crate::codex::restart(app, sid).await {
+                Ok(()) => {
+                    app.emit(sid, json!({ "type": "note", "text": "Codex lost this conversation's thread. It carries on in a new one, with the conversation so far." }));
+                    send_to(app, sid, &engine, &format!("{recap}{original}"), attachments).await
+                }
+                Err(e) => Err(e.context("could not open a new Codex thread")),
+            };
+        } else if crate::agents::may_refresh(app, sid) {
             eprintln!("yardd: {sid}: {e:#}; starting a fresh context");
             app.update_meta(sid, |m| m.fresh_context = Some("the engine could not continue the conversation".into()));
             sent = match crate::agents::prepare(app, sid, original).await {
