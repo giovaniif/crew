@@ -1,0 +1,16 @@
+{
+  "area": "slack",
+  "at": "2026-12-03T12:43:24.147Z",
+  "counts": {
+    "fail": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "a-watched-channel",
+      "status": "fail",
+      "ms": 76961,
+      "tail": "        \"name\": \"TEST-Owner\"\n        }\n      ],\n      \"canRedirect\": true,\n      \"hosts\": {},\n      \"me\": null,\n      \"places\": [],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.app.appToken\",\n    \"agentId\": \"g1a23bed25512\",\n    \"token\": \"xapp-1-agent-TEST\",\n    \"ref\": \"app\"\n  },\n  \"reply\": {\n    \"op\": \"slack\",\n    \"ref\": \"app\",\n    \"slack\": {\n      \"agentApps\": {\n        \"g1a23bed25512\": {\n          \"appId\": \"A0AGENT\",\n          \"botUser\": \"UAGENT\",\n          \"canRedirect\": true,\n          \"error\": null,\n          \"eventsUrl\": \"\",\n          \"handle\": \"test-oncall\",\n          \"iconKey\": \"\",\n          \"ownerDmSync\": true,\n          \"ownerName\": \"TEST-Owner\",\n          \"state\": \"connecting\",\n          \"step\": \"ready\",\n          \"syncError\": null,\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      },\n      \"allowed\": [\n        {\n          \"id\": \"UOWNER\",\n          \"name\": \"TEST-Owner\"\n        }\n      ],\n      \"canRedirect\": true,\n      \"hosts\": {},\n      \"me\": null,\n      \"places\": [],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"agents\",\n  \"build\": {\n    \"sha\": \"ebd7323358a956ca7e5b2a493702c38b0d56e165\",\n    \"short\": \"ebd7323\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-03T12:42:05.744Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/switchyard/fix-watched-replies/.verify/drives/2026-12-03T12-42-08-046Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 2408,\n      \"steps\": 6,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-watched-replies/.verify/drives/2026-12-03T12-42-08-046Z/in-slack-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\nfalse\n"
+    }
+  ]
+}
