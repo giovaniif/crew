@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.32.0 (2026-12-03)
+
+- **The Mac app's sidebar is the system's glass.** The window is see-through with macOS's own sidebar material behind the page, so the sidebar reads as glass over whatever is behind the window. Only the sidebar and its rail go clear: the conversation, workspace, bars and dock keep their colour, and browsers and Linux/Windows builds look exactly as before.
+- **Messages say the hour they were sent.** Under a bubble, and above each answer — beside the agent's name in an agent's conversation — with the hour on your own clock. Logs from older versions have no clock and show none.
+- **Agents are the sidebar's first section**, above Pinned and Sessions, and the green status dot on the Agents heading is gone. The agent rows keep their own marks and unread state.
+
 ## 0.31.0 (2026-12-02)
 
 - **Back and forward moved into the sidebar.** The arrows open the sidebar's heading, at the left before the name, and no strip stands over the page: every page keeps the top row of the window. On a narrow window they sit in the page's bar beside the sessions button, and a collapsed sidebar keeps them in its rail.
