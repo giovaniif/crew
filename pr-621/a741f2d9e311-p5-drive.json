@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "638a44cdc6acbeaec6837eabb93c8fd6b8f1884e",
+    "short": "638a44c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T21:12:05.941Z"
+  },
+  "dir": ".verify/evidence/mate-slack-dm-head-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2939,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/mate-slack-dm-head-mobile/one-row-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/mate-slack-dm-head-mobile/dm-is-the-mate-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "(location.hash = \"#/slack/T0TEST/D0OWNER\", true)",
+          "value": true
+        },
+        {
+          "step": 7,
+          "eval": "location.hash.startsWith(\"#/agents/\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
