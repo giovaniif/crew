@@ -31,6 +31,20 @@ Sidebar, session and workspace pane are all visible at 1440 px.
 yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"expect":"role:navigation:Sessions"},{"expect":"role:heading:[edit] TEST-fix the greeting"},{"expect":"role:region:Workspace"},{"shot":"desktop"}]'
 ```
 
+### the-mac-apps-sidebar-is-glass
+Viewports: desktop
+Only the Mac app puts a sidebar material behind the page: its shell applies the
+system's sidebar material and the window is see-through, then tells the page
+(`__SWITCHYARD_GLASS__`) and the page adds `glass` at start. The sidebar (and
+its rail when collapsed) then leaves the material to show through, while the
+rest of the app paints its own colour, so it looks the same. A browser, another
+platform's app, or an older shell never set the flag: the sidebar keeps the
+page's colour there, exactly as before.
+
+```sh
+yv drive 'session:{{sid_echo}}' --steps '[{"eval":"document.documentElement.classList.contains(\"glass\")","equals":false},{"eval":"getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor.startsWith(\"rgb(\")","equals":true},{"eval":"(document.documentElement.classList.add(\"glass\"), true)","equals":true},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor; const m = getComputedStyle(document.querySelector(\".main\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\"/\") && s !== m && b === \"rgba(0, 0, 0, 0)\"; })()","equals":true},{"shot":"glass"},{"eval":"(document.documentElement.classList.remove(\"glass\"), getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor.startsWith(\"rgb(\"))","equals":true}]'
+```
+
 ### narrow-hides-pane
 Viewports: mobile
 Below 1100 px the workspace pane is hidden and the composer stays on screen.
