@@ -1,9 +1,9 @@
 #!/bin/bash
 # Installs or updates yardd on a Linux machine from the prebuilt release, so
-# Switchyard can use it as a remote host. The desktop app runs this over SSH
+# Crew can use it as a remote host. The desktop app runs this over SSH
 # (`ssh <host> bash -s -- <port> < remote-install.sh`); it also works by hand:
 #
-#   curl -fsSL https://raw.githubusercontent.com/giovaniif/better-than-claude-code/main/scripts/remote-install.sh | bash -s -- 47717
+#   curl -fsSL https://raw.githubusercontent.com/giovaniif/crew/main/scripts/remote-install.sh | bash -s -- 47717
 #
 # It installs to ~/.local/share/switchyard, runs yardd on 127.0.0.1:<port> as a
 # systemd user service (or in the background where there is no user systemd),
@@ -12,7 +12,7 @@
 set -euo pipefail
 
 port="${1:-47717}"
-release="${SWITCHYARD_RELEASE_URL:-https://github.com/giovaniif/better-than-claude-code/releases/latest/download}"
+release="${CREW_RELEASE_URL:-https://github.com/giovaniif/crew/releases/latest/download}"
 dest="$HOME/.local/share/switchyard"
 
 fail() {
@@ -22,9 +22,9 @@ fail() {
 }
 
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64 | Linux-amd64) asset=switchyard-linux-x64.tar.gz ;;
-  Linux-aarch64 | Linux-arm64) asset=switchyard-linux-arm64.tar.gz ;;
-  Darwin-*) fail "this is a Mac: install the Switchyard app on it instead" ;;
+  Linux-x86_64 | Linux-amd64) asset=crew-linux-x64.tar.gz ;;
+  Linux-aarch64 | Linux-arm64) asset=crew-linux-arm64.tar.gz ;;
+  Darwin-*) fail "this is a Mac: install the Crew app on it instead" ;;
   *) fail "unsupported system $(uname -s) $(uname -m)" ;;
 esac
 
@@ -34,7 +34,7 @@ fetch() {
   elif command -v wget >/dev/null; then
     wget -q "$1" -O "$2"
   else
-    fail "needs curl or wget to download Switchyard"
+    fail "needs curl or wget to download Crew"
   fi
 }
 
@@ -50,7 +50,7 @@ health() {
 # published on loopback, say) already answers here. Installing would start a
 # second one that cannot bind, and the check at the end would pass on the old.
 if [ ! -d "$dest" ] && [ -n "$(health)" ]; then
-  fail "a Switchyard this installer did not set up (perhaps the Docker image) already runs on port $port; update it where it runs"
+  fail "a Crew this installer did not set up (perhaps the Docker image) already runs on port $port; update it where it runs"
 fi
 
 # Running turns and terminals live in yardd's keeper (`yardd keeper`, started
@@ -69,16 +69,16 @@ running_before="$(health)"
 echo "Downloading $asset"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-fetch "$release/$asset" "$tmp/switchyard.tar.gz" || fail "could not download $release/$asset"
-tar -xzf "$tmp/switchyard.tar.gz" -C "$tmp" || fail "the download is not a valid archive"
-[ -x "$tmp/switchyard/bin/yardd" ] || fail "the archive has no yardd"
+fetch "$release/$asset" "$tmp/crew.tar.gz" || fail "could not download $release/$asset"
+tar -xzf "$tmp/crew.tar.gz" -C "$tmp" || fail "the download is not a valid archive"
+[ -x "$tmp/crew/bin/yardd" ] || fail "the archive has no yardd"
 
 echo "Installing to $dest"
 mkdir -p "$(dirname "$dest")"
 # Swap the whole folder so a running yardd never sees half an update. The
 # pid file of a background yardd moves along with it.
 rm -rf "$dest.new" "$dest.old"
-mv "$tmp/switchyard" "$dest.new"
+mv "$tmp/crew" "$dest.new"
 if [ -e "$dest" ]; then
   mv "$dest" "$dest.old"
   [ -f "$dest.old/yardd.pid" ] && mv "$dest.old/yardd.pid" "$dest.new/yardd.pid"
@@ -97,12 +97,12 @@ login_path="$("$user_shell" -ilc 'printf "\n__PATH__%s\n" "$PATH"' </dev/null 2>
 login_path="$HOME/.local/bin:$login_path"
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-if [ -z "${SWITCHYARD_NO_SYSTEMD:-}" ] && systemctl --user show-environment >/dev/null 2>&1; then
+if [ -z "${CREW_NO_SYSTEMD:-}" ] && systemctl --user show-environment >/dev/null 2>&1; then
   unit="$HOME/.config/systemd/user/yardd.service"
   mkdir -p "$(dirname "$unit")"
   cat > "$unit" <<EOF
 [Unit]
-Description=Switchyard daemon (yardd)
+Description=Crew daemon (yardd)
 After=network-online.target
 
 [Service]

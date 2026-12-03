@@ -44,8 +44,8 @@ security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.ke
 # can sign App Store builds. Match the imported key, rather than its label.
 signing_identity=$(security find-identity -v -p codesigning "$keychain" | python3 -c 'import re,sys; ids=re.findall(r"\b[0-9A-Fa-f]{40}\b",sys.stdin.read()); assert len(ids)==1, "Expected one valid iOS signing identity"; print(ids[0])')
 bash scripts/prepare.sh
-xcodebuild archive -project Switchyard.xcodeproj -scheme Switchyard -configuration Release \
-  -destination 'generic/platform=iOS' -archivePath build/Switchyard.xcarchive -jobs 2 \
+xcodebuild archive -project Crew.xcodeproj -scheme Crew -configuration Release \
+  -destination 'generic/platform=iOS' -archivePath build/Crew.xcarchive -jobs 2 \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$signing_identity" DEVELOPMENT_TEAM="$MACOS_TEAM_ID" \
   PROVISIONING_PROFILE_SPECIFIER="$profile_name" CURRENT_PROJECT_VERSION="$build_number"
 export MACOS_TEAM_ID profile_name
@@ -59,7 +59,7 @@ with open('build/ExportOptions.plist', 'wb') as f:
         'manageAppVersionAndBuildNumber': False, 'uploadSymbols': True,
     }, f)
 PY
-xcodebuild -exportArchive -archivePath build/Switchyard.xcarchive \
+xcodebuild -exportArchive -archivePath build/Crew.xcarchive \
   -exportOptionsPlist build/ExportOptions.plist -exportPath build/export \
   -authenticationKeyPath "$signing_dir/AuthKey.p8" \
   -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID"

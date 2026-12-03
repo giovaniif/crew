@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Releases Switchyard X.Y.Z in one step. Write the version's CHANGELOG.md
+# Releases Crew X.Y.Z in one step. Write the version's CHANGELOG.md
 # section first (it becomes the release notes), then:
 #   scripts/release.sh 0.21.0            # open the release PR, auto-merge on
 #   scripts/release.sh 0.21.0 --dry-run  # make the commit, show it, push nothing
@@ -32,7 +32,7 @@ notes="$(section CHANGELOG.md)"
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)" || fail "gh cannot see this repository; run gh auth login"
 git fetch --quiet origin main
 git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null && fail "v$version already exists"
-gh release view "v$version" -R "$repo" >/dev/null 2>&1 && fail "Switchyard $version is already released"
+gh release view "v$version" -R "$repo" >/dev/null 2>&1 && fail "Crew $version is already released"
 branch="release/$version"
 git ls-remote --exit-code --heads origin "$branch" >/dev/null && fail "$branch already exists on origin; its PR may be open already"
 
@@ -70,7 +70,7 @@ printf '%s\n' "$notes" > "$work/section.md"
 
   # release.yml checks the same, so a mistake here stops before the PR.
   lock() { awk -v n="$1" '$0 == "name = \"" n "\"" { getline; sub(/^version = "/, ""); sub(/"$/, ""); print; exit }' Cargo.lock; }
-  [ "$(lock yardd)" = "$version" ] && [ "$(lock switchyard)" = "$version" ] || fail "Cargo.lock did not pick up $version"
+  [ "$(lock yardd)" = "$version" ] && [ "$(lock crew)" = "$version" ] || fail "Cargo.lock did not pick up $version"
   [ "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' app/src-tauri/tauri.conf.json)" = "$version" ] || fail "tauri.conf.json did not pick up $version"
 
   git switch --quiet -c "$branch"
@@ -90,7 +90,7 @@ fi
 git -C "$work/tree" push --quiet origin "$branch"
 git -C "$work/tree" switch --quiet --detach
 git branch -D "$branch" >/dev/null
-body="$(printf '%s\n\n%s\n' "$notes" "Merging this publishes Switchyard $version: .github/workflows/release.yml runs on the merge, tests it, builds and signs the app and the Linux packages, and makes the release and the tag v$version. Auto-merge (squash) is on.")"
+body="$(printf '%s\n\n%s\n' "$notes" "Merging this publishes Crew $version: .github/workflows/release.yml runs on the merge, tests it, builds and signs the app and the Linux packages, and makes the release and the tag v$version. Auto-merge (squash) is on.")"
 url="$(gh pr create -R "$repo" --base main --head "$branch" --title "release: $version" --body "$body")"
 gh pr merge -R "$repo" --auto --squash "$url"
 echo "Opened $url; it merges by itself once the required checks pass."

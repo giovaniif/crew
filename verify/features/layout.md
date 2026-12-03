@@ -1,6 +1,6 @@
 # Layout
 
-Switchyard is laid out for a desktop window: sessions sidebar, the session in
+Crew is laid out for a desktop window: sessions sidebar, the session in
 the middle, and the workspace pane (Terminal, Subagents and Processes) on the
 right, hidden below 1100 px. The web version is also opened from phones over
 the tailnet, so the main column must stay usable at 390 px: below 700 px the
@@ -35,7 +35,7 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"expect":"role:nav
 Viewports: desktop
 Only the Mac app puts a sidebar material behind the page: its shell applies the
 system's sidebar material and the window is see-through, then tells the page
-(`__SWITCHYARD_GLASS__`) and the page adds `glass` at start. The sidebar (and
+(`__CREW_GLASS__`) and the page adds `glass` at start. The sidebar (and
 its rail when collapsed) then leaves the material to show through, while the
 rest of the app paints its own colour, so it looks the same. A browser, another
 platform's app, or an older shell never set the flag: the sidebar keeps the

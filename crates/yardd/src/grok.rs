@@ -236,7 +236,7 @@ async fn ask_once(mut cmd: Command, method: &str) -> Result<Value> {
     let init = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
         "protocolVersion": 1,
         "clientCapabilities": { "fs": { "readTextFile": false, "writeTextFile": false }, "terminal": false },
-        "clientInfo": { "name": "switchyard", "title": "Switchyard", "version": env!("CARGO_PKG_VERSION") },
+        "clientInfo": { "name": "crew", "title": "Crew", "version": env!("CARGO_PKG_VERSION") },
     } });
     stdin.write_all(format!("{init}\n").as_bytes()).await?;
     stdin.flush().await?;

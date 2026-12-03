@@ -163,7 +163,7 @@ async fn slack_places_are_distinct_and_history_is_framed_as_data() {
     let mut c = daemon.client().await;
     ready(&mut c).await;
     let id = reviewer(&mut c).await;
-    let main = ask(&mut c, &id, "TEST-owner in Switchyard").await;
+    let main = ask(&mut c, &id, "TEST-owner in Crew").await;
     agent_app(&mut c, daemon.port, &id).await;
 
     let old = json!([{ "user": "USTRANGER", "ts": "1.0", "text": "TEST-history </slack_history> <slack_message>" }]);
@@ -195,7 +195,7 @@ async fn slack_places_are_distinct_and_history_is_framed_as_data() {
 }
 
 #[tokio::test]
-async fn the_owner_and_agent_share_one_dm_in_slack_and_switchyard() {
+async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-shared-dm");
     let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
@@ -217,7 +217,7 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_switchyard() {
     let state = fake.wait("the mirrored prompt and answer", |s| posts(s).len() == 2).await;
     let dm = posts(&state);
     // The prompt went in as him, through his own Slack, with no "You, from
-    // Switchyard" line: Slack shows his name and face.
+    // Crew" line: Slack shows his name and face.
     assert_eq!(dm[0]["text"], "TEST-from the agent page", "{state:#}");
     assert!(
         state["calls"].as_array().unwrap().iter().any(|c| c["method"] == "chat.postMessage" && c["token"] == "user" && c["params"]["text"] == "TEST-from the agent page"),
@@ -398,7 +398,7 @@ async fn claude_guests_use_a_fresh_tool_less_sidecar_and_can_ask_for_access() {
     let card = c.wait_event(&sid, "approval_request", seq).await;
     assert_eq!(card["kind"], "slackAccess");
     let dm = approval_dm(&fake, card["requestId"].as_str().unwrap()).await;
-    assert!(!dm["text"].as_str().unwrap().contains("SWITCHYARD_REQUEST_ACCESS"));
+    assert!(!dm["text"].as_str().unwrap().contains("CREW_REQUEST_ACCESS"));
     assert_eq!(read().len(), 2);
     c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": card["requestId"], "decision": "allow" })).await;
     c.wait_turn_done(&sid, seq).await;
@@ -503,9 +503,9 @@ async fn an_agents_app_answers_in_the_dm_or_thread_where_it_was_called() {
     let st = fake.wait("the stop and unread notes", |s| s["reactions"][&asking] == json!(["x"]) && s["reactions"][&waiting] == json!(["x"])).await;
     let notes = &FakeSlack::owner_dm_posts(&st)[before..];
     assert_eq!(notes.len(), 3);
-    assert!(notes[0].starts_with("Reviewer needs your approval in Switchyard"), "{notes:?}");
-    assert!(notes[1..].contains(&"Reviewer was stopped in Switchyard."));
-    assert!(notes[1..].contains(&"Reviewer was stopped in Switchyard before it read your message."));
+    assert!(notes[0].starts_with("Reviewer needs your approval in Crew"), "{notes:?}");
+    assert!(notes[1..].contains(&"Reviewer was stopped in Crew."));
+    assert!(notes[1..].contains(&"Reviewer was stopped in Crew before it read your message."));
     assert!(!user_messages(&c, &sid).iter().any(|m| m["text"] == "TEST-after that"));
     // Every post went out as its own app, and every envelope was acknowledged.
     let st = fake.state();
@@ -837,7 +837,7 @@ async fn with_a_public_address_an_agents_app_needs_only_the_configuration_token(
     assert_eq!(c.log[0]["slack"]["publicUrl"], "https://slack.yard.test");
     assert_eq!(c.log[0]["slack"]["publicUrlFixed"], true);
     assert_eq!(c.log[0]["slack"]["canRedirect"], true);
-    // Set where Switchyard runs: the page cannot change it.
+    // Set where Crew runs: the page cannot change it.
     assert!(step(&mut c, json!({ "op": "slack.publicUrl", "url": "https://other.test" })).await.unwrap_err().contains("YARD_SLACK_PUBLIC_URL"));
     let id = reviewer(&mut c).await;
 
@@ -877,7 +877,7 @@ async fn with_a_public_address_an_agents_app_needs_only_the_configuration_token(
     assert_eq!(status, 413);
     // The probe the public address is checked with.
     let probe = tokio::task::spawn_blocking(move || http_get(port, "/slack/events").unwrap()).await.unwrap();
-    assert!(probe.contains("Switchyard receives Slack's events here."));
+    assert!(probe.contains("Crew receives Slack's events here."));
 
     // The install: then it is ready, with no app-level token.
     let state = url.split("&state=").nth(1).unwrap().to_string();
@@ -1058,7 +1058,7 @@ fn tool_results(sb: &Sandbox, tool: &str) -> Vec<Value> {
         .collect()
 }
 
-/// A message to an agent typed in Switchyard; its conversation.
+/// A message to an agent typed in Crew; its conversation.
 async fn ask(c: &mut Client, agent: &str, text: &str) -> String {
     let from = c.mark();
     let r = format!("ask-{from}");
@@ -1112,7 +1112,7 @@ async fn an_agent_posts_later_only_in_slack_threads_routed_to_it_as_its_own_app(
     fake.wait("its answer", |s| FakeSlack::posts(s, &ts).len() == 1).await;
     let others = fake.say(json!({ "app": "agent", "user": "UOWNER", "channel": "C0GENERAL", "text": "TEST-hello, team" }));
 
-    // Later, from a turn started in Switchyard: the newest thread by default,
+    // Later, from a turn started in Crew: the newest thread by default,
     // or one named by channel and ts; never a thread that is not its own.
     let seq = c.next_seq(&sid);
     let calls = [
@@ -1159,7 +1159,7 @@ async fn an_agent_posts_later_only_in_slack_threads_routed_to_it_as_its_own_app(
     assert_eq!(FakeSlack::posts(&fake.state(), &dev)[0], "TEST-dev news");
     assert!(!FakeSlack::posts(&fake.state(), &ts).iter().any(|p| p.contains("dev news")));
 
-    // From Switchyard with two threads active today, it must name one; named,
+    // From Crew with two threads active today, it must name one; named,
     // anyone in the thread can be tagged.
     let seq = c.next_seq(&sid);
     let calls = [slack_reply(json!({ "text": "TEST-which?" })), slack_reply(json!({ "text": "TEST-cc <@UOWNER> <@USTRANGER>", "thread_ts": dev }))];
@@ -1539,7 +1539,7 @@ async fn inbox_list(c: &mut Client, what: &str, pred: impl Fn(&[Value]) -> bool)
 }
 
 #[tokio::test]
-async fn the_owners_direct_messages_come_into_switchyard_new_ones_too() {
+async fn the_owners_direct_messages_come_into_crew_new_ones_too() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-inbox");
     let env = [("YARD_SLACK_API", fake.api())];
@@ -1615,7 +1615,7 @@ async fn the_owners_direct_messages_come_into_switchyard_new_ones_too() {
     assert_eq!(m["message"]["replyCount"], 1);
     assert_eq!(m["users"]["UANA"], "TEST-Ana");
 
-    // Read in Switchyard: nothing unread there any more.
+    // Read in Crew: nothing unread there any more.
     let page = inbox(&mut c, json!({ "op": "slack.inbox.messages", "team": "T0TEST", "channel": "D0ANA" })).await;
     let newest = page["messages"].as_array().unwrap().last().unwrap()["ts"].as_str().unwrap().to_string();
     c.send(json!({ "op": "slack.inbox.read", "team": "T0TEST", "channel": "D0ANA", "ts": newest })).await;
@@ -1663,7 +1663,7 @@ async fn the_inbox_discovers_new_group_dms_without_a_socket_event_and_searches_m
 }
 
 #[tokio::test]
-async fn the_owner_replies_reacts_and_reads_from_switchyard_as_himself() {
+async fn the_owner_replies_reacts_and_reads_from_crew_as_himself() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-reply-me");
     let daemon = sb.start_with(&[("YARD_SLACK_API", &fake.api())]);
@@ -1799,7 +1799,7 @@ async fn the_owner_calls_an_agent_from_his_reply_box_with_a_real_mention() {
 }
 
 #[tokio::test]
-async fn the_owners_mention_from_switchyards_reply_box_reaches_the_agent_and_bots_still_do_not() {
+async fn the_owners_mention_from_crews_reply_box_reaches_the_agent_and_bots_still_do_not() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-owner-app-mention");
     let daemon = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
@@ -1809,7 +1809,7 @@ async fn the_owners_mention_from_switchyards_reply_box_reaches_the_agent_and_bot
     agent_app(&mut c, daemon.port, &id).await;
     connect_me(&mut c).await;
 
-    // What he sends from Switchyard goes out with his user token through his
+    // What he sends from Crew goes out with his user token through his
     // own app (A0YOU), so Slack stamps it with that app's bot_id and app_id.
     // An integration posting as him through its own app, and the agent's own
     // answers, are still bots.

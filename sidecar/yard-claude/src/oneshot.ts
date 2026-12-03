@@ -76,7 +76,7 @@ export async function oneShot(mode: string, args: string[]): Promise<unknown> {
   if (mode === "sessions") {
     const i = args.indexOf("--limit");
     const limit = i >= 0 ? Number(args[i + 1]) : 200;
-    // Like Claude Code's own /resume: no SDK or headless sessions (Switchyard's own included).
+    // Like Claude Code's own /resume: no SDK or headless sessions (Crew's own included).
     const list = await listSessions({ includeProgrammatic: false, limit });
     return { sessions: list.map(sessionRow).sort((a, b) => b.lastModified - a.lastModified) };
   }

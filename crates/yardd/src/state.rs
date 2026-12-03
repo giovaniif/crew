@@ -231,7 +231,7 @@ pub struct App {
     pub logins: crate::login::Logins,
     /// Connectors processes and replies owed by sidecars (see mcp.rs).
     pub mcp: crate::mcp::Connectors,
-    /// Connectors Switchyard signs in to itself, for the ACP engines (see held.rs).
+    /// Connectors Crew signs in to itself, for the ACP engines (see held.rs).
     pub held: crate::held::Held,
     pub mobile: crate::mobile::Mobile,
     /// Slack: the connection, its settings and posts owed to threads.

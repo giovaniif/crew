@@ -1,4 +1,4 @@
-# Builds a Developer ID signed, notarized Switchyard.dmg on a macOS runner, so
+# Builds a Developer ID signed, notarized Crew.dmg on a macOS runner, so
 # the app runs on a Mac with no checkout, Rust or Bun. Every push to main
 # leaves one in the run's artifacts; release.yml calls this for a new version
 # and publishes it. Signing secrets: see .github/scripts/macos-sign.sh.
@@ -33,7 +33,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Build Switchyard.app
+      - name: Build Crew.app
         env:
           CARGO_BUILD_JOBS: "3"
         run: app/build.sh
@@ -51,11 +51,11 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: Switchyard-dmg
+          name: Crew-dmg
           path: |
-            Switchyard-*.dmg
-            Switchyard.app.tar.gz
-            Switchyard.app.tar.gz.sig
+            Crew-*.dmg
+            Crew.app.tar.gz
+            Crew.app.tar.gz.sig
           retention-days: 14
           compression-level: 0
 

@@ -50,7 +50,7 @@ describe("fileError", () => {
   test("says what went wrong, and names an outdated host", () => {
     expect(fileError({ error: "/w/gone.csv was not found" })).toBe("/w/gone.csv was not found");
     expect(fileError({ op: "error", message: "no such session" })).toBe("No such session");
-    expect(fileError({ op: "error", message: "unknown op `file.get`" })).toBe("That host runs an older Switchyard. Update it to download files.");
+    expect(fileError({ op: "error", message: "unknown op `file.get`" })).toBe("That host runs an older Crew. Update it to download files.");
     expect(fileError({})).toBe("The file could not be read.");
   });
 });

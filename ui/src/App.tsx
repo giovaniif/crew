@@ -190,6 +190,7 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
 /** An at sign: agents, which a message names as @Name. */
 const SLACK_DM = "M4 5h16v11H9l-5 4V5Z";
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
+const SEARCH = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20 20";
 /** A plug: the Connectors page. */
 const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
 
@@ -254,7 +255,7 @@ export function App() {
     if (!navigating && navigationOrigin.current?.isConnected && document.activeElement === document.body) navigationOrigin.current.focus({ preventScroll: true });
   }, [navigating]);
   // Older shells and browsers still need the sidebar's entry points.
-  const nativeMenu = (window as any).__SWITCHYARD_APP_MENU__ === true;
+  const nativeMenu = (window as any).__CREW_APP_MENU__ === true;
   const appUpdate = useAppUpdate();
   const [sidebarW, setSidebarW] = useWidth("yard.sidebarWidth", SIDEBAR_W);
   const [sidebarCollapsed, setSidebarCollapsed] = usePanelCollapsed("yard.sidebarCollapsed");
@@ -314,10 +315,10 @@ export function App() {
       }
     };
     window.addEventListener("keydown", key, true);
-    window.addEventListener("switchyard:navigate", menu);
+    window.addEventListener("crew:navigate", menu);
     return () => {
       window.removeEventListener("keydown", key, true);
-      window.removeEventListener("switchyard:navigate", menu);
+      window.removeEventListener("crew:navigate", menu);
     };
   }, [actions, navigating]);
   useEscape(drawer, closeDrawer);
@@ -432,7 +433,7 @@ export function App() {
           {/* The Mac app's own update, found in the background: a quiet line, never a dialog. */}
           {appUpdate.update && (
             <div className="banner banner-notice app-update" role="status">
-              <span>Switchyard {appUpdate.update.version} is {appUpdate.update.ready ? "ready" : "available"}.</span>
+              <span>Crew {appUpdate.update.version} is {appUpdate.update.ready ? "ready" : "available"}.</span>
               <span className="app-update-actions">
                 <button className="btn-text" onClick={() => sendUpdateAction("notes")}>What's new</button>
                 <button className="btn-text" onClick={() => sendUpdateAction(appUpdate.update!.ready ? "restart" : "notes")}>
@@ -1211,8 +1212,8 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
         <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
           <div className="choice-menu" role="menu" aria-label="New conversation">
             <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("dm")}><Icon d={SLACK_DM} size={14} />New Slack DM</button>
-            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New agent</button>
-            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage agents</button>
+            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New mate</button>
+            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage mates</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "archivedSessions" }); }}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
           </div>
         </AnchoredPopover>
@@ -1420,12 +1421,16 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     <nav ref={nav} id="sidebar" className="sidebar" aria-label="Sessions" hidden={hidden}>
       <div className="sidebar-heading">
         <HistoryControls />
-        <button className="brand btn-text" onClick={onNavigate} aria-label="Go to session or page" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
-          Switchyard <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
-        </button>
+        <span className="brand">Crew</span>
+        <span className="spacer" />
         {collapseControl}
       </div>
       <div className="sidebar-top">
+        <button className="command-button" onClick={onNavigate} aria-label="Go to session or page" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
+          <Icon d={SEARCH} size={14} />
+          <span className="command-text">Search or jump to</span>
+          <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+        </button>
         <NewSessionButton state={state} actions={actions} mark={archivedMark} />
         <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
           <Icon d={CLOCK} />
@@ -1458,8 +1463,8 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       <div className="session-list-frame">
       <div className="session-list" ref={sessionList}>
         {agents.length > 0 && (
-          <div className="agent-dms" role="group" aria-label="Agents">
-            <SectionToggle label="Agents" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
+          <div className="agent-dms" role="group" aria-label="Mates">
+            <SectionToggle label="Mates" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
               {folded.has("agents") && <span className="muted">{agents.length}</span>}
             </SectionToggle>
             {!folded.has("agents") && agents.map(agentRow)}
@@ -2444,7 +2449,7 @@ export function Composer(props: {
         </div>
       )}
       {offered.length > 0 && (
-        <div className="mention-list" id="mention-list" role="listbox" aria-label="Agents">
+        <div className="mention-list" id="mention-list" role="listbox" aria-label="Mates">
           {offered.map((a, i) => (
             <button className={`picker-item menu-item ${i === pick ? "active" : ""}`}
               key={a.id}
@@ -2606,7 +2611,7 @@ export function Composer(props: {
 
 const VOICE_PHASE: Record<string, string> = {
   listening: "Listening",
-  waiting: "Waiting for the agent",
+  waiting: "Waiting for the mate",
   speaking: "Reading aloud",
 };
 
@@ -3720,7 +3725,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           <Composer
             // yardd refuses a message to a queued session, so Send stays disabled:
             // say why instead of a "Reply" that silently does nothing.
-            placeholder={!online ? "Offline" : meta.status === "queued" ? "Queued: Start anyway to reply" : busy ? "Queue a message for the agent" : agent ? `Reply to ${agent.name}` : "Reply"}
+            placeholder={!online ? "Offline" : meta.status === "queued" ? "Queued: Start anyway to reply" : busy ? "Queue a message for the mate" : agent ? `Reply to ${agent.name}` : "Reply"}
             mentions={mentionable ? state.agents : undefined}
             mentionHint={toAgent}
             rows={1}
@@ -3739,7 +3744,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             onSubmit={submit}
             voice={voice}
             settings={agent ? agentSettings(state, agent) : setupSettings(modelName(models, meta.engine, meta.model), accountName(accounts, meta.engine, accountOf(meta)), shownEffort(models, meta.engine, meta.model, meta.effort), meta.permission)}
-            setupTitle={agent ? "Agent setup" : undefined}
+            setupTitle={agent ? "Mate setup" : undefined}
           >
             {agent ? (
               <AgentRunPickers
@@ -3892,7 +3897,7 @@ function PendingList({ pending, busy, hint, onSteer, onEdit, onRemove }: {
             <span className="pending-text">{text || quotes.map((q) => q.note || q.text).join(" ") || p.attachments?.map((a) => a.name).join(", ")}</span>
             {quotes.length > 0 && <span className="muted small">{quotes.some((q) => q.note) ? (quotes.length === 1 ? "1 comment" : `${quotes.length} comments`) : quotes.length === 1 ? "1 quote" : `${quotes.length} quotes`}</span>}
             {!!p.attachments?.length && <span className="muted small">{p.attachments.length === 1 ? "1 file" : `${p.attachments.length} files`}</span>}
-            {onSteer && !(p.origin?.kind === "slack" && p.origin.fromSwitchyard === true) && <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>Steer</button>}
+            {onSteer && !(p.origin?.kind === "slack" && p.origin.fromCrew === true) && <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>Steer</button>}
             <button className="btn-text pending-action" aria-label="Edit" title="Back to the reply box (↑)" onClick={() => onEdit(p.id)}>
               Edit
             </button>
@@ -4196,7 +4201,7 @@ function AgentEntry({ entry, card = false }: { entry: ToolItem; card?: boolean }
       ) : (
         <button className="tool-row" aria-expanded={open} disabled={!expandable} onClick={() => setOpen(!open)}>
           {chevron}
-          <span>Agent</span>
+          <span>Mate</span>
           {entry.detail && <span className="agent-what">{entry.detail}</span>}
           {entry.agent && <span className="agent-type">{entry.agent}</span>}
           {status}
@@ -4227,7 +4232,7 @@ export function ApprovalCard({ item, onDecide, asker }: {
   /** Who asks a question: "Claude", "Codex". */
   asker?: string;
 }) {
-  if (item.questions?.length) return <QuestionCard item={item} questions={item.questions} onDecide={onDecide} asker={asker ?? "The agent"} />;
+  if (item.questions?.length) return <QuestionCard item={item} questions={item.questions} onDecide={onDecide} asker={asker ?? "The mate"} />;
   const slackAccess = item.approvalKind === "slackAccess";
   return (
         <div className="approval">
@@ -4832,8 +4837,8 @@ function explainHostError(entry: HostEntry): { title: string; hint?: ReactNode; 
   if (/Connection lost/i.test(err)) return { title: "Connection lost. Reconnecting…" };
   if (entry.kind === "ssh" && entry.noDaemon)
     return {
-      title: `SSH works, but Switchyard isn't running on ${machine} yet.`,
-      hint: "Install it from here: it downloads Switchyard for that machine and runs it as a service in your user account. Nothing else on the machine changes.",
+      title: `SSH works, but Crew isn't running on ${machine} yet.`,
+      hint: "Install it from here: it downloads Crew for that machine and runs it as a service in your user account. Nothing else on the machine changes.",
       install: true,
     };
   if (entry.kind === "ssh") {
@@ -4964,7 +4969,7 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
         }}
       >
         <label className="muted small" htmlFor="login-key">
-          {login.label || "API key"} for {login.provider}. OpenCode keeps it in its own files on {machine}; Switchyard does not.
+          {login.label || "API key"} for {login.provider}. OpenCode keeps it in its own files on {machine}; Crew does not.
         </label>
         <div className="login-code">
           <input
@@ -5145,7 +5150,7 @@ function ago(ms: number): string {
 }
 
 /**
- * Import a Claude Code session run outside Switchyard: the host's sessions
+ * Import a Claude Code session run outside Crew: the host's sessions
  * (from the Agent SDK) newest first; importing one opens it here, in its own
  * folder, and its next message continues the same conversation.
  */
@@ -5338,7 +5343,7 @@ function HostInspector({
           {problem.hint && <p className="muted small">{problem.hint}</p>}
           {problem.install && entry?.kind === "ssh" && (
             <button className="btn" onClick={() => actions.installHost(id)}>
-              Install Switchyard on {name}
+              Install Crew on {name}
             </button>
           )}
           {entry?.error && problem.title !== entry.error && (
@@ -5489,7 +5494,7 @@ function InstallLog({ install, machine }: { install: State["installs"][string]; 
     <div className="host-problem">
       <div>
         {install.running
-          ? `Installing Switchyard on ${machine}…`
+          ? `Installing Crew on ${machine}…`
           : install.ok
             ? `Installed. Connecting to ${machine}…`
             : `The install on ${machine} failed${failure ? `: ${failure}` : "."}`}
@@ -5721,8 +5726,8 @@ function RemoveHost({ onConfirm, onUpdate }: { onConfirm(): void; onUpdate?(): v
       </button>
       {armed && <span className="muted small">Its sessions keep running there.</span>}
       {onUpdate && !armed && (
-        <button className="btn-text" onClick={onUpdate} title="Install the latest Switchyard there and restart it">
-          Update Switchyard
+        <button className="btn-text" onClick={onUpdate} title="Install the latest Crew there and restart it">
+          Update Crew
         </button>
       )}
     </div>
@@ -5769,7 +5774,7 @@ function AddHost(props: { actions: Actions; hosts: HostEntry[]; errorCount: numb
     <section className="host-card add-host" aria-label="Add host">
       <h2>Add a host</h2>
       <div className="muted small">
-        Run sessions on another machine you can <code>ssh</code> into without a password. If Switchyard isn't there yet, you can install it from here next.
+        Run sessions on another machine you can <code>ssh</code> into without a password. If Crew isn't there yet, you can install it from here next.
       </div>
       {!direct && (
         <input

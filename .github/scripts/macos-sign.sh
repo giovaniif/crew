@@ -1,5 +1,5 @@
 #!/bin/bash
-# Signs Switchyard.app with a Developer ID, notarizes and staples it, then
+# Signs Crew.app with a Developer ID, notarizes and staples it, then
 # makes a signed, notarized DMG. Run after app/build.sh on a macOS runner.
 #
 # Secrets (env): MACOS_CERTIFICATE (base64 .p12 with the Developer ID
@@ -14,7 +14,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
-app="target/release/bundle/macos/Switchyard.app"
+app="target/release/bundle/macos/Crew.app"
 bin="$app/Contents/Resources/yard/bin"
 sha="$(git rev-parse --short HEAD)"
 tmp="${RUNNER_TEMP:-$(mktemp -d)}"
@@ -29,7 +29,7 @@ make_dmg() {
   # something (Spotlight, XProtect) still holds the staged app; it clears in
   # seconds, and failing here throws away a build that is already notarized.
   for attempt in 1 2 3 4 5; do
-    hdiutil create -volname Switchyard -srcfolder "$stage" -ov -format UDZO "$1" && return 0
+    hdiutil create -volname Crew -srcfolder "$stage" -ov -format UDZO "$1" && return 0
     echo "hdiutil create failed (attempt $attempt), retrying"
     sleep $((attempt * 5))
   done
@@ -39,7 +39,7 @@ make_dmg() {
 if [ -z "${MACOS_CERTIFICATE:-}" ]; then
   echo "::warning::MACOS_CERTIFICATE is not set: ad-hoc signature, not notarized"
   codesign --force --deep --sign - "$app"
-  make_dmg "Switchyard-$sha-unsigned.dmg"
+  make_dmg "Crew-$sha-unsigned.dmg"
   exit 0
 fi
 
@@ -98,21 +98,21 @@ notarize() {
 }
 
 # The app gets its own ticket so it opens offline once copied out of the DMG.
-ditto -c -k --keepParent "$app" "$tmp/Switchyard.zip"
-notarize "$tmp/Switchyard.zip"
+ditto -c -k --keepParent "$app" "$tmp/Crew.zip"
+notarize "$tmp/Crew.zip"
 xcrun stapler staple "$app"
 
 # The in-app updater's package: this same notarized, stapled app. Made here,
 # not by `tauri build`, whose package would hold the app before signing.
 if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
   version="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' app/src-tauri/tauri.conf.json)"
-  COPYFILE_DISABLE=1 tar -czf Switchyard.app.tar.gz -C "$(dirname "$app")" Switchyard.app
-  (cd app && bunx tauri signer sign --app-version "$version" ../Switchyard.app.tar.gz)
+  COPYFILE_DISABLE=1 tar -czf Crew.app.tar.gz -C "$(dirname "$app")" Crew.app
+  (cd app && bunx tauri signer sign --app-version "$version" ../Crew.app.tar.gz)
 else
   echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: no update package"
 fi
 
-dmg="Switchyard-$sha.dmg"
+dmg="Crew-$sha.dmg"
 make_dmg "$dmg"
 codesign --force --timestamp --sign "$identity" "$dmg"
 notarize "$dmg"

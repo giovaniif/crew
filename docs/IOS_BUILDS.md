@@ -1,7 +1,7 @@
 # iOS builds and TestFlight
 
 Read this before declaring that Apple signing credentials are missing. This
-server has shipped iOS builds through **Expo/EAS**, even though Switchyard's
+server has shipped iOS builds through **Expo/EAS**, even though Crew's
 native app uses SwiftUI and GitHub's macOS runners rather than Expo.
 
 The app architecture and device checks are in [mobile/README.md](../mobile/README.md).
@@ -19,10 +19,10 @@ PRs, terminal output or chat.
 | `~/.config/homelab/secrets.env` | `EXPO_TOKEN`, which can read the owner's EAS signing credentials |
 | Expo account `giovaniif` | The reusable iOS distribution certificate/private key and an Admin App Store Connect API key |
 | Expo project `@giovaniif/bolao` | The existing iOS build/submit setup that established these credentials |
-| `~/www/bolao-app/mobile/eas.json` | Reference build profiles, Apple team ID and the **Bolão** app ID; read only, do not copy that app ID into Switchyard |
+| `~/www/bolao-app/mobile/eas.json` | Reference build profiles, Apple team ID and the **Bolão** app ID; read only, do not copy that app ID into Crew |
 | `~/signing.env` and `~/signing.p12` | Desktop **Developer ID Application** signing/notarization; this `.p12` cannot sign an iOS app |
 | `~/.app-store/auth/` | Cached Apple website login; it was expired when checked on 2026-11-17 |
-| GitHub repository secrets | The credentials consumed by the Switchyard build workflow; secret values cannot be downloaded back from GitHub |
+| GitHub repository secrets | The credentials consumed by the Crew build workflow; secret values cannot be downloaded back from GitHub |
 
 Verified on 2026-11-17:
 
@@ -32,19 +32,19 @@ Verified on 2026-11-17:
 - EAS holds a working team App Store Connect API key with the **Admin** role.
   Its private key was recovered and authenticated against Apple's API without
   a new Apple login or two-factor prompt.
-- Switchyard's bundle ID is **`sh.giovani.switchyard.mobile`**. It is registered
+- Crew's bundle ID is **`sh.giovani.switchyard.mobile`**. It is registered
   with Apple, developer portal identifier `SGJL9X97W4`.
-- Its **Switchyard TestFlight** App Store provisioning profile is active and
+- Its **Crew TestFlight** App Store provisioning profile is active and
   expires on **2027-10-20**. It uses that existing distribution certificate.
 - All seven required GitHub repository secret names are configured. Six iOS
   values were synced from EAS/the new profile; the existing team ID was reused.
 - The owner created the separate App Store Connect record on 2026-11-18 UTC:
-  **Switchyard - AI Agents**, numeric app ID **`6836111611`**, SKU
-  `switchyard-mobile`, locale `en-US`. Apple's API confirmed the bundle ID.
+  **Crew - AI Agents**, numeric app ID **`6836111611`**, SKU
+  `crew-mobile`, locale `en-US`. Apple's API confirmed the bundle ID.
 
 Do not revoke or replace the shared EAS certificate or API key to set up this
 app: other apps already use them. Only the provisioning profile is specific
-to Switchyard. An `iPhone Distribution` certificate is supported; the build
+to Crew. An `iPhone Distribution` certificate is supported; the build
 script selects the actual imported signing identity instead of requiring the
 newer `Apple Distribution` label.
 
@@ -53,7 +53,7 @@ newer `Apple Distribution` label.
 First check the existing encrypted GitHub secret names:
 
 ```sh
-gh secret list --repo giovaniif/switchyard
+gh secret list --repo giovaniif/crew
 ```
 
 To check the server's EAS access without printing the token:
@@ -68,7 +68,7 @@ To check the server's EAS access without printing the token:
 
 EAS signing credentials can be inspected/downloaded with `eas credentials
 --platform ios` in the existing Expo project. Do not run an Expo initialization
-or build in Switchyard's Swift app, and do not modify the Bolão project.
+or build in Crew's Swift app, and do not modify the Bolão project.
 
 For an automated recovery, the EAS CLI's read-only GraphQL queries are the
 reference. They call `https://api.expo.dev/graphql` with `Authorization: Bearer
@@ -87,7 +87,7 @@ Choose the correct team and validate expiration and Apple API access before
 using a credential. Do not dump entire query responses: they can contain the
 private key and certificate password. Inspect only metadata or presence flags.
 Keep recovered files in a temporary directory with mode `0700`, files `0600`.
-Pipe values to `gh secret set NAME --repo giovaniif/switchyard` on stdin;
+Pipe values to `gh secret set NAME --repo giovaniif/crew` on stdin;
 never put them in command arguments or log output. Remove temporary recovered
 files after syncing the encrypted secrets.
 
@@ -98,7 +98,7 @@ named `testflight` can override them):
 | --- | --- |
 | `IOS_CERTIFICATE` | Base64 `.p12`, including the private key |
 | `IOS_CERTIFICATE_PASSWORD` | Plain certificate password |
-| `IOS_PROVISION_PROFILE` | Base64 of Switchyard's App Store `.mobileprovision` |
+| `IOS_PROVISION_PROFILE` | Base64 of Crew's App Store `.mobileprovision` |
 | `MACOS_TEAM_ID` | Apple Developer team ID, shared with the desktop build |
 | `APP_STORE_CONNECT_KEY_ID` | API key identifier |
 | `APP_STORE_CONNECT_ISSUER_ID` | Team API issuer identifier |
@@ -122,12 +122,12 @@ At [App Store Connect → Apps](https://appstoreconnect.apple.com/apps), choose
 | Field | Value |
 | --- | --- |
 | Platform | iOS |
-| Name | Switchyard - AI Agents |
+| Name | Crew - AI Agents |
 | Primary language | English (U.S.) |
 | Bundle ID | `sh.giovani.switchyard.mobile` |
-| SKU | `switchyard-mobile` |
+| SKU | `crew-mobile` |
 
-The existing Switchyard record is **`6836111611`**:
+The existing Crew record is **`6836111611`**:
 [open it in App Store Connect](https://appstoreconnect.apple.com/apps/6836111611).
 Do not create a duplicate or use the Bolão app's numeric ID. No public App Store
 release is needed to use TestFlight.
@@ -142,15 +142,15 @@ runs on iOS 26 or later (Liquid Glass).
 
 ```sh
 # Simulator build and unit tests, without signing or uploading:
-gh workflow run ios-app.yml --repo giovaniif/switchyard \
+gh workflow run ios-app.yml --repo giovaniif/crew \
   --ref <reviewed-branch-or-main> -f testflight=false
 
 # After the app record and all signing secrets exist:
-gh workflow run ios-app.yml --repo giovaniif/switchyard \
+gh workflow run ios-app.yml --repo giovaniif/crew \
   --ref <reviewed-branch-or-main> -f testflight=true
 
-gh run list --repo giovaniif/switchyard --workflow ios-app.yml --limit 5
-gh run watch <run-id> --repo giovaniif/switchyard --exit-status
+gh run list --repo giovaniif/crew --workflow ios-app.yml --limit 5
+gh run watch <run-id> --repo giovaniif/crew --exit-status
 ```
 
 The app supports iPad multitasking, so `UISupportedInterfaceOrientations~ipad`
@@ -169,7 +169,7 @@ plist explicitly expands `$(MARKETING_VERSION)` and
 defaults, ignoring the workflow's version settings in the uploaded bundle.
 
 Branch dispatch worked for the first signed build, without merging:
-[run 44207641656](https://github.com/giovaniif/switchyard/actions/runs/44207641656).
+[run 44207641656](https://github.com/giovaniif/crew/actions/runs/44207641656).
 The initial betas were built while PR #183 was a draft under an owner merge
 hold. The owner subsequently explicitly approved merging it. Branch builds do
 not require merging. Do not merge to work around a dispatch problem,
@@ -177,9 +177,9 @@ temporarily change an unrelated workflow, reuse another app's bundle ID or
 upload this app to another app record.
 
 The first accepted upload was **0.1.0 (7.1)** in
-[run 44210065697](https://github.com/giovaniif/switchyard/actions/runs/44210065697).
+[run 44210065697](https://github.com/giovaniif/crew/actions/runs/44210065697).
 The current device-testing build is **0.1.0 (8.1)** from commit `898eb45` in
-[run 44211379054](https://github.com/giovaniif/switchyard/actions/runs/44211379054).
+[run 44211379054](https://github.com/giovaniif/crew/actions/runs/44211379054).
 On 2026-11-18 UTC, Apple reported it `VALID` and
 `READY_FOR_BETA_TESTING`; its build ID is
 `009bd6ff-1249-4b3f-8002-0da5dd04774d`. It is attached to **Owner testing**,
@@ -205,7 +205,7 @@ assigning it through the public API (`409 STATE_ERROR: Tester(s) cannot be
 assigned`). Confirm internal tester access on the website; do not assume an
 empty successful group-creation response added the tester. No unrelated
 testers or other apps' groups were changed. Use
-[Switchyard → TestFlight](https://appstoreconnect.apple.com/apps/6836111611/testflight)
+[Crew → TestFlight](https://appstoreconnect.apple.com/apps/6836111611/testflight)
 to inspect processing, tester access and installation availability.
 
 The group had zero testers until 2026-11-25, so no invitation was ever sent:
@@ -230,7 +230,7 @@ host connection, editing, voice, attachments and foreground recovery before
 requesting device verification. Internal testing does not provide a public
 `testflight.apple.com/join/` link.
 
-## Show the installation link in Switchyard
+## Show the installation link in Crew
 
 yardd offers the public beta, **https://testflight.apple.com/join/BygX29JY**,
 with no configuration (`TESTFLIGHT` in `crates/yardd/src/mobile.rs`). It
@@ -254,7 +254,7 @@ normal app/service update when ready; verify changes using isolated daemons.
 For Docker deployments, `docker-compose.yml` passes `YARD_TESTFLIGHT_URL` through.
 
 The phone connects to the existing private HTTPS host, for example
-`https://switchyard.giovani.sh`, over the owner's tailnet. Do not expose the
+`https://crew.giovani.sh`, over the owner's tailnet. Do not expose the
 daemon publicly, change its loopback defaults, weaken Origin checks or enable
 Tailscale Serve on this server (Traefik already owns port 443).
 

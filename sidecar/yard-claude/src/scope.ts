@@ -7,7 +7,7 @@
  * from the parent process) with `allowedMcpServers` or `deniedMcpServers` by
  * server name. That covers every source Claude Code loads servers from: user,
  * project and local config, plugins, servers passed in `mcpServers`, and
- * claude.ai connectors; a server left out never starts. Switchyard's own tools
+ * claude.ai connectors; a server left out never starts. Crew's own tools
  * server is always allowed. With no claude.ai connector on an `only` list,
  * `ENABLE_CLAUDEAI_MCP_SERVERS=false` also keeps Claude Code from fetching
  * the account's connectors at all. A machine whose administrator installed

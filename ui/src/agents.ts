@@ -126,7 +126,7 @@ export function relocated(agents: Pick<Agent, "id">[], id: string): string | nul
   return same.length === 1 ? same[0].id : null;
 }
 
-/** An agent this Mac still keeps for a host whose Switchyard is too old to
+/** An agent this Mac still keeps for a host whose Crew is too old to
  *  own it (the older way: the record here, a hidden copy there). Its
  *  Slack app and record stay on this Mac, so it stops while the Mac sleeps:
  *  say what to do. Null for every other agent. */
@@ -137,7 +137,7 @@ export function keptNote(agent: Pick<Agent, "id" | "host" | "name" | "handOverEr
   // Its host refused it for good (another Mac's copy there): yardd stopped trying.
   if (agent.handOverError) return `${agent.name} could not move to ${h?.name ?? "its host"}: ${agent.handOverError}`;
   if (!h || h.ownAgents !== false) return null;
-  return `${agent.name} still lives on this Mac because ${h.name} runs an older Switchyard. Use Update Switchyard on ${h.name}'s card in Hosts so it lives there and answers from any Mac.`;
+  return `${agent.name} still lives on this Mac because ${h.name} runs an older Crew. Use Update Crew on ${h.name}'s card in Hosts so it lives there and answers from any Mac.`;
 }
 
 /** The agent a session is a chat with: on this host by its tag; on a remote
@@ -242,7 +242,7 @@ export function originLabel(origin: MessageOrigin | undefined): { text: string; 
   const agentId = typeof origin.agentId === "string" ? origin.agentId : null;
   if (origin.kind === "agent") return { text: name ? `From @${name}` : "From another agent", agentId };
   if (origin.kind === "agentReply") return { text: name ? `Reply from @${name}` : "Reply from another agent", agentId };
-  if (isSlack(origin) && origin.fromSwitchyard !== true) return { text: slackFrom(origin), agentId: null };
+  if (isSlack(origin) && origin.fromCrew !== true) return { text: slackFrom(origin), agentId: null };
   return null;
 }
 

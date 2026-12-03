@@ -55,13 +55,13 @@ jobs:
 
       - name: Package
         run: |
-          pkg="$RUNNER_TEMP/pkg/switchyard"
+          pkg="$RUNNER_TEMP/pkg/crew"
           mkdir -p "$pkg/bin" "$pkg/ui"
           cp target/release/yardd target/sidecar/yard-claude "$pkg/bin/"
           cp -R ui/dist "$pkg/ui/dist"
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/yardd/Cargo.toml | head -1)"
           echo "$version ($(git rev-parse --short HEAD))" > "$pkg/VERSION"
-          tar -czf "switchyard-linux-${{ matrix.arch }}.tar.gz" -C "$RUNNER_TEMP/pkg" switchyard
+          tar -czf "crew-linux-${{ matrix.arch }}.tar.gz" -C "$RUNNER_TEMP/pkg" crew
           # Smoke test: the packaged yardd starts and answers.
           YARD_PORT=47801 YARD_DATA_DIR="$RUNNER_TEMP/data" YARD_ROOT="$pkg" "$pkg/bin/yardd" &
           for _ in $(seq 1 20); do curl -fsS http://127.0.0.1:47801/health && break; sleep 0.5; done
@@ -70,7 +70,7 @@ jobs:
 
       - uses: actions/upload-artifact@v6
         with:
-          name: switchyard-linux-${{ matrix.arch }}
-          path: switchyard-linux-${{ matrix.arch }}.tar.gz
+          name: crew-linux-${{ matrix.arch }}
+          path: crew-linux-${{ matrix.arch }}.tar.gz
           retention-days: 14
 

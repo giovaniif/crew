@@ -1,5 +1,5 @@
 [package]
-name = "switchyard"
+name = "crew"
 version = "0.32.0"
 edition = "2021"
 

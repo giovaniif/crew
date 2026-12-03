@@ -1,5 +1,5 @@
 // The connect card in a conversation: an agent asked for a service it cannot
-// reach (Switchyard's `request_connector` tool), and the owner signs it in
+// reach (Crew's `request_connector` tool), and the owner signs it in
 // right there, on the account the session runs on. Connecting or skipping
 // resolves the request, and yardd tells the agent as its next message.
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ import { accountsOn, hostName, hostOf, hostOnline, mcpAuthKey, mcpKey, type Acti
 import { Icon } from "./App";
 
 const CHECK = "M5 12.5l4.5 4.5L19 7.5";
-/** Engines that sign their own servers in; the others use Switchyard's set. */
+/** Engines that sign their own servers in; the others use Crew's set. */
 const OWN: Engine[] = ["claude", "codex"];
 
 type Card = Extract<Item, { kind: "connector" }>;
@@ -24,7 +24,7 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
   const own = OWN.includes(meta.engine);
   const account: ConnectorAccount = own
     ? { engine: meta.engine, account: meta.account || DEFAULT_ACCOUNT, name: accountName(accountsOn(state, host), meta.engine, meta.account || DEFAULT_ACCOUNT), engineName: ENGINE_NAME[meta.engine] }
-    : { engine: "switchyard", account: DEFAULT_ACCOUNT, name: ENGINE_NAME[meta.engine], engineName: ENGINE_NAME[meta.engine] };
+    : { engine: "crew", account: DEFAULT_ACCOUNT, name: ENGINE_NAME[meta.engine], engineName: ENGINE_NAME[meta.engine] };
   const status = state.mcp[mcpKey(host, account.engine, account.account)];
   const open = !item.outcome;
   useEffect(() => {
@@ -167,7 +167,7 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
   } else {
     body = (
       <>
-        <p className="muted small">{status?.error ? shortError(status.error) : `${accountText(account)} has no connector called ${service.name}, and Switchyard does not know its address.`}</p>
+        <p className="muted small">{status?.error ? shortError(status.error) : `${accountText(account)} has no connector called ${service.name}, and Crew does not know its address.`}</p>
         <div className="connect-actions">
           <button className="btn" onClick={() => actions.go({ page: "connectors" })}>Open Connectors</button>
           {target?.kind === "retry" && <button className="btn" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>Retry</button>}
@@ -184,13 +184,13 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
           <strong>{title}</strong>
           <span className="muted small connect-where">
             {own ? <EngineIcon engine={meta.engine} size={11} /> : null}
-            {own ? where : `Held by Switchyard for ${ENGINE_NAME[meta.engine]} on ${hostName(state, host)}`}
+            {own ? where : `Held by Crew for ${ENGINE_NAME[meta.engine]} on ${hostName(state, host)}`}
           </span>
         </div>
       </div>
       {item.reason && (
         <p className="connect-why">
-          <span className="muted">Why the agent wants it</span>
+          <span className="muted">Why the mate wants it</span>
           {item.reason}
         </p>
       )}

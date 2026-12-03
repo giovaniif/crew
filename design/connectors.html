@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Switchyard · Connectors redesign</title>
+<title>Crew · Connectors redesign</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Tokens copied from ui/src/styles.css so the mockup reads as the app. */
@@ -331,7 +331,7 @@ svg.m { fill: currentColor; flex: none; }
 <div class="board">
 
 <header class="board-head">
-  <div class="eyebrow">Switchyard · design proposal</div>
+  <div class="eyebrow">Crew · design proposal</div>
   <h1>Connectors, rebuilt around the service</h1>
   <p>Today the page is a list of engine accounts, each with a table of MCP server names inside. You have to know that “Linear for Codex” and “Linear for Claude” are separate rows in separate boxes, and a session that needs one just fails mid-turn. This proposal makes the service the unit: one card per connector, and the same card can appear in a conversation when an agent needs it.</p>
 </header>
@@ -348,7 +348,7 @@ svg.m { fill: currentColor; flex: none; }
   <div class="frame">
   <div class="app">
     <aside class="sidebar">
-      <div class="brand">Switchyard</div>
+      <div class="brand">Crew</div>
       <nav class="nav">
         <a href="#"><svg class="i" width="15" height="15"><use href="#u-plus"/></svg>New session</a>
         <a href="#"><svg class="i" width="15" height="15"><use href="#u-spark"/></svg>Switchy</a>
@@ -455,7 +455,7 @@ svg.m { fill: currentColor; flex: none; }
         </div>
 
         <div class="cx-section">
-          <div class="cx-section-head"><h2>Available</h2><p>Signs in with the service’s own page. Nothing is stored in Switchyard.</p></div>
+          <div class="cx-section-head"><h2>Available</h2><p>Signs in with the service’s own page. Nothing is stored in Crew.</p></div>
           <div class="cx-grid">
             <div class="cx-avail"><span class="tile md"><svg class="m"><use href="#b-posthog"/></svg></span><span class="txt"><b>PostHog</b><span class="d">Product analytics</span></span><button class="btn btn-small">Connect</button></div>
             <div class="cx-avail"><span class="tile md t-atlassian"><svg class="m"><use href="#b-atlassian"/></svg></span><span class="txt"><b>Atlassian</b><span class="d">Jira and Confluence</span></span><button class="btn btn-small">Connect</button></div>
@@ -508,7 +508,7 @@ svg.m { fill: currentColor; flex: none; }
         <article class="cx-card">
           <div class="cx-top"><span class="tile t-linear"><svg class="m"><use href="#b-linear"/></svg></span><span class="state busy">Signing in</span></div>
           <div class="cx-name">Linear</div>
-          <div class="cx-flow"><span>Approve Switchyard on Linear’s page. This card updates by itself.</span>
+          <div class="cx-flow"><span>Approve Crew on Linear’s page. This card updates by itself.</span>
             <div class="row"><button class="btn-primary btn-small">Open sign-in page<svg class="i" width="11" height="11"><use href="#u-out"/></svg></button><button class="btn-text btn-small">Cancel</button></div>
           </div>
         </article></div>
@@ -608,7 +608,7 @@ svg.m { fill: currentColor; flex: none; }
     <div class="frame">
       <div class="app" style="min-height:640px">
         <aside class="sidebar" style="width:220px">
-          <div class="brand">Switchyard</div>
+          <div class="brand">Crew</div>
           <div class="sessions" style="border-top:0">
             <div class="session on"><span class="eng claude"><svg class="m" width="15" height="15"><use href="#e-claude"/></svg><i class="badge" id="live-badge"></i></span><span class="t">Fix ENG-412 retry backoff</span></div>
             <div class="session"><span class="eng"><svg class="m" width="15" height="15"><use href="#e-codex"/></svg></span><span class="t">Profile the PDF export</span></div>
@@ -670,7 +670,7 @@ svg.m { fill: currentColor; flex: none; }
         <div class="connect-line" style="padding:10px 12px;border-radius:10px;background:var(--warn-fill);color:var(--warn-ink)"><span class="tile sm t-datadog" style="background:#fff"><svg class="m"><use href="#b-datadog"/></svg></span><span>Loop patrol went on without Datadog.</span><span class="spacer"></span><button class="btn btn-small">Connect</button></div></div>
     </div>
   </div>
-  <p class="note"><b>Three ways a card gets there.</b> The agent asks for it (a new <code>request_connector</code> tool on Switchyard’s own MCP server, with a one-line reason). A tool call fails because its server needs sign-in, and yardd puts the card under the failed call. Or you type <code>/connect</code>, which opens the same cards in a picker, the way <code>/login</code> opens the engine login. While a card waits, the session row shows the amber badge and “Needs connector”, like “Needs approval”.</p>
+  <p class="note"><b>Three ways a card gets there.</b> The agent asks for it (a new <code>request_connector</code> tool on Crew’s own MCP server, with a one-line reason). A tool call fails because its server needs sign-in, and yardd puts the card under the failed call. Or you type <code>/connect</code>, which opens the same cards in a picker, the way <code>/login</code> opens the engine login. While a card waits, the session row shows the amber badge and “Needs connector”, like “Needs approval”.</p>
 </section>
 
 <!-- ============ 5. PHONES ============ -->
@@ -731,7 +731,7 @@ svg.m { fill: currentColor; flex: none; }
   <div class="block-head"><h2>6 · What this asks of the build</h2><p>The design leans on what yardd already does. These are the parts that are new, and the calls I made that you may want to overrule.</p></div>
   <div class="decisions">
     <div class="decision"><b>Merging rows into one service</b><p>“claude.ai Linear”, “plugin:linear:linear” and a config entry named “linear” become one Linear card, matched by address first and by name second. Anything unmatched keeps its own card with a letter tile.</p><p>New: a small catalog of known services (name, mark, one-line description) in the UI. No daemon change.</p></div>
-    <div class="decision"><b>The agent’s request</b><p>A <code>request_connector</code> tool on Switchyard’s own MCP server, and a new thread item for the card. Claude sessions get it first; Codex gets the automatic card on a failed call.</p><p>New: one tool, one event, one item kind. The sign-in itself is today’s <code>mcp.auth</code>.</p></div>
+    <div class="decision"><b>The agent’s request</b><p>A <code>request_connector</code> tool on Crew’s own MCP server, and a new thread item for the card. Claude sessions get it first; Codex gets the automatic card on a failed call.</p><p>New: one tool, one event, one item kind. The sign-in itself is today’s <code>mcp.auth</code>.</p></div>
     <div class="decision"><b>An agent can ask, only you can allow</b><p>An agent’s connector list stays owner-only. Its request shows “Let Firefighter use Sentry?” with Allow, Just this conversation and Deny. Nothing is granted by the request alone.</p><p>Open question: whether “Just this conversation” is worth the extra state.</p></div>
     <div class="decision"><b>Unattended runs do not block</b><p>An automation with nobody watching does not wait on a card. It goes on without the connector, says so in its run, and the Connectors nav item shows a count.</p><p>Open question: whether some automations should wait and notify instead.</p></div>
   </div>

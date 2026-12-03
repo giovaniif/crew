@@ -4,7 +4,7 @@ import type { AgentColor } from "../ui/src/protocol";
 
 // Regenerate after changing the web face art. Rows follow AgentRules.colors
 // and columns follow AgentRules.faces in the native app.
-const output = new URL("../mobile/Switchyard/Assets.xcassets/AgentFaces.imageset/agent-faces.pdf", import.meta.url).pathname;
+const output = new URL("../mobile/Crew/Assets.xcassets/AgentFaces.imageset/agent-faces.pdf", import.meta.url).pathname;
 const size = 192;
 const colors = Object.keys(AGENT_RGB) as AgentColor[];
 const browser = await chromium.launch({ headless: true });

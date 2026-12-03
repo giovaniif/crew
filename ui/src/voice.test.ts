@@ -137,12 +137,12 @@ describe("noRecognitionText", () => {
   test("the Mac app's window points at Safari and at the Mac's own dictation", () => {
     const text = noRecognitionText("macApp");
     expect(text).toContain("This app's window can't listen");
-    expect(text).toContain("Open Switchyard in Safari or Chrome");
+    expect(text).toContain("Open Crew in Safari or Chrome");
     expect(text).toContain("microphone key twice");
   });
   test("another app window points at a browser, not at Safari", () => {
     const text = noRecognitionText("app");
-    expect(text).toContain("Open Switchyard in a browser");
+    expect(text).toContain("Open Crew in a browser");
     expect(text).not.toContain("Safari");
   });
 });

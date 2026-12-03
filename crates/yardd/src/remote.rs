@@ -63,7 +63,7 @@ pub struct Conn {
     pub status: &'static str,
     pub error: Option<String>,
     /// The way there works (an ssh tunnel is up) but no yardd answered at the
-    /// end of it: the host needs Switchyard installed or started.
+    /// end of it: the host needs Crew installed or started.
     pub no_daemon: bool,
 }
 
@@ -151,7 +151,7 @@ impl Remotes {
                     v["noDaemon"] = json!(true);
                 }
                 if let Some(own) = e.agents.lock().unwrap().own {
-                    // Whether its agents live there, or it needs Update Switchyard first.
+                    // Whether its agents live there, or it needs Update Crew first.
                     v["ownAgents"] = json!(own);
                 }
                 v
@@ -376,7 +376,7 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
     };
     check_destination(&destination)?;
     if !app.remotes.installing.lock().unwrap().insert(host_id.to_string()) {
-        bail!("Switchyard is already being installed on that host");
+        bail!("Crew is already being installed on that host");
     }
     // The remote command is one string for the remote shell: keep it to
     // characters that need no quoting.
@@ -386,7 +386,7 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
             app.remotes.installing.lock().unwrap().remove(host_id);
             bail!("YARD_RELEASE_URL has characters that would need quoting");
         }
-        remote = format!("SWITCHYARD_RELEASE_URL={url} {remote}");
+        remote = format!("CREW_RELEASE_URL={url} {remote}");
     }
     let spawned = Command::new(ssh_program())
         .args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=10"])

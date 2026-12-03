@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Independent verifier pass for a Switchyard pull request. A fresh agent that knows only the PR URL checks the claim against the running app and the evidence bundle, then posts a machine-readable verdict (PASS, PASS+NOTES, FAIL, HUMAN) bound to the head SHA. Use when asked to verify or give a land verdict on a PR.
+description: Independent verifier pass for a Crew pull request. A fresh agent that knows only the PR URL checks the claim against the running app and the evidence bundle, then posts a machine-readable verdict (PASS, PASS+NOTES, FAIL, HUMAN) bound to the head SHA. Use when asked to verify or give a land verdict on a PR.
 ---
 
 # Verifier pass
@@ -15,8 +15,8 @@ HUMAN.
 ```sh
 N=<number>
 verify/yv pr status $N            # head sha, checks, threads, size, earlier verdicts
-gh pr view $N --repo giovaniif/switchyard --json title,body,headRefName,headRefOid,files
-gh pr diff $N --repo giovaniif/switchyard
+gh pr view $N --repo giovaniif/crew --json title,body,headRefName,headRefOid,files
+gh pr diff $N --repo giovaniif/crew
 ```
 
 Restate the claim in your own words: what the user saw, why it was wrong,

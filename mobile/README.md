@@ -1,4 +1,4 @@
-# Switchyard for iPhone and iPad
+# Crew for iPhone and iPad
 
 Build operations, the server's existing Apple/EAS credentials, and TestFlight
 setup: [docs/IOS_BUILDS.md](../docs/IOS_BUILDS.md). Read that before creating
@@ -37,11 +37,11 @@ and stores no engine credentials.
 
 | Folder | What |
 | --- | --- |
-| `Switchyard/Core` | `JSON` (lenient decoding), `Models`, `Thread` (`applyEvent` ported from `ui/src/protocol.ts`), `Transport` (the WebSocket), `Yard` (the store, like `ui/src/store.ts`), `Workspace` (changes, PR, processes and terminal replies), `Markdown` |
-| `Switchyard/Voice` | `VoiceRules` (ported from `ui/src/voice.ts`), `SpeechIO` (microphone, recognizer, voice), `VoiceController` (the state machine's effects) |
-| `Switchyard/UI` | The screens |
-| `Switchyard/Demo` | `demo.json` and a pretend yardd for the demo and screenshots |
-| `SwitchyardTests` | Unit tests; `Fixtures/yardd-capture.json` is a snapshot and histories recorded from a yardd with scripted engines |
+| `Crew/Core` | `JSON` (lenient decoding), `Models`, `Thread` (`applyEvent` ported from `ui/src/protocol.ts`), `Transport` (the WebSocket), `Yard` (the store, like `ui/src/store.ts`), `Workspace` (changes, PR, processes and terminal replies), `Markdown` |
+| `Crew/Voice` | `VoiceRules` (ported from `ui/src/voice.ts`), `SpeechIO` (microphone, recognizer, voice), `VoiceController` (the state machine's effects) |
+| `Crew/UI` | The screens |
+| `Crew/Demo` | `demo.json` and a pretend yardd for the demo and screenshots |
+| `CrewTests` | Unit tests; `Fixtures/yardd-capture.json` is a snapshot and histories recorded from a yardd with scripted engines |
 
 Message shapes live in `ui/src/protocol.ts` and yardd. When they change, change
 `Core/Models.swift` and `Core/Thread.swift` too; the fixture test reads real
@@ -72,7 +72,7 @@ keep running on the host.
 3. On the desktop, open **Hosts**: the iPhone card shows a QR code. Point the
    iPhone Camera at it and open the link. It is the host's own page with
    `?phone` (`https://<host>/?phone`, plus `&testflight=<invitation>` when the
-   hub has one): Safari shows a small page whose **Open in Switchyard** button
+   hub has one): Safari shows a small page whose **Open in Crew** button
    hands `switchyard://connect?host=<encoded-origin>` to the app, and you tap
    Connect. When the app is not installed yet, the same page explains how to
    get it from TestFlight. Or type the host's **HTTPS origin**, such as
@@ -109,7 +109,7 @@ Requires Xcode 27+ (the iOS 27 SDK, which App Store Connect requires) with the i
 
 ```sh
 bash mobile/scripts/prepare.sh
-open mobile/Switchyard.xcodeproj
+open mobile/Crew.xcodeproj
 # Choose an iPhone simulator, then Product > Test.
 ```
 
@@ -121,9 +121,9 @@ truth. Launch arguments `-demo -screen <name>` open the demo on a screen
 
 The **iOS app** workflow builds, runs the unit tests on a simulator, then
 takes light and dark iPhone screenshots and an iPad split-view screenshot of the demo (artifact
-`Switchyard-iOS-screenshots`). This server has no Xcode, so that artifact is
+`Crew-iOS-screenshots`). This server has no Xcode, so that artifact is
 how changes are seen from here:
-`gh run download <run> --repo giovaniif/switchyard -n Switchyard-iOS-screenshots`.
+`gh run download <run> --repo giovaniif/crew -n Crew-iOS-screenshots`.
 
 ## TestFlight
 

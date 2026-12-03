@@ -87,7 +87,7 @@ export function peekResult(reply: { pr?: PrPeek; error?: string } | null | undef
   if (reply?.pr && typeof reply.pr.number === "number") return { pr: reply.pr };
   const error = reply?.error || "no answer";
   // A host whose yardd predates hover cards.
-  if (error.startsWith("unknown op")) return { error: "this session's host runs an older Switchyard" };
+  if (error.startsWith("unknown op")) return { error: "this session's host runs an older Crew" };
   return { error: error.replace(/\.$/, "") };
 }
 

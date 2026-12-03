@@ -37,7 +37,7 @@ export function SessionHandover({ anchor, session, state, actions, onClose }: {
       <p className="muted">Continue in the same folder. The new session will appear under this one.</p>
       <div className="handover-fields">
         <span className="muted">Agent</span>
-        <SelectPicker label="Agent" value={engine} onChange={chooseEngine} options={ENGINES.filter((id) => catalog[id]?.length).map((value) => ({ value, label: ENGINE_NAME[value] }))} />
+        <SelectPicker label="Engine" value={engine} onChange={chooseEngine} options={ENGINES.filter((id) => catalog[id]?.length).map((value) => ({ value, label: ENGINE_NAME[value] }))} />
         <span className="muted">Account</span>
         <SelectPicker label="Account" value={account} onChange={setAccount} options={accounts.map((entry) => ({ value: entry.id, label: entry.name }))} />
         <span className="muted">Model</span>

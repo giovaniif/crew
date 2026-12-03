@@ -1,13 +1,13 @@
-# Switchyard
+# Crew
 
 **One window for Claude Code, Codex, OpenCode, Grok and Gemini.** Run several agents side by side, on your Mac or on your own servers, switch models mid-conversation, and review every change before it lands.
 
-Switchyard drives the `claude`, `codex`, `opencode`, `grok` and `gemini` CLIs you already have, with the logins you already have. It never stores an API key or a password (an OpenCode provider key you paste goes straight to OpenCode), and nothing leaves your machines except what the CLIs themselves send.
+Crew drives the `claude`, `codex`, `opencode`, `grok` and `gemini` CLIs you already have, with the logins you already have. It never stores an API key or a password (an OpenCode provider key you paste goes straight to OpenCode), and nothing leaves your machines except what the CLIs themselves send.
 
 ![A Codex session fixing a flaky test, with the diff in the Changes pane](docs/screenshots/session.png)
 
 <p align="center">
-  <a href="https://github.com/giovaniif/better-than-claude-code/releases/latest/download/Switchyard.dmg"><b>Download for macOS</b></a>
+  <a href="https://github.com/giovaniif/crew/releases/latest/download/Crew.dmg"><b>Download for macOS</b></a>
   ·
   <a href="docs/web.md">Self-host the web version</a>
   ·
@@ -22,7 +22,7 @@ Switchyard drives the `claude`, `codex`, `opencode`, `grok` and `gemini` CLIs yo
 
 **A worktree per session.** Every session in a git repository gets its own branch and worktree, so agents never trip over each other or your checkout. A Changes pane shows the diff, a Terminal pane gives you a shell in the same folder, and a Pull request pane shows the branch's PR, checks and review threads.
 
-**Your servers too.** Add any machine you can `ssh` into and Switchyard installs itself there in one click. Its sessions sit in the same sidebar, with a cloud icon, and keep running when your laptop sleeps.
+**Your servers too.** Add any machine you can `ssh` into and Crew installs itself there in one click. Its sessions sit in the same sidebar, with a cloud icon, and keep running when your laptop sleeps.
 
 **More than one account per engine.** Add a second Claude Code or Codex login on any host (say, your company subscription next to your own) from the Hosts page, log it in there, and pick it for a new session. Each account keeps its own login and usage limits, and a session stays on the account it started with.
 
@@ -30,7 +30,7 @@ Switchyard drives the `claude`, `codex`, `opencode`, `grok` and `gemini` CLIs yo
 
 **Files and images.** Paste, drop or attach them to any prompt. They are stored on the machine the session runs on, so screenshots reach a remote agent too.
 
-**Automations.** Schedule a prompt (every N minutes or hours, daily, or weekly, in the machine's local time) and Switchyard starts a session for it in a fresh worktree cut from the freshly fetched default branch. Runs skip while the previous one is still going or when the engine's plan usage is above a limit you set, archive themselves when they end, and live on the Automations page instead of piling up in the sidebar. Pin a run to bring it back.
+**Automations.** Schedule a prompt (every N minutes or hours, daily, or weekly, in the machine's local time) and Crew starts a session for it in a fresh worktree cut from the freshly fetched default branch. Runs skip while the previous one is still going or when the engine's plan usage is above a limit you set, archive themselves when they end, and live on the Automations page instead of piling up in the sidebar. Pin a run to bring it back.
 
 **Guard rails for your machine.** CPU, memory and disk for every host are always on screen. New sessions wait while a machine is under pressure.
 
@@ -66,22 +66,22 @@ Switchyard drives the `claude`, `codex`, `opencode`, `grok` and `gemini` CLIs yo
 ### Mac app
 
 1. Install the engines you want: [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (`claude`), [Codex](https://github.com/openai/codex) (`codex`), [OpenCode](https://opencode.ai) (`npm i -g opencode-ai`), xAI's Grok CLI (`npm i -g @xai-official/grok`), and/or [Gemini CLI](https://github.com/google-gemini/gemini-cli) (`npm i -g @google/gemini-cli`). Log in from a terminal or later from the Hosts page.
-2. [Download Switchyard.dmg](https://github.com/giovaniif/better-than-claude-code/releases/latest/download/Switchyard.dmg), open it and drag Switchyard to Applications. It is signed and notarized, for Apple Silicon Macs.
+2. [Download Crew.dmg](https://github.com/giovaniif/crew/releases/latest/download/Crew.dmg), open it and drag Crew to Applications. It is signed and notarized, for Apple Silicon Macs.
 3. Open it, describe a task, pick a folder and send.
 
 Closing the window leaves your sessions running in the background, and they're all there when you open it again.
 
 ### On a server
 
-Open **Hosts → Add host**, enter `you@your-server`, and click **Install Switchyard** when it offers. Details and troubleshooting: [docs/remote-hosts.md](docs/remote-hosts.md).
+Open **Hosts → Add host**, enter `you@your-server`, and click **Install Crew** when it offers. Details and troubleshooting: [docs/remote-hosts.md](docs/remote-hosts.md).
 
 ### In a browser
 
-Switchyard also ships as one Docker image you can deploy with Coolify or Docker Compose and open from any browser. It has no sign-in of its own, so keep it on a private network such as a tailnet. See [docs/web.md](docs/web.md).
+Crew also ships as one Docker image you can deploy with Coolify or Docker Compose and open from any browser. It has no sign-in of its own, so keep it on a private network such as a tailnet. See [docs/web.md](docs/web.md).
 
 ### On iPhone or iPad
 
-The iOS app is being prepared for TestFlight. **Hosts → Switchyard for iPhone**
+The iOS app is being prepared for TestFlight. **Hosts → Crew for iPhone**
 shows the beta invitation when available and the address to connect. It uses
 the same sessions and UI as your private HTTPS host, with native voice support.
 Build and distribution instructions: [mobile/README.md](mobile/README.md).
@@ -89,7 +89,7 @@ Build and distribution instructions: [mobile/README.md](mobile/README.md).
 ## How it works
 
 ```
- Switchyard window (Tauri)  ─┐
+ Crew window (Tauri)  ─┐
  or a browser                │  WebSocket
                              ▼
                   yardd (Rust, 127.0.0.1)  ── SQLite event log, worktrees, terminals
@@ -106,7 +106,7 @@ The full design and its trade-offs are in [docs/ARCHITECTURE.md](docs/ARCHITECTU
 
 ## Status
 
-Switchyard is young and moves fast. It runs on Apple Silicon Macs, with Linux (x64 or arm64) for remote hosts and the web version. The Claude Code side runs on the Agent SDK with your own CLI login, which suits personal use. If you build something for other people on top of it, read Anthropic's terms for the Agent SDK first.
+Crew is young and moves fast. It runs on Apple Silicon Macs, with Linux (x64 or arm64) for remote hosts and the web version. The Claude Code side runs on the Agent SDK with your own CLI login, which suits personal use. If you build something for other people on top of it, read Anthropic's terms for the Agent SDK first.
 
 ## Contributing
 

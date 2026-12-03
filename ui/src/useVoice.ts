@@ -33,7 +33,7 @@ const synthesis = (): SpeechSynthesis | undefined => (window as any).speechSynth
 const inAppWindow = () => !!(window as any).__TAURI__;
 /** That window, on macOS (`main.rs` sets this), where Safari and the Mac's own
  *  dictation are the ways to speak. */
-const macAppWindow = () => (window as any).__SWITCHYARD_APP_MENU__ === true;
+const macAppWindow = () => (window as any).__CREW_APP_MENU__ === true;
 
 /** Why the microphone cannot be used here, or null when it can. */
 export function micUnavailable(): string | null {

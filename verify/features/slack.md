@@ -10,7 +10,7 @@ https address yardd serves its page on, though the page is http), then one
 app-level token. Its steps show as Token, Approve, Connect; connected, the
 header reads "As @test-owner in TEST-workspace" and the footer shows only each
 token's kind and last four characters, with Disconnect. Below it, people
-trusted to request tool use are listed with Remove. (The shared Switchyard bot, its default agent and
+trusted to request tool use are listed with Remove. (The shared Crew bot, its default agent and
 its channel rows were retired.)
 
 An agent has a Slack app of its own, so people @mention it by its name: Add
@@ -25,7 +25,7 @@ back in its Slack thread with :eyes: swapped for :white_check_mark:.
 With a public address for Slack (opt-in, `YARD_SLACK_PUBLIC_URL` or the
 `slack.publicUrl` op; the dialog does not offer it) the configuration token
 is the only one: the dialog numbers two steps, the install comes back to
-Switchyard on its own, and Slack's events come over HTTP to `/slack/events`,
+Crew on its own, and Slack's events come over HTTP to `/slack/events`,
 signed. Its app wears the agent's face as its icon (a 1024-pixel PNG drawn
 from the page's avatar), and a new name or purpose reaches Slack
 (`apps.manifest.update`), its handle made from the name (`test-archivist`).
@@ -97,7 +97,7 @@ yv drive agents --viewport mobile --steps '[{"expect":{"css":".agent-card[aria-l
 Viewports: desktop
 A guest's Codex request waits in its DM place. The app DMs its installer with
 all three decisions. A guest's own click is acknowledged and leaves the card
-open. Always allow in Switchyard approves this request and adds the person
+open. Always allow in Crew approves this request and adds the person
 to the tool-use list, where Remove revokes future trust.
 
 ```sh
@@ -190,8 +190,8 @@ yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 yv iso seed
 yv api '{"op":"session.update","sessionId":"{{sid_edit}}","archived":true}'
-STEPS='[{"expect":"css:.sidebar-top .nav-row[aria-label=Agents]","count":0},{"expect":"css:.sidebar-create button[aria-label=\"New conversation options\"]"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Reviewer"},{"shot":"pinned-agent"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Unpin"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:New group…"},{"fill":"label:Group name","value":"TEST-Triage"},{"press":"Enter"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"expect":"css:.group-zone .session-row","count":3},{"shot":"mixed-group"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"reload":true}]'
-AFTER='[{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":2},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Unpin"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:Actions for group TEST-Triage"},{"click":"role:menuitem:Rename"},{"fill":"label:Group name","value":"TEST-Follow up"},{"press":"Enter"},{"expect":{"css":".group-zone","hasText":"TEST-Follow up"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:New conversation options"},{"expect":"role:menuitem:Manage agents"},{"shot":"creation-menu"},{"click":"role:menuitem:New Slack DM"},{"fill":"label:Find a Slack teammate","value":"TEST-Fresh DM"},{"click":{"role":"button","name":"TEST-Fresh DM","exact":true,"within":"role:dialog:New Slack DM"}},{"expect":"role:heading:TEST-Fresh DM"},{"shot":"new-slack-dm"}]'
+STEPS='[{"expect":"css:.sidebar-top .nav-row[aria-label=Mates]","count":0},{"expect":"css:.sidebar-create button[aria-label=\"New conversation options\"]"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Reviewer"},{"shot":"pinned-agent"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Unpin"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:New group…"},{"fill":"label:Group name","value":"TEST-Triage"},{"press":"Enter"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"expect":"css:.group-zone .session-row","count":3},{"shot":"mixed-group"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"reload":true}]'
+AFTER='[{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":2},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Unpin"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:Actions for group TEST-Triage"},{"click":"role:menuitem:Rename"},{"fill":"label:Group name","value":"TEST-Follow up"},{"press":"Enter"},{"expect":{"css":".group-zone","hasText":"TEST-Follow up"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:New conversation options"},{"expect":"role:menuitem:Manage mates"},{"shot":"creation-menu"},{"click":"role:menuitem:New Slack DM"},{"fill":"label:Find a Slack teammate","value":"TEST-Fresh DM"},{"click":{"role":"button","name":"TEST-Fresh DM","exact":true,"within":"role:dialog:New Slack DM"}},{"expect":"role:heading:TEST-Fresh DM"},{"shot":"new-slack-dm"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '$steps + $after')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '[{"click":"role:button:Open sessions"}] + $steps + [{"click":"role:button:Open sessions"}] + $after')"
 yv state --full | jq -e '.snapshot.slackInbox | any(.team == "T0TEST" and .name == "TEST-Fresh DM" and .lastTs == "")'
@@ -218,7 +218,7 @@ yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":{"css":".slack-m
 
 ### reply-react-and-read
 Viewports: both
-From Switchyard, as the owner: a message posted in the DM shows at once and
+From Crew, as the owner: a message posted in the DM shows at once and
 reaches Slack with his user token (what he typed stays plain text); a
 reaction from a message's actions; a reply in the thread. Opening the group
 DM reads it: its unread count goes, here and in Slack (`conversations.mark`).
@@ -535,7 +535,7 @@ yv api '{"op":"host.remove","hostId":"{{slack_box}}"}' --wait '{"op":"hosts"}'
 ```
 
 ### reply-box-thread-routes-to-the-apps-host
-A channel reply from the owner's Switchyard inbox tags TEST-Routing, whose
+A channel reply from the owner's Crew inbox tags TEST-Routing, whose
 app lives on another yardd with watching off. Slack delivers the reply as a
 `message` with the sender's app ID and bot ID. The agent answers once as
 its own app in the tagged thread, and records a Slack place for it.
@@ -874,7 +874,7 @@ yv drive new --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions
 
 ### shared-owner-dm
 Viewports: both
-Open an agent connected to Slack and send from Switchyard. The DM gets the
+Open an agent connected to Slack and send from Crew. The DM gets the
 new prompt and its answer. A new Slack DM from the installer appears in that
 same agent session, and the reply lands in the main Slack DM.
 
@@ -891,7 +891,7 @@ TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"D0
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
 curl -sf "$(v slack)/_fake/state" | jq -e 'any(.posts[]; .channel == "D0OWNER" and .thread_ts == null and .text == "Added a public beta check to the checklist.")'
-yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"expect":"css:.thread .origin-slack","text":"Via Slack"},{"expect":"css:.thread","text":"Add a step to verify the public beta."},{"expect":"css:.thread","text":"Added a public beta check to the checklist."},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
+yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":true},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"expect":"css:.thread .origin-slack","text":"Via Slack"},{"expect":"css:.thread","text":"Add a step to verify the public beta."},{"expect":"css:.thread","text":"Added a public beta check to the checklist."},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
 ```
 
 ## Gotchas

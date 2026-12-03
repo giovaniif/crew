@@ -1,5 +1,5 @@
-// Draws the app icon source (1024x1024 PNG): a dark rounded square with a
-// track switch, one line splitting into two. `tauri icon` makes the rest.
+// Draws the app icon source (1024x1024 PNG): a dark rounded square with three
+// round mates joined to each other, a crew. `tauri icon` makes the rest.
 // Usage: bun make-icon.ts <out.png>
 import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
@@ -9,14 +9,22 @@ const SS = 3; // supersampling per axis
 
 const INSET = 96;
 const RADIUS = 200;
-const STROKE = 38;
+const STROKE = 16;
+const DOT = 78;
 
 type P = [number, number];
-const SEGMENTS: [P, P][] = [
-  [[512, 770], [512, 540]],
-  [[512, 540], [352, 300]],
-  [[512, 540], [672, 300]],
+// Three mates in a triangle, level on their feet: one above, two below.
+const DOTS: P[] = [
+  [512, 384],
+  [400, 588],
+  [624, 588],
 ];
+const SEGMENTS: [P, P][] = [
+  [DOTS[0], DOTS[1]],
+  [DOTS[0], DOTS[2]],
+  [DOTS[1], DOTS[2]],
+];
+const onDot = (x: number, y: number) => DOTS.some(([cx, cy]) => Math.hypot(x - cx, y - cy) <= DOT);
 
 function inRoundedSquare(x: number, y: number): boolean {
   const lo = INSET;
@@ -34,7 +42,7 @@ function distToSegment(x: number, y: number, [a, b]: [P, P]): number {
   return Math.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy));
 }
 
-const onGlyph = (x: number, y: number) => SEGMENTS.some((s) => distToSegment(x, y, s) <= STROKE);
+const onGlyph = (x: number, y: number) => onDot(x, y) || SEGMENTS.some((s) => distToSegment(x, y, s) <= STROKE);
 
 // RGBA rows, each prefixed with a filter byte (0 = none).
 const raw = Buffer.alloc(SIZE * (SIZE * 4 + 1));

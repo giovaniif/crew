@@ -118,7 +118,7 @@ function prompt(kind: Kind, l: any, start: Date, pr: number | null, asRun = fals
   const end = new Date(start.getTime() + l.minutes * 60000).toISOString().slice(11, 16);
   const head = `${TITLE(kind)}${pr ? ` #${pr}` : ""} ${t} UTC`;
   const by = `\`verify/yv loop run ${kind}${pr ? ` --pr ${pr}` : ""}\``;
-  const started = asRun ? `This session is a run of the Switchyard automation "${TITLE(kind)}", started by ${by}.` : `This session was started by ${by}.`;
+  const started = asRun ? `This session is a run of the Crew automation "${TITLE(kind)}", started by ${by}.` : `This session was started by ${by}.`;
   const common = unattended(started, `Your budget ends at ${end} UTC (${l.minutes} minutes).`);
   switch (kind) {
     case "verify":
@@ -137,7 +137,7 @@ const task = (l: any) => `Read and follow ${l.skill} exactly. Also read CLAUDE.m
  * `prompt()` writes the start and end times this tells the agent to read them.
  */
 function automationPrompt(kind: Kind, l: any): string {
-  const started = `This session is a run of the Switchyard automation "${TITLE(kind)}" (schedule and settings: verify/loops.json, installed by \`verify/yv loop automations --apply\`).`;
+  const started = `This session is a run of the Crew automation "${TITLE(kind)}" (schedule and settings: verify/loops.json, installed by \`verify/yv loop automations --apply\`).`;
   const budget = `Your budget is ${l.minutes} minutes from the start of this run: run \`date -u\` first and note the start time and the end time (start plus ${l.minutes} minutes).`;
   return `${task(l)}\n\n${unattended(started, budget)}`;
 }
@@ -321,7 +321,7 @@ async function runLoop(a: Args): Promise<Result> {
         l.model = fb.model ?? "default";
         l.effort = fb.effort ?? l.effort;
       } else {
-        const why = `${l.engine} is logged out on this host${fb ? ` and the fallback ${fb.engine} is not logged in either` : ""}; log in from Switchyard's Hosts page`;
+        const why = `${l.engine} is logged out on this host${fb ? ` and the fallback ${fb.engine} is not logged in either` : ""}; log in from Crew's Hosts page`;
         record({ failed: why });
         fail("engine-logged-out", why, "Hosts → Log in, or `codex login --device-auth` on the server");
       }
@@ -390,7 +390,7 @@ async function runLoop(a: Args): Promise<Result> {
   }
 }
 
-const TIMER = (kind: string) => `switchyard-loop-${kind}.timer`;
+const TIMER = (kind: string) => `crew-loop-${kind}.timer`;
 
 /** The old systemd timer of a scheduled loop: `enabled`, `disabled`, `not-found`… */
 function timerState(kind: string): { timer: string; enabled: string; active: string } {

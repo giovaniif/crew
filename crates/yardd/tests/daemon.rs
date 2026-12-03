@@ -1286,7 +1286,7 @@ async fn a_window_cannot_ask_for_an_agents_hand_over() {
             }
         };
         assert_eq!(reply["op"], "error", "{reply}");
-        assert!(reply["message"].as_str().unwrap().contains("only another Switchyard"), "{reply}");
+        assert!(reply["message"].as_str().unwrap().contains("only another Crew"), "{reply}");
     }
 }
 
@@ -1463,16 +1463,16 @@ async fn install_sets_up_yardd_on_an_ssh_host() {
     let sb = Sandbox::new("install");
     // A release folder in the shape CI publishes, holding this very yardd.
     let release = sb.root.join("release");
-    let pkg = sb.root.join("pkg/switchyard");
+    let pkg = sb.root.join("pkg/crew");
     fs::create_dir_all(pkg.join("bin")).unwrap();
     fs::create_dir_all(pkg.join("ui/dist")).unwrap();
     fs::copy(env!("CARGO_BIN_EXE_yardd"), pkg.join("bin/yardd")).unwrap();
     fs::write(pkg.join("bin/yard-claude"), "#!/bin/sh\nexit 1\n").unwrap();
     fs::write(pkg.join("VERSION"), "test-build\n").unwrap();
     fs::create_dir_all(&release).unwrap();
-    let asset = if cfg!(target_arch = "aarch64") { "switchyard-linux-arm64.tar.gz" } else { "switchyard-linux-x64.tar.gz" };
+    let asset = if cfg!(target_arch = "aarch64") { "crew-linux-arm64.tar.gz" } else { "crew-linux-x64.tar.gz" };
     let tar = std::process::Command::new("tar")
-        .args(["-czf", release.join(asset).to_str().unwrap(), "-C", sb.root.join("pkg").to_str().unwrap(), "switchyard"])
+        .args(["-czf", release.join(asset).to_str().unwrap(), "-C", sb.root.join("pkg").to_str().unwrap(), "crew"])
         .status()
         .unwrap();
     assert!(tar.success());
@@ -1493,7 +1493,7 @@ async fn install_sets_up_yardd_on_an_ssh_host() {
     let d = sb.start_with(&[
         ("YARD_SSH", fake_ssh.to_str().unwrap()),
         ("YARD_RELEASE_URL", &release_url),
-        ("SWITCHYARD_NO_SYSTEMD", "1"),
+        ("CREW_NO_SYSTEMD", "1"),
     ]);
     let mut c = d.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "ssh", "destination": "me@box", "remotePort": remote_port })).await;

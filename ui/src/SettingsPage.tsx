@@ -104,7 +104,7 @@ function DefaultPreferences({
         <h2 id={`defaults-${target}`}>New session defaults</h2>
         <span className="muted small">
           Start new sessions on this host with this model. Existing sessions
-          keep their settings. Agents keep their own, set on the Agents page.
+          keep their settings. Mates keep their own, set on the Mates page.
         </span>
       </div>
       <div

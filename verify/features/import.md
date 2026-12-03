@@ -1,8 +1,8 @@
 # Import
 
-Claude Code sessions run outside Switchyard (in a terminal, an IDE) can be
+Claude Code sessions run outside Crew (in a terminal, an IDE) can be
 imported: "Import" in the sidebar lists the host's Claude Code sessions (the
-Agent SDK's `listSessions`, newest first) and imports one as a Switchyard
+Agent SDK's `listSessions`, newest first) and imports one as a Crew
 session in its own folder, in place, with its history; the next message
 resumes the same Claude Code conversation. In isolated environments the fake
 sidecar offers three TEST- sessions: two in the iso's work folder, one whose

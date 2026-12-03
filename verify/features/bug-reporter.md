@@ -65,7 +65,7 @@ left, an agent whose instructions say it handles bug reports gets the report.
 
 ```sh
 yv api '{"op":"agent.delete","id":"{{fixer_id}}"}' --wait '{"op":"agent.deleted","id":"{{fixer_id}}"}'
-yv api '{"op":"agent.save","agent":{"name":"TEST-Engineer","engine":"codex","model":"fake-fast","effort":"low","permission":"full","instructions":"You are the Switchyard engineer: you handle bug reports from the in-app reporter."}}' --wait '{"op":"agent.saved"}'
+yv api '{"op":"agent.save","agent":{"name":"TEST-Engineer","engine":"codex","model":"fake-fast","effort":"low","permission":"full","instructions":"You are the Crew engineer: you handle bug reports from the in-app reporter."}}' --wait '{"op":"agent.saved"}'
 yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Report a bug"},{"expect":"role:dialog:Bug report","timeout":20000},{"expect":"css:.bug-report-foot","text":"@TEST-Engineer"},{"fill":"label:What went wrong?","value":"TEST-renamed fixer"},{"click":"role:button:Send report"},{"expect":"css:.thread","text":"TEST-renamed fixer","timeout":20000},{"shot":"report-renamed"}]'
 ```
 

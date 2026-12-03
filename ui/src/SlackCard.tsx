@@ -340,7 +340,7 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
   if (!me && workspaces.length > 0 && !other) {
     body = (
       <>
-        <p>Switchyard reads your direct messages and the channels you choose, as you, through a Slack app of your own. Choose the workspace:</p>
+        <p>Crew reads your direct messages and the channels you choose, as you, through a Slack app of your own. Choose the workspace:</p>
         <div className="slack-workspaces" role="group" aria-label="Slack workspaces">
           {workspaces.map((w) => (
             <button key={w.teamId} className="picker-item menu-item" disabled={busy} onClick={() => void run("slack.me.create", { teamId: w.teamId, origin })}>
@@ -359,7 +359,7 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
   } else if (!me) {
     body = (
       <>
-        <p>Switchyard reads your direct messages and the channels you choose, as you, through a Slack app of your own. Slack makes it from a configuration token:</p>
+        <p>Crew reads your direct messages and the channels you choose, as you, through a Slack app of your own. Slack makes it from a configuration token:</p>
         <a className="btn login-open" href={APPS} target="_blank" rel="noopener noreferrer">
           Get config token
         </a>
@@ -404,19 +404,19 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
           <li>Copy the User OAuth Token (it starts with xoxp-) and paste it below.</li>
         </ol>
         <TokenField label="User token" placeholder="xoxp-…" busy={busy} button="Next" onSubmit={(t) => void run("slack.me.userToken", { token: t })} />
-        {!me.canRedirect && <p className="muted small">Slack sends you back to Switchyard on its own once Switchyard has an https address.</p>}
+        {!me.canRedirect && <p className="muted small">Slack sends you back to Crew on its own once Crew has an https address.</p>}
       </>
     );
   } else {
     body = (
       <>
-        <p>Approved. Last, Switchyard keeps a connection open to Slack, which takes an app-level token. Slack only makes those by hand, on the app's Basic Information page:</p>
+        <p>Approved. Last, Crew keeps a connection open to Slack, which takes an app-level token. Slack only makes those by hand, on the app's Basic Information page:</p>
         <a className="btn login-open" href={`${APPS}/${me.appId}/general`} target="_blank" rel="noopener noreferrer">
           Open Basic Information
         </a>
         <ol className="login-steps">
           <li>Under App-Level Tokens, choose Generate Token and Scopes.</li>
-          <li>Name it switchyard, Add Scope connections:write, then Generate.</li>
+          <li>Name it crew, Add Scope connections:write, then Generate.</li>
           <li>Copy the token (it starts with xapp-) and paste it below.</li>
         </ol>
         <TokenField label="App-level token" placeholder="xapp-…" busy={busy} button="Connect" onSubmit={(t) => void run("slack.me.appToken", { token: t })} />

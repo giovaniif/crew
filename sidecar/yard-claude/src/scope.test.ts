@@ -6,13 +6,13 @@ import { scopeProfile } from "./scope";
 
 test("no scope changes nothing", () => {
   expect(scopeProfile(null, null)).toEqual({});
-  expect(scopeProfile(undefined, "switchyard")).toEqual({});
+  expect(scopeProfile(undefined, "crew")).toEqual({});
   expect(scopeProfile({ except: [] }, null)).toEqual({});
 });
 
-test("an `only` list is Claude Code's MCP allowlist, with Switchyard's own server", () => {
-  expect(scopeProfile({ only: ["handoff"] }, "switchyard")).toEqual({
-    managedSettings: { allowedMcpServers: [{ serverName: "handoff" }, { serverName: "switchyard" }] },
+test("an `only` list is Claude Code's MCP allowlist, with Crew's own server", () => {
+  expect(scopeProfile({ only: ["handoff"] }, "crew")).toEqual({
+    managedSettings: { allowedMcpServers: [{ serverName: "handoff" }, { serverName: "crew" }] },
     env: { ENABLE_CLAUDEAI_MCP_SERVERS: "false" },
   });
   // Empty: no server of the account's at all.
@@ -25,8 +25,8 @@ test("a claude.ai connector on the list keeps connectors fetched; the allowlist 
   });
 });
 
-test("an `except` list is a denylist that never names Switchyard's server", () => {
-  expect(scopeProfile({ except: ["metabase", "claude.ai Metabase", "switchyard"] }, "switchyard")).toEqual({
+test("an `except` list is a denylist that never names Crew's server", () => {
+  expect(scopeProfile({ except: ["metabase", "claude.ai Metabase", "crew"] }, "crew")).toEqual({
     managedSettings: { deniedMcpServers: [{ serverName: "metabase" }, { serverName: "claude.ai Metabase" }] },
   });
 });
@@ -49,14 +49,14 @@ test.skipIf(!real)("Claude Code starts only the allowed servers, and none it den
     const env: Record<string, string> = {};
     for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== "CLAUDECODE" && !k.startsWith("CLAUDE_CODE_") && !k.startsWith("CLAUDE_AGENT_SDK")) env[k] = v;
     env.CLAUDE_CONFIG_DIR = dir;
-    const p = scopeProfile(scope, "switchyard");
+    const p = scopeProfile(scope, "crew");
     Object.assign(env, p.env ?? {});
     async function* never(): AsyncGenerator<never> {
       await new Promise(() => {});
     }
     const q: any = query({
       prompt: never() as any,
-      options: { cwd: dir, env, pathToClaudeCodeExecutable: Bun.which("claude")!, mcpServers: { switchyard: server("switchyard") as any }, ...(p.managedSettings ? { managedSettings: p.managedSettings as any } : {}) },
+      options: { cwd: dir, env, pathToClaudeCodeExecutable: Bun.which("claude")!, mcpServers: { crew: server("crew") as any }, ...(p.managedSettings ? { managedSettings: p.managedSettings as any } : {}) },
     });
     await q.initializationResult();
     await Bun.sleep(3000);
@@ -64,8 +64,8 @@ test.skipIf(!real)("Claude Code starts only the allowed servers, and none it den
     q.close?.();
     return names;
   };
-  expect(await run({ only: ["alpha"] })).toEqual(["alpha", "switchyard"]);
-  expect(await run({ except: ["metabase"] })).toEqual(["alpha", "switchyard"]);
+  expect(await run({ only: ["alpha"] })).toEqual(["alpha", "crew"]);
+  expect(await run({ except: ["metabase"] })).toEqual(["alpha", "crew"]);
   // Never even started: its process would have logged its first request.
   expect(existsSync(join(dir, "metabase.log"))).toBe(false);
 }, 60_000);

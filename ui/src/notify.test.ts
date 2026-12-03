@@ -161,7 +161,7 @@ describe("noticeText", () => {
     expect(noticeText("failed", "Fix login", { ms: 5_000, error: "rate limited" }).body).toBe("Failed after 5s · rate limited");
   });
   test("an untitled session still gets a title", () => {
-    expect(noticeText("finished", "").title).toBe("Switchyard");
+    expect(noticeText("finished", "").title).toBe("Crew");
   });
 });
 

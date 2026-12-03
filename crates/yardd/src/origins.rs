@@ -85,7 +85,7 @@ pub fn is_tagged(origin: Option<&Value>) -> bool {
 /// Prompts with a Slack mirror wait for a fresh turn so that the prompt
 /// makes it to the DM before the engine can finish and post an answer.
 pub fn can_steer(origin: &Value) -> bool {
-    !read_only(origin) && origin["fromSwitchyard"] != true
+    !read_only(origin) && origin["fromCrew"] != true
 }
 
 /// Origins whose sender waits for the answer. A reply is not answered back.
@@ -158,7 +158,7 @@ pub fn engine_text(text: &str, origin: Option<&Value>) -> String {
     let handle = attr(origin["handle"].as_str().filter(|h| !h.is_empty()).unwrap_or(name));
     match kind(origin) {
         "agent" => format!(
-            "<message from=\"@{handle}\">\n{text}\n</message>\n(From {name}, another agent in Switchyard, not the user. Your final answer to this message is sent back to {name}.)"
+            "<message from=\"@{handle}\">\n{text}\n</message>\n(From {name}, another agent in Crew, not the user. Your final answer to this message is sent back to {name}.)"
         ),
         "agentReply" => format!("<reply from=\"@{handle}\">\n{text}\n</reply>\n({name}'s answer to the message you sent it with message_agent.)"),
         // This is the same authenticated user speaking through the other
@@ -176,7 +176,7 @@ pub fn engine_text(text: &str, origin: Option<&Value>) -> String {
             let history = crate::slack::history_frame(&origin["history"]);
             let text = if slack_place(origin).is_some() { escape_data(text) } else { text.to_string() };
             format!(
-                "{history}<slack from=\"{who}\" id=\"{id}\" in=\"{place}\">\n{text}\n</slack>\n(From {who} on Slack, in {place}, not typed in Switchyard. Your final answer to this message is posted back to that Slack thread.)"
+                "{history}<slack from=\"{who}\" id=\"{id}\" in=\"{place}\">\n{text}\n</slack>\n(From {who} on Slack, in {place}, not typed in Crew. Your final answer to this message is posted back to that Slack thread.)"
             )
         }
         _ => text.to_string(),

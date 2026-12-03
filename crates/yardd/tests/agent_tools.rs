@@ -318,7 +318,7 @@ async fn a_claude_agent_edits_its_own_memory() {
     assert_eq!(steps[2]["title"], "Listed agents");
     let listed = results(&sb, "list_agents")[0]["text"].as_str().unwrap().to_string();
     assert!(listed.contains("@Bea") && !listed.contains("@Ada"), "{listed}");
-    assert!(std::fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap().contains("tools=switchyard"));
+    assert!(std::fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap().contains("tools=crew"));
 
     // set_memory replaces it; past the cap it is refused and nothing changes.
     let seq = c.next_seq(&sid);
@@ -347,7 +347,7 @@ async fn an_opencode_agent_calls_its_tools_without_asking() {
     assert!(!events.iter().any(|e| e["type"] == "approval_request"), "our tools run unasked");
     assert_eq!(events.iter().find(|e| e["type"] == "tool_started").unwrap()["title"], "Remembered");
     let log = std::fs::read_to_string(sb.fake_state().join("acp.log")).unwrap();
-    assert!(log.contains("opencode mcpServers switchyard"), "{log}");
+    assert!(log.contains("opencode mcpServers crew"), "{log}");
 }
 
 #[tokio::test]
@@ -360,7 +360,7 @@ async fn the_owners_own_sessions_get_only_the_connector_tool() {
     // A plain Codex session has the server, with one tool: an agent's tool is not there to call.
     let plain = c.create(&sb.folder("proj"), &note, json!({})).await;
     c.wait_turn_done(&plain, 0).await;
-    assert!(thread_starts(&sb)[0]["config"]["mcp_servers.switchyard"].is_object(), "{:?}", thread_starts(&sb));
+    assert!(thread_starts(&sb)[0]["config"]["mcp_servers.crew"].is_object(), "{:?}", thread_starts(&sb));
     let listed = calls(&sb).into_iter().find(|r| r["listed"].is_array()).unwrap();
     assert_eq!(listed["listed"], json!(["request_connector"]));
     let refused = &results(&sb, "notify_owner")[0];
@@ -373,7 +373,7 @@ async fn the_owners_own_sessions_get_only_the_connector_tool() {
     c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty())).await;
     let oc = c.create(&sb.folder("proj3"), "hi", json!({ "engine": "opencode", "model": "opencode/fake-free", "effort": "default" })).await;
     c.wait_turn_done(&oc, 0).await;
-    assert!(std::fs::read_to_string(sb.fake_state().join("acp.log")).unwrap().contains("opencode mcpServers switchyard\n"));
+    assert!(std::fs::read_to_string(sb.fake_state().join("acp.log")).unwrap().contains("opencode mcpServers crew\n"));
 }
 
 /// The fake engines' `[[tool request_connector …]]`: the card's events, the
@@ -475,7 +475,7 @@ async fn the_tools_endpoint_answers_only_a_key_it_made() {
     let ada = codex_agent(&mut c, "Ada").await;
     let sid = ask(&mut c, &ada, "hello").await;
     c.wait_turn_done(&sid, 0).await;
-    let server = thread_starts(&sb)[0]["config"]["mcp_servers.switchyard"].clone();
+    let server = thread_starts(&sb)[0]["config"]["mcp_servers.crew"].clone();
     assert_eq!(server["args"], json!(["agent-tools"]));
     let key = server["env"]["YARD_TOOLS_KEY"].as_str().unwrap().to_string();
     assert_eq!(server["env"]["YARD_TOOLS_URL"], format!("http://127.0.0.1:{}/agent-tools", daemon.port));
@@ -634,7 +634,7 @@ async fn a_hosted_agent_gets_tools_only_from_a_hub_that_answers_them() {
     let sid = ask_hosted(&mut c, "g-old", "hello").await;
     c.wait_turn_done(&sid, 0).await;
     // The server every session has is there (`request_connector`), but none of the agents' tools is promised.
-    assert!(thread_starts(&sb)[0]["config"]["mcp_servers.switchyard"].is_object(), "{:?}", thread_starts(&sb));
+    assert!(thread_starts(&sb)[0]["config"]["mcp_servers.crew"].is_object(), "{:?}", thread_starts(&sb));
     assert!(!sb.turn_inputs()[0][0]["text"].as_str().unwrap().contains("message_agent"));
 
     // A hub that answers them, while it is not connected: the call says so.

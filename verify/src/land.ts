@@ -409,7 +409,7 @@ async function watch(n: number, a: Args): Promise<Result> {
       }
       run(["git", "worktree", "remove", "--force", wt]);
     }
-    await notify(`#${n} regressed after merge: ${failed.map((f) => f.name).join(", ")} failed. ${revert ? `Revert PR: ${revert}` : "Revert PR could not be opened."}`, { title: "Switchyard: regression after merge", priority: 4 });
+    await notify(`#${n} regressed after merge: ${failed.map((f) => f.name).join(", ")} failed. ${revert ? `Revert PR: ${revert}` : "Revert PR could not be opened."}`, { title: "Crew: regression after merge", priority: 4 });
   }
   ledger({ kind: "watch", pr: n, sha, result: "regression", failed: failed.map((f) => f.name), revert });
   return { ok: false, pr: n, sha, result: "regression", runs: summary, revert, problems: failed.map((f) => ({ code: "regression", msg: `${f.name} failed on the merge commit`, hint: f.html_url })) };
@@ -456,7 +456,7 @@ function requireMainGate() {
     fail(
       "gate-not-main",
       "this checkout's gate code or verify/land.json differs from origin/main",
-      "run the gate from main: `git checkout --detach origin/main` here (after the verdict), or use ~/.local/share/switchyard-loops/switchyard/verify/yv",
+      "run the gate from main: `git checkout --detach origin/main` here (after the verdict), or use ~/.local/share/switchyard-loops/crew/verify/yv",
     );
 }
 

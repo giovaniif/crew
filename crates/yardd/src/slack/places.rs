@@ -8,7 +8,7 @@ use crate::{
 
 const HISTORY_LIMIT: usize = 30;
 const HISTORY_BYTES: usize = 12_000;
-const ACCESS_MARKER: &str = "SWITCHYARD_REQUEST_ACCESS";
+const ACCESS_MARKER: &str = "CREW_REQUEST_ACCESS";
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -431,7 +431,7 @@ async fn send_dm(slack: &Slack, rec: &AgentApp, id: &str, person: &str, title: &
             button("Deny", "slack_access_deny"),
         ] }));
     } else {
-        blocks.push(json!({ "type": "section", "text": { "type": "plain_text", "text": "Decide in the place session in Switchyard." } }));
+        blocks.push(json!({ "type": "section", "text": { "type": "plain_text", "text": "Decide in the place session in Crew." } }));
     }
     let blocks = json!(blocks).to_string();
     let result = slack

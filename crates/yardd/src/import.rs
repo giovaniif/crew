@@ -1,4 +1,4 @@
-//! Importing Claude Code sessions run outside Switchyard. The sidecar lists
+//! Importing Claude Code sessions run outside Crew. The sidecar lists
 //! them and reads their transcripts through the Agent SDK (never by parsing
 //! `~/.claude/projects`); yardd turns one into a session in its own folder,
 //! with its history, whose next message resumes the same conversation.
@@ -127,7 +127,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let title: String = session["title"].as_str().unwrap_or("Imported session").chars().take(60).collect();
             let models = app.models.lock().unwrap()["claude"].clone();
             let (model, effort) = pick_model(&models, session["model"].as_str());
-            // Permission stays the default, Ask first: the session is new to Switchyard.
+            // Permission stays the default, Ask first: the session is new to Crew.
             let sid = app.new_session("claude", &model, &effort, cwd, &title, None, crate::accounts::DEFAULT);
             app.set_engine_ref(&sid, claude_id);
             let mut events = v["events"].as_array().cloned().unwrap_or_default();

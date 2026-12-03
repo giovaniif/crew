@@ -1,5 +1,5 @@
 #!/bin/bash
-# Installs yardd on a Linux box as a remote host for Switchyard, from this
+# Installs yardd on a Linux box as a remote host for Crew, from this
 # checkout: a release yardd, the compiled Claude sidecar and the UI go to
 # ~/.local/share/switchyard, and a systemd user unit keeps yardd running on
 # 127.0.0.1:47717. Rerun it to update. Needs Rust, Bun, git and systemd.
@@ -45,7 +45,7 @@ done
 mkdir -p "$(dirname "$unit")"
 cat > "$unit" <<EOF
 [Unit]
-Description=Switchyard daemon (yardd)
+Description=Crew daemon (yardd)
 After=network-online.target
 
 [Service]
@@ -82,7 +82,7 @@ loginctl show-user "$USER" -p Linger | grep -q yes || loginctl enable-linger "$U
 for _ in $(seq 1 20); do
   if health="$(curl -fsS "http://127.0.0.1:$port/health" 2>/dev/null)"; then
     echo "==> running: $health on 127.0.0.1:$port"
-    echo "Add it in Switchyard: Hosts > Add host, SSH destination $USER@$(hostname), remote port $port."
+    echo "Add it in Crew: Hosts > Add host, SSH destination $USER@$(hostname), remote port $port."
     exit 0
   fi
   sleep 0.5

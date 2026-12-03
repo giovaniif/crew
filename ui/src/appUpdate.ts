@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // The Mac app tells its page about a release it found (app/src-tauri
-// main.rs): it sets window.__SWITCHYARD_UPDATE__ and fires `switchyard:update`.
+// main.rs): it sets window.__CREW_UPDATE__ and fires `crew:update`.
 // `ready`: installed over the app, a restart runs it; otherwise only found.
 // A plain browser sets neither, so it never shows the notice.
 export type AppUpdate = { version: string; ready: boolean };
@@ -26,23 +26,23 @@ export type UpdateAction = "notes" | "restart";
 export function sendUpdateAction(action: UpdateAction, w: any = window): boolean {
   const emit = w.__TAURI__?.event?.emit;
   if (typeof emit !== "function") return false;
-  Promise.resolve(emit("switchyard:update-action", action)).catch(() => {});
+  Promise.resolve(emit("crew:update-action", action)).catch(() => {});
   return true;
 }
 
 const DISMISSED = "yard.updateDismissed";
 
 export function useAppUpdate(): { update: AppUpdate | null; dismiss: () => void } {
-  const [update, setUpdate] = useState(() => readAppUpdate((window as any).__SWITCHYARD_UPDATE__));
+  const [update, setUpdate] = useState(() => readAppUpdate((window as any).__CREW_UPDATE__));
   const [dismissed, setDismissed] = useState(() => {
     try { return localStorage.getItem(DISMISSED); } catch { return null; }
   });
   useEffect(() => {
     const heard = (e: Event) => setUpdate(readAppUpdate((e as CustomEvent).detail));
-    window.addEventListener("switchyard:update", heard);
+    window.addEventListener("crew:update", heard);
     // The app may have spoken between the first render and this listener.
-    setUpdate(readAppUpdate((window as any).__SWITCHYARD_UPDATE__));
-    return () => window.removeEventListener("switchyard:update", heard);
+    setUpdate(readAppUpdate((window as any).__CREW_UPDATE__));
+    return () => window.removeEventListener("crew:update", heard);
   }, []);
   const dismiss = () => {
     if (!update) return;

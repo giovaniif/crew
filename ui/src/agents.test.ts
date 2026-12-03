@@ -263,7 +263,7 @@ describe("agents that live on their host", () => {
   test("an agent kept for an older host says to update it", () => {
     const kept = agent("g5", "On-call", { host: "h1" });
     const hosts = [{ id: "h1", name: "box", kind: "direct" as const, status: "connected" as const, ownAgents: false }];
-    expect(keptNote(kept, hosts)).toContain("Use Update Switchyard on box's card");
+    expect(keptNote(kept, hosts)).toContain("Use Update Crew on box's card");
     expect(keptNote(kept, [{ ...hosts[0], ownAgents: true }])).toBeNull();
     expect(keptNote(kept, [{ ...hosts[0], ownAgents: undefined }])).toBeNull();
     expect(keptNote(far, hosts)).toBeNull();

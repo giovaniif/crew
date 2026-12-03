@@ -1,5 +1,5 @@
 #!/bin/bash
-# Screenshots of the demo on a booted simulator: scripts/screenshots.sh <udid> <Switchyard.app> <out dir>
+# Screenshots of the demo on a booted simulator: scripts/screenshots.sh <udid> <Crew.app> <out dir>
 set -euo pipefail
 udid=$1 app=$2 out=$3
 bundle=sh.giovani.switchyard.mobile

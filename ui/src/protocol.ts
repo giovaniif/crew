@@ -93,7 +93,7 @@ export type MessageOrigin =
 /** A message from Slack: where it was written and by whom (yardd's slack.rs). */
 export interface SlackOrigin {
   kind: "slack";
-  fromSwitchyard?: boolean;
+  fromCrew?: boolean;
   sharedDm?: boolean;
   team: string;
   channel: string;
@@ -132,11 +132,11 @@ export interface SlackView {
   agentApps?: Record<string, SlackAgentApp>;
   /** The public https address Slack sends agents' new apps' events to; empty: Socket Mode. */
   publicUrl?: string;
-  /** Set by YARD_SLACK_PUBLIC_URL where Switchyard runs, so not from here. */
+  /** Set by YARD_SLACK_PUBLIC_URL where Crew runs, so not from here. */
   publicUrlFixed?: boolean;
-  /** Whether that address reached this Switchyard: null untried, "" yes, else why not. */
+  /** Whether that address reached this Crew: null untried, "" yes, else why not. */
   publicCheck?: string | null;
-  /** A new app's install can come back to Switchyard on its own (an https address). */
+  /** A new app's install can come back to Crew on its own (an https address). */
   canRedirect?: boolean;
   /** Each remote host's side of it, for an agent there to get its own app
    *  there: the host's workspaces and addresses. Its agents' apps are in
@@ -156,7 +156,7 @@ export interface SlackMe {
   userName: string;
   /** His Slack user id (older yardds send none). */
   userId?: string;
-  /** Slack can send the browser back to Switchyard after the install (an https address). */
+  /** Slack can send the browser back to Crew after the install (an https address). */
   canRedirect: boolean;
   authorizeUrl?: string;
   /** Each token's kind and last four characters (`xoxp-…abcd`), empty when not set. */
@@ -190,7 +190,7 @@ export interface SlackConversation {
   mentions?: number;
   preview?: string;
   previewFrom?: string;
-  /** His star on it, kept in Switchyard (not Slack's own). */
+  /** His star on it, kept in Crew (not Slack's own). */
   favorite?: boolean;
   /** A channel shown in the sidebar. Live unimported channels feed Threads. */
   imported?: boolean;
@@ -326,7 +326,7 @@ export interface SlackAgentApp {
   botUser?: string;
   ownerName: string;
   ownerDmSync?: boolean;
-  /** Slack can send the browser back to Switchyard after the install (an https address). */
+  /** Slack can send the browser back to Crew after the install (an https address). */
   canRedirect: boolean;
   authorizeUrl?: string;
   /** Where Slack sends its events over HTTP; empty: Socket Mode, with an app-level token. */
@@ -433,7 +433,7 @@ export interface HostEntry {
   /** SSH works but no yardd answered behind the tunnel: offer to install it. */
   noDaemon?: boolean;
   /** Whether agents live on that host (yardd's agents.rs); false: its
-   *  Switchyard is older and needs Update Switchyard. Missing until it
+   *  Crew is older and needs Update Crew. Missing until it
    *  connected once. */
   ownAgents?: boolean;
 }
@@ -878,7 +878,7 @@ export type AgentEvent =
   | { type: "note"; text: string; /** A hand-off note's other session. */ session?: string }
   /** The session is waiting for the host to have room. Carries its prompt. */
   | { type: "queued"; reason: string; text?: string; attachments?: Attachment[] }
-  /** The agent asked for a service to be connected (Switchyard's `request_connector`):
+  /** The agent asked for a service to be connected (Crew's `request_connector`):
    *  a card for the owner. Resolved by `connector.resolve`, which also tells the agent. */
   | { type: "connector_request"; requestId: string; service: string; reason: string; at?: number }
   | { type: "connector_resolved"; requestId: string; outcome: "connected" | "skipped"; at?: number };
@@ -919,7 +919,7 @@ export interface WidgetRef {
 export interface McpServer {
   name: string;
   status: "connected" | "needs-auth" | "failed" | "pending" | "disabled" | string;
-  /** claudeai, plugin, user, project, local, dynamic, managed, config, chatgpt, switchyard, ... */
+  /** claudeai, plugin, user, project, local, dynamic, managed, config, chatgpt, crew, ... */
   source: string;
   tools: number;
   /** Tools that come with a widget the thread can show. */
@@ -932,9 +932,9 @@ export interface McpServer {
   installUrl?: string;
 }
 
-/** Whose connectors: an engine account's, or `switchyard`: the set yardd
+/** Whose connectors: an engine account's, or `crew`: the set yardd
  *  holds itself (sign-in and tokens) for OpenCode, Grok and Gemini, one per host. */
-export type ConnectorEngine = Engine | "switchyard";
+export type ConnectorEngine = Engine | "crew";
 
 /** `mcp` broadcast: the servers of an engine account on a host. */
 export interface McpStatus {

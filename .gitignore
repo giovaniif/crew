@@ -9,5 +9,5 @@ app/src-tauri/gen/
 .verify/
 mobile/build/
 mobile/*.xcodeproj/
-mobile/Switchyard/Info.plist
-mobile/Switchyard/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+mobile/Crew/Info.plist
+mobile/Crew/Assets.xcassets/AppIcon.appiconset/AppIcon.png

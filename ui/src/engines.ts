@@ -1,4 +1,4 @@
-// The engines Switchyard drives, in one place (yardd's twin is crates/yardd/src/engines.rs).
+// The engines Crew drives, in one place (yardd's twin is crates/yardd/src/engines.rs).
 import type { Engine, ModelInfo, Models } from "./protocol";
 
 /** Every engine, in the order pickers and the Hosts page list them. */
@@ -40,7 +40,7 @@ export const addsProviders = (engine: Engine) => engine === "opencode";
 export const canSteer = (engine: Engine) => engine === "claude" || engine === "codex";
 
 /** When a queued message reaches the agent, as the queue and the send button say it. */
-export const queuedHint = (engine: Engine) => (canSteer(engine) ? "the agent reads it after its current step" : "sent when the current turn ends");
+export const queuedHint = (engine: Engine) => (canSteer(engine) ? "the mate reads it after its current step" : "sent when the current turn ends");
 
 /** Claude and Codex are always offered, as before there were more; any other
  *  engine only once its host reports models for it (it is installed there). */

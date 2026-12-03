@@ -2,9 +2,9 @@
 
 Scheduled agents for this repository, following the
 [agent verification playbook](https://gist.github.com/giovaniif/fce3a9b4d0a510ddc827a6ed7f5899d7).
-Each run is a Switchyard session on the live yardd, in its own worktree branched
+Each run is a Crew session on the live yardd, in its own worktree branched
 from `origin/main`, with full access. Read it, reply to it or stop it from any
-Switchyard window.
+Crew window.
 
 | Loop | When | Started by | Skill |
 |---|---|---|---|
@@ -51,10 +51,10 @@ verify/yv loop automations --apply --iso default   # the same against an isolate
 instead of duplicating (an existing one keeps its Enabled switch). Run it after
 changing `verify/loops.json` or a scheduled loop's prompt (`automationPrompt()` in
 `verify/src/loop.ts`). Against the live yardd it also turns off the old
-`switchyard-loop-{patrol,maintain,review}.timer`; `install.sh` no longer writes them.
+`crew-loop-{patrol,maintain,review}.timer`; `install.sh` no longer writes them.
 
 `install.sh` installs `~/.local/share/switchyard-loops/run` (from `run.sh`), clones the
-loops' own checkout to `~/.local/share/switchyard-loops/switchyard` (never edit it:
+loops' own checkout to `~/.local/share/switchyard-loops/crew` (never edit it:
 it is reset to `origin/main` every five minutes), and writes `switchyard-loop@.service`
 and `switchyard-loop-tidy.{service,timer}` to `~/.config/systemd/user`. The
 automations use that checkout as their folder: yardd fetches `origin` there and
@@ -81,5 +81,5 @@ checkout to `origin/main` and runs `verify/yv loop tidy`: it archives finished
 `Loop …` sessions (yardd already archives automation runs) and deletes the `target/`
 of loop worktrees idle for two hours. A `verify/yv loop run` that is skipped is
 recorded in `~/.local/state/switchyard-verify/loops/<kind>.last.json`; an automation
-keeps its own last run. A launch by `run` that fails sends one Switchyard
+keeps its own last run. A launch by `run` that fails sends one Crew
 notification per hour (`verify/yv notify`).

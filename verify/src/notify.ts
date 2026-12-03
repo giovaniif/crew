@@ -1,4 +1,4 @@
-// `notify`: reach the owner through Switchyard itself. The live yardd gets a
+// `notify`: reach the owner through Crew itself. The live yardd gets a
 // `notify` op and every connected window (the Mac app, the web page) shows it
 // as an OS notification. GitHub never notifies you of your own comments, and
 // agents post as the owner, so a PR comment alone reaches nobody.
@@ -13,7 +13,7 @@ const livePort = () => Number(process.env.YV_NOTIFY_PORT || 47717);
 
 export async function notify(message: string, opts: { title?: string; priority?: number; click?: string } = {}): Promise<{ sent: boolean; why?: string }> {
   if (process.env.YV_NO_NOTIFY) return { sent: false, why: "YV_NO_NOTIFY is set" };
-  const note: Record<string, unknown> = { op: "notify", title: opts.title ?? "Switchyard agents", body: message };
+  const note: Record<string, unknown> = { op: "notify", title: opts.title ?? "Crew agents", body: message };
   if (opts.click && /^https?:\/\//.test(opts.click)) note.url = opts.click;
   return new Promise((resolve) => {
     let done = false;
@@ -39,11 +39,11 @@ export async function notify(message: string, opts: { title?: string; priority?:
       }
       if (m.op === "notify.sent") {
         // The count includes this connection.
-        return finish(m.windows > 1 ? { sent: true } : { sent: false, why: "yardd got it, but no Switchyard window is open to show it" });
+        return finish(m.windows > 1 ? { sent: true } : { sent: false, why: "yardd got it, but no Crew window is open to show it" });
       }
       if (m.op === "error" && m.for === "notify") {
         const unknown = /unknown op/.test(String(m.message));
-        finish({ sent: false, why: unknown ? "this yardd is too old to know `notify`: update Switchyard on the server (nothing was sent)" : `yardd refused it: ${m.message}` });
+        finish({ sent: false, why: unknown ? "this yardd is too old to know `notify`: update Crew on the server (nothing was sent)" : `yardd refused it: ${m.message}` });
       }
     };
   });
