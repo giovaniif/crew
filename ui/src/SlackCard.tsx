@@ -44,7 +44,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
         )}
       </header>
       {me?.step !== "ready" && <ConnectMe view={view} actions={actions} />}
-      {me?.step === "ready" && <Channels actions={actions} sync={sync} open={choosing} setOpen={setChoosing} />}
+      {me?.step === "ready" && <Channels actions={actions} sync={sync} open={choosing} setOpen={setChoosing} autoImport={!!me.autoImport} />}
       {me?.step === "ready" && <FilesRow me={me} actions={actions} on={from ? hostName(state, from) : null} />}
       {me?.step === "ready" && sync?.first && !sync.seen && !sync.running && !sync.error && (
         <div className="row slack-import-summary">
@@ -100,7 +100,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
 
 /** The channels he is in, each with an Import switch: an imported one comes
  *  into his Slack inbox (60 days, then live). Direct messages always do. */
-function Channels({ actions, sync, open, setOpen }: { actions: Actions; sync: SlackSync | null; open: boolean; setOpen(open: boolean): void }) {
+function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actions; sync: SlackSync | null; open: boolean; setOpen(open: boolean): void; autoImport: boolean }) {
   const [list, setList] = useState<SlackChannel[] | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -134,6 +134,18 @@ function Channels({ actions, sync, open, setOpen }: { actions: Actions; sync: Sl
       setList((l) => l?.map((x) => (x.id === c.id ? { ...x, imported: true } : x)) ?? null);
     }
     setImporting(false);
+  };
+  // Channels he joins later come in by themselves; the ones he is in now stay as they are.
+  const [auto, setAuto] = useState(autoImport);
+  const [autoBusy, setAutoBusy] = useState(false);
+  useEffect(() => setAuto(autoImport), [autoImport]);
+  const flipAuto = async () => {
+    setAutoBusy(true);
+    setError(null);
+    const r = await actions.slackAutoImport(!auto);
+    setAutoBusy(false);
+    if (r.error) setError(r.error);
+    else setAuto(!auto);
   };
   const words = query.toLowerCase().trim();
   const shown = (list ?? []).filter((c) => !words || c.name.toLowerCase().includes(words));
@@ -194,6 +206,15 @@ function Channels({ actions, sync, open, setOpen }: { actions: Actions; sync: Sl
       </div>
       {open && (
         <div className="slack-channel-picker">
+          <div className="slack-auto-import">
+            <span className="slack-channel-name">
+              Import new channels
+              <span className="muted small"> · ones you join from now on come in by themselves</span>
+            </span>
+            <button className="switch" role="switch" aria-checked={auto} aria-label="Import new channels automatically" disabled={autoBusy} onClick={() => void flipAuto()}>
+              <span className="switch-knob" />
+            </button>
+          </div>
           {list && list.length > 8 && <input className="field" aria-label="Search channels" placeholder="Search channels" value={query} onChange={(e) => setQuery(e.target.value)} />}
           {!list && !error && <p className="muted small">Loading your channels…</p>}
           {list && !list.length && <p className="muted small">You are in no channels.</p>}

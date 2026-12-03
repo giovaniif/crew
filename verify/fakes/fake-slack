@@ -66,6 +66,7 @@
 //        in a channel `message`, plus `app_mention` when the text mentions
 //        <@UBOT> (as Slack sends both). `user: null` leaves the user out, as
 //        an integration's `bot_message` does. Answers {ts, envelopes}.
+//   POST /_fake/channel {id, name, private?}  he is in a new channel (joined or made just now)
 //   POST /_fake/disconnect {reason?}   a `disconnect` envelope, then a close
 //   POST /_fake/drop                   closes every socket at once
 //   POST /_fake/event {url, user, text, channel?, thread_ts?, sign?, retry?, event_id?}
@@ -150,6 +151,10 @@ const sockets = new Set();
 let realN = 0;
 const realTs = (secondsAgo = 0) => `${Math.floor(Date.now() / 1000) - secondsAgo}.${String(++realN).padStart(6, "0")}`;
 const DAY = 86400;
+// YARD_TEST_SLACK_SLOW: JSON of "method" or "method:channel" to a delay in ms,
+// a Web API call Slack is slow to answer.
+const SLOW = JSON.parse(process.env.YARD_TEST_SLACK_SLOW || "{}");
+
 const inbox = {
   D0ANA: { kind: "im", user: "UANA", members: ["UOWNER", "UANA"], messages: [] },
   G0TRIO: { kind: "mpim", name: "mpdm-test-ana--test-stranger--test-owner-1", members: ["UOWNER", "UANA", "USTRANGER"], messages: [] },
@@ -508,6 +513,8 @@ const server = Bun.serve({
       state.calls.push({ method, token: tokenKind(auth), params: p, at: Date.now() });
       const delay = Number(process.env.YARD_TEST_SLACK_HISTORY_MS || 0);
       if (method === "conversations.history" && delay > 0) await Bun.sleep(delay);
+      const slow = SLOW[`${method}:${p.channel ?? ""}`] ?? SLOW[method] ?? 0;
+      if (slow > 0) await Bun.sleep(slow);
       return json(api(method, p, auth, server.port));
     }
     // A person's picture: a plain green square.
@@ -515,6 +522,11 @@ const server = Bun.serve({
       return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#2eb67d"/></svg>', { headers: { "content-type": "image/svg+xml" } });
     }
     if (url.pathname === "/_fake/message" && req.method === "POST") return json(events(await req.json()));
+    if (url.pathname === "/_fake/channel" && req.method === "POST") {
+      const p = await req.json();
+      inbox[p.id] = { kind: p.private ? "group" : "channel", name: p.name, members: ["UOWNER", "UANA"], messages: [] };
+      return json({ ok: true });
+    }
     if (url.pathname === "/_fake/fail-file-check" && req.method === "POST") {
       fileCheckUnavailable = true;
       return json({ ok: true });

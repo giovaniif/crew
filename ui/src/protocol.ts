@@ -174,6 +174,8 @@ export interface SlackMe {
   files?: boolean;
   /** He asked to allow files and has not approved yet. */
   filesAsked?: boolean;
+  /** Channels he joins from now on come into Crew by themselves. */
+  autoImport?: boolean;
 }
 
 /** One of the owner's own Slack conversations (yardd's slack/inbox.rs). */
