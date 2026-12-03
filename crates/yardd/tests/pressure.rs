@@ -191,7 +191,7 @@ async fn full_swap_on_a_calm_host_opens_no_episode_and_holds_none_open() {
     assert_eq!(host["episode"]["peak"]["swapUsed"], 4078 * MIB);
     assert!(host["pressure"].is_string(), "the queue holds new sessions for the same sample: {host}");
     let id = host["episode"]["id"].as_str().unwrap().to_string();
-    // The notification says what the trouble is: memory, not a load of 1.
+    // The notification identifies the memory shortage.
     let note = c.wait_after(from, "the episode's notification", |m| m["op"] == "notify").await;
     let body = note["body"].as_str().unwrap();
     assert!(body.starts_with("1.0 GB of memory free, swap full"), "{note}");
@@ -209,7 +209,7 @@ async fn full_swap_on_a_calm_host_opens_no_episode_and_holds_none_open() {
     assert_eq!(host["episode"]["reasons"], json!(["cpu"]), "{host}");
     let id = host["episode"]["id"].as_str().unwrap().to_string();
     let note = c.wait_after(from, "its notification", |m| m["op"] == "notify").await;
-    assert!(note["body"].as_str().unwrap().starts_with("Load 140 on "), "{note}");
+    assert!(note["body"].as_str().unwrap().starts_with("CPU 99% busy"), "{note}");
     write_readings(&readings, full(12.0, 10 * GIB));
     let from = c.mark();
     host_after(&mut c, from, "that one closed too", |h| h["episode"].is_null() && h["episodes"][0]["id"] == id.as_str()).await;
