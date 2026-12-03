@@ -14,7 +14,7 @@ import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { SlackIcons } from "./SlackIcon";
 import { slackPlaceRoute, sidebarSlackConversations } from "./slackInbox";
-import { agentHost, agentOf, agentsAttention, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
+import { agentHost, agentOf, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
 import { size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
 import { BugReporter } from "./BugReporterButton";
@@ -153,7 +153,6 @@ const WAVES = "M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3";
 const RUNS_MARK = { approval: "A run needs approval", working: "A run is working" } as const;
 const GROUP_MARK = { approval: "A session needs approval", working: "A session is working" } as const;
 /** What the dot on the Agents row says. */
-const AGENTS_MARK = { approval: "An agent needs approval", needsYou: "An agent needs you", working: "An agent is working", failed: "An agent's turn failed" } as const;
 
 /** An agent's place: its one conversation, or the empty one before its first message. */
 function AgentView({ state, actions, id }: { state: State; actions: Actions; id: string }) {
@@ -1361,12 +1360,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const runsMark = runsAttention(runs);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
-  // Keep agent attention visible even when its section is folded.
-  const slackWaiting = state.slack?.places?.some((p) => {
-    const session = state.sessions[p.sessionId];
-    return session?.status === "needs_approval" && hostOnline(state, hostOf(session));
-  });
-  const agentsMark = slackWaiting ? "approval" : agentsAttention(state.agents, state.sessions, seen.seenAt);
   // Opened as a drawer, focus moves into it, so the keyboard is where the eyes are.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -1464,6 +1457,14 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       </div>
       <div className="session-list-frame">
       <div className="session-list" ref={sessionList}>
+        {agents.length > 0 && (
+          <div className="agent-dms" role="group" aria-label="Agents">
+            <SectionToggle label="Agents" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
+              {folded.has("agents") && <span className="muted">{agents.length}</span>}
+            </SectionToggle>
+            {!folded.has("agents") && agents.map(agentRow)}
+          </div>
+        )}
         {(pinned.length > 0 || extraPinned.length > 0) && (
           <div {...dropZone("pinned", { kind: "pinned" })}>
             <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
@@ -1506,15 +1507,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
           );
         })}
         <SlackSidebar state={state} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
-        {(agents.length > 0 || agentsMark) && (
-          <div className="agent-dms" role="group" aria-label="Agents">
-            <SectionToggle label="Agents" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
-              {folded.has("agents") && <span className="muted">{agents.length}</span>}
-              {agentsMark && <span className={`dot dot-agents dot-${agentsMark}`} role="img" aria-label={AGENTS_MARK[agentsMark]} title={AGENTS_MARK[agentsMark]} />}
-            </SectionToggle>
-            {!folded.has("agents") && agents.map(agentRow)}
-          </div>
-        )}
       </div>
       {unreadAbove && (
         <button type="button" className="unread-pill unread-pill-top" onClick={() => jumpToUnread("above")}>
