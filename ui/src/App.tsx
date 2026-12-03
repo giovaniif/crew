@@ -2068,6 +2068,11 @@ export function Composer(props: {
   target: UploadTarget;
   /** Omit for text-only endpoints; the shared attachment control is disabled. */
   upload?(file: File, target: UploadTarget): Promise<Attachment>;
+  /** Speech to text on the host (`target`); dictation and voice mode use the
+   *  browser's own recognition without it. */
+  transcribe?(audio: Blob, target: UploadTarget): Promise<string>;
+  /** Whether `transcribe` works for `target` (some connected host has it). */
+  voiceReady?(target: UploadTarget): Promise<boolean>;
   maxLength?: number;
   /** False leaves the draft in place when the endpoint rejects a submission. */
   onSubmit(text: string, attachments: Attachment[]): void | boolean | Promise<void | boolean>;
@@ -2279,6 +2284,32 @@ export function Composer(props: {
   // Dictation writes into the box; voice mode also sends after a pause.
   const textNow = useRef(text);
   textNow.current = text;
+  const targetNow = useRef(props.target);
+  targetNow.current = props.target;
+  // Speech-to-text on a host is used once a host says it has it; until then,
+  // and without one, the browser's own recognition is (useVoice).
+  const [hostVoice, setHostVoice] = useState(false);
+  const voiceTargetKey = `${props.target.host ?? ""}\n${props.target.sessionId ?? ""}`;
+  useEffect(() => {
+    if (!props.voiceReady || !props.transcribe) return setHostVoice(false);
+    let live = true;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    // Asked again while no host has it: every second at first (the socket
+    // may still be opening), then once a minute.
+    const check = () => {
+      void props.voiceReady!(targetNow.current).then((ok) => {
+        if (!live) return;
+        setHostVoice(ok);
+        if (!ok) timer = setTimeout(check, ++tries < 10 ? 1_000 : 60_000);
+      });
+    };
+    check();
+    return () => {
+      live = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, [voiceTargetKey, !!props.voiceReady]);
   const voice = useVoice({
     text: () => textNow.current,
     setText: (t) => {
@@ -2289,6 +2320,7 @@ export function Composer(props: {
     cue: props.voice?.cue,
     scope: props.voice?.scope,
     carry: props.voice?.carry,
+    transcribe: hostVoice && props.transcribe ? (audio) => props.transcribe!(audio, targetNow.current) : undefined,
   });
   const voiceOn = voice.mode.phase !== "off";
   // `@` offers the agents; the pick replaces what was typed after it.
@@ -2972,6 +3004,8 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
           target={uploadTarget}
           skills={{ host: target, cwd, load: actions.listSkills }}
           upload={actions.upload}
+            transcribe={actions.transcribe}
+            voiceReady={actions.voiceReady}
           onSubmit={start}
           voice={{ scope: NEW_TASK_DRAFT, cue: null, approval: false, carry: true }}
           mentions={state.agents}
@@ -3743,6 +3777,8 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             target={uploadTarget}
             skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
             upload={actions.upload}
+            transcribe={actions.transcribe}
+            voiceReady={actions.voiceReady}
             onSubmit={submit}
             voice={voice}
             settings={agent ? agentSettings(state, agent) : setupSettings(modelName(models, meta.engine, meta.model), accountName(accounts, meta.engine, accountOf(meta)), shownEffort(models, meta.engine, meta.model, meta.effort), meta.permission)}

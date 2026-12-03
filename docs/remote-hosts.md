@@ -28,6 +28,18 @@ Or build from a checkout on the server with `scripts/install-host.sh` (needs Rus
 
 Logs: `journalctl --user -u yardd`. Stop it: `systemctl --user stop yardd`.
 
+## Dictation and voice mode
+
+The microphone is recorded by the page and turned into words on the host, by
+whisper.cpp with a local model: nothing leaves the host and no account is
+needed. `scripts/install-host.sh` installs it (`YARD_VOICE=0` skips it); on a
+host installed before, run `scripts/install-whisper.sh` once (without a
+checkout: `curl -fsSL https://raw.githubusercontent.com/giovaniif/crew/main/scripts/install-whisper.sh | bash`). It works for
+every window connected to the host, the Mac app's included, and a Mac without
+it uses a connected host that has it. Speech is taken as English unless
+yardd's service sets `YARD_VOICE_LANGUAGE` (`pt`, `es`, … or `auto`, which
+detects it but takes about twice as long).
+
 ## Also in a browser, as your own user
 
 The [web version](web.md) runs in a container as its own user, with its own logins and none of your tools. To use a server from a browser as your normal user instead, keep this install and put your reverse proxy in front of it:

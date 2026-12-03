@@ -635,6 +635,18 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             reply["ref"] = msg["ref"].clone();
             let _ = direct.send(reply.to_string());
         }
+        // Speech to text for dictation and voice mode (`voice.rs`).
+        "voice.transcribe" => {
+            let out = direct.clone();
+            crate::voice::handle(msg, move |reply| {
+                let _ = out.send(reply.to_string());
+            });
+        }
+        "voice.status" => {
+            let mut reply = json!({ "op": "voice.status", "voice": crate::voice::status() });
+            reply["ref"] = msg["ref"].clone();
+            let _ = direct.send(reply.to_string());
+        }
         "attach.get" => {
             let sid = str_field(msg, "sessionId")?;
             let id = str_field(msg, "id")?;

@@ -2,7 +2,8 @@
 # Installs yardd on a Linux box as a remote host for Crew, from this
 # checkout: a release yardd, the compiled Claude sidecar and the UI go to
 # ~/.local/share/switchyard, and a systemd user unit keeps yardd running on
-# 127.0.0.1:47717. Rerun it to update. Needs Rust, Bun, git and systemd.
+# 127.0.0.1:47717. Rerun it to update. Needs Rust, Bun, git and systemd;
+# scripts/install-whisper.sh adds speech to text (YARD_VOICE=0 skips it).
 #
 # The engines are not installed here: `claude` and `codex` must already be on
 # PATH, logged in (`claude setup-token`, `codex login --device-auth`).
@@ -78,6 +79,12 @@ elif [ -n "$running_before" ]; then
 fi
 # Keep it running while logged out.
 loginctl show-user "$USER" -p Linger | grep -q yes || loginctl enable-linger "$USER"
+
+# Speech to text for dictation and voice mode, unless YARD_VOICE=0. A host
+# without it still works; voice then falls back to the browser's own.
+if [ "${YARD_VOICE:-1}" != 0 ]; then
+  "$root/scripts/install-whisper.sh" || echo "==> speech to text not installed (see above); dictation uses the browser's own"
+fi
 
 for _ in $(seq 1 20); do
   if health="$(curl -fsS "http://127.0.0.1:$port/health" 2>/dev/null)"; then

@@ -41,6 +41,7 @@ mod state;
 mod store;
 mod sweep;
 mod usage;
+mod voice;
 mod widgets;
 mod ws;
 

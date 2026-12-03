@@ -841,6 +841,13 @@ export interface Actions {
   /** Store a file on the host that will run the prompt. Rejects with a
    *  message fit to show, such as the size limit or an offline host. */
   upload(file: File, target: UploadTarget): Promise<Attachment>;
+  /** The words in a stretch of recorded speech, transcribed by the host the
+   *  composer is for, or another connected host when that one has no
+   *  speech-to-text (`voice.rs`). Rejects with a message fit to show. */
+  transcribe(audio: Blob, target: UploadTarget): Promise<string>;
+  /** Whether `transcribe` can work for this target: its host, or another
+   *  connected one, has speech-to-text (`voice.status`). */
+  voiceReady(target: UploadTarget): Promise<boolean>;
   /** An object URL for an attachment of a session, for a thumbnail. */
   attachmentUrl(sessionId: string, attachment: Attachment): Promise<string>;
   /** Read a file a link in the session names, on the session's host. */
@@ -996,6 +1003,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
   sessionsRef.current = state.sessions;
   const agentsRef = useRef(state.agents);
   agentsRef.current = state.agents;
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const notifier = useRef<((msg: any) => void) | null>(null);
   notifier.current ??= createNotifier({
     openSessionId: () => {
@@ -1106,6 +1115,48 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     const reply = await ask({ op: "attach.put", name: file.name, mime: file.type, data, ...target }, 5 * 60_000);
     if (reply.error || !reply.attachment) throw new Error(reply.error ?? "The upload failed.");
     return reply.attachment as Attachment;
+  };
+
+  // Which hosts can transcribe. A yes is kept for a minute; a no (or no
+  // answer yet, as before the socket opens) only briefly, so it is asked again.
+  const voiceHosts = useRef(new Map<string, { at: number; ok: Promise<boolean> }>());
+  const hostVoice = (host: string): Promise<boolean> => {
+    const known = voiceHosts.current.get(host);
+    if (known && Date.now() - known.at < 60_000) return known.ok;
+    const where = host === "local" ? {} : { host };
+    const ok = ask({ op: "voice.status", ...where }, 15_000).then((reply) => !!reply?.voice?.available, () => false);
+    const entry = { at: Date.now(), ok };
+    voiceHosts.current.set(host, entry);
+    void ok.then((yes) => {
+      if (!yes) entry.at = Date.now() - 59_500;
+    });
+    return ok;
+  };
+  const voiceReady = async (target: UploadTarget): Promise<boolean> => {
+    const now = stateRef.current;
+    const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
+    for (const host of [own, ...["local", ...now.hosts.map((h) => h.id)].filter((h) => h !== own && hostOnline(now, h))]) {
+      if (await hostVoice(host)) return true;
+    }
+    return false;
+  };
+
+  const transcribe = async (audio: Blob, target: UploadTarget): Promise<string> => {
+    const data = await fileToBase64(audio);
+    const now = stateRef.current;
+    const own = target.sessionId ? target : { host: target.host ?? "local" };
+    const ownHost = target.sessionId ? null : (target.host ?? "local");
+    // A host without whisper (the Mac's own yardd, often) hands the words to
+    // a connected host that has it.
+    const others = ["local", ...now.hosts.map((h) => h.id)].filter((h) => h !== ownHost && hostOnline(now, h)).map((h) => ({ host: h }));
+    let last = "Voice input is not available on this host.";
+    for (const where of [own, ...others]) {
+      const reply = await ask({ op: "voice.transcribe", data, mime: audio.type, ...where }, 2 * 60_000);
+      if (!reply.error) return String(reply.text ?? "");
+      last = String(reply.error);
+      if (reply.code !== "no-transcriber") break;
+    }
+    throw new Error(last);
   };
 
   const attachmentUrl = (sessionId: string, a: Attachment): Promise<string> => {
@@ -1264,6 +1315,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         post(attachments?.length ? { op: "session.send", sessionId, text, attachments } : { op: "session.send", sessionId, text });
       },
       upload,
+      transcribe,
+      voiceReady,
       attachmentUrl,
       readFile,
       setModel: (sessionId, model, effort) => {

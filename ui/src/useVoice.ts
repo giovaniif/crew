@@ -1,7 +1,9 @@
-// The browser side of voice (see voice.ts for the rules): the Web Speech
-// API's recognition for the microphone, speechSynthesis for reading answers.
-// Both are looked up when used, never cached, so the page follows what the
-// browser offers (and tests can stand in for them).
+// The browser side of voice (see voice.ts for the rules): the microphone is
+// recorded in the page and transcribed by the host (serverRecognition.ts)
+// wherever the page can record, and the Web Speech API's recognition is only
+// the fallback; speechSynthesis reads answers. All are looked up when used,
+// never cached, so the page follows what the browser offers (and tests can
+// stand in for them).
 
 import { useEffect, useRef, useState } from "react";
 import {
@@ -24,6 +26,7 @@ import {
   type VoiceInput,
   type VoiceMode,
 } from "./voice";
+import { canRecord, ServerRecognition, type Transcribe } from "./serverRecognition";
 
 const recognitionClass = (): (new () => any) | undefined => (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 const synthesis = (): SpeechSynthesis | undefined => (window as any).speechSynthesis;
@@ -35,10 +38,14 @@ const inAppWindow = () => !!(window as any).__TAURI__;
  *  dictation are the ways to speak. */
 const macAppWindow = () => (window as any).__CREW_APP_MENU__ === true;
 
+/** Whether words are recorded here and transcribed by the host. */
+const recordsHere = (transcribe?: Transcribe) => !!transcribe && canRecord();
+
 /** Why the microphone cannot be used here, or null when it can. */
-export function micUnavailable(): string | null {
-  if (!recognitionClass()) return noRecognitionText(inAppWindow() ? (macAppWindow() ? "macApp" : "app") : "browser");
+export function micUnavailable(transcribe?: Transcribe): string | null {
   if (!window.isSecureContext) return "Voice input needs a secure page (https or this computer).";
+  if (recordsHere(transcribe)) return null;
+  if (!recognitionClass()) return noRecognitionText(inAppWindow() ? (macAppWindow() ? "macApp" : "app") : "browser");
   return null;
 }
 
@@ -58,6 +65,9 @@ export interface VoiceOptions {
   scope?: string;
   /** The new-session page: a task voice mode sent goes on in its session. */
   carry?: boolean;
+  /** Turns recorded speech into words on the host. Without it, or where the
+   *  page cannot record, the browser's own recognition is used. */
+  transcribe?: Transcribe;
 }
 
 // The new-session page unmounts as the session it started opens. Voice mode
@@ -73,7 +83,7 @@ export function useVoice(opts: VoiceOptions) {
   const [mode, setMode] = useState<VoiceMode>(VOICE_OFF);
   const [error, setError] = useState<string | null>(null);
   // Checked on every render: cheap, and it follows the browser.
-  const unavailable = micUnavailable();
+  const unavailable = micUnavailable(opts.transcribe);
 
   const modeRef = useRef<VoiceMode>(VOICE_OFF);
   const want = useRef<"none" | "dictate" | "voice">("none");
@@ -169,11 +179,12 @@ export function useVoice(opts: VoiceOptions) {
 
   const listen = () => {
     if (rec.current) return;
-    const Rec = recognitionClass();
-    if (!Rec) return fail(micUnavailable() ?? "Voice input is not available.");
+    const transcribe = o.current.transcribe;
+    const Rec = recordsHere(transcribe) ? null : recognitionClass();
+    if (!Rec && !recordsHere(transcribe)) return fail(micUnavailable(transcribe) ?? "Voice input is not available.");
     let r: any;
     try {
-      r = new Rec();
+      r = Rec ? new Rec() : new ServerRecognition((audio) => transcribe!(audio));
       r.continuous = true;
       r.interimResults = true;
     } catch (e) {
@@ -191,7 +202,7 @@ export function useVoice(opts: VoiceOptions) {
     };
     r.onerror = (e: any) => {
       if (r !== rec.current) return;
-      const problem = recognitionProblem(String(e?.error ?? "unknown"));
+      const problem = recognitionProblem(String(e?.error ?? "unknown"), e?.message);
       if (problem) fail(problem);
     };
     r.onend = () => {
@@ -326,7 +337,7 @@ export function useVoice(opts: VoiceOptions) {
 
   const startDictation = () => {
     setError(null);
-    const why = micUnavailable();
+    const why = micUnavailable(o.current.transcribe);
     if (why) return setError(why);
     want.current = "dictate";
     restarts.current = 0;
@@ -343,7 +354,7 @@ export function useVoice(opts: VoiceOptions) {
   const toggleVoice = () => {
     setError(null);
     if (voiceOn) return dispatch({ type: "off" });
-    const why = micUnavailable();
+    const why = micUnavailable(o.current.transcribe);
     if (why) return setError(why);
     if (dictating) stopDictation();
     restarts.current = 0;
@@ -370,7 +381,7 @@ export function useVoice(opts: VoiceOptions) {
     // The shell opens a link's page in the default browser (`/usr/bin/open`),
     // not Safari: the words above name the ones that can listen, the link is
     // only the way out.
-    away: inAppWindow() ? "Open in a browser" : null,
+    away: inAppWindow() && !recordsHere(opts.transcribe) ? "Open in a browser" : null,
     error,
     dictating,
     toggleDictation: () => (dictating ? stopDictation() : startDictation()),
