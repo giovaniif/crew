@@ -47,7 +47,9 @@
 // with UANA "TEST-Ana": two messages 70-80 days old, three in the last days,
 // one with a thread reply; read up to two days ago, so one is unread),
 // G0TRIO (a group DM with Ana and the stranger, one unread message 5 days old) and
-// D0QUIET (a DM with UOLD whose only message is 100 days old). His channels:
+// D0QUIET (a DM with UOLD whose only message is 100 days old), and D0OWNER,
+// his DM with an agent's app, once its bot opens it or he writes there: a DM
+// with the bot (UAGENT), holding what both say in it. His channels:
 // C0GENERAL #general (two messages in the last days) and G0PRIV
 // #secret-plans (private, one message); users.conversations lists them for
 // types public_channel / private_channel.
@@ -219,6 +221,12 @@ async function params(req) {
   return { ...out, ...Object.fromEntries(new URLSearchParams(body)) };
 }
 
+/** His DM with an agent's app, as his own token lists it: a DM with the
+ *  agent's bot. Made the first time the bot opens it or he writes in it. */
+function ownerDm(bot) {
+  return (inbox.D0OWNER ??= { kind: "im", user: bot, members: ["UOWNER", bot], messages: [] });
+}
+
 function api(method, p, auth, port) {
   const kind = tokenKind(auth);
   const token = (auth || "").replace(/^Bearer\s+/i, "");
@@ -279,7 +287,7 @@ function api(method, p, auth, port) {
       if (kind === "user" && !token.includes("bad")) {
         // His own DM with an agent's app: conversations.open made it for the
         // bot, and he is in it, so he may post there too.
-        const c = (inbox[p.channel] ??= p.channel === "D0OWNER" ? { kind: "im", user: "UOWNER", members: ["UOWNER"], messages: [] } : null);
+        const c = p.channel === "D0OWNER" ? ownerDm(AGENT_BOT) : inbox[p.channel];
         if (!c) return { ok: false, error: "channel_not_found" };
         if (!p.text) return { ok: false, error: "no_text" };
         const ts = realTs();
@@ -295,6 +303,11 @@ function api(method, p, auth, port) {
       const blocks = p.blocks ? JSON.parse(p.blocks) : [];
       // Which bot posted: an agent's own (@agent) or the shared one.
       state.posts.push({ channel: p.channel, thread_ts: p.thread_ts ?? null, text: p.text, ts, blocks, app: token.includes("agent") ? "agent" : "shared" });
+      // His DM with an agent's app holds what its bot says there too.
+      if (p.channel === "D0OWNER" && token.includes("agent")) {
+        const bot = token.includes("agent-2") ? AGENT_BOT_2 : AGENT_BOT;
+        ownerDm(bot).messages.push({ type: "message", user: bot, bot_id: bot === AGENT_BOT ? "BAGENT" : "BAGENT2", text: p.text, ts: realTs(), ...(p.thread_ts ? { thread_ts: p.thread_ts } : {}) });
+      }
       return { ok: true, channel: p.channel, ts, message: { text: p.text, ts } };
     }
     case "chat.update": {
@@ -305,7 +318,11 @@ function api(method, p, auth, port) {
       return { ok: true, channel: p.channel, ts: p.ts };
     }
     case "conversations.open": {
-      if (kind === "bot" && p.users === "UOWNER") return { ok: true, channel: { id: "D0OWNER" } };
+      if (kind === "bot" && p.users === "UOWNER") {
+        // In his own Slack the DM with an agent's app is a DM with its bot.
+        if (token.includes("agent")) ownerDm(token.includes("agent-2") ? AGENT_BOT_2 : AGENT_BOT);
+        return { ok: true, channel: { id: "D0OWNER" } };
+      }
       if (kind !== "user" || !Object.hasOwn(USERS, p.users) || p.users === "UOWNER") return refused;
       const stored = Object.entries(inbox).find(([, c]) => c.kind === "im" && c.user === p.users);
       const id = stored?.[0] ?? `D0${p.users}`;
