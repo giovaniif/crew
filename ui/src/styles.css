@@ -103,6 +103,16 @@ h1, h2, h3, p { margin: 0; }
 
 /* shell */
 .app { display: flex; height: 100%; }
+/* The Mac app only (main.tsx adds `glass` when the shell put a sidebar
+   material behind the page): the window is see-through, the sidebar is the
+   material showing through it, and every other surface paints its own colour
+   so the rest of the app looks the same. Elsewhere none of this applies. */
+html.glass, html.glass body { background: transparent; }
+html.glass .app { background: transparent; }
+html.glass .main { background: var(--bg); }
+html.glass .sidebar,
+html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, transparent); }
+
 /* Back and forward sit in the sidebar's heading on a wide window, so the page
    keeps the top of the window; a narrow one, whose sidebar is a drawer, draws
    them in each page's bar instead (see .bar-lead below). */

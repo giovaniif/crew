@@ -315,6 +315,25 @@ fn show_update(app: &AppHandle) {
     }
 }
 
+/// The left sidebar is a macOS sidebar material behind the page, so it reads
+/// as glass over whatever is behind the window, the way the system's own
+/// sidebars do. The page leaves the sidebar clear (`.glass`, set from
+/// `__SWITCHYARD_GLASS__`) and paints everything else itself, so the rest of
+/// the app looks the same; platforms without the material never get the flag
+/// and keep the page's colour.
+#[cfg(target_os = "macos")]
+fn sidebar_glass(window: Option<&tauri::WebviewWindow>) {
+    let Some(window) = window else { return };
+    if let Err(e) = window_vibrancy::apply_vibrancy(window, window_vibrancy::NSVisualEffectMaterial::Sidebar, None, None) {
+        // A page left clear over an opaque window is still readable: the
+        // sidebar keeps its own tint, without the blur.
+        eprintln!("switchyard: could not put the sidebar material behind the page: {e}");
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn sidebar_glass(_window: Option<&tauri::WebviewWindow>) {}
+
 /// The page reads `window.__SWITCHYARD_UPDATE__` when it starts and hears
 /// `switchyard:update` after. Only this window sets them, so a browser on
 /// the same yardd never shows the notice.
@@ -659,11 +678,16 @@ fn main() {
             let downloads = DownloadPaths::default();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
                 // A newer UI must keep its sidebar entry points in older shells.
+                // On macOS the page also learns that a sidebar material stands
+                // behind it, so only there the sidebar goes translucent.
                 .initialization_script(if cfg!(target_os = "macos") {
-                    "window.__SWITCHYARD_APP_MENU__ = true;"
+                    "window.__SWITCHYARD_APP_MENU__ = true; window.__SWITCHYARD_GLASS__ = true;"
                 } else {
                     ""
                 })
+                // The sidebar material is behind the page: what the page leaves
+                // clear shows it, and everything else paints its own colour.
+                .transparent(cfg!(target_os = "macos"))
                 .title(title)
                 // A reload, or yardd restarting, loads a page that has not
                 // heard about an update found earlier.
@@ -711,6 +735,10 @@ fn main() {
                     _ => PermissionResponse::Default,
                 })
                 .build()?;
+
+            if cfg!(target_os = "macos") {
+                sidebar_glass(app.get_webview_window("main").as_ref());
+            }
 
             if packaged {
                 // The app was updated while an older yardd kept running (the
