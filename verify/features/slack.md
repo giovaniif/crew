@@ -950,6 +950,9 @@ yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agen
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
 printf '%s\n' '{"Can you draft a release checklist?":"I drafted a checklist for the release."}' > "$(v fake)/prompt-replies.json"
 yv drive new --viewport desktop --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"fill":"label:Message","value":"Can you draft a release checklist?"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"I drafted a checklist for the release."}]'
+# His Slack imports afresh, after the mate's DM has its new answer (in a run
+# of the whole area it is connected already, with another bot's view of D0OWNER).
+yv api '{"op":"slack.me.remove","ref":"fresh"}' --wait '{"op":"slack"}' || true
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-me"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'

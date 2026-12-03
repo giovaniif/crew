@@ -222,9 +222,14 @@ async function params(req) {
 }
 
 /** His DM with an agent's app, as his own token lists it: a DM with the
- *  agent's bot. Made the first time the bot opens it or he writes in it. */
+ *  agent's bot. Made the first time a bot opens it or he writes in it. Every
+ *  agent's app shares D0OWNER here (in Slack each has its own), so it is the
+ *  DM with the bot that opened it or wrote there last. */
 function ownerDm(bot) {
-  return (inbox.D0OWNER ??= { kind: "im", user: bot, members: ["UOWNER", bot], messages: [] });
+  const dm = (inbox.D0OWNER ??= { kind: "im", user: bot, members: ["UOWNER", bot], messages: [] });
+  dm.user = bot;
+  dm.members = ["UOWNER", bot];
+  return dm;
 }
 
 function api(method, p, auth, port) {
@@ -287,7 +292,7 @@ function api(method, p, auth, port) {
       if (kind === "user" && !token.includes("bad")) {
         // His own DM with an agent's app: conversations.open made it for the
         // bot, and he is in it, so he may post there too.
-        const c = p.channel === "D0OWNER" ? ownerDm(AGENT_BOT) : inbox[p.channel];
+        const c = p.channel === "D0OWNER" ? (inbox.D0OWNER ?? ownerDm(AGENT_BOT)) : inbox[p.channel];
         if (!c) return { ok: false, error: "channel_not_found" };
         if (!p.text) return { ok: false, error: "no_text" };
         const ts = realTs();
