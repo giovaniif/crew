@@ -254,6 +254,21 @@ curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UNEW","chann
 yv drive 'slack:TEST-UNEW' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-hi, I am new here"},{"expect":"role:heading:TEST-UNEW"},{"shot":"new-dm"}]'
 ```
 
+### import-all-channels
+Viewports: both
+The Channels list scrolls in its own box with the scrollbar clear of the
+switches, and Import all turns every channel that is not imported on at once,
+the same op each switch uses (the status says Importing while it runs).
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-all"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-all"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-all"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+yv api '{"op":"slack.inbox.sync.seen"}'
+yv drive connectors --viewport desktop --steps '[{"click":"role:button:Choose channels"},{"expect":"role:button:Import all"},{"eval":"(() => { const list = document.querySelector(\".slack-channel-list\"); const last = list.querySelector(\".slack-channel:last-child .switch\").getBoundingClientRect(); return last.right <= list.getBoundingClientRect().right + 1; })()","equals":true},{"shot":"channels"},{"click":"role:button:Import all"},{"eval":"[...document.querySelectorAll(\".slack-channel .switch\")].every((s) => s.getAttribute(\"aria-checked\") === \"true\")","equals":true},{"expect":"role:button:Import all","count":0},{"shot":"imported-all"},{"click":"role:button:Done"}]'
+```
+
 ### import-a-channel
 Viewports: both
 Connected, the card says direct messages all come and channels only when
