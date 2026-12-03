@@ -1,0 +1,302 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "27ef834d450c57f2d4275e4d31774fa1296bca72",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/index.html"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/AgentsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/App.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/AutomationsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/BugReporterButton.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/ConnectCard.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/ConnectorPicker.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/ConnectorsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/MobileSetup.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/PhoneWelcome.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SessionHandover.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SettingsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SlackCard.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SlackPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SlackSetup.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/agents.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/agents.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/appUpdate.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/appUpdate.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/bugReporter.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/bugReporter.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/connectors.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/connectors.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/engines.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/engines.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/fileLinks.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/fileLinks.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/main.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/mobile.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/mobile.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/navigation.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/navigation.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/notify.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/notify.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/prPeek.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/prPeek.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/procs.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/protocol.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/slack.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/store.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/store.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/styles.css"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/useVoice.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/voice.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/voice.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/widget.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/widget.ts"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/App.tsx",
+      "line": 1429,
+      "text": "<button className=\"command-button\" onClick={onNavigate} aria-label=\"Go to session or page\" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? \"Meta+K\" : \"Control+K\"}>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    }
+  ],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

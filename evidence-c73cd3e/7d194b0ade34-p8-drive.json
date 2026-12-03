@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+    "short": "c73cd3e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T17:46:07.179Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/crew-rename/.verify/drives/2026-12-03T17-47-04-383Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 1534,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/crew-rename/.verify/drives/2026-12-03T17-47-04-383Z/top-desktop-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const h = document.querySelector(\".sidebar-heading\"); const a = h.querySelector(\"[aria-label=\\\"Go back\\\"]\").getBoundingClientRect(); const b = h.querySelector(\".brand\").getBoundingClientRect(); return a.right <= b.left + 1 && Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 6; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

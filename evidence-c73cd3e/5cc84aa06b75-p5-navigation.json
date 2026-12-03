@@ -1,0 +1,15 @@
+{
+  "area": "navigation",
+  "at": "2026-12-03T17:46:12.989Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "shortcut-hint-only-with-a-keyboard",
+      "status": "pass",
+      "ms": 4929
+    }
+  ]
+}

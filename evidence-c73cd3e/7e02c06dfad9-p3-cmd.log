@@ -1,0 +1,23 @@
+$ cd ui && bun test && cd ../verify && bun test && cd ../sidecar/yard-claude && bun test
+# exit 0 after 994 ms at c73cd3e5f0e8fa337232b37dd3a252568d8de758
+
+bun test v1.4.4 (38afee6c8)
+bun test v1.4.4 (38afee6c8)
+bun test v1.4.4 (38afee6c8)
+
+
+ 598 pass
+ 0 fail
+ 5353 expect() calls
+Ran 598 tests across 43 files. [421.00ms]
+
+ 55 pass
+ 0 fail
+ 159 expect() calls
+Ran 55 tests across 3 files. [343.00ms]
+
+ 61 pass
+ 1 skip
+ 0 fail
+ 158 expect() calls
+Ran 62 tests across 13 files. [197.00ms]

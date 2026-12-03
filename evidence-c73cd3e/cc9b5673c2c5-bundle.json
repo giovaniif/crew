@@ -1,0 +1,1577 @@
+{
+  "v": 1,
+  "claim": "The app is Switchyard, its agents are Agents, and the sidebar's top is back and forward beside a word and a key: the report asks for Crew, mates, and a redone top",
+  "repo": "/home/giovani/.yard/wt/switchyard/crew-rename",
+  "base": "27ef834d450c57f2d4275e4d31774fa1296bca72",
+  "head": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+  "changed": [
+    {
+      "status": "M",
+      "path": ".claude/skills/babysit/SKILL.md"
+    },
+    {
+      "status": "M",
+      "path": ".claude/skills/map-maintenance/SKILL.md"
+    },
+    {
+      "status": "M",
+      "path": ".claude/skills/patrol/SKILL.md"
+    },
+    {
+      "status": "M",
+      "path": ".claude/skills/verifier/SKILL.md"
+    },
+    {
+      "status": "M",
+      "path": ".claude/skills/verify/SKILL.md"
+    },
+    {
+      "status": "M",
+      "path": ".claude/skills/weekly-review/SKILL.md"
+    },
+    {
+      "status": "M",
+      "path": ".github/scripts/macos-sign.sh"
+    },
+    {
+      "status": "M",
+      "path": ".github/workflows/docker.yml"
+    },
+    {
+      "status": "M",
+      "path": ".github/workflows/ios-app.yml"
+    },
+    {
+      "status": "M",
+      "path": ".github/workflows/linux-host.yml"
+    },
+    {
+      "status": "M",
+      "path": ".github/workflows/macos-app.yml"
+    },
+    {
+      "status": "M",
+      "path": ".github/workflows/release.yml"
+    },
+    {
+      "status": "M",
+      "path": ".gitignore"
+    },
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "CLAUDE.md"
+    },
+    {
+      "status": "M",
+      "path": "CONTRIBUTING.md"
+    },
+    {
+      "status": "M",
+      "path": "Cargo.lock"
+    },
+    {
+      "status": "M",
+      "path": "Dockerfile"
+    },
+    {
+      "status": "M",
+      "path": "PRIVACY.md"
+    },
+    {
+      "status": "M",
+      "path": "README.md"
+    },
+    {
+      "status": "M",
+      "path": "app/build.sh"
+    },
+    {
+      "status": "M",
+      "path": "app/bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "app/package.json"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/Cargo.toml"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/Info.plist"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/128x128.png"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/128x128@2x.png"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/32x32.png"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/64x64.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square107x107Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square142x142Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square150x150Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square284x284Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square30x30Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square310x310Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square44x44Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square71x71Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/Square89x89Logo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/StoreLogo.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-hdpi/ic_launcher.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-hdpi/ic_launcher_foreground.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-hdpi/ic_launcher_round.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-mdpi/ic_launcher.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-mdpi/ic_launcher_foreground.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-mdpi/ic_launcher_round.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xhdpi/ic_launcher.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xhdpi/ic_launcher_foreground.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xhdpi/ic_launcher_round.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xxhdpi/ic_launcher.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xxhdpi/ic_launcher_foreground.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xxhdpi/ic_launcher_round.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher_foreground.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/mipmap-xxxhdpi/ic_launcher_round.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/android/values/ic_launcher_background.xml"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/icon.icns"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/icon.ico"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/icon.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-20x20@1x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-20x20@2x-1.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-20x20@2x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-20x20@3x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-29x29@1x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-29x29@2x-1.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-29x29@2x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-29x29@3x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-40x40@1x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-40x40@2x-1.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-40x40@2x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-40x40@3x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-512@2x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-60x60@2x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-60x60@3x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-76x76@1x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-76x76@2x.png"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/icons/ios/AppIcon-83.5x83.5@2x.png"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/make-icon.ts"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/icons/source.png"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/tauri.conf.json"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/codex.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/engines.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/gemini.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/git.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/grok.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/guard.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/held.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/import.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/kept.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/mcp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/mobile.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/scope.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/places.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/widgets.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/common/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/acp-agent.mjs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/agent-tools.mjs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/held.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/release.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "design/connectors.html"
+    },
+    {
+      "status": "M",
+      "path": "design/mobile-redesign.html"
+    },
+    {
+      "status": "M",
+      "path": "docker-compose.yml"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/IOS_BUILDS.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/VERIFICATION.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/remote-hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/web.md"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/AppModel.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Assets.xcassets/AgentFaces.imageset/.gitattributes"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Assets.xcassets/AgentFaces.imageset/.gitattributes"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Assets.xcassets/AgentFaces.imageset/Contents.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Assets.xcassets/AgentFaces.imageset/Contents.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Assets.xcassets/AgentFaces.imageset/agent-faces.pdf"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Assets.xcassets/AgentFaces.imageset/agent-faces.pdf"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Assets.xcassets/AppIcon.appiconset/Contents.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Assets.xcassets/AppIcon.appiconset/Contents.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Assets.xcassets/Contents.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Assets.xcassets/Contents.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Agents.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Agents.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Automations.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Automations.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/HomeFeed.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/HomeFeed.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/HostAddress.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/HostAddress.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/JSON.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/JSON.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Markdown.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Markdown.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Models.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Models.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/PromptSkills.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/PromptSkills.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Slack.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Slack.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/SlackText.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/SlackText.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Thread.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Thread.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Transport.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Transport.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Workspace.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Workspace.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Yard+Slack.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Yard+Slack.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Core/Yard.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Core/Yard.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Demo/DemoSlack.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Demo/DemoSlack.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Demo/DemoTransport.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Demo/DemoTransport.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Demo/DemoWorkspace.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Demo/DemoWorkspace.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/Crew/Demo/demo-workspace.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Demo/demo.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Demo/demo.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Demo/slack-demo.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Demo/slack-demo.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/PrivacyInfo.xcprivacy"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/PrivacyInfo.xcprivacy"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/SwitchyardApp.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/SwitchyardApp.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/AgentForm.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/AgentForm.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/AgentsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/AutomationForm.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/AutomationForm.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/AutomationsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/AutomationsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/Composer.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/Composer.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/ConnectView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/ConnectView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/MarkdownView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/MarkdownView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/NewSessionView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/NewSessionView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/NewSlackMessageView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/NewSlackMessageView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/RootView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/Sections.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/Sections.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/SessionView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/SessionsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/SessionsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/SettingsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/SettingsView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/SlackComposer.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/SlackComposer.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/SlackConversationView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/SlackConversationView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/SlackListView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/SlackListView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/Theme.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/ThreadViews.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/WorkspaceTerminal.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/WorkspaceTerminal.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/UI/WorkspaceView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/UI/WorkspaceView.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Voice/SpeechIO.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Voice/SpeechIO.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Voice/VoiceController.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Voice/VoiceController.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Switchyard/Voice/VoiceRules.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/Crew/Voice/VoiceRules.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/DemoTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/DemoTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/Fixtures/yardd-capture.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/Fixtures/yardd-capture.json"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/HomeFeedTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/HomeFeedTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/HostAddressTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/HostAddressTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/MarkdownTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/MarkdownTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/SlackTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/SlackTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/SpeechTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/SpeechTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/VoiceRulesTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/VoiceRulesTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/WorkspaceTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/WorkspaceTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardTests/YardTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewTests/YardTests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/SwitchyardUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "R",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/README.md"
+    },
+    {
+      "status": "D",
+      "path": "mobile/Switchyard/Demo/demo-workspace.json"
+    },
+    {
+      "status": "M",
+      "path": "mobile/project.yml"
+    },
+    {
+      "status": "M",
+      "path": "mobile/scripts/prepare.sh"
+    },
+    {
+      "status": "M",
+      "path": "mobile/scripts/screenshots.sh"
+    },
+    {
+      "status": "M",
+      "path": "mobile/scripts/testflight.sh"
+    },
+    {
+      "status": "M",
+      "path": "scripts/install-host.sh"
+    },
+    {
+      "status": "M",
+      "path": "scripts/release.sh"
+    },
+    {
+      "status": "M",
+      "path": "scripts/remote-install.sh"
+    },
+    {
+      "status": "M",
+      "path": "scripts/screenshots/bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "scripts/screenshots/package.json"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/agentTools.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/agentTools.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/oneshot.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/restricted.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/scope.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/scope.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "ui/index.html"
+    },
+    {
+      "status": "M",
+      "path": "ui/package.json"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AutomationsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/BugReporterButton.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorPicker.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/MobileSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/PhoneWelcome.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SessionHandover.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SettingsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/agents.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/agents.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/appUpdate.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/appUpdate.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/bugReporter.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/bugReporter.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/connectors.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/connectors.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/engines.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/engines.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/fileLinks.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/fileLinks.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/main.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/mobile.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/mobile.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/notify.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/notify.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/prPeek.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/prPeek.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/procs.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slack.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/useVoice.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/voice.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/voice.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/widget.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/widget.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/agent-faces.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/mcp-oauth"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/README.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/approved-design.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/bug-reporter.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/connectors.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/import.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/mobile.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/notifications.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/queue.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/voice.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/loops.json"
+    },
+    {
+      "status": "M",
+      "path": "verify/loops/README.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/loops/install.sh"
+    },
+    {
+      "status": "M",
+      "path": "verify/loops/run.sh"
+    },
+    {
+      "status": "M",
+      "path": "verify/package.json"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/browser.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/cli.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/cli.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/common.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/iso.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/land.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/loop.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/notify.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/notify.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-03T17:44:54.960Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "f15d659145e1fc07b734ee231b5bfb218a2a0f1c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "31f40385384f87803bddf708c4daa74999e1d989642b7fc5839d7661f492c547"
+        }
+      ],
+      "addedAt": "2026-12-03T17:45:02.605Z",
+      "cmd": "cd ui && bun test",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "f15d659145e1fc07b734ee231b5bfb218a2a0f1c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-navigation.json",
+          "sha256": "347c43196d3f010282e6a738e513b89c87ce760e9852b67c821229d687ae9d15"
+        }
+      ],
+      "addedAt": "2026-12-03T17:45:31.791Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "7e02c06dfad982b873e2d66320a98d6a25f0448b9dea469a9dfb67824469e0ad"
+        }
+      ],
+      "addedAt": "2026-12-03T17:45:49.576Z",
+      "cmd": "cd ui && bun test && cd ../verify && bun test && cd ../sidecar/yard-claude && bun test",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "e888de6e17bcf5eb45ef0b5b074bea5a7d5671d18e9838ca760f4d6753f97bc9"
+        }
+      ],
+      "addedAt": "2026-12-03T17:45:50.622Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd -- --skip files::tests",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-navigation.json",
+          "sha256": "5cc84aa06b75b4cc4720f924fea7b9d1a31b85b3310f716d6f3a4e669a5f649c"
+        }
+      ],
+      "addedAt": "2026-12-03T17:46:13.044Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "dc28bfde2677efbd9516cc780baeb146ee3234a305708409735c927b3f706fef"
+        }
+      ],
+      "addedAt": "2026-12-03T17:46:13.085Z",
+      "cmd": "verify/yv design-check --base 27ef834d450c",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "a55690b76b7fb31df0223c0ddaab0db52e5d32cee22657fd67f4c0cb4f82dc55"
+        },
+        {
+          "path": "p7-top-mobile-mobile.png",
+          "sha256": "1fd113e2e3dc00769791cd6a6cb2980666a21cfe1cdb98cb552cbed4c95c39c8"
+        }
+      ],
+      "addedAt": "2026-12-03T17:47:27.338Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "7d194b0ade34deb45f3c40f6e044182692db591803300a7601d4df42eb8faa6a"
+        },
+        {
+          "path": "p8-top-desktop-desktop.png",
+          "sha256": "eb2f094d41b2b7ee8b7d757c6357da01746b1cd7e843cc18ed46864613b49a6e"
+        }
+      ],
+      "addedAt": "2026-12-03T17:47:27.380Z",
+      "failedApi": []
+    }
+  ]
+}

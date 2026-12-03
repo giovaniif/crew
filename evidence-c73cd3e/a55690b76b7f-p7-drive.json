@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "c73cd3e5f0e8fa337232b37dd3a252568d8de758",
+    "short": "c73cd3e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T17:46:07.179Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/crew-rename/.verify/drives/2026-12-03T17-47-20-194Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2125,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/crew-rename/.verify/drives/2026-12-03T17-47-20-194Z/top-mobile-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

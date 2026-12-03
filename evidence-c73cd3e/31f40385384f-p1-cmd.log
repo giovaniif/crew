@@ -1,0 +1,385 @@
+$ cd ui && bun test
+# exit 1 after 414 ms at f15d659145e1fc07b734ee231b5bfb218a2a0f1c
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/mobile.test.ts:
+ 6 |   expect(mobileHost(" https://yard.example.ts.net/ ")).toBe("https://yard.example.ts.net");
+ 7 |   for (const value of ["http://yard.test", "https://localhost", "https://127.0.0.1", "https://[::1]", "https://user:pass@yard.test", "https://yard.test/path", "https://yard.test/?token=x"]) {
+ 8 |     expect(mobileHost(value)).toBeNull();
+ 9 |   }
+10 |   const link = new URL(mobileLink("https://yard.test:8443")!);
+11 |   expect(link.protocol).toBe("crew:");
+                             ^
+error: expect(received).toBe(expected)
+
+Expected: "crew:"
+Received: "switchyard:"
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/mobile.test.ts:11:25)
+(fail) phone setup accepts only private-network HTTPS page origins [0.54ms]
+56 |   const withInvite = phonePageLink("https://yard.test:8443", "https://testflight.apple.com/join/AbCd1234")!;
+57 |   expect(new URL(withInvite).searchParams.get("testflight")).toBe("https://testflight.apple.com/join/AbCd1234");
+58 |   expect(phonePageLink("https://yard.test", "https://evil.test/join/AbCd1234")).toBe("https://yard.test/?phone");
+59 |   expect(phonePageLink("http://localhost:47717")).toBeNull();
+60 | 
+61 |   expect(phonePage(withInvite)).toEqual({
+                                     ^
+error: expect(received).toEqual(expected)
+
+@@ -1,3 +1,3 @@
+  {
+-   "app": "crew://connect?host=https%3A%2F%2Fyard.test%3A8443",
++   "app": "switchyard://connect?host=https%3A%2F%2Fyard.test%3A8443",
+    "browser": "https://yard.test:8443/",
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/mobile.test.ts:61:33)
+(fail) the QR code opens the host's page, which any iPhone Camera opens even without the app [0.38ms]
+
+src/fileLinks.test.ts:
+48 | 
+49 | describe("fileError", () => {
+50 |   test("says what went wrong, and names an outdated host", () => {
+51 |     expect(fileError({ error: "/w/gone.csv was not found" })).toBe("/w/gone.csv was not found");
+52 |     expect(fileError({ op: "error", message: "no such session" })).toBe("No such session");
+53 |     expect(fileError({ op: "error", message: "unknown op `file.get`" })).toBe("That host runs an older Crew. Update it to download files.");
+                                                                              ^
+error: expect(received).toBe(expected)
+
+Expected: "That host runs an older Crew. Update it to download files."
+Received: "That host runs an older Switchyard. Update it to download files."
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/fileLinks.test.ts:53:74)
+(fail) fileError > says what went wrong, and names an outdated host [0.19ms]
+
+src/engines.test.ts:
+13 |       expect(ENGINE_LOGIN[e]).toBeTruthy();
+14 |     }
+15 |   });
+16 | 
+17 |   test("a queued message says when the agent gets it: mid-turn on Claude and Codex, next turn on OpenCode and Grok", () => {
+18 |     expect(queuedHint("claude")).toBe("the mate reads it after its current step");
+                                      ^
+error: expect(received).toBe(expected)
+
+Expected: "the mate reads it after its current step"
+Received: "the agent reads it after its current step"
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/engines.test.ts:18:34)
+(fail) engines > a queued message says when the agent gets it: mid-turn on Claude and Codex, next turn on OpenCode and Grok [0.14ms]
+
+src/agents.test.ts:
+261 |     expect(reduce(s, { t: "route", route: { page: "agentEdit", id: "g7" } }).route).toEqual({ page: "agentEdit", id: "h1~g7" });
+262 |   });
+263 |   test("an agent kept for an older host says to update it", () => {
+264 |     const kept = agent("g5", "On-call", { host: "h1" });
+265 |     const hosts = [{ id: "h1", name: "box", kind: "direct" as const, status: "connected" as const, ownAgents: false }];
+266 |     expect(keptNote(kept, hosts)).toContain("Use Update Crew on box's card");
+                                        ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "Use Update Crew on box's card"
+Received: "On-call still lives on this Mac because box runs an older Switchyard. Use Update Switchyard on box's card in Hosts so it lives there and answers from any Mac."
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/agents.test.ts:266:35)
+(fail) agents that live on their host > an agent kept for an older host says to update it [0.31ms]
+
+src/appUpdate.test.ts:
+17 | test("actions go to the app as a Tauri event, and nowhere in a browser", () => {
+18 |   const sent: unknown[][] = [];
+19 |   const app = { __TAURI__: { event: { emit: (...args: unknown[]) => { sent.push(args); return Promise.resolve(); } } } };
+20 |   expect(sendUpdateAction("notes", app)).toBe(true);
+21 |   expect(sendUpdateAction("restart", app)).toBe(true);
+22 |   expect(sent).toEqual([["crew:update-action", "notes"], ["crew:update-action", "restart"]]);
+                    ^
+error: expect(received).toEqual(expected)
+
+@@ -2,3 +2,3 @@
+    [
+-     "crew:update-action",
++     "switchyard:update-action",
+      "notes",
+@@ -6,3 +6,3 @@
+    [
+-     "crew:update-action",
++     "switchyard:update-action",
+      "restart",
+
+- Expected  - 2
++ Received  + 2
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/appUpdate.test.ts:22:16)
+(fail) actions go to the app as a Tauri event, and nowhere in a browser [0.26ms]
+
+src/bugReporter.test.ts:
+42 |   });
+43 | 
+44 |   test("saves what the button and Settings share", () => {
+45 |     saveBugReporter({ on: false, x: 40, y: 50 });
+46 |     expect(JSON.parse(memory.map.get("yard.bugReporter")!)).toEqual({ on: false, x: 40, y: 50 });
+47 |     expect(memory.events).toEqual(["crew:bug-reporter"]);
+                               ^
+error: expect(received).toEqual(expected)
+
+  [
+-   "crew:bug-reporter",
++   "switchyard:bug-reporter",
+  ]
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/bugReporter.test.ts:47:27)
+(fail) the bug reporter's place > saves what the button and Settings share [0.22ms]
+84 | });
+85 | 
+86 | describe("the report", () => {
+87 |   test("carries the words and where they were", () => {
+88 |     const text = reportMessage("  the button is cut off  ", "#/agents/g1", new Date("2026-12-01T18:00:00Z"));
+89 |     expect(text).toBe("Bug report from the Crew app.\n\nthe button is cut off\n\nPage: #/agents/g1\nSent: 2026-12-01T18:00:00.000Z");
+                      ^
+error: expect(received).toBe(expected)
+
+@@ -1,2 +1,2 @@
+- "Bug report from the Crew app.
++ "Bug report from the Switchyard app.
+  
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/bugReporter.test.ts:89:18)
+(fail) the report > carries the words and where they were [0.15ms]
+89 |     expect(text).toBe("Bug report from the Crew app.\n\nthe button is cut off\n\nPage: #/agents/g1\nSent: 2026-12-01T18:00:00.000Z");
+90 |   });
+91 | 
+92 |   test("an image-only report still says where", () => {
+93 |     const text = reportMessage("   ", "", new Date("2026-12-01T18:00:00Z"));
+94 |     expect(text).toBe("Bug report from the Crew app.\n\nPage: #/\nSent: 2026-12-01T18:00:00.000Z");
+                      ^
+error: expect(received).toBe(expected)
+
+@@ -1,2 +1,2 @@
+- "Bug report from the Crew app.
++ "Bug report from the Switchyard app.
+  
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/bugReporter.test.ts:94:18)
+(fail) the report > an image-only report still says where [0.12ms]
+
+src/navigation.test.ts:
+ 9 | 
+10 | describe("navigationEntries", () => {
+11 |   test("recent sessions come first, followed by every page and Import", () => {
+12 |     const entries = navigationEntries([session("old"), session("new", { updatedAt: 5 })], context, "");
+13 |     expect(entries.slice(0, 2).map((e) => e.title)).toEqual(["new", "old"]);
+14 |     expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Mates", "Automations", "Threads", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
+                                                                                ^
+error: expect(received).toEqual(expected)
+
+@@ -2,3 +2,3 @@
+    "New session",
+-   "Mates",
++   "Agents",
+    "Automations",
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/navigation.test.ts:14:76)
+(fail) navigationEntries > recent sessions come first, followed by every page and Import [0.84ms]
+59 |   });
+60 |   test("mates are destinations; their conversations are not listed apart", () => {
+61 |     const withAgents = { ...context, agents: [{ id: "g0", name: "Scribe", about: "" }, { id: "g1", name: "Reviewer", about: "Reviews" }] };
+62 |     const rows = navigationEntries([session("chat", { agent: "g1" }), session("mine")], withAgents, "");
+63 |     expect(rows.filter((e) => e.group === "Sessions").map((e) => e.title)).toEqual(["mine"]);
+64 |     expect(rows.filter((e) => e.group === "Mates").map((e) => e.route)).toEqual([{ page: "agent", id: "g0" }, { page: "agent", id: "g1" }]);
+                                                                             ^
+error: expect(received).toEqual(expected)
+
+- [
+-   {
+-     "id": "g0",
+-     "page": "agent",
+-   },
+-   {
+-     "id": "g1",
+-     "page": "agent",
+-   },
+- ]
++ []
+
+- Expected  - 10
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/navigation.test.ts:64:73)
+(fail) navigationEntries > mates are destinations; their conversations are not listed apart [0.26ms]
+109 | 
+110 | describe("a host's mates in Cmd-K", () => {
+111 |   test("name their host and are found by it", () => {
+112 |     const context = { localName: "This Mac", hosts: [{ id: "h1", name: "server" }], agents: [{ id: "h1~g1", name: "On-call", handle: "On-call", about: "Watches the pager", host: "h1" }, { id: "g2", name: "Scribe", about: "" }] };
+113 |     const found = navigationEntries([], context, "server").filter((e) => e.group === "Mates");
+114 |     expect(found.map((e) => e.id)).toEqual(["agent-h1~g1"]);
+                                         ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "agent-h1~g1",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/navigation.test.ts:114:36)
+(fail) a host's mates in Cmd-K > name their host and are found by it [0.27ms]
+
+src/voice.test.ts:
+135 |     expect(noRecognitionText("browser")).toBe("Voice input is not available in this browser. Chrome, Edge and Safari have it.");
+136 |   });
+137 |   test("the Mac app's window points at Safari and at the Mac's own dictation", () => {
+138 |     const text = noRecognitionText("macApp");
+139 |     expect(text).toContain("This app's window can't listen");
+140 |     expect(text).toContain("Open Crew in Safari or Chrome");
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "Open Crew in Safari or Chrome"
+Received: "This app's window can't listen. Open Switchyard in Safari or Chrome, or use your Mac's dictation (press the microphone key twice)."
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/voice.test.ts:140:18)
+(fail) noRecognitionText > the Mac app's window points at Safari and at the Mac's own dictation [0.13ms]
+140 |     expect(text).toContain("Open Crew in Safari or Chrome");
+141 |     expect(text).toContain("microphone key twice");
+142 |   });
+143 |   test("another app window points at a browser, not at Safari", () => {
+144 |     const text = noRecognitionText("app");
+145 |     expect(text).toContain("Open Crew in a browser");
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "Open Crew in a browser"
+Received: "This app's window can't listen. Open Switchyard in a browser, or use your system's dictation."
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/voice.test.ts:145:18)
+(fail) noRecognitionText > another app window points at a browser, not at Safari [0.09ms]
+
+src/widget.test.ts:
+55 |   test("initialize answers with the host and its context", () => {
+56 |     const step = route(msg("ui/initialize", { appInfo: { name: "x" }, protocolVersion: "2026-01-26" }), env, 100);
+57 |     expect(step.kind).toBe("reply");
+58 |     const r = (step as any).result;
+59 |     expect(r.protocolVersion).toBe("2026-01-26");
+60 |     expect(r.hostInfo.name).toBe("crew");
+                                 ^
+error: expect(received).toBe(expected)
+
+Expected: "crew"
+Received: "switchyard"
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/widget.test.ts:60:29)
+(fail) messages from the widget > initialize answers with the host and its context [0.59ms]
+
+src/connectors.test.ts:
+42 |   expect(newServerProblem("ok", "https://a.example/a b")).toContain("https");
+43 |   // A server on the host itself, for the connectors Crew holds.
+44 |   expect(newServerProblem("ok", "http://127.0.0.1:8080/mcp")).toContain("https");
+45 |   expect(newServerProblem("ok", "http://127.0.0.1:8080/mcp", true)).toBeNull();
+46 |   expect(newServerProblem("ok", "http://10.0.0.5:8080/mcp", true)).toContain("https");
+47 |   expect(newServerProblem("Crew", "https://a.example")).toContain("taken");
+                                                             ^
+error: Received value must be an array type, or both received and expected values must be strings.
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/connectors.test.ts:47:57)
+(fail) an added server is a plain name and https address [0.31ms]
+ 99 |   ]);
+100 |   const by = (id: string) => services.find((x) => x.id === id)!;
+101 |   expect(targetFor(by("linear"), claude)).toEqual({ kind: "auth", account: claude, server: "plugin:linear:linear" });
+102 |   // Not on Codex yet, and its address is known: added to Codex's config under the catalog's name.
+103 |   expect(targetFor(by("linear"), codex)).toEqual({ kind: "add", account: codex, server: "linear", url: "https://mcp.linear.app/mcp" });
+104 |   expect(targetFor(by("linear"), held)).toMatchObject({ kind: "add", server: "linear" });
+                                              ^
+error: expect(received).toMatchObject(expected)
+
+Matcher error: received value must be a non-null object
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/connectors.test.ts:104:41)
+(fail) connecting a service on an account: sign in, add first, open ChatGPT, or nothing [0.61ms]
+
+src/prPeek.test.ts:
+85 | 
+86 |   test("a reply, a refusal and an older host", () => {
+87 |     const pr = { number: 1 } as any;
+88 |     expect(peekResult({ pr })).toEqual({ pr });
+89 |     expect(peekResult({ error: "gh is not logged in" })).toEqual({ error: "gh is not logged in" });
+90 |     expect(peekResult({ error: "unknown op `pr.peek`" })).toEqual({ error: "this session's host runs an older Crew" });
+                                                               ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "error": "this session's host runs an older Crew",
++   "error": "this session's host runs an older Switchyard",
+  }
+
+- Expected  - 1
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/prPeek.test.ts:90:59)
+(fail) card wording > a reply, a refusal and an older host [0.23ms]
+
+src/notify.test.ts:
+159 |       "Needs your approval · Run a command: npm test",
+160 |     );
+161 |     expect(noticeText("failed", "Fix login", { ms: 5_000, error: "rate limited" }).body).toBe("Failed after 5s · rate limited");
+162 |   });
+163 |   test("an untitled session still gets a title", () => {
+164 |     expect(noticeText("finished", "").title).toBe("Crew");
+                                                   ^
+error: expect(received).toBe(expected)
+
+Expected: "Crew"
+Received: "Switchyard"
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/notify.test.ts:164:46)
+(fail) noticeText > an untitled session still gets a title [0.11ms]
+
+src/store.test.ts:
+171 |   });
+172 | 
+173 |   test("an op a host's older yardd does not know says to update that host", () => {
+174 |     let s = server(initial, { op: "snapshot", sessions: [], hosts: [{ id: "h1", name: "server", kind: "ssh", status: "connected" }] });
+175 |     s = server(s, { op: "error", for: "account.add", hostId: "h1", message: "unknown op `account.add`" });
+176 |     expect(s.error).toBe("server runs an older Crew. Use Update Crew on its card in Hosts, then try again.");
+                          ^
+error: expect(received).toBe(expected)
+
+Expected: "server runs an older Crew. Use Update Crew on its card in Hosts, then try again."
+Received: "server runs an older Switchyard. Use Update Switchyard on its card in Hosts, then try again."
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/store.test.ts:176:21)
+(fail) sessions > an op a host's older yardd does not know says to update that host [0.27ms]
+326 |     expect(s.procs.s1).toBeUndefined();
+327 |   });
+328 | 
+329 |   test("a remote yardd that does not know session.kill reads as a host to update", () => {
+330 |     const s = server(initial, { op: "hosts", hosts: [{ id: "h1", name: "TEST-box", kind: "direct", status: "connected" }] });
+331 |     expect(hostErrorText(s, "h1", "unknown op `session.kill`")).toBe(
+                                                                      ^
+error: expect(received).toBe(expected)
+
+Expected: "TEST-box runs an older Crew. Use Update Crew on its card in Hosts, then try again."
+Received: "TEST-box runs an older Switchyard. Use Update Switchyard on its card in Hosts, then try again."
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/crew-rename/ui/src/store.test.ts:331:65)
+(fail) session.procs > a remote yardd that does not know session.kill reads as a host to update [0.21ms]
+
+ 577 pass
+ 21 fail
+ 5317 expect() calls
+Ran 598 tests across 43 files. [403.00ms]
