@@ -8,6 +8,16 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **A new top for the sidebar.** Back and forward sit in one short line with the name, and the command palette is a field you can see ("Search or jump to… ⌘K") instead of a word with a key after it.
 - **A new icon:** three mates joined to each other, in the Mac and iOS apps.
 - **On a phone, the bug reporter no longer sits on Send.** It starts at the top of the page at phone width, where the composer's Send and Save buttons are not underneath it.
+- **Mates' Slack threads always start.** A busy disk no longer counts as an overloaded host: the check that holds new sessions now measures real CPU use, not the load average, and still waits when memory is short. A session a mate opens for a Slack thread or alert never waits in that queue at all; it starts at once and notes the pressure it went past.
+- **See a mate's Slack sessions.** Manage mates → Slack sessions lists each thread a mate is working: where it came from, whether it is running, idle or waiting (and why, for how long), its CPU and memory, and the PRs it opened, with stop, start, archive and restore. The conversation and the sidebar are unchanged. The host's Sessions tab also marks an ordinary session stuck in the queue for more than five minutes.
+- **A watched alert's triage is posted in the alert's thread** again, through the mate's own app, and never in its DM; a watched notice no longer gets a check mark.
+- **What you type in Crew reads in Slack as you.** A prompt sent from Crew to a mate's DM is posted with your own Slack account when it is connected, instead of the mate's app with a "from Switchyard" line.
+- **Import all Slack channels at once**, from Connectors → Slack → Channels, and the channel list's scrollbar no longer runs into the switches.
+- **Import new channels on their own.** A switch next to Import all brings in every channel you join from then on, at its first message or within two minutes, with no change to your Slack app.
+- **Slack messages arrive at once.** Each conversation now has its own lane, so a DM no longer waits behind a busy channel or a slow Slack lookup, and a new message shows before the sender's name is fetched.
+- **Voice works, in the browser and the desktop app.** Dictation and voice mode record in the page and the host turns your speech into text with a local Whisper model, about a second for a short sentence, with no API key and nothing leaving your server. A host without it hands the audio to a connected host that has it; English by default, `YARD_VOICE_LANGUAGE` picks another. The Linux installer sets it up.
+- **A mate's Slack DM is the mate.** The DM with a mate's own Slack app no longer shows as a second item: it is the mate's row, links to it open the mate's conversation, and reading one marks the other read.
+- **Named group DMs keep their name.** A group DM you named in Slack shows that name in the sidebar, the header and the composer, and a mate's thread in it says the name instead of an `mpdm-` code.
 
 ## 0.32.0 (2026-12-03)
 
