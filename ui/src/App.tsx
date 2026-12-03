@@ -3537,10 +3537,10 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
     actions.send(meta.id, text, attachments.map((a) => a.id));
   };
   const toAgent = (other: Agent) => (other.id === agent?.id ? null : `Goes to ${other.name}, not this ${agent ? "conversation" : "session"}`);
-  // Whose answers these are: the agent's face and name over each turn's answer.
+  // Whose answers these are: the agent's face and name over each turn's answer,
+  // or just the hour in a session with no agent.
   const answerKeys = useMemo(() => {
     const keys = new Set<string>();
-    if (!agent) return keys;
     let waiting = false;
     for (const it of items) {
       if (it.kind === "user" && !it.steered) waiting = true;
@@ -3561,10 +3561,11 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   useEffect(() => setStarting(false), [meta.status, state.errorCount, state.connected]);
   const renderItem = (item: Item) => (
     <Fragment key={item.key}>
-      {agent && answerKeys.has(item.key) && (
+      {answerKeys.has(item.key) && (agent || (item.kind === "assistant" && item.at != null)) && (
         <div className="agent-says">
-          <AgentAvatar agent={agent} size="sm" busy={busy && item.key === lastAnswerKey} />
-          <strong>{agent.name}</strong>
+          {agent && <AgentAvatar agent={agent} size="sm" busy={busy && item.key === lastAnswerKey} />}
+          {agent && <strong>{agent.name}</strong>}
+          {item.kind === "assistant" && item.at != null && <span className="msg-time">{hourOf(item.at)}</span>}
         </div>
       )}
     {item.kind === "connector" ? (
@@ -4418,6 +4419,9 @@ function WatchedNotice({ notice, names }: { notice: NonNullable<ReturnType<typeo
   );
 }
 
+/** A message's hour, on the reader's clock (`14:32`). */
+const hourOf = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
 function ItemView(props: {
   item: Item;
   /** For a hand-off note: the session on the other side. */
@@ -4441,7 +4445,13 @@ function ItemView(props: {
   switch (item.kind) {
     case "user": {
       const origin = originLabel(item.origin);
-      if (!item.attachments?.length && !origin) return <UserBubble text={item.text} />;
+      if (!item.attachments?.length && !origin)
+        return (
+          <>
+            <UserBubble text={item.text} />
+            {item.at != null && <span className="msg-time bubble-time">{hourOf(item.at)}</span>}
+          </>
+        );
       const from = origin && props.agents.find((a) => a.id === origin.agentId);
       const notice = item.origin?.kind === "slack" && item.origin.watched ? watchedNotice(item.text) : null;
       return (
@@ -4460,6 +4470,7 @@ function ItemView(props: {
             </div>
           ) : null}
           {item.text && (notice ? <WatchedNotice notice={notice} names={props.names ?? {}} /> : <UserBubble text={item.text} />)}
+          {!notice && item.at != null && <span className="msg-time bubble-time">{hourOf(item.at)}</span>}
         </div>
       );
     }

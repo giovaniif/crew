@@ -82,6 +82,21 @@ describe("applyEvent", () => {
     expect(done).toHaveLength(3);
   });
 
+  test("a message carries the hour it was sent, so the thread can show it", () => {
+    // yardd stamps user_message and assistant_message with its clock (emit).
+    const items = fold([
+      { type: "user_message", text: "hi", at: 1796259190123 },
+      { type: "turn_started", at: 1796259190123 },
+      { type: "assistant_message", itemId: "m", text: "hello", at: 1796259200000 },
+    ]);
+    expect(items[0]).toMatchObject({ kind: "user", at: 1796259190123 });
+    expect(items[2]).toMatchObject({ kind: "assistant", at: 1796259200000 });
+    // A log from an older yardd has no clock: the item has no hour, and nothing is drawn.
+    const old = fold([{ type: "user_message", text: "hi" }, { type: "assistant_message", itemId: "m", text: "hello" }]);
+    expect(old[0]).not.toHaveProperty("at");
+    expect(old[2]).not.toHaveProperty("at");
+  });
+
   test("a final message with no deltas is its own item", () => {
     const items = fold([{ type: "assistant_message", itemId: "m9", text: "Done." }]);
     expect(items).toEqual([{ kind: "assistant", key: "e0", itemId: "m9", text: "Done.", streaming: false }]);

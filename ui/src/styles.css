@@ -1418,6 +1418,10 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .agent-suggestions .btn-quiet:hover:not(:disabled) { color: var(--ink); background: var(--side); }
 .agent-suggestions .btn-quiet span:first-child { flex: 1 1 0; }
 .agent-says { display: flex; align-items: center; gap: 8px; margin: 4px 0 -4px; font-size: 13px; }
+/* A message's hour, on the reader's clock: beside the agent's name, under a
+   bubble, or on its own above an answer in a session with no agent. */
+.msg-time { color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.bubble-time { align-self: flex-end; margin-top: -4px; }
 /* Above a message the user did not type: who sent it. Right-aligned with the bubble. */
 .origin-badge { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 0 4px -2px 0; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .origin-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--off); }

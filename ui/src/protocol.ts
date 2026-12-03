@@ -858,7 +858,7 @@ export type AgentEvent =
   | { type: "turn_started"; at?: number }
   | { type: "turn_completed"; status: string; at?: number }
   | { type: "assistant_delta"; itemId: string; text: string }
-  | { type: "assistant_message"; itemId: string; text: string }
+  | { type: "assistant_message"; itemId: string; text: string; /** When it arrived (yardd's clock); older logs lack it. */ at?: number }
   /** Thinking: Claude's summarized thinking, Codex's reasoning summary. */
   | { type: "reasoning_delta"; itemId: string; text: string }
   | { type: "reasoning"; itemId: string; text: string }
@@ -959,7 +959,7 @@ export interface McpAuthState {
 export type Item =
   /** `steered`: sent while the agent worked and given to it mid-turn, at `at`. */
   | { kind: "user"; key: string; text: string; attachments?: Attachment[]; steered?: boolean; at?: number; origin?: MessageOrigin }
-  | { kind: "assistant"; key: string; itemId: string; text: string; streaming: boolean }
+  | { kind: "assistant"; key: string; itemId: string; text: string; streaming: boolean; /** When its final text arrived (yardd's clock); older logs lack it. */ at?: number }
   | { kind: "reasoning"; key: string; itemId: string; text: string; streaming: boolean }
   /** A turn's span, for "Worked for 1m 12s". Not drawn by itself. */
   | { kind: "turn"; key: string; start?: number; end?: number; status: string }
@@ -1045,7 +1045,8 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
           key,
           text: ev.text,
           ...(ev.attachments?.length ? { attachments: ev.attachments } : {}),
-          ...(ev.steered ? { steered: true, at: ev.at } : {}),
+          ...(ev.at != null ? { at: ev.at } : {}),
+          ...(ev.steered ? { steered: true } : {}),
           ...(ev.origin && ev.origin.kind !== "user" ? { origin: ev.origin } : {}),
         },
       ];
@@ -1069,9 +1070,9 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
     }
     case "assistant_message": {
       const i = inTurn(items, (it) => it.kind === "assistant" && it.itemId === ev.itemId);
-      if (i < 0) return [...items, { kind: "assistant", key, itemId: ev.itemId, text: ev.text, streaming: false }];
+      if (i < 0) return [...items, { kind: "assistant", key, itemId: ev.itemId, text: ev.text, streaming: false, ...(ev.at != null ? { at: ev.at } : {}) }];
       const next = items.slice();
-      next[i] = { ...(next[i] as Extract<Item, { kind: "assistant" }>), text: ev.text, streaming: false };
+      next[i] = { ...(next[i] as Extract<Item, { kind: "assistant" }>), text: ev.text, streaming: false, ...(ev.at != null ? { at: ev.at } : {}) };
       return next;
     }
     case "tool_started": {
