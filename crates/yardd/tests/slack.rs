@@ -1463,7 +1463,12 @@ async fn a_watched_turn_cannot_change_the_agents_setup_or_pass_its_access_on() {
     let ts = fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": null, "bot_id": "BDATADOG", "subtype": "bot_message", "username": "Datadog", "text": calls.join(" ") }));
     let sid = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{ts}")).await;
     c.wait_turn_done(&sid, 0).await;
-    assert!(FakeSlack::posts(&fake.state(), &ts).is_empty());
+    // The turn's own answer posts in the thread (a triage), but the tool call
+    // it tried never does: the read-only turn refused it.
+    assert!(
+        !FakeSlack::posts(&fake.state(), &ts).iter().any(|p| p.contains("TEST-looking into it")),
+        "a read-only turn's slack_reply never posts"
+    );
     for tool in ["slack_reply", "remember", "update_setup"] {
         let r = tool_results(&sb, tool).last().unwrap().clone();
         assert!(r["isError"] == true && r["text"].as_str().unwrap().contains("read-only"), "{r}");

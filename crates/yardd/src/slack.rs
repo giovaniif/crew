@@ -2764,7 +2764,10 @@ fn message_text(ev: &Value) -> String {
 /// :eyes: on each message swapped for how the turn ended. `approval` is the
 /// note that the turn waits on the owner; the turn goes on, so :eyes: stays.
 pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value]) {
-    let origins: Vec<_> = origins.iter().filter(|o| o["watched"] != true && !(o["fromSwitchyard"] == true && o["channel"].is_null())).cloned().collect();
+    // A watched channel's notice is answered in its own thread, through the
+    // agent's app: the alert's triage belongs where the alert was posted. Its
+    // session is the per-thread one, so the agent's DM is never touched.
+    let origins: Vec<_> = origins.iter().filter(|o| !(o["fromSwitchyard"] == true && o["channel"].is_null())).cloned().collect();
     if origins.is_empty() {
         return;
     }
@@ -2841,7 +2844,7 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
         }
     }
     if let Some(mark) = mark {
-        for o in origins {
+        for o in origins.iter().filter(|o| o["watched"] != true) {
             let (Some(channel), Some(ts)) = (o["channel"].as_str(), o["ts"].as_str()) else { continue };
             let token = token_for(o);
             if token.is_empty() {
