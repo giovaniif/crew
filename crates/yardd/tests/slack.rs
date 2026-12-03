@@ -1584,6 +1584,25 @@ async fn inbox_list(c: &mut Client, what: &str, pred: impl Fn(&[Value]) -> bool)
 }
 
 #[tokio::test]
+async fn a_group_dm_named_in_slack_shows_its_name() {
+    let fake = FakeSlack::start();
+    fake.request("POST", "/_fake/rename", &json!({ "channel": "G0TRIO", "name": "TEST-Engineering Plan: Cycle 6" }));
+    let sb = Sandbox::new("slack-named-group");
+    let env = [("YARD_SLACK_API", fake.api())];
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let daemon = sb.start_with(&env);
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    connect_me(&mut c).await;
+
+    // Slack's own name for a group DM (mpdm-…) is not a name; one a person gave it is.
+    let list = inbox_list(&mut c, "the DMs synced", |l| l.len() == 2).await;
+    let group = list.iter().find(|v| v["id"] == "G0TRIO").expect("the group DM is listed");
+    assert_eq!(group["kind"], "mpim");
+    assert_eq!(group["name"], "TEST-Engineering Plan: Cycle 6");
+}
+
+#[tokio::test]
 async fn the_owners_direct_messages_come_into_crew_new_ones_too() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-inbox");

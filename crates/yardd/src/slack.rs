@@ -636,6 +636,7 @@ impl Slack {
         }
         let name = match self.api(token, "conversations.info", &[("channel", channel)]).await {
             Ok(v) if v["channel"]["is_im"] == true => "Direct message".to_string(),
+            Ok(v) if v["channel"]["is_mpim"] == true => named_group_dm(&v["channel"]).unwrap_or_else(|| "Group DM".to_string()),
             Ok(v) => v["channel"]["name"].as_str().map(|n| format!("#{n}")).unwrap_or_else(|| channel.to_string()),
             Err(_) => return channel.to_string(),
         };
@@ -1168,6 +1169,13 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     broadcast(app);
     let _ = direct.send(json!({ "op": "slack", "slack": view(app), "ref": msg["ref"] }).to_string());
     Ok(())
+}
+
+/// The name a person gave a group DM in Slack. Slack names an unnamed one
+/// itself (`mpdm-ana--bo--you-1`), which is no name to show: the members are.
+pub(crate) fn named_group_dm(conversation: &Value) -> Option<String> {
+    let name = conversation["name"].as_str()?.trim();
+    (!name.is_empty() && !name.starts_with("mpdm-")).then(|| name.to_string())
 }
 
 /// Names for the Slack members a conversation mentions, by id. Slack writes
@@ -3244,6 +3252,14 @@ pub fn split(text: &str, max: usize) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_group_dm_shows_the_name_a_person_gave_it_and_not_slacks_own() {
+        assert_eq!(named_group_dm(&json!({ "is_mpim": true, "name": "Engineering Plan: Cycle 6" })).as_deref(), Some("Engineering Plan: Cycle 6"));
+        assert_eq!(named_group_dm(&json!({ "is_mpim": true, "name": "mpdm-ana--bo--you-1" })), None);
+        assert_eq!(named_group_dm(&json!({ "is_mpim": true, "name": "  " })), None);
+        assert_eq!(named_group_dm(&json!({ "is_mpim": true })), None);
+    }
 
     #[test]
     fn his_token_goes_to_slacks_own_file_addresses_only() {
