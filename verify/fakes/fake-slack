@@ -303,10 +303,12 @@ function api(method, p, auth, port) {
       const blocks = p.blocks ? JSON.parse(p.blocks) : [];
       // Which bot posted: an agent's own (@agent) or the shared one.
       state.posts.push({ channel: p.channel, thread_ts: p.thread_ts ?? null, text: p.text, ts, blocks, app: token.includes("agent") ? "agent" : "shared" });
-      // His DM with an agent's app holds what its bot says there too.
+      // His DM with an agent's app holds what its bot says there too, and his
+      // own app hears it, as Slack sends his DMs' messages to it.
       if (p.channel === "D0OWNER" && token.includes("agent")) {
         const bot = token.includes("agent-2") ? AGENT_BOT_2 : AGENT_BOT;
-        ownerDm(bot).messages.push({ type: "message", user: bot, bot_id: bot === AGENT_BOT ? "BAGENT" : "BAGENT2", text: p.text, ts: realTs(), ...(p.thread_ts ? { thread_ts: p.thread_ts } : {}) });
+        ownerDm(bot);
+        events({ app: "you", user: bot, bot_id: bot === AGENT_BOT ? "BAGENT" : "BAGENT2", channel: "D0OWNER", text: p.text, ...(p.thread_ts ? { thread_ts: p.thread_ts } : {}) });
       }
       return { ok: true, channel: p.channel, ts, message: { text: p.text, ts } };
     }
