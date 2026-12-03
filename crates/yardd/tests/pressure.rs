@@ -283,3 +283,29 @@ async fn a_running_turn_quiet_under_pressure_is_listed_as_stalled_until_it_moves
     })
     .await;
 }
+
+#[tokio::test]
+async fn disk_wait_admits_sessions_and_cpu_saturation_queues_them() {
+    let sb = Sandbox::new("pressure-cpu");
+    let readings = sb.root.join("readings.json");
+    write_readings(&readings, json!({ "load": 10000.0, "cpu": 12.0, "memFree": 4 * GIB }));
+    let d = sb.start_with(&[
+        ("YARD_TEST_READINGS", readings.to_str().unwrap()),
+        ("YARD_TEST_IGNORE_LOAD", "0"),
+    ]);
+    let mut c = d.client().await;
+    let disk = host_after(&mut c, 0, "the high disk-wait load", |h| h["load"] == 10000.0).await;
+    assert!(disk["pressure"].is_null(), "disk wait alone must not hold sessions: {}", disk["pressure"]);
+    assert!(disk["episode"].is_null());
+    let sid = c.create(&sb.folder("proj"), "TEST-admitted during disk wait", json!({})).await;
+    c.wait_turn_done(&sid, 0).await;
+
+    let from = c.mark();
+    write_readings(&readings, json!({ "load": 1.0, "cpu": 99.0, "memFree": 4 * GIB }));
+    let busy = host_after(&mut c, from, "the CPU-saturated sample", |h| h["load"] == 1.0).await;
+    assert_eq!(busy["episode"]["reasons"], json!(["cpu"]));
+    let from = c.mark();
+    let sid = c.create(&sb.folder("proj"), "TEST-held for CPU", json!({})).await;
+    let queued = c.wait_after(from, "queued for CPU", |m| m["sessionId"] == sid && m["event"]["type"] == "queued").await;
+    assert!(queued["event"]["reason"].as_str().unwrap().contains("CPU"), "{queued}");
+}
