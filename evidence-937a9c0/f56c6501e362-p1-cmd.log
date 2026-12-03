@@ -1,0 +1,40 @@
+$ verify/yv map run slack --recipe import-all-channels
+# exit 1 after 30078 ms at 3889e75a20e476bed3429fd4ab2cde71a766c8dd
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-03T13:50:24.540Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "import-all-channels",
+          "status": "fail",
+          "ms": 15090,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"expect\":\"role:button:Import all\"}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-watched-replies/.verify/drives/2026-12-03T13-50-10-723Z/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "- button \\\"PostHog\\\"\\n    - text: Product analytics and flags\\n    - button \\\"Connect PostHog\\\": Connect\\n  - group \\\"Notion\\\":\\n    - strong:\\n      - button \\\"Notion\\\"\\n    - text: Pages, databases and comments\\n    - button \\\"Connect Notion\\\": Connect\\n  - group \\\"Atlassian\\\":\\n    - strong:\\n      - button \\\"Atlassian\\\"\\n    - text: Jira and Confluence\\n    - button \\\"Connect Atlassian\\\": Connect\\n  - group \\\"Vercel\\\":\\n    - strong:\\n      - button \\\"Vercel\\\"\\n    - text: Deployments and logs\\n    - button \\\"Connect Vercel\\\": Connect\\n  - strong: Your own server\\n  - text: Any https MCP address\\n  - button \\\"Add\\\"\\n- region \\\"Messaging\\\":\\n  - heading \\\"Messaging\\\" [level=2]\\n  - paragraph: Your own Slack, and who can talk to your agents there.\\n  - region \\\"Slack\\\":\\n    - strong: Slack\\n    - text: As @test-owner in TEST-workspace\\n    - status: Connected\\n    - list:\\n      - listitem: Direct messages all of them, new ones too\\n      - listitem:\\n        - text: Channels none imported\\n        - button \\\"Done\\\" [expanded]\\n        - list:\\n          - listitem:\\n            - text: \\\"#general\\\"\\n            - 'switch \\\"Import #general\\\"'\\n          - listitem:\\n            - text: \\\"#secret-plans · private\\\"\\n            - 'switch \\\"Import #secret-plans\\\"'\\n    - list:\\n      - listitem: Files, images and videos shown here, shared as you\\n    - list:\\n      - listitem:\\n        - text: TEST-Owner UOWNER Can request tool use\\n        - button \\\"Remove TEST-Owner\\\": Remove\\n    - text: xoxp-…TEST · xapp-…TEST\\n    - button \\\"Disconnect your Slack\\\": Disconnect\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 16% · Memory 58%\\\": iso-host 16% · 58%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"expect\\\":\\\"role:button:Import all\\\"}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-watched-replies/.verify/drives/2026-12-03T13-50-10-723Z/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/import-all-channels",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
