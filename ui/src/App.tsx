@@ -13,7 +13,7 @@ import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { SlackIcons } from "./SlackIcon";
-import { slackPlaceRoute, sidebarSlackConversations } from "./slackInbox";
+import { mateOfDm, slackPlaceRoute, sidebarSlackConversations, withoutMateDms } from "./slackInbox";
 import { AgentSessionsPage } from "./AgentSessionsPage";
 import { agentHost, agentOf, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
 import { queueWait, size, stateText } from "./hosts";
@@ -1275,8 +1275,9 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const { placements, place } = useSidebarPlacement();
   const slackKey = (c: SlackConversation) => `slack:${c.team}/${c.id}`;
   const agentKey = (a: Agent) => `agent:${a.id}`;
-  // Opened-only channels can feed Threads, but never return to the sidebar.
-  const slackConversations = sidebarSlackConversations(state.slackInbox);
+  // Opened-only channels can feed Threads, but never return to the sidebar;
+  // a mate's DM is the mate's own row.
+  const slackConversations = withoutMateDms(sidebarSlackConversations(state.slackInbox), state.agents, state.slack?.agentApps);
   const sidebarKeys = [...state.agents.map(agentKey), ...slackConversations.map(slackKey)];
   const extraGroups = new Map<string, string[]>();
   const extraPinned: string[] = [];
@@ -3519,6 +3520,11 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
   // A conversation an agent left behind when it moved: read, not answered.
   const sharedDm = agent?.chat === meta.id && state.slack?.agentApps?.[agent.id]?.ownerDmSync;
+  // Its Slack DM is this conversation: seen here, it is read in his Slack too.
+  const mateDm = sharedDm ? state.slackInbox.find((c) => mateOfDm(c, [agent], state.slack?.agentApps) === agent.id) : undefined;
+  useEffect(() => {
+    if (mateDm && mateDm.unread > 0 && mateDm.lastTs > mateDm.lastRead) actions.slackRead(mateDm.team, mateDm.id, mateDm.lastTs);
+  }, [mateDm?.team, mateDm?.id, mateDm?.lastTs, mateDm?.unread]);
   const earlier = !!agent && (isEarlierConversation(agent, meta.id) || (!!place && host !== agentHost(agent)));
   // The agents live on the hub: a remote session's box offers them only in
   // an agent's own conversation.

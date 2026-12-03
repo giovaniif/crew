@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackConversation, SlackMessage } from "./protocol";
-import { applyFormat, applyLink, applyMessage, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, readListPrefs, shownConversations, sidebarConversations, sidebarSlackConversations, startsGroup, suggestAgents, suggestMentions } from "./slackInbox";
+import { applyFormat, applyLink, applyMessage, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mateOfDm, mateOfSlackRoute, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, readListPrefs, shownConversations, sidebarConversations, sidebarSlackConversations, startsGroup, suggestAgents, suggestMentions, withoutMateDms } from "./slackInbox";
 import { initial, parseHash, reduce, routeHash } from "./store";
 // The same cases yardd's `mention_handle` is tested on: the box must say a
 // message calls an agent exactly when yardd will make it a mention.
@@ -295,5 +295,33 @@ describe("badgeCount", () => {
     expect(badgeCount({ kind: "channel", unread: 5, mentions: 0 })).toBe(0);
     expect(badgeCount({ kind: "channel", unread: 5, mentions: 2 })).toBe(2);
     expect(badgeCount({ kind: "group", unread: 1 })).toBe(0);
+  });
+});
+
+describe("a mate's Slack DM", () => {
+  const apps = {
+    g1: { step: "ready", appId: "A1", teamId: "T", teamName: "W", handle: "reviewer", botUser: "UBOT1", ownerName: "Gio", ownerDmSync: true, canRedirect: true },
+    g2: { step: "ready", appId: "A2", teamId: "T", teamName: "W", handle: "old", botUser: "UBOT2", ownerName: "Gio", canRedirect: true },
+  } satisfies Record<string, SlackAgentApp>;
+  const agents = [{ id: "g1" }, { id: "g2" }];
+  const dm = (id: string, peer: string, team = "T") => conv(id, { team, peer });
+
+  test("is the mate whose bot it is with, when their messages are shared", () => {
+    expect(mateOfDm(dm("D1", "UBOT1"), agents, apps)).toBe("g1");
+    // Another workspace's DM with the same bot id, a person, an older yardd's app (no sync said).
+    expect(mateOfDm(dm("D2", "UBOT1", "T2"), agents, apps)).toBeUndefined();
+    expect(mateOfDm(dm("D3", "UANA"), agents, apps)).toBeUndefined();
+    expect(mateOfDm(dm("D4", "UBOT2"), agents, apps)).toBeUndefined();
+    expect(mateOfDm(conv("G1", { kind: "mpim", peer: "UBOT1" }), agents, apps)).toBeUndefined();
+    expect(mateOfDm(dm("D1", "UBOT1"), agents, undefined)).toBeUndefined();
+  });
+
+  test("leaves the list, and its route opens the mate unless it is a thread", () => {
+    const list = [dm("D1", "UBOT1"), dm("D3", "UANA")];
+    expect(withoutMateDms(list, agents, apps).map((c) => c.id)).toEqual(["D3"]);
+    expect(mateOfSlackRoute({ page: "slack", team: "T", channel: "D1" }, list, agents, apps)).toBe("g1");
+    expect(mateOfSlackRoute({ page: "slack", team: "T", channel: "D1", thread: "1.0" }, list, agents, apps)).toBeUndefined();
+    expect(mateOfSlackRoute({ page: "slack", team: "T", channel: "D3" }, list, agents, apps)).toBeUndefined();
+    expect(mateOfSlackRoute({ page: "agent", id: "g1" }, list, agents, apps)).toBeUndefined();
   });
 });

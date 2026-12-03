@@ -51,6 +51,31 @@ export function sidebarSlackConversations(list: SlackConversation[]): SlackConve
   return list.filter((c) => c.kind === "im" || c.kind === "mpim" || c.imported !== false || c.favorite);
 }
 
+/** The mate whose own app this DM is with: his Slack lists it as a DM with
+ *  the mate's bot, but in Crew it is that mate's conversation (the two share
+ *  their messages, `ownerDmSync`), so it is the mate's row and never a second
+ *  one. Older yardds say nothing about the sync, and the DM stays a row. */
+export function mateOfDm(c: Pick<SlackConversation, "kind" | "team" | "peer">, agents: { id: string }[], apps: Record<string, SlackAgentApp> | undefined): string | undefined {
+  if (c.kind !== "im" || !c.peer) return undefined;
+  return agents.find((a) => {
+    const app = apps?.[a.id];
+    return !!app?.ownerDmSync && app.teamId === c.team && app.botUser === c.peer;
+  })?.id;
+}
+
+/** His conversations without the DMs that are a mate's conversation. */
+export function withoutMateDms<C extends Pick<SlackConversation, "kind" | "team" | "peer">>(list: C[], agents: { id: string }[], apps: Record<string, SlackAgentApp> | undefined): C[] {
+  return list.filter((c) => !mateOfDm(c, agents, apps));
+}
+
+/** A route to a mate's DM (not a thread in it) opens the mate instead: the
+ *  mate's id, or undefined for any other route. */
+export function mateOfSlackRoute(route: Route, inbox: SlackConversation[], agents: { id: string }[], apps: Record<string, SlackAgentApp> | undefined): string | undefined {
+  if (route.page !== "slack" || route.thread) return undefined;
+  const c = inbox.find((x) => x.team === route.team && x.id === route.channel);
+  return c ? mateOfDm(c, agents, apps) : undefined;
+}
+
 /** The conversations the sidebar shows: newest first, `limit` of them, but
  *  never hiding one with unread messages or the one open. */
 export function shownConversations(list: SlackConversation[], limit: number, open: string | null): SlackConversation[] {

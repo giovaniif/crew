@@ -1,9 +1,10 @@
-import type { Agent, HostEntry, SessionMeta, SlackConversation } from "./protocol";
+import type { Agent, HostEntry, SessionMeta, SlackAgentApp, SlackConversation } from "./protocol";
 import type { Route } from "./store";
 import { ENGINE_NAME } from "./engines";
 import { hiddenFromSidebar } from "./automations";
 import type { RowState } from "./rowState";
 import { handleOf, isAgentConversation } from "./agents";
+import { withoutMateDms } from "./slackInbox";
 
 export type Attention = "Needs attention" | "Answered" | "Unread";
 
@@ -38,7 +39,7 @@ const PAGES: NavigationEntry[] = [
 /** Search the whole session catalog, including archived conversations and runs.
  *  The empty query lists recent sessions the sidebar shows: an hourly
  *  automation's archived runs would otherwise be all of them. */
-export function navigationEntries(sessions: SessionMeta[], context: { localName: string; hosts: Pick<HostEntry, "id" | "name">[]; slackInbox?: SlackConversation[]; agents?: Pick<Agent, "id" | "name" | "handle" | "about" | "chat" | "previous" | "host">[] }, query: string, attention: (s: SessionMeta) => Attention | undefined = () => undefined, markFor: (s: SessionMeta) => RowState | undefined = () => undefined): NavigationEntry[] {
+export function navigationEntries(sessions: SessionMeta[], context: { localName: string; hosts: Pick<HostEntry, "id" | "name">[]; slackInbox?: SlackConversation[]; slack?: { agentApps?: Record<string, SlackAgentApp> } | null; agents?: Pick<Agent, "id" | "name" | "handle" | "about" | "chat" | "previous" | "host">[] }, query: string, attention: (s: SessionMeta) => Attention | undefined = () => undefined, markFor: (s: SessionMeta) => RowState | undefined = () => undefined): NavigationEntry[] {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matches = (e: NavigationEntry) => words.every((word) => `${e.title} ${e.detail} ${e.search ?? ""}`.toLowerCase().includes(word));
   // Agents' conversations are reached through their agent, below.
@@ -71,7 +72,8 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
     })
     .filter(matches);
   const pages = PAGES.filter(matches);
-  const slack = (context.slackInbox ?? [])
+  // A mate's DM is offered as the mate.
+  const slack = withoutMateDms(context.slackInbox ?? [], context.agents ?? [], context.slack?.agentApps)
     .filter((c) => words.length || c.unread > 0)
     .map((c): NavigationEntry => ({
       id: `slack-${c.team}/${c.id}`,
