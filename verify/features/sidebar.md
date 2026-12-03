@@ -33,6 +33,18 @@ yv iso down
 
 ## Recipes
 
+### agents-come-first-and-quiet
+Viewports: desktop
+The agents a window knows are the first section of the list, above Pinned and
+Sessions, and the heading carries no status dot any more (the owner asked for
+quiet).
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-First","engine":"codex","model":"fake-fast","effort":"low"},"ref":"first"}' --wait '{"op":"agent.saved"}' --save first=agent.id
+yv drive new --viewport desktop --steps '[{"expect":{"css":".session-list .agent-dms","hasText":"TEST-First"}},{"eval":"(() => { const list = document.querySelector(\".session-list\"); const agents = list.querySelector(\".agent-dms\"); const sessions = [...list.querySelectorAll(\".section-toggle\")].find((b) => b.textContent.trim().startsWith(\"Sessions\")); return !!agents && !!sessions && !!(agents.compareDocumentPosition(sessions) & Node.DOCUMENT_POSITION_FOLLOWING); })()","equals":true},{"expect":"css:.agent-dms .dot-agents","count":0},{"expect":"css:.agent-dms .dot","count":0},{"shot":"agents-first"}]'
+yv api '{"op":"agent.delete","agentId":"{{first}}"}' --wait '{"op":"agents"}' >/dev/null 2>&1 || true
+```
+
 ### rows-show-status
 Expect at both viewports: every seeded session has a row; the approval one
 carries "Needs approval" (shown as its badge, read out to screen readers). At
