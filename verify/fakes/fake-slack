@@ -78,6 +78,7 @@
 //   POST /_fake/share {channel, user?, name, text?, thread_ts?}   someone shares a file there
 //   POST /_fake/old-app                his app has no file scopes until updated and approved again
 //   POST /_fake/read {channel, ts?}    he read it in Slack: conversations.info answers the new `last_read`
+//   POST /_fake/rename {channel, name} a group DM was named in Slack: its `name` is the new one
 //   POST /_fake/lapse                  the configuration tokens given so far stop working
 //   GET  /_fake/state                  {connections, opens, acks, calls, posts, ephemerals, reactions, manifests, updates, icons, deleted, marks}
 // The owner's posts (his user token: chat.postMessage, reactions, conversations.mark)
@@ -583,6 +584,14 @@ const server = Bun.serve({
       if (!c) return json({ ok: false, error: "channel_not_found" });
       c.last_read = b.ts ?? c.messages.map((m) => m.ts).sort().at(-1) ?? "0000000000.000000";
       return json({ ok: true, last_read: c.last_read });
+    }
+    // Someone named a group DM in Slack: conversations.list/info answer the new `name`.
+    if (url.pathname === "/_fake/rename" && req.method === "POST") {
+      const b = await req.json();
+      const c = inbox[b.channel];
+      if (!c) return json({ ok: false, error: "channel_not_found" });
+      c.name = b.name;
+      return json({ ok: true, name: c.name });
     }
     if (url.pathname === "/_fake/lapse" && req.method === "POST") {
       lapsedUpTo = issued;
