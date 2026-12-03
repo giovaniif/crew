@@ -2339,9 +2339,16 @@ pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
             let channel = dm["channel"]["id"].as_str().filter(|id| id.starts_with('D')).context("Slack did not return the owner's direct message")?;
             anyhow::ensure!(shared_dm_app(slack, origin).is_some(), "the Slack connection changed");
             let text = origin["mirrorText"].as_str().context("the prompt is missing")?;
-            let mirror = format!("*You, from Switchyard*\n{}", to_mrkdwn(text));
-            for part in split(&mirror, PART) {
-                slack.post(&record.bot_token, channel, "", &part).await?;
+            // As him where his own Slack is connected: the prompt then reads in
+            // Slack with his name and face, as if he had typed it there. Only
+            // without it does the agent's app post, and say where it came from.
+            let his = slack.me().map(|m| m.user_token).filter(|t| !t.is_empty());
+            let (token, body) = match his {
+                Some(token) => (token, to_mrkdwn(text)),
+                None => (record.bot_token.clone(), format!("*You, from Switchyard*\n{}", to_mrkdwn(text))),
+            };
+            for part in split(&body, PART) {
+                slack.post(&token, channel, "", &part).await?;
             }
             Ok::<_, anyhow::Error>(channel.to_string())
         }.await;
