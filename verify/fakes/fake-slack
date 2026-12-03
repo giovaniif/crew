@@ -271,7 +271,9 @@ function api(method, p, auth, port) {
       return { ok: true, access_token: "xoxb-agent-TEST", token_type: "bot", bot_user_id: AGENT_BOT, app_id: "A0AGENT", team: { id: "T0TEST", name: "TEST-workspace" }, authed_user: { id: "UOWNER" } };
     case "chat.postMessage": {
       if (kind === "user" && !token.includes("bad")) {
-        const c = inbox[p.channel];
+        // His own DM with an agent's app: conversations.open made it for the
+        // bot, and he is in it, so he may post there too.
+        const c = (inbox[p.channel] ??= p.channel === "D0OWNER" ? { kind: "im", user: "UOWNER", members: ["UOWNER"], messages: [] } : null);
         if (!c) return { ok: false, error: "channel_not_found" };
         if (!p.text) return { ok: false, error: "no_text" };
         const ts = realTs();

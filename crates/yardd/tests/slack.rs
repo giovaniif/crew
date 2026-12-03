@@ -205,6 +205,10 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_switchyard() {
     let sid = ask(&mut c, &id, "TEST-old private message").await;
     c.wait_turn_done(&sid, 0).await;
     agent_app(&mut c, d.port, &id).await;
+    // His own Slack too, so the prompt he types here can go in as him.
+    step(&mut c, json!({ "op": "slack.grant", "token": "xoxe-1-TEST-refresh", "me": true, "origin": "http://127.0.0.1" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.me.userToken", "token": "xoxp-you-TEST" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.me.appToken", "token": "xapp-1-you-TEST" })).await.unwrap();
 
     let seq = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-from the agent page" })).await;
@@ -212,7 +216,13 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_switchyard() {
     let posts = |s: &Value| s["posts"].as_array().unwrap().iter().filter(|p| p["channel"] == "D0OWNER").cloned().collect::<Vec<_>>();
     let state = fake.wait("the mirrored prompt and answer", |s| posts(s).len() == 2).await;
     let dm = posts(&state);
-    assert_eq!(dm[0]["text"], "*You, from Switchyard*\nTEST-from the agent page");
+    // The prompt went in as him, through his own Slack, with no "You, from
+    // Switchyard" line: Slack shows his name and face.
+    assert_eq!(dm[0]["text"], "TEST-from the agent page", "{state:#}");
+    assert!(
+        state["calls"].as_array().unwrap().iter().any(|c| c["method"] == "chat.postMessage" && c["token"] == "user" && c["params"]["text"] == "TEST-from the agent page"),
+        "posted with his user token: {state:#}"
+    );
     assert_eq!(dm[1]["text"], "Echo: TEST-from the agent page");
     assert!(dm.iter().all(|p| p["thread_ts"].is_null()));
     assert!(!state["posts"].to_string().contains("TEST-old private message"));
