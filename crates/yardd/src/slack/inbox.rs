@@ -158,6 +158,9 @@ impl Inbox {
             conn.busy_timeout(Duration::from_secs(5))?;
             conn.execute_batch("PRAGMA journal_mode = WAL;")?;
             conn.execute_batch(SCHEMA)?;
+            // The channels he was already in when auto-import was turned on, and
+            // every one found since: only one missing here is new to him.
+            conn.execute_batch("CREATE TABLE IF NOT EXISTS slack_known_channels (team TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (team, id));")?;
             // Tables made before channels could be imported.
             let _ = conn.execute_batch("ALTER TABLE slack_conversations ADD COLUMN imported INTEGER NOT NULL DEFAULT 0;");
             // And before favorites, people's pictures and attachments.
@@ -414,6 +417,16 @@ impl Inbox {
         self.with(|c| c.query_row("SELECT imported FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |r| r.get::<_, i64>(0)).optional())
             .flatten()
             .is_some_and(|v| v != 0)
+    }
+
+    fn know_channel(&self, team: &str, id: &str) {
+        self.with(|c| c.execute("INSERT OR IGNORE INTO slack_known_channels (team, id) VALUES (?1, ?2)", params![team, id]));
+    }
+
+    fn known_channel(&self, team: &str, id: &str) -> bool {
+        self.with(|c| c.query_row("SELECT 1 FROM slack_known_channels WHERE team = ?1 AND id = ?2", params![team, id], |_| Ok(())).optional())
+            .flatten()
+            .is_some()
     }
 
     fn opened(&self, team: &str, id: &str) -> bool {
@@ -1132,7 +1145,7 @@ async fn learn_message(app: &App, token: &str, team: &str, m: &Value) {
 }
 
 /// A conversation's kind and name as the sidebar shows it: a DM is the other
-/// person, a group DM the others' names.
+/// person, a group DM the name someone gave it in Slack, else the others' names.
 async fn describe(app: &App, token: &str, team: &str, me: &str, c: &Value) -> (String, String, String) {
     let id = c["id"].as_str().unwrap_or("");
     if c["is_im"] == true && c["is_mpim"] != true {
@@ -1142,6 +1155,9 @@ async fn describe(app: &App, token: &str, team: &str, me: &str, c: &Value) -> (S
         return ("im".into(), name, peer);
     }
     if c["is_mpim"] == true {
+        if let Some(name) = super::named_group_dm(c) {
+            return ("mpim".into(), name, String::new());
+        }
         let members = app.slack.api(token, "conversations.members", &[("channel", id), ("limit", "20")]).await.ok();
         let mut names = Vec::new();
         for u in members.iter().flat_map(|v| v["members"].as_array().cloned().unwrap_or_default()) {
@@ -1220,6 +1236,50 @@ async fn direct_conversations(app: &App, token: &str, types: &str) -> Result<Vec
     Ok(found)
 }
 
+/// Bring a channel he is in into Crew: listed with his DMs, its last 60 days
+/// loading in the background, then live.
+async fn import_channel(app: &Arc<App>, m: &MyApp, info: &Value) -> Result<()> {
+    let inbox = &app.slack.inbox;
+    let team = m.team_id.clone();
+    let channel = info["id"].as_str().context("no such channel")?.to_string();
+    let (kind, name, _) = describe(app, &m.user_token, &team, &m.user_id, info).await;
+    anyhow::ensure!(kind == "channel" || kind == "group", "That is not a channel.");
+    inbox.put_conversation(&team, &channel, &kind, &name, "");
+    inbox.with(|c| c.execute("UPDATE slack_conversations SET imported = 1 WHERE team = ?1 AND id = ?2", params![team, channel]));
+    inbox.know_channel(&team, &channel);
+    let app2 = app.clone();
+    let (token, channel2) = (m.user_token.clone(), channel.clone());
+    set_progress(app, |p| p.channels.push(channel.clone()));
+    tokio::spawn(async move {
+        if let Err(e) = load_conversation(&app2, &token, &team, &channel2).await {
+            eprintln!("yardd: slack inbox: importing {channel2}: {e:#}");
+        }
+        set_progress(&app2, |p| p.channels.retain(|c| *c != channel2));
+        app2.slack.inbox.touched();
+    });
+    inbox.touched();
+    Ok(())
+}
+
+/// With auto-import on, a channel he is in that Crew has never seen is new to
+/// him (joined or made since): import it. True when it was imported.
+async fn auto_import(app: &Arc<App>, m: &MyApp, info: &Value) -> bool {
+    let Some(id) = info["id"].as_str() else { return false };
+    if !m.auto_import || !(id.starts_with('C') || id.starts_with('G')) || info["is_mpim"] == true || info["is_im"] == true {
+        return false;
+    }
+    if app.slack.inbox.known_channel(&m.team_id, id) {
+        return false;
+    }
+    match import_channel(app, m, info).await {
+        Ok(()) => true,
+        Err(e) => {
+            eprintln!("yardd: slack inbox: auto-importing {id}: {e:#}");
+            false
+        }
+    }
+}
+
 pub(super) fn dm_discovery_interval() -> Duration {
     Duration::from_millis(std::env::var("YARD_SLACK_DM_DISCOVERY_MS").ok().and_then(|v| v.parse::<u64>().ok()).filter(|v| *v > 0).unwrap_or(120_000))
 }
@@ -1251,6 +1311,16 @@ pub(super) async fn discover_group_dms(app: &Arc<App>) {
             eprintln!("yardd: could not catch up Slack group DM: {e:#}");
         }
         inbox.touched();
+    }
+    // Channels he joined that no message has shown yet.
+    if me.auto_import {
+        let Ok(channels) = direct_conversations(app, token, "public_channel,private_channel").await else { return };
+        for c in channels {
+            if ready(app).is_none_or(|current| current.user_token != *token || !current.auto_import) {
+                return;
+            }
+            auto_import(app, &me, &c).await;
+        }
     }
 }
 
@@ -1358,6 +1428,15 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                 inbox.with(|c| c.execute("UPDATE slack_conversations SET synced = 0 WHERE team = ?1 AND id = ?2", params![team, channel]));
                 known = inbox.conversation(&team, channel);
             }
+            // A channel he is in that Crew has never seen: new to him, imported when he asked for that.
+            let channel_kind = known.as_ref().is_some_and(|(kind, ..)| kind == "channel" || kind == "group");
+            if channel_kind && !inbox.known_channel(&team, channel) {
+                if let Some(m) = ready(app).filter(|m| m.auto_import && m.team_id == team) {
+                    if let Ok(info) = app.slack.api(token, "conversations.info", &[("channel", channel)]).await {
+                        auto_import(app, &m, &info["channel"]).await;
+                    }
+                }
+            }
             let dm = known.is_some_and(|(kind, ..)| kind == "im" || kind == "mpim");
             let in_sidebar = dm || inbox.imported(&team, channel) || inbox.opened(&team, channel);
             let changed_ts = match ev["subtype"].as_str() {
@@ -1381,9 +1460,15 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                 }
                 Some("channel_join") | Some("channel_leave") | Some("group_join") | Some("group_leave") => None,
                 _ => {
-                    learn_message(app, token, &team, ev).await;
+                    // Shown at once; the names of anyone new follow when Slack has told them.
                     inbox.put_message(&team, channel, ev, true);
                     let ts = ev["ts"].as_str().map(str::to_string);
+                    if in_sidebar {
+                        if let Some(ts) = &ts {
+                            send_message(app, &team, channel, ts);
+                        }
+                    }
+                    learn_message(app, token, &team, ev).await;
                     // A reply changes its parent's count too.
                     if in_sidebar {
                         if let Some(parent) = ev["thread_ts"].as_str().filter(|t| Some(*t) != ts.as_deref()) {
@@ -1640,21 +1725,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let team = m.team_id.clone();
             if msg["on"].as_bool().unwrap_or(true) {
                 let info = app.slack.api(&m.user_token, "conversations.info", &[("channel", &channel)]).await?;
-                let (kind, name, _) = describe(app, &m.user_token, &team, &m.user_id, &info["channel"]).await;
-                anyhow::ensure!(kind == "channel" || kind == "group", "That is not a channel.");
-                inbox.put_conversation(&team, &channel, &kind, &name, "");
-                inbox.with(|c| c.execute("UPDATE slack_conversations SET imported = 1 WHERE team = ?1 AND id = ?2", params![team, channel]));
-                // Its 60 days load in the background.
-                let app2 = app.clone();
-                let (token, team2, channel2) = (m.user_token.clone(), team.clone(), channel.clone());
-                set_progress(app, |p| p.channels.push(channel.clone()));
-                tokio::spawn(async move {
-                    if let Err(e) = load_conversation(&app2, &token, &team2, &channel2).await {
-                        eprintln!("yardd: slack inbox: importing {channel2}: {e:#}");
-                    }
-                    set_progress(&app2, |p| p.channels.retain(|c| *c != channel2));
-                    app2.slack.inbox.touched();
-                });
+                import_channel(app, &m, &info["channel"]).await?;
             } else {
                 inbox.with(|c| {
                     c.execute("DELETE FROM slack_messages WHERE team = ?1 AND channel = ?2", params![team, channel])?;
@@ -1663,6 +1734,27 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             }
             inbox.touched();
             json!({ "op": "slack.inbox.imported", "team": team, "channel": channel, "on": msg["on"].as_bool().unwrap_or(true) })
+        }
+        "slack.inbox.autoImport" => {
+            let m = me.context("Your Slack is not connected.")?;
+            let on = msg["on"].as_bool().unwrap_or(true);
+            if on {
+                // The channels he is in now stay as he chose them; only later ones come by themselves.
+                let channels = direct_conversations(app, &m.user_token, "public_channel,private_channel").await?;
+                for c in &channels {
+                    if let Some(id) = c["id"].as_str() {
+                        inbox.know_channel(&m.team_id, id);
+                    }
+                }
+            }
+            // Saved without telling the connection: nothing about it changes.
+            app.slack.change(|c| {
+                if let Some(me) = c.me.as_mut() {
+                    me.auto_import = on;
+                }
+            });
+            super::broadcast(app);
+            json!({ "op": "slack.inbox.autoImported", "on": on })
         }
         "slack.inbox.send" => {
             let m = me.context("Your Slack is not connected.")?;

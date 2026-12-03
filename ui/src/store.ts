@@ -975,6 +975,8 @@ export interface Actions {
   slackChannels(): Promise<{ channels?: SlackChannel[]; error?: string }>;
   /** A channel into his inbox (60 days, then live), or out of it. */
   slackImport(channel: string, on: boolean): Promise<{ error?: string }>;
+  /** Channels he joins from now on: imported by themselves, or not. */
+  slackAutoImport(on: boolean): Promise<{ error?: string }>;
   /** A tool call's widget: its HTML, CSP, input and result. */
   widget(sessionId: string, id: string): Promise<{ widget?: WidgetRecord; error?: string }>;
   /** A call a widget makes to its own server. */
@@ -1485,6 +1487,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       slackImport: async (channel, on) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.import", channel, on }), 30_000);
+        return reply.error ? { error: reply.error as string } : {};
+      },
+      slackAutoImport: async (on) => {
+        const reply = await ask(inboxOp({ op: "slack.inbox.autoImport", on }), 60_000);
         return reply.error ? { error: reply.error as string } : {};
       },
       slackReact: async (team, channel, ts, name, add) => {

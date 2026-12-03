@@ -216,6 +216,24 @@ yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-
 yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-lunch tomorrow?"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"dm"},{"click":"role:button:1 reply"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"eval":"getComputedStyle(document.querySelector(\".slack-main\")).display","equals":"none"},{"shot":"thread"}]'
 ```
 
+### a-named-group-dm
+Viewports: both
+A group DM someone named in Slack ("Engineering Plan: Cycle 6") shows that
+name in the sidebar's Slack section and as the conversation's heading, not
+the members' names; Slack's own name for it (`mpdm-…`) never shows.
+
+```sh
+curl -sf -X POST "$(v slack)/_fake/rename" -H 'content-type: application/json' -d '{"channel":"G0TRIO","name":"TEST-Engineering Plan: Cycle 6"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
+for vp in desktop mobile; do
+yv drive 'slack:TEST-Engineering Plan: Cycle 6' --viewport $vp --steps '[{"expect":"role:heading:TEST-Engineering Plan: Cycle 6"},{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"eval":"!document.body.innerText.includes(\"mpdm-\")","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"named-group"}]'
+done
+yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Engineering Plan: Cycle 6"}},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana, TEST-Stranger"},"count":0},{"shot":"sidebar"}]'
+```
+
 ### reply-react-and-read
 Viewports: both
 From Crew, as the owner: a message posted in the DM shows at once and
@@ -268,6 +286,28 @@ for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sl
 yv api '{"op":"slack.inbox.sync.seen"}'
 yv drive connectors --viewport both --steps '[{"click":"role:button:Choose channels"},{"eval":"(() => { const list = document.querySelector(\".slack-channel-list\"); const sw = list.querySelector(\".slack-channel:last-child .switch\").getBoundingClientRect(); const box = list.getBoundingClientRect(); return sw.right <= box.right && sw.left >= box.left; })()","equals":true},{"eval":"(() => { const anyOff = [...document.querySelectorAll(\".slack-channel .switch\")].some((s) => s.getAttribute(\"aria-checked\") === \"false\"); return anyOff === !!document.querySelector(\".slack-import-all\"); })()","equals":true},{"shot":"channels"},{"click":"role:button:Done"}]'
 
+```
+
+### auto-import-new-channels
+Viewports: both
+In Choose channels, an "Import new channels" switch sits above the list,
+off at first. Switched on, a channel he joins afterwards comes into the
+sidebar's Slack section by itself with its message, while the channels he was
+already in keep their switches as they were.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-auto"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-auto"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-auto"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
+yv api '{"op":"slack.inbox.sync.seen"}'
+yv drive connectors --viewport mobile --steps '[{"click":"role:button:Choose channels"},{"expect":"role:switch:Import new channels automatically"},{"eval":"document.querySelector(\".slack-auto-import .switch\").getAttribute(\"aria-checked\")","equals":"false"},{"shot":"auto-import-off"}]'
+yv drive connectors --viewport desktop --steps '[{"click":"role:button:Choose channels"},{"eval":"document.querySelector(\".slack-auto-import .switch\").getAttribute(\"aria-checked\")","equals":"false"},{"shot":"auto-import-off"},{"click":"role:switch:Import new channels automatically"},{"wait":{"css":".slack-auto-import .switch[aria-checked=true]"}},{"shot":"auto-import-on"},{"click":"role:button:Done"}]'
+yv drive connectors --viewport mobile --steps '[{"click":"role:button:Choose channels"},{"wait":{"css":".slack-auto-import .switch[aria-checked=true]"}},{"eval":"(() => { const sw = document.querySelector(\".slack-auto-import .switch\").getBoundingClientRect(); const box = document.querySelector(\".slack-channel-picker\").getBoundingClientRect(); return sw.right <= box.right && sw.left >= box.left; })()","equals":true},{"shot":"auto-import-on"}]'
+curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0FRESH","name":"fresh"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UANA","channel":"C0FRESH","text":"TEST-welcome to #fresh"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "C0FRESH" and .imported == true)] | length > 0' > /dev/null && break; sleep 0.2; done
+yv drive 'slack:#fresh' --viewport both --steps '[{"expect":"role:heading:#fresh"},{"expect":{"css":".slack-messages"},"text":"TEST-welcome to #fresh"},{"shot":"fresh-channel"}]'
 ```
 
 ### import-a-channel
