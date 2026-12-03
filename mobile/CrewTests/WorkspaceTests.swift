@@ -1,5 +1,5 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 @MainActor
 final class WorkspaceTests: XCTestCase {
@@ -135,7 +135,7 @@ final class WorkspaceTests: XCTestCase {
     }
 
     func testDemoTerminalOpensAtItsSize() async throws {
-        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: DemoTransport(), demo: true)
+        let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: DemoTransport(), demo: true)
         yard.start()
         try await Task.sleep(for: .milliseconds(400))
         let pane = TerminalPaneModel(yard: yard, sessionId: "d2")
@@ -162,7 +162,7 @@ final class WorkspaceTests: XCTestCase {
     }
 
     func testDemoAnswersWorkspaceOps() async throws {
-        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: DemoTransport(), demo: true)
+        let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: DemoTransport(), demo: true)
         yard.start()
         try await Task.sleep(for: .milliseconds(400))
         yard.loadChanges("d1")

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 final class MarkdownTests: XCTestCase {
     func testBlocks() {

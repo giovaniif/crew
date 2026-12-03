@@ -1007,7 +1007,7 @@ async fn call(app: &Arc<App>, host: &str, name: &str, msg: Value) -> Result<Valu
     match crate::remote::request(app, host, msg).await {
         // Not a refusal: those may name an agent called anything.
         Err(e) if refusal_code(&e).is_none() && format!("{e:#}").contains("unknown op") => {
-            bail!("{name} runs an older Switchyard that cannot run agents. Use Update Switchyard on its card in Hosts, then try again.")
+            bail!("{name} runs an older Crew that cannot run agents. Use Update Crew on its card in Hosts, then try again.")
         }
         other => other,
     }
@@ -1558,7 +1558,7 @@ pub fn moves_away(msg: &Value, host: &str) -> bool {
 }
 
 fn older(host: &str) -> String {
-    format!("{host} runs an older Switchyard whose agents still live on the Mac that made them. Use Update Switchyard on its card in Hosts, then try again.")
+    format!("{host} runs an older Crew whose agents still live on the Mac that made them. Use Update Crew on its card in Hosts, then try again.")
 }
 
 /// An agent as the windows and other hosts see it: no seed.
@@ -2141,17 +2141,17 @@ pub fn recap(history: &[(String, String, u64)]) -> String {
 /// The preamble of an agent's first turn: who it is, then the user's notes.
 /// The notes are the user's own words, so they are given as instructions.
 /// `earlier`: the latest exchanges, when a fresh engine thread takes over.
-/// `tools`: its engine was given Switchyard's tools (see `agent_tools`).
+/// `tools`: its engine was given Crew's tools (see `agent_tools`).
 pub fn preamble(a: &Agent, earlier: &str, tools: bool, setup: &str, text: &str) -> String {
     let mut out = format!(
-        "You are {}, an agent the user set up in Switchyard, the app that runs their coding agents. Keep this role for the whole conversation.\n",
+        "You are {}, an agent the user set up in Crew, the app that runs their coding agents. Keep this role for the whole conversation.\n",
         who(a)
     );
     if !a.about.is_empty() {
         out.push_str(&format!("What you are for: {}\n", a.about));
     }
     if tools {
-        out.push_str("Switchyard's tools let you reach the user when you need them (notify_owner), message another agent and get its answer back (message_agent, list_agents), keep your memory up to date (remember, set_memory), post in a Slack thread you were asked in, at any time, as your own Slack app (slack_reply), and change your own setup when the user asks (update_setup: name, what you are for, instructions, look, model, folder, permission, Slack).\n");
+        out.push_str("Crew's tools let you reach the user when you need them (notify_owner), message another agent and get its answer back (message_agent, list_agents), keep your memory up to date (remember, set_memory), post in a Slack thread you were asked in, at any time, as your own Slack app (slack_reply), and change your own setup when the user asks (update_setup: name, what you are for, instructions, look, model, folder, permission, Slack).\n");
     }
     if !a.instructions.is_empty() {
         out.push_str(&format!("\n<instructions>\n{}\n</instructions>\n", a.instructions));

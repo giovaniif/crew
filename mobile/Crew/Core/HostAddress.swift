@@ -14,7 +14,7 @@ enum HostAddress {
     }
 
     static func fromLink(_ url: URL) -> URL? {
-        guard url.scheme == "switchyard", url.host == "connect",
+        guard url.scheme == "crew", url.host == "connect",
               let c = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let value = c.queryItems?.first(where: { $0.name == "host" })?.value else { return nil }
         return parse(value)

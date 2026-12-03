@@ -1,4 +1,4 @@
-//! Connectors Switchyard holds itself (`engine: "switchyard"`), end to end:
+//! Connectors Crew holds itself (`engine: "crew"`), end to end:
 //! the sign-in against a fake OAuth-protected MCP server that runs inside
 //! the test, the tokens' file, the bridge a scripted ACP session is given,
 //! and `yardd mcp-proxy` run the way that session's agent would run it.
@@ -25,7 +25,7 @@ use common::*;
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 
-const ENGINE: &str = "switchyard";
+const ENGINE: &str = "crew";
 
 /// The fake server's state, which a test reads and steers.
 #[derive(Default)]
@@ -361,7 +361,7 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
 
     let listed = add(&mut c, "fake", &url).await;
     let r = row(&listed, "fake");
-    assert_eq!((r["status"].as_str(), r["source"].as_str(), r["appTools"].as_u64()), (Some("needs-auth"), Some("switchyard"), Some(0)), "{r}");
+    assert_eq!((r["status"].as_str(), r["source"].as_str(), r["appTools"].as_u64()), (Some("needs-auth"), Some("crew"), Some(0)), "{r}");
     assert_eq!(r["origin"].as_str(), Some(fake.lock().unwrap().base.as_str()));
     let mode = std::fs::metadata(sb.data().join("held-connectors.json")).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
@@ -376,7 +376,7 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     c.wait_turn_done(&early, 0).await;
     c.wait_status(&early, "idle").await;
     // Only the server every session has (`request_connector`).
-    assert_eq!(names(&servers_given(&sb, "session/new")[0]), ["switchyard"]);
+    assert_eq!(names(&servers_given(&sb, "session/new")[0]), ["crew"]);
 
     let (open, landed) = start_sign_in(&mut c, "fake").await;
     assert_eq!(open["paste"], true);
@@ -393,7 +393,7 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     assert_eq!(q["scope"], "read write");
     let registered = fake.lock().unwrap().registrations[0].clone();
     assert_eq!(registered["redirect_uris"], json!([redirect]));
-    assert_eq!((registered["client_name"].as_str(), registered["token_endpoint_auth_method"].as_str()), (Some("Switchyard"), Some("none")));
+    assert_eq!((registered["client_name"].as_str(), registered["token_endpoint_auth_method"].as_str()), (Some("Crew"), Some("none")));
     assert_eq!(registered["grant_types"], json!(["authorization_code", "refresh_token"]));
 
     // A redirect with a state that is not this sign-in's is refused, and spends nothing.
@@ -429,7 +429,7 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     c.wait_status(&sid, "idle").await;
     let given = servers_given(&sb, "session/new");
     let entry = given[1][1].clone();
-    assert_eq!(names(&given[1]), ["switchyard", "fake"], "{given:?}");
+    assert_eq!(names(&given[1]), ["crew", "fake"], "{given:?}");
     assert_eq!(entry["args"], json!(["mcp-proxy"]));
     assert!(!entry.to_string().contains("TEST-"), "the agent is given a key of yardd's, not the token");
     let next = c.next_seq(&early);
@@ -437,7 +437,7 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     assert_eq!(c.wait_turn_done(&early, next).await["status"], "completed");
     c.wait_status(&early, "idle").await;
     let reopened = servers_given(&sb, "session/resume");
-    assert_eq!(names(&reopened[0]), ["switchyard", "fake"], "{reopened:?}");
+    assert_eq!(names(&reopened[0]), ["crew", "fake"], "{reopened:?}");
     // Nothing changed since: its next turn does not reopen it.
     let next = c.next_seq(&early);
     c.send(json!({ "op": "session.send", "sessionId": early, "text": "and again" })).await;
@@ -474,7 +474,7 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     }
 
     // An agent's conversation is scoped: a new agent's list is empty, so it
-    // gets Switchyard's tools only; one whose list names the connector gets both.
+    // gets Crew's tools only; one whose list names the connector gets both.
     let ada = agent(&mut c, "Ada", None).await;
     let ada_sid = ask(&mut c, &ada, "hi").await;
     c.wait_turn_done(&ada_sid, 0).await;
@@ -482,8 +482,8 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     let bo_sid = ask(&mut c, &bo, "hi").await;
     c.wait_turn_done(&bo_sid, 0).await;
     let given = servers_given(&sb, "session/new");
-    assert_eq!(names(&given[2]), ["switchyard"], "{given:?}");
-    assert_eq!(names(&given[3]), ["switchyard", "fake"], "{given:?}");
+    assert_eq!(names(&given[2]), ["crew"], "{given:?}");
+    assert_eq!(names(&given[3]), ["crew", "fake"], "{given:?}");
     // Ada's key would not be honoured even if it were made: the bridge of a
     // session answers for that session only, so Bo's entry differs from the owner's.
     assert_ne!(given[3][1]["env"], entry["env"]);
@@ -502,7 +502,7 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "still there?" })).await;
     assert_eq!(c.wait_turn_done(&sid, next).await["status"], "completed");
-    assert_eq!(names(servers_given(&sb, "session/resume").last().unwrap()), ["switchyard"]);
+    assert_eq!(names(servers_given(&sb, "session/resume").last().unwrap()), ["crew"]);
 
     no_secret_left_the_file(&c, &d);
 }
@@ -585,7 +585,7 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
     assert!(file(&sb).contains("TEST-client-1"), "the registration is kept for the next sign-in");
     let sid = c.create(&sb.folder("proj"), "hi", opencode()).await;
     c.wait_turn_done(&sid, 0).await;
-    assert_eq!(names(&servers_given(&sb, "session/new")[0]), ["switchyard"], "a connector that needs a sign-in is given to no session");
+    assert_eq!(names(&servers_given(&sb, "session/new")[0]), ["crew"], "a connector that needs a sign-in is given to no session");
 
     // Signing in again reuses the registration.
     fake.lock().unwrap().fail_refresh = false;

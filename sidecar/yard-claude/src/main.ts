@@ -121,7 +121,7 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
     allowDangerouslySkipPermissions: true,
     canUseTool: async (toolName: string, toolInput: any, ctx: { signal?: AbortSignal; suggestions?: unknown[]; toolUseID?: string }) => {
       if (readOnly(start)) return { behavior: "deny", message: "This session answers from the evidence yardd supplies, without tools." };
-      // Switchyard's own tools (allowedTools covers them; this is the fallback).
+      // Crew's own tools (allowedTools covers them; this is the fallback).
       if (start.tools && isOwnTool(toolName)) return { behavior: "allow", updatedInput: toolInput };
       const requestId = nextId("claude");
       const wait = () =>

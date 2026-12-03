@@ -84,11 +84,11 @@ async fn live_update(axum::extract::State(app): axum::extract::State<Arc<App>>) 
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // An agent's engine starts this binary as its Switchyard tools' MCP server.
+    // An agent's engine starts this binary as its Crew tools' MCP server.
     if std::env::args().nth(1).as_deref() == Some("agent-tools") {
         return agent_tools::serve_stdio().await;
     }
-    // An ACP agent starts it as the bridge to a connector Switchyard holds.
+    // An ACP agent starts it as the bridge to a connector Crew holds.
     if std::env::args().nth(1).as_deref() == Some("mcp-proxy") {
         return held::serve_stdio().await;
     }

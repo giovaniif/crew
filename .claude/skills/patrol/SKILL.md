@@ -1,6 +1,6 @@
 ---
 name: patrol
-description: The hourly patrol loop for Switchyard - handle in-flight agent PRs (owner replies, babysitting, land gate, post-merge watch), then find one real issue in the running app, fix it, prove it with an evidence bundle and open a PR. Started hourly by the Loop patrol automation; use when asked to run a patrol.
+description: The hourly patrol loop for Crew - handle in-flight agent PRs (owner replies, babysitting, land gate, post-merge watch), then find one real issue in the running app, fix it, prove it with an evidence bundle and open a PR. Started hourly by the Loop patrol automation; use when asked to run a patrol.
 ---
 
 # Patrol run
@@ -42,7 +42,7 @@ You are in a fresh worktree branched from origin/main, started by the
 ## Phase A: in-flight PRs (at most ~15 minutes)
 
 ```sh
-gh pr list --repo giovaniif/switchyard --label patrol --state open --json number,title,headRefName,updatedAt
+gh pr list --repo giovaniif/crew --label patrol --state open --json number,title,headRefName,updatedAt
 ```
 
 For each open patrol PR:

@@ -149,7 +149,7 @@ export function BugReporter({ state, actions }: { state: State; actions: Actions
       if (big) return setError(big);
     }
     if (!text.trim() && !files.length) return setError("Say what went wrong, or add an image.");
-    if (!fixer) return setError("The Fixer agent isn't on this server yet. Create an agent called Fixer to receive reports.");
+    if (!fixer) return setError("The Fixer mate isn't on this server yet. Create a mate called Fixer to receive reports.");
     setSending(true);
     setError(null);
     try {
@@ -337,7 +337,7 @@ export function BugReporter({ state, actions }: { state: State; actions: Actions
             {error && <div className="bug-error" role="alert">{error}</div>}
             <div className="bug-report-foot">
               <span className="muted small">
-                {fixer ? <>Sent to <strong>@{fixer.handle ?? fixer.name}</strong></> : "No Fixer agent here yet"}
+                {fixer ? <>Sent to <strong>@{fixer.handle ?? fixer.name}</strong></> : "No Fixer mate here yet"}
               </span>
               <button type="button" className="btn-primary" disabled={sending || capturing || !fixer} onClick={() => void send()}>
                 {sending ? "Sending…" : "Send report"}

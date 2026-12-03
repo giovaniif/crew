@@ -1,6 +1,6 @@
-// Switchyard's agent tools from the fake engines' side: what a real engine
+// Crew's agent tools from the fake engines' side: what a real engine
 // does with the MCP server yardd hands an agent's conversation (Codex's
-// `mcp_servers.switchyard` override, Claude's `mcpServers`, ACP's
+// `mcp_servers.crew` override, Claude's `mcpServers`, ACP's
 // `mcpServers`). A prompt calls one with a marker:
 //
 //   [[tool message_agent {"to":"Reviewer","text":"look at #12"}]]
@@ -60,7 +60,7 @@ export async function callTools(server, calls) {
   const dir = process.env.FAKE_CODEX_DIR;
   const log = (row) => dir && appendFileSync(`${dir}/agent-tools.jsonl`, JSON.stringify(row) + "\n");
   if (!server?.command) {
-    const results = calls.map((c) => ({ ...c, text: "no switchyard server was given to this session", isError: true, missing: true }));
+    const results = calls.map((c) => ({ ...c, text: "no crew server was given to this session", isError: true, missing: true }));
     for (const r of results) log(r);
     return results;
   }

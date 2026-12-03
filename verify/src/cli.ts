@@ -1,4 +1,4 @@
-// verify/yv: the one way agents drive Switchyard to prove a change works.
+// verify/yv: the one way agents drive Crew to prove a change works.
 // Every command prints a single JSON object, even on error.
 // Exit codes: 0 ok, 1 failed, 2 usage.
 
@@ -45,7 +45,7 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
   pr status|threads|comment|rerequest <pr> | pr reply <pr> <thread-id> --body t [--resolve]
   land check <pr> | land verdict <pr> --verdict PASS|PASS+NOTES|FAIL|HUMAN [--bundle dir] [--notes t] [--dry-run]
   land merge|watch <pr> [--dry-run] | land ledger [pr] | land review [--days 7]
-  notify "<message>" [--title t] [--click url]   an OS notification in every open Switchyard window
+  notify "<message>" [--title t] [--click url]   an OS notification in every open Crew window
   loop run patrol|maintain|review|verify|babysit [--pr N] [--engine e --model m --effort x] [--dry-run] [--force] [--iso n] [--checkout dir]
                                  verify|babysit: a run of the manual automation "Loop <kind>" with that PR's prompt
   loop automations [--apply] [--iso n] [--checkout dir]   every loop as a yardd automation (live yardd unless --iso)

@@ -34,7 +34,7 @@
 //           (`permission`), then runs it ("Ran it.") or skips it ("Skipped it.")
 //   [chart] an MCP call to `chart` (verify/fakes/mcp-chart) that ends with
 //           its widget on `tool_completed` (`app`), then "Here is the chart."
-//   [[tool NAME {json}]]  calls Switchyard's agent tool NAME through the
+//   [[tool NAME {json}]]  calls Crew's agent tool NAME through the
 //           server `start` gave (`tools`, the SDK's `mcpServers` entry; see
 //           agent-tools.mjs), labelled as the real sidecar labels it, then
 //           "Called NAME: <result>" per call
@@ -284,13 +284,13 @@ async function runChart(text) {
 
 let n = 0;
 let stuck = false;
-// Switchyard's tools server, when `start` gave one (an agent's conversation).
+// Crew's tools server, when `start` gave one (an agent's conversation).
 let tools = null;
 
 async function runTools(calls) {
   const ids = calls.map((c) => {
     const id = `tool-${process.pid}-${++n}`;
-    const name = `mcp__switchyard__${c.tool}`;
+    const name = `mcp__crew__${c.tool}`;
     const d = describeTool(name, c.args, "/");
     emit({ type: "tool_started", itemId: id, kind: d.kind, title: d.title, detail: d.detail });
     return id;
@@ -469,7 +469,7 @@ for await (const line of console) {
   }
   if (msg.type === "start") {
     start = msg;
-    log(`start pid=${process.pid} config=${process.env.CLAUDE_CONFIG_DIR ?? ""} model=${msg.model ?? ""} resume=${msg.resume ?? ""}${msg.restricted ? " restricted=true" : ""}${msg.tools ? " tools=switchyard" : ""}${mcpScope(msg.mcp)}`);
+    log(`start pid=${process.pid} config=${process.env.CLAUDE_CONFIG_DIR ?? ""} model=${msg.model ?? ""} resume=${msg.resume ?? ""}${msg.restricted ? " restricted=true" : ""}${msg.tools ? " tools=crew" : ""}${mcpScope(msg.mcp)}`);
     tools = msg.tools ?? null;
     out({ type: "session", claudeSessionId: msg.resume ?? `fake-claude-${process.pid}` });
     // The shape the real sidecar sends (sidecar/yard-claude/src/usage.ts):
@@ -507,7 +507,7 @@ for await (const line of console) {
       }) + "\n");
       const current = text.split("<slack from=").at(-1).split("</slack>")[0];
       const reply = current.includes("[needs-access]") || current.includes("[try-tools]")
-        ? "SWITCHYARD_REQUEST_ACCESS" : `Echo: ${current.split("\n").slice(1).join("\n").trim()}`;
+        ? "CREW_REQUEST_ACCESS" : `Echo: ${current.split("\n").slice(1).join("\n").trim()}`;
       emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: reply });
       emit({ type: "turn_completed", status: "completed" });
       continue;

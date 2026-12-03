@@ -61,12 +61,12 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
             SFSpeechRecognizer.requestAuthorization { c.resume(returning: $0) }
         }
         guard speech == .authorized else {
-            return "Speech Recognition is off for Switchyard. Turn it on in Settings › Privacy & Security › Speech Recognition."
+            return "Speech Recognition is off for Crew. Turn it on in Settings › Privacy & Security › Speech Recognition."
         }
         let mic = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
             AVAudioApplication.requestRecordPermission { c.resume(returning: $0) }
         }
-        guard mic else { return "The microphone is off for Switchyard. Turn it on in Settings › Privacy & Security › Microphone." }
+        guard mic else { return "The microphone is off for Crew. Turn it on in Settings › Privacy & Security › Microphone." }
         return nil
     }
 
@@ -192,7 +192,7 @@ final class SpeechIO: NSObject, AVSpeechSynthesizerDelegate {
         if domain == "kAFAssistantErrorDomain" {
             switch code {
             case 203, 216, 301, 1101, 1107, 1110: return nil
-            case 1700: return "Speech Recognition is off for Switchyard. Turn it on in Settings."
+            case 1700: return "Speech Recognition is off for Crew. Turn it on in Settings."
             default: break
             }
         }

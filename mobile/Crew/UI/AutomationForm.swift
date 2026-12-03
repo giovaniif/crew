@@ -214,7 +214,7 @@ struct AutomationFormView: View {
         } footer: {
             Text(kind == .manual
                  ? "Runs only when started, with Run now or by a script."
-                 : "\(AutomationText.describe(schedule, window: window)), in \(yard.hostLabel(host))'s local time zone. A run missed while Switchyard was off starts once when it is back\(window != nil ? ", only inside the window" : "").\(limited && kind == .interval ? (days.isEmpty ? " Every day." : " Days name when the window starts.") : "")")
+                 : "\(AutomationText.describe(schedule, window: window)), in \(yard.hostLabel(host))'s local time zone. A run missed while Crew was off starts once when it is back\(window != nil ? ", only inside the window" : "").\(limited && kind == .interval ? (days.isEmpty ? " Every day." : " Days name when the window starts.") : "")")
         }
     }
 

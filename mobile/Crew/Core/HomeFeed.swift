@@ -9,7 +9,7 @@ enum FeedFilter: String, CaseIterable, Identifiable {
         case .all: "All"
         case .sessions: "Sessions"
         case .slack: "Slack"
-        case .agents: "Agents"
+        case .agents: "Mates"
         }
     }
 }

@@ -1,11 +1,11 @@
 # Privacy
 
-Switchyard runs on computers you own. It has no Switchyard server, account,
+Crew runs on computers you own. It has no Crew server, account,
 analytics or advertising, and collects no data about you.
 
-## Switchyard for iPhone and iPad
+## Crew for iPhone and iPad
 
-- **What it connects to.** Only the Switchyard host whose address you enter (or
+- **What it connects to.** Only the Crew host whose address you enter (or
   scan), usually over your own private network such as Tailscale. Your
   sessions, messages, files and attachments go between the phone and that host,
   and nowhere else.
@@ -24,9 +24,9 @@ analytics or advertising, and collects no data about you.
 ## The desktop app and the daemon
 
 They run on your machines and talk to the AI services you sign in to (such as
-Claude, Codex or Grok) under those services' own terms. Switchyard itself sends
+Claude, Codex or Grok) under those services' own terms. Crew itself sends
 nothing elsewhere, apart from checking GitHub for app updates.
 
 ## Contact
 
-Open an issue at https://github.com/giovaniif/switchyard/issues.
+Open an issue at https://github.com/giovaniif/crew/issues.

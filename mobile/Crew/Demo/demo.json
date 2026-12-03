@@ -8,7 +8,7 @@
     "id": "au1",
     "name": "Patrol",
     "prompt": "Find one real issue in the running app, fix it and open a PR.",
-    "cwd": "/home/you/www/switchyard",
+    "cwd": "/home/you/www/crew",
     "engine": "claude",
     "model": "claude-sonnet-5-5",
     "effort": "medium",
@@ -47,7 +47,7 @@
     "id": "au2",
     "name": "Weekly dependency bumps",
     "prompt": "Bump dependencies, run the tests and open one PR.",
-    "cwd": "/home/you/www/switchyard",
+    "cwd": "/home/you/www/crew",
     "engine": "codex",
     "model": "gpt-5.6",
     "effort": "medium",
@@ -76,7 +76,7 @@
     "id": "au3",
     "name": "Release notes draft",
     "prompt": "Draft the release notes from the merged PRs since the last tag.",
-    "cwd": "/home/you/www/switchyard",
+    "cwd": "/home/you/www/crew",
     "engine": "claude",
     "model": "claude-sonnet-5-5",
     "effort": "medium",
@@ -136,7 +136,7 @@
     "model": "claude-opus-5-5",
     "effort": "high",
     "status": "running",
-    "cwd": "/home/you/www/switchyard/.yard/wt/ios-native",
+    "cwd": "/home/you/www/crew/.yard/wt/ios-native",
     "host": "local",
     "permission": "acceptEdits",
     "account": "default",
@@ -148,7 +148,7 @@
     "parent": null,
     "createdAt": 1799999400000,
     "updatedAt": 1800000000000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "branch": "yard/ios-native"
    },
    {
@@ -203,7 +203,7 @@
     "model": "gpt-5.6",
     "effort": "low",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard",
+    "cwd": "/home/you/www/crew",
     "host": "local",
     "permission": "ask",
     "account": "default",
@@ -312,7 +312,7 @@
     "model": "claude-opus-5-5",
     "effort": "high",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard",
+    "cwd": "/home/you/www/crew",
     "host": "local",
     "permission": "plan",
     "account": "default",
@@ -324,7 +324,7 @@
     "parent": null,
     "createdAt": 1799740800000,
     "updatedAt": 1799997480000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "lastTurn": "completed",
     "turnEndedAt": 1799997480000,
     "lastMessage": "PR #418 looks good. One nit in the retry loop."
@@ -357,7 +357,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard/.yard/wt/patrol-1",
+    "cwd": "/home/you/www/crew/.yard/wt/patrol-1",
     "host": "local",
     "permission": "acceptEdits",
     "account": "default",
@@ -369,7 +369,7 @@
     "parent": null,
     "createdAt": 1799998500000,
     "updatedAt": 1799998860000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "lastTurn": "completed",
     "finishedAt": 1799998860000
    },
@@ -380,7 +380,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard/.yard/wt/patrol-2",
+    "cwd": "/home/you/www/crew/.yard/wt/patrol-2",
     "host": "local",
     "permission": "acceptEdits",
     "account": "default",
@@ -392,7 +392,7 @@
     "parent": null,
     "createdAt": 1799994900000,
     "updatedAt": 1799995440000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "lastTurn": "completed",
     "finishedAt": 1799995440000
    },
@@ -403,7 +403,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard/.yard/wt/patrol-3",
+    "cwd": "/home/you/www/crew/.yard/wt/patrol-3",
     "host": "local",
     "permission": "acceptEdits",
     "account": "default",
@@ -415,7 +415,7 @@
     "parent": null,
     "createdAt": 1799991300000,
     "updatedAt": 1799991420000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "lastTurn": "failed",
     "finishedAt": 1799991420000
    },
@@ -426,7 +426,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard/.yard/wt/patrol-4",
+    "cwd": "/home/you/www/crew/.yard/wt/patrol-4",
     "host": "local",
     "permission": "acceptEdits",
     "account": "default",
@@ -438,7 +438,7 @@
     "parent": null,
     "createdAt": 1799987700000,
     "updatedAt": 1799988120000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "lastTurn": "completed",
     "finishedAt": 1799988120000
    },
@@ -449,7 +449,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard/.yard/wt/patrol-5",
+    "cwd": "/home/you/www/crew/.yard/wt/patrol-5",
     "host": "local",
     "permission": "acceptEdits",
     "account": "default",
@@ -461,7 +461,7 @@
     "parent": null,
     "createdAt": 1799984100000,
     "updatedAt": 1799984400000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "lastTurn": "completed",
     "finishedAt": 1799984400000
    },
@@ -472,7 +472,7 @@
     "model": "claude-sonnet-5-5",
     "effort": "medium",
     "status": "idle",
-    "cwd": "/home/you/www/switchyard",
+    "cwd": "/home/you/www/crew",
     "host": "local",
     "permission": "acceptEdits",
     "account": "default",
@@ -484,7 +484,7 @@
     "parent": null,
     "createdAt": 1799395200000,
     "updatedAt": 1799396040000,
-    "repo": "/home/you/www/switchyard",
+    "repo": "/home/you/www/crew",
     "lastTurn": "completed",
     "finishedAt": 1799396040000
    }
@@ -639,7 +639,7 @@
     "model": "claude-opus-5-5",
     "effort": "high",
     "account": "default",
-    "cwd": "/home/you/www/switchyard",
+    "cwd": "/home/you/www/crew",
     "permission": "plan",
     "instructions": "Read the diff, run the tests, and say plainly what would break.",
     "memory": "CI runs on GitHub Actions.",
@@ -732,7 +732,7 @@
     "itemId": "t2",
     "kind": "edit",
     "title": "Write",
-    "detail": "mobile/Switchyard/UI/SessionView.swift"
+    "detail": "mobile/Crew/UI/SessionView.swift"
    },
    {
     "type": "tool_completed",
@@ -745,7 +745,7 @@
     "itemId": "t3",
     "kind": "command",
     "title": "Bash",
-    "detail": "xcodebuild test -scheme Switchyard -destination 'platform=iOS Simulator,name=iPhone 17'"
+    "detail": "xcodebuild test -scheme Crew -destination 'platform=iOS Simulator,name=iPhone 17'"
    },
    {
     "type": "tool_completed",
@@ -758,13 +758,13 @@
     "itemId": "f1",
     "files": [
      {
-      "path": "mobile/Switchyard/UI/SessionView.swift",
+      "path": "mobile/Crew/UI/SessionView.swift",
       "kind": "add",
       "added": 241,
       "removed": 0
      },
      {
-      "path": "mobile/Switchyard/UI/Composer.swift",
+      "path": "mobile/Crew/UI/Composer.swift",
       "kind": "add",
       "added": 318,
       "removed": 0
@@ -1069,7 +1069,7 @@
     "git": true
    },
    {
-    "name": "switchyard",
+    "name": "crew",
     "git": true
    },
    {

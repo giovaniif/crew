@@ -1,5 +1,5 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 /// The same cases as ui/src/voice.test.ts, so the phone and the web speak alike.
 final class VoiceRulesTests: XCTestCase {

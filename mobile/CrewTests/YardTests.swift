@@ -1,5 +1,5 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 /// Stands in for the socket: records what the store sends, plays what yardd says.
 @MainActor

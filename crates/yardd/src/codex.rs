@@ -81,8 +81,8 @@ impl Client {
             .request(
                 "initialize",
                 json!({ "clientInfo": {
-                    "name": "switchyard",
-                    "title": "Switchyard",
+                    "name": "crew",
+                    "title": "Crew",
                     "version": env!("CARGO_PKG_VERSION"),
                 }}),
             )
@@ -249,7 +249,7 @@ impl Client {
                 "Apply file changes".to_string(),
                 p["reason"].as_str().unwrap_or("").to_string(),
             ),
-            // Codex asks before an MCP tool runs. Switchyard's own tools act
+            // Codex asks before an MCP tool runs. Crew's own tools act
             // only on the agent's own conversation and are capped, so they
             // run unasked; any other server's question is not ours to answer.
             "item/tool/requestUserInput" => {
@@ -630,7 +630,7 @@ fn on_item(app: &Arc<App>, sid: &str, started: bool, item: &Value) {
         }
         "mcpToolCall" if !started => crate::widgets::codex_completed(app, sid, item),
         kind @ ("mcpToolCall" | "webSearch" | "dynamicToolCall") => {
-            // Switchyard's own tools read as what they did ("Messaged @Reviewer").
+            // Crew's own tools read as what they did ("Messaged @Reviewer").
             // (A completed call is `widgets::codex_completed`'s, above.)
             let own = (item["server"] == crate::agent_tools::SERVER).then(|| crate::agent_tools::label(item["tool"].as_str().unwrap_or(""), &item["arguments"])).flatten();
             if let (Some((title, detail)), true) = (own, started) {
@@ -872,7 +872,7 @@ fn unload_when_released(params: &mut Value) {
 /// Thread-local overrides that switch off every configured MCP server the
 /// session's scope leaves out (see `scope`), and leave the rest as configured:
 /// a server the owner disabled stays disabled. Each entry keeps its transport
-/// fields, as `restricted_config` does. Switchyard's own server is not touched.
+/// fields, as `restricted_config` does. Crew's own server is not touched.
 fn scope_overrides(config: &Value, scope: &crate::scope::Scope) -> serde_json::Map<String, Value> {
     let mut out = serde_json::Map::new();
     let Some(servers) = config["mcp_servers"].as_object() else { return out };
@@ -891,7 +891,7 @@ fn scope_overrides(config: &Value, scope: &crate::scope::Scope) -> serde_json::M
     out
 }
 
-/// The thread's config overrides: Switchyard's tools for an agent, and the
+/// The thread's config overrides: Crew's tools for an agent, and the
 /// MCP servers its scope allows for an agent's or automation's session.
 async fn thread_config(app: &App, c: &Client, sid: &str, cwd: &str) -> Result<Option<Value>> {
     let mut config = serde_json::Map::new();
@@ -905,8 +905,8 @@ async fn thread_config(app: &App, c: &Client, sid: &str, cwd: &str) -> Result<Op
     Ok((!config.is_empty()).then_some(Value::Object(config)))
 }
 
-/// A session gets Switchyard's tools (an agent's, or `request_connector` alone): a thread-local
-/// `mcp_servers.switchyard` override, never written to the user's config.
+/// A session gets Crew's tools (an agent's, or `request_connector` alone): a thread-local
+/// `mcp_servers.crew` override, never written to the user's config.
 fn tools_config(app: &App, sid: &str) -> Option<Value> {
     let launch = crate::agent_tools::launch(app, sid)?;
     Some(json!({ format!("mcp_servers.{}", crate::agent_tools::SERVER): launch.codex() }))

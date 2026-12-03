@@ -73,11 +73,11 @@ export function mobileHost(value: string): string | null {
 
 export function mobileLink(value: string): string | null {
   const host = mobileHost(value);
-  return host ? `switchyard://connect?host=${encodeURIComponent(host)}` : null;
+  return host ? `crew://connect?host=${encodeURIComponent(host)}` : null;
 }
 
 /** What the setup QR code opens: the host's own page, which hands over to the
- *  app. The Camera offers nothing for a `switchyard://` code when the app is
+ *  app. The Camera offers nothing for a `crew://` code when the app is
  *  not installed yet, but it always opens an https link in Safari. */
 export function phonePageLink(value: string, invite?: string | null): string | null {
   const host = mobileHost(value);
@@ -104,5 +104,5 @@ export function testFlightLink(value?: string): string | null {
 }
 
 export function inMobileApp(): boolean {
-  return typeof window !== "undefined" && (window as any).SwitchyardMobile?.version === 1;
+  return typeof window !== "undefined" && (window as any).CrewMobile?.version === 1;
 }

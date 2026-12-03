@@ -121,7 +121,7 @@ export function hostContext(env: HostEnv) {
     containerDimensions: { maxWidth: Math.round(env.maxWidth), maxHeight: MAX_HEIGHT },
     locale: typeof navigator !== "undefined" ? navigator.language : "en-US",
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    userAgent: "switchyard",
+    userAgent: "crew",
     platform: env.desktop ? "desktop" : "web",
     deviceCapabilities: { touch: env.touch, hover: !env.touch },
     styles: { variables: themeVariables() },
@@ -165,7 +165,7 @@ export function route(msg: any, env: HostEnv, height: number): Step {
         kind: "reply",
         result: {
           protocolVersion: PROTOCOL_VERSION,
-          hostInfo: { name: "switchyard", version: "1" },
+          hostInfo: { name: "crew", version: "1" },
           hostCapabilities: { openLinks: {}, serverTools: {}, logging: {} },
           hostContext: hostContext(env),
         },
@@ -186,7 +186,7 @@ export function route(msg: any, env: HostEnv, height: number): Step {
       return { kind: "reply", result: {} };
     default:
       // Logging and anything else the host does not do.
-      return isRequest ? { kind: "error", code: -32601, message: `${msg.method} is not supported by Switchyard` } : { kind: "ignore" };
+      return isRequest ? { kind: "error", code: -32601, message: `${msg.method} is not supported by Crew` } : { kind: "ignore" };
   }
 }
 

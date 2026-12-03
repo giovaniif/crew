@@ -10,7 +10,7 @@ final class AppModel {
     private(set) var recent: [String] = UserDefaults.standard.stringArray(forKey: "hosts") ?? []
     var checking = false
     var connectError: String?
-    /// An address from a `switchyard://connect` link, waiting for the user to choose Connect.
+    /// An address from a `crew://connect` link, waiting for the user to choose Connect.
     var linkedAddress: String?
     var selection: FeedRoute? {
         didSet { if oldValue != selection { slackPath = [] } }
@@ -79,7 +79,7 @@ final class AppModel {
         do {
             _ = try await HealthCheck.run(url)
         } catch {
-            connectError = "Couldn't reach Switchyard there. Check the address, that Tailscale or your private network is on, and that the host is running."
+            connectError = "Couldn't reach Crew there. Check the address, that Tailscale or your private network is on, and that the host is running."
             return
         }
         open(url, saving: true)
@@ -142,7 +142,7 @@ final class AppModel {
         feedFilter = .all
         showAutomations = false
         let transport = DemoTransport()
-        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: transport, demo: true)
+        let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: transport, demo: true)
         self.yard = yard
         yard.start()
         guard let screen else { return }

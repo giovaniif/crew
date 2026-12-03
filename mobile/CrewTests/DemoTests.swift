@@ -1,10 +1,10 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 @MainActor
 final class DemoTests: XCTestCase {
     func testTheDemoLoadsAndAnswers() async throws {
-        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: DemoTransport(), demo: true)
+        let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: DemoTransport(), demo: true)
         yard.start()
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertTrue(yard.ready)

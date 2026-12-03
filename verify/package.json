@@ -1,5 +1,5 @@
 {
-  "name": "switchyard-verify",
+  "name": "crew-verify",
   "private": true,
   "description": "The verification CLI (verify/yv): see .claude/skills/verify/SKILL.md",
   "type": "module",

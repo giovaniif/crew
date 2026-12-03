@@ -1,5 +1,5 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 @MainActor
 final class AgentsAutomationsTests: XCTestCase {
@@ -193,7 +193,7 @@ final class AgentsAutomationsTests: XCTestCase {
     }
 
     func testTheDemoRunsAnAutomationAndAnswersAnAgent() async throws {
-        let yard = Yard(host: URL(string: "https://demo.switchyard.local")!, transport: DemoTransport(), demo: true)
+        let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: DemoTransport(), demo: true)
         yard.start()
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertTrue(yard.homeFeed.contains { $0.filter == .slack })

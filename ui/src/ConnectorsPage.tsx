@@ -1,7 +1,7 @@
 // The Connectors page: one card per service (Linear, Sentry, ...) across every
 // engine account on a host, whether it works there, and a way to sign it in.
 // Each account's MCP servers (claude.ai connectors, plugins, config files,
-// ChatGPT apps, and the set Switchyard holds for OpenCode, Grok and Gemini)
+// ChatGPT apps, and the set Crew holds for OpenCode, Grok and Gemini)
 // are merged by service in connectors.ts. Opening the page asks yardd to list
 // them; for Claude that starts Claude Code with no prompt, so it spends no usage.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -30,7 +30,7 @@ const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
 
 /** Engines that run their own MCP sign-ins; each account has its own list. */
 const OWN: Engine[] = ["claude", "codex"];
-/** Engines Switchyard holds connectors for: one set per host. */
+/** Engines Crew holds connectors for: one set per host. */
 const HELD: Engine[] = ["opencode", "grok", "gemini"];
 
 /** A service a session on the host asked for and still waits on (`request_connector`). */
@@ -43,7 +43,7 @@ interface Ask {
 }
 
 /** The account whose connectors a session's engine gets. */
-const accountOfSession = (s: SessionMeta) => (OWN.includes(s.engine) ? `${s.engine}\n${s.account || DEFAULT_ACCOUNT}` : `switchyard\n${DEFAULT_ACCOUNT}`);
+const accountOfSession = (s: SessionMeta) => (OWN.includes(s.engine) ? `${s.engine}\n${s.account || DEFAULT_ACCOUNT}` : `crew\n${DEFAULT_ACCOUNT}`);
 
 /** A sign-in the page is walking through: one service on one or more accounts,
  *  one after another. Kept here, not in the card, so the card can move between
@@ -77,7 +77,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
       }),
     );
     const held = HELD.filter((engine) => engines?.[engine]?.installed);
-    return held.length ? [...own, { engine: "switchyard" as const, account: DEFAULT_ACCOUNT, name: held.map((e) => ENGINE_NAME[e]).join(", "), engineName: held.map((e) => ENGINE_NAME[e]).join(" · ") }] : own;
+    return held.length ? [...own, { engine: "crew" as const, account: DEFAULT_ACCOUNT, name: held.map((e) => ENGINE_NAME[e]).join(", "), engineName: held.map((e) => ENGINE_NAME[e]).join(" · ") }] : own;
   }, [engines, state.accounts[host]]);
 
   const [scope, setScope] = useState("all");
@@ -85,7 +85,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const keyOf = (a: ConnectorAccount) => mcpKey(host, a.engine, a.account);
 
   // One probe per engine at a time. Claude's startup can be slow, so it
-  // must not stop Codex or Switchyard-held accounts from becoming usable.
+  // must not stop Codex or Crew-held accounts from becoming usable.
   const [recheck, setRecheck] = useState<string[]>([]);
   const listable = useMemo(() => accounts.filter((a) => !a.signedOut), [accounts]);
   const loading = listable.some((a) => state.mcp[keyOf(a)]?.loading);
@@ -237,7 +237,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           <div className="cx-head">
             <div className="cx-head-text">
               <h1>Connectors</h1>
-              <p className="muted">The services your sessions and agents can use. Connect one once per account and every session on that account has it.</p>
+              <p className="muted">The services your sessions and mates can use. Connect one once per account and every session on that account has it.</p>
             </div>
             {hosts.length > 1 && <SelectPicker label="Connector host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />}
             {refresh}
@@ -269,8 +269,8 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           ))}
           {online && shown.filter((a) => state.mcp[keyOf(a)]?.error && !state.mcp[keyOf(a)]?.servers).map((a) =>
             // A yardd from before it held connectors itself refuses the engine.
-            a.engine === "switchyard" && /listed for Claude and Codex|unknown engine/i.test(state.mcp[keyOf(a)]!.error!) ? (
-              <p key={accountKey(a)} className="cx-notice muted" role="status">Update Switchyard on {hostName(state, host)} to connect services for {a.name}.</p>
+            a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(state.mcp[keyOf(a)]!.error!) ? (
+              <p key={accountKey(a)} className="cx-notice muted" role="status">Update Crew on {hostName(state, host)} to connect services for {a.name}.</p>
             ) : (
               <p key={accountKey(a)} className="cx-notice bad" role="alert">{accountText(a)}: {shortError(state.mcp[keyOf(a)]!.error)}</p>
             ),
@@ -314,7 +314,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           )}
 
           {state.slack && (
-            <Section title="Messaging" note="Your own Slack, and who can talk to your agents there.">
+            <Section title="Messaging" note="Your own Slack, and who can talk to your mates there.">
               <div className="connector-apps"><SlackCard state={state} actions={actions} /></div>
             </Section>
           )}
@@ -343,7 +343,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
 
 /** "Personal" where the engine's mark says the rest; "Codex" for an engine's only account. */
 function scopeLabel(a: ConnectorAccount, all: ConnectorAccount[]): string {
-  if (a.engine === "switchyard") return a.engineName;
+  if (a.engine === "crew") return a.engineName;
   return all.filter((b) => b.engine === a.engine).length > 1 ? a.name : a.engineName;
 }
 
@@ -375,9 +375,9 @@ export function ServiceTile({ service, size = "lg" }: { service: Pick<Service, "
   );
 }
 
-/** The engine's mark; Switchyard's set shows the first engine it serves. */
+/** The engine's mark; Crew's set shows the first engine it serves. */
 function AccountMark({ account, size }: { account: ConnectorAccount; size: number }) {
-  const engine: Engine = account.engine === "switchyard" ? (HELD.find((e) => account.engineName.startsWith(ENGINE_NAME[e])) ?? "opencode") : account.engine;
+  const engine: Engine = account.engine === "crew" ? (HELD.find((e) => account.engineName.startsWith(ENGINE_NAME[e])) ?? "opencode") : account.engine;
   return <EngineIcon engine={engine} size={size} />;
 }
 
@@ -569,8 +569,8 @@ export function SignIn({ auth, name, host, hostLabel, onPaste, onClose }: { auth
       <span>
         {auth.paste
           ? host === "local" && pageOnLoopback()
-            ? `Approve Switchyard on ${name}’s page. It finishes by itself; if it ends on a page that does not load, paste that page’s address here.`
-            : `Approve Switchyard on ${name}’s page. Your browser then ends on a page that does not load: it is on ${hostLabel}, not this computer. Paste that page’s address here.`
+            ? `Approve Crew on ${name}’s page. It finishes by itself; if it ends on a page that does not load, paste that page’s address here.`
+            : `Approve Crew on ${name}’s page. Your browser then ends on a page that does not load: it is on ${hostLabel}, not this computer. Paste that page’s address here.`
           : `Connect it on ${name}’s page. This updates by itself once it is connected.`}
       </span>
       {auth.paste && (
@@ -649,8 +649,8 @@ function AccountRow({ account, service, state, actions, host, busy, onConnect }:
     <li className="cx-row">
       <span className="cx-row-mark"><AccountMark account={account} size={15} /></span>
       <span className="cx-row-name">
-        <strong>{account.engine === "switchyard" || account.account === DEFAULT_ACCOUNT ? account.engineName : account.name}</strong>
-        <span className="muted small">{account.engine === "switchyard" ? "held by Switchyard" : account.account === DEFAULT_ACCOUNT ? via : `${account.engineName} · ${via}`}</span>
+        <strong>{account.engine === "crew" || account.account === DEFAULT_ACCOUNT ? account.engineName : account.name}</strong>
+        <span className="muted small">{account.engine === "crew" ? "held by Crew" : account.account === DEFAULT_ACCOUNT ? via : `${account.engineName} · ${via}`}</span>
         {status === "failed" && entry?.server.error && <span className="bad small">{shortError(entry.server.error)}</span>}
         {change?.state === "failed" && <span className="bad small">{change.error}</span>}
       </span>
@@ -683,7 +683,7 @@ function AccountRow({ account, service, state, actions, host, busy, onConnect }:
 
 /** The account whose connectors an agent's or automation's sessions get. */
 const accountOfRun = (engine: Engine, account: string | undefined) =>
-  OWN.includes(engine) ? { engine, account: account || DEFAULT_ACCOUNT } : { engine: "switchyard" as const, account: DEFAULT_ACCOUNT };
+  OWN.includes(engine) ? { engine, account: account || DEFAULT_ACCOUNT } : { engine: "crew" as const, account: DEFAULT_ACCOUNT };
 
 /** Which agents and automations on this host may use the service: the same
  *  `mcp` list their own forms save, seen from the connector's side. */
@@ -712,7 +712,7 @@ function WhoMayUse({ service, state, actions, host }: { service: Service; state:
   return (
     <section className="cx-sheet-sec" aria-label="Who may use it">
       <h3>Who may use it</h3>
-      <p className="muted small">Your own sessions always can. Agents and automations only when switched on here.</p>
+      <p className="muted small">Your own sessions always can. Mates and automations only when switched on here.</p>
       <ul className="cx-rows">
         {agents.map((a: Agent) => {
           const r = row(a.id, a, (mcp) => actions.saveAgent({ id: a.id, mcp }));
@@ -748,7 +748,7 @@ function OwnServer({ accounts, taken, onAdd, onClose }: { accounts: ConnectorAcc
   const [url, setUrl] = useState("");
   const [where, setWhere] = useState(accounts[0] ? accountKey(accounts[0]) : "");
   const account = accounts.find((a) => accountKey(a) === where) ?? accounts[0];
-  const problem = name || url ? (newServerProblem(name.trim(), url.trim(), account?.engine === "switchyard") ?? (taken.some((s) => s.entries.some((e) => accountKey(e.account) === where && e.server.name.toLowerCase() === name.trim().toLowerCase())) ? "That account already has a connector with this name." : null)) : null;
+  const problem = name || url ? (newServerProblem(name.trim(), url.trim(), account?.engine === "crew") ?? (taken.some((s) => s.entries.some((e) => accountKey(e.account) === where && e.server.name.toLowerCase() === name.trim().toLowerCase())) ? "That account already has a connector with this name." : null)) : null;
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form

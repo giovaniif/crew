@@ -1,10 +1,10 @@
-# Switchyard web: yardd, the UI, the compiled Claude sidecar and pinned
+# Crew web: yardd, the UI, the compiled Claude sidecar and pinned
 # `codex`, `claude` and `gh` CLIs in one image. There is no sign-in: anyone who
 # can reach the port can run commands in the container. Serve it only on a
 # private network. See "Web version" in README.md.
 #
-#   docker build -t switchyard .
-#   docker run -p 127.0.0.1:47717:47717 -e YARD_ALLOW_ORIGIN=http://localhost:47717 switchyard
+#   docker build -t crew .
+#   docker run -p 127.0.0.1:47717:47717 -e YARD_ALLOW_ORIGIN=http://localhost:47717 crew
 
 ARG DEBIAN=trixie
 
@@ -74,8 +74,8 @@ RUN usermod -l yard -d /home/yard -m node \
     && install -d -o yard -g yard /workspace
 
 COPY --from=yardd /usr/local/bin/yardd /usr/local/bin/yardd
-COPY --from=web /src/ui/dist /opt/switchyard/ui/dist
-COPY --from=web /out/yard-claude /opt/switchyard/yard-claude
+COPY --from=web /src/ui/dist /opt/crew/ui/dist
+COPY --from=web /out/yard-claude /opt/crew/yard-claude
 
 # DISABLE_AUTOUPDATER: the CLIs are pinned and installed as root; an update
 # attempt as `yard` would only fail.
@@ -91,8 +91,8 @@ ENV YARD_BIND=0.0.0.0 \
     YARD_WORKSPACE=/workspace \
     YARD_CODEX_SANDBOX=danger-full-access \
     YARD_PORT=47717 \
-    YARD_ROOT=/opt/switchyard \
-    YARD_SIDECAR=/opt/switchyard/yard-claude \
+    YARD_ROOT=/opt/crew \
+    YARD_SIDECAR=/opt/crew/yard-claude \
     SHELL=/bin/bash \
     HOME=/home/yard \
     LANG=C.UTF-8 \

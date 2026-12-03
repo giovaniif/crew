@@ -4,9 +4,9 @@
 //! servers (names as the account's Connectors page lists them, claude.ai
 //! connectors included), `None` (a record saved before the field, or pushed by
 //! a yardd that drops it) is every server the account has except
-//! `DENIED_BY_DEFAULT`. Any other session is not scoped. Switchyard's own
+//! `DENIED_BY_DEFAULT`. Any other session is not scoped. Crew's own
 //! agent tools are never affected. For the ACP engines the scope applies to
-//! the connectors Switchyard holds (`held`), not to the engine's own config.
+//! the connectors Crew holds (`held`), not to the engine's own config.
 
 use anyhow::{bail, Result};
 

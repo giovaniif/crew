@@ -12,11 +12,11 @@ export const VERIFY = join(ROOT, "verify");
 /** Per-checkout state: isolated daemons, evidence, shots. Gitignored. */
 export const STATE = join(ROOT, ".verify");
 /** State shared by every checkout on this machine: the land ledger, loop locks. */
-export const SHARED = process.env.YV_SHARED_DIR || join(process.env.XDG_STATE_HOME || join(homedir(), ".local/state"), "switchyard-verify");
+export const SHARED = process.env.YV_SHARED_DIR || join(process.env.XDG_STATE_HOME || join(homedir(), ".local/state"), "crew-verify");
 export const LIVE_PORT = 47717;
 /** The isolated environment commands use unless told otherwise (`map run` sets it per area). */
 export const DEFAULT_ISO = process.env.YV_ISO || "default";
-export const REPO = process.env.YV_REPO || "giovaniif/switchyard";
+export const REPO = process.env.YV_REPO || "giovaniif/crew";
 
 export function ensureDir(dir: string): string {
   mkdirSync(dir, { recursive: true });

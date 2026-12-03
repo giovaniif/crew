@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 @main
-struct SwitchyardApp: App {
+struct CrewApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var app = AppModel()
     @Environment(\.scenePhase) private var phase

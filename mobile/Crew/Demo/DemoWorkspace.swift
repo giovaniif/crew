@@ -113,9 +113,9 @@ final class DemoWorkspace {
         return [["op": "term.data", "termId": .string(id), "offset": .number(Double(offset)), "data": .string(Data(bytes).base64EncodedString())]]
     }
 
-    private static let prompt = "\u{1b}[1;34m~/www/switchyard\u{1b}[0m \u{1b}[2m(yard/ios-native)\u{1b}[0m $ "
+    private static let prompt = "\u{1b}[1;34m~/www/crew\u{1b}[0m \u{1b}[2m(yard/ios-native)\u{1b}[0m $ "
     private static let banner = [
-        "\u{1b}[1;34m~/www/switchyard\u{1b}[0m \u{1b}[2m(yard/ios-native)\u{1b}[0m $ bun test",
+        "\u{1b}[1;34m~/www/crew\u{1b}[0m \u{1b}[2m(yard/ios-native)\u{1b}[0m $ bun test",
         "bun test v1.3.4",
         "",
         "ui/src/protocol.test.ts:",

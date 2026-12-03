@@ -54,9 +54,9 @@ jobs:
           app_crate="$(sed -n 's/^version = "\(.*\)"/\1/p' app/src-tauri/Cargo.toml | head -1)"
           yardd="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/yardd/Cargo.toml | head -1)"
           lock() { awk -v n="$1" '$0 == "name = \"" n "\"" { getline; sub(/^version = "/, ""); sub(/"$/, ""); print; exit }' Cargo.lock; }
-          echo "app $app, app crate $app_crate, yardd $yardd, Cargo.lock $(lock switchyard)/$(lock yardd)"
+          echo "app $app, app crate $app_crate, yardd $yardd, Cargo.lock $(lock crew)/$(lock yardd)"
           if [ "$app" != "$yardd" ] || [ "$app_crate" != "$yardd" ] \
-            || [ "$(lock switchyard)" != "$yardd" ] || [ "$(lock yardd)" != "$yardd" ]; then
+            || [ "$(lock crew)" != "$yardd" ] || [ "$(lock yardd)" != "$yardd" ]; then
             echo "::error::The versions disagree; scripts/release.sh sets all of them"
             exit 1
           fi
@@ -64,7 +64,7 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
           if gh release view "v$version" --json tagName >/dev/null 2>&1; then
-            echo "::notice::Switchyard $version is already released; nothing to publish"
+            echo "::notice::Crew $version is already released; nothing to publish"
             echo "publish=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -87,7 +87,7 @@ jobs:
             echo "::error::Tag v$version exists on $tagged, not on this commit ($GITHUB_SHA)"
             exit 1
           fi
-          echo "Publishing Switchyard $version from $GITHUB_SHA"
+          echo "Publishing Crew $version from $GITHUB_SHA"
           echo "publish=true" >> "$GITHUB_OUTPUT"
 
   # The same checks the merged PR passed, on the merged commit itself.
@@ -126,17 +126,17 @@ jobs:
         run: |
           tag="v$VERSION"
           ls -l dist
-          dmg="$(ls dist/Switchyard-*.dmg)"
+          dmg="$(ls dist/Crew-*.dmg)"
           case "$dmg" in
             *-unsigned.dmg) echo "The DMG is not signed; check the signing secrets"; exit 1 ;;
           esac
-          mv "$dmg" dist/Switchyard.dmg
+          mv "$dmg" dist/Crew.dmg
           section="$(awk -v v="$VERSION" '$0 ~ "^## " v "( |$)" { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md)"
           # The in-app updater reads releases/latest/download/latest.json and
           # shows `notes` before it installs.
-          [ -f dist/Switchyard.app.tar.gz.sig ] || { echo "No signed update package; check TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
-          jq -n --arg v "$VERSION" --arg sig "$(cat dist/Switchyard.app.tar.gz.sig)" \
-            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Switchyard.app.tar.gz" \
+          [ -f dist/Crew.app.tar.gz.sig ] || { echo "No signed update package; check TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          jq -n --arg v "$VERSION" --arg sig "$(cat dist/Crew.app.tar.gz.sig)" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Crew.app.tar.gz" \
             --arg notes "$section" \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '{version: $v, notes: $notes, pub_date: $date, platforms: {"darwin-aarch64": {signature: $sig, url: $url}}}' \
@@ -148,9 +148,9 @@ jobs:
 
           ### Install
 
-          - **Mac (Apple Silicon):** download `Switchyard.dmg`, open it and drag Switchyard to Applications. Signed and notarized.
-          - **A server:** in the app, open Hosts → Add host and click Install Switchyard. Or see [docs/remote-hosts.md](https://github.com/giovaniif/better-than-claude-code/blob/main/docs/remote-hosts.md).
-          - **A browser:** `ghcr.io/giovaniif/switchyard` with Docker Compose or Coolify. See [docs/web.md](https://github.com/giovaniif/better-than-claude-code/blob/main/docs/web.md).
+          - **Mac (Apple Silicon):** download `Crew.dmg`, open it and drag Crew to Applications. Signed and notarized.
+          - **A server:** in the app, open Hosts → Add host and click Install Crew. Or see [docs/remote-hosts.md](https://github.com/giovaniif/crew/blob/main/docs/remote-hosts.md).
+          - **A browser:** `ghcr.io/giovaniif/crew` with Docker Compose or Coolify. See [docs/web.md](https://github.com/giovaniif/crew/blob/main/docs/web.md).
 
           Needs `claude` and/or `codex` installed and logged in.
           EOF
@@ -159,9 +159,9 @@ jobs:
           # Makes the tag on this commit (or uses the one check found on it).
           # Fails if the release exists, so a version is never published twice.
           gh release create "$tag" --target "$GITHUB_SHA" --latest \
-            --title "Switchyard $VERSION" --notes-file notes.md \
-            dist/Switchyard.dmg dist/Switchyard.app.tar.gz dist/latest.json \
-            dist/switchyard-linux-x64.tar.gz dist/switchyard-linux-arm64.tar.gz
+            --title "Crew $VERSION" --notes-file notes.md \
+            dist/Crew.dmg dist/Crew.app.tar.gz dist/latest.json \
+            dist/crew-linux-x64.tar.gz dist/crew-linux-arm64.tar.gz
 
   # After the release exists, so the image tag never names an unpublished one.
   docker:

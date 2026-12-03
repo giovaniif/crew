@@ -1,5 +1,5 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 final class HostAddressTests: XCTestCase {
     func testOriginValidation() {
@@ -10,8 +10,8 @@ final class HostAddressTests: XCTestCase {
     }
 
     func testDeepLinkDoesNotPermitAnArbitraryScheme() {
-        XCTAssertEqual(HostAddress.fromLink(URL(string: "switchyard://connect?host=https%3A%2F%2Fyard.test")!)?.host, "yard.test")
-        XCTAssertNil(HostAddress.fromLink(URL(string: "switchyard://connect?host=http%3A%2F%2Fyard.test")!))
+        XCTAssertEqual(HostAddress.fromLink(URL(string: "crew://connect?host=https%3A%2F%2Fyard.test")!)?.host, "yard.test")
+        XCTAssertNil(HostAddress.fromLink(URL(string: "crew://connect?host=http%3A%2F%2Fyard.test")!))
         XCTAssertNil(HostAddress.fromLink(URL(string: "other://connect?host=https%3A%2F%2Fyard.test")!))
     }
 

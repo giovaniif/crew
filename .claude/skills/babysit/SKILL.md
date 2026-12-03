@@ -1,6 +1,6 @@
 ---
 name: babysit
-description: Drive a Switchyard pull request to ready - fix failing CI, answer and resolve review threads, re-request the reviewer bot, get a fresh verifier verdict after each push, then run the land gate. Use when asked to babysit, shepherd or finish a PR.
+description: Drive a Crew pull request to ready - fix failing CI, answer and resolve review threads, re-request the reviewer bot, get a fresh verifier verdict after each push, then run the land gate. Use when asked to babysit, shepherd or finish a PR.
 ---
 
 # Babysit a PR
@@ -15,7 +15,7 @@ N=<number>
 verify/yv pr status $N
 ```
 
-1. **CI.** For each failed check: `gh run view <run-id> --log-failed --repo giovaniif/switchyard`.
+1. **CI.** For each failed check: `gh run view <run-id> --log-failed --repo giovaniif/crew`.
    Fix the cause (not the test), run the same thing locally
    (`CARGO_BUILD_JOBS=4 cargo test -p yardd`, `cd ui && bun test`,
    `cd sidecar/yard-claude && bun test`, `verify/yv selftest`), commit, push.
@@ -41,7 +41,7 @@ verify/yv pr status $N
    and PASS+NOTES alike. Otherwise only the owner's explicit `merge` comment
    on *this* PR (`pr status` → `humanReplies[].merge`) merges it; a "merge" on
    one PR never carries over to another. When the owner said merge:
-   `gh pr merge $N --squash --match-head-commit <head> --repo giovaniif/switchyard`.
+   `gh pr merge $N --squash --match-head-commit <head> --repo giovaniif/crew`.
    After any merge, `verify/yv land watch $N` once the workflows finish.
 
 ## Gotchas

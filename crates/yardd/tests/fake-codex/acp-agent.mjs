@@ -15,9 +15,9 @@
 //   [exit]   the agent process exits mid-turn
 //   [steps]  a thought, three commands 400 ms apart, then "Echo: " and,
 //            600 ms later, the prompt's first line
-//   [[tool NAME {json}]]  calls Switchyard's agent tool NAME through the
-//            `switchyard` server in the session's `mcpServers` (see
-//            agent-tools.mjs): a `switchyard_NAME` tool call that asks
+//   [[tool NAME {json}]]  calls Crew's agent tool NAME through the
+//            `crew` server in the session's `mcpServers` (see
+//            agent-tools.mjs): a `crew_NAME` tool call that asks
 //            permission first, then "Called NAME: <result>" per call
 //   other    "Echo: <prompt>" in three chunks
 //
@@ -51,9 +51,9 @@ export function runAgent({ engine, state, account, loggedIn }) {
       write({ id, method, params });
     });
   const cancelled = new Map();
-  // Each session's `switchyard` server, as session/new, resume or load gave it.
+  // Each session's `crew` server, as session/new, resume or load gave it.
   const tools = new Map();
-  const keepTools = (sid, servers) => tools.set(sid, (servers ?? []).find((s) => s.name === "switchyard") ?? null);
+  const keepTools = (sid, servers) => tools.set(sid, (servers ?? []).find((s) => s.name === "crew") ?? null);
 
   const MODELS = [
     { modelId: "fake-small", name: "Fake Small", efforts: ["low", "high"] },
@@ -125,7 +125,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
     if (calls.length) {
       const results = [];
       for (const c of calls) {
-        const call = { toolCallId: `call-${++n}`, title: `switchyard_${c.tool}`, kind: "other", status: "pending", rawInput: c.args };
+        const call = { toolCallId: `call-${++n}`, title: `crew_${c.tool}`, kind: "other", status: "pending", rawInput: c.args };
         update(sid, { sessionUpdate: "tool_call", ...call });
         if (!allowed(await permission(call))) {
           update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "failed" });

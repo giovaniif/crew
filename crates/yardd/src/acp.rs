@@ -140,7 +140,7 @@ impl Client {
                     "protocolVersion": 1,
                     // No file system or terminal of ours: the agent uses its own.
                     "clientCapabilities": { "fs": { "readTextFile": false, "writeTextFile": false }, "terminal": false },
-                    "clientInfo": { "name": "switchyard", "title": "Switchyard", "version": env!("CARGO_PKG_VERSION") },
+                    "clientInfo": { "name": "crew", "title": "Crew", "version": env!("CARGO_PKG_VERSION") },
                 }),
             )
             .await?;
@@ -265,7 +265,7 @@ impl Client {
             }
             (true, Some("session/request_permission")) => self.on_permission(app, &msg["id"], &msg["params"]),
             // File system and terminal requests: we offered neither.
-            (true, Some(_)) => self.send(json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Switchyard" } })),
+            (true, Some(_)) => self.send(json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Crew" } })),
             (false, Some("session/update")) => {
                 let p = &msg["params"];
                 let Some(sid) = p["sessionId"].as_str().and_then(|s| self.session_of(s)) else { return };
@@ -367,7 +367,7 @@ impl Client {
             if kind == "command" {
                 app.guard.command_started(sid, id, &cwd);
             }
-            // Switchyard's own tools read as what they did ("Messaged @Reviewer").
+            // Crew's own tools read as what they did ("Messaged @Reviewer").
             let (title, detail) = match own_tool(u).and_then(|t| crate::agent_tools::label(t, &u["rawInput"])) {
                 Some(own) => own,
                 None => (title.to_string(), detail),
@@ -432,7 +432,7 @@ impl Client {
             "edit" => "edit",
             _ => "other",
         };
-        // Switchyard's own tools act only on the session's own conversation
+        // Crew's own tools act only on the session's own conversation
         // and are capped, so they run unasked.
         if own_tool(call).is_some() && crate::agent_tools::served(app, &sid) {
             self.reply(id, json!({ "outcome": answer(&options, "allow") }));
@@ -815,8 +815,8 @@ async fn attached(app: &Arc<App>, sid: &str) -> Result<(Arc<Client>, String)> {
     Ok((c, acp_sid))
 }
 
-/// The MCP servers a session opens with: Switchyard's tools for an agent's
-/// conversation, and a bridge to each connector Switchyard holds that the
+/// The MCP servers a session opens with: Crew's tools for an agent's
+/// conversation, and a bridge to each connector Crew holds that the
 /// session may use (`held::launches`). The agent loads the user's own
 /// config besides.
 fn mcp_servers(app: &App, sid: &str) -> Value {
@@ -825,7 +825,7 @@ fn mcp_servers(app: &App, sid: &str) -> Value {
     json!(servers)
 }
 
-/// One of Switchyard's own tools, from an ACP tool call.
+/// One of Crew's own tools, from an ACP tool call.
 fn own_tool(call: &Value) -> Option<&'static str> {
     [&call["title"], &call["_meta"]["toolName"], &call["_meta"]["name"]].into_iter().filter_map(Value::as_str).find_map(crate::agent_tools::own_tool)
 }

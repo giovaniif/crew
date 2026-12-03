@@ -1,6 +1,6 @@
 import AVFoundation
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 /// The path answers take to the speaker: the synthesizer writes buffers in
 /// its voice's format, converted to the player's before they are scheduled.

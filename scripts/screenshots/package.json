@@ -1,5 +1,5 @@
 {
-  "name": "switchyard-screenshots",
+  "name": "crew-screenshots",
   "private": true,
   "description": "Regenerates docs/screenshots: see run.sh",
   "devDependencies": {

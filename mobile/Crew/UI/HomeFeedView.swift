@@ -60,7 +60,7 @@ struct HomeFeedView: View {
                     ContentUnavailableView {
                         Label("Connect Slack", systemImage: "number")
                     } description: {
-                        Text("Use the same Switchyard host on your phone and desktop to share your Slack inbox.")
+                        Text("Use the same Crew host on your phone and desktop to share your Slack inbox.")
                     } actions: {
                         Button("Open Connectors", action: openConnectors)
                             .buttonStyle(.borderless)
@@ -72,9 +72,9 @@ struct HomeFeedView: View {
         }
         .listStyle(.plain)
         .listSectionSpacing(12)
-        .navigationTitle("Switchyard")
+        .navigationTitle("Crew")
         .navigationBarTitleDisplayMode(.large)
-        .searchable(text: $query, prompt: "Search Switchyard")
+        .searchable(text: $query, prompt: "Search Crew")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { HostMenu(yard: yard) }
             ToolbarItem(placement: .topBarTrailing) {

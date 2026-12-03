@@ -478,7 +478,7 @@ export const hostName = (state: State, host: string): string =>
  *  offers answers "unknown op", which does not say what to do about it. */
 export const hostErrorText = (state: State, host: string | undefined, message: string): string =>
   host && host !== "local" && message.startsWith("unknown op")
-    ? `${hostName(state, host)} runs an older Switchyard. Use Update Switchyard on its card in Hosts, then try again.`
+    ? `${hostName(state, host)} runs an older Crew. Use Update Crew on its card in Hosts, then try again.`
     : message;
 /** A remote host's sessions are offline while the hub cannot reach it. */
 export const hostOnline = (state: State, host: string): boolean =>
@@ -647,9 +647,9 @@ function reduceServer(state: State, msg: any): State {
       return { ...state, pressureOlder: { ...state.pressureOlder, [id]: { episodes: mergePages(old, (msg.episodes as PressureEpisode[]) ?? []), more: !!msg.more, loading: false } } };
     }
     case "error": {
-      // A host on an older Switchyard has no engine status; its card offers Update.
+      // A host on an older Crew has no engine status; its card offers Update.
       if (msg.for === "engines.status" || msg.for === "session.procs") return state;
-      // A host on an older Switchyard keeps no episodes: Show older just stops.
+      // A host on an older Crew keeps no episodes: Show older just stops.
       if (msg.for === "host.pressure") {
         const id = msg.hostId ?? "local";
         return { ...state, pressureOlder: { ...state.pressureOlder, [id]: { episodes: state.pressureOlder[id]?.episodes ?? [], more: false, loading: false } } };
@@ -673,7 +673,7 @@ function reduceServer(state: State, msg: any): State {
       }
       if (typeof msg.for === "string" && msg.for.startsWith("mcp.")) {
         const host = msg.hostId ?? "local";
-        const error = /unknown op/.test(msg.message ?? "") ? "This host's Switchyard is older and cannot list connectors. Update it from the Hosts page." : msg.message;
+        const error = /unknown op/.test(msg.message ?? "") ? "This host's Crew is older and cannot list connectors. Update it from the Hosts page." : msg.message;
         const mcp = { ...state.mcp };
         const target = typeof msg.engine === "string" ? mcpKey(host, msg.engine, msg.account ?? "default") : null;
         for (const [key, st] of Object.entries(mcp)) {
@@ -1027,7 +1027,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         // Upload and thumbnail replies go to whoever asked, not the reducer.
         if (msg.op === "snapshot" && inMobileApp()) {
           if (msg.mobile) ws.send(JSON.stringify({ op: "mobile.connected" }));
-          (window as any).SwitchyardMobile.connected();
+          (window as any).CrewMobile.connected();
         }
         if (replies.current.take(msg)) return;
         notifier.current!(msg);

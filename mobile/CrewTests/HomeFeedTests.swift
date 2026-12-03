@@ -1,5 +1,5 @@
 import XCTest
-@testable import Switchyard
+@testable import Crew
 
 @MainActor
 final class HomeFeedTests: XCTestCase {
@@ -38,8 +38,8 @@ final class HomeFeedTests: XCTestCase {
     }
 
     func testRecentProjectsGroupWorktreesAndRecoverOldSavedPaths() {
-        let repo = "/home/me/www/switchyard"
-        let worktree = "/home/me/.yard/wt/switchyard/yard-first"
+        let repo = "/home/me/www/crew"
+        let worktree = "/home/me/.yard/wt/crew/yard-first"
         let transport = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: transport)
         yard.start()
@@ -47,18 +47,18 @@ final class HomeFeedTests: XCTestCase {
             "op": "snapshot",
             "sessions": [
                 ["id": "first", "repo": .string(repo), "cwd": .string(worktree), "updatedAt": 3],
-                ["id": "second", "repo": .string(repo), "cwd": "/home/me/.yard/wt/switchyard/yard-second", "updatedAt": 2],
-                ["id": "old", "cwd": "/home/me/.yard/wt/switchyard/yard-old", "updatedAt": 4],
+                ["id": "second", "repo": .string(repo), "cwd": "/home/me/.yard/wt/crew/yard-second", "updatedAt": 2],
+                ["id": "old", "cwd": "/home/me/.yard/wt/crew/yard-old", "updatedAt": 4],
                 ["id": "notes", "cwd": "/home/me/notes", "updatedAt": 1]
             ]
         ])
 
         let recent = yard.recentProjects(host: "local")
-        XCTAssertEqual(recent.map(\.name), ["switchyard", "notes"])
+        XCTAssertEqual(recent.map(\.name), ["crew", "notes"])
         XCTAssertEqual(recent.map(\.sessionCount), [2, 1])
         XCTAssertTrue(recent[0].isRepository)
         XCTAssertEqual(yard.projectPath(for: worktree, host: "local"), repo)
-        XCTAssertNil(yard.projectPath(for: "/home/me/.yard/wt/switchyard/missing", host: "local"))
-        XCTAssertEqual(yard.sessions["old"]?.projectName, "switchyard")
+        XCTAssertNil(yard.projectPath(for: "/home/me/.yard/wt/crew/missing", host: "local"))
+        XCTAssertEqual(yard.sessions["old"]?.projectName, "crew")
     }
 }

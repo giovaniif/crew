@@ -1,5 +1,5 @@
 # Builds the web image (Dockerfile) and pushes it to
-# ghcr.io/giovaniif/switchyard: `latest` from main, the version (`0.1.0`) when
+# ghcr.io/giovaniif/crew: `latest` from main, the version (`0.1.0`) when
 # release.yml publishes one, and the short sha on every build.
 # docker-compose.yml pulls `latest`.
 name: Docker image
@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  IMAGE: ghcr.io/giovaniif/switchyard
+  IMAGE: ghcr.io/giovaniif/crew
 
 jobs:
   image:
@@ -73,6 +73,6 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.title=Switchyard
+            org.opencontainers.image.title=Crew
           cache-from: type=gha
           cache-to: type=gha,mode=max

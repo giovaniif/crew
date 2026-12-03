@@ -189,7 +189,7 @@ impl Daemon {
             .env("YARD_TEST_IGNORE_LOAD", "1")
             // Naming would add engine turns other tests count; tests/naming.rs turns it on.
             .env("YARD_SESSION_NAMES", "off")
-            // A test run from inside a Switchyard session inherits its account's
+            // A test run from inside a Crew session inherits its account's
             // folders; the fakes would then read and write the real ones under ~/.yard.
             .env_remove("CLAUDE_CONFIG_DIR")
             .env_remove("CODEX_HOME")

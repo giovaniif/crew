@@ -147,7 +147,7 @@ fn mcp_overrides(params: &Value) -> Vec<(String, bool)> {
         .as_object()
         .map(|c| {
             c.iter()
-                .filter_map(|(k, v)| k.strip_prefix("mcp_servers.").filter(|n| *n != "switchyard").map(|n| (n.to_string(), v["enabled"].as_bool().unwrap())))
+                .filter_map(|(k, v)| k.strip_prefix("mcp_servers.").filter(|n| *n != "crew").map(|n| (n.to_string(), v["enabled"].as_bool().unwrap())))
                 .collect()
         })
         .unwrap_or_default();

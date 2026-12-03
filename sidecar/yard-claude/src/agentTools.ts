@@ -1,9 +1,9 @@
-/** Switchyard's own tools (see yardd's agent_tools.rs): an agent's
+/** Crew's own tools (see yardd's agent_tools.rs): an agent's
  * conversation gets them all, every other session `request_connector` alone.
  * yardd's `start` carries `tools`: the stdio MCP server to launch (`yardd
  * agent-tools` with a key that names this one conversation). Never given to
  * a restricted session. */
-export const SERVER = "switchyard";
+export const SERVER = "crew";
 
 export type Start = { restricted?: boolean; tools?: Record<string, unknown> | null };
 

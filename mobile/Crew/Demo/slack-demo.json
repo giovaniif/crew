@@ -11,7 +11,7 @@
    "scout": {
     "step": "ready",
     "teamId": "T01",
-    "teamName": "Switchyard",
+    "teamName": "Crew",
     "handle": "scout",
     "botUser": "USCOUT"
    }
@@ -206,9 +206,9 @@
      "attachments": [
       {
        "color": "good",
-       "author": "giovaniif/switchyard",
+       "author": "giovaniif/crew",
        "title": "#552 Connectors: one card per service",
-       "titleLink": "https://github.com/giovaniif/switchyard/pull/552",
+       "titleLink": "https://github.com/giovaniif/crew/pull/552",
        "text": "Merged by giovani into `main`",
        "footer": "GitHub"
       }
@@ -229,9 +229,9 @@
      "attachments": [
       {
        "color": "danger",
-       "author": "giovaniif/switchyard",
+       "author": "giovaniif/crew",
        "title": "iOS app failed on yard/slack-mobile",
-       "titleLink": "https://github.com/giovaniif/switchyard/actions",
+       "titleLink": "https://github.com/giovaniif/crew/actions",
        "text": "The simulator did not boot in time.",
        "fields": [
         {
@@ -287,9 +287,9 @@
      "attachments": [
       {
        "color": "good",
-       "author": "giovaniif/switchyard",
+       "author": "giovaniif/crew",
        "title": "iOS app passed on yard/slack-mobile",
-       "titleLink": "https://github.com/giovaniif/switchyard/actions",
+       "titleLink": "https://github.com/giovaniif/crew/actions",
        "footer": "GitHub Actions"
       }
      ]

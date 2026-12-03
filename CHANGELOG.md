@@ -1,6 +1,13 @@
 # Changelog
 
-Each version is a [GitHub release](https://github.com/giovaniif/better-than-claude-code/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
+Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
+
+## 0.33.0 (2026-12-03)
+
+- **The app is Crew, and its agents are mates.** The window, the sidebar, the pages, the docs and the repository say Crew; the named agents you talk to are mates, in the sidebar's first section, on their page and everywhere a label names them. Searching Cmd-K for "agents" still finds them, as the old name still does.
+- **A new top for the sidebar.** Back and forward sit in one short line with the name, and the command palette is a field you can see ("Search or jump to… ⌘K") instead of a word with a key after it.
+- **A new icon:** three mates joined to each other, in the Mac and iOS apps.
+- **On a phone, the bug reporter no longer sits on Send.** It starts at the top of the page at phone width, where the composer's Send and Save buttons are not underneath it.
 
 ## 0.32.0 (2026-12-03)
 
@@ -27,8 +34,8 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.29.0 (2026-12-01)
 
-- **Updates no longer stop your sessions.** Engines and terminals run in a small keeper process that outlives the background service. Updating Switchyard, or the server it runs on, no longer kills a turn in flight or a terminal: they carry on where they were, and a turn cut by a crash finishes too. Approvals waiting before the update are still there, and terminals keep their scrollback. A reboot still ends running work, as before.
-- **The first update from an older Switchyard still stops turns once.** The restart that installs this version stops the old service, which has no keeper; after that, updates are seamless. The app and the installer say which one happened.
+- **Updates no longer stop your sessions.** Engines and terminals run in a small keeper process that outlives the background service. Updating Crew, or the server it runs on, no longer kills a turn in flight or a terminal: they carry on where they were, and a turn cut by a crash finishes too. Approvals waiting before the update are still there, and terminals keep their scrollback. A reboot still ends running work, as before.
+- **The first update from an older Crew still stops turns once.** The restart that installs this version stops the old service, which has no keeper; after that, updates are seamless. The app and the installer say which one happened.
 - **Connectors list the apps you have, not the marketplace.** A Codex account's app-server returns thousands of marketplace apps; Connectors drew all of them. It now shows the account's installed apps, so the page opens and scrolls normally. Search still reads everything.
 - **Slack threads read like the conversation.** Threads keep live messages from channels you have not imported, previews show Slack formatting and authors, a thread opens beside the agent's work, and attachments open from the conversation. Pictures get a full-size preview.
 - **The iPhone and iPad app** shows agents' real faces, suggests skills with `/` in the composer, opens attachments in a preview, and keeps a Slack conversation beside the agent working in it.
@@ -37,12 +44,12 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 - **Mark agent conversations unread.** Use the agent's sidebar menu to mark a conversation read or unread. Opening it clears the unread badge. The action menu takes up less space.
 - **Slack previews and profile photos are back.** The sidebar shows message previews and people’s photos again, and the New session menu is more compact.
-- **Slack replies reach agents across hosts.** Replies from Switchyard follow the thread to the agent on the host where it runs.
+- **Slack replies reach agents across hosts.** Replies from Crew follow the thread to the agent on the host where it runs.
 - **One home feed in the iPhone and iPad app.** Sessions, Slack, and agents share a searchable feed. Compose opens a menu, Automations has a row under the title, and iPad keeps the feed beside the open conversation. New sessions show the project name, and the workspace offers Terminal and Processes.
 
 ## 0.28.2 (2026-11-30)
 
-- **Your @mentions from Switchyard reach agents.** Tagging an agent in a Slack thread from Switchyard's reply box now wakes it, the same as a tag sent from the Slack app. Posts from other bots and integrations are still ignored.
+- **Your @mentions from Crew reach agents.** Tagging an agent in a Slack thread from Crew's reply box now wakes it, the same as a tag sent from the Slack app. Posts from other bots and integrations are still ignored.
 - **Filter what a channel watch wakes an agent for.** Each agent's Slack channel watch takes an optional phrase (case-insensitive), so only matching channel messages start a turn. Direct mentions and replies in its threads still always reach it.
 
 ## 0.28.1 (2026-11-30)
@@ -63,8 +70,8 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 - **Find conversations that need you.** Cmd+K puts action requests and new replies first. An Unread button at the bottom of the sidebar opens that list, including replies from agents.
 - **Server status is at the right of the bottom bar.** Click the chip to open Hosts. Archived sessions are available from the sidebar’s ellipsis menu.
-- **Slack file previews recover missing details.** Switchyard looks up shared files with incomplete metadata and tries the original image when a thumbnail is unavailable.
-- **Open Notion previews in Codex.** Click Open Notion preview to load the embedded page. Switchyard routes the preview’s callbacks to Notion.
+- **Slack file previews recover missing details.** Crew looks up shared files with incomplete metadata and tries the original image when a thumbnail is unavailable.
+- **Open Notion previews in Codex.** Click Open Notion preview to load the embedded page. Crew routes the preview’s callbacks to Notion.
 
 ## 0.27.0 (2026-11-30)
 
@@ -84,7 +91,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 - **Usage is a bar along the bottom of the window.** Every account has a small chip with its fullest limit and the resets it holds, all visible at once. Click a chip for that account's card: every limit with when it resets, and its resets. The sidebar's Usage row is gone.
 - **See and use your limit resets.** Claude's free full reset and Fable resets now show up, next to Codex's full-reset credits. Use spends one after asking first, says what it refills, and the limits drop to 0%. The reset that expires first is marked.
-- **Connectors, rethought.** One card per service, whatever accounts and engines list it, under Needs you, Connected or Available. Sign in from the card, and choose which agents and automations may use it. OpenCode, Grok and Gemini sessions get connectors too: Switchyard signs them in and holds the tokens for those engines.
+- **Connectors, rethought.** One card per service, whatever accounts and engines list it, under Needs you, Connected or Available. Sign in from the card, and choose which agents and automations may use it. OpenCode, Grok and Gemini sessions get connectors too: Crew signs them in and holds the tokens for those engines.
 - **Agents can ask for a connector.** A chat or agent that needs one shows a connect card in the conversation; Connect or Not now tells it, and it carries on. Only you can allow it.
 - **Slack reads like Slack.** Pictures, one line per day, alerts and app messages as cards with their fields, a thread pane you can resize, and a reply box with formatting, links and real @mentions of people. Filter, sort and star your Slack conversations, and the first import says what it brings in.
 - **Every sidebar list folds:** Pinned, Sessions, Slack and Agents, each still showing what waits for you.
@@ -92,11 +99,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.24.1 (2026-11-27)
 
-- **OpenCode 2 models appear in New session.** Switchyard now lists your host's OpenCode models, including OpenCode Go, and applies the selected permission mode to OpenCode 2 sessions.
+- **OpenCode 2 models appear in New session.** Crew now lists your host's OpenCode models, including OpenCode Go, and applies the selected permission mode to OpenCode 2 sessions.
 
 ## 0.24.0 (2026-11-27)
 
-- **Your Slack in Switchyard.** Connect your own Slack account from Connectors. Your direct messages show up in a Slack section of the sidebar, along with the channels you choose to import. Read them, react and reply as yourself, and type `@` in the reply box to call one of your agents. This replaces the old shared Switchyard bot.
+- **Your Slack in Crew.** Connect your own Slack account from Connectors. Your direct messages show up in a Slack section of the sidebar, along with the channels you choose to import. Read them, react and reply as yourself, and type `@` in the reply box to call one of your agents. This replaces the old shared Crew bot.
 - **Agents in Slack do more.**
   - Each DM or thread with an agent gets its own conversation, and anyone there can talk to it. When someone you haven't approved asks it to use a tool, it waits for you.
   - Agents can watch channels you pick, such as an alerts channel, and act on new messages and alerts there.
@@ -109,7 +116,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 - **Usage shows every limit and when it resets** for every engine and account, including Codex's full-reset credits and Grok's credit allowance.
 - **Questions from Claude and Codex show as a question card.** Your answers now reach the agent. Before, it was told you didn't answer.
 - **Copy buttons** on commands, code blocks and tool output.
-- **Finished sessions release their engine.** After 5 quiet minutes a session's engine stops and drops its connections, such as those to MCP servers. If Codex's app-server dies, Switchyard restarts it.
+- **Finished sessions release their engine.** After 5 quiet minutes a session's engine stops and drops its connections, such as those to MCP servers. If Codex's app-server dies, Crew restarts it.
 - **Fixed:**
   - Subagents still working after their turn stay in view, and the conversation says so.
   - If the connection to a host drops before it answers, the window says so at once. Before, it waited forever or until a timeout.
@@ -121,7 +128,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 ## 0.23.0 (2026-11-26)
 
 - **Install the iPhone app from a public TestFlight link.** The iPhone card on Hosts now has Install with TestFlight, so you no longer need an invitation. You can join once Apple approves the beta.
-- **The iPhone setup QR code works before the app is installed.** It used to hold a `switchyard://` link, which the iPhone Camera ignores until the app is installed, so scanning it showed nothing. It now opens a small page in Safari. **Open in Switchyard** opens the app with your host filled in. If the app isn't installed yet, the page explains how to get it from TestFlight.
+- **The iPhone setup QR code works before the app is installed.** It used to hold a `switchyard://` link, which the iPhone Camera ignores until the app is installed, so scanning it showed nothing. It now opens a small page in Safari. **Open in Crew** opens the app with your host filled in. If the app isn't installed yet, the page explains how to get it from TestFlight.
 - **Old worktrees are cleaned up after archived runs that never opened a PR.** A worktree goes away once all of its sessions are archived, nothing is running in it, it has no uncommitted changes, and its commits are already on another branch. Each session there gets a note saying why.
 - **Fixed:**
   - An archived session waiting for approval says so. The collapsed Archived section in the sidebar shows the approval dot, and the Sessions page reads "Archived · <status>" instead of just "Archived".
@@ -129,15 +136,15 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.22.0 (2026-11-25)
 
-- **A native iPhone app, with Liquid Glass.** Switchyard for iPhone and iPad is rebuilt in SwiftUI for iOS 26 and talks to your host directly. Sessions are grouped into Needs you, Working, Pinned and Recent, with search, swipe to pin or archive, and your host's CPU and memory. Replies stream in with formatting, thinking and tool steps (a subagent's steps nested under it). Approvals are cards with Allow once, Always and Deny, and the reply box is a floating glass bar with attachments, dictation, Stop and voice mode. Start sessions from the phone: pick the engine, model, folder, worktree and permission. Terminals, changes and pull requests open the host's page from a session's menu. It needs iOS 26 or later; install it from TestFlight.
+- **A native iPhone app, with Liquid Glass.** Crew for iPhone and iPad is rebuilt in SwiftUI for iOS 26 and talks to your host directly. Sessions are grouped into Needs you, Working, Pinned and Recent, with search, swipe to pin or archive, and your host's CPU and memory. Replies stream in with formatting, thinking and tool steps (a subagent's steps nested under it). Approvals are cards with Allow once, Always and Deny, and the reply box is a floating glass bar with attachments, dictation, Stop and voice mode. Start sessions from the phone: pick the engine, model, folder, worktree and permission. Terminals, changes and pull requests open the host's page from a session's menu. It needs iOS 26 or later; install it from TestFlight.
 - **Voice mode works on the iPhone, in Safari and in the Mac app.** It used to ignore everything you said after it read its own greeting or an answer, so it never sent anything there. On the iPhone, dictation and voice mode now run natively (speech is recognized on the phone when it can be), and you can talk over an answer to interrupt it.
-- **Set up the iPhone app with a QR code.** On Hosts, the iPhone card shows a QR code for your host's address. Point the iPhone's Camera at it and Switchyard opens with the address filled in. The card says which phone is connected now, or when one was last seen. The phone icon in the header goes away once a phone has connected to any of your hosts. Before, the Mac app showed an empty address box and a link that did nothing on a Mac.
+- **Set up the iPhone app with a QR code.** On Hosts, the iPhone card shows a QR code for your host's address. Point the iPhone's Camera at it and Crew opens with the address filled in. The card says which phone is connected now, or when one was last seen. The phone icon in the header goes away once a phone has connected to any of your hosts. Before, the Mac app showed an empty address box and a link that did nothing on a Mac.
 - **Fixed:** a subagent working in the background keeps its session marked as working.
 
 ## 0.21.0 (2026-11-25)
 
 - **Agents in the sidebar, like direct messages.** A new Agents section at the bottom of the sidebar lists every agent with its face and name. Its badge shows when it is working, needs you or has an answer you have not read. Click one to open its conversation.
-- **Updates no longer interrupt you.** The app installs a new version in the background without a dialog. Then the menu item reads "Restart to Update to X.Y.Z…" and Switchyard shows a small "ready" notice with What's new. Open it to see the release notes and Install and Restart, or Later. "Check for Updates…" now gives one clear answer.
+- **Updates no longer interrupt you.** The app installs a new version in the background without a dialog. Then the menu item reads "Restart to Update to X.Y.Z…" and Crew shows a small "ready" notice with What's new. Open it to see the release notes and Install and Restart, or Later. "Check for Updates…" now gives one clear answer.
 - **Releases are one step** for whoever makes them: write the changelog, run `scripts/release.sh X.Y.Z`, and the release publishes itself once its checks pass.
 
 ## 0.20.0 (2026-11-25)
@@ -148,7 +155,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 - **Agents look alive.** Faces are friendly 3D characters that breathe, blink, look around, follow your pointer and hop, and look busy while the agent works.
 - **Agent names can have spaces**, like "Custom Domains Triage". You mention it as `@Custom-Domains-Triage`; mentions you already wrote keep working.
 - **Set up an agent from its own page.** The chat box has the server, model, account, effort and permission pickers. Click the face to change face and colour, or click the name or description to edit them in place.
-- **Simpler Slack setup for an agent's own app.** Paste the configuration token, approve in Slack (it comes back to Switchyard on its own, also from the Mac app), then paste the connection token. Renaming an agent renames its Slack bot, and its face becomes the Slack app's icon.
+- **Simpler Slack setup for an agent's own app.** Paste the configuration token, approve in Slack (it comes back to Crew on its own, also from the Mac app), then paste the connection token. Renaming an agent renames its Slack bot, and its face becomes the Slack app's icon.
 - **Fixed:**
   - Agents' folders no longer show up as recent folders or the default folder in New session.
   - A turn that ran a subagent says "Ran 1 subagent", not "1 other step".
@@ -163,11 +170,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 - **New agents set themselves up.** New agent opens a conversation instead of a form: tell the agent what it's for, and it picks its own name, writes its description and instructions, and chooses a face, colour and model. It can't give itself your project folder, more access or a place in Slack: it asks, and you answer with a button above the reply box. Edit is still there for changes by hand, or just tell the agent what to change.
 - **Each agent can have its own Slack app**, so people @mention it by name. Choose Add to Slack in the agent's header:
   1. Paste a Slack configuration token (once per workspace).
-  2. Switchyard creates the agent's app.
+  2. Crew creates the agent's app.
   3. Approve the install in Slack.
   4. Paste the app's connection token.
 
-  Whoever installed it can ask right away. The shared Switchyard bot on the Connectors page still works as before.
+  Whoever installed it can ask right away. The shared Crew bot on the Connectors page still works as before.
 - **Faces come alive.** Agents' faces blink and glance around, look busy while the agent works, and hop when you point at them. They stay still if your system asks for reduced motion.
 - **Scout is gone.** The built-in host agent and its conversation are removed.
 - **File links open in a workspace viewer** (Markdown, CSV, images, text) with Download.
@@ -217,13 +224,13 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.16.0 (2026-11-19)
 
-- **Collapse Sessions and Workspace.** Hide either desktop sidebar and reopen it from its panel button. Switchyard remembers each panel’s width and collapsed state. Reopening Workspace keeps its tab and terminal output. The Sessions drawer also has a close button on phones.
+- **Collapse Sessions and Workspace.** Hide either desktop sidebar and reopen it from its panel button. Crew remembers each panel’s width and collapsed state. Reopening Workspace keeps its tab and terminal output. The Sessions drawer also has a close button on phones.
 - **Scroll the Model picker.** Long catalogs scroll in their own list with a visible scrollbar. The Model heading and Speed control stay in place, and reopening brings the selected model into view.
 
 ## 0.15.0 (2026-11-19)
 
 - **Hand over a session.** Choose Handover in the session’s sidebar menu to continue with another agent, account, or model. The new subsession uses the same folder, receives a summary of the conversation, and appears beneath the original in the sidebar.
-- **Dropdowns fit the window.** Effort and Codex speed descriptions fit inside their rows, and speed opens within the Model picker. Connectors and Automations use Switchyard’s own menus. Workspace tabs have more space, and the Connectors refresh icon lines up with its label.
+- **Dropdowns fit the window.** Effort and Codex speed descriptions fit inside their rows, and speed opens within the Model picker. Connectors and Automations use Crew’s own menus. Workspace tabs have more space, and the Connectors refresh icon lines up with its label.
 - **Open old conversations without a missing-folder banner.** If a session’s folder was removed, the error appears in Terminal with a retry button, and the conversation remains accessible.
 
 ## 0.14.0 (2026-11-19)
@@ -249,11 +256,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.11.0 (2026-11-18)
 
-- **Gemini CLI joins the engines.** Start Gemini sessions alongside Claude Code, Codex, OpenCode and Grok, with streaming replies, tools and diffs, approvals, permission modes, Stop, resume and hand-offs. Install `@google/gemini-cli` on the host; Switchyard reuses its login and discovers its models. Added accounts keep separate logins. For a fresh Google login, Hosts shows the terminal command and checks it when you return. Gemini does not report plan limits or offer an effort control here.
+- **Gemini CLI joins the engines.** Start Gemini sessions alongside Claude Code, Codex, OpenCode and Grok, with streaming replies, tools and diffs, approvals, permission modes, Stop, resume and hand-offs. Install `@google/gemini-cli` on the host; Crew reuses its login and discovers its models. Added accounts keep separate logins. For a fresh Google login, Hosts shows the terminal command and checks it when you return. Gemini does not report plan limits or offer an effort control here.
 - **Dedicated Hosts, Sessions and Subscriptions pages.** Browse hosts and open one host's details, manage engine accounts separately, find sessions with tabs and search, and inspect subscription limits across hosts. The sidebar's compact Usage row opens a summary with a link to the full Subscriptions page. Empty session searches offer Clear search.
 - **Save defaults deliberately.** Settings keeps independent default hosts, models and efforts for new sessions and for Switchy. A one-off selection does not overwrite them. Removing a default host falls back to an available host while keeping your saved model when possible.
 - **More control over Switchy.** Host and source scope, model and effort, voice and access controls work together; questions wait when their inference host is busy. Answers show readable model names. A stopped answer is a quiet note, while a refused question keeps its reason visible in red under the message box.
-- **iPhone and iPad companion foundation.** A SwiftUI app loads your privately reachable Switchyard host, with native voice and local notifications, simulator tests and a TestFlight build workflow. Hosts always offers phone setup, and the session's Workspace sheet gives phones access to Changes, Terminal, Pull request and Processes. A TestFlight invitation appears when one is configured.
+- **iPhone and iPad companion foundation.** A SwiftUI app loads your privately reachable Crew host, with native voice and local notifications, simulator tests and a TestFlight build workflow. Hosts always offers phone setup, and the session's Workspace sheet gives phones access to Changes, Terminal, Pull request and Processes. A TestFlight invitation appears when one is configured.
 - **Attachments stay with your message.** Editing a queued message or stopping its turn restores its files to the reply box. Selecting more than 20 files explains the limit and disables Send rather than losing the message. On phones, a long attachment list scrolls within its own row so Send stays reachable.
 - **Clearer process controls.** Stop with children fits inside the process table, including on phones. Opening Processes for an offline host says it is offline instead of leaving a stale process list on screen.
 - **More reliable turn history.** Work durations exclude time spent waiting for your approval. OpenCode and Grok output arriving after a stopped turn is dropped instead of leaking into the next answer. Long first prompts get useful titles, including prompts that begin with a long URL.
@@ -275,7 +282,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.9.0 (2026-11-17)
 
-- **Every account's limits, clearly.** The sidebar names each account once an engine has more than one ("Claude · Default", "Claude · Work"), each over its own 5-hour and week meters; an account with nothing reported yet says so. Claude limits no longer wait for a session: Switchyard reads each Claude account's limits from Claude Code's own usage report, with no prompt and no usage, when it starts, every 10 minutes, and as soon as an account is added or logs in.
+- **Every account's limits, clearly.** The sidebar names each account once an engine has more than one ("Claude · Default", "Claude · Work"), each over its own 5-hour and week meters; an account with nothing reported yet says so. Claude limits no longer wait for a session: Crew reads each Claude account's limits from Claude Code's own usage report, with no prompt and no usage, when it starts, every 10 minutes, and as soon as an account is added or logs in.
 - **The model picker names its account.** It shows models only (the limits moved to the sidebar) and says which account they run on, with the account choice beside "Account"; the closed picker says it too ("Opus 5.5 · Work").
 - **Effort is its own dropdown,** next to the model, in the new-session box, in a session and in the automation form.
 - **Hosts as a grid.** The Hosts page is a grid of small cards like Automations: each host's state, CPU, memory, disk, engine logins and sessions at a glance; Details opens the sessions table, accounts and host actions inside the card.
@@ -318,8 +325,8 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.6.0 (2026-11-16)
 
-- **OpenCode and Grok as engines.** Start sessions on OpenCode (`opencode-ai`) or xAI's Grok CLI (`@xai-official/grok`) next to Claude Code and Codex: streaming, thinking, tool calls, diffs, approvals, permission modes, Stop, resume and added accounts. Install them on a host with `npm i -g opencode-ai @xai-official/grok`; Switchyard lists an engine only where it is installed. Neither reports plan usage, so they have no limit meters. A message sent mid-turn waits for the next turn.
-- **Log in to them from Hosts.** Grok: **Log in** shows a link and a code. OpenCode works with its free models as it is; **Add provider** lets you paste a provider's API key or use its sign-in. Keys stay in OpenCode's own files, not in Switchyard.
+- **OpenCode and Grok as engines.** Start sessions on OpenCode (`opencode-ai`) or xAI's Grok CLI (`@xai-official/grok`) next to Claude Code and Codex: streaming, thinking, tool calls, diffs, approvals, permission modes, Stop, resume and added accounts. Install them on a host with `npm i -g opencode-ai @xai-official/grok`; Crew lists an engine only where it is installed. Neither reports plan usage, so they have no limit meters. A message sent mid-turn waits for the next turn.
+- **Log in to them from Hosts.** Grok: **Log in** shows a link and a code. OpenCode works with its free models as it is; **Add provider** lets you paste a provider's API key or use its sign-in. Keys stay in OpenCode's own files, not in Crew.
 - **Voice in the chat.**
   - **Dictation:** the mic next to the paperclip writes what you say into the box.
   - **Voice mode:** the waveform button next to it is hands-free. It sends after a short pause, reads the answer aloud (code and tables are skipped), then listens again. Approvals are announced, never answered by voice. Talking over an answer stops it.
@@ -329,8 +336,8 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 ## 0.5.0 (2026-11-16)
 
 - **Fixed: "Open the sign-in page" did nothing in the Mac app**, and neither did pull request or notification links. The window dropped links that open a new tab; they now open in your browser.
-- **Check for Updates…** in the Switchyard menu, under About. It always answers: you're on the latest version, a download has started, or the check failed.
-- **A host on an older Switchyard says so.** Adding an account there said `unknown op 'account.add'`; it now names the host and says to use Update Switchyard on its card in Hosts.
+- **Check for Updates…** in the Crew menu, under About. It always answers: you're on the latest version, a download has started, or the check failed.
+- **A host on an older Crew says so.** Adding an account there said `unknown op 'account.add'`; it now names the host and says to use Update Crew on its card in Hosts.
 - **Notifications say what happened, and only the important ones show.** "Needs your approval · Run a command: npm test", "Done in 2m 4s · " followed by the start of the answer, "Failed after 12s · " followed by the error. A turn under a minute, or an automation run's finish, no longer notifies; approvals and failures always do.
 - **Session rows show what needs you.** A turning ring while working, an amber "!" while waiting for approval, a blue dot and bold title for an answer you haven't opened yet ("Answered"), red for a failure.
 - **Reply to part of an answer with quote cards.** Reply puts the quote in a card above the box instead of `>` lines; several stack and × removes one. Quotes in your sent messages show as quotes.
@@ -346,11 +353,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 ## 0.4.3 (2026-11-16)
 
-- **Fixed: Install or Update Switchyard on a server failed at once** with "Cannot execute command-line and remote command" when your ssh config sets a `RemoteCommand` for that host (a tmux attach, say). Switchyard's own ssh connections now leave it and any forced terminal out; your own logins keep them.
+- **Fixed: Install or Update Crew on a server failed at once** with "Cannot execute command-line and remote command" when your ssh config sets a `RemoteCommand` for that host (a tmux attach, say). Crew's own ssh connections now leave it and any forced terminal out; your own logins keep them.
 - **Tables in answers.** A Markdown table from the agent shows as a table, not as lines of pipes.
 - **Fixed:**
   - An approval nobody answered says "Not answered" once its turn ends, not "Denied".
-  - The local host shows its own name right after Switchyard starts, not "This Mac".
+  - The local host shows its own name right after Crew starts, not "This Mac".
   - With no memory limit, the Hosts page's queue rule names only the load, not "less than 0 GB free".
 
 ## 0.4.2 (2026-11-16)
@@ -397,18 +404,18 @@ Each version is a [GitHub release](https://github.com/giovaniif/better-than-clau
 
 - **Fixed: the session menu stays on screen.** With a narrow sidebar, or on a row near the bottom of the list, the … menu (Pin, Archive, Delete) was cut off. It now opens over the rest of the window, above the row when there's no room below.
 - **The app updates itself.** It checks for a new release at launch and every 6 hours, installs it in the background, and asks before restarting. The restart also restarts the background service, so "an older daemon is running" goes away; sessions are kept, a running turn stops. This is the last version you need to download by hand.
-- **A server's Switchyard in the browser, as your own user.** `YARD_BIND` now takes a comma-separated list, so a yardd installed on a server (as an SSH host) can keep loopback for the app and also listen on one address a reverse proxy reaches. Its sessions and terminals then run as you, with your `gh`, SSH keys and tools, instead of as the container's `yard` user. See "Also in a browser" in docs/remote-hosts.md.
+- **A server's Crew in the browser, as your own user.** `YARD_BIND` now takes a comma-separated list, so a yardd installed on a server (as an SSH host) can keep loopback for the app and also listen on one address a reverse proxy reaches. Its sessions and terminals then run as you, with your `gh`, SSH keys and tools, instead of as the container's `yard` user. See "Also in a browser" in docs/remote-hosts.md.
 
 ## 0.2.2 (2026-11-15)
 
-- **No more memory cap.** Switchyard no longer stops a session for the memory its processes use. The Hosts page still shows each session's CPU and memory, and new sessions still wait while a machine is under pressure. `YARD_SESSION_MEM_CAP_GB` is gone.
+- **No more memory cap.** Crew no longer stops a session for the memory its processes use. The Hosts page still shows each session's CPU and memory, and new sessions still wait while a machine is under pressure. `YARD_SESSION_MEM_CAP_GB` is gone.
 
 ## 0.2.1 (2026-11-15)
 
-- **Fixed: Stop always stops.** If Claude Code or Codex doesn't end the turn within 5 seconds, Switchyard ends it. A stuck Claude process is ended and the next message resumes the conversation.
+- **Fixed: Stop always stops.** If Claude Code or Codex doesn't end the turn within 5 seconds, Crew ends it. A stuck Claude process is ended and the next message resumes the conversation.
 - **Fixed: a session whose Claude Code process died** no longer swallows the next message and stays "Working" forever. The next message starts Claude Code again on the same conversation.
 - **Fixed: the memory cap on Linux** counted every thread as a separate process. A Claude session looked many times its real size (an "8.7 GB, over the 8 GB cap" stop at well under 1 GB), and the stop killed Claude Code itself instead of only the commands it ran.
-- **Web version and desktop app on the same server.** The compose file now publishes the port on the server's loopback, so adding that server as an SSH host in the desktop app shows the web version's sessions instead of offering to install a second Switchyard. The installer now refuses to install over a Switchyard it didn't set up.
+- **Web version and desktop app on the same server.** The compose file now publishes the port on the server's loopback, so adding that server as an SSH host in the desktop app shows the web version's sessions instead of offering to install a second Crew. The installer now refuses to install over a Crew it didn't set up.
 
 ## 0.2.0 (2026-11-15)
 
@@ -429,7 +436,7 @@ The first release.
 - **A worktree per session.** Every session in a git repository gets its own branch and worktree, with a folder picker like Claude Code's. Changes, Terminal and Pull request panes sit next to the thread.
 - **Permission modes.** Ask first, accept edits, plan only or full access, per session, switchable at any time.
 - **Files and images.** Paste, drop or attach them to a prompt; they reach remote agents too.
-- **Remote hosts.** Add any machine you can `ssh` into and install Switchyard there from the app. Its sessions show up in the same sidebar and keep running when your Mac sleeps.
+- **Remote hosts.** Add any machine you can `ssh` into and install Crew there from the app. Its sessions show up in the same sidebar and keep running when your Mac sleeps.
 - **Guard rails.** CPU, memory and disk for every host on screen; new sessions wait while a machine is under pressure, and a runaway session is stopped.
 - **Sessions survive restarts.** yardd keeps every session's events in SQLite and resumes the engines when it starts again.
 - **Web version.** One Docker image for Coolify or Docker Compose.

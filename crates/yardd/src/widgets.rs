@@ -145,7 +145,7 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, mut args: Value, 
         bail!("{tool} is not offered to widgets");
     }
     if t["annotations"]["readOnlyHint"] != true && !(allow_notion_embed && notion_embed_call(&record, name, &mut args)) {
-        bail!("Switchyard lets a Codex widget run only read-only tools; {tool} is not marked read-only");
+        bail!("Crew lets a Codex widget run only read-only tools; {tool} is not marked read-only");
     }
     let res = tokio::time::timeout(
         CALL_TIMEOUT,

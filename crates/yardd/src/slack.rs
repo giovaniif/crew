@@ -1,12 +1,12 @@
 //! Slack: the owner's own Slack, and his agents in it.
 //!
-//! **The owner's Slack** (`me`): one app of his, "Switchyard", with user
+//! **The owner's Slack** (`me`): one app of his, "Crew", with user
 //! scopes only, made from the workspace's configuration token like an
 //! agent's app and approved in Slack by him. Its user token (`xoxp-`) reads
 //! his direct messages and the channels he is in, and will post as him; its
 //! events (his messages, everyone's in his DMs) come over Socket Mode with an
 //! app-level token, so the server needs no public address. It is the only
-//! Slack connection that is not an agent's. (A shared bot, "Switchyard",
+//! Slack connection that is not an agent's. (A shared bot, "Crew",
 //! routed messages to agents by name before agents had apps of their own; the
 //! owner retired it.)
 //!
@@ -648,7 +648,7 @@ impl Slack {
         self.cfg.lock().unwrap().apps.iter().any(|a| a.agent == agent)
     }
 
-    /// A message one of Switchyard's own bots posted: any agent's app.
+    /// A message one of Crew's own bots posted: any agent's app.
     fn own_bot(&self, ev: &Value) -> bool {
         let user = ev["user"].as_str().unwrap_or("");
         let bot = ev["bot_id"].as_str().unwrap_or("");
@@ -1055,7 +1055,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         }
         "slack.publicUrl" => {
             if std::env::var("YARD_SLACK_PUBLIC_URL").is_ok_and(|v| !v.trim().is_empty()) {
-                bail!("This address is set by YARD_SLACK_PUBLIC_URL where Switchyard runs.");
+                bail!("This address is set by YARD_SLACK_PUBLIC_URL where Crew runs.");
             }
             let url = public_address(msg["url"].as_str().unwrap_or(""))?;
             slack.change(|c| c.public_url = url);
@@ -1277,7 +1277,7 @@ fn agent_manifest(name: &str, about: &str, redirects: &[String], events_url: &st
         oauth["redirect_urls"] = json!(redirects);
     }
     let title = app_name(name);
-    let about: String = if about.trim().is_empty() { format!("{title}, an agent in Switchyard.") } else { about.to_string() };
+    let about: String = if about.trim().is_empty() { format!("{title}, an agent in Crew.") } else { about.to_string() };
     let mut events = json!({ "bot_events": ["app_mention", "message.im", "message.channels", "message.groups"] });
     if !events_url.is_empty() {
         events["request_url"] = json!(events_url);
@@ -1489,7 +1489,7 @@ fn authorize(app: &App, agent: &str, origin: &str) {
 
 /// What the owner's own app may do, as him: read his direct messages and
 /// group DMs and the channels he is in, who people are, and (for replying from
-/// Switchyard) post, react and mark his DMs read. No bot user.
+/// Crew) post, react and mark his DMs read. No bot user.
 const MY_SCOPES: [&str; 16] = [
     "channels:history",
     "channels:read",
@@ -1526,7 +1526,7 @@ fn my_manifest(redirects: &[String]) -> Value {
         oauth["redirect_urls"] = json!(redirects);
     }
     json!({
-        "display_information": { "name": "Switchyard", "description": "Your Slack in Switchyard: your direct messages and the channels you choose." },
+        "display_information": { "name": "Crew", "description": "Your Slack in Crew: your direct messages and the channels you choose." },
         "oauth_config": oauth,
         "settings": {
             "event_subscriptions": { "user_events": ["message.im", "message.mpim", "message.channels", "message.groups", "reaction_added", "reaction_removed"] },
@@ -1698,7 +1698,7 @@ pub async fn remove_app(app: &Arc<App>, agent: &str) {
     if rec.hand_over || crate::agents::leaving(app, agent) {
         // Another yardd may run this app until the hand-over settles: the
         // app stays in Slack, only this copy goes.
-        eprintln!("yardd: left Slack app {} in Slack: it was being handed over to another Switchyard", rec.app_id);
+        eprintln!("yardd: left Slack app {} in Slack: it was being handed over to another Crew", rec.app_id);
     } else if let Ok(token) = config_token(&app.slack, &rec.team_id).await {
         if let Err(e) = app.slack.api(&token, "apps.manifest.delete", &[("app_id", &rec.app_id)]).await {
             eprintln!("yardd: could not delete Slack app {}: {e:#}", rec.app_id);
@@ -1816,7 +1816,7 @@ async fn check_public(app: Arc<App>) {
     let check = match res {
         Ok(r) if r.status().is_success() => match r.text().await {
             Ok(body) if body.contains(&app.slack.probe) => String::new(),
-            _ => format!("{url} answers, but not from this Switchyard."),
+            _ => format!("{url} answers, but not from this Crew."),
         },
         Ok(r) => format!("{url} answers HTTP {}.", r.status().as_u16()),
         Err(e) => format!("{url} cannot be reached from here ({}).", e.without_url()),
@@ -1835,7 +1835,7 @@ const EVENT_AGE: i64 = 5 * 60;
 /// `GET /slack/events`: the probe's answer, so the owner can check the
 /// public address reaches this yardd.
 pub async fn events_probe(axum::extract::State(app): axum::extract::State<Arc<App>>) -> String {
-    format!("Switchyard receives Slack's events here. {}\n", app.slack.probe)
+    format!("Crew receives Slack's events here. {}\n", app.slack.probe)
 }
 
 /// `POST /slack/events`: Slack's Events API, for agents' apps made with a
@@ -1976,12 +1976,12 @@ pub async fn oauth(axum::extract::State(app): axum::extract::State<Arc<App>>, ax
         axum::response::Html(format!(
             "<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>{title}</title>\
 <body style=\"font:15px system-ui;max-width:32em;margin:15vh auto;padding:0 20px;color:#222\"><h1 style=\"font-size:20px\">{title}</h1><p>{body}</p>\
-<p><a href=\"/#/agents\">Back to Switchyard</a></p></body>"
+<p><a href=\"/#/agents\">Back to Crew</a></p></body>"
         ))
     };
     let taken = q.state.as_deref().and_then(|s| app.slack.installs.lock().unwrap().remove(s)).filter(|(_, _, until)| *until > now_ms());
     let Some((agent, redirect, _)) = taken else {
-        return page("This link has expired", "Open Switchyard and choose Approve in Slack again.");
+        return page("This link has expired", "Open Crew and choose Approve in Slack again.");
     };
     if let Some(e) = q.error {
         return page("Not installed", &format!("Slack said: {}.", escape(&e)));
@@ -1997,10 +1997,10 @@ pub async fn oauth(axum::extract::State(app): axum::extract::State<Arc<App>>, ax
                 rec.user_id = v["authed_user"]["id"].as_str().unwrap_or_default().to_string();
                 rec.team_name = v["team"]["name"].as_str().unwrap_or_default().to_string();
                 if rec.user_token.is_empty() {
-                    return page("Not connected", "Slack gave Switchyard no user token. Try Approve in Slack again.");
+                    return page("Not connected", "Slack gave Crew no user token. Try Approve in Slack again.");
                 }
                 me_installed(&app, rec).await;
-                page("Your Slack is approved", "One step is left in Switchyard: the connection token. You can close this tab.")
+                page("Your Slack is approved", "One step is left in Crew: the connection token. You can close this tab.")
             }
             Err(e) => page("Not connected", &escape(&format!("{e:#}"))),
         };
@@ -2016,7 +2016,7 @@ pub async fn oauth(axum::extract::State(app): axum::extract::State<Arc<App>>, ax
             installed(&app, rec).await;
             let name = app.agents.get(&agent).map(|a| a.name).unwrap_or_default();
             let ready = app.slack.app_of(&agent).is_some_and(|a| a.step() == "ready");
-            let next = if ready { "It is ready: mention it in Slack. You can close this tab." } else { "One step is left in Switchyard: its connection token. You can close this tab." };
+            let next = if ready { "It is ready: mention it in Slack. You can close this tab." } else { "One step is left in Crew: its connection token. You can close this tab." };
             page(&format!("{} is installed in Slack", escape(&name)), next)
         }
         Err(e) => page("Not installed", &escape(&format!("{e:#}"))),
@@ -2304,7 +2304,7 @@ pub fn owner_dm_origin(app: &App, agent: &str, text: &str) -> Option<Value> {
     Some(json!({
         "kind": "slack",
         "sharedDm": true,
-        "fromSwitchyard": true,
+        "fromCrew": true,
         "app": agent,
         "appId": binding.app_id,
         "team": binding.team_id,
@@ -2322,17 +2322,17 @@ fn shared_dm_app(slack: &Slack, origin: &Value) -> Option<AgentApp> {
 }
 
 /// Publish prompts from this turn before the engine's answer can be sent.
-/// A failed Slack call leaves the Switchyard turn usable and visible.
+/// A failed Slack call leaves the Crew turn usable and visible.
 pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
     let Some(meta) = app.meta(sid) else { return };
-    if !meta.answering.iter().any(|o| o["fromSwitchyard"] == true && o["channel"].is_null()) {
+    if !meta.answering.iter().any(|o| o["fromCrew"] == true && o["channel"].is_null()) {
         return;
     }
     let slack = &app.slack;
     let _posting = slack.posting.lock().await;
     let Some(meta) = app.meta(sid) else { return };
     let mut answering = meta.answering;
-    for origin in answering.iter_mut().filter(|o| o["fromSwitchyard"] == true && o["channel"].is_null()) {
+    for origin in answering.iter_mut().filter(|o| o["fromCrew"] == true && o["channel"].is_null()) {
         let result = async {
             let record = shared_dm_app(slack, origin).context("the Slack connection changed")?;
             let dm = slack.api(&record.bot_token, "conversations.open", &[("users", &record.owner)]).await?;
@@ -2345,7 +2345,7 @@ pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
             let his = slack.me().map(|m| m.user_token).filter(|t| !t.is_empty());
             let (token, body) = match his {
                 Some(token) => (token, to_mrkdwn(text)),
-                None => (record.bot_token.clone(), format!("*You, from Switchyard*\n{}", to_mrkdwn(text))),
+                None => (record.bot_token.clone(), format!("*You, from Crew*\n{}", to_mrkdwn(text))),
             };
             for part in split(&body, PART) {
                 slack.post(&token, channel, "", &part).await?;
@@ -2397,7 +2397,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         return Ok(());
     }
     // Bots (this app's own answers too) and edits, deletions and joins; not
-    // the owner writing from Switchyard's reply box.
+    // the owner writing from Crew's reply box.
     let subtype = ev["subtype"].as_str();
     if (!ev["bot_id"].is_null() && !owner_post) || !matches!(subtype, None | Some("file_share") | Some("thread_broadcast")) {
         return Ok(());
@@ -2509,7 +2509,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
 
 /// A message in a channel the agent's app is in, taken as data for a batched,
 /// read-only turn: a top-level message from a person or an integration
-/// (`bot_id`, `bot_message`). Not one of Switchyard's own bots, not an edit,
+/// (`bot_id`, `bot_message`). Not one of Crew's own bots, not an edit,
 /// deletion or join, not a thread reply (those keep the follow-up rules); a
 /// person's @mention of the agent is a request, left to the mention path. A
 /// channel is watched by the app being in it (Slack only sends it messages for
@@ -2644,7 +2644,7 @@ async fn flush_watched(app: Arc<App>, agent: String, channel: String) {
 
 /// One turn for a batch: its messages framed as data (`watched_text`; the
 /// engine's rules around them are `origins::engine_text`'s). The source
-/// identifies the alerts in Switchyard without subscribing their threads.
+/// identifies the alerts in Crew without subscribing their threads.
 async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
     let slack = &app.slack;
     let Some(a) = app.agents.get(agent).filter(|a| !a.hosted && !a.setup && !a.watch_off) else { return };
@@ -2774,7 +2774,7 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
     // A watched channel's notice is answered in its own thread, through the
     // agent's app: the alert's triage belongs where the alert was posted. Its
     // session is the per-thread one, so the agent's DM is never touched.
-    let origins: Vec<_> = origins.iter().filter(|o| !(o["fromSwitchyard"] == true && o["channel"].is_null())).cloned().collect();
+    let origins: Vec<_> = origins.iter().filter(|o| !(o["fromCrew"] == true && o["channel"].is_null())).cloned().collect();
     if origins.is_empty() {
         return;
     }
@@ -2825,7 +2825,7 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
     let (parts, mark) = match owed.status.as_str() {
         "approval" => {
             let title = clip_line(&owed.text, 200);
-            let text = if title.is_empty() { format!("{agent} needs your approval in Switchyard.") } else { format!("{agent} needs your approval in Switchyard: {}", to_mrkdwn(&title)) };
+            let text = if title.is_empty() { format!("{agent} needs your approval in Crew.") } else { format!("{agent} needs your approval in Crew: {}", to_mrkdwn(&title)) };
             (vec![text], None)
         }
         "completed" => {
@@ -2835,8 +2835,8 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
             };
             (parts, Some("white_check_mark"))
         }
-        "interrupted" => (vec![format!("{agent} was stopped in Switchyard.")], Some("x")),
-        "unread" => (vec![format!("{agent} was stopped in Switchyard before it read your message.")], Some("x")),
+        "interrupted" => (vec![format!("{agent} was stopped in Crew.")], Some("x")),
+        "unread" => (vec![format!("{agent} was stopped in Crew before it read your message.")], Some("x")),
         "failed" => (vec![why().map_or_else(|| format!("{agent} could not finish."), |w| format!("{agent} could not finish: {w}"))], Some("x")),
         _ => (vec![why().map_or_else(|| format!("Your message did not reach {agent}."), |w| format!("Your message did not reach {agent}: {w}"))], Some("x")),
     };
@@ -2892,7 +2892,7 @@ pub fn thread_for(slack: &Slack, agent: &str, channel: &str, thread: &str, origi
         bail!("Not posted: you have no Slack app of your own. The user can give you one (update_setup with connect: slack), then you post as it.");
     };
     if rec.bot_token.is_empty() {
-        bail!("Not posted: your Slack app is not installed in Slack yet. The user finishes that from your Slack setup in Switchyard.");
+        bail!("Not posted: your Slack app is not installed in Slack yet. The user finishes that from your Slack setup in Crew.");
     }
     let cfg = slack.cfg.lock().unwrap();
     let mut mine: Vec<(&Link, &str, &str)> = cfg
@@ -3265,7 +3265,7 @@ mod tests {
     #[test]
     fn the_bots_mention_is_dropped_and_slack_markup_read_as_text() {
         assert_eq!(strip_mention("<@UBOT> Reviewer hi", "UBOT"), "Reviewer hi");
-        assert_eq!(strip_mention("<@UBOT|switchyard>   <@UBOT> hi", "UBOT"), "hi");
+        assert_eq!(strip_mention("<@UBOT|crew>   <@UBOT> hi", "UBOT"), "hi");
         assert_eq!(strip_mention("hi <@UBOT>", "UBOT"), "hi <@UBOT>");
         assert_eq!(strip_mention("<@UBOTX> hi", "UBOT"), "<@UBOTX> hi");
         assert!(addressed_elsewhere("<@U0MARC> please double check the PR", "UBOT"));
@@ -3362,7 +3362,7 @@ mod tests {
         assert_eq!(app_name(""), "Agent");
         let m = agent_manifest("Code Reviewer", "", &[], "");
         assert_eq!(m["display_information"]["name"], "Code Reviewer");
-        assert_eq!(m["display_information"]["description"], "Code Reviewer, an agent in Switchyard.");
+        assert_eq!(m["display_information"]["description"], "Code Reviewer, an agent in Crew.");
         assert_eq!(m["features"]["bot_user"]["display_name"], "code-reviewer");
         assert_eq!(m["settings"]["socket_mode_enabled"], true);
         assert!(m["settings"]["event_subscriptions"]["request_url"].is_null() && m["oauth_config"]["redirect_urls"].is_null());

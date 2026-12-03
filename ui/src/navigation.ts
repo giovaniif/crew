@@ -13,7 +13,7 @@ export interface NavigationEntry {
   detail: string;
   /** Matched by search but not shown. */
   search?: string;
-  group: "Sessions" | "Agents" | "Pages" | "Slack" | Attention;
+  group: "Sessions" | "Mates" | "Pages" | "Slack" | Attention;
   mark?: RowState;
   engine?: SessionMeta["engine"];
   route?: Route;
@@ -23,7 +23,7 @@ export interface NavigationEntry {
 const PAGES: NavigationEntry[] = [
   { id: "new", title: "New session", detail: "Start a conversation", group: "Pages", route: { page: "new" } },
   // Switchy's page became this one; the old name still finds it.
-  { id: "agents", title: "Agents", detail: "Your named agents: @mention them anywhere, or in Slack", search: "switchy assistant ask bots", group: "Pages", route: { page: "agents" } },
+  { id: "agents", title: "Mates", detail: "Your named mates: @mention them anywhere, or in Slack", search: "agents agent bots switchy assistant ask", group: "Pages", route: { page: "agents" } },
   { id: "automations", title: "Automations", detail: "Scheduled work and runs", group: "Pages", route: { page: "automations" } },
   { id: "slackThreads", title: "Threads", detail: "Slack replies and mentions", group: "Pages", route: { page: "slackThreads" } },
   { id: "connectors", title: "Connectors", detail: "MCP servers and connections", group: "Pages", route: { page: "connectors" } },
@@ -67,7 +67,7 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
       const host = a.host && a.host !== "local" ? (context.hosts.find((h) => h.id === a.host)?.name ?? a.host) : "";
       const chat = a.chat ? byId.get(a.chat) : undefined;
       const mark = chat && !words.length ? attention(chat) : undefined;
-      return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Agent", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: mark ?? "Agents", mark: chat ? markFor(chat) : undefined, engine: chat?.engine, route: { page: "agent", id: a.id } };
+      return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Mate", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: mark ?? "Mates", mark: chat ? markFor(chat) : undefined, engine: chat?.engine, route: { page: "agent", id: a.id } };
     })
     .filter(matches);
   const pages = PAGES.filter(matches);
@@ -92,7 +92,7 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
     ...conversations.filter((entry) => entry.group === "Unread"),
     ...rows.filter((entry) => entry.group === "Sessions" && live(entry)),
     ...rows.filter((entry) => entry.group === "Sessions" && !live(entry)).slice(0, 8),
-    ...agents.filter((entry) => entry.group === "Agents"),
+    ...agents.filter((entry) => entry.group === "Mates"),
     ...slack,
     ...pages,
   ];

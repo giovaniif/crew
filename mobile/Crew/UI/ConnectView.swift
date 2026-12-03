@@ -51,7 +51,7 @@ struct ConnectView: View {
                 .foregroundStyle(.primary)
                 .frame(width: 96, height: 96)
                 .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 28))
-            Text("Switchyard")
+            Text("Crew")
                 .font(.largeTitle.weight(.bold))
             Text("Your agents keep working on your host. Check in, answer, and talk to them from here.")
                 .font(.callout)

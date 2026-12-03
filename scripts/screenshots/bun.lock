@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "switchyard-screenshots",
+      "name": "crew-screenshots",
       "devDependencies": {
         "playwright": "1.56.1",
       },

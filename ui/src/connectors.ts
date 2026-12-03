@@ -15,7 +15,7 @@ const SOURCE: Record<string, string> = {
   agent: "Agent",
   config: "config.toml",
   chatgpt: "ChatGPT app",
-  switchyard: "Switchyard",
+  crew: "Crew",
 };
 
 /** "claude.ai Datadog" -> Datadog via claude.ai; "plugin:engineering:datadog"
@@ -23,7 +23,7 @@ const SOURCE: Record<string, string> = {
 export function displayName(s: Pick<McpServer, "name" | "source" | "origin">): { name: string; via: string } {
   // One added from the catalog keeps its key as the name ("linear").
   const known = CATALOG.find((c) => c.id === s.name.toLowerCase() && (!s.origin || originOf(c.url) === s.origin));
-  // Held by Switchyard under a name the user typed: shown as typed.
+  // Held by Crew under a name the user typed: shown as typed.
   if (known) return { name: known.name, via: SOURCE[s.source] ?? s.source };
   const ai = /^claude\.ai (.+)$/.exec(s.name);
   if (ai) return { name: ai[1], via: "claude.ai" };
@@ -111,17 +111,17 @@ const originOf = (url: string) => {
 
 /** The same rules yardd applies: a config key and a plain https address.
  *  `local`: a server on the host itself may be plain http with its port,
- *  which only the connectors Switchyard holds take. */
+ *  which only the connectors Crew holds take. */
 export function newServerProblem(name: string, url: string, local = false): string | null {
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/.test(name)) return "Name it with letters, digits, - or _ (up to 40).";
-  if (name.toLowerCase() === "switchyard") return "That name is taken by Switchyard's own tools.";
+  if (name.toLowerCase() === "crew") return "That name is taken by Crew's own tools.";
   if (local && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+([/?#]\S*)?$/.test(url) && url.length <= 300) return null;
   if (!/^https:\/\/[A-Za-z0-9.:-]+([/?#]\S*)?$/.test(url) || url.length > 300) return "The address must be a full https:// URL.";
   return null;
 }
 
 /** Servers in the account's own config, which "Remove" can take out. */
-export const removable = (s: McpServer) => !s.app && (s.source === "user" || s.source === "config" || s.source === "switchyard");
+export const removable = (s: McpServer) => !s.app && (s.source === "user" || s.source === "config" || s.source === "crew");
 
 
 /** What an agent or automation without a list of its own leaves out (yardd's
@@ -151,14 +151,14 @@ export function toggleConnector(picked: string[] | null, all: string[], name: st
 
 /* ---------- services: one per connector, across accounts ---------- */
 
-/** An engine account on the page, or Switchyard's own set for the engines
- *  that cannot sign a server in themselves (`engine` "switchyard"). */
+/** An engine account on the page, or Crew's own set for the engines
+ *  that cannot sign a server in themselves (`engine` "crew"). */
 export interface ConnectorAccount {
   engine: ConnectorEngine;
   account: string;
-  /** "Default", "Work"; for Switchyard's set, the engines it serves. */
+  /** "Default", "Work"; for Crew's set, the engines it serves. */
   name: string;
-  /** "Claude", "Codex", "Switchyard". */
+  /** "Claude", "Codex", "Crew". */
   engineName: string;
   /** Logged out: its servers cannot be listed. */
   signedOut?: boolean;
@@ -248,7 +248,7 @@ export function whereText(service: Service, accounts: ConnectorAccount[]): strin
 }
 
 /** "Claude · Work"; an engine's only account goes by the engine alone. */
-export const accountText = (a: ConnectorAccount) => (a.account === "default" || a.engine === "switchyard" ? a.engineName : `${a.engineName} · ${a.name}`);
+export const accountText = (a: ConnectorAccount) => (a.account === "default" || a.engine === "crew" ? a.engineName : `${a.engineName} · ${a.name}`);
 
 /** One step of connecting a service on one account. */
 export type ConnectTarget =
@@ -261,7 +261,7 @@ export type ConnectTarget =
   | { kind: "retry"; account: ConnectorAccount; server: string };
 
 /** Engines whose own config "Connect" can add a remote server to. */
-const ADDS: ConnectorEngine[] = ["claude", "codex", "switchyard"];
+const ADDS: ConnectorEngine[] = ["claude", "codex", "crew"];
 
 /** What connecting a service on an account takes, or null when there is
  *  nothing to do there (connected, logged out, or no way to add it). */
