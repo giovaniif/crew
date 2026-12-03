@@ -72,7 +72,7 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
     <section className="host-card mobile-setup" aria-label="iPhone app">
       <div className="mobile-setup-head">
         <Icon d={PHONE} size={18} />
-        <h2>Switchyard for iPhone</h2>
+        <h2>Crew for iPhone</h2>
         <span className="spacer" />
         <span className={`phone-state phone-state-${state.kind}`} role="status">
           <span className="dot" />
@@ -82,7 +82,7 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
       <div className="mobile-setup-body">
         {page && !touch && (
           <figure className="phone-qr">
-            <QrCode text={page} label={`QR code that opens Switchyard on your iPhone with ${where}`} />
+            <QrCode text={page} label={`QR code that opens Crew on your iPhone with ${where}`} />
             <figcaption className="muted small">Scan with the iPhone Camera</figcaption>
           </figure>
         )}
@@ -98,7 +98,7 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
             <li>Turn on Tailscale (or your private network) on the iPhone.</li>
             <li>
               {link ? (
-                touch ? <>Open the app with this host: <a className="btn login-open mobile-open" href={link}>Open in Switchyard</a></> : <>Point the Camera at the code and open the link. It opens Switchyard with <strong>{where}</strong> filled in, or shows how to install it first.</>
+                touch ? <>Open the app with this host: <a className="btn login-open mobile-open" href={link}>Open in Crew</a></> : <>Point the Camera at the code and open the link. It opens Crew with <strong>{where}</strong> filled in, or shows how to install it first.</>
               ) : (
                 <>Enter the HTTPS address you open this host at on your phone.</>
               )}

@@ -2,13 +2,13 @@
 // (yardd's scope.rs). The list is the account's, as the Connectors page shows
 // it; `value` null is the default for a record saved before the list existed:
 // every server but Metabase. Claude and Codex have a list per account; the
-// other engines share the set Switchyard holds for them on the host.
+// other engines share the set Crew holds for them on the host.
 import { useEffect } from "react";
 import { connectorOn, displayName, pickableConnectors, shortError, toggleConnector } from "./connectors";
 import type { ConnectorEngine, Engine } from "./protocol";
 import { hostOnline, mcpKey, type Actions, type State } from "./store";
 
-/** Engines that list their own servers per account; the others get Switchyard's. */
+/** Engines that list their own servers per account; the others get Crew's. */
 const OWN_ENGINES: Engine[] = ["claude", "codex"];
 
 export function ConnectorPicker({ state, actions, host, engine, account, value, onChange, who }: {
@@ -23,7 +23,7 @@ export function ConnectorPicker({ state, actions, host, engine, account, value, 
   who: string;
 }) {
   const own = OWN_ENGINES.includes(engine);
-  const listEngine: ConnectorEngine = own ? engine : "switchyard";
+  const listEngine: ConnectorEngine = own ? engine : "crew";
   const listAccount = own ? account : "default";
   const status = state.mcp[mcpKey(host, listEngine, listAccount)];
   const online = hostOnline(state, host);
@@ -57,7 +57,7 @@ export function ConnectorPicker({ state, actions, host, engine, account, value, 
       )}
       <span className="muted small">
         {on.length ? `${who} can use ${on.length === names.length ? "all of these" : `${on.length} of ${names.length}`}` : `${who} uses no connectors`}
-        {value === null ? " (the default: every connector but Metabase)." : "."} Switchyard's own tools are always there.
+        {value === null ? " (the default: every connector but Metabase)." : "."} Crew's own tools are always there.
       </span>
     </>
   );

@@ -44,7 +44,7 @@ describe("the bug reporter's place", () => {
   test("saves what the button and Settings share", () => {
     saveBugReporter({ on: false, x: 40, y: 50 });
     expect(JSON.parse(memory.map.get("yard.bugReporter")!)).toEqual({ on: false, x: 40, y: 50 });
-    expect(memory.events).toEqual(["switchyard:bug-reporter"]);
+    expect(memory.events).toEqual(["crew:bug-reporter"]);
   });
 
   test("keeping it on screen", () => {
@@ -74,9 +74,9 @@ describe("who gets the report", () => {
   test("finds it under another name by what it is for", () => {
     const renamed = agent({
       id: "r1",
-      name: "Switchyard - Engineer",
-      handle: "Switchyard-Engineer",
-      instructions: "You are Fixer, Switchyard's bug-fix agent. Each message here is a bug report from the Switchyard app's floating reporter.",
+      name: "Crew - Engineer",
+      handle: "Crew-Engineer",
+      instructions: "You are Fixer, Crew's bug-fix agent. Each message here is a bug report from the Crew app's floating reporter.",
     });
     expect(fixerAgent([renamed])?.id).toBe("r1");
     expect(fixerAgent([agent({ name: "Engineer", handle: "Engineer", about: "Ships features", instructions: "Work on features." })])).toBeUndefined();
@@ -86,11 +86,11 @@ describe("who gets the report", () => {
 describe("the report", () => {
   test("carries the words and where they were", () => {
     const text = reportMessage("  the button is cut off  ", "#/agents/g1", new Date("2026-12-01T18:00:00Z"));
-    expect(text).toBe("Bug report from the Switchyard app.\n\nthe button is cut off\n\nPage: #/agents/g1\nSent: 2026-12-01T18:00:00.000Z");
+    expect(text).toBe("Bug report from the Crew app.\n\nthe button is cut off\n\nPage: #/agents/g1\nSent: 2026-12-01T18:00:00.000Z");
   });
 
   test("an image-only report still says where", () => {
     const text = reportMessage("   ", "", new Date("2026-12-01T18:00:00Z"));
-    expect(text).toBe("Bug report from the Switchyard app.\n\nPage: #/\nSent: 2026-12-01T18:00:00.000Z");
+    expect(text).toBe("Bug report from the Crew app.\n\nPage: #/\nSent: 2026-12-01T18:00:00.000Z");
   });
 });

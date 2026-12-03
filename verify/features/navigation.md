@@ -1,7 +1,7 @@
 # Navigation
 
 Command-K opens a searchable session and page palette. On macOS, Settings and
-Import live in the Switchyard app menu; browsers retain their sidebar rows.
+Import live in the Crew app menu; browsers retain their sidebar rows.
 
 ## Setup
 
@@ -24,7 +24,7 @@ The New conversation options menu fits its four actions with compact
 spacing on desktop and full touch targets on mobile.
 
 ```sh
-STEPS='[{"click":"role:button:New conversation options"},{"expect":"role:menuitem:New Slack DM"},{"expect":"role:menuitem:New agent"},{"expect":"role:menuitem:Manage agents"},{"expect":"role:menuitem:Archived sessions"},{"shot":"conversation-menu"},{"eval":"(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 192 : 148) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()","equals":true},{"press":"Escape"},{"expect":"role:dialog:New conversation options","count":0}]'
+STEPS='[{"click":"role:button:New conversation options"},{"expect":"role:menuitem:New Slack DM"},{"expect":"role:menuitem:New mate"},{"expect":"role:menuitem:Manage mates"},{"expect":"role:menuitem:Archived sessions"},{"shot":"conversation-menu"},{"eval":"(() => { const menu = document.querySelector(\"[aria-label=\\\"New conversation options\\\"][role=dialog]\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 192 : 148) && (!mobile || [...menu.querySelectorAll(\"button\")].every(b => b.offsetHeight >= 44)); })()","equals":true},{"press":"Escape"},{"expect":"role:dialog:New conversation options","count":0}]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "[{\"click\":\"role:button:Open sessions\"},${STEPS#\[}"
 ```
@@ -81,11 +81,11 @@ yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argj
 
 ### command-k-finds-agents
 Viewports: both
-The palette lists Agents, and Switchy's old name
-still finds it (Switchy's page became the Agents page).
+The palette lists Mates, and Switchy's old name
+still finds it (Switchy's page became the Mates page).
 
 ```sh
-yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Switchy"},{"expect":{"css":".navigation-option","hasText":"Agents"}},{"shot":"agents-search"},{"press":"Enter"},{"expect":"role:heading:Agents"}]'
+yv drive new --steps '[{"press":"Meta+k"},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Switchy"},{"expect":{"css":".navigation-option","hasText":"Mates"}},{"shot":"agents-search"},{"press":"Enter"},{"expect":"role:heading:Mates"}]'
 ```
 
 ### command-k-rows-name-repo-and-branch
@@ -130,14 +130,14 @@ done
 
 ### shortcut-hint-only-with-a-keyboard
 Viewports: both
-The sidebar's "Switchyard" row names the palette's shortcut (⌘K, or Ctrl K off
+The sidebar's "Crew" row names the palette's shortcut (⌘K, or Ctrl K off
 Apple platforms) where there is a mouse and keyboard. On a touch phone there is
 no key to press, so the drawer shows no hint, and tapping the row still opens
-the palette. (Patrol finding #536: the phone drawer read "Switchyard Ctrl K".)
+the palette. (Patrol finding #536: the phone drawer read "Crew Ctrl K".)
 
 ```sh
-yv drive new --viewport desktop --steps '[{"expect":"role:button:Go to session or page","text":"K"},{"expect":"css:.sidebar-heading .brand kbd"},{"shot":"hint-desktop"}]'
-yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Go to session or page"},{"expect":"css:.sidebar-heading .brand kbd","visible":false},{"shot":"no-hint-mobile"},{"click":"role:button:Go to session or page"},{"expect":"role:dialog:Go to session or page"}]'
+yv drive new --viewport desktop --steps '[{"expect":"role:button:Go to session or page","text":"K"},{"expect":"css:.command-button kbd"},{"shot":"hint-desktop"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"role:button:Go to session or page"},{"expect":"css:.command-button kbd","visible":false},{"shot":"no-hint-mobile"},{"click":"role:button:Go to session or page"},{"expect":"role:dialog:Go to session or page"}]'
 ```
 
 ### back-and-forward-live-in-the-sidebar
@@ -175,7 +175,7 @@ open from Go to), while Settings, Import and Go to remain accessible through
 the menu bridge.
 
 ```sh
-yv drive new --steps '[{"eval":"window.__SWITCHYARD_APP_MENU__ = true; true","equals":true},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"settings\"})); true","equals":true},{"expect":"role:heading:Settings"},{"eval":"[...document.querySelectorAll(\".sidebar-top .nav-row\")].map(e => e.textContent.trim())","equals":["New session","Automations","Connectors"]},{"shot":"mac-sidebar"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"import\"})); true","equals":true},{"expect":"role:dialog:Import from Claude Code"},{"shot":"menu-import"},{"press":"Escape"},{"eval":"window.dispatchEvent(new CustomEvent(\"switchyard:navigate\", {detail: \"navigation\"})); true","equals":true},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"import"},{"press":"Enter"},{"expect":"role:dialog:Import from Claude Code"}]'
+yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":true},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"settings\"})); true","equals":true},{"expect":"role:heading:Settings"},{"eval":"[...document.querySelectorAll(\".sidebar-top .nav-row\")].map(e => e.textContent.trim())","equals":["New session","Automations","Connectors"]},{"shot":"mac-sidebar"},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"import\"})); true","equals":true},{"expect":"role:dialog:Import from Claude Code"},{"shot":"menu-import"},{"press":"Escape"},{"eval":"window.dispatchEvent(new CustomEvent(\"crew:navigate\", {detail: \"navigation\"})); true","equals":true},{"expect":"role:dialog:Go to session or page"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"import"},{"press":"Enter"},{"expect":"role:dialog:Import from Claude Code"}]'
 ```
 
 ### history-and-sent-file

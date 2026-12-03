@@ -1,4 +1,4 @@
-name: Switchyard
+name: Crew
 options:
   bundleIdPrefix: sh.giovani
   deploymentTarget:
@@ -16,56 +16,56 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     TARGETED_DEVICE_FAMILY: "1,2"
 targets:
-  Switchyard:
+  Crew:
     type: application
     platform: iOS
-    sources: [Switchyard]
+    sources: [Crew]
     dependencies:
       - package: SwiftTerm
     info:
-      path: Switchyard/Info.plist
+      path: Crew/Info.plist
       properties:
-        CFBundleDisplayName: Switchyard
+        CFBundleDisplayName: Crew
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        NSMicrophoneUsageDescription: Dictate messages and talk to your Switchyard sessions.
-        NSSpeechRecognitionUsageDescription: Turn your speech into messages for your Switchyard sessions.
-        NSLocalNetworkUsageDescription: Connect to your Switchyard host on your private network.
-        NSPhotoLibraryUsageDescription: Choose photos to attach to a Switchyard message.
+        NSMicrophoneUsageDescription: Dictate messages and talk to your Crew sessions.
+        NSSpeechRecognitionUsageDescription: Turn your speech into messages for your Crew sessions.
+        NSLocalNetworkUsageDescription: Connect to your Crew host on your private network.
+        NSPhotoLibraryUsageDescription: Choose photos to attach to a Crew message.
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: sh.giovani.switchyard.mobile
-            CFBundleURLSchemes: [switchyard]
+            CFBundleURLSchemes: [crew]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: sh.giovani.switchyard.mobile
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
-  SwitchyardTests:
+  CrewTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [SwitchyardTests]
+    sources: [CrewTests]
     dependencies:
-      - target: Switchyard
+      - target: Crew
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-  SwitchyardUITests:
+  CrewUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [SwitchyardUITests]
+    sources: [CrewUITests]
     dependencies:
-      - target: Switchyard
+      - target: Crew
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
 schemes:
-  Switchyard:
+  Crew:
     build:
       targets:
-        Switchyard: all
+        Crew: all
     test:
-      targets: [SwitchyardTests, SwitchyardUITests]
+      targets: [CrewTests, CrewUITests]

@@ -1,9 +1,9 @@
 ---
 name: verify
-description: Prove a Switchyard change works in the running app. Starts an isolated yardd with scripted engines, drives the UI in headless Chromium and the daemon over its WebSocket, runs the feature map, and records an evidence bundle (base repro, head fix at both viewports, failing test first, design check). Use before claiming any user-visible change works, before opening a PR, and when asked "does X work".
+description: Prove a Crew change works in the running app. Starts an isolated yardd with scripted engines, drives the UI in headless Chromium and the daemon over its WebSocket, runs the feature map, and records an evidence bundle (base repro, head fix at both viewports, failing test first, design check). Use before claiming any user-visible change works, before opening a PR, and when asked "does X work".
 ---
 
-# Verify a Switchyard change
+# Verify a Crew change
 
 Tests alone are not verification. `verify/yv` is the one way agents touch the
 running app: every command prints one JSON object (`ok`, `problems` with

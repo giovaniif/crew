@@ -189,8 +189,8 @@ export function isStopWord(text: string): boolean {
  *  web view that does not expose one (`app`), and a browser without the Web
  *  Speech API leaves the page without it. Each names the way that does work. */
 export function noRecognitionText(place: "browser" | "macApp" | "app"): string {
-  if (place === "macApp") return "This app's window can't listen. Open Switchyard in Safari or Chrome, or use your Mac's dictation (press the microphone key twice).";
-  if (place === "app") return "This app's window can't listen. Open Switchyard in a browser, or use your system's dictation.";
+  if (place === "macApp") return "This app's window can't listen. Open Crew in Safari or Chrome, or use your Mac's dictation (press the microphone key twice).";
+  if (place === "app") return "This app's window can't listen. Open Crew in a browser, or use your system's dictation.";
   return "Voice input is not available in this browser. Chrome, Edge and Safari have it.";
 }
 
@@ -202,7 +202,7 @@ export function recognitionProblem(code: string): string | null {
     case "aborted":
       return null;
     case "not-allowed":
-      return "The microphone is blocked. Allow it in the site's settings, or for Switchyard in System Settings › Privacy & Security › Microphone.";
+      return "The microphone is blocked. Allow it in the site's settings, or for Crew in System Settings › Privacy & Security › Microphone.";
     case "service-not-allowed":
       return "Speech recognition is not allowed here. Allow it in System Settings › Privacy & Security › Speech Recognition, or try another browser.";
     case "audio-capture":

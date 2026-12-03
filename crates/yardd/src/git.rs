@@ -352,7 +352,7 @@ async fn git(cwd: &str, args: &[&str]) -> Result<(bool, String)> {
     Ok((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
 }
 
-/// A session's folder can go away outside Switchyard (a worktree pruned, a
+/// A session's folder can go away outside Crew (a worktree pruned, a
 /// folder moved). Git would call that "not a git repository" and a shell
 /// would quietly start in the home folder, so say what happened.
 pub fn ensure_folder(cwd: &str) -> Result<()> {

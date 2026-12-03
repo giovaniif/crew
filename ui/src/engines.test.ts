@@ -15,8 +15,8 @@ describe("engines", () => {
   });
 
   test("a queued message says when the agent gets it: mid-turn on Claude and Codex, next turn on OpenCode and Grok", () => {
-    expect(queuedHint("claude")).toBe("the agent reads it after its current step");
-    expect(queuedHint("codex")).toBe("the agent reads it after its current step");
+    expect(queuedHint("claude")).toBe("the mate reads it after its current step");
+    expect(queuedHint("codex")).toBe("the mate reads it after its current step");
     expect(queuedHint("opencode")).toBe("sent when the current turn ends");
     expect(queuedHint("grok")).toBe("sent when the current turn ends");
   });

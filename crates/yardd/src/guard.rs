@@ -528,7 +528,7 @@ fn targets(
         return Err(format!("pid {pid} belongs to the system, not to this session"));
     }
     if pid == own {
-        return Err(format!("pid {pid} is Switchyard's own daemon"));
+        return Err(format!("pid {pid} is Crew's own daemon"));
     }
     let engine = || "it is the session's agent, which may serve other sessions too. Use Stop, or delete the session".to_string();
     if engines.contains(&pid) {

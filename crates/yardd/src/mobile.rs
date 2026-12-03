@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 /// Phones remembered, most recent first.
 const MAX_DEVICES: usize = 5;
 
-/// Switchyard for iPhone's public TestFlight beta, so the setup card can offer
+/// Crew for iPhone's public TestFlight beta, so the setup card can offer
 /// the install without any configuration. `YARD_TESTFLIGHT_URL` replaces it
 /// (a fork with its own app); `none` offers no install link.
 const TESTFLIGHT: &str = "https://testflight.apple.com/join/BygX29JY";
@@ -128,10 +128,10 @@ mod tests {
 
     #[test]
     fn only_https_addresses_a_phone_can_reach_are_offered() {
-        let allowed: Vec<String> = ["https://switchyard.example.ts.net", "http://100.64.0.1:47717", "https://localhost:8443", "https://127.0.0.1", "https://yard.test:8443", "https://[::1]"]
+        let allowed: Vec<String> = ["https://crew.example.ts.net", "http://100.64.0.1:47717", "https://localhost:8443", "https://127.0.0.1", "https://yard.test:8443", "https://[::1]"]
             .into_iter()
             .map(String::from)
             .collect();
-        assert_eq!(phone_origins(&allowed), ["https://switchyard.example.ts.net", "https://yard.test:8443"]);
+        assert_eq!(phone_origins(&allowed), ["https://crew.example.ts.net", "https://yard.test:8443"]);
     }
 }

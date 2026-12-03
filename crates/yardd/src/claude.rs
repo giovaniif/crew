@@ -274,7 +274,7 @@ pub async fn refresh_models(app: &Arc<App>, account: &str) -> Result<()> {
 }
 
 /// Read every Claude account's models at start, then now and then: a plan
-/// gains models (Fable) without Switchyard changing.
+/// gains models (Fable) without Crew changing.
 pub async fn run_models_refresh(app: Arc<App>) {
     let Some(every) = models_every() else { return };
     loop {
@@ -340,7 +340,7 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
         s.active_at = crate::state::now_ms();
     }
     let restricted = crate::private::restricted(app, sid);
-    // A session gets Switchyard's tools as an MCP server: an agent's, or `request_connector` alone.
+    // A session gets Crew's tools as an MCP server: an agent's, or `request_connector` alone.
     let tools = crate::agent_tools::launch(app, sid).filter(|_| !restricted).map(|l| l.claude());
     // An agent's or automation's session gets only its connectors (see `scope`).
     let mcp = crate::scope::of_session(app, sid).filter(|_| !restricted).map(|s| s.to_json());

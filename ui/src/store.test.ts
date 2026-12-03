@@ -173,7 +173,7 @@ describe("sessions", () => {
   test("an op a host's older yardd does not know says to update that host", () => {
     let s = server(initial, { op: "snapshot", sessions: [], hosts: [{ id: "h1", name: "server", kind: "ssh", status: "connected" }] });
     s = server(s, { op: "error", for: "account.add", hostId: "h1", message: "unknown op `account.add`" });
-    expect(s.error).toBe("server runs an older Switchyard. Use Update Switchyard on its card in Hosts, then try again.");
+    expect(s.error).toBe("server runs an older Crew. Use Update Crew on its card in Hosts, then try again.");
     // This machine's own yardd is the app's, so its message stays as it is.
     s = server(s, { op: "error", for: "account.add", message: "unknown op `account.add`" });
     expect(s.error).toBe("unknown op `account.add`");
@@ -329,7 +329,7 @@ describe("session.procs", () => {
   test("a remote yardd that does not know session.kill reads as a host to update", () => {
     const s = server(initial, { op: "hosts", hosts: [{ id: "h1", name: "TEST-box", kind: "direct", status: "connected" }] });
     expect(hostErrorText(s, "h1", "unknown op `session.kill`")).toBe(
-      "TEST-box runs an older Switchyard. Use Update Switchyard on its card in Hosts, then try again.",
+      "TEST-box runs an older Crew. Use Update Crew on its card in Hosts, then try again.",
     );
     // This machine's own refusals pass through.
     expect(hostErrorText(s, undefined, "no such session")).toBe("no such session");

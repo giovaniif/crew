@@ -427,7 +427,7 @@ export function AgentAbout({ actions, agent, className }: { actions: Actions; ag
   );
 }
 
-/** New agent: made at once with a placeholder name and the last model used,
+/** New mate: made at once with a placeholder name and the last model used,
  *  opened at its conversation, where it sets itself up. */
 function useNewAgent(state: State, actions: Actions) {
   const [making, setMaking] = useState(false);
@@ -601,11 +601,11 @@ export function AgentsPage({ state, actions }: { state: State; actions: Actions 
     <div className="hosts automations agents">
       <header className="bar">
         <MenuButton />
-        <h1>Agents</h1>
+        <h1>Mates</h1>
         <span className="spacer" />
         <button className="btn" disabled={fresh.making || !state.connected} onClick={() => void fresh.make()}>
           <Icon d={PLUS} size={13} />
-          New agent
+          New mate
         </button>
       </header>
       <div className="scroll">
@@ -623,7 +623,7 @@ export function AgentsPage({ state, actions }: { state: State; actions: Actions 
               <button className="btn-quiet host-empty agent-empty" disabled={fresh.making} onClick={() => void fresh.make()}>
                 <Icon d={PLUS} size={16} />
                 <span>
-                  <strong>Make an agent</strong>
+                  <strong>Make a mate</strong>
                   <span className="muted small">Tell it what it is for and it sets itself up. Type @ and its name in any message, or in Slack, to reach it.</span>
                 </span>
               </button>
@@ -803,7 +803,7 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
             mentions={state.agents}
             mentionHint={(other) => (other.id === agent.id ? null : `Goes to ${other.name}`)}
             settings={agentSettings(state, agent)}
-            setupTitle="Agent setup"
+            setupTitle="Mate setup"
           >
             <AgentRunPickers state={state} actions={actions} agent={agent} save={edit.save} />
           </Composer>
@@ -855,7 +855,7 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
   );
 }
 
-/** The `new` address makes a new agent and opens it, as the New agent button does. */
+/** The `new` address makes a new agent and opens it, as the New mate button does. */
 export function NewAgentRedirect({ state, actions }: { state: State; actions: Actions }) {
   const fresh = useNewAgent(state, actions);
   useEffect(() => {
@@ -866,7 +866,7 @@ export function NewAgentRedirect({ state, actions }: { state: State; actions: Ac
     <div className="hosts automations agents">
       <header className="bar">
         <MenuButton />
-        <h1>New agent</h1>
+        <h1>New mate</h1>
       </header>
       <div className="small automation-message" role="alert">
         {fresh.error}
@@ -997,7 +997,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
         </>
       ) : (
         <button type="button" className="btn-text danger" onClick={() => setConfirmDelete(true)}>
-          Delete agent
+          Delete mate
         </button>
       )}
     </div>
@@ -1009,7 +1009,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
     <div className="hosts automations agents">
       <header className="bar">
         <MenuButton />
-        <h1>{existing ? `Edit ${existing.name}` : "New agent"}</h1>
+        <h1>{existing ? `Edit ${existing.name}` : "New mate"}</h1>
       </header>
       <div className="scroll">
         <div className="hosts-inner automation-form agent-form">
@@ -1126,7 +1126,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               Cancel
             </button>
             <button type="button" className="btn-primary" disabled={!!problem || saving || !state.connected || !online} onClick={() => void save()}>
-              {saving ? "Saving" : existing ? "Save agent" : "Create agent"}
+              {saving ? "Saving" : existing ? "Save mate" : "Create mate"}
             </button>
           </div>
         </div>

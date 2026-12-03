@@ -708,10 +708,10 @@ async fn a_host_too_old_to_own_agents_keeps_running_the_hubs_copy() {
     c.wait_turn_done(&sid, seq).await;
     // A new agent there, or a move there, is refused with what to do.
     let err = save(&mut c, json!({ "name": "Fresh", "engine": "codex", "model": MODEL, "host": host })).await.unwrap_err();
-    assert!(err.contains("Update Switchyard"), "{err}");
+    assert!(err.contains("Update Crew"), "{err}");
     let mine = save(&mut c, json!({ "name": "Mine", "engine": "codex", "model": MODEL })).await.unwrap();
     let err = save(&mut c, json!({ "id": mine["id"], "host": host })).await.unwrap_err();
-    assert!(err.contains("Update Switchyard"), "{err}");
+    assert!(err.contains("Update Crew"), "{err}");
 }
 
 #[tokio::test]
@@ -857,7 +857,7 @@ async fn a_window_cannot_send_a_hand_over_to_a_host_through_the_hub() {
         msg["ref"] = json!(format!("w{n}"));
         let answer = on_socket(&mut w, msg.clone()).await;
         assert_eq!(answer["op"], "error", "{msg} got {answer}");
-        assert!(answer["message"].as_str().unwrap().contains("only another Switchyard"), "{answer}");
+        assert!(answer["message"].as_str().unwrap().contains("only another Crew"), "{answer}");
     }
     // The host still owns it, and nothing ran.
     assert!(saved_agents(&remote_sb).iter().any(|a| a["id"] == own.as_str()));
@@ -942,7 +942,7 @@ async fn an_edit_made_while_a_refused_hand_over_is_tried_again_waits_for_the_ans
 async fn a_host_shows_connected_once_the_hub_knows_it_can_own_agents() {
     // The hub showed a host connected as soon as its socket opened, before it
     // had read the host's snapshot, which says the host owns agents. A move
-    // made in between was refused as "runs an older Switchyard".
+    // made in between was refused as "runs an older Crew".
     let remote_sb = Sandbox::new("agents-known-remote");
     let remote = remote_sb.start();
     let hub_sb = Sandbox::new("agents-known-hub");

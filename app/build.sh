@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds a self-contained Switchyard.app: release yardd, the compiled Claude
+# Builds a self-contained Crew.app: release yardd, the compiled Claude
 # sidecar and the UI go inside it (app/src-tauri/tauri.bundle.json).
 # The bundle config is merged only here, so `cargo build` of the workspace
 # does not need these release inputs.
@@ -40,4 +40,4 @@ echo "==> app"
   && bunx tauri build --bundles app --config src-tauri/tauri.bundle.json)
 
 echo
-echo "$root/target/release/bundle/macos/Switchyard.app"
+echo "$root/target/release/bundle/macos/Crew.app"

@@ -57,7 +57,7 @@ describe("messages from the widget", () => {
     expect(step.kind).toBe("reply");
     const r = (step as any).result;
     expect(r.protocolVersion).toBe("2026-01-26");
-    expect(r.hostInfo.name).toBe("switchyard");
+    expect(r.hostInfo.name).toBe("crew");
     expect(r.hostCapabilities.serverTools).toEqual({});
     expect(r.hostContext.containerDimensions.maxWidth).toBe(640);
   });

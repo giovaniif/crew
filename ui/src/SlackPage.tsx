@@ -1,4 +1,4 @@
-// The owner's own Slack in Switchyard: the sidebar's Slack section (his
+// The owner's own Slack in Crew: the sidebar's Slack section (his
 // direct messages, group DMs and imported channels: favorites first, unread
 // counts, a filter and an order he picks) and a conversation's page (messages
 // drawn as Slack draws them: pictures, grouped by author and day, attachments
@@ -355,7 +355,7 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
       </button>
     );
   }).filter(Boolean);
-  const workBar = agentWork.length ? <div className="slack-work-bar"><span className="muted small">Agent work</span>{agentWork}</div> : null;
+  const workBar = agentWork.length ? <div className="slack-work-bar"><span className="muted small">Mate work</span>{agentWork}</div> : null;
   const [threadW, setThreadW] = useWidth("yard.slack.thread.w", THREAD_W);
   const mine = slackMe(state);
   const me = mine?.userId ?? "";
@@ -412,7 +412,7 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
         <div className="slack-agent-work">
           <div className="slack-work-bar">
             <button className="btn" onClick={() => actions.go(slackRoute)}>Back to {thread ? "Slack thread" : conversation.name}</button>
-            <span className="muted small">Private agent work</span>
+            <span className="muted small">Private mate work</span>
           </div>
           {renderWork(selected)}
         </div>

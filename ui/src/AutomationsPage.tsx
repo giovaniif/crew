@@ -439,7 +439,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
             <span className="muted small">
               {kind === "manual"
                 ? "Runs only when started, with Run now or by a script."
-                : `${describeSchedule(schedule, window)}, in ${hostName(state, target)}'s local time zone. A run missed while Switchyard was off starts once when it is back${window ? ", only inside the window" : ""}.`}
+                : `${describeSchedule(schedule, window)}, in ${hostName(state, target)}'s local time zone. A run missed while Crew was off starts once when it is back${window ? ", only inside the window" : ""}.`}
             </span>
           </div>
           <div className="automation-field">

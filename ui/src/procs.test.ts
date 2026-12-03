@@ -104,8 +104,8 @@ describe("rowActions", () => {
   test("a refusal or a failure says why and offers Stop again", () => {
     const refused = rowActions(at(13), rows, { phase: "done", result: "refused", reason: "pid 13 is now a different process", signal: "term", tree: false });
     expect(refused).toEqual({ stop: true, withChildren: false, force: false, forceTree: false, note: { text: "Not stopped: pid 13 is now a different process.", bad: true } });
-    const failed = rowActions(at(13), rows, { phase: "done", result: "failed", reason: "Box runs an older Switchyard.", signal: "term", tree: false });
-    expect(failed.note).toEqual({ text: "Box runs an older Switchyard.", bad: true });
+    const failed = rowActions(at(13), rows, { phase: "done", result: "failed", reason: "Box runs an older Crew.", signal: "term", tree: false });
+    expect(failed.note).toEqual({ text: "Box runs an older Crew.", bad: true });
     expect(failed.stop).toBe(true);
   });
 

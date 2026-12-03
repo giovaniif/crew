@@ -194,7 +194,7 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:button:Add host"},{"f
 ```
 
 ### install-on-host (manual: needs a real SSH server)
-"Install Switchyard" runs scripts/remote-install.sh over ssh; the daemon suite
+"Install Crew" runs scripts/remote-install.sh over ssh; the daemon suite
 covers it with a fake ssh and a file:// release.
 
 ### engine-status-keeps-cards-aligned

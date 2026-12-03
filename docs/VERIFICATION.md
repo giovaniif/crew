@@ -1,6 +1,6 @@
 # Verification and agent PRs
 
-How agents find, fix, prove and land changes to Switchyard without someone
+How agents find, fix, prove and land changes to Crew without someone
 reading every diff. Based on the
 [agent verification playbook](https://gist.github.com/giovaniif/fce3a9b4d0a510ddc827a6ed7f5899d7).
 Set up 2026-11-15.
@@ -19,7 +19,7 @@ Set up 2026-11-15.
 
 ## State on 2026-11-15
 
-- Timers enabled on the server (`systemctl --user list-timers 'switchyard-loop*'`).
+- Timers enabled on the server (`systemctl --user list-timers 'crew-loop*'`).
   Since 2026-11-16 only the tidy timer is left: the scheduled loops are
   automations (`verify/yv loop status` shows their next and last run).
 - Every loop runs on Claude Opus 5.5, skipped above 70% of the 5-hour window
@@ -41,7 +41,7 @@ Set up 2026-11-15.
 stale), starts yardd on a free loopback port with a throwaway data dir and
 HOME, the scripted engines from `crates/yardd/tests/fake-codex`, a fake `gh`
 that answers one canned PR and a fake `ssh` that never connects. The agent's
-inherited `YARD_*` settings (it usually runs inside a Switchyard session) are
+inherited `YARD_*` settings (it usually runs inside a Crew session) are
 scrubbed. `iso seed` adds a `TEST-demo-app` repository and one session per
 scripted behaviour. Nothing touches the live yardd on 47717, `~/.yard`, or a
 real model.
@@ -63,7 +63,7 @@ real model.
    pinned to its head. `land watch` checks the workflows on the merge commit
    and opens a revert PR on a regression (a job that failed or timed out; a run whose jobs never got a runner is re-run instead). You can still reply `no …` on any
    PR (closed, never re-proposed) or `merge` on one the gate blocked. Pings
-   reach you as Switchyard notifications (`verify/yv notify`), because GitHub does not notify you of comments
+   reach you as Crew notifications (`verify/yv notify`), because GitHub does not notify you of comments
    from your own account, which the agents post as.
 
 ## Staying live

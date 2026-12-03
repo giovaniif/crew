@@ -390,8 +390,8 @@ describe("loop automations", () => {
   test("a per-PR run's prompt names its PR and says it is a run of the automation", () => {
     const p = loopTest.prompt("verify", cfg.loops.verify, new Date("2026-11-17T04:38:00Z"), 161, true);
     expect(p.split("\n")[0]).toBe("Loop verify #161 2026-11-17 04:38 UTC");
-    expect(p).toContain("https://github.com/giovaniif/switchyard/pull/161");
-    expect(p).toContain('a run of the Switchyard automation "Loop verify", started by `verify/yv loop run verify --pr 161`');
+    expect(p).toContain("https://github.com/giovaniif/crew/pull/161");
+    expect(p).toContain('a run of the Crew automation "Loop verify", started by `verify/yv loop run verify --pr 161`');
     expect(p).toContain("05:18 UTC");
     const old = loopTest.prompt("verify", cfg.loops.verify, new Date("2026-11-17T04:38:00Z"), 161);
     expect(old).toContain("This session was started by `verify/yv loop run verify --pr 161`");

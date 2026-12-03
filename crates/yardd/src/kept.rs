@@ -533,7 +533,7 @@ fn launch(data: &Path, socket: &Path) -> Result<()> {
     if under_systemd() {
         let unit = format!("yard-keeper-{:012x}", keeper::hash(&data.to_string_lossy()) & 0xffff_ffff_ffff);
         let mut cmd = std::process::Command::new("systemd-run");
-        cmd.args(["--user", "--quiet", "--collect", &format!("--unit={unit}"), "--description=Switchyard keeper"]);
+        cmd.args(["--user", "--quiet", "--collect", &format!("--unit={unit}"), "--description=Crew keeper"]);
         if let Ok(secs) = std::env::var("YARD_KEEPER_ORPHAN_SECS") {
             cmd.arg(format!("--setenv=YARD_KEEPER_ORPHAN_SECS={secs}"));
         }

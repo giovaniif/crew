@@ -1,7 +1,7 @@
 // Putting an agent in Slack as an app of its own, so people @mention it by
 // name, step by step as Orca's bots do: a configuration token once per
 // workspace, the agent's app made from it, the install approved in Slack
-// (which comes back to Switchyard on its own when it has an https address),
+// (which comes back to Crew on its own when it has an https address),
 // then one app-level token for its Socket Mode connection. A public address
 // for Slack's events (YARD_SLACK_PUBLIC_URL, opt-in, not offered here) drops
 // that last step. yardd's slack.rs does the work; this dialog only shows the
@@ -86,7 +86,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
     return r;
   };
   // The install comes back to this page's address when Slack may be sent
-  // there, else to another https address Switchyard has.
+  // there, else to another https address Crew has.
   const origin = window.location.origin;
   const create = (teamId: string) => run("slack.app.create", { teamId, origin });
   // A new workspace's token, and the agent's app there, in one step.
@@ -110,11 +110,11 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
         </a>
         <ol className="login-steps">
           <li>In Slack app settings, find “Your App Configuration Tokens” and choose Generate Token.</li>
-          <li>Select the workspace for your agent.</li>
+          <li>Select the workspace for your mate.</li>
           <li>Copy the Refresh Token (it starts with xoxe-) and paste it below.</li>
         </ol>
         <TokenField label="Configuration refresh token" placeholder="xoxe-…" busy={busy} button="Create Slack app" onSubmit={(t) => void grant(t)} />
-        <p className="muted small">Switchyard keeps this token on this machine and renews it, so your next agents in this workspace need one click.</p>
+        <p className="muted small">Crew keeps this token on this machine and renews it, so your next mates in this workspace need one click.</p>
       </>
     );
   } else if (!s) {
@@ -172,7 +172,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
         <>
           <p>Your Slack app is ready. Install it in your workspace:</p>
           {pasted}
-          {!s.canRedirect && <p className="muted small">Slack sends you back to Switchyard on its own once Switchyard has an https address.</p>}
+          {!s.canRedirect && <p className="muted small">Slack sends you back to Crew on its own once Crew has an https address.</p>}
         </>
       );
   } else if (s.step === "appToken") {
@@ -186,7 +186,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
         </a>
         <ol className="login-steps">
           <li>Under App-Level Tokens, choose Generate Token and Scopes.</li>
-          <li>Name it switchyard, Add Scope connections:write, then Generate.</li>
+          <li>Name it crew, Add Scope connections:write, then Generate.</li>
           <li>Copy the token (it starts with xapp-) and paste it below.</li>
         </ol>
         <TokenField label="App-level token" placeholder="xapp-…" busy={busy} button="Connect" onSubmit={(t) => void run("slack.app.appToken", { token: t })} />

@@ -156,7 +156,7 @@ export async function isoUp(a: Args): Promise<Result> {
   const port = await freePort();
   if (port === LIVE_PORT) fail("live-port", "refusing the live yardd's port");
 
-  // Agents usually run inside a Switchyard session, which inherits the live
+  // Agents usually run inside a Crew session, which inherits the live
   // yardd's YARD_* settings (YARD_PORT=47717, YARD_WORKSPACE, YARD_BIND...).
   // None of them may leak into an isolated daemon.
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("YARD_") && !k.startsWith("FAKE_"))) as Record<string, string>;
@@ -189,7 +189,7 @@ export async function isoUp(a: Args): Promise<Result> {
     env.YARD_SSH = join(OUR_FAKES, "ssh");
     env.YARD_WORKSPACE = dirs.work;
     env.GH_CONFIG_DIR = join(dirs.home, ".config/gh");
-    // Run from inside a Switchyard session, these name that session's real account folders.
+    // Run from inside a Crew session, these name that session's real account folders.
     for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "GROK_HOME"]) delete env[k];
     // Session naming adds engine turns; recipes that check it pass --env YARD_SESSION_NAMES=on.
     env.YARD_SESSION_NAMES = "off";
@@ -357,7 +357,7 @@ function repo(dir: string, files: Record<string, string>) {
 }
 
 const DEMO_FILES = {
-  "README.md": "# TEST-demo-app\n\nSynthetic repository for Switchyard verification.\n",
+  "README.md": "# TEST-demo-app\n\nSynthetic repository for Crew verification.\n",
   "package.json": '{ "name": "test-demo-app", "private": true }\n',
   "src/greet.ts": 'export const greet = (name: string) => `Hello, ${name}`;\n',
   "src/lib.rs": "fn kept() {}\n",

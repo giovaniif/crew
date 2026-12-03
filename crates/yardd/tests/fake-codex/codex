@@ -26,8 +26,8 @@
 //           steered in meanwhile (turn/steer) is appended as " | steered: …"
 //   [chart] an MCP call to the `chart` server (verify/fakes/mcp-chart) whose
 //           tool declares a widget (`mcpAppUi`), then "Here is the chart."
-//   [[tool NAME {json}]]  calls Switchyard's agent tool NAME through the
-//           server the thread was given (`mcp_servers.switchyard` in
+//   [[tool NAME {json}]]  calls Crew's agent tool NAME through the
+//           server the thread was given (`mcp_servers.crew` in
 //           thread/start or thread/resume `config`; see agent-tools.mjs), as
 //           `mcpToolCall` items, then "Called NAME: <result>" per call
 //   [instant] a plain reply whose events all go out before the turn/start
@@ -262,7 +262,7 @@ async function handle(msg) {
         if (server.tool_timeout_sec === null) return fail(`invalid type: string "", expected f64 in mcp_servers.${name}.tool_timeout_sec`);
       }
       const tid = newId("thread");
-      threads.set(tid, { cwd: p.cwd ?? "", tools: p.config?.["mcp_servers.switchyard"] ?? null });
+      threads.set(tid, { cwd: p.cwd ?? "", tools: p.config?.["mcp_servers.crew"] ?? null });
       saveThreads();
       load(tid, p.config);
       return reply(threadResponse(tid, p));
@@ -272,7 +272,7 @@ async function handle(msg) {
       if (dir) appendFileSync(`${dir}/thread-resumes.jsonl`, `${JSON.stringify(p)}\n`);
       load(p.threadId, p.config);
       // A resumed thread's servers are the ones it is resumed with.
-      threads.get(p.threadId).tools = p.config?.["mcp_servers.switchyard"] ?? null;
+      threads.get(p.threadId).tools = p.config?.["mcp_servers.crew"] ?? null;
       saveThreads();
       return reply(threadResponse(p.threadId, p));
     }
@@ -481,7 +481,7 @@ async function runTurn(threadId, cwd, turn, text) {
 
   const calls = toolMarkers(behaviorText);
   if (calls.length) {
-    const items = calls.map((c) => ({ type: "mcpToolCall", id: newId("mcp"), server: "switchyard", tool: c.tool, arguments: c.args, appContext: null, mcpAppUi: null, pluginId: null }));
+    const items = calls.map((c) => ({ type: "mcpToolCall", id: newId("mcp"), server: "crew", tool: c.tool, arguments: c.args, appContext: null, mcpAppUi: null, pluginId: null }));
     for (const it of items) item("item/started", { ...it, status: "inProgress", result: null, error: null });
     const results = await callTools(threads.get(threadId)?.tools, calls);
     results.forEach((r, i) =>

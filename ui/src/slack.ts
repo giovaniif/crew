@@ -58,7 +58,7 @@ export function allowedSummary(view: SlackView): string {
 }
 
 /** The steps of putting an agent in Slack, as its dialog numbers them. Over
- *  HTTP (a public address) Slack calls Switchyard, so there is no connection
+ *  HTTP (a public address) Slack calls Crew, so there is no connection
  *  token to paste and no Connect step. */
 export function setupSteps(view: SlackView | null | undefined, app: SlackAgentApp | undefined): string[] {
   const http = app ? !!app.eventsUrl : !!view?.publicUrl;
@@ -75,7 +75,7 @@ export function hostSlack(view: SlackView | null | undefined, host: string): Pic
 }
 
 /** How many tokens a new agent app takes here: the configuration token,
- *  the bot token when Slack cannot send the browser back to Switchyard, and
+ *  the bot token when Slack cannot send the browser back to Crew, and
  *  the app-level token when its events come over Socket Mode. */
 export function tokensNeeded(view: Pick<SlackView, "canRedirect" | "publicUrl"> | null | undefined): number {
   return 1 + (view?.canRedirect ? 0 : 1) + (view?.publicUrl ? 0 : 1);

@@ -37,7 +37,7 @@ describe("notify", () => {
     open = fakeYardd(() => ({ op: "notify.sent", windows: 1 }));
     const r = await notify("x");
     expect(r.sent).toBe(false);
-    expect(r.why).toMatch(/no Switchyard window/);
+    expect(r.why).toMatch(/no Crew window/);
   });
   test("an older yardd is reported plainly, with no fallback", async () => {
     open = fakeYardd(() => ({ op: "error", for: "notify", message: "unknown op `notify`" }));

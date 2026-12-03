@@ -55,7 +55,7 @@ async fn probe(app: &Arc<App>, account: &str) -> Result<Value> {
     let mut output = BufReader::new(child.stdout.take().context("Gemini stdout")?).lines();
     // No prompt is sent: session/new initializes a chat but runs no inference.
     let requests = [
-        ("initialize", json!({ "protocolVersion": 1, "clientCapabilities": {}, "clientInfo": { "name": "switchyard", "version": env!("CARGO_PKG_VERSION") } })),
+        ("initialize", json!({ "protocolVersion": 1, "clientCapabilities": {}, "clientInfo": { "name": "crew", "version": env!("CARGO_PKG_VERSION") } })),
         ("session/new", json!({ "cwd": cwd, "mcpServers": [] })),
     ];
     let mut answer = Value::Null;
@@ -75,7 +75,7 @@ async fn probe(app: &Arc<App>, account: &str) -> Result<Value> {
             }
             // We offer no client capabilities. Refuse unexpected requests.
             if !msg["id"].is_null() && msg["method"].is_string() {
-                input.write_all(format!("{}\n", json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Switchyard" } })).as_bytes()).await?;
+                input.write_all(format!("{}\n", json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Crew" } })).as_bytes()).await?;
                 input.flush().await?;
             }
         }

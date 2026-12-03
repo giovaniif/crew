@@ -11,10 +11,10 @@
 set -euo pipefail
 kind="${1:?usage: run tidy | run <patrol|maintain|review|verify|babysit> [args]}"
 shift
-dir="${YV_LOOPS_CHECKOUT:-$HOME/.local/share/switchyard-loops/switchyard}"
+dir="${YV_LOOPS_CHECKOUT:-$HOME/.local/share/switchyard-loops/crew}"
 if [ ! -d "$dir/.git" ]; then
   mkdir -p "$(dirname "$dir")"
-  git clone -q git@github.com:giovaniif/switchyard.git "$dir"
+  git clone -q git@github.com:giovaniif/crew.git "$dir"
 fi
 if ! git -C "$dir" fetch -q --prune origin; then
   # yardd fetches in this checkout before each automation run; a clash or a
@@ -35,7 +35,7 @@ if ! printf '%s' "$out" | jq -e '.ok' >/dev/null 2>&1; then
   mkdir -p "$(dirname "$stamp")"
   if [ ! -f "$stamp" ] || [ -n "$(find "$stamp" -mmin +60)" ]; then
     touch "$stamp"
-    "$dir/verify/yv" notify "Loop $kind did not start: $(printf '%s' "$out" | jq -r '.problems[0].msg // "unknown error"' 2>/dev/null)" --title "Switchyard loops" >/dev/null || true
+    "$dir/verify/yv" notify "Loop $kind did not start: $(printf '%s' "$out" | jq -r '.problems[0].msg // "unknown error"' 2>/dev/null)" --title "Crew loops" >/dev/null || true
   fi
   exit 1
 fi

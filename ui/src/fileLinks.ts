@@ -25,6 +25,6 @@ export function fileTarget(destination: string): string | null {
 export function fileError(reply: { op?: string; error?: string; message?: string }): string {
   const text = reply.error ?? reply.message ?? "The file could not be read.";
   // A host on an older yardd does not know the op.
-  if (/unknown op `file\.get`/.test(text)) return "That host runs an older Switchyard. Update it to download files.";
+  if (/unknown op `file\.get`/.test(text)) return "That host runs an older Crew. Update it to download files.";
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

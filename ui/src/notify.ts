@@ -77,7 +77,7 @@ export function noticeText(kind: Notice, title: string, info: TurnInfo = {}): { 
   } else {
     body = join(info.ms !== undefined ? `Done in ${duration(info.ms)}` : "Done", info.answer && plainLine(info.answer));
   }
-  return { title: title.trim() || "Switchyard", body };
+  return { title: title.trim() || "Crew", body };
 }
 
 /** Last known status of every session, to tell a change from a snapshot. */
@@ -172,7 +172,7 @@ const tauriInvoke = (): ((cmd: string, args?: object) => Promise<unknown>) | und
 /** Turning them on asks for permission the first time. */
 export async function enable(): Promise<"on" | "blocked" | "unsupported"> {
   if (inMobileApp()) {
-    const granted = await (window as any).SwitchyardMobile.requestNotifications();
+    const granted = await (window as any).CrewMobile.requestNotifications();
     if (granted) localStorage.setItem(KEY, "on");
     return granted ? "on" : "blocked";
   }
@@ -279,7 +279,7 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
 
   const show = async (note: Note) => {
     if (inMobileApp()) {
-      (window as any).SwitchyardMobile.notify(note);
+      (window as any).CrewMobile.notify(note);
       return;
     }
     const invoke = tauriInvoke();

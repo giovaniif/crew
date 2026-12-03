@@ -18,7 +18,7 @@ export interface BugReporterPlace {
 }
 
 const KEY = "yard.bugReporter";
-const EVENT = "switchyard:bug-reporter";
+const EVENT = "crew:bug-reporter";
 const OFF: BugReporterPlace = { on: true, x: null, y: null };
 
 /** What this browser saved, or the default. Junk and storage failures read
@@ -77,7 +77,7 @@ export function fixerAgent(agents: Agent[]): Agent | undefined {
 
 /** What the Fixer gets: the owner's words, and where they were. */
 export function reportMessage(text: string, where: string, at: Date): string {
-  const lines = ["Bug report from the Switchyard app."];
+  const lines = ["Bug report from the Crew app."];
   const note = text.trim();
   if (note) lines.push("", note);
   lines.push("", `Page: ${where || "#/"}`, `Sent: ${at.toISOString()}`);

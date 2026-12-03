@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "switchyard-app",
+      "name": "crew-app",
       "devDependencies": {
         "@tauri-apps/cli": "^2",
       },

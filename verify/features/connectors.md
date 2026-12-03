@@ -4,7 +4,7 @@ The Connectors page (`#/connectors`, the plug row in the sidebar's top nav)
 shows one card per service (Linear, Sentry, ...) across every engine account
 on the selected host, however many accounts and sources list it: claude.ai
 connectors, plugins, config files, project `.mcp.json`, for Codex ChatGPT
-apps, and the set Switchyard holds itself for OpenCode, Grok and Gemini, which
+apps, and the set Crew holds itself for OpenCode, Grok and Gemini, which
 cannot sign a server in. Cards stand in three sections. Needs you: not working
 on some account, with the server's error and Retry. Connected: working on at
 least one account. Available: listed but never signed in, the catalog (Linear
@@ -27,7 +27,7 @@ account's state with Connect, Retry and Remove, and which agents and
 automations may use it. After a sign-in the account's running Claude sessions
 dial the server again.
 
-A session that needs a service it cannot reach asks for it with Switchyard's
+A session that needs a service it cannot reach asks for it with Crew's
 `request_connector` tool: a connect card in the conversation, signed in there
 or skipped, after which the agent goes on by itself.
 
@@ -41,7 +41,7 @@ after Connect), `plugin:engineering:sentry` (pasted address with `code=`),
 `fake-oauth` (a real loopback redirect page) and the ChatGPT app GitHub. A
 `[chart]` prompt makes either engine call `chart`'s `show_chart`
 (verify/fakes/mcp-chart). `verify/fakes/mcp-oauth` is a remote MCP server that
-signs in with OAuth, for the connectors Switchyard holds.
+signs in with OAuth, for the connectors Crew holds.
 
 ## Setup
 
@@ -83,7 +83,7 @@ yv drive connectors --steps '[{"expect": "role:heading:Connectors"}, {"expect": 
 
 ### slow-engine-does-not-block-connectors
 Viewports: both
-Codex and Switchyard-held connectors become available while the first
+Codex and Crew-held connectors become available while the first
 Claude list is still checking. Search and account filtering still work.
 
 ```sh
@@ -95,7 +95,7 @@ yv drive connectors --iso map-connectors-slow --steps '[{"expect":"role:link:Con
 ### one-account-at-a-time
 Viewports: both
 A chip per account narrows the page to that account. Codex has no Gmail and
-no Datadog; the set Switchyard holds for OpenCode, Grok and Gemini starts
+no Datadog; the set Crew holds for OpenCode, Grok and Gemini starts
 empty, with the catalog to connect. On a phone the chips stay on one row.
 
 ```sh
@@ -130,13 +130,13 @@ there, and Escape closes it. An Available card opens one too, with Connect per
 account.
 
 ```sh
-yv drive connectors --steps '[{"click": {"css": ".cx-open", "hasText": "chart"}}, {"expect": "role:dialog:chart", "inViewport": true}, {"expect": {"css": ".cx-row", "hasText": "Claude"}, "text": "Connected"}, {"expect": {"css": ".cx-row", "hasText": "Codex"}, "text": "Connected"}, {"expect": {"css": ".cx-row", "hasText": "OpenCode · Grok · Gemini"}, "text": "held by Switchyard"}, {"shot": "sheet"}, {"press": "Escape"}, {"expect": "role:dialog:chart", "count": 0}, {"click": {"css": ".cx-open", "hasText": "Datadog"}}, {"expect": "role:dialog:Datadog", "inViewport": true}, {"expect": "role:button:Connect Datadog for Claude"}, {"expect": "role:button:Connect Datadog for Codex"}, {"click": "role:button:Close Datadog"}, {"expect": "role:dialog:Datadog", "count": 0}]'
+yv drive connectors --steps '[{"click": {"css": ".cx-open", "hasText": "chart"}}, {"expect": "role:dialog:chart", "inViewport": true}, {"expect": {"css": ".cx-row", "hasText": "Claude"}, "text": "Connected"}, {"expect": {"css": ".cx-row", "hasText": "Codex"}, "text": "Connected"}, {"expect": {"css": ".cx-row", "hasText": "OpenCode · Grok · Gemini"}, "text": "held by Crew"}, {"shot": "sheet"}, {"press": "Escape"}, {"expect": "role:dialog:chart", "count": 0}, {"click": {"css": ".cx-open", "hasText": "Datadog"}}, {"expect": "role:dialog:Datadog", "inViewport": true}, {"expect": "role:button:Connect Datadog for Claude"}, {"expect": "role:button:Connect Datadog for Codex"}, {"click": "role:button:Close Datadog"}, {"expect": "role:dialog:Datadog", "count": 0}]'
 ```
 
 ### claude-sign-in
 Viewports: desktop
 Connect on Datadog asks which accounts first (it could be added to Codex and
-to Switchyard's set too); with Claude alone it connects by itself and the card
+to Crew's set too); with Claude alone it connects by itself and the card
 says so until dismissed. Sentry asks for the address: Finish is muted until
 one is typed (`.btn` once had no disabled style, #175), one without `code=`
 is refused with Claude Code's reason, then the right one connects it. Both
@@ -186,27 +186,27 @@ yv drive connectors --steps '[{"click": {"css": ".cx-open", "hasText": "Linear"}
 Viewports: both
 “Your own server” takes a name and an https address for one account. A plain
 `http://` address is refused before anything is sent, with the button off;
-Switchyard's own set also takes a server on the host itself. Cancel sends
+Crew's own set also takes a server on the host itself. Cancel sends
 nothing.
 
 ```sh
 yv drive connectors --steps '[{"click": {"css": ".cx-avail-own button"}}, {"expect": "role:dialog:Add your own server", "inViewport": true}, {"expect": "role:button:Add and sign in", "enabled": false}, {"fill": "label:Connector name", "value": "metabase"}, {"fill": "label:Connector address", "value": "http://metabase.local/mcp"}, {"expect": "role:dialog:Add your own server", "text": "https://"}, {"expect": "role:button:Add and sign in", "enabled": false}, {"fill": "label:Connector address", "value": "http://127.0.0.1:9/mcp"}, {"expect": "role:button:Add and sign in", "enabled": false}, {"click": "role:button:Account for the new connector"}, {"click": "role:menuitemradio:OpenCode · Grok · Gemini"}, {"expect": "role:button:Add and sign in", "enabled": true}, {"shot": "own-server"}, {"click": "role:button:Cancel"}, {"expect": "role:dialog:Add your own server", "count": 0}, {"expect": {"css": ".cx-card", "hasText": "metabase"}, "count": 0}]'
 ```
 
-### held-by-switchyard
+### held-by-crew
 Viewports: desktop
-OpenCode, Grok and Gemini cannot sign a server in, so Switchyard holds
+OpenCode, Grok and Gemini cannot sign a server in, so Crew holds
 connectors for them. A server added to that set (the fake OAuth server from
 Setup) stands under Available, signed out. Its sign-in is yardd's own: the
 authorize page redirects to yardd's loopback page, which the isolated browser
 may not open, so the recipe follows it with curl, as a browser on the host
 would. The card then reads Connected with the server's 2 tools, held by
-Switchyard, and the server saw one registration and one authorization.
+Crew, and the server saw one registration and one authorization.
 
 ```sh
-yv api '{"op":"mcp.add","engine":"switchyard","name":"TEST-issues","url":"'"$(v oauth)"'/mcp"}' --wait '{"op":"mcp.change","engine":"switchyard","name":"TEST-issues","state":"done"}'
-yv drive connectors --viewport desktop --steps '[{"expect": "role:button:Connect TEST-issues"}, {"click": {"css": ".cx-open", "hasText": "TEST-issues"}}, {"expect": {"css": ".cx-row", "hasText": "OpenCode · Grok · Gemini"}, "text": "held by Switchyard"}, {"shot": "held-signed-out"}]'
-yv api '{"op":"mcp.auth","engine":"switchyard","server":"TEST-issues"}' --wait '{"op":"mcp.auth","engine":"switchyard","state":"open"}' --save held_auth=url
+yv api '{"op":"mcp.add","engine":"crew","name":"TEST-issues","url":"'"$(v oauth)"'/mcp"}' --wait '{"op":"mcp.change","engine":"crew","name":"TEST-issues","state":"done"}'
+yv drive connectors --viewport desktop --steps '[{"expect": "role:button:Connect TEST-issues"}, {"click": {"css": ".cx-open", "hasText": "TEST-issues"}}, {"expect": {"css": ".cx-row", "hasText": "OpenCode · Grok · Gemini"}, "text": "held by Crew"}, {"shot": "held-signed-out"}]'
+yv api '{"op":"mcp.auth","engine":"crew","server":"TEST-issues"}' --wait '{"op":"mcp.auth","engine":"crew","state":"open"}' --save held_auth=url
 curl -sf -L "$(v held_auth)" | grep -q "TEST-issues is connected"
 yv drive connectors --viewport desktop --steps '[{"expect": {"css": "section[aria-label=\"Connected\"] .cx-card", "hasText": "TEST-issues"}, "text": "Connected"}, {"click": {"css": ".cx-open", "hasText": "TEST-issues"}}, {"expect": "role:dialog:TEST-issues", "text": "2 tools"}, {"expect": {"css": ".cx-row", "hasText": "OpenCode · Grok · Gemini"}, "text": "Connected"}, {"expect": "role:button:Remove TEST-issues from OpenCode · Grok · Gemini"}, {"shot": "held-connected"}]'
 test "$(curl -sf "$(v oauth)/state" | jq -c '[.registrations,.authorizations]')" = "[1,1]"
@@ -214,7 +214,7 @@ test "$(curl -sf "$(v oauth)/state" | jq -c '[.registrations,.authorizations]')"
 
 ### connect-card-in-a-conversation
 Viewports: desktop
-A session that needs a service asks with Switchyard's `request_connector`
+A session that needs a service asks with Crew's `request_connector`
 tool (the scripted engines call it from `[[tool …]]`). Its turn ends, the row
 reads Needs connector, and the card stands under its answer with the reason.
 Notion is in nobody's config: Connect adds it to the session's account and
@@ -333,7 +333,7 @@ yv iso down --name map-connectors-many
 ## Gotchas
 - The Messaging section's Slack card lists its steps and channels as `li.connector`; the service cards are `.cx-card` (Needs you, Connected) and `.cx-avail` (Available).
 - A card that is signing in stays in the section where Connect was clicked until its "Connected" line is dismissed, so a recipe dismisses it before counting sections.
-- Connect on a catalog service ticks every account that could have it, Switchyard's set included; the sign-in recipes untick it, since adding the real address there would make yardd call the real service.
+- Connect on a catalog service ticks every account that could have it, Crew's set included; the sign-in recipes untick it, since adding the real address there would make yardd call the real service.
 - claude-sign-in passes `--allow-errors`: the refused address is an `mcp.auth`
   failure on purpose.
 - The chart recipes pass `--allow-errors`: the fake widget tries
@@ -341,5 +341,5 @@ yv iso down --name map-connectors-many
   CSP blocked it is the proof the sandbox holds.
 - Sign-ins persist in the fake's state for the life of the isolated yardd, so
   the sign-in recipes run once per `iso up`, in the order written.
-- The isolated browser reaches only its own yardd, so held-by-switchyard follows the fake's authorize redirect with curl.
+- The isolated browser reaches only its own yardd, so held-by-crew follows the fake's authorize redirect with curl.
 - Not run by the map: a real provider's OAuth, and a real OpenCode, Grok or Gemini turn calling a held connector's tool (`crates/yardd/tests/held.rs` covers the bridge on the scripted agents).

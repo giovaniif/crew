@@ -148,7 +148,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                     // Origin) sends them. Checked before routing, so no id in
                     // the op can send one on to a host either.
                     if browser && !msg["op"].as_str().is_none_or(crate::agents::window_may_send) {
-                        let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Switchyard may ask for that")));
+                        let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
                         continue;
                     }
                     // An op for a session on another host goes to that host, as
@@ -668,7 +668,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let items = app.take_all_queued(sid, |_| true);
             // Messages from elsewhere are not the owner's to edit: their
             // senders hear that the turn stopped before reading them.
-            let (theirs, items): (Vec<Value>, Vec<Value>) = items.into_iter().partition(|i| crate::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromSwitchyard"] != true);
+            let (theirs, items): (Vec<Value>, Vec<Value>) = items.into_iter().partition(|i| crate::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromCrew"] != true);
             if !theirs.is_empty() {
                 let origins = theirs.iter().map(|i| i["origin"].clone()).collect();
                 app.owe(crate::origins::Owed { sid: sid.to_string(), origins, status: "unread".into(), text: String::new() });

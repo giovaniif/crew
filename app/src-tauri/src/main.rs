@@ -1,4 +1,4 @@
-//! Switchyard shell: a window on yardd's UI.
+//! Crew shell: a window on yardd's UI.
 //!
 //! The shell holds no agent state. It starts yardd if nothing is listening,
 //! then loads yardd's page. yardd is not a child that dies with the window:
@@ -58,7 +58,7 @@ static CHECKING: AtomicBool = AtomicBool::new(false);
 static FOUND: Mutex<Option<Found>> = Mutex::new(None);
 
 /// The page's "What's new" and "Restart" (or "Update") on its update notice.
-const UPDATE_ACTION: &str = "switchyard:update-action";
+const UPDATE_ACTION: &str = "crew:update-action";
 
 /// Notes longer than this end with a pointer to the release page: the
 /// dialog grows with its text.
@@ -98,9 +98,9 @@ impl DownloadPaths {
 /// "Check for Updates…", which says what a check found.
 struct UpdateMenuItem(MenuItem<Wry>);
 
-/// `SWITCHYARD_PORT` lets a second copy run next to the real one.
+/// `CREW_PORT` lets a second copy run next to the real one.
 fn port() -> u16 {
-    std::env::var("SWITCHYARD_PORT")
+    std::env::var("CREW_PORT")
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(DEFAULT_PORT)
@@ -265,7 +265,7 @@ fn stop_yardd(port: u16) -> Result<(), String> {
 /// in the keeper, which the stop leaves alone (it is not on the port).
 fn restart_now(app: &AppHandle, port: u16) {
     if let Err(e) = stop_yardd(port) {
-        eprintln!("switchyard: {e}");
+        eprintln!("crew: {e}");
     }
     app.restart();
 }
@@ -275,7 +275,7 @@ fn ask_restart(app: &AppHandle, port: u16, message: String) {
     let handle = app.clone();
     app.dialog()
         .message(message)
-        .title("Switchyard")
+        .title("Crew")
         .buttons(MessageDialogButtons::OkCancelCustom("Restart now".into(), "Later".into()))
         .show(move |restart| {
             if restart {
@@ -285,7 +285,7 @@ fn ask_restart(app: &AppHandle, port: u16, message: String) {
 }
 
 fn tell(app: &AppHandle, kind: MessageDialogKind, message: String) {
-    app.dialog().message(message).title("Switchyard").kind(kind).show(|_| {});
+    app.dialog().message(message).title("Crew").kind(kind).show(|_| {});
 }
 
 fn found() -> Option<Found> {
@@ -318,7 +318,7 @@ fn show_update(app: &AppHandle) {
 /// The left sidebar is a macOS sidebar material behind the page, so it reads
 /// as glass over whatever is behind the window, the way the system's own
 /// sidebars do. The page leaves the sidebar clear (`.glass`, set from
-/// `__SWITCHYARD_GLASS__`) and paints everything else itself, so the rest of
+/// `__CREW_GLASS__`) and paints everything else itself, so the rest of
 /// the app looks the same; platforms without the material never get the flag
 /// and keep the page's colour.
 #[cfg(target_os = "macos")]
@@ -327,15 +327,15 @@ fn sidebar_glass(window: Option<&tauri::WebviewWindow>) {
     if let Err(e) = window_vibrancy::apply_vibrancy(window, window_vibrancy::NSVisualEffectMaterial::Sidebar, None, None) {
         // A page left clear over an opaque window is still readable: the
         // sidebar keeps its own tint, without the blur.
-        eprintln!("switchyard: could not put the sidebar material behind the page: {e}");
+        eprintln!("crew: could not put the sidebar material behind the page: {e}");
     }
 }
 
 #[cfg(not(target_os = "macos"))]
 fn sidebar_glass(_window: Option<&tauri::WebviewWindow>) {}
 
-/// The page reads `window.__SWITCHYARD_UPDATE__` when it starts and hears
-/// `switchyard:update` after. Only this window sets them, so a browser on
+/// The page reads `window.__CREW_UPDATE__` when it starts and hears
+/// `crew:update` after. Only this window sets them, so a browser on
 /// the same yardd never shows the notice.
 fn tell_page(window: &tauri::WebviewWindow, found: Option<&Found>) {
     let state = match found {
@@ -344,11 +344,11 @@ fn tell_page(window: &tauri::WebviewWindow, found: Option<&Found>) {
         None => serde_json::Value::Null,
     };
     let script = format!(
-        "window.__SWITCHYARD_UPDATE__ = {state}; \
-         window.dispatchEvent(new CustomEvent('switchyard:update', {{ detail: window.__SWITCHYARD_UPDATE__ }}))"
+        "window.__CREW_UPDATE__ = {state}; \
+         window.dispatchEvent(new CustomEvent('crew:update', {{ detail: window.__CREW_UPDATE__ }}))"
     );
     if let Err(e) = window.eval(&script) {
-        eprintln!("switchyard: could not tell the page about the update: {e}");
+        eprintln!("crew: could not tell the page about the update: {e}");
     }
 }
 
@@ -400,11 +400,11 @@ fn show_notes(app: &AppHandle, port: u16, found: Found) {
         n if n.is_empty() => "No release notes.".to_string(),
         n => n,
     };
-    let message = format!("You have {current}.\n\n{notes}\n\nInstalling restarts Switchyard. {}", restart_effect(port));
+    let message = format!("You have {current}.\n\n{notes}\n\nInstalling restarts Crew. {}", restart_effect(port));
     let handle = app.clone();
     app.dialog()
         .message(message)
-        .title(format!("Switchyard {} is available", found.version))
+        .title(format!("Crew {} is available", found.version))
         .buttons(MessageDialogButtons::OkCancelCustom("Install and Restart".into(), "Later".into()))
         .show(move |install| {
             if !install {
@@ -439,7 +439,7 @@ async fn install_found(app: &AppHandle, found: Found) -> Result<(), String> {
             let _ = item.0.set_text(format!("Installing {}…", found.version));
             let _ = item.0.set_enabled(false);
         }
-        eprintln!("switchyard: installing {}", found.version);
+        eprintln!("crew: installing {}", found.version);
         update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())
     };
     CHECKING.store(false, Ordering::SeqCst);
@@ -476,7 +476,7 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
         let found = found_from(update.clone());
         // If the download fails, the menu and the notice still offer it.
         set_found(app, Some(found.clone()));
-        eprintln!("switchyard: installing {}", found.version);
+        eprintln!("crew: installing {}", found.version);
         update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
         set_found(app, Some(Found { update: None, ..found }));
         Ok(())
@@ -507,7 +507,7 @@ async fn check_when_asked(app: &AppHandle, port: u16) {
         }
         Ok(None) => {
             let current = app.package_info().version.to_string();
-            tell(app, MessageDialogKind::Info, format!("Switchyard {current} is the latest version."));
+            tell(app, MessageDialogKind::Info, format!("Crew {current} is the latest version."));
         }
         Err(e) => tell(app, MessageDialogKind::Error, format!("Could not check for updates.\n\n{e}")),
     }
@@ -573,14 +573,14 @@ mod tests {
 
 /// Make sure our yardd is serving `port`. Returns a problem for the title.
 fn ensure_yardd(resources: Option<PathBuf>, port: u16) -> Option<String> {
-    // SWITCHYARD_BUILD_ID stands in for the bundled id, to test a mismatch
+    // CREW_BUILD_ID stands in for the bundled id, to test a mismatch
     // without a second build.
-    let expected = std::env::var("SWITCHYARD_BUILD_ID").unwrap_or_else(|_| BUILD_ID.to_string());
+    let expected = std::env::var("CREW_BUILD_ID").unwrap_or_else(|_| BUILD_ID.to_string());
     match health(port) {
         Some(body) if build_of(&body) == Some(expected.as_str()) => None,
         // It may hold live sessions: never stop it, just say so.
         Some(body) => {
-            eprintln!("switchyard: port {port} has `{body}`, this app bundles build {expected}");
+            eprintln!("crew: port {port} has `{body}`, this app bundles build {expected}");
             Some(OLDER_DAEMON.to_string())
         }
         None => {
@@ -598,11 +598,11 @@ fn ensure_yardd(resources: Option<PathBuf>, port: u16) -> Option<String> {
 /// the window has no tabs to put them in.
 fn open_outside(url: &Url) {
     if !matches!(url.scheme(), "http" | "https") {
-        eprintln!("switchyard: not opening {}: only web links leave the app", url.scheme());
+        eprintln!("crew: not opening {}: only web links leave the app", url.scheme());
         return;
     }
     if let Err(e) = Command::new("/usr/bin/open").arg(url.as_str()).spawn() {
-        eprintln!("switchyard: could not open {url}: {e}");
+        eprintln!("crew: could not open {url}: {e}");
     }
 }
 
@@ -644,9 +644,9 @@ fn main() {
                     let _ = window.set_focus();
                     // Fixed menu destinations, never agent or session text.
                     let destination = serde_json::to_string(destination).expect("static destination");
-                    let script = format!("window.dispatchEvent(new CustomEvent('switchyard:navigate', {{ detail: {destination} }}))");
+                    let script = format!("window.dispatchEvent(new CustomEvent('crew:navigate', {{ detail: {destination} }}))");
                     if let Err(e) = window.eval(&script) {
-                        eprintln!("switchyard: could not open menu destination: {e}");
+                        eprintln!("crew: could not open menu destination: {e}");
                     }
                 }
                 return;
@@ -668,12 +668,12 @@ fn main() {
             let packaged = resources.as_deref().and_then(bundled).is_some();
             let problem = ensure_yardd(resources, port);
             if let Some(message) = &problem {
-                eprintln!("switchyard: {message}");
+                eprintln!("crew: {message}");
             }
             let url = format!("http://127.0.0.1:{port}/").parse().expect("static url");
             let title = match &problem {
-                Some(message) => format!("Switchyard: {message}"),
-                None => "Switchyard".to_string(),
+                Some(message) => format!("Crew: {message}"),
+                None => "Crew".to_string(),
             };
             let downloads = DownloadPaths::default();
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
@@ -681,7 +681,7 @@ fn main() {
                 // On macOS the page also learns that a sidebar material stands
                 // behind it, so only there the sidebar goes translucent.
                 .initialization_script(if cfg!(target_os = "macos") {
-                    "window.__SWITCHYARD_APP_MENU__ = true; window.__SWITCHYARD_GLASS__ = true;"
+                    "window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;"
                 } else {
                     ""
                 })
@@ -721,7 +721,7 @@ fn main() {
                         DownloadEvent::Finished { url, path, success } => {
                             if let Some(path) = downloads.finished(&url, path, success) {
                                 if let Err(e) = Command::new("/usr/bin/open").arg("-R").arg(&path).spawn() {
-                                    eprintln!("switchyard: could not show {}: {e}", path.display());
+                                    eprintln!("crew: could not show {}: {e}", path.display());
                                 }
                             }
                         }
@@ -748,7 +748,7 @@ fn main() {
                         app.handle(),
                         port,
                         format!(
-                            "Switchyard was updated, but the background service still runs the old version. \
+                            "Crew was updated, but the background service still runs the old version. \
                              Restart it now?\n\n{}",
                             restart_effect(port)
                         ),
@@ -763,7 +763,7 @@ fn main() {
                         "restart" if found.update.is_none() => ask_restart(
                             &handle,
                             port,
-                            format!("Restart to update to Switchyard {}?\n\n{}", found.version, restart_effect(port)),
+                            format!("Restart to update to Crew {}?\n\n{}", found.version, restart_effect(port)),
                         ),
                         _ => {}
                     }
@@ -772,7 +772,7 @@ fn main() {
                 tauri::async_runtime::spawn(async move {
                     loop {
                         if let Err(e) = check_in_background(&handle).await {
-                            eprintln!("switchyard: update check failed: {e}");
+                            eprintln!("crew: update check failed: {e}");
                         }
                         tokio::time::sleep(UPDATE_EVERY).await;
                     }
@@ -781,5 +781,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Switchyard");
+        .expect("error while running Crew");
 }

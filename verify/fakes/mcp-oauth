@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 // A fake remote MCP server that signs in with OAuth, for verify/yv: what a
-// connector Switchyard holds itself (for OpenCode, Grok and Gemini) talks to.
+// connector Crew holds itself (for OpenCode, Grok and Gemini) talks to.
 // Nothing leaves the machine. Add it on the Connectors page as
 // http://127.0.0.1:<port>/mcp.
 //

@@ -23,8 +23,8 @@
 //!
 //! For Claude and Codex yardd never sees a token: the CLIs run their own
 //! OAuth flows and keep the tokens where they always do. The ACP engines
-//! have no sign-in to drive, so their connectors are held by Switchyard
-//! itself (`held.rs`): the same ops with `engine: "switchyard"`, no account.
+//! have no sign-in to drive, so their connectors are held by Crew
+//! itself (`held.rs`): the same ops with `engine: "crew"`, no account.
 
 use std::{
     collections::HashMap,
@@ -131,7 +131,7 @@ fn str_field<'a>(msg: &'a Value, key: &str) -> Result<&'a str> {
 pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
     let op = msg["op"].as_str().unwrap_or("");
     let engine = str_field(msg, "engine")?.to_string();
-    // The connectors Switchyard holds itself are one set per host: no account.
+    // The connectors Crew holds itself are one set per host: no account.
     if engine == crate::held::ENGINE {
         return crate::held::handle(app, msg).await;
     }

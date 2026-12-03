@@ -1,4 +1,4 @@
-//! Connectors Switchyard holds itself, for the engines that speak ACP
+//! Connectors Crew holds itself, for the engines that speak ACP
 //! (OpenCode, Grok, Gemini). Claude and Codex run their own OAuth (`mcp.rs`);
 //! these engines have no sign-in yardd can drive, so yardd does it: it signs
 //! in to a remote MCP server (the MCP authorization spec: OAuth 2.1 with
@@ -7,7 +7,7 @@
 //! the token.
 //!
 //! One set per host, shared by every ACP engine and account, addressed with
-//! the `mcp.*` ops under the engine name `switchyard` (see `mcp.rs` for the
+//! the `mcp.*` ops under the engine name `crew` (see `mcp.rs` for the
 //! shapes). Kept in `<data dir>/held-connectors.json`, mode 0600.
 //!
 //! The bridge is `yardd mcp-proxy`: the session's agent starts it like any
@@ -46,7 +46,7 @@ use crate::{
 };
 
 /// The engine name the `mcp.*` ops use for these connectors.
-pub const ENGINE: &str = "switchyard";
+pub const ENGINE: &str = "crew";
 const ACCOUNT: &str = crate::accounts::DEFAULT;
 const FILE: &str = "held-connectors.json";
 const MAX_CONNECTORS: usize = 100;
@@ -74,7 +74,7 @@ struct Connector {
     /// The authorization server found for it at the last sign-in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     auth: Option<AuthServer>,
-    /// Switchyard's registration with that server.
+    /// Crew's registration with that server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     client: Option<Registration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -278,7 +278,7 @@ impl Held {
             reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .connect_timeout(Duration::from_secs(10))
-                .user_agent(concat!("Switchyard/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("Crew/", env!("CARGO_PKG_VERSION")))
                 .build()
                 .expect("an HTTP client")
         })
@@ -335,7 +335,7 @@ fn check_new(name: &str, url: &str) -> Result<()> {
     }
     // The agents' own tools already use this name in every session.
     if name.eq_ignore_ascii_case(crate::agent_tools::SERVER) {
-        bail!("That name is taken by Switchyard's own tools");
+        bail!("That name is taken by Crew's own tools");
     }
     Ok(())
 }
@@ -581,17 +581,17 @@ impl Held {
         }))
     }
 
-    /// Switchyard's client at the authorization server: the saved one while
+    /// Crew's client at the authorization server: the saved one while
     /// it still fits, or a new dynamic registration (RFC 7591).
     async fn registration(&self, c: &Connector, auth: &AuthServer, redirect: &str) -> Result<Registration> {
         if let Some(r) = c.client.as_ref().filter(|r| r.redirect_uri == redirect && r.issuer == auth.issuer) {
             return Ok(r.clone());
         }
         let Some(register) = &auth.registration_endpoint else {
-            bail!("{} needs a client registered with it in advance, which Switchyard does not support yet", c.name);
+            bail!("{} needs a client registered with it in advance, which Crew does not support yet", c.name);
         };
         let body = json!({
-            "client_name": "Switchyard",
+            "client_name": "Crew",
             "redirect_uris": [redirect],
             "grant_types": ["authorization_code", "refresh_token"],
             "response_types": ["code"],
@@ -611,9 +611,9 @@ impl Held {
         let status = res.status();
         let v: Value = serde_json::from_slice(&res.bytes().await.map_err(net)?).unwrap_or(Value::Null);
         if !status.is_success() {
-            bail!("{} refused to register Switchyard: {}", c.name, oauth_error(&v, status));
+            bail!("{} refused to register Crew: {}", c.name, oauth_error(&v, status));
         }
-        let client_id = v["client_id"].as_str().filter(|s| !s.is_empty()).with_context(|| format!("{} registered Switchyard without a client id", c.name))?;
+        let client_id = v["client_id"].as_str().filter(|s| !s.is_empty()).with_context(|| format!("{} registered Crew without a client id", c.name))?;
         Ok(Registration {
             client_id: client_id.to_string(),
             client_secret: v["client_secret"].as_str().filter(|s| !s.is_empty()).map(str::to_string),
@@ -669,7 +669,7 @@ fn initialize(id: Value) -> Value {
         "params": {
             "protocolVersion": PROTOCOL,
             "capabilities": {},
-            "clientInfo": { "name": "switchyard", "title": "Switchyard", "version": env!("CARGO_PKG_VERSION") },
+            "clientInfo": { "name": "crew", "title": "Crew", "version": env!("CARGO_PKG_VERSION") },
         },
     })
 }
@@ -859,7 +859,7 @@ fn signed_in(app: &Arc<App>, name: &str) {
     tokio::spawn(async move { broadcast_status(&app).await });
 }
 
-/// The `mcp.*` ops for `engine: "switchyard"`.
+/// The `mcp.*` ops for `engine: "crew"`.
 pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
     let field = |key: &str| msg[key].as_str().map(str::trim).filter(|s| !s.is_empty()).with_context(|| format!("missing `{key}`")).map(str::to_string);
     let app = app.clone();
@@ -873,7 +873,7 @@ pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
             tokio::spawn(async move {
                 let added = app.held.edit(|list| -> Result<()> {
                     if list.iter().any(|c| c.name.eq_ignore_ascii_case(&name)) {
-                        bail!("Switchyard already holds a connector named {name}");
+                        bail!("Crew already holds a connector named {name}");
                     }
                     if list.len() >= MAX_CONNECTORS {
                         bail!("At most {MAX_CONNECTORS} connectors");
@@ -891,7 +891,7 @@ pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
                     let before = list.len();
                     list.retain(|c| c.name != name);
                     if list.len() == before {
-                        bail!("Switchyard holds no connector named {name}");
+                        bail!("Crew holds no connector named {name}");
                     }
                     Ok(())
                 });
@@ -937,7 +937,7 @@ async fn changed(app: &Arc<App>, name: &str, result: Result<()>) {
 /// hand the windows the page to open.
 async fn auth(app: &Arc<App>, name: &str) -> Result<()> {
     let h = &app.held;
-    let c = h.get(name).with_context(|| format!("Switchyard holds no connector named {name}"))?;
+    let c = h.get(name).with_context(|| format!("Crew holds no connector named {name}"))?;
     let Some(auth) = h.discover(&c).await? else {
         h.update(name, |c| c.open = true);
         signed_in(app, name);
@@ -1021,7 +1021,7 @@ async fn pasted(app: &Arc<App>, server: &str, url: &str) -> Result<()> {
 fn page(code: StatusCode, title: &str, text: &str) -> Response {
     let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let html = format!(
-        "<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Switchyard</title>\
+        "<!doctype html><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><title>Crew</title>\
          <body style=\"font:16px system-ui,sans-serif;margin:15vh auto;max-width:28em;padding:0 1em\"><h1 style=\"font-size:20px\">{}</h1><p>{}</p>",
         escape(title),
         escape(text)
@@ -1033,7 +1033,7 @@ fn page(code: StatusCode, title: &str, text: &str) -> Response {
 /// browser runs on this machine. The `state` decides which sign-in it is.
 pub async fn callback(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, Query(q): Query<HashMap<String, String>>) -> Response {
     if !peer.ip().is_loopback() {
-        return page(StatusCode::FORBIDDEN, "Not from here", "A sign-in finishes on the machine that runs Switchyard.");
+        return page(StatusCode::FORBIDDEN, "Not from here", "A sign-in finishes on the machine that runs Crew.");
     }
     let pending = q.get("state").filter(|s| !s.is_empty()).context("That address has no `state`.").and_then(|s| app.held.take_pending(s));
     let p = match pending {
@@ -1120,7 +1120,7 @@ async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Val
     // new one as the agent did, then ask again.
     if reply.status == StatusCode::NOT_FOUND && up.session.is_some() && !starting {
         if let Some(mut init) = up.init.clone() {
-            init["id"] = json!("switchyard-reopen");
+            init["id"] = json!("crew-reopen");
             up.session = None;
             up.version = None;
             let opened = call(app, name, &up, &init, NOTE_WAIT).await?;
@@ -1164,7 +1164,7 @@ pub async fn proxy(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<S
     };
     let answer = |messages: Vec<Value>| Json(json!({ "messages": messages })).into_response();
     // The bridge is going away: let the server drop its side too.
-    if msg["switchyard"] == "close" {
+    if msg["crew"] == "close" {
         let up = std::mem::take(&mut *bridge.upstream.lock().unwrap());
         end_session(&app, &bridge.connector, &Upstream { init: None, ..up }).await;
         return answer(Vec::new());
@@ -1178,7 +1178,7 @@ pub async fn proxy(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<S
     }
     match forward(&app, &bridge, &msg).await {
         Ok(messages) => answer(messages),
-        Err(e) if e.is::<NeedsAuth>() => answer(refusal(&msg, &format!("{name} needs a sign-in: open Connectors in Switchyard and connect it again."))),
+        Err(e) if e.is::<NeedsAuth>() => answer(refusal(&msg, &format!("{name} needs a sign-in: open Connectors in Crew and connect it again."))),
         Err(e) => answer(refusal(&msg, &format!("{name} did not answer: {}", clip(&format!("{e:#}"), 300)))),
     }
 }
@@ -1207,7 +1207,7 @@ pub async fn serve_stdio() -> Result<()> {
                 }
             }
             Err(e) => {
-                for m in refusal(msg, &format!("Switchyard did not answer: {e:#}")) {
+                for m in refusal(msg, &format!("Crew did not answer: {e:#}")) {
                     let _ = tx.send(m);
                 }
             }
@@ -1229,7 +1229,7 @@ pub async fn serve_stdio() -> Result<()> {
     while calls.join_next().await.is_some() {}
     drop(tx);
     let _ = writer.await;
-    let _ = crate::agent_tools::post(&url, &key, &json!({ "switchyard": "close" }), Duration::from_secs(5)).await;
+    let _ = crate::agent_tools::post(&url, &key, &json!({ "crew": "close" }), Duration::from_secs(5)).await;
     Ok(())
 }
 
@@ -1258,7 +1258,7 @@ mod tests {
         assert!(check_new("far", "http://mcp.example.com:80/mcp").is_err());
         assert!(check_new("bad name", "https://mcp.linear.app/mcp").is_err());
         assert!(check_new("bad name", "http://127.0.0.1:8080/mcp").is_err());
-        assert!(check_new("Switchyard", "https://mcp.linear.app/mcp").is_err());
+        assert!(check_new("Crew", "https://mcp.linear.app/mcp").is_err());
     }
 
     #[test]

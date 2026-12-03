@@ -87,7 +87,7 @@ describe("card wording", () => {
     const pr = { number: 1 } as any;
     expect(peekResult({ pr })).toEqual({ pr });
     expect(peekResult({ error: "gh is not logged in" })).toEqual({ error: "gh is not logged in" });
-    expect(peekResult({ error: "unknown op `pr.peek`" })).toEqual({ error: "this session's host runs an older Switchyard" });
+    expect(peekResult({ error: "unknown op `pr.peek`" })).toEqual({ error: "this session's host runs an older Crew" });
     expect(peekResult({ error: "yardd did not answer in time." })).toEqual({ error: "yardd did not answer in time" });
     expect(peekResult(null)).toEqual({ error: "no answer" });
   });
