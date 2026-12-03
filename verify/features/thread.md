@@ -27,6 +27,17 @@ Expect at both viewports: the prompt and the fake's reply "Echo: TEST-say hello"
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.thread","text":"TEST-say hello"},{"expect":"css:.thread","text":"Echo: TEST-say hello"},{"shot":"reply"}]'
 ```
 
+### messages-carry-their-hour
+Viewports: both
+Every message says when it was sent: the hour under a bubble, and above each
+answer (beside the agent's name in an agent's conversation). A log from an
+older yardd has no clock and shows none.
+
+```sh
+yv api '{"op":"session.send","sessionId":"{{sid_echo}}","text":"TEST-what hour is it"}' --wait '{"op":"event","sessionId":"{{sid_echo}}","event":{"type":"turn_completed"}}'
+yv drive 'session:{{sid_echo}}' --steps '[{"expect":"css:.bubble-time","text":":"},{"eval":"[...document.querySelectorAll(\".bubble-time\")].every((e) => /^\\d{1,2}:\\d{2}(\\s?[AP]M)?$/.test(e.textContent.trim()))","equals":true},{"expect":"css:.agent-says .msg-time","text":":"},{"eval":"[...document.querySelectorAll(\".agent-says .msg-time\")].every((e) => /^\\d{1,2}:\\d{2}(\\s?[AP]M)?$/.test(e.textContent.trim()))","equals":true},{"shot":"hours"}]'
+```
+
 ### markdown-table-renders
 Viewports: both
 An agent's Markdown table renders as a table (header cells, one row per line), not as raw `| a | b |` text, and a wide one scrolls inside the thread instead of widening the page at 390 px.
