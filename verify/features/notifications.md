@@ -1,6 +1,6 @@
 # Notifications
 
-Switchyard shows an OS notification when a session needs the user: it waits for
+Crew shows an OS notification when a session needs the user: it waits for
 an approval, it failed, or a turn of a minute or more finished (not an
 automation's run). The banner says what: the command waiting, the error, or how
 long the turn took and the start of its answer. Only when the window is not

@@ -1,6 +1,6 @@
 # Feature map
 
-What "working" means for Switchyard, area by area, as recipes the CLI runs.
+What "working" means for Crew, area by area, as recipes the CLI runs.
 `verify/yv map run <area>` runs one area in its own isolated yardd
 (`map-<area>`); `verify/yv map run all` runs every area; `verify/yv map status`
 shows the last result of each recipe (pass, fail, needs-var, manual).
@@ -53,7 +53,7 @@ when you touch it.
 | [approved-design](approved-design.md) | The right pane, single-row composer, one connector card per service and usage panel |
 | [pr-pane](pr-pane.md) | The conversation header’s external pull request link |
 | [sidebar](sidebar.md) | Session rows: order, status, names (generated, renamed), pin, archive, restore, delete |
-| [navigation](navigation.md) | Command-K: sessions and pages, Agents (Switchy's old name finds it), repo and branch names, automation runs left out; the macOS app menu |
+| [navigation](navigation.md) | Command-K: sessions and pages, Mates (Switchy's and 'agents' find them), repo and branch names, automation runs left out; the macOS app menu |
 | [persistence](persistence.md) | Sessions and history across a yardd restart |
 | [focused-pages](focused-pages.md) | Approved host, session (search, Active/All/Archived tabs) and subscription pages, account identity and compact usage popover |
 | [hosts](hosts.md) | The Hosts page (compact host rows and a tabbed inspector), adding a direct host, an unreachable SSH host, removing a host |
@@ -71,10 +71,10 @@ when you touch it.
 | [security](security.md) | Origin checks on the WebSocket, loopback binding |
 | [import](import.md) | Importing Claude Code sessions from the host, with history and resume |
 | [automations](automations.md) | Scheduled runs: the Automations page, create (daily, interval, weekly), Run now, auto-archive, pin, edit, disable, delete, the working-run dot |
-| [agents](agents.md) | Agents: cards with living faces (blink, busy), New agent set up in its conversation with its `update_setup` tool, what it asks for, the edit form with colours under the faces, @mentions that route a message, the one conversation, agents messaging each other (badges), an agent that needs you, an agent's own memory, Add to Slack's first step, remote agents, Switchy's old address |
+| [agents](agents.md) | Mates: cards with living faces (blink, busy), New agent set up in its conversation with its `update_setup` tool, what it asks for, the edit form with colours under the faces, @mentions that route a message, the one conversation, agents messaging each other (badges), an agent that needs you, an agent's own memory, Add to Slack's first step, remote agents, Switchy's old address |
 | [layout](layout.md) | Viewport behaviour: desktop, the narrow pane cut-off, mobile |
 | [dropdowns](dropdowns.md) | Menus inside the viewport: composer options, workspace tabs, custom schedules, connector host, handover under the same agent |
 | [usage](usage.md) | Usage popover, Subscriptions, reset times and separate account/model controls |
 | [accounts](accounts.md) | More than one login per engine: add, log in, pick for a new session, remove |
-| [connectors](connectors.md) | One card per service across engine accounts: states, sign-in in the card (claude.ai, pasted redirects, ChatGPT apps), the sheet, the connectors Switchyard holds for OpenCode, Grok and Gemini, the connect card an agent asks for in a conversation, chart widgets in the thread |
+| [connectors](connectors.md) | One card per service across engine accounts: states, sign-in in the card (claude.ai, pasted redirects, ChatGPT apps), the sheet, the connectors Crew holds for OpenCode, Grok and Gemini, the connect card an agent asks for in a conversation, chart widgets in the thread |
 | [slack](slack.md) | The Slack card: connecting the owner's own Slack (token, Approve in Slack, connection token), allowing someone who wrote to an agent's app, agents' own apps, answers posted in the Slack thread, the Slack badge in a conversation, watched channels, tokens kept out of the page and logs |

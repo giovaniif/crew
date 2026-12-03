@@ -8,7 +8,7 @@ test("phone setup accepts only private-network HTTPS page origins", () => {
     expect(mobileHost(value)).toBeNull();
   }
   const link = new URL(mobileLink("https://yard.test:8443")!);
-  expect(link.protocol).toBe("switchyard:");
+  expect(link.protocol).toBe("crew:");
   expect(link.searchParams.get("host")).toBe("https://yard.test:8443");
   expect(mobileLink("http://localhost:47717")).toBeNull();
 });
@@ -29,10 +29,10 @@ test("setup state follows the hub, survives snapshots and ignores remote phones"
 test("the desktop app offers the hosts' own HTTPS addresses, not its loopback page", () => {
   const hosts = [
     { id: "local", name: "This Mac", mobile: { configured: false } },
-    { id: "h1", name: "server", mobile: { configured: true, origins: ["https://switchyard.example.ts.net", "http://100.64.0.1:47717"] } },
+    { id: "h1", name: "server", mobile: { configured: true, origins: ["https://crew.example.ts.net", "http://100.64.0.1:47717"] } },
   ];
   const targets = phoneTargets(hosts, "http://127.0.0.1:47717");
-  expect(targets.map((t) => [t.hostId, t.origin])).toEqual([["h1", "https://switchyard.example.ts.net"]]);
+  expect(targets.map((t) => [t.hostId, t.origin])).toEqual([["h1", "https://crew.example.ts.net"]]);
 });
 
 test("the web page offers its own address first, once", () => {
@@ -51,7 +51,7 @@ test("a host's phones read as connected now, last seen, or none yet", () => {
 });
 
 test("the QR code opens the host's page, which any iPhone Camera opens even without the app", () => {
-  // A switchyard:// code gives the Camera nothing to offer until the app is installed.
+  // A crew:// code gives the Camera nothing to offer until the app is installed.
   expect(phonePageLink("https://yard.test")).toBe("https://yard.test/?phone");
   const withInvite = phonePageLink("https://yard.test:8443", "https://testflight.apple.com/join/AbCd1234")!;
   expect(new URL(withInvite).searchParams.get("testflight")).toBe("https://testflight.apple.com/join/AbCd1234");
@@ -59,7 +59,7 @@ test("the QR code opens the host's page, which any iPhone Camera opens even with
   expect(phonePageLink("http://localhost:47717")).toBeNull();
 
   expect(phonePage(withInvite)).toEqual({
-    app: "switchyard://connect?host=https%3A%2F%2Fyard.test%3A8443",
+    app: "crew://connect?host=https%3A%2F%2Fyard.test%3A8443",
     invite: "https://testflight.apple.com/join/AbCd1234",
     browser: "https://yard.test:8443/",
   });

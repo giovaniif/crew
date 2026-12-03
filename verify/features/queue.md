@@ -58,7 +58,7 @@ waits with "Queued: …" and Start anyway, and Start anyway answers it.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Waiter","engine":"codex","model":"fake-fast","effort":"low"}}' --wait '{"op":"agent.saved"}'
-yv drive new --viewport desktop --steps '[{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage agents"},{"click":"css:.agent-card[aria-label=\"TEST-Waiter\"] .agent-message"},{"fill":"label:Message","value":"TEST-agent under pressure"},{"press":"Enter"},{"expect":"css:.queued-line","text":"Queued:"},{"shot":"agent-queued"},{"click":"role:button:Start anyway"},{"expect":"css:.thread","text":"Echo: TEST-agent under pressure"},{"expect":"role:button:Start anyway","count":0}]'
+yv drive new --viewport desktop --steps '[{"click":"role:button:New conversation options"},{"click":"role:menuitem:Manage mates"},{"click":"css:.agent-card[aria-label=\"TEST-Waiter\"] .agent-message"},{"fill":"label:Message","value":"TEST-agent under pressure"},{"press":"Enter"},{"expect":"css:.queued-line","text":"Queued:"},{"shot":"agent-queued"},{"click":"role:button:Start anyway"},{"expect":"css:.thread","text":"Echo: TEST-agent under pressure"},{"expect":"role:button:Start anyway","count":0}]'
 ```
 
 ### queued-session-composer-says-start-first

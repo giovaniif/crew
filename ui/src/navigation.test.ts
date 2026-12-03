@@ -11,7 +11,7 @@ describe("navigationEntries", () => {
   test("recent sessions come first, followed by every page and Import", () => {
     const entries = navigationEntries([session("old"), session("new", { updatedAt: 5 })], context, "");
     expect(entries.slice(0, 2).map((e) => e.title)).toEqual(["new", "old"]);
-    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Agents", "Automations", "Threads", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
+    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Mates", "Automations", "Threads", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
   });
   test("attention and answers precede recent sessions, including an archived approval and an agent answer", () => {
     const agentContext = { ...context, agents: [{ id: "g1", name: "Reviewer", about: "", chat: "chat" }] };
@@ -57,14 +57,14 @@ describe("navigationEntries", () => {
     expect(navigationEntries([], context, "archived sessions")[0]?.route).toEqual({ page: "archivedSessions" });
     expect(navigationEntries([], context, "import")[0].action).toBe("import");
   });
-  test("agents are destinations; their conversations are not listed apart", () => {
+  test("mates are destinations; their conversations are not listed apart", () => {
     const withAgents = { ...context, agents: [{ id: "g0", name: "Scribe", about: "" }, { id: "g1", name: "Reviewer", about: "Reviews" }] };
     const rows = navigationEntries([session("chat", { agent: "g1" }), session("mine")], withAgents, "");
     expect(rows.filter((e) => e.group === "Sessions").map((e) => e.title)).toEqual(["mine"]);
-    expect(rows.filter((e) => e.group === "Agents").map((e) => e.route)).toEqual([{ page: "agent", id: "g0" }, { page: "agent", id: "g1" }]);
+    expect(rows.filter((e) => e.group === "Mates").map((e) => e.route)).toEqual([{ page: "agent", id: "g0" }, { page: "agent", id: "g1" }]);
     expect(navigationEntries([session("chat", { agent: "g1" })], withAgents, "review").map((e) => e.title)).toEqual(["Reviewer"]);
   });
-  test("every sidebar page is a destination; Switchy's old name finds the agents", () => {
+  test("every sidebar page is a destination; Switchy's old name finds the mates", () => {
     expect(navigationEntries([], context, "agents")[0]?.route).toEqual({ page: "agents" });
     expect(navigationEntries([], context, "switchy")[0]?.route).toEqual({ page: "agents" });
   });
@@ -107,12 +107,12 @@ test("the highlight follows its entry when the list re-sorts", () => {
   expect(selectedIndex([], "session-b")).toBe(0);
 });
 
-describe("a host's agents in Cmd-K", () => {
+describe("a host's mates in Cmd-K", () => {
   test("name their host and are found by it", () => {
     const context = { localName: "This Mac", hosts: [{ id: "h1", name: "server" }], agents: [{ id: "h1~g1", name: "On-call", handle: "On-call", about: "Watches the pager", host: "h1" }, { id: "g2", name: "Scribe", about: "" }] };
-    const found = navigationEntries([], context, "server").filter((e) => e.group === "Agents");
+    const found = navigationEntries([], context, "server").filter((e) => e.group === "Mates");
     expect(found.map((e) => e.id)).toEqual(["agent-h1~g1"]);
     expect(found[0].detail).toBe("Watches the pager · server");
-    expect(navigationEntries([], context, "scribe").find((e) => e.group === "Agents")?.detail).toBe("Agent");
+    expect(navigationEntries([], context, "scribe").find((e) => e.group === "Mates")?.detail).toBe("Mate");
   });
 });

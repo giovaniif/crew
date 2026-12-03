@@ -1,4 +1,4 @@
-# Approved Switchyard design
+# Approved Crew design
 
 The conversation workspace contains Terminal, Subagents and Processes. Any pull request
 opens on GitHub from the conversation header. The composer has one toolbar row.

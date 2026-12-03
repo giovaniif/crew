@@ -217,7 +217,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     // The sidebar's Agents row is now a section of conversations; the page is
     // reached from a new conversation's options.
     await page.getByRole("button", { name: "New conversation options" }).click();
-    await page.getByRole("menuitem", { name: "Manage agents" }).click();
+    await page.getByRole("menuitem", { name: "Manage mates" }).click();
   } else if (route === "automations") {
     await page.getByRole("button", { name: "Automations", exact: true }).first().click();
   } else if (route === "connectors") {

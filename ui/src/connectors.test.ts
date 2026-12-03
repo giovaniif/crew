@@ -40,27 +40,27 @@ test("an added server is a plain name and https address", () => {
   expect(newServerProblem("-x", "https://a.example")).toContain("Name");
   expect(newServerProblem("ok", "http://a.example")).toContain("https");
   expect(newServerProblem("ok", "https://a.example/a b")).toContain("https");
-  // A server on the host itself, for the connectors Switchyard holds.
+  // A server on the host itself, for the connectors Crew holds.
   expect(newServerProblem("ok", "http://127.0.0.1:8080/mcp")).toContain("https");
   expect(newServerProblem("ok", "http://127.0.0.1:8080/mcp", true)).toBeNull();
   expect(newServerProblem("ok", "http://10.0.0.5:8080/mcp", true)).toContain("https");
-  expect(newServerProblem("Switchyard", "https://a.example")).toContain("taken");
+  expect(newServerProblem("Crew", "https://a.example")).toContain("taken");
   expect(removable(s("x", "connected", { source: "user" }))).toBe(true);
   expect(removable(s("x", "connected", { source: "plugin" }))).toBe(false);
-  expect(removable(s("x", "connected", { source: "switchyard" }))).toBe(true);
+  expect(removable(s("x", "connected", { source: "crew" }))).toBe(true);
 });
 
 
 const claude: ConnectorAccount = { engine: "claude", account: "default", name: "Default", engineName: "Claude" };
 const work: ConnectorAccount = { engine: "claude", account: "a1", name: "Work", engineName: "Claude" };
 const codex: ConnectorAccount = { engine: "codex", account: "default", name: "Default", engineName: "Codex" };
-const held: ConnectorAccount = { engine: "switchyard", account: "default", name: "OpenCode, Grok", engineName: "OpenCode · Grok" };
+const held: ConnectorAccount = { engine: "crew", account: "default", name: "OpenCode, Grok", engineName: "OpenCode · Grok" };
 
 test("one service per connector, however many accounts and sources list it", () => {
   const services = groupServices([
     { account: claude, servers: [s("claude.ai Linear", "connected", { source: "claudeai" }), s("plugin:linear:linear", "needs-auth", { source: "plugin", origin: "https://mcp.linear.app" }), s("chart", "connected")] },
     { account: codex, servers: [s("linear", "needs-auth", { source: "config", origin: "https://mcp.linear.app" }), s("chart", "connected", { source: "config" }), s("GitHub", "needs-auth", { source: "chatgpt", app: true, installUrl: "https://chatgpt.com/apps/github" })] },
-    { account: held, servers: [s("my-linear", "connected", { source: "switchyard", origin: "https://mcp.linear.app" })] },
+    { account: held, servers: [s("my-linear", "connected", { source: "crew", origin: "https://mcp.linear.app" })] },
   ]);
   expect(services.map((x) => [x.id, x.name, x.entries.length])).toEqual([["chart", "chart", 2], ["github", "GitHub", 1], ["linear", "Linear", 4]]);
   const linear = services[2];
