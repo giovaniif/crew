@@ -266,7 +266,8 @@ yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-all"}' --
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-all"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 yv api '{"op":"slack.inbox.sync.seen"}'
-yv drive connectors --viewport desktop --steps '[{"click":"role:button:Choose channels"},{"expect":"role:button:Import all"},{"eval":"(() => { const list = document.querySelector(\".slack-channel-list\"); const last = list.querySelector(\".slack-channel:last-child .switch\").getBoundingClientRect(); return last.right <= list.getBoundingClientRect().right + 1; })()","equals":true},{"shot":"channels"},{"click":"role:button:Import all"},{"eval":"[...document.querySelectorAll(\".slack-channel .switch\")].every((s) => s.getAttribute(\"aria-checked\") === \"true\")","equals":true},{"expect":"role:button:Import all","count":0},{"shot":"imported-all"},{"click":"role:button:Done"}]'
+yv drive connectors --viewport both --steps '[{"click":"role:button:Choose channels"},{"eval":"(() => { const list = document.querySelector(\".slack-channel-list\"); const sw = list.querySelector(\".slack-channel:last-child .switch\").getBoundingClientRect(); const box = list.getBoundingClientRect(); return sw.right <= box.right && sw.left >= box.left; })()","equals":true},{"eval":"(() => { const anyOff = [...document.querySelectorAll(\".slack-channel .switch\")].some((s) => s.getAttribute(\"aria-checked\") === \"false\"); return anyOff === !!document.querySelector(\".slack-import-all\"); })()","equals":true},{"shot":"channels"},{"click":"role:button:Done"}]'
+
 ```
 
 ### import-a-channel

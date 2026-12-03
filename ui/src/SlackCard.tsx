@@ -118,6 +118,23 @@ function Channels({ actions, sync, open, setOpen }: { actions: Actions; sync: Sl
     if (r.error) setError(r.error);
     else setList((l) => l?.map((x) => (x.id === c.id ? { ...x, imported: !c.imported } : x)) ?? null);
   };
+  // Everything at once: each channel is the same op as its switch, one after
+  // another so Slack is not hammered, and a refusal stops and says why.
+  const [importing, setImporting] = useState(false);
+  const importAll = async () => {
+    if (importing || !list) return;
+    setImporting(true);
+    setError(null);
+    for (const c of list.filter((x) => !x.imported)) {
+      const r = await actions.slackImport(c.id, true);
+      if (r.error) {
+        setError(r.error);
+        break;
+      }
+      setList((l) => l?.map((x) => (x.id === c.id ? { ...x, imported: true } : x)) ?? null);
+    }
+    setImporting(false);
+  };
   const words = query.toLowerCase().trim();
   const shown = (list ?? []).filter((c) => !words || c.name.toLowerCase().includes(words));
   const imported = (list ?? []).filter((c) => c.imported).length;
@@ -160,6 +177,12 @@ function Channels({ actions, sync, open, setOpen }: { actions: Actions; sync: Sl
           <span className="muted small connector-via">{list ? (imported ? `${imported} imported` : "none imported") : "only the ones you import"}</span>
         </span>
         <span className="connector-side">
+          {open && importing && <span className="muted small" role="status">Importing…</span>}
+          {open && !importing && list && list.some((c) => !c.imported) && (
+            <button className="btn-text slack-import-all" onClick={() => void importAll()}>
+              Import all
+            </button>
+          )}
           <button
             className="btn btn-small"
             aria-expanded={open}
