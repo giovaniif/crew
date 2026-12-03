@@ -1,0 +1,15 @@
+{
+  "area": "sidebar",
+  "at": "2026-12-03T03:17:09.442Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "agents-come-first-and-quiet",
+      "status": "pass",
+      "ms": 2311
+    }
+  ]
+}

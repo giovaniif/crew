@@ -1,0 +1,163 @@
+{
+  "v": 1,
+  "claim": "The Agents section sits at the bottom of the sidebar under Slack, and its heading carries a green status dot; Giovani wants the agents first and the dots gone",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-agents-sidebar",
+  "base": "ed6cb9846a08cdeeb6532af8fe45201a239984de",
+  "head": "dde97ccca1a34d80683ae55c669c3c0a758857ae",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-03T03:15:33.381Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "9e1136ea03dd875a1e8b43dd4fa0c7271df0a8de",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "23bc40cbf78df6c3bd117278253678cc1c598d2f7d04b5a426fdaade202c0ecc"
+        }
+      ],
+      "addedAt": "2026-12-03T03:15:33.425Z",
+      "cmd": "verify/yv map run sidebar --recipe agents-come-first-and-quiet",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "9e1136ea03dd875a1e8b43dd4fa0c7271df0a8de",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "1dc25309b4f130b5c9f50a2d845dbb55263b6597ec653494032113b333582512"
+        },
+        {
+          "path": "p2-fail-desktop-step0.png",
+          "sha256": "477037bdab74653786ea6d3518fafb7178d9ee2c5f852915606825477d04a085"
+        }
+      ],
+      "addedAt": "2026-12-03T03:16:04.291Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "9e1136ea03dd875a1e8b43dd4fa0c7271df0a8de",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "92a976c022e52591d50df80140059d97fd5e424d988600cef49efcdd4200ef83"
+        },
+        {
+          "path": "p3-dot-and-bottom-desktop.png",
+          "sha256": "e871238c53f5e25f8fffd1ec766e7b6a3d2a6dd3f80b80479307268a5f8cb469"
+        }
+      ],
+      "addedAt": "2026-12-03T03:16:18.523Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dde97ccca1a34d80683ae55c669c3c0a758857ae",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "c6d36d05295a930377c81647f0fb07ee7089b932b10e99babd213e277f38d7a4"
+        },
+        {
+          "path": "p4-first-desktop.png",
+          "sha256": "bb4f6c9ec1735977eab3c3154b9f4a9178dfa7aafc3e2d0ed952bc5814404365"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "fe012feb874d3cc88ad8c4991a501bd4bbfcbe02208f28f52430f59c78d06329"
+        },
+        {
+          "path": "p4-first-mobile.png",
+          "sha256": "8b86a4f0290f8182c9d0078d5b84390ffe6016cbcf80127a5dee7e6d146aeec8"
+        }
+      ],
+      "addedAt": "2026-12-03T03:17:05.218Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "dde97ccca1a34d80683ae55c669c3c0a758857ae",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "5be8ea3803c0d7b1b5f85b6cfc289dbe7ee468c5a1d79f0bb644c56b79ed85cd"
+        }
+      ],
+      "addedAt": "2026-12-03T03:17:05.697Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "dde97ccca1a34d80683ae55c669c3c0a758857ae",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "5479c7ffc03f4adcdc70476440ac4359f04206330d2aeb69bbb8285ce415bf12"
+        }
+      ],
+      "addedAt": "2026-12-03T03:17:06.136Z",
+      "cmd": "verify/yv design-check --base ed6cb9846a08",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "dde97ccca1a34d80683ae55c669c3c0a758857ae",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-sidebar.json",
+          "sha256": "19fc2d7a7e04498578f651262140ab41a516d1b6fc6280272f58219b928e0c8e"
+        }
+      ],
+      "addedAt": "2026-12-03T03:17:09.492Z",
+      "failedApi": []
+    }
+  ]
+}

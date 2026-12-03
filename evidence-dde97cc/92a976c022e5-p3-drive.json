@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "9e1136ea03dd875a1e8b43dd4fa0c7271df0a8de",
+    "short": "9e1136e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T03:15:40.000Z"
+  },
+  "dir": "/tmp/opencode/agents-base2",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 1527,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/agents-base2/dot-and-bottom-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(() => { const list = document.querySelector(\".session-list\"); const agents = list.querySelector(\".agent-dms\"); const sessions = [...list.querySelectorAll(\".section-toggle\")].find((b) => b.textContent.trim().startsWith(\"Sessions\")); return !!agents && !!sessions && !!(agents.compareDocumentPosition(sessions) & Node.DOCUMENT_POSITION_PRECEDING); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
