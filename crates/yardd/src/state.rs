@@ -654,7 +654,8 @@ impl App {
         crate::widgets::take(self, &mut event);
         // Turn boundaries carry the time, so the UI can say how long one took;
         // approvals too, so the time spent waiting for the user is left out.
-        let timed = ["turn_started", "turn_completed", "approval_request", "approval_resolved"];
+        // Messages carry it as well: a thread reads with its hours.
+        let timed = ["turn_started", "turn_completed", "approval_request", "approval_resolved", "user_message", "assistant_message"];
         if event["type"].as_str().is_some_and(|t| timed.contains(&t)) && event["at"].is_null() {
             event["at"] = json!(now_ms());
         }
