@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "ae7a074fac96bbf90de2aed902b04d2479ef334a",
+    "short": "ae7a074",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T22:19:29.517Z"
+  },
+  "dir": ".verify/evidence/mate-slack-dm2-base-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3025,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/mate-slack-dm2-base-desktop/two-rows-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/mate-slack-dm2-base-desktop/dm-as-slack-page-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(location.hash = \"#/slack/T0TEST/D0OWNER\", true)",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "location.hash",
+          "value": "#/slack/T0TEST/D0OWNER"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

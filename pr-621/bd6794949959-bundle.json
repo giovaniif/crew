@@ -1,0 +1,196 @@
+{
+  "v": 1,
+  "claim": "A mate's Slack DM shows as a second row: his Slack lists his DM with the mate's app under Slack as another 'TEST-Reviewer' next to the mate, Cmd-K offers both, and a link to it opens a separate Slack page instead of the mate.",
+  "repo": "/home/giovani/www/crew-mate-dm",
+  "base": "968496af988a336ba3dcdfac7cf81e2dd540bad7",
+  "head": "3592225aca98865cf64d7ee42461db4dabbbd4df",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-03T22:19:22.917Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ae7a074fac96bbf90de2aed902b04d2479ef334a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "230e1b8cd42f3d17855615b6ee59a73ee467b6f4b394f7f5ee54b0a717ae4dc1"
+        },
+        {
+          "path": "p1-two-rows-desktop.png",
+          "sha256": "868230334e765458ed6499b1ca994e6194cc2affab2bbb0d58475272ede09fa7"
+        },
+        {
+          "path": "p1-dm-as-slack-page-desktop.png",
+          "sha256": "8286219c63c090f9e969b809d0db995c319f9be39a4e2d99cd04659be8265206"
+        }
+      ],
+      "addedAt": "2026-12-03T22:19:42.892Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ae7a074fac96bbf90de2aed902b04d2479ef334a",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "b3f933c8e95774dbcf36f1734e4f8a53c5fa79cd5e0151fc5687954a2347f8f8"
+        },
+        {
+          "path": "p2-two-rows-mobile.png",
+          "sha256": "3dfc6710c62e84dc5d489a74941566f418a50c619da4e1554d474557596f562e"
+        }
+      ],
+      "addedAt": "2026-12-03T22:19:42.938Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "ae7a074fac96bbf90de2aed902b04d2479ef334a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "3252b2bd2039b8e64f4a00534f71490b0b5378301632f991c7d12201b1bdfbb5"
+        }
+      ],
+      "addedAt": "2026-12-03T22:19:43.259Z",
+      "cmd": "verify/yv map run slack --recipe a-mates-slack-dm-is-the-mate",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "3592225aca98865cf64d7ee42461db4dabbbd4df",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "b68c7e7f8665c7f94cd7b03fbc48186775c63a6878fb4da1049c1a4e039c2bd8"
+        },
+        {
+          "path": "p4-one-row-desktop.png",
+          "sha256": "867b73a44a956679d90b372f8a599bf3b37b601750f9ebf42a7734a0a382fea6"
+        },
+        {
+          "path": "p4-dm-is-the-mate-desktop.png",
+          "sha256": "194e5bf50c580a27d947ae352e894b41dce1ec1abf62b1103afc81d7fdd2c550"
+        }
+      ],
+      "addedAt": "2026-12-03T22:20:34.894Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "3592225aca98865cf64d7ee42461db4dabbbd4df",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "52cceebca4cb30e7512fa9c1099bebd560731c08498a4bc418a95d49702cf9dc"
+        },
+        {
+          "path": "p5-one-row-mobile.png",
+          "sha256": "bbf7c7c398877f04e264c8d0e736199bd4e7f5e059f947d95b3d6800c9b7bf2d"
+        },
+        {
+          "path": "p5-dm-is-the-mate-mobile.png",
+          "sha256": "521f3ecba91a3229dac21794b4ddb68693360ac1b2a10f658b487b4f24197231"
+        }
+      ],
+      "addedAt": "2026-12-03T22:20:34.936Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "3592225aca98865cf64d7ee42461db4dabbbd4df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "e82761bda89325227564f7983c3bd41a5b830b99751ccd9dbe99d1713d7d4036"
+        }
+      ],
+      "addedAt": "2026-12-03T22:20:35.255Z",
+      "cmd": "cd ui && bun test && cd .. && CARGO_BUILD_JOBS=4 cargo test -p yardd --test slack && verify/yv map run slack --recipe a-mates-slack-dm-is-the-mate",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "3592225aca98865cf64d7ee42461db4dabbbd4df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "11235b0da4f846050869b37837ccda05a6d569fb6dad637f6e8a3b189b0ea6ed"
+        }
+      ],
+      "addedAt": "2026-12-03T22:21:11.857Z",
+      "cmd": "verify/yv design-check --base 968496af988a",
+      "exit": 0
+    }
+  ]
+}
