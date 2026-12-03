@@ -44,7 +44,7 @@ import {
   type SlackPage,
   type SlackChannel,
 } from "./protocol";
-import { applyMessage, mergePage, pageKey } from "./slackInbox";
+import { applyMessage, mateOfSlackRoute, mergePage, pageKey } from "./slackInbox";
 import type { WidgetRecord } from "./widget";
 import { createNotifier } from "./notify";
 import { inMobileApp, type MobileStatus } from "./mobile";
@@ -359,7 +359,14 @@ function settleSlack(prev: State, next: State): State {
 }
 
 export function reduce(state: State, action: Action): State {
-  return settleSlack(state, reduceAction(state, action));
+  return mateDm(settleSlack(state, reduceAction(state, action)));
+}
+
+/** A mate's Slack DM is the mate's conversation: opened as a Slack page (a
+ *  link, a notification, an old address), it opens the mate. */
+function mateDm(state: State): State {
+  const mate = mateOfSlackRoute(state.route, state.slackInbox, state.agents, state.slack?.agentApps);
+  return mate ? go(state, { page: "agent", id: mate }) : state;
 }
 
 function reduceAction(state: State, action: Action): State {
@@ -1217,7 +1224,9 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       return;
     }
     const shown = parseHash(location.hash);
-    const stale = !location.hash || (shown.page === "session" && !state.sessions[shown.id]);
+    // A mate's Slack DM shown as the mate replaces its address, so Back does
+    // not land on it again.
+    const stale = !location.hash || (shown.page === "session" && !state.sessions[shown.id]) || !!mateOfSlackRoute(shown, state.slackInbox, state.agents, state.slack?.agentApps);
     if (stale) {
       history.replaceState({ yard: nav }, "", hash);
     } else {
