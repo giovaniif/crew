@@ -131,6 +131,9 @@ struct MyApp {
     files: bool,
     /// He asked to allow files (`slack.me.files`): the approval link shows.
     files_asked: bool,
+    /// Channels he joins from now on come into Crew by themselves
+    /// (`slack.inbox.autoImport`; inbox.rs).
+    auto_import: bool,
 }
 
 impl MyApp {
@@ -421,6 +424,7 @@ impl Slack {
                 "appToken": hint(&m.app_token),
                 "files": m.files,
                 "filesAsked": m.files_asked && !m.files,
+                "autoImport": m.auto_import,
             });
             // The link to approve it in Slack: at the install, and again once
             // he asked to allow files.
@@ -2046,8 +2050,10 @@ enum Ended {
 pub async fn run(app: Arc<App>) {
     crypto();
     let (events, events_rx) = mpsc::unbounded_channel::<(Me, Value)>();
-    // Messages are handled one at a time, in the order Slack sent them, so
-    // two quick messages in a thread reach the agent in order.
+    // Each conversation's events are handled one at a time, in the order
+    // Slack sent them, so two quick messages in a thread reach the agent in
+    // order; different conversations go side by side, so a slow lookup or a
+    // rate limit in one never holds back a direct message in another.
     tokio::spawn(handle_events(app.clone(), events_rx));
     let _ = app.slack.events.set(events.clone());
     inbox::start(&app);
@@ -2289,15 +2295,64 @@ fn ws_error(e: &tokio_tungstenite::tungstenite::Error) -> String {
 }
 
 async fn handle_events(app: Arc<App>, mut rx: mpsc::UnboundedReceiver<(Me, Value)>) {
+    let lanes: Lanes = Arc::new(Mutex::new(HashMap::new()));
     while let Some((me, payload)) = rx.recv().await {
-        let result = if payload["type"] == "block_actions" {
-            places::on_action(&app, &me, &payload).await
-        } else {
-            on_event(&app, &me, &payload).await
-        };
-        if let Err(e) = result {
-            eprintln!("yardd: slack: {e:#}");
+        let key = lane_key(&me, &payload);
+        let mut open = lanes.lock().unwrap();
+        let sent = open.get(&key).map(|lane| lane.send((me.clone(), payload.clone())));
+        if !matches!(sent, Some(Ok(()))) {
+            let (tx, lane_rx) = mpsc::unbounded_channel();
+            let _ = tx.send((me, payload));
+            open.insert(key.clone(), tx);
+            tokio::spawn(run_lane(app.clone(), lanes.clone(), key, lane_rx));
         }
+    }
+}
+
+type Lanes = Arc<Mutex<HashMap<String, mpsc::UnboundedSender<(Me, Value)>>>>;
+
+/// How long a conversation's lane waits for its next event before it ends.
+const LANE_IDLE: Duration = Duration::from_secs(60);
+
+/// The conversation an event belongs to, per connection: its events share a
+/// lane and keep their order.
+fn lane_key(me: &Me, payload: &Value) -> String {
+    let ev = &payload["event"];
+    let channel = ev["channel"].as_str()
+        .or(ev["item"]["channel"].as_str())
+        .or(payload["channel"]["id"].as_str())
+        .or(payload["container"]["channel_id"].as_str())
+        .unwrap_or("");
+    format!("{}/{}/{channel}", me.agent.as_deref().unwrap_or(""), me.team_id)
+}
+
+async fn run_lane(app: Arc<App>, lanes: Lanes, key: String, mut rx: mpsc::UnboundedReceiver<(Me, Value)>) {
+    loop {
+        let next = match tokio::time::timeout(LANE_IDLE, rx.recv()).await {
+            Ok(Some(next)) => next,
+            Ok(None) => return,
+            Err(_) => {
+                // Idle: leave the table first, so the dispatcher opens a new
+                // lane, then finish what arrived before the door closed.
+                lanes.lock().unwrap().remove(&key);
+                while let Ok((me, payload)) = rx.try_recv() {
+                    handle_event(&app, &me, &payload).await;
+                }
+                return;
+            }
+        };
+        handle_event(&app, &next.0, &next.1).await;
+    }
+}
+
+async fn handle_event(app: &Arc<App>, me: &Me, payload: &Value) {
+    let result = if payload["type"] == "block_actions" {
+        places::on_action(app, me, payload).await
+    } else {
+        on_event(app, me, payload).await
+    };
+    if let Err(e) = result {
+        eprintln!("yardd: slack: {e:#}");
     }
 }
 
