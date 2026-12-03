@@ -1,0 +1,15 @@
+{
+  "area": "agents",
+  "at": "2026-12-03T01:21:52.551Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "at-mention-from-new-session-goes-to-the-agents-conversation",
+      "status": "pass",
+      "ms": 5503
+    }
+  ]
+}

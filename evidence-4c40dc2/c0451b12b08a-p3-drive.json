@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "session:s1a2396fc5906",
+  "build": {
+    "sha": "4c40dc287bc6262fd2af702d09b3cb2c05dd1015",
+    "short": "4c40dc2",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T01:05:55.746Z"
+  },
+  "dir": "/tmp/opencode/hours-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2564,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/hours-head/hours-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3091,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/hours-head/hours-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

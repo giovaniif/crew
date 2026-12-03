@@ -1,0 +1,15 @@
+{
+  "area": "thread",
+  "at": "2026-12-03T01:21:45.305Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "messages-carry-their-hour",
+      "status": "pass",
+      "ms": 6811
+    }
+  ]
+}

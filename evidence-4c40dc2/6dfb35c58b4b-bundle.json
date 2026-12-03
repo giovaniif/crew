@@ -1,0 +1,178 @@
+{
+  "v": 1,
+  "claim": "An agent's conversation shows no hour on its messages, so it is hard to tell when what was said happened",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-message-times",
+  "base": "f96940aa4135d404a37cf1d6e20009644f2ecf0e",
+  "head": "4c40dc287bc6262fd2af702d09b3cb2c05dd1015",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/thread.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-03T01:04:42.690Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "de22bc32aa2980f66a3e76c49776b606309af829",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "91e8c3d70f3ba316de8f1d7f85fec3ca0088c8b9cc888b8020bbe50e2e4adf56"
+        }
+      ],
+      "addedAt": "2026-12-03T01:04:42.733Z",
+      "cmd": "verify/yv map run thread --recipe messages-carry-their-hour",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "de22bc32aa2980f66a3e76c49776b606309af829",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "76df89d98578d838f06cef0915ca65a3c7860631ca3eb591f12ec2eb06789400"
+        },
+        {
+          "path": "p2-no-hours-mobile.png",
+          "sha256": "7deb4771340379126dcec47d6e21b157f83bc674aa84206e6f22d21daaa3b08d"
+        },
+        {
+          "path": "p2-no-hours-desktop.png",
+          "sha256": "316a4497680e744ea18a67287a80267b423de244721df3e8f142fe79c56f5dbf"
+        }
+      ],
+      "addedAt": "2026-12-03T01:05:26.816Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4c40dc287bc6262fd2af702d09b3cb2c05dd1015",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "c0451b12b08a0b00ce154aeec028b51c5e1c32698f9362ac8b0f4e901d61d0b1"
+        },
+        {
+          "path": "p3-hours-mobile.png",
+          "sha256": "b97b985eee0aff0c60e5996e07b260239b105d24879901f5023804b7ee24df43"
+        },
+        {
+          "path": "p3-hours-desktop.png",
+          "sha256": "87312cc569118e89329cdb641b382b1d8127afb07ba4625f3310598d2556edda"
+        }
+      ],
+      "addedAt": "2026-12-03T01:06:08.813Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "4c40dc287bc6262fd2af702d09b3cb2c05dd1015",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "b0b6f54d2318d308d912abecc0768445bda9a24f61b67b72e6091b88d1c77a6a"
+        }
+      ],
+      "addedAt": "2026-12-03T01:06:09.359Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "4c40dc287bc6262fd2af702d09b3cb2c05dd1015",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "b3ad31309a2f9d1c010c0e0af6c0367af5e31ee7d49df71c796835b8b2ba65fa"
+        }
+      ],
+      "addedAt": "2026-12-03T01:06:09.753Z",
+      "cmd": "verify/yv design-check --base f96940aa4135",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "4c40dc287bc6262fd2af702d09b3cb2c05dd1015",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-thread.json",
+          "sha256": "9d2d84ce660d873c5d860882adabfe467f4ff07482143c315b774e67004028b4"
+        }
+      ],
+      "addedAt": "2026-12-03T01:21:52.603Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "4c40dc287bc6262fd2af702d09b3cb2c05dd1015",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-agents.json",
+          "sha256": "2a53d1c542bd667453498cea97c07655645f13fcd8ad3188a3c754494d982377"
+        }
+      ],
+      "addedAt": "2026-12-03T01:21:52.643Z",
+      "failedApi": []
+    }
+  ]
+}
