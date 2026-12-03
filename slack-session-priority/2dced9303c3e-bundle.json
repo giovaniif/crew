@@ -1,0 +1,308 @@
+{
+  "v": 1,
+  "claim": "Disk wait queues new sessions despite idle CPU. Agent Slack threads should start under pressure, with their activity visible from Manage agents.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-two-changes-to-switchyard-yardd-5f77",
+  "base": "27ef834d450c57f2d4275e4d31774fa1296bca72",
+  "head": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/guard.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/hosts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/pr.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/pressure.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/pressure.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/AgentSessionsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/hosts.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/pressure.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/pressure.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/queue.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/iso.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-03T19:59:28.091Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "deaccb2fcfaa5a77dc56362f31dd1e29e6935a4b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-guard-red.log",
+          "sha256": "e9a30b8f97ccf18c01b8298f4595d9b7d851426aef17e6157afe321bf5025ecd"
+        }
+      ],
+      "addedAt": "2026-12-03T19:59:28.160Z"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "deaccb2fcfaa5a77dc56362f31dd1e29e6935a4b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "da4a311e04c6ad50669e95d1da86d0d511e748909ff49cd2306e0e0e7db19613"
+        }
+      ],
+      "addedAt": "2026-12-03T19:59:28.211Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test pressure disk_wait_admits_sessions_and_cpu_saturation_queues_them",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "1c36e6622fa69c6685b693636403b279f0abc07eb49eeafb774de25c6ca85101"
+        }
+      ],
+      "addedAt": "2026-12-03T20:03:19.504Z",
+      "cmd": "bash .verify/with-test-mount.sh && (cd ui && bunx vite build --outDir ../.verify/ui-dist && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "b41fe10205a4f65868938822732779fab10644696803c2e63dc11418f643471c"
+        },
+        {
+          "path": "p4-slack-sessions-mobile.png",
+          "sha256": "f7f092f47b18592027d17ef5df443f2544eab38d9af156b2571aa19bdd83ed1e"
+        },
+        {
+          "path": "p4-slack-sessions-desktop.png",
+          "sha256": "14b1acf7ba11504bfcd33bf666f400db470b0deecccdeb3f02f2e84a11c3247a"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "f351fbef18636ca2b9c26897088ca4a2b4f85e2a240b95ea80757f3dc35ed874"
+        },
+        {
+          "path": "p4-empty-mobile.png",
+          "sha256": "ede36e091984c4ef9ccdbf2e1c179cb46d4905c59c253808333834d4f36279db"
+        },
+        {
+          "path": "p4-empty-desktop.png",
+          "sha256": "6211d8f2368bb04e72dfb3b8343904924ea0b686de7cad8e85dab6ec2db2bf41"
+        },
+        {
+          "path": "p4-3-drive.json",
+          "sha256": "c635dbe2c960bd6c3d55a25e91239cc1bf6105c45a308cd9d6f51c0c7e7c8c84"
+        },
+        {
+          "path": "p4-4-drive.json",
+          "sha256": "c47151ff947c09a87e42049e4b1db5450b0d3a913f7ddd5fe8f01ad22f129c42"
+        },
+        {
+          "path": "p4-5-drive.json",
+          "sha256": "faa4933f25671b2bc8c0a53af2b1470dba9a4054d5a667ee4796d2a8b4eb704e"
+        },
+        {
+          "path": "p4-stuck-queue-mobile.png",
+          "sha256": "a34c7ce5e144eaffc61d2e7b46dcd0933e938d4028afca53adaf12df5be14276"
+        },
+        {
+          "path": "p4-stuck-queue-desktop.png",
+          "sha256": "058788d01814147424eaea42b77cfa4c2dc4a5bb75117c77b40e304b20eeb4b8"
+        }
+      ],
+      "addedAt": "2026-12-03T20:05:43.908Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "dab5944e51d5671e7609bcf17a72f70f69f75e54b05aebc17e768aeaa6ea5855"
+        }
+      ],
+      "addedAt": "2026-12-03T20:05:43.959Z",
+      "cmd": "verify/yv design-check --base 27ef834d450c",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-queue-map.json",
+          "sha256": "71a534e51b6ca0787753927d63f2bc3df5ee0f4cfc0f33cac0ffad1f26ac1d22"
+        }
+      ],
+      "addedAt": "2026-12-03T20:05:44.064Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "queue/new-session-queues",
+        "queue/start-anyway",
+        "queue/double-click-start-anyway",
+        "queue/agent-queues-and-starts-anyway",
+        "queue/queued-session-composer-says-start-first",
+        "queue/hosts-page-shows-pressure"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "note",
+      "at": "deaccb2fcfaa5a77dc56362f31dd1e29e6935a4b",
+      "dirty": true,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "67a5e78cde9780250151cb8c8abfb69e981994dd830dd3ef2874d7d23f3833bf"
+        },
+        {
+          "path": "p7-stuck-slack-thread-mobile.png",
+          "sha256": "e3613197cf71c40014c12ecc31c45d28838d718845f262137c43798fd5f076f3"
+        },
+        {
+          "path": "p7-stuck-slack-thread-desktop.png",
+          "sha256": "c42e168278fd0c5886155c357bbdb2b4c94e9ab1bd3fbf48dd38ccc2cc091aba"
+        },
+        {
+          "path": "p7-2-drive.json",
+          "sha256": "e6429810f9aa7b6b0bd52fff5eb0c73d5da06692db374ca227d1091c2f90be7c"
+        },
+        {
+          "path": "p7-3-drive.json",
+          "sha256": "0672acc96a2399ba2343a00152e433467de43db21f18903e3e2d82c18364ac4c"
+        }
+      ],
+      "addedAt": "2026-12-03T20:05:44.105Z",
+      "text": "expected-api: pr.created: Mixed-version browser check used the new UI against the older daemon. Both widths showed the stuck thread and Start anyway worked. The old daemon returned unknown op pr.created, which the view displayed as Pull requests unavailable.",
+      "failedApi": [
+        "pr.created: unknown op `pr.created`",
+        "pr.created: unknown op `pr.created`",
+        "pr.created: unknown op `pr.created`",
+        "pr.created: unknown op `pr.created`"
+      ]
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "note",
+      "at": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-with-test-mount.sh",
+          "sha256": "317da38faca1578be2b87296e80ea0c0a7cf2ad343321dbf2b70dd82f9188b9c"
+        }
+      ],
+      "addedAt": "2026-12-03T20:05:44.150Z",
+      "text": "Ran the full yardd suite in a private mount namespace after the existing sandbox file test blocked reading the host ZFS mount at /mnt/data. The namespace used the underlying empty directory."
+    }
+  ]
+}

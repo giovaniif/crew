@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+    "short": "70a06ec",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T20:03:30.186Z"
+  },
+  "dir": ".verify/slack-final/view",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 6096,
+      "steps": 22,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/slack-final/view/slack-sessions-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 12,
+          "eval": "[...document.querySelectorAll('.agent-session-row a')].filter((a) => a.textContent === 'Open in Slack').every((a) => a.href.startsWith('https://app.slack.com/archives/C0GENERAL/p'))",
+          "value": true
+        },
+        {
+          "step": 13,
+          "eval": "document.querySelector('main.focused-page').scrollWidth <= document.querySelector('main.focused-page').clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 6017,
+      "steps": 22,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/slack-final/view/slack-sessions-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 12,
+          "eval": "[...document.querySelectorAll('.agent-session-row a')].filter((a) => a.textContent === 'Open in Slack').every((a) => a.href.startsWith('https://app.slack.com/archives/C0GENERAL/p'))",
+          "value": true
+        },
+        {
+          "step": 13,
+          "eval": "document.querySelector('main.focused-page').scrollWidth <= document.querySelector('main.focused-page').clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

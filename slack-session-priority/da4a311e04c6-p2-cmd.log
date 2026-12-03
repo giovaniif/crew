@@ -1,0 +1,27 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test pressure disk_wait_admits_sessions_and_cpu_saturation_queues_them
+# exit 101 after 17249 ms at deaccb2fcfaa5a77dc56362f31dd1e29e6935a4b
+
+
+running 1 test
+test disk_wait_admits_sessions_and_cpu_saturation_queues_them ... FAILED
+
+failures:
+
+---- disk_wait_admits_sessions_and_cpu_saturation_queues_them stdout ----
+
+thread 'disk_wait_admits_sessions_and_cpu_saturation_queues_them' (1898143) panicked at crates/yardd/tests/pressure.rs:298:5:
+disk wait alone must not hold sessions: "load 10000.0 is above 28 cores"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-1898142-pressure-cpu-0 for inspection
+
+
+failures:
+    disk_wait_admits_sessions_and_cpu_saturation_queues_them
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 3.36s
+
+
+   Compiling yardd v0.32.0 (/home/giovani/.yard/wt/better-than-claude-code/yard-two-changes-to-switchyard-yardd-5f77/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 13.82s
+     Running tests/pressure.rs (target/debug/build/yardd/5ee6158b0aec9813/out/pressure-5ee6158b0aec9813)
+error: test failed, to rerun pass `-p yardd --test pressure`

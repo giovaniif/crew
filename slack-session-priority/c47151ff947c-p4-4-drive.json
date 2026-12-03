@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "70a06ec58b8c8cd8225681d3645e5ff04972ef75",
+    "short": "70a06ec",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T20:03:30.186Z"
+  },
+  "dir": ".verify/slack-final/stop-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3919,
+      "steps": 5,
+      "failed": null,
+      "captures": [],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "deaccb2fcfaa5a77dc56362f31dd1e29e6935a4b",
+    "short": "deaccb2",
+    "dirty": true,
+    "diffHash": "bf9b2208f1b8f551",
+    "at": "2026-12-03T20:04:22.038Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-two-changes-to-switchyard-yardd-5f77/.verify/slack-legacy/stuck",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2108,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-two-changes-to-switchyard-yardd-5f77/.verify/slack-legacy/stuck/stuck-slack-thread-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const now = Date.now.bind(Date); Date.now = () => now() + 7*60*1000; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2229,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-two-changes-to-switchyard-yardd-5f77/.verify/slack-legacy/stuck/stuck-slack-thread-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const now = Date.now.bind(Date); Date.now = () => now() + 7*60*1000; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

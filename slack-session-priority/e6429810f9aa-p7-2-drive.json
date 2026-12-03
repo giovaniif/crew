@@ -1,0 +1,39 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "deaccb2fcfaa5a77dc56362f31dd1e29e6935a4b",
+    "short": "deaccb2",
+    "dirty": true,
+    "diffHash": "bf9b2208f1b8f551",
+    "at": "2026-12-03T20:04:22.038Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-two-changes-to-switchyard-yardd-5f77/.verify/slack-legacy/start-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2255,
+      "steps": 5,
+      "failed": null,
+      "captures": [],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "error",
+          "for": "pr.created",
+          "message": "unknown op `pr.created`"
+        },
+        {
+          "op": "error",
+          "for": "pr.created",
+          "message": "unknown op `pr.created`"
+        }
+      ],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
