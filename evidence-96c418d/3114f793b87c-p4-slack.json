@@ -1,0 +1,15 @@
+{
+  "area": "slack",
+  "at": "2026-12-03T13:40:00.320Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "shared-owner-dm",
+      "status": "pass",
+      "ms": 11215
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "v": 1,
+  "claim": "A prompt typed in Switchyard into an agent's Slack DM appears in Slack as 'You, from Switchyard' from the agent's app, not as the owner, so a reader cannot tell it is his",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-watched-replies",
+  "base": "9aa7ff7f2c3eb9d65a0059c8bc23ab4b41bef1f8",
+  "head": "96c418d043c21a534869ba5ce09b36c4829f6537",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-03T13:39:15.755Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "bba92ef5769825bcea657da5708a6b7537576872",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "e188ca8296d9b645efd65133fd569130c3c10fa316fbedd7e4c099f7de32d428"
+        }
+      ],
+      "addedAt": "2026-12-03T13:39:15.796Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack the_owner_and_agent_share_one_dm",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "bba92ef5769825bcea657da5708a6b7537576872",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-03T13:39:33.788Z",
+      "text": "no-repro: the mirror is visible only in Slack, which this host reaches through the fake; the failing shared-DM test at the base commit is the repro"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "96c418d043c21a534869ba5ce09b36c4829f6537",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "0903b15e10a844036a9619b388f454a90f866ccb3283b12ec05b744bedffc8dc"
+        }
+      ],
+      "addedAt": "2026-12-03T13:39:42.290Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack the_owner_and_agent_share_one_dm",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "96c418d043c21a534869ba5ce09b36c4829f6537",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-slack.json",
+          "sha256": "3114f793b87c0e6b299ad2d8c532f44267e208f5886e0501da127b9f494d3d23"
+        }
+      ],
+      "addedAt": "2026-12-03T13:40:00.362Z",
+      "failedApi": []
+    }
+  ]
+}

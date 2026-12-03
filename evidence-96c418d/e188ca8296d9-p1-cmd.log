@@ -1,0 +1,380 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack the_owner_and_agent_share_one_dm
+# exit 101 after 4062 ms at bba92ef5769825bcea657da5708a6b7537576872
+
+
+running 1 test
+test the_owner_and_agent_share_one_dm_in_slack_and_switchyard ... FAILED
+
+failures:
+
+---- the_owner_and_agent_share_one_dm_in_slack_and_switchyard stdout ----
+
+thread 'the_owner_and_agent_share_one_dm_in_slack_and_switchyard' (317314) panicked at crates/yardd/tests/slack.rs:221:5:
+assertion `left == right` failed: {
+  "acks": [],
+  "calls": [
+    {
+      "at": 1796305159503,
+      "method": "tooling.tokens.rotate",
+      "params": {
+        "refresh_token": "xoxe-1-TEST-refresh"
+      },
+      "token": "none"
+    },
+    {
+      "at": 1796305159508,
+      "method": "tooling.tokens.rotate",
+      "params": {
+        "refresh_token": "xoxe-1-TEST-next-1"
+      },
+      "token": "none"
+    },
+    {
+      "at": 1796305159511,
+      "method": "apps.manifest.create",
+      "params": {
+        "manifest": "{\"display_information\":{\"description\":\"Reviewer, an agent in Switchyard.\",\"name\":\"Reviewer\"},\"features\":{\"app_home\":{\"home_tab_enabled\":false,\"messages_tab_enabled\":true,\"messages_tab_read_only_enabled\":false},\"bot_user\":{\"always_online\":true,\"display_name\":\"reviewer\"}},\"oauth_config\":{\"redirect_urls\":[\"https://yard.test/slack/oauth\"],\"scopes\":{\"bot\":[\"app_mentions:read\",\"chat:write\",\"im:history\",\"im:read\",\"im:write\",\"channels:history\",\"channels:read\",\"groups:history\",\"groups:read\",\"users:read\",\"reactions:write\"]}},\"settings\":{\"event_subscriptions\":{\"bot_events\":[\"app_mention\",\"message.im\",\"message.channels\",\"message.groups\"]},\"interactivity\":{\"is_enabled\":true},\"org_deploy_enabled\":false,\"socket_mode_enabled\":true,\"token_rotation_enabled\":false}}"
+      },
+      "token": "config"
+    },
+    {
+      "at": 1796305159519,
+      "method": "oauth.v2.access",
+      "params": {
+        "client_id": "C0AGENT",
+        "client_secret": "TEST-secret",
+        "code": "TEST-code",
+        "redirect_uri": "https://yard.test/slack/oauth"
+      },
+      "token": "none"
+    },
+    {
+      "at": 1796305159520,
+      "method": "users.info",
+      "params": {
+        "user": "UOWNER"
+      },
+      "token": "bot"
+    },
+    {
+      "at": 1796305159527,
+      "method": "apps.connections.open",
+      "params": {},
+      "token": "app"
+    },
+    {
+      "at": 1796305159531,
+      "method": "auth.test",
+      "params": {},
+      "token": "bot"
+    },
+    {
+      "at": 1796305159532,
+      "method": "apps.connections.open",
+      "params": {},
+      "token": "app"
+    },
+    {
+      "at": 1796305159570,
+      "method": "tooling.tokens.rotate",
+      "params": {
+        "refresh_token": "xoxe-1-TEST-refresh"
+      },
+      "token": "none"
+    },
+    {
+      "at": 1796305159573,
+      "method": "tooling.tokens.rotate",
+      "params": {
+        "refresh_token": "xoxe-1-TEST-next-3"
+      },
+      "token": "none"
+    },
+    {
+      "at": 1796305159577,
+      "method": "apps.manifest.create",
+      "params": {
+        "manifest": "{\"display_information\":{\"description\":\"Your Slack in Switchyard: your direct messages and the channels you choose.\",\"name\":\"Switchyard\"},\"oauth_config\":{\"redirect_urls\":[\"https://yard.test/slack/oauth\"],\"scopes\":{\"user\":[\"channels:history\",\"channels:read\",\"groups:history\",\"groups:read\",\"im:history\",\"im:read\",\"im:write\",\"mpim:history\",\"mpim:read\",\"mpim:write\",\"users:read\",\"chat:write\",\"reactions:read\",\"reactions:write\",\"files:read\",\"files:write\"]}},\"settings\":{\"event_subscriptions\":{\"user_events\":[\"message.im\",\"message.mpim\",\"message.channels\",\"message.groups\",\"reaction_added\",\"reaction_removed\"]},\"interactivity\":{\"is_enabled\":false},\"org_deploy_enabled\":false,\"socket_mode_enabled\":true,\"token_rotation_enabled\":false}}"
+      },
+      "token": "config"
+    },
+    {
+      "at": 1796305159626,
+      "method": "auth.test",
+      "params": {},
+      "token": "user"
+    },
+    {
+      "at": 1796305159627,
+      "method": "files.list",
+      "params": {
+        "count": "1"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159673,
+      "method": "apps.connections.open",
+      "params": {},
+      "token": "app"
+    },
+    {
+      "at": 1796305159677,
+      "method": "auth.test",
+      "params": {},
+      "token": "user"
+    },
+    {
+      "at": 1796305159678,
+      "method": "apps.connections.open",
+      "params": {},
+      "token": "app"
+    },
+    {
+      "at": 1796305159681,
+      "method": "users.list",
+      "params": {
+        "limit": "200"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159695,
+      "method": "users.conversations",
+      "params": {
+        "exclude_archived": "true",
+        "limit": "200",
+        "types": "im,mpim"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159699,
+      "method": "conversations.history",
+      "params": {
+        "channel": "D0ANA",
+        "limit": "200",
+        "oldest": "1791121159.000000"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159708,
+      "method": "conversations.info",
+      "params": {
+        "channel": "D0ANA"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159711,
+      "method": "conversations.members",
+      "params": {
+        "channel": "G0TRIO",
+        "limit": "20"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159715,
+      "method": "conversations.history",
+      "params": {
+        "channel": "G0TRIO",
+        "limit": "200",
+        "oldest": "1791121159.000000"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159719,
+      "method": "conversations.info",
+      "params": {
+        "channel": "G0TRIO"
+      },
+      "token": "user"
+    },
+    {
+      "at": 1796305159720,
+      "method": "conversations.open",
+      "params": {
+        "users": "UOWNER"
+      },
+      "token": "bot"
+    },
+    {
+      "at": 1796305159721,
+      "method": "chat.postMessage",
+      "params": {
+        "channel": "D0OWNER",
+        "text": "*You, from Switchyard*\nTEST-from the agent page",
+        "unfurl_links": "false"
+      },
+      "token": "bot"
+    },
+    {
+      "at": 1796305159725,
+      "method": "chat.postMessage",
+      "params": {
+        "channel": "D0OWNER",
+        "text": "Echo: TEST-from the agent page",
+        "unfurl_links": "false"
+      },
+      "token": "bot"
+    },
+    {
+      "at": 1796305159726,
+      "method": "conversations.history",
+      "params": {
+        "channel": "D0QUIET",
+        "limit": "200",
+        "oldest": "1791121159.000000"
+      },
+      "token": "user"
+    }
+  ],
+  "connections": 2,
+  "deleted": [],
+  "ephemerals": [],
+  "icons": [],
+  "manifests": [
+    {
+      "display_information": {
+        "description": "Reviewer, an agent in Switchyard.",
+        "name": "Reviewer"
+      },
+      "features": {
+        "app_home": {
+          "home_tab_enabled": false,
+          "messages_tab_enabled": true,
+          "messages_tab_read_only_enabled": false
+        },
+        "bot_user": {
+          "always_online": true,
+          "display_name": "reviewer"
+        }
+      },
+      "oauth_config": {
+        "redirect_urls": [
+          "https://yard.test/slack/oauth"
+        ],
+        "scopes": {
+          "bot": [
+            "app_mentions:read",
+            "chat:write",
+            "im:history",
+            "im:read",
+            "im:write",
+            "channels:history",
+            "channels:read",
+            "groups:history",
+            "groups:read",
+            "users:read",
+            "reactions:write"
+          ]
+        }
+      },
+      "settings": {
+        "event_subscriptions": {
+          "bot_events": [
+            "app_mention",
+            "message.im",
+            "message.channels",
+            "message.groups"
+          ]
+        },
+        "interactivity": {
+          "is_enabled": true
+        },
+        "org_deploy_enabled": false,
+        "socket_mode_enabled": true,
+        "token_rotation_enabled": false
+      }
+    },
+    {
+      "display_information": {
+        "description": "Your Slack in Switchyard: your direct messages and the channels you choose.",
+        "name": "Switchyard"
+      },
+      "oauth_config": {
+        "redirect_urls": [
+          "https://yard.test/slack/oauth"
+        ],
+        "scopes": {
+          "user": [
+            "channels:history",
+            "channels:read",
+            "groups:history",
+            "groups:read",
+            "im:history",
+            "im:read",
+            "im:write",
+            "mpim:history",
+            "mpim:read",
+            "mpim:write",
+            "users:read",
+            "chat:write",
+            "reactions:read",
+            "reactions:write",
+            "files:read",
+            "files:write"
+          ]
+        }
+      },
+      "settings": {
+        "event_subscriptions": {
+          "user_events": [
+            "message.im",
+            "message.mpim",
+            "message.channels",
+            "message.groups",
+            "reaction_added",
+            "reaction_removed"
+          ]
+        },
+        "interactivity": {
+          "is_enabled": false
+        },
+        "org_deploy_enabled": false,
+        "socket_mode_enabled": true,
+        "token_rotation_enabled": false
+      }
+    }
+  ],
+  "opens": 4,
+  "posts": [
+    {
+      "app": "agent",
+      "blocks": [],
+      "channel": "D0OWNER",
+      "text": "*You, from Switchyard*\nTEST-from the agent page",
+      "thread_ts": null,
+      "ts": "1700000001.000100"
+    },
+    {
+      "app": "agent",
+      "blocks": [],
+      "channel": "D0OWNER",
+      "text": "Echo: TEST-from the agent page",
+      "thread_ts": null,
+      "ts": "1700000002.000100"
+    }
+  ],
+  "reactions": {},
+  "updates": []
+}
+  left: String("*You, from Switchyard*\nTEST-from the agent page")
+ right: "TEST-from the agent page"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-317313-slack-shared-dm-0 for inspection
+
+
+failures:
+    the_owner_and_agent_share_one_dm_in_slack_and_switchyard
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.56s
+
+
+   Compiling yardd v0.32.0 (/home/giovani/.yard/wt/switchyard/fix-watched-replies/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 3.45s
+     Running tests/slack.rs (target/debug/build/yardd/f81231b840860c78/out/slack-f81231b840860c78)
+error: test failed, to rerun pass `-p yardd --test slack`

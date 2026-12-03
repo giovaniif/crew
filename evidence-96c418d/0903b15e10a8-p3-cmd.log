@@ -1,0 +1,13 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack the_owner_and_agent_share_one_dm
+# exit 0 after 1617 ms at 96c418d043c21a534869ba5ce09b36c4829f6537
+
+
+running 1 test
+test the_owner_and_agent_share_one_dm_in_slack_and_switchyard ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.62s
+
+
+   Compiling yardd v0.32.0 (/home/giovani/.yard/wt/switchyard/fix-watched-replies/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.95s
+     Running tests/slack.rs (target/debug/build/yardd/f81231b840860c78/out/slack-f81231b840860c78)
