@@ -39,8 +39,8 @@ const STAMP = join(STATE, "build.json");
 const YARDD = join(ROOT, "target/debug/yardd");
 const TEST_FAKES = join(ROOT, "crates/yardd/tests/fake-codex");
 const OUR_FAKES = join(VERIFY, "fakes");
-/** An isolated daemon's host readings until a recipe writes others: no load, no swap. */
-export const CALM_READINGS = { load: 0, swapUsed: 0, swapTotal: 0 };
+/** An isolated daemon's host readings until a recipe writes others: idle CPU, no load or swap. */
+export const CALM_READINGS = { cpu: 0, load: 0, swapUsed: 0, swapTotal: 0 };
 
 export const isoFile = (name: string) => join(ISO_DIR, name, "iso.json");
 export const varsFile = (name: string) => join(ISO_DIR, name, "vars.json");

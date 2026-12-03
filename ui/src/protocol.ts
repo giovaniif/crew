@@ -373,7 +373,7 @@ export interface Host {
   sessions?: SessionUsage[];
   /** Sessions waiting to start, oldest first. */
   queued?: { id: string; reason: string }[];
-  limits?: { minFreeBytes: number; forced: boolean };
+  limits?: { minFreeBytes: number; forced: boolean; cpuBusyPercent?: number };
   swapUsed?: number;
   swapTotal?: number;
   /** The overload episode going on now (yardd's pressure.rs); null when calm. */
@@ -384,7 +384,7 @@ export interface Host {
   stalled?: { id: string; quietSecs: number }[];
 }
 
-export type PressureReason = "load" | "memory" | "swap" | "forced";
+export type PressureReason = "cpu" | "load" | "memory" | "swap" | "forced";
 
 /** A session among the top users at an episode's worst sample. */
 export interface PressureSession {
@@ -415,7 +415,7 @@ export interface PressureEpisode {
   lastSeen: number;
   reasons: PressureReason[];
   /** Each one's highest value during the episode. */
-  peak: { load: number; cores: number; memUsed: number; memTotal: number; swapUsed: number; swapTotal: number };
+  peak: { cpu?: number; load: number; cores: number; memUsed: number; memTotal: number; swapUsed: number; swapTotal: number };
   /** Who used the most at its worst sample. */
   top: { at: number; load: number; memUsed: number; swapUsed: number; sessions: PressureSession[]; procs: PressureProc[] };
 }

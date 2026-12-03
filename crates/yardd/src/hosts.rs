@@ -48,10 +48,12 @@ pub async fn run(app: Arc<App>) {
                 .with_cwd(UpdateKind::OnlyIfNotSet),
         );
 
-        let cpu = sys.global_cpu_info().cpu_usage();
+        // On Linux sysinfo counts iowait in total CPU time, outside work time.
+        // A disk-stalled thread can raise load without making the CPU busy.
+        let injected = app.pressure.injected();
+        let cpu = injected.cpu.unwrap_or_else(|| sys.global_cpu_info().cpu_usage());
         let cores = sys.cpus().len();
         // Tests replace what the host reads (`pressure::Injected`).
-        let injected = app.pressure.injected();
         let load = injected.load.unwrap_or_else(|| System::load_average().one);
         let mem_total = sys.total_memory();
         // `available_memory()` reads 0 on macOS, which would show 100% used.
@@ -94,6 +96,7 @@ pub async fn run(app: Arc<App>) {
             "cpuHistory": history,
         });
         let readings = crate::pressure::Readings {
+            cpu,
             load,
             cores,
             mem_used,
@@ -101,7 +104,7 @@ pub async fn run(app: Arc<App>) {
             mem_free: mem_total - mem_used,
             swap_used,
             swap_total,
-            load_injected: injected.load.is_some(),
+            cpu_injected: injected.cpu.is_some(),
             swap_injected: injected.swap_used.is_some() || injected.swap_total.is_some(),
         };
         let guarded = crate::guard::sample(&app, &sys, &readings, &injected);
