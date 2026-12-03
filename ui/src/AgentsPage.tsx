@@ -798,6 +798,8 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
             target={target}
             skills={{ host, cwd: agent.cwd, load: actions.listSkills }}
             upload={actions.upload}
+            transcribe={actions.transcribe}
+            voiceReady={actions.voiceReady}
             busy={sending || !online}
             onSubmit={send}
             mentions={state.agents}

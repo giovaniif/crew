@@ -196,8 +196,10 @@ export function noRecognitionText(place: "browser" | "macApp" | "app"): string {
 
 /** What to tell the user when recognition fails, or null when it is not a
  *  failure (a pause with no speech, or our own stop). */
-export function recognitionProblem(code: string): string | null {
+export function recognitionProblem(code: string, message?: string): string | null {
   switch (code) {
+    case "transcription":
+      return message ? `Voice input could not be transcribed: ${message}` : "Voice input could not be transcribed. Try again.";
     case "no-speech":
     case "aborted":
       return null;

@@ -20,7 +20,18 @@ greyed out (`aria-disabled`) with the reason in its tooltip and, when pressed,
 under the box; voice mode stays visible with `aria-disabled` and explains the same limitation. A blocked microphone says so under
 the box and leaves both off.
 
-Headless Chromium has no microphone and no voices, so every recipe replaces
+**Where the words come from.** When the host (or another connected host) has
+speech to text (`voice.status` says `available`: whisper.cpp from
+`scripts/install-whisper.sh`), the page records the microphone itself and
+sends each stretch of speech to it (`voice.transcribe`), cut at a 0.7 s pause
+or after 15 s; stretches with no speech are never sent. Words appear when a
+stretch comes back, about a second after the pause. That works in the Mac
+app's window and in every browser that records. Without such a host the
+browser's own recognition (`SpeechRecognition`) is used, as before; the Mac
+app's window has none and says so.
+
+Headless Chromium has no microphone and no voices, so the browser-recognition
+recipes below run on an iso without whisper and replace
 `SpeechRecognition`/`webkitSpeechRecognition` with a recorder whose results
 the steps feed through `window.__say(text, final)` (`window.__recs`, the
 instances; `window.__live`, the one listening), and `speechSynthesis` with
@@ -167,3 +178,31 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{class
   speakers are not exercised here (see docs/ARCHITECTURE.md, Voice).
 - The desktop app (WKWebView) cannot run here; its microphone and speech
   permissions are only checked on a Mac.
+
+
+### dictation-by-the-host
+The real recording path, against an iso with whisper (`yv iso up --env
+YARD_WHISPER_DIR=$HOME/.local/share/crew/whisper`, after
+`scripts/install-whisper.sh`). Chromium's fake microphone plays a recording
+(`YV_FAKE_AUDIO`, a WAV: 1 s of silence, "And so my fellow Americans, ask not",
+4 s of silence; make it from whisper.cpp's `samples/jfk.wav`). Dictation fills
+the box with the words a second after each pause.
+
+```sh
+export YV_FAKE_AUDIO=$PWD/fake-mic.wav
+for vp in desktop mobile; do
+  yv drive 'session:{{sid_echo}}' --viewport $vp --steps '[{"expect":"label:Message"},{"wait":2500},{"click":"role:button:Dictate"},{"expect":"role:button:Stop dictation"},{"wait":12000},{"eval":"(()=>{const v=document.querySelector(\"textarea\")?.value||\"\";return /fellow americans/i.test(v)&&/ask not/i.test(v)})()","equals":true},{"shot":"dictated-by-the-host"},{"click":"role:button:Stop dictation"},{"expect":"role:button:Dictate"}]'
+done
+```
+
+### voice-mode-by-the-host
+Voice mode on the same iso and recording: it hears the words, sends them after
+the pause, and reads the echo aloud (`speechSynthesis` is stubbed: headless
+Chromium has no voices).
+
+```sh
+export YV_FAKE_AUDIO=$PWD/fake-mic.wav
+for vp in desktop mobile; do
+  yv drive 'session:{{sid_echo}}' --viewport $vp --steps '[{"eval":"(()=>{window.__said=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()"},{"expect":"label:Message"},{"wait":2500},{"eval":"(()=>{window.__before=(document.querySelector(\".thread\")?.textContent.match(/Echo: And so my fellow Americans/gi)||[]).length;return 1})()"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"wait":20000},{"eval":"(()=>{const n=(document.querySelector(\".thread\")?.textContent.match(/Echo: And so my fellow Americans/gi)||[]).length;return n>window.__before && window.__said.some(t=>/Echo: And so my fellow Americans/i.test(t))})()","equals":true},{"shot":"voice-mode-by-the-host"},{"click":"role:button:Turn off"},{"expect":"css:.voice-bar","count":0}]'
+done
+```

@@ -330,8 +330,17 @@ async function snap(page: Page, dir: string, label: string, vp: ViewportName, pr
   return { viewport: vp, file, size };
 }
 
+/** `YV_FAKE_AUDIO=<file.wav>`: the page's microphone plays that file (and
+ *  is granted without a prompt), so a recipe can speak to dictation and
+ *  voice mode through the real recording path. */
+function fakeAudioArgs(): string[] {
+  const file = process.env.YV_FAKE_AUDIO?.trim();
+  if (!file) return [];
+  return ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${file}`, "--autoplay-policy=no-user-gesture-required"];
+}
+
 async function withBrowser<T>(fn: (b: Browser) => Promise<T>, showScrollbars = false): Promise<T> {
-  const browser = await chromium.launch({ ignoreDefaultArgs: showScrollbars ? ["--hide-scrollbars"] : undefined });
+  const browser = await chromium.launch({ ignoreDefaultArgs: showScrollbars ? ["--hide-scrollbars"] : undefined, args: fakeAudioArgs() });
   try {
     return await fn(browser);
   } finally {

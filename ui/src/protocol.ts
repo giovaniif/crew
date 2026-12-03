@@ -713,6 +713,26 @@ export interface Attachment {
   path: string;
 }
 
+/** Reply to `voice.transcribe { ref, data (base64 audio, any format ffmpeg
+ *  reads), mime, host? | sessionId? }`: the words in it ("" for silence), or
+ *  why not. `code: "no-transcriber"` means that host has no speech-to-text;
+ *  the page then asks another connected host (yardd's voice.rs). */
+export interface VoiceText {
+  op: "voice.text";
+  ref?: string;
+  text?: string;
+  error?: string;
+  code?: "no-transcriber";
+}
+
+/** Reply to `voice.status { ref, host? }`: whether that host turns speech
+ *  into words, and with which model and language. */
+export interface VoiceStatus {
+  op: "voice.status";
+  ref?: string;
+  voice: { available: true; model: string; language: string } | { available: false; missing: string[] };
+}
+
 /** Largest file `attach.put` takes. Keep in step with `attachments::MAX_BYTES`. */
 export const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 /** Most files one message takes. Keep in step with `attachments::MAX_PER_MESSAGE`. */
