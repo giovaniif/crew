@@ -1,0 +1,95 @@
+{
+  "v": 1,
+  "claim": "A watched alert's completed triage never reaches its Slack thread: PR #591 filtered watched origins out of the reply handler and told the agent its result stays in Switchyard",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-watched-replies",
+  "base": "901dc10f37208a203b64f177b15cd0b54032bd11",
+  "head": "c8ab6f0ede394955eb15ea9fca7e05b90649a718",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-03T12:41:48.540Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "ebd7323358a956ca7e5b2a493702c38b0d56e165",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "266b3ab2fbf9b82cb25588b01132127a9982e82fda76744d33439fccdc639ebd"
+        }
+      ],
+      "addedAt": "2026-12-03T12:41:48.584Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_watched_channel",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ebd7323358a956ca7e5b2a493702c38b0d56e165",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-slack.json",
+          "sha256": "18688222cf9770d0affaf5dca8665806ba3e1cfa00bf50e54c92fd64403facaf"
+        }
+      ],
+      "addedAt": "2026-12-03T12:43:24.193Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "c8ab6f0ede394955eb15ea9fca7e05b90649a718",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "78a1546aa530eae76cf4dbeb9c7f0113620dc659605bc223b31876889db5e09e"
+        }
+      ],
+      "addedAt": "2026-12-03T12:48:55.842Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c8ab6f0ede394955eb15ea9fca7e05b90649a718",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-slack.json",
+          "sha256": "9bbd6b40aecded872d66ecebda31c8b5f59f916da61c832635bd7e22d24f7ac7"
+        }
+      ],
+      "addedAt": "2026-12-03T12:50:47.038Z",
+      "failedApi": []
+    }
+  ]
+}
