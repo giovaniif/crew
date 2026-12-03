@@ -14,14 +14,15 @@ const STOP_GRACE: Duration = Duration::from_secs(5);
 /// `App::new_session`, then run its first turn. Failures become events in the
 /// session rather than errors, so the session shows what went wrong.
 ///
-/// While the host is under pressure the session is queued instead: it keeps
-/// its prompt, and the host sampler starts it once there is room.
+/// While the host is under pressure an ordinary session keeps its prompt in
+/// the queue until there is room. An agent's Slack place starts immediately.
 ///
 /// `origin`: where the first message came from when the owner did not type
 /// it (see `origins`).
 pub async fn begin(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value], origin: Option<&Value>) {
     let items = [item(text, attachments, origin)];
-    if let Some(reason) = app.guard.admit() {
+    let wait = if mark_priority_start(app, sid) { None } else { app.guard.admit() };
+    if let Some(reason) = wait {
         record(app, sid, &items, false);
         let mut queued = json!({ "type": "queued", "reason": reason, "text": text });
         if !attachments.is_empty() {
@@ -149,9 +150,21 @@ fn record(app: &App, sid: &str, items: &[Value], steered: bool) {
     }
 }
 
+/// Slack requests can otherwise wait for hours without a visible reply.
+fn mark_priority_start(app: &App, sid: &str) -> bool {
+    let priority = app.meta(sid).is_some_and(|m| m.priority_slack_place());
+    if priority {
+        if let Some(pressure) = app.guard.current_pressure() {
+            app.update_meta(sid, |m| m.priority_pressure = Some(pressure));
+        }
+    }
+    priority
+}
+
 /// Start a session taken off the queue, with the prompt it was queued with.
 /// Its `user_message` is already in the log.
 pub async fn start_queued(app: &Arc<App>, sid: &str) {
+    mark_priority_start(app, sid);
     let queued = {
         let map = app.sessions.lock().unwrap();
         map.get(sid).and_then(|s| crate::state::queued_event(&s.events)).cloned()

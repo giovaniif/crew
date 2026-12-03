@@ -11,6 +11,7 @@ export function useText(u: { cpuCores: number; memBytes: number }): string {
 
 /** What is wrong right now, in the episode's own terms. */
 export function pressureMetric(host: Host, ep: PressureEpisode): string {
+  if (ep.reasons.includes("cpu")) return `CPU ${Math.round(host.cpu)}% busy`;
   if (ep.reasons.includes("load")) return `load ${Math.round(host.load)}`;
   // yardd lists swap only beside memory: full swap alone is no overload.
   if (ep.reasons.includes("memory")) {
@@ -45,6 +46,7 @@ const gbOf = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 export function episodePeaks(ep: PressureEpisode): string {
   const p = ep.peak;
   const parts = [`Load ${Math.round(p.load)} on ${p.cores} cores`, `memory ${gbOf(p.memUsed)} of ${gbOf(p.memTotal)} GB`];
+  if (p.cpu != null) parts.unshift(`CPU ${Math.round(p.cpu)}% busy`);
   if (p.swapTotal > 0) parts.push(`swap ${gbOf(p.swapUsed)} of ${gbOf(p.swapTotal)} GB`);
   return parts.join(" · ");
 }

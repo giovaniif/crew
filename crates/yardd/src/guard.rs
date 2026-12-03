@@ -22,9 +22,8 @@ struct Limits {
     min_free: u64,
     /// `YARD_FORCE_PRESSURE=1`, for testing the queue.
     forced: bool,
-    /// For tests only (`YARD_TEST_IGNORE_LOAD=1`): the load of a busy test
-    /// machine queues no session; the queue tests force pressure instead.
-    ignore_load: bool,
+    /// For tests only: keep the test host's CPU use out of the queue rule.
+    ignore_host_cpu: bool,
 }
 
 fn gb_env(key: &str, default: f64) -> u64 {
@@ -104,7 +103,7 @@ impl Default for Guard {
             limits: Limits {
                 min_free: gb_env("YARD_MIN_FREE_GB", 2.0),
                 forced: std::env::var("YARD_FORCE_PRESSURE").is_ok_and(|v| v == "1"),
-                ignore_load: std::env::var("YARD_TEST_IGNORE_LOAD").is_ok_and(|v| v == "1"),
+                ignore_host_cpu: std::env::var("YARD_TEST_IGNORE_LOAD").is_ok_and(|v| v == "1"),
             },
             inner: Mutex::default(),
         }
@@ -232,6 +231,11 @@ impl Guard {
         inner.pressure.clone()
     }
 
+    /// Actual host pressure, independent of other sessions already waiting.
+    pub fn current_pressure(&self) -> Option<String> {
+        self.pressure(&self.inner.lock().unwrap())
+    }
+
     /// Why a new session has to wait, or None to start it now. Sessions that
     /// are already waiting go first.
     pub fn admit(&self) -> Option<String> {
@@ -289,16 +293,16 @@ struct SessionUse {
 pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings, injected: &crate::pressure::Injected) -> Value {
     let guard = &app.guard;
     let limits = &guard.limits;
-    let (load, cores, mem_free) = (readings.load, readings.cores, readings.mem_free);
+    let kinds = crate::pressure::reasons(readings, limits.forced, limits.ignore_host_cpu, limits.min_free);
 
     let mut reasons = Vec::new();
-    if load > cores as f64 && !limits.ignore_load {
-        reasons.push(format!("load {load:.1} is above {cores} cores"));
+    if kinds.contains(&"cpu") {
+        reasons.push(format!("CPU is {:.0}% busy", readings.cpu));
     }
-    if mem_free < limits.min_free {
+    if kinds.contains(&"memory") {
         reasons.push(format!(
             "{:.2} GB of memory free, needs {} GB",
-            mem_free as f64 / GB,
+            readings.mem_free as f64 / GB,
             gb_text(limits.min_free)
         ));
     }
@@ -306,9 +310,6 @@ pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings
     guard.inner.lock().unwrap().pressure = (!reasons.is_empty()).then(|| reasons.join("; "));
 
     let (listed, usage, _) = attribute(app, sys);
-    // The same load and memory rules as the queue's above, so an episode is
-    // open exactly while the host reads "under pressure"; swap is only noted.
-    let kinds = crate::pressure::reasons(readings, limits.forced, limits.ignore_load, limits.min_free);
     let listed_pids: HashSet<u32> = listed.values().flatten().map(|r| r.pid).collect();
     let used: HashMap<String, (f32, u64)> = usage.iter().map(|(sid, u)| (sid.clone(), (u.cpu, u.mem))).collect();
     let episodes = crate::pressure::observe(app, sys, readings, kinds, &used, &listed_pids, injected);
@@ -351,6 +352,7 @@ pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings
         "pressure": guard.pressure(&inner),
         "limits": {
             "minFreeBytes": limits.min_free,
+            "cpuBusyPercent": crate::pressure::CPU_BUSY_PERCENT,
             "forced": limits.forced,
         },
     });

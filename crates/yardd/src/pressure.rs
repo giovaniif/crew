@@ -1,6 +1,6 @@
 //! Pressure episodes: each stretch of time the host was overloaded, kept so
 //! that afterwards someone can say what happened. An episode opens on the
-//! first sample under pressure (1-minute load above the cores, or free memory
+//! first sample under pressure (95% CPU busy or more, or free memory
 //! under the guard's floor: what holds the queue, so the Hosts page and the
 //! episode never disagree), keeps its peaks and who
 //! used the most at its worst sample (sessions, and processes that belong to
@@ -39,6 +39,8 @@ const TOP: usize = 3;
 /// (`/proc/pressure/memory`) or paging rates would say more, but only on
 /// Linux and with a second source to keep.
 const SWAP_FULL: f64 = 0.9;
+/// Leave a little headroom for a new engine and the daemon driving it.
+pub const CPU_BUSY_PERCENT: f32 = 95.0;
 /// Below both, a session or process is no contributor at all: a calm
 /// helper would only crowd the list.
 const MIN_CORES: f64 = 0.05;
@@ -48,6 +50,7 @@ const SAVE_EVERY_MS: u64 = 30_000;
 
 /// What the sampler read this round, after any test readings.
 pub struct Readings {
+    pub cpu: f32,
     pub load: f64,
     pub cores: usize,
     pub mem_used: u64,
@@ -55,9 +58,9 @@ pub struct Readings {
     pub mem_free: u64,
     pub swap_used: u64,
     pub swap_total: u64,
-    /// The readings file set the load, or the swap: counted even where the
+    /// The readings file set the CPU, or the swap: counted even where the
     /// test machine's own are ignored (`YARD_TEST_IGNORE_LOAD`).
-    pub load_injected: bool,
+    pub cpu_injected: bool,
     pub swap_injected: bool,
 }
 
@@ -75,10 +78,11 @@ pub struct Use {
 /// Each field it sets replaces what the host read; `sessions` and `procs`
 /// (by session id and pid) replace what those used. No file reads nothing.
 /// The queue decides on the same readings as the episodes (`memFree` always,
-/// `load` unless `YARD_TEST_IGNORE_LOAD`), on purpose: one sample, one answer.
+/// `cpu` unless `YARD_TEST_IGNORE_LOAD`), on purpose: one sample, one answer.
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Injected {
+    pub cpu: Option<f32>,
     pub load: Option<f64>,
     pub mem_free: Option<u64>,
     pub swap_used: Option<u64>,
@@ -92,6 +96,8 @@ pub struct Injected {
 #[derive(Clone, Default, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Peak {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu: Option<f32>,
     pub load: f64,
     pub cores: usize,
     pub mem_used: u64,
@@ -147,7 +153,7 @@ pub struct Episode {
     pub end: Option<u64>,
     /// The last sample under pressure: the end, should yardd stop mid-episode.
     pub last_seen: u64,
-    /// Every kind of pressure seen during it: `load`, `memory`, `swap`, `forced`.
+    /// Every kind of pressure seen during it: `cpu`, `memory`, `swap`, `forced`.
     pub reasons: Vec<String>,
     pub peak: Peak,
     pub top: Top,
@@ -241,9 +247,9 @@ impl Pressure {
     }
 }
 
-/// How bad a sample is: load per core plus memory and swap used per GB of RAM.
+/// How bad a sample is: CPU busy fraction plus memory and swap used per GB of RAM.
 fn score(r: &Readings) -> f64 {
-    r.load / r.cores.max(1) as f64 + (r.mem_used + r.swap_used) as f64 / r.mem_total.max(1) as f64
+    f64::from(r.cpu) / 100.0 + (r.mem_used + r.swap_used) as f64 / r.mem_total.max(1) as f64
 }
 
 /// The top `TOP` by CPU and the top `TOP` by memory, once each, largest
@@ -325,9 +331,9 @@ fn size(bytes: u64) -> String {
 }
 
 /// What the OS notification says, and the session it opens when the worst
-/// contributor is one. By CPU when load is the trouble, by memory otherwise.
+/// contributor is one. By CPU when it is saturated, by memory otherwise.
 fn notice(name: &str, ep: &Episode) -> Value {
-    let by_cpu = ep.reasons.iter().any(|r| r == "load");
+    let by_cpu = ep.reasons.iter().any(|r| r == "cpu");
     let session = ep.top.sessions.iter().max_by(|a, b| if by_cpu { a.cpu_cores.total_cmp(&b.cpu_cores) } else { a.mem_bytes.cmp(&b.mem_bytes) });
     let proc_ = ep.top.procs.iter().max_by(|a, b| if by_cpu { a.cpu_cores.total_cmp(&b.cpu_cores) } else { a.mem_bytes.cmp(&b.mem_bytes) });
     let key = |cpu: f64, mem: u64| if by_cpu { cpu } else { mem as f64 };
@@ -336,12 +342,10 @@ fn notice(name: &str, ep: &Episode) -> Value {
         (Some(_), None) => true,
         _ => false,
     };
-    // What the trouble is, not always the load: a host out of memory at a
-    // load of 1 would read as nothing wrong.
     let has = |kind: &str| ep.reasons.iter().any(|r| r == kind);
     let mut what = Vec::new();
     if by_cpu {
-        what.push(format!("Load {:.0} on {} cores", ep.peak.load, ep.peak.cores));
+        what.push(format!("CPU {:.0}% busy", ep.peak.cpu.unwrap_or_default()));
     }
     if has("memory") {
         let free = size(ep.peak.mem_total.saturating_sub(ep.peak.mem_used));
@@ -382,7 +386,7 @@ pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static
         let mut log = p.log.lock().unwrap();
         if let Some(top) = top {
             log.calm_since = None;
-            let peak = Peak { load: r.load, cores: r.cores, mem_used: r.mem_used, mem_total: r.mem_total, swap_used: r.swap_used, swap_total: r.swap_total };
+            let peak = Peak { cpu: Some(r.cpu), load: r.load, cores: r.cores, mem_used: r.mem_used, mem_total: r.mem_total, swap_used: r.swap_used, swap_total: r.swap_total };
             let opened = log.open.is_none();
             let ep = log.open.get_or_insert_with(|| Episode {
                 id: now.to_string(),
@@ -411,6 +415,10 @@ pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static
                     *slot = now_value;
                     changed = true;
                 }
+            }
+            if r.cpu > peaks.cpu.unwrap_or_default() {
+                peaks.cpu = peak.cpu;
+                changed = true;
             }
             if peak.load > peaks.load {
                 peaks.load = peak.load;
@@ -465,17 +473,17 @@ pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static
     })
 }
 
-/// Which kinds of pressure this sample shows: the queue's own (load, memory,
+/// Which kinds of pressure this sample shows: the queue's own (CPU, memory,
 /// forced), plus `swap` beside `memory` when swap is nearly full as well
-/// (`SWAP_FULL`). The test machine's own load and swap count for nothing
+/// (`SWAP_FULL`). The test machine's own CPU and swap count for nothing
 /// under `YARD_TEST_IGNORE_LOAD`; test readings do.
 pub fn reasons(r: &Readings, forced: bool, ignore_real: bool, min_free: u64) -> Vec<&'static str> {
     let mut out = Vec::new();
     if forced {
         out.push("forced");
     }
-    if r.load > r.cores as f64 && (!ignore_real || r.load_injected) {
-        out.push("load");
+    if r.cpu >= CPU_BUSY_PERCENT && (!ignore_real || r.cpu_injected) {
+        out.push("cpu");
     }
     if r.mem_free < min_free {
         out.push("memory");
@@ -527,30 +535,31 @@ mod tests {
 
     #[test]
     fn what_counts_as_pressure() {
-        let r = |load: f64, free: u64, swap: (u64, u64)| Readings {
-            load,
+        let r = |cpu: f32, free: u64, swap: (u64, u64)| Readings {
+            cpu,
+            load: 0.0,
             cores: 4,
             mem_used: 0,
             mem_total: 16,
             mem_free: free,
             swap_used: swap.0,
             swap_total: swap.1,
-            load_injected: false,
+            cpu_injected: false,
             swap_injected: false,
         };
         assert!(reasons(&r(3.0, 10, (1, 10)), false, false, 2).is_empty());
-        assert_eq!(reasons(&r(5.0, 10, (0, 0)), false, false, 2), ["load"]);
+        assert_eq!(reasons(&r(95.0, 10, (0, 0)), false, false, 2), ["cpu"]);
         assert_eq!(reasons(&r(1.0, 1, (0, 0)), false, false, 2), ["memory"]);
         // Linux leaves stale pages in swap long after the pressure is over:
         // full swap on a host with memory to spare is no pressure.
         assert!(reasons(&r(1.0, 10, (10, 10)), false, false, 2).is_empty(), "swap full, host calm");
-        assert_eq!(reasons(&r(5.0, 10, (10, 10)), false, false, 2), ["load"], "full swap adds nothing to load");
+        assert_eq!(reasons(&r(95.0, 10, (10, 10)), false, false, 2), ["cpu"], "full swap adds nothing to CPU pressure");
         assert_eq!(reasons(&r(1.0, 1, (9, 10)), false, false, 2), ["memory", "swap"], "nowhere left to go");
         assert_eq!(reasons(&r(1.0, 1, (8, 10)), false, false, 2), ["memory"]);
-        assert!(reasons(&r(5.0, 10, (9, 10)), false, true, 2).is_empty(), "a test machine's own");
-        assert_eq!(reasons(&r(5.0, 1, (9, 10)), false, true, 2), ["memory"], "a test machine's own swap");
-        assert_eq!(reasons(&Readings { load_injected: true, swap_injected: true, ..r(5.0, 10, (9, 10)) }, false, true, 2), ["load"]);
-        assert_eq!(reasons(&Readings { load_injected: true, swap_injected: true, ..r(5.0, 1, (9, 10)) }, false, true, 2), ["load", "memory", "swap"]);
+        assert!(reasons(&r(95.0, 10, (9, 10)), false, true, 2).is_empty(), "a test machine's own");
+        assert_eq!(reasons(&r(95.0, 1, (9, 10)), false, true, 2), ["memory"], "a test machine's own swap");
+        assert_eq!(reasons(&Readings { cpu_injected: true, swap_injected: true, ..r(95.0, 10, (9, 10)) }, false, true, 2), ["cpu"]);
+        assert_eq!(reasons(&Readings { cpu_injected: true, swap_injected: true, ..r(95.0, 1, (9, 10)) }, false, true, 2), ["cpu", "memory", "swap"]);
         assert_eq!(reasons(&r(0.0, 10, (0, 0)), true, false, 2), ["forced"]);
     }
 }

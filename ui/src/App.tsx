@@ -14,8 +14,9 @@ import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { SlackIcons } from "./SlackIcon";
 import { slackPlaceRoute, sidebarSlackConversations } from "./slackInbox";
+import { AgentSessionsPage } from "./AgentSessionsPage";
 import { agentHost, agentOf, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
-import { size, stateText } from "./hosts";
+import { queueWait, size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
 import { BugReporter } from "./BugReporterButton";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
@@ -458,6 +459,7 @@ export function App() {
           )}
           {route.page === "agents" && <AgentsPage state={state} actions={actions} />}
           {route.page === "agent" && <AgentView state={state} actions={actions} id={route.id} />}
+          {route.page === "agentSessions" && <AgentSessionsPage key={route.id} state={state} actions={actions} id={route.id} />}
           {route.page === "agentEdit" &&
             // A new agent is made at once and set up in its conversation.
             (route.id === "new" ? (
@@ -4808,13 +4810,14 @@ const gbLimit = (bytes: number) => String(Number((bytes / 1024 ** 3).toFixed(1))
 function QueuePolicy({ host }: { host: Host }) {
   const limits = host.limits;
   if (!limits) return null;
+  const cpu = limits.cpuBusyPercent == null ? `load is above ${host.cores}` : `CPU is at least ${limits.cpuBusyPercent}% busy`;
   return (
     <p className="muted small">
       {limits.forced
         ? "New sessions are queued: pressure is forced on (YARD_FORCE_PRESSURE=1)."
         : limits.minFreeBytes > 0
-          ? `New sessions are queued while load is above ${host.cores} or less than ${gbLimit(limits.minFreeBytes)} GB of memory is free.`
-          : `New sessions are queued while load is above ${host.cores}.`}
+          ? `New sessions are queued while ${cpu} or less than ${gbLimit(limits.minFreeBytes)} GB of memory is free.`
+          : `New sessions are queued while ${cpu}.`}
     </p>
   );
 }
@@ -6013,7 +6016,8 @@ function SessionRows({
       {sessions.map((s) => {
         const host = hostOf(s);
         const usage = state.host[host]?.sessions?.find((u) => u.id === s.id);
-        const queued = state.host[host]?.queued?.find((q) => q.id === s.id)?.reason;
+        const wait = queueWait(s);
+        const queued = state.host[host]?.pressure || state.host[host]?.queued?.find((q) => q.id === s.id)?.reason;
         return (
           <button key={s.id} className="btn-quiet focused-session-row" onClick={() => actions.go({ page: "session", id: s.id })}>
             <span className="focused-session-identity">
@@ -6022,7 +6026,9 @@ function SessionRows({
                 {ENGINE_NAME[s.engine]} · {accountName(accountsOn(state, host), s.engine, accountOf(s))}
                 {showHost ? ` · ${hostName(state, host)}` : ""}
               </span>
-              {s.status === "queued" && queued && <span className="muted small">{queued}</span>}
+              {wait && <span className={wait.stuck ? "warn small" : "muted small"}>
+                {[wait.stuck && "Stuck", wait.text, queued].filter(Boolean).join(" · ")}
+              </span>}
             </span>
             <span className={`focused-session-state ${s.status === "needs_approval" ? "warn" : "muted"}`}>
               <span className={`dot dot-${s.status}`} />

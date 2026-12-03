@@ -3,8 +3,15 @@
 // tested without a browser; the card itself is HostCard in App.tsx.
 import type { AccountEntry, Engine, EngineState, EngineStates, Host, SessionMeta } from "./protocol";
 import { ENGINES, ENGINE_LABEL } from "./engines";
+import { duration } from "./thread";
 
 export const size = (bytes: number) => (bytes < 1024 ** 3 ? `${Math.round(bytes / 1024 ** 2)} MB` : `${(bytes / 1024 ** 3).toFixed(bytes > 100 * 1024 ** 3 ? 0 : 1)} GB`);
+
+export function queueWait(session: SessionMeta, now = Date.now()) {
+  if (session.status !== "queued") return null;
+  const wait = Math.max(0, now - session.createdAt);
+  return { text: `Waiting ${duration(wait)}`, stuck: wait >= 5 * 60_000 };
+}
 
 export interface SessionGlance {
   /** `2 sessions, 1.3 cores, 512 MB`, or that nothing is running. */

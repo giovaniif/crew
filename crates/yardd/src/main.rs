@@ -131,7 +131,7 @@ async fn main() -> anyhow::Result<()> {
     kept::ack_saved(&app);
     let keeper = kept::current(&app).await;
     let alive = kept::alive_turns(&keeper, &live);
-    app.restore(loaded, &alive);
+    let restored_priority = app.restore(loaded, &alive);
     kept::reattach(&app, &keeper, &live);
     agents::retire(&app).await;
     remote::start(&app);
@@ -150,7 +150,7 @@ async fn main() -> anyhow::Result<()> {
         std::process::exit(0);
     });
 
-    tokio::spawn(hosts::run(app.clone()));
+    tokio::spawn(hosts::run(app.clone(), restored_priority));
     tokio::spawn(automations::run_scheduler(app.clone()));
     tokio::spawn(claude::run_usage_refresh(app.clone()));
     tokio::spawn(claude::run_models_refresh(app.clone()));

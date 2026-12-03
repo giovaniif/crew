@@ -76,6 +76,9 @@ pub struct Meta {
     /// Slack's conversation key on this agent's host.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slack_place: Option<String>,
+    /// Host pressure bypassed at the start of an agent's Slack place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub priority_pressure: Option<String>,
     /// A guest's exact request waiting for the owner before any engine with tools sees it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slack_access: Option<crate::slack::Access>,
@@ -126,6 +129,12 @@ pub struct Meta {
     pub pending: Vec<Value>,
     pub created_at: u64,
     pub updated_at: u64,
+}
+
+impl Meta {
+    pub fn priority_slack_place(&self) -> bool {
+        self.agent.is_some() && self.slack_place.is_some()
+    }
 }
 
 fn default_permission() -> String {
@@ -572,6 +581,7 @@ impl App {
             automation: automation.map(str::to_string),
             agent: agent.map(str::to_string),
             slack_place: None,
+            priority_pressure: None,
             slack_access: None,
             fresh_context: None,
             notes_changed: false,
@@ -809,10 +819,11 @@ impl App {
     /// yardd stopped goes on if its engine still runs in the keeper (`alive`,
     /// see `kept::alive_turns`); any other can never finish, so it is closed
     /// out as failed. A queued session never started, so it goes back in the
-    /// queue.
-    pub fn restore(&self, loaded: Vec<crate::store::Loaded>, alive: &std::collections::HashSet<String>) {
+    /// queue, except legacy Slack places, which start at the first host sample.
+    pub fn restore(&self, loaded: Vec<crate::store::Loaded>, alive: &std::collections::HashSet<String>) -> Vec<String> {
         let mut interrupted = Vec::new();
         let mut queued = Vec::new();
+        let mut priority = Vec::new();
         let mut access_cards = Vec::new();
         {
             let mut map = self.sessions.lock().unwrap();
@@ -820,7 +831,11 @@ impl App {
                 // Their processes went with the yardd that ran them.
                 l.meta.background.clear();
                 if l.meta.status == "queued" {
-                    queued.push((l.meta.created_at, l.meta.id.clone(), queued_reason(&l.events)));
+                    if l.meta.priority_slack_place() {
+                        priority.push(l.meta.id.clone());
+                    } else {
+                        queued.push((l.meta.created_at, l.meta.id.clone(), queued_reason(&l.events)));
+                    }
                 } else if let Some(access) = &l.meta.slack_access {
                     if l.meta.status != "needs_approval" {
                         access_cards.push((l.meta.id.clone(), access.event()));
@@ -852,6 +867,7 @@ impl App {
             self.emit(&sid, json!({ "type": "error", "message": "yardd restarted during this turn." }));
             self.emit(&sid, json!({ "type": "turn_completed", "status": "failed" }));
         }
+        priority
     }
 
     /// Forget a session here and on disk. Dropping its backend stops a Claude

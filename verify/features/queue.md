@@ -1,8 +1,9 @@
 # Queue
 
 The resource guard queues a new session (status `queued`, with the reason)
-while load is above the core count or free memory is under `YARD_MIN_FREE_GB`.
-"Start anyway" starts it at once. This area runs with forced pressure
+while CPU is at least 95% busy or free memory is under `YARD_MIN_FREE_GB`.
+Agent Slack places bypass the queue and record the pressure they started under.
+"Start anyway" starts an ordinary queued session at once. This area runs with forced pressure
 (`YARD_FORCE_PRESSURE`).
 
 ## Setup

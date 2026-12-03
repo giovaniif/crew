@@ -1580,6 +1580,13 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .focused-session-identity > .small { overflow-wrap: anywhere; }
 .focused-session-state { display: flex; align-items: center; gap: 6px; font-size: 12px; }
 .focused-session-resources { text-align: right; font-variant-numeric: tabular-nums; }
+.agent-session-list { list-style: none; padding: 0; margin: 0; }
+.agent-session-row { grid-template-columns: minmax(0, 1fr) minmax(120px, .45fr) minmax(120px, .45fr); }
+.agent-session-row:hover { background: transparent; }
+.agent-session-row .focused-session-identity a { color: inherit; width: fit-content; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.agent-session-actions { grid-column: 1 / -1; }
+.agent-session-status .focused-session-state { display: block; }
+.agent-session-status .dot { display: inline-block; margin-right: 6px; }
 .sessions-toolbar { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 .sessions-toolbar .field { flex: 0 1 240px; font-family: inherit; }
 .sessions-toolbar .focused-tabs { flex: 1 1 260px; }
@@ -1673,6 +1680,9 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
   .focused-session-row { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
   .focused-session-resources { grid-column: 2; }
   .focused-session-state { grid-row: 2; grid-column: 1; }
+  .agent-session-row { grid-template-columns: minmax(0, 1fr) minmax(0, auto); }
+  .agent-session-row .focused-session-identity { grid-column: 1 / -1; }
+  .agent-session-row .focused-session-resources { grid-row: 2; }
   .focused-tabs { gap: 16px; }
   .host-inspector :is(.engine-row, .account-row) { grid-template-columns: 8px minmax(0, 1fr); }
   .host-inspector .engine-row > :is(.engine-actions, .engine-cmd), .host-inspector .account-row > .account-actions { grid-column: 2; grid-row: auto; margin-left: 0; justify-content: flex-start; }

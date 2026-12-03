@@ -88,9 +88,52 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             }
             let _ = direct.send(reply.to_string());
         }
+        "pr.created" => {
+            let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
+            let links = {
+                let sessions = app.sessions.lock().unwrap();
+                let session = sessions.get(sid).context("no such session")?;
+                created_links(&session.events)
+            };
+            let _ = direct.send(json!({ "op": "pr.created", "sessionId": sid, "ref": msg["ref"], "links": links }).to_string());
+        }
         other => bail!("unknown op `{other}`"),
     }
     Ok(())
+}
+
+/// Slack place sessions can share a checkout. Its current branch would
+/// attribute someone else's PR to every thread, so use the create result
+/// actually recorded in this session's log.
+fn created_links(events: &[Value]) -> Vec<String> {
+    let mut creating = HashMap::new();
+    let mut links = Vec::new();
+    for event in events {
+        match event["type"].as_str() {
+            Some("turn_started") => creating.clear(),
+            Some("tool_started") if event["kind"] == "command" => {
+                let Some(id) = event["itemId"].as_str() else { continue };
+                let command = event["detail"].as_str().unwrap_or_default();
+                let creates = command.split_whitespace().take(3).eq(["gh", "pr", "create"]);
+                creating.insert(id, creates);
+            }
+            Some("tool_completed") => {
+                let Some(id) = event["itemId"].as_str() else { continue };
+                if creating.remove(id) != Some(true) || event["ok"] != true {
+                    continue;
+                }
+                for link in event["output"].as_str().unwrap_or_default().lines()
+                    .filter_map(|line| canonical_pr_url(line.trim()))
+                {
+                    if !links.contains(&link) {
+                        links.push(link);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    links
 }
 
 async fn get(cwd: &str, link_only: bool) -> Result<Value> {

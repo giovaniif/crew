@@ -75,6 +75,7 @@ export type Route =
   | { page: "agents" }
   /** An agent's one conversation (or, before its first message, the empty one). */
   | { page: "agent"; id: string }
+  | { page: "agentSessions"; id: string }
   /** The create/edit form; `id` is `new` for a new agent. */
   | { page: "agentEdit"; id: string }
   | { page: "settings" }
@@ -97,6 +98,8 @@ export function routeHash(route: Route): string {
       return "#/agents";
     case "agent":
       return `#/agents/${encodeURIComponent(route.id)}`;
+    case "agentSessions":
+      return `#/agents/${encodeURIComponent(route.id)}/sessions`;
     case "agentEdit":
       return `#/agents/${encodeURIComponent(route.id)}/edit`;
     case "hosts": {
@@ -139,6 +142,8 @@ export function parseHash(hash: string): Route {
     if (s) return { page: "session", id: decodeURIComponent(s[1]) };
     const e = /^#\/agents\/([^/]+)\/edit$/.exec(hash);
     if (e) return { page: "agentEdit", id: decodeURIComponent(e[1]) };
+    const sessions = /^#\/agents\/([^/]+)\/sessions$/.exec(hash);
+    if (sessions) return { page: "agentSessions", id: decodeURIComponent(sessions[1]) };
     const g = /^#\/agents\/([^/]+)$/.exec(hash);
     if (g) return { page: "agent", id: decodeURIComponent(g[1]) };
     const k = /^#\/slack\/([^/?]+)\/([^/?]+)(?:\?(.*))?$/.exec(hash);
@@ -894,6 +899,7 @@ export interface Actions {
   /** Spend one of an account's limit resets (`id`, or Codex's next one). */
   resetUsage(host: string, engine: Engine, account: string, id: string | null): Promise<{ outcome?: string; error?: string }>;
   loadPr(sessionId: string): void;
+  createdPrs(sessionId: string): Promise<string[] | { error: string }>;
   loadProcs(sessionId: string): void;
   /** Signal one of the session's processes (`session.kill`); with `tree`, it
    *  and everything below it. Resolves with yardd's verdict, or `error` (with
@@ -1296,6 +1302,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         return reply.error ? { error: String(reply.error) } : { outcome: typeof reply.outcome === "string" ? reply.outcome : undefined };
       },
       loadPr: (sessionId) => post({ op: "pr.get", sessionId, linkOnly: true }),
+      createdPrs: async (sessionId) => {
+        const reply = await ask({ op: "pr.created", sessionId }, 10_000);
+        return Array.isArray(reply.links) ? reply.links : { error: reply.error ?? "Pull requests could not be read." };
+      },
       loadProcs: (sessionId) => post({ op: "session.procs", sessionId }),
       killProc,
       // gh gives up after 30 s; a remote host adds its own round trip.
