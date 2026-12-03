@@ -231,6 +231,11 @@ impl Guard {
         inner.pressure.clone()
     }
 
+    /// Actual host pressure, independent of other sessions already waiting.
+    pub fn current_pressure(&self) -> Option<String> {
+        self.pressure(&self.inner.lock().unwrap())
+    }
+
     /// Why a new session has to wait, or None to start it now. Sessions that
     /// are already waiting go first.
     pub fn admit(&self) -> Option<String> {

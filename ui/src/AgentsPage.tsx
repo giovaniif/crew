@@ -443,7 +443,7 @@ function useNewAgent(state: State, actions: Actions) {
   return { making, error, make };
 }
 
-function useNow(every: number): number {
+export function useNow(every: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), every);
@@ -579,6 +579,11 @@ function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actio
         <button className="btn agent-message" onClick={() => openAgent(agent, actions)}>
           Message
         </button>
+        {(inSlack || state.slack?.places?.some((place) => place.agentId === agent.id)) && (
+          <button className="btn" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
+            Slack sessions
+          </button>
+        )}
         <span className="spacer" />
         <button className="btn-icon" aria-label={`Edit: ${agent.name}`} title="Edit" onClick={() => actions.go({ page: "agentEdit", id: agent.id })}>
           <Icon d={PENCIL} size={14} />

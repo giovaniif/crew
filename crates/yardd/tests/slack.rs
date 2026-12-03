@@ -156,6 +156,51 @@ async fn place_of(c: &mut Client, id: &str, key: &str) -> String {
 }
 
 #[tokio::test]
+async fn slack_places_start_under_pressure_while_ordinary_and_main_agent_sessions_wait() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-priority");
+    let api = fake.api();
+    let env = [("YARD_SLACK_API", api.as_str()), ("YARD_ALLOW_ORIGIN", ORIGIN), ("YARD_FORCE_PRESSURE", "1")];
+    let daemon = sb.start_with(&env);
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let id = reviewer(&mut c).await;
+    agent_app(&mut c, daemon.port, &id).await;
+    let ordinary = c.try_create(&sb.folder("proj"), "TEST-ordinary", json!({})).await.unwrap();
+    c.wait_event(&ordinary, "queued", 0).await;
+    let main = ask(&mut c, &id, "TEST-main").await;
+    c.wait_event(&main, "queued", 0).await;
+
+    fake.say(json!({ "app": "agent", "text": "<@UAGENT> TEST-priority", "channel": "C0GENERAL", "thread_ts": "2.000001" }));
+    let thread = place_of(&mut c, &id, "T0TEST/C0GENERAL/2.000001").await;
+    assert_eq!(c.wait_turn_done(&thread, 0).await["status"], "completed");
+    assert!(!c.events(&thread).iter().any(|e| e["type"] == "queued"));
+    let has_pressure = |m: &Value| m["op"] == "session" && m["session"]["id"] == thread &&
+        m["session"]["priorityPressure"].as_str().is_some_and(|s| s.contains("pressure is forced on"));
+    c.wait_for("pressure recorded on the Slack place", has_pressure).await;
+    let host = c.wait_for("queue sample", |m| m["op"] == "host"
+        && m["host"]["queued"].as_array().is_some_and(|q| q.len() == 2)).await;
+    let queued = host["host"]["queued"].as_array().unwrap();
+    assert!(queued.iter().any(|s| s["id"] == ordinary) && queued.iter().any(|s| s["id"] == main), "{host}");
+
+    // Simulate upgrading a daemon that had saved this Slack request as queued.
+    daemon.stop();
+    let db = rusqlite::Connection::open(sb.data().join("yard.db")).unwrap();
+    db.execute("UPDATE sessions SET meta = json_set(meta, '$.status', 'queued') WHERE id = ?1", [&thread]).unwrap();
+    let event = json!({ "type": "queued", "reason": "old pressure", "text": "TEST-restored" }).to_string();
+    db.execute("INSERT INTO events (session_id, event) VALUES (?1, ?2)", [&thread, &event]).unwrap();
+    drop(db);
+
+    let daemon = sb.start_with(&env);
+    let mut c = daemon.client().await;
+    let started = c.wait_event(&thread, "turn_started", 0).await;
+    assert_eq!(c.wait_turn_done(&thread, started["seq"].as_u64().unwrap()).await["status"], "completed");
+    let host = c.wait_for("restored queue sample", |m| m["op"] == "host"
+        && m["host"]["queued"].as_array().is_some_and(|q| q.len() == 2)).await;
+    assert!(host["host"]["queued"].as_array().unwrap().iter().all(|s| s["id"] != thread), "{host}");
+}
+
+#[tokio::test]
 async fn slack_places_are_distinct_and_history_is_framed_as_data() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-places");

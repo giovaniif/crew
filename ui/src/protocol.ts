@@ -43,6 +43,8 @@ export interface SessionMeta {
   /** The agent this session is a chat with (see agents.ts). */
   agent?: string | null;
   slackPlace?: string;
+  /** Host pressure at the start of a priority Slack session. */
+  priorityPressure?: string;
   slackAccess?: { id: string };
   /** An agent's conversation: the start of its last answer, for its card. */
   lastMessage?: string | null;

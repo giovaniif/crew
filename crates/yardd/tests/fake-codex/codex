@@ -535,6 +535,15 @@ async function runTurn(threadId, cwd, turn, text) {
     return finish("completed");
   }
 
+  if (behaviorText.includes("[create-pr]")) {
+    const base = {
+      type: "commandExecution", id: newId("cmd"), command: "gh pr create --title TEST-fix", cwd, commandActions: [],
+    };
+    item("item/started", { ...base, status: "inProgress" });
+    item("item/completed", { ...base, status: "completed", exitCode: 0, aggregatedOutput: "https://github.com/test-owner/test-demo-app/pull/4242\n" });
+    return finish("completed");
+  }
+
   if (behaviorText.includes("[steps]")) {
     const ctl = running.get(turnId);
     for (let i = 1; i <= 3; i++) {
