@@ -23,8 +23,14 @@ struct FakeSlack {
 
 impl FakeSlack {
     fn start() -> FakeSlack {
+        FakeSlack::start_with(&[])
+    }
+
+    /// The fake with its own environment (YARD_TEST_SLACK_SLOW and the like).
+    fn start_with(env: &[(&str, &str)]) -> FakeSlack {
         let mut child = Command::new("bun")
             .arg(repo_root().join("verify/fakes/fake-slack"))
+            .envs(env.iter().copied())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .spawn()
@@ -2323,4 +2329,77 @@ async fn an_app_being_handed_over_is_not_deleted_in_slack_until_its_old_host_let
         assert_eq!(answer(&mut c, s).await["op"], "agent.deleted");
     }
     assert_eq!(fake.state()["deleted"], json!(["A-TEST-settled", "A-TEST-stays"]));
+}
+
+/// His Slack, connected and synced (D0ANA and G0TRIO listed).
+async fn synced_inbox(fake: &FakeSlack, name: &str) -> (Sandbox, Daemon, Client) {
+    let sb = Sandbox::new(name);
+    let env = [("YARD_SLACK_API", fake.api())];
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let daemon = sb.start_with(&env);
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    connect_me(&mut c).await;
+    inbox_list(&mut c, "the DMs synced", |l| l.len() == 2).await;
+    (sb, daemon, c)
+}
+
+#[tokio::test]
+async fn a_direct_message_shows_at_once_while_slack_is_slow_about_another_channel() {
+    let fake = FakeSlack::start_with(&[("YARD_TEST_SLACK_SLOW", r#"{"conversations.info:C0SLOW": 4000}"#)]);
+    let (_sb, _daemon, mut c) = synced_inbox(&fake, "slack-live").await;
+
+    // A message in a channel Crew has not seen: looking it up takes Slack 4 s.
+    fake.request("POST", "/_fake/channel", &json!({ "id": "C0SLOW", "name": "slow-news" }));
+    fake.say(json!({ "app": "you", "user": "UANA", "channel": "C0SLOW", "text": "TEST-news from a busy channel" }));
+    // Right behind it, Ana writes to him: it shows now, not after that lookup.
+    let from = c.mark();
+    let started = Instant::now();
+    fake.say(json!({ "app": "you", "user": "UANA", "channel": "D0ANA", "text": "TEST-are you there?" }));
+    c.wait_after(from, "the direct message", |m| m["op"] == "slack.inbox.message" && m["channel"] == "D0ANA" && m["message"]["text"] == "TEST-are you there?").await;
+    let took = started.elapsed();
+    assert!(took < Duration::from_millis(1500), "the direct message waited {took:?} behind another channel's lookup");
+}
+
+#[tokio::test]
+async fn a_channel_he_joins_comes_in_by_itself_while_auto_import_is_on() {
+    let fake = FakeSlack::start();
+    let (_sb, _daemon, mut c) = synced_inbox(&fake, "slack-auto-import").await;
+    slack_state(&mut c, "auto-import off at first", |s| s["me"]["autoImport"] == false).await;
+
+    // A channel he is in before turning it on stays as he chose: not imported.
+    fake.request("POST", "/_fake/channel", &json!({ "id": "C0EARLY", "name": "early" }));
+    let on = inbox(&mut c, json!({ "op": "slack.inbox.autoImport", "on": true })).await;
+    assert_eq!(on["op"], "slack.inbox.autoImported", "{on}");
+    slack_state(&mut c, "auto-import on", |s| s["me"]["autoImport"] == true).await;
+    fake.say(json!({ "app": "you", "user": "UANA", "channel": "C0EARLY", "text": "TEST-in a channel he had" }));
+
+    // One he joins now comes in with its message, without its switch.
+    fake.request("POST", "/_fake/channel", &json!({ "id": "C0FRESH", "name": "fresh" }));
+    fake.say(json!({ "app": "you", "user": "UANA", "channel": "C0FRESH", "text": "TEST-welcome to #fresh" }));
+    let list = inbox_list(&mut c, "the new channel imported", |l| l.iter().any(|v| v["id"] == "C0FRESH")).await;
+    assert!(!list.iter().any(|v| v["id"] == "C0EARLY" || v["id"] == "C0GENERAL"), "only the new channel: {list:?}");
+    let channels = inbox(&mut c, json!({ "op": "slack.inbox.channels" })).await;
+    let fresh = channels["channels"].as_array().unwrap().iter().find(|ch| ch["id"] == "C0FRESH").cloned().unwrap();
+    assert_eq!(fresh["imported"], true);
+    let deadline = Instant::now() + WAIT;
+    loop {
+        let page = inbox(&mut c, json!({ "op": "slack.inbox.messages", "team": "T0TEST", "channel": "C0FRESH" })).await;
+        if texts(&page).contains(&"TEST-welcome to #fresh".to_string()) {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the new channel's message: {page}");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+
+    // Off again: a later channel stays out.
+    inbox(&mut c, json!({ "op": "slack.inbox.autoImport", "on": false })).await;
+    fake.request("POST", "/_fake/channel", &json!({ "id": "C0LATER", "name": "later" }));
+    fake.say(json!({ "app": "you", "user": "UANA", "channel": "C0LATER", "text": "TEST-too late" }));
+    let from = c.mark();
+    fake.say(json!({ "app": "you", "user": "UANA", "channel": "D0ANA", "text": "TEST-after the later channel" }));
+    c.wait_after(from, "a direct message after it", |m| m["op"] == "slack.inbox.message" && m["message"]["text"] == "TEST-after the later channel").await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let list = inbox(&mut c, json!({ "op": "slack.inbox.list" })).await;
+    assert!(!list["conversations"].as_array().unwrap().iter().any(|v| v["id"] == "C0LATER"), "{list}");
 }
