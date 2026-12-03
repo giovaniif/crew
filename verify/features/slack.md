@@ -216,6 +216,24 @@ yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-
 yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-lunch tomorrow?"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"dm"},{"click":"role:button:1 reply"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"eval":"getComputedStyle(document.querySelector(\".slack-main\")).display","equals":"none"},{"shot":"thread"}]'
 ```
 
+### a-named-group-dm
+Viewports: both
+A group DM someone named in Slack ("Engineering Plan: Cycle 6") shows that
+name in the sidebar's Slack section and as the conversation's heading, not
+the members' names; Slack's own name for it (`mpdm-…`) never shows.
+
+```sh
+curl -sf -X POST "$(v slack)/_fake/rename" -H 'content-type: application/json' -d '{"channel":"G0TRIO","name":"TEST-Engineering Plan: Cycle 6"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
+for vp in desktop mobile; do
+yv drive 'slack:TEST-Engineering Plan: Cycle 6' --viewport $vp --steps '[{"expect":"role:heading:TEST-Engineering Plan: Cycle 6"},{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"eval":"!document.body.innerText.includes(\"mpdm-\")","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"named-group"}]'
+done
+yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Engineering Plan: Cycle 6"}},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana, TEST-Stranger"},"count":0},{"shot":"sidebar"}]'
+```
+
 ### reply-react-and-read
 Viewports: both
 From Crew, as the owner: a message posted in the DM shows at once and

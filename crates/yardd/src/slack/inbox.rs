@@ -1132,7 +1132,7 @@ async fn learn_message(app: &App, token: &str, team: &str, m: &Value) {
 }
 
 /// A conversation's kind and name as the sidebar shows it: a DM is the other
-/// person, a group DM the others' names.
+/// person, a group DM the name someone gave it in Slack, else the others' names.
 async fn describe(app: &App, token: &str, team: &str, me: &str, c: &Value) -> (String, String, String) {
     let id = c["id"].as_str().unwrap_or("");
     if c["is_im"] == true && c["is_mpim"] != true {
@@ -1142,6 +1142,9 @@ async fn describe(app: &App, token: &str, team: &str, me: &str, c: &Value) -> (S
         return ("im".into(), name, peer);
     }
     if c["is_mpim"] == true {
+        if let Some(name) = super::named_group_dm(c) {
+            return ("mpim".into(), name, String::new());
+        }
         let members = app.slack.api(token, "conversations.members", &[("channel", id), ("limit", "20")]).await.ok();
         let mut names = Vec::new();
         for u in members.iter().flat_map(|v| v["members"].as_array().cloned().unwrap_or_default()) {
