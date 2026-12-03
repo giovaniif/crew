@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "route": "session:s1a2398e75aa6",
+  "build": {
+    "sha": "761a683547b96012c6dbcdd12221d3d8190bbb70",
+    "short": "761a683",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T01:39:26.907Z"
+  },
+  "dir": "/tmp/opencode/glass-head2",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3123,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/glass-head2/glass-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(document.documentElement.classList.add(\"glass\"), true)",
+          "value": true
+        },
+        {
+          "step": 1,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor; const m = getComputedStyle(document.querySelector(\".main\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\"/\") && b === \"rgba(0, 0, 0, 0)\" && m.startsWith(\"rgb(\"); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

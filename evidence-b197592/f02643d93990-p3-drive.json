@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "session:s1a23992a5ff6",
+  "build": {
+    "sha": "a1b91a3ea86f265149fdecb802067dcd4bce4972",
+    "short": "a1b91a3",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T01:43:14.073Z"
+  },
+  "dir": "/tmp/opencode/glass-base3",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3209,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/glass-base3/opaque-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor.startsWith(\"rgb(\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

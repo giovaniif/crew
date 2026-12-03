@@ -1,0 +1,174 @@
+{
+  "v": 1,
+  "claim": "The Mac app's sidebar is a plain panel like the rest of the app; Giovani wants it to be the system's liquid-glass sidebar, with every other version keeping the app's colour",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-glass-sidebar",
+  "base": "e5760ee4204d84c07e4adb6e8f3307b9edcc054a",
+  "head": "b1975923fddb549570ac27cf6f561eee92da4fcb",
+  "changed": [
+    {
+      "status": "M",
+      "path": "Cargo.lock"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/Cargo.toml"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/tauri.conf.json"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/main.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-03T01:38:10.891Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "c37ffdb646f5f98d26345656426bed93c224c6ad",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "a0a4b2f3f182849f5705c7ab140ed92d562c56d8abc3714b7624c99e8ba23f7d"
+        }
+      ],
+      "addedAt": "2026-12-03T01:38:10.934Z",
+      "cmd": "verify/yv map run layout --recipe the-mac-apps-sidebar-is-glass",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "a1b91a3ea86f265149fdecb802067dcd4bce4972",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "8fe6ea96d2290d9c87c5f272f0d44e6727de79a88d015696548432368317455c"
+        }
+      ],
+      "addedAt": "2026-12-03T01:43:47.107Z",
+      "cmd": "verify/yv map run layout --recipe the-mac-apps-sidebar-is-glass",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a1b91a3ea86f265149fdecb802067dcd4bce4972",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "f02643d939909739acd31ae135cbb9c23d52b8ede8c3c7061ab2f8bd247d4d49"
+        },
+        {
+          "path": "p3-opaque-desktop.png",
+          "sha256": "62a7b3afe319f4be147b29c1e8a5bafe2044469ef2bbe50cdf068bf656652929"
+        }
+      ],
+      "addedAt": "2026-12-03T01:44:05.907Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "b1975923fddb549570ac27cf6f561eee92da4fcb",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "9ec060042527cc5016e2064f62e009604b5397cb640bfadc34a94953b979675c"
+        },
+        {
+          "path": "p4-glass-mobile.png",
+          "sha256": "275bf53776b34010cc7d791c2fd693a7488fdf2c3898c74dd1a0e8cdc505d9c6"
+        },
+        {
+          "path": "p4-glass-desktop.png",
+          "sha256": "8af27b1cc44b90fba63699918558d74f079b103d775c495095898fb914116860"
+        }
+      ],
+      "addedAt": "2026-12-03T01:44:37.935Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "b1975923fddb549570ac27cf6f561eee92da4fcb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "4eed6de3fb889e5bd3270a1b6b9ab3a8d2889b6430ab7e6c124012c7017d9e79"
+        }
+      ],
+      "addedAt": "2026-12-03T01:44:38.462Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "b1975923fddb549570ac27cf6f561eee92da4fcb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "5a0d5ebae75fa556900ebfb4fbe8b524efda3eb59cb4fbf84aadcf7686c4d0c5"
+        }
+      ],
+      "addedAt": "2026-12-03T01:44:38.954Z",
+      "cmd": "verify/yv design-check --base e5760ee4204d",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "b1975923fddb549570ac27cf6f561eee92da4fcb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-layout.json",
+          "sha256": "c8e52058e5f289f7e3b7e155ff2edddfbeaf5f85a362e24db4c623d116943bdb"
+        }
+      ],
+      "addedAt": "2026-12-03T01:44:46.007Z",
+      "failedApi": []
+    }
+  ]
+}

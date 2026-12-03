@@ -1,0 +1,15 @@
+{
+  "area": "layout",
+  "at": "2026-12-03T01:39:53.810Z",
+  "counts": {
+    "pass": 1
+  },
+  "setupFailed": null,
+  "results": [
+    {
+      "label": "the-mac-apps-sidebar-is-glass",
+      "status": "pass",
+      "ms": 6061
+    }
+  ]
+}

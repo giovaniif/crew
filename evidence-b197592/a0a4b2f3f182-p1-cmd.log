@@ -1,0 +1,15 @@
+$ verify/yv map run layout --recipe the-mac-apps-sidebar-is-glass
+# exit 1 after 33 ms at c37ffdb646f5f98d26345656426bed93c224c6ad
+
+{
+  "command": "map run",
+  "ok": false,
+  "problems": [
+    {
+      "code": "no-recipe",
+      "msg": "no recipe the-mac-apps-sidebar-is-glass in layout",
+      "hint": "recipes: desktop-three-columns, narrow-hides-pane, desktop-sidebars-collapse-independently, mobile-panels-have-close-controls, mobile-main-column-usable, mobile-hosts-page, mobile-drawer-opens-and-closes, mobile-menu-on-every-page, mobile-delete-confirm-fits-the-bar, mobile-delete-confirm-fits-the-bar-without-worktree, mobile-delete-ask-keeps-the-title, double-click-on-delete-only-asks, send-stays-at-the-right, new-session-send-shares-controls-row, desktop-sidebar-is-a-column, workspace-tabs-fit-minimum-width"
+    }
+  ]
+}
+

@@ -1,0 +1,45 @@
+$ verify/yv map run layout --recipe the-mac-apps-sidebar-is-glass
+# exit 1 after 12186 ms at a1b91a3ea86f265149fdecb802067dcd4bce4972
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-03T01:43:21.856Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "the-mac-apps-sidebar-is-glass",
+          "status": "fail",
+          "ms": 6851,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 3 {\"eval\":\"(() => { const s = getComputedStyle(document.querySelector(\\\".sidebar\\\")).backgroundColor; const m = getComputedStyle(document.querySelector(\\\".main\\\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\\\"/\\\") && s !== m && b === \\\"rgba(0, 0, 0, 0)\\\"; })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-glass-sidebar/.verify/drives/2026-12-03T01-43-15-274Z/fail-mobile-step3.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"eval\":\"(() => { const s = getComputedStyle(document.querySelector(\\\".sidebar\\\")).backgroundColor; const m = getComputedStyle(document.querySelector(\\\".main\\\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\\\"/\\\") && s !== m && b === \\\"rgba(0, 0, 0, 0)\\\"; })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-glass-sidebar/.verify/drives/2026-12-03T01-43-15-274Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 31% · Memory 78%\\\": iso-host 31% · 78%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 0,\n          \"eval\": \"document.documentElement.classList.contains(\\\"glass\\\")\",\n          \"value\": false\n        },\n        {\n          \"step\": 1,\n          \"eval\": \"getComputedStyle(document.querySelector(\\\".sidebar\\\")).backgroundColor.startsWith(\\\"rgb(\\\")\",\n          \"value\": true\n        },\n        {\n          \"step\": 2,\n          \"eval\": \"(document.documentElement.classList.add(\\\"glass\\\"), true)\",\n          \"value\": true\n        },\n        {\n          \"step\": 3,\n          \"eval\": \"(() => { const s = getComputedStyle(document.querySelector(\\\".sidebar\\\")).backgroundColor; const m = getComputedStyle(document.querySelector(\\\".main\\\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\\\"/\\\") && s !== m && b === \\\"rgba(0, 0, 0, 0)\\\"; })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 3 {\\\"eval\\\":\\\"(() => { const s = getComputedStyle(document.querySelector(\\\\\\\".sidebar\\\\\\\")).backgroundColor; const m = getComputedStyle(document.querySelector(\\\\\\\".main\\\\\\\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\\\\\\\"/\\\\\\\") && s !== m && b === \\\\\\\"rgba(0, 0, 0, 0)\\\\\\\"; })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-glass-sidebar/.verify/drives/2026-12-03T01-43-15-274Z/fail-mobile-step3.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"eval\\\":\\\"(() => { const s = getComputedStyle(document.querySelector(\\\\\\\".sidebar\\\\\\\")).backgroundColor; const m = getComputedStyle(document.querySelector(\\\\\\\".main\\\\\\\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\\\\\\\"/\\\\\\\") && s !== m && b === \\\\\\\"rgba(0, 0, 0, 0)\\\\\\\"; })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-glass-sidebar/.verify/drives/2026-12-03T01-43-15-274Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "layout/the-mac-apps-sidebar-is-glass",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

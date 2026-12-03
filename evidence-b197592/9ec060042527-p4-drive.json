@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "session:s1a23992fae96",
+  "build": {
+    "sha": "b1975923fddb549570ac27cf6f561eee92da4fcb",
+    "short": "b197592",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-03T01:44:23.170Z"
+  },
+  "dir": "/tmp/opencode/glass-head3",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3075,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/tmp/opencode/glass-head3/glass-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(document.documentElement.classList.add(\"glass\"), true)",
+          "value": true
+        },
+        {
+          "step": 1,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor; const m = getComputedStyle(document.querySelector(\".main\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\"/\") && b === \"rgba(0, 0, 0, 0)\" && m.startsWith(\"rgb(\"); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3196,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/tmp/opencode/glass-head3/glass-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(document.documentElement.classList.add(\"glass\"), true)",
+          "value": true
+        },
+        {
+          "step": 1,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".sidebar\")).backgroundColor; const m = getComputedStyle(document.querySelector(\".main\")).backgroundColor; const b = getComputedStyle(document.body).backgroundColor; return s.includes(\"/\") && b === \"rgba(0, 0, 0, 0)\" && m.startsWith(\"rgb(\"); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
