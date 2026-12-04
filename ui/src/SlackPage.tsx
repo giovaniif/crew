@@ -1,3 +1,4 @@
+import { setSlackChannelMuted, slackChannelKey, useMutedSlackChannels } from "./slackMute";
 // The owner's own Slack in Crew: the sidebar's Slack section (his
 // direct messages, group DMs and imported channels: favorites first, unread
 // counts, a filter and an order he picks) and a conversation's page (messages
@@ -33,6 +34,8 @@ const PLAY = "M8 5v14l11-7Z";
 const MAX_FILES = 10;
 /** A file's bytes by where it is: asked of yardd, which fetches it as him. */
 type FetchFile = (ts: string, id: string, thumb: boolean) => Promise<{ url?: string; mime?: string; error?: string }>;
+const BELL = "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4";
+const BELL_OFF = "M10 21h4M9 3a6 6 0 0 1 9 5c0 1 .1 2 .3 3M6 8c0 7-3 7-3 9h14M3 3l18 18";
 const STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8Z";
 /** Conversations the sidebar lists before Show all. */
 const SIDEBAR_LIMIT = 8;
@@ -144,13 +147,13 @@ export function SlackSidebar({ state, route, list: conversations, row, open: sec
   );
 }
 
-export function SlackRow({ c, actions, active, menu }: { c: SlackConversation; actions: Actions; active: boolean; menu: ReactNode }) {
+export function SlackRow({ c, actions, active, muted, menu }: { c: SlackConversation; actions: Actions; active: boolean; muted: boolean; menu: ReactNode }) {
   const dm = c.kind === "im" || c.kind === "mpim";
   const count = badgeCount(c);
   return (
     <div className="session-item slack-item">
       <button
-        className={`session-row slack-row ${active ? "active" : ""} ${c.unread > 0 ? "unread" : ""}`}
+        className={`session-row slack-row ${active ? "active" : ""} ${c.unread > 0 ? "unread" : ""} ${muted ? "muted-channel" : ""}`}
         aria-current={active ? "page" : undefined}
         title={c.preview ? `${c.previewFrom ? `${c.previewFrom}: ` : ""}${c.preview}` : c.name}
         onClick={() => actions.go({ page: "slack", team: c.team, channel: c.id })}
@@ -344,6 +347,7 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
   state: State; actions: Actions; team: string; channel: string; thread?: string; focus?: string; work?: string;
   markFor(session: SessionMeta): RowState; renderWork(session: SessionMeta): ReactNode;
 }) {
+  const muted = useMutedSlackChannels().has(slackChannelKey(team, channel));
   const conversation = state.slackInbox.find((c) => c.team === team && c.id === channel);
   const page = state.slackPages[pageKey(team, channel)];
   const slackRoute = { page: "slack" as const, team, channel, thread, focus };
@@ -439,6 +443,17 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
               >
                 <Icon d={STAR} size={14} />
               </button>
+              {(conversation.kind === "channel" || conversation.kind === "group") && (
+                <button
+                  className="btn-icon slack-mute"
+                  aria-pressed={muted}
+                  aria-label={`Mute ${conversation.name} in Crew`}
+                  title={muted ? "Unmute in Crew" : "Mute on this device"}
+                  onClick={() => setSlackChannelMuted(team, channel, !muted)}
+                >
+                  <Icon d={muted ? BELL_OFF : BELL} size={14} />
+                </button>
+              )}
             </div>
             <span className="muted small slack-kind">{kind}</span>
           </div>
