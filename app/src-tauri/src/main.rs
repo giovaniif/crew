@@ -285,7 +285,10 @@ fn restart_now(app: &AppHandle, port: u16) {
                 app.exit(0);
                 return;
             }
-        } else if let Some(bundle) = tauri::process::current_binary(&app.env())
+        }
+        // A legacy bundle the app cannot rename can still reopen from its
+        // existing path, such as after an administrator-authorized update.
+        if let Some(bundle) = tauri::process::current_binary(&app.env())
             .ok().as_deref().and_then(bundle_name::bundle_of)
         {
             match relaunch::schedule(&bundle) {
