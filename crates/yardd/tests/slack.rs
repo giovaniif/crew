@@ -2584,9 +2584,14 @@ async fn an_app_being_handed_over_is_not_deleted_in_slack_until_its_old_host_let
 
 /// His Slack, connected and synced (D0ANA and G0TRIO listed).
 async fn synced_inbox(fake: &FakeSlack, name: &str) -> (Sandbox, Daemon, Client) {
+    synced_inbox_with(fake, name, &[]).await
+}
+
+async fn synced_inbox_with(fake: &FakeSlack, name: &str, extra: &[(&str, &str)]) -> (Sandbox, Daemon, Client) {
     let sb = Sandbox::new(name);
-    let env = [("YARD_SLACK_API", fake.api())];
-    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    let api = fake.api();
+    let mut env: Vec<(&str, &str)> = vec![("YARD_SLACK_API", api.as_str())];
+    env.extend_from_slice(extra);
     let daemon = sb.start_with(&env);
     let mut c = daemon.client().await;
     ready(&mut c).await;
@@ -2610,6 +2615,35 @@ async fn a_direct_message_shows_at_once_while_slack_is_slow_about_another_channe
     c.wait_after(from, "the direct message", |m| m["op"] == "slack.inbox.message" && m["channel"] == "D0ANA" && m["message"]["text"] == "TEST-are you there?").await;
     let took = started.elapsed();
     assert!(took < Duration::from_millis(1500), "the direct message waited {took:?} behind another channel's lookup");
+}
+
+#[tokio::test]
+async fn a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows() {
+    // A laptop that slept or changed networks leaves the socket open but dead:
+    // no close, no pong. Pings every 300 ms here (10 s for real).
+    let fake = FakeSlack::start_with(&[("YARD_TEST_SLACK_RELAY", "1")]);
+    let (_sb, _daemon, mut c) = synced_inbox_with(&fake, "slack-quiet", &[("YARD_SLACK_PING_MS", "300")]).await;
+    let opens = fake.state()["opens"].as_u64().unwrap();
+    // A healthy connection answers its pings and stays.
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    assert_eq!(fake.state()["opens"].as_u64().unwrap(), opens, "a healthy connection was dialled again");
+
+    fake.request("POST", "/_fake/stall", &json!({}));
+    let started = Instant::now();
+    fake.say(json!({ "app": "you", "user": "UANA", "channel": "D0ANA", "text": "TEST-sent while it was quiet" }));
+    // Noticed within a few pings, not after a minute and a half; what Slack
+    // sent into the dead socket comes with the catch-up.
+    let deadline = started + Duration::from_secs(8);
+    loop {
+        let page = inbox(&mut c, json!({ "op": "slack.inbox.messages", "team": "T0TEST", "channel": "D0ANA" })).await;
+        if texts(&page).contains(&"TEST-sent while it was quiet".to_string()) {
+            break;
+        }
+        assert!(Instant::now() < deadline, "the message sent into a quiet connection did not show within 8 s ({} opens, {} before)", fake.state()["opens"], opens);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    assert!(fake.state()["opens"].as_u64().unwrap() > opens);
+    slack_state(&mut c, "his Slack connected again", |s| s["me"]["state"] == "connected").await;
 }
 
 #[tokio::test]
