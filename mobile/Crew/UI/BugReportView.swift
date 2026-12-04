@@ -1,7 +1,6 @@
 import PhotosUI
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 struct BugReportButton: View {
     let yard: Yard
@@ -77,7 +76,6 @@ private struct BugReportView: View {
         var id = UUID()
         let data: Data
         let name: String
-        let mime: String
     }
 
     private var mate: AgentInfo? { BugReport.recipient(in: yard.agents) }
@@ -146,17 +144,16 @@ private struct BugReportView: View {
                 photo = nil
                 loadingPhoto = false
             }
-            let type = item.supportedContentTypes.first { $0.conforms(to: .image) }
-            guard let data = try? await item.loadTransferable(type: Data.self), !data.isEmpty else {
+            guard let data = try? await item.loadTransferable(type: Data.self),
+                  let jpeg = UIImage(data: data)?.jpegData(compressionQuality: 0.85) else {
                 problem = "This photo could not be opened."
                 return
             }
-            guard data.count <= 10 * 1024 * 1024 else {
+            guard jpeg.count <= 10 * 1024 * 1024 else {
                 problem = "This photo is over the 10 MB limit."
                 return
             }
-            let name = "photo-\(photos.count + 1).\(type?.preferredFilenameExtension ?? "jpg")"
-            photos.append(Photo(data: data, name: name, mime: type?.preferredMIMEType ?? "image/jpeg"))
+            photos.append(Photo(data: jpeg, name: "photo-\(photos.count + 1).jpg"))
         }
     }
 
@@ -180,7 +177,7 @@ private struct BugReportView: View {
                         guard let data = screenshot.jpegData(compressionQuality: 0.9) else {
                             throw YardError("This screenshot could not be read.")
                         }
-                        attachments.append(try await upload(Photo(id: draft.id, data: data, name: "screenshot.jpg", mime: "image/jpeg"), to: mate.host))
+                        attachments.append(try await upload(Photo(id: draft.id, data: data, name: "screenshot.jpg"), to: mate.host))
                     }
                 }
                 for photo in photos {
@@ -199,7 +196,7 @@ private struct BugReportView: View {
 
     private func upload(_ photo: Photo, to host: String) async throws -> Attachment {
         if let attachment = uploaded[photo.id] { return attachment }
-        let attachment = try await yard.upload(name: photo.name, mime: photo.mime, data: photo.data, sessionId: nil, host: host).get()
+        let attachment = try await yard.upload(name: photo.name, mime: "image/jpeg", data: photo.data, sessionId: nil, host: host).get()
         uploaded[photo.id] = attachment
         return attachment
     }

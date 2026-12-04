@@ -4,7 +4,6 @@ struct HomeFeedView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var size
-    @Environment(\.openURL) private var openURL
     @State private var query = ""
     @State private var deleting: AgentInfo?
 
@@ -57,14 +56,7 @@ struct HomeFeedView: View {
                 } else if !search.isEmpty {
                     ContentUnavailableView.search(text: search)
                 } else if app.feedFilter == .slack && yard.link == .online && !yard.slack.shown {
-                    ContentUnavailableView {
-                        Label("Connect Slack", systemImage: "number")
-                    } description: {
-                        Text("Connect your Slack account on \(yard.host.host ?? "this Crew host") to share its inbox across devices.")
-                    } actions: {
-                        Button("Open Connectors", action: openConnectors)
-                            .buttonStyle(.borderless)
-                    }
+                    ConnectSlackView(host: yard.host)
                 } else if app.feedFilter != .agents {
                     ContentUnavailableView("Nothing here yet", systemImage: "bubble.left.and.bubble.right")
                 }
@@ -81,7 +73,9 @@ struct HomeFeedView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("More", systemImage: "ellipsis.circle") {
                     Button("Automations", systemImage: "clock.arrow.2.circlepath") { app.showAutomations = true }
-                    Button("Connectors", systemImage: "powerplug", action: openConnectors)
+                    if let url = slackConnectorsURL(yard.host) {
+                        Link(destination: url) { Label("Connectors", systemImage: "powerplug") }
+                    }
                     Button("Settings", systemImage: "gearshape") { app.showSettings = true }
                 }
             }
@@ -235,12 +229,6 @@ struct HomeFeedView: View {
 
     private func edit(_ agent: AgentInfo) -> some View {
         Button("Edit", systemImage: "pencil") { app.agentForm = FormRoute(host: agent.host, id: agent.id) }
-    }
-
-    private func openConnectors() {
-        guard var address = URLComponents(url: yard.host, resolvingAgainstBaseURL: false) else { return }
-        address.fragment = "/connectors"
-        if let url = address.url { openURL(url) }
     }
 
     private func newAgent() {

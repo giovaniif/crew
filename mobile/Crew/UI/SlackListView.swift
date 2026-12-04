@@ -1,5 +1,27 @@
 import SwiftUI
 
+func slackConnectorsURL(_ host: URL) -> URL? {
+    var address = URLComponents(url: host, resolvingAgainstBaseURL: false)
+    address?.fragment = "/connectors"
+    return address?.url
+}
+
+struct ConnectSlackView: View {
+    let host: URL
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Connect Slack", systemImage: "number")
+        } description: {
+            Text("Connect your Slack account on \(host.host ?? "this Crew host") to share its inbox across devices.")
+        } actions: {
+            if let url = slackConnectorsURL(host) {
+                Link("Open Connectors", destination: url).buttonStyle(.borderless)
+            }
+        }
+    }
+}
+
 enum SlackRoute: Hashable {
     case thread(team: String, channel: String, ts: String)
 }

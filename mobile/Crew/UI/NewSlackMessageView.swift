@@ -22,9 +22,12 @@ struct NewSlackMessageView: View {
                     message(recipient)
                 } else if yard.slack.connected {
                     destinations
+                } else if yard.link == .online {
+                    ConnectSlackView(host: yard.host)
+                } else if case .offline(let problem) = yard.link {
+                    ContentUnavailableView("Crew host is offline", systemImage: "wifi.slash", description: Text(problem))
                 } else {
-                    ContentUnavailableView("Connect Slack", systemImage: "number",
-                                           description: Text("Set up Slack under Connectors on the desktop."))
+                    ProgressView("Connecting to Crew…")
                 }
             }
             .navigationTitle("Message in Slack")
