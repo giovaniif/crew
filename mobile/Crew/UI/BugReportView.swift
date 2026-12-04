@@ -5,7 +5,7 @@ import UIKit
 struct BugReportButton: View {
     let yard: Yard
     let page: String
-    @State private var anchor = UIView()
+    @Environment(\.reportWindowAnchor) private var anchor
     @State private var draft: ReportDraft?
     @State private var sent = false
     @State private var showConfirmation = false
@@ -13,12 +13,6 @@ struct BugReportButton: View {
     var body: some View {
         Button("Report a bug", systemImage: "ladybug") {
             draft = ReportDraft(page: page, screenshot: screenshot())
-        }
-        .background {
-            ReportWindowAnchor(view: anchor)
-                .frame(width: 0, height: 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
         }
         .sheet(item: $draft, onDismiss: {
             if sent {
@@ -34,7 +28,7 @@ struct BugReportButton: View {
     }
 
     private func screenshot() -> UIImage? {
-        guard let window = anchor.window, !window.bounds.isEmpty else { return nil }
+        guard let window = anchor?.window, !window.bounds.isEmpty else { return nil }
         let format = UIGraphicsImageRendererFormat()
         format.opaque = true
         format.preferredRange = .standard
@@ -44,8 +38,12 @@ struct BugReportButton: View {
     }
 }
 
-/// Capture the window containing the button, including when Crew has another window open.
-private struct ReportWindowAnchor: UIViewRepresentable {
+extension EnvironmentValues {
+    @Entry var reportWindowAnchor: UIView? = nil
+}
+
+/// SwiftUI toolbars can discard a button's background. Attach the anchor to the scene's content instead.
+struct ReportWindowAnchor: UIViewRepresentable {
     let view: UIView
     func makeUIView(context: Context) -> UIView { view }
     func updateUIView(_ uiView: UIView, context: Context) {}
