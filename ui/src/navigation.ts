@@ -111,3 +111,17 @@ export function selectedIndex(rows: Pick<NavigationEntry, "id">[], active: strin
 export function navigationShortcut(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "repeat" | "isComposing">, mac: boolean): boolean {
   return e.key.toLowerCase() === "k" && (e.metaKey || (!mac && e.ctrlKey)) && !e.shiftKey && !e.altKey && !e.repeat && !e.isComposing;
 }
+
+/** Cmd-[ and Cmd-] (Ctrl off Apple platforms) walk the app's history, as Go
+ *  back and Go forward do. The character on the key decides, so a Brazilian
+ *  keyboard's [ works; a layout with no [ at all (Cyrillic) uses the key where
+ *  a US keyboard has it, as browsers do for their own Back. A terminal reads
+ *  Ctrl-[ as Escape and Ctrl-] as a control character, so it keeps them. */
+export function historyShortcut(e: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "isComposing">, mac: boolean, inTerminal = false): "back" | "forward" | undefined {
+  if (e.shiftKey || e.altKey || e.isComposing) return;
+  if (mac ? !e.metaKey || e.ctrlKey : e.metaKey === e.ctrlKey) return;
+  if (inTerminal && e.ctrlKey) return;
+  const nonLatin = e.key.length === 1 && e.key.charCodeAt(0) > 127;
+  if (e.key === "[" || (nonLatin && e.code === "BracketLeft")) return "back";
+  if (e.key === "]" || (nonLatin && e.code === "BracketRight")) return "forward";
+}
