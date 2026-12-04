@@ -198,9 +198,9 @@ nobody saw.)
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[question] TEST-pick a color"}' --wait '{"op":"created"}' --save question_sid=sessionId
-yv drive approvals --viewport desktop --steps '[{"expect":"css:.approval-entry","count":2},{"expect":"css:.nav-approvals .nav-count","text":"2"},{"expect":"text:Allow this command?"},{"expect":"css:.approval-entry","text":"has a question"},{"expect":"css:.approval-entry","text":"Waiting"},{"shot":"approvals"},{"click":"role:button:Allow once"},{"expect":"css:.approval-entry","count":1},{"expect":"css:.nav-approvals .nav-count","text":"1"}]'
+yv drive approvals --viewport desktop --steps '[{"expect":"css:.approval-entry","count":2},{"expect":"css:.nav-approvals .nav-count","text":"2"},{"expect":"text:Allow this command?"},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"expect":"css:.approval-entry","text":"Waiting"},{"shot":"approvals"},{"click":"role:button:Allow once"},{"expect":"css:.approval-entry","count":1},{"expect":"css:.nav-approvals .nav-count","text":"1"}]'
 yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"idle"},{"id":"{{question_sid}}","status":"needs_approval"}]}'
-yv drive approvals --viewport mobile --steps '[{"expect":"css:.approval-entry","count":1},{"expect":"css:.approval-entry","text":"has a question"},{"shot":"approvals"}]'
+yv drive approvals --viewport mobile --steps '[{"expect":"css:.approval-entry","count":1},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"shot":"approvals"}]'
 ```
 
 ## Gotchas
