@@ -60,7 +60,7 @@ export { isAgentHome, loadChoice, readRecent } from "./sessionDefaults";
 export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
 import { useOffscreenUnread } from "./offscreenUnread";
-import { navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
+import { historyShortcut, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -327,6 +327,22 @@ export function App() {
       window.removeEventListener("crew:navigate", menu);
     };
   }, [actions, navigating]);
+  useEffect(() => {
+    // Bubbling, so a terminal or editor that takes the key first keeps it.
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented) return;
+      const terminal = e.target instanceof Element && !!e.target.closest(".xterm");
+      const way = historyShortcut(e, /Mac|iPhone|iPad/.test(navigator.platform), terminal);
+      if (!way) return;
+      // The app keeps its own history: a browser's Cmd-[ would go back a
+      // second time, and from the first entry it would leave the app.
+      e.preventDefault();
+      if (way === "back" && navigation.back) history.back();
+      if (way === "forward" && navigation.forward) history.forward();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [navigation.back, navigation.forward]);
   useEscape(drawer, closeDrawer);
   useEffect(() => {
     const mq = window.matchMedia(NARROW);
@@ -532,10 +548,11 @@ const HistoryContext = createContext<{ back: boolean; forward: boolean }>({ back
  *  sidebar is a drawer. */
 export function HistoryControls({ inBar, stacked }: { inBar?: boolean; stacked?: boolean }) {
   const navigation = useContext(HistoryContext);
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <nav className={`history-controls${inBar ? " history-bar" : " history-side"}${stacked ? " history-stacked" : ""}`} aria-label="Navigation history">
-      <button className="btn-icon" aria-label="Go back" title="Go back" disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
-      <button className="btn-icon" aria-label="Go forward" title="Go forward" disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
+      <button className="btn-icon" aria-label="Go back" title={`Go back (${mac ? "⌘[" : "Ctrl ["})`} aria-keyshortcuts={mac ? "Meta+[" : "Control+["} disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
+      <button className="btn-icon" aria-label="Go forward" title={`Go forward (${mac ? "⌘]" : "Ctrl ]"})`} aria-keyshortcuts={mac ? "Meta+]" : "Control+]"} disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
     </nav>
   );
 }
