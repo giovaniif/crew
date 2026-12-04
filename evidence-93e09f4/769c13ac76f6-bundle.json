@@ -1,0 +1,158 @@
+{
+  "v": 1,
+  "claim": "Slack messages reach Crew late and in bursts: a Socket Mode connection that goes quiet (laptop sleep, network change) was only redialled after 90-120 s",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-lanes",
+  "base": "8d986d8470c8e9e19e82e04a2e420d4363f73997",
+  "head": "93e09f4a0f24fb695e3d25f90cfc2858c4e8c7c8",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-04T13:40:35.585Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "b1f74e076eb4c8496a9a3a5f78006909be02b1733a750cfb7100945453352fb9"
+        }
+      ],
+      "addedAt": "2026-12-04T13:51:49.010Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack socket_mode_redials_a_silent_connection",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "3f47c9cb77c419fc7034ec04450e5c3919ae8027e2175d3317e38d3af521b336"
+        }
+      ],
+      "addedAt": "2026-12-04T13:52:43.632Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-p2-cmd.log",
+          "sha256": "3f47c9cb77c419fc7034ec04450e5c3919ae8027e2175d3317e38d3af521b336"
+        }
+      ],
+      "addedAt": "2026-12-04T13:53:45.167Z",
+      "text": "The test runs an isolated yardd against a fake Slack server. After the server stops forwarding frames, the test still sees the same connection count and the inbox lacks the message after eight seconds."
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "note",
+      "at": "dd6bc5b3b610694a20ff001e9895dbf26f0efa1b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T13:54:56.651Z",
+      "text": "no-repro: daemon-only change with no UI; the base repro is the regression test above: a stalled socket (fake-slack relay, no close, no pong) is not redialled within 8 s, so the DM sent into it never shows"
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "note",
+      "at": "b77ae4da372417b84be72fb49e4e5b9a7a7ea68e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T14:14:56.584Z",
+      "text": "Preserved the earlier isolated repro and failing test after main advanced. The Slack diff has the same stable patch ID, and the isolated passing test and Slack suite were rerun at the updated head."
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "note",
+      "at": "93e09f4a0f24fb695e3d25f90cfc2858c4e8c7c8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T14:28:43.849Z",
+      "text": "Preserved the earlier isolated repro and failing test after main advanced. The Slack diff has the same stable patch ID, and the isolated passing test and Slack suite were rerun at the updated head."
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "note",
+      "at": "93e09f4a0f24fb695e3d25f90cfc2858c4e8c7c8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-crew-watched-phrase-flake.log",
+          "sha256": "655053f8e324c556e75157a9be1a40b7d65c949ff942b88e26922775da730cfa"
+        }
+      ],
+      "addedAt": "2026-12-04T14:30:23.980Z",
+      "text": "The first full Slack run passed the reconnect regression but hit the watched-phrase assertion which the independent verifier reproduced before the fix. The full suite passed on retry with four test threads."
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "93e09f4a0f24fb695e3d25f90cfc2858c4e8c7c8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-cmd.log",
+          "sha256": "16139820e07c6e86a201c928f23f2a847753f776f403ae457e256961e6bd0309"
+        }
+      ],
+      "addedAt": "2026-12-04T14:30:24.020Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact",
+      "exit": 0
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "test",
+      "at": "93e09f4a0f24fb695e3d25f90cfc2858c4e8c7c8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-cmd.log",
+          "sha256": "afc1943fbfd19c380f1488c2be63e6f5f5ddb21b5090def015dfbbb90663556d"
+        }
+      ],
+      "addedAt": "2026-12-04T14:30:29.569Z",
+      "cmd": "CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=4 cargo test -p yardd --test slack",
+      "exit": 0
+    }
+  ]
+}
