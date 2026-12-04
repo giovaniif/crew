@@ -1,0 +1,29 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack slack_read_mark_catches_up_when_crew_restarts -- --exact
+# exit 101 after 5513 ms at 8eec03c78bd4a9189ad0f45a6d61abbfdb72d5b4
+
+
+running 1 test
+test slack_read_mark_catches_up_when_crew_restarts ... FAILED
+
+failures:
+
+---- slack_read_mark_catches_up_when_crew_restarts stdout ----
+
+thread 'slack_read_mark_catches_up_when_crew_restarts' (1253431) panicked at crates/yardd/tests/slack.rs:2624:5:
+assertion `left == right` failed: {"face":"http://127.0.0.1:34809/_fake/face/UANA","favorite":false,"id":"D0ANA","imported":false,"kind":"im","lastRead":"1796223811.000004","lastTs":"1796396612.000013","mentions":0,"name":"TEST-Ana","opened":false,"peer":"UANA","preview":"TEST-unread before restart","previewFrom":"TEST-Ana","team":"T0TEST","unread":2}
+  left: String("1796223811.000004")
+ right: "1796396612.000013"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-1253430-slack-read-after-restart-0 for inspection
+
+
+failures:
+    slack_read_mark_catches_up_when_crew_restarts
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 38 filtered out; finished in 1.63s
+
+
+   Compiling yardd v0.33.2 (/home/giovani/.yard/wt/switchyard/fix-slack-reading-state/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 3.81s
+     Running tests/slack.rs (target/debug/build/yardd/15363e0c699a7323/out/slack-15363e0c699a7323)
+error: test failed, to rerun pass `-p yardd --test slack`

@@ -1,0 +1,141 @@
+{
+  "v": 1,
+  "claim": "Crew kept stale Slack unread markers until the later poll after restart, and unread channels looked too much like the selected conversation. Catch-up refreshes read markers, unread non-mentions get a dot and selection has its own leading bar.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-reading-state",
+  "base": "b663cbc75413bb23651517207d0bc2e3f8e3c046",
+  "head": "e5dc36d87680c68ef2e12b6cc03e24997535dceb",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-04T15:03:27.699Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8eec03c78bd4a9189ad0f45a6d61abbfdb72d5b4",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "4e626dbb8fb899ef0b8a4afb4f5886ec0605ada18ed9b4b33e32179cf16c7c52"
+        },
+        {
+          "path": "p1-sidebar-states-desktop.png",
+          "sha256": "ce514f2af32d528a928a762a48e695428e445b133e9e40ff0b06bc2b5c3c2cd6"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "43bb816797d2924d0317f8f95f7675ea05a456b7dcd507b616832bd0edaee559"
+        }
+      ],
+      "addedAt": "2026-12-04T15:03:27.756Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "8eec03c78bd4a9189ad0f45a6d61abbfdb72d5b4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "99af1d8a6bb08ac2a001e71f6c1a127bffed26106219a3b5185d853d6cfccacd"
+        }
+      ],
+      "addedAt": "2026-12-04T15:03:27.808Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack slack_read_mark_catches_up_when_crew_restarts -- --exact",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "e5dc36d87680c68ef2e12b6cc03e24997535dceb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "5188a73f1e504e5fcde5bf4cbb6d8fa557676a987f2868e8be33d954737d4d58"
+        }
+      ],
+      "addedAt": "2026-12-04T15:03:33.442Z",
+      "cmd": "CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=4 cargo test -p yardd --test slack && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "e5dc36d87680c68ef2e12b6cc03e24997535dceb",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "195feb7ecbde3a269b3395577f7c9040dd94ea9a2b01492733976caf6a9ee45c"
+        },
+        {
+          "path": "p4-sidebar-states-desktop.png",
+          "sha256": "f5e0bc7bc3516edd0e6ccb96953599d88562bf3b6b4f28991b0f41c05036bbf3"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "cfe9967a998cf5c358e9f20dbd49bcb278941174ecde541971cf37e0a38bb2ad"
+        },
+        {
+          "path": "p4-sidebar-states-mobile.png",
+          "sha256": "1fd0ec06a18f7d319b6df24b8cd279b9eca486e3db92d17982a5fd0cc4d6aa02"
+        }
+      ],
+      "addedAt": "2026-12-04T15:04:57.290Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "e5dc36d87680c68ef2e12b6cc03e24997535dceb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "863eef1870937e7cd377588bdc3af42dd90912f9bf65bad81de2be8f2a71b3c6"
+        }
+      ],
+      "addedAt": "2026-12-04T15:04:57.636Z",
+      "cmd": "verify/yv design-check --base b663cbc75413",
+      "exit": 0
+    }
+  ]
+}
