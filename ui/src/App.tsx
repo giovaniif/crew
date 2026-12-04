@@ -38,6 +38,7 @@ import { fileTarget } from "./fileLinks";
 import { saveFile } from "./filePreview";
 import { AttachmentPreview, FileLinks, FileView, fileLabel } from "./FileView";
 import { MermaidDiagram } from "./MermaidDiagram";
+import { mateBubbleClass } from "./contrast";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
@@ -3657,6 +3658,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       asker={ENGINE_NAME[meta.engine]}
       agents={state.agents}
       names={slackNames}
+      bubble={agent && mateBubbleClass(agent.color)}
     />
     )}
     </Fragment>
@@ -3732,7 +3734,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             lastTop.current = el.scrollTop;
           }}
         >
-          <div className="column">
+          <div className={agent ? "column mate-thread" : "column"}>
             {place && agent && !embedded && (
             <div className="note agent-earlier">
               {place.name}
@@ -4511,6 +4513,8 @@ function ItemView(props: {
   agents: Agent[];
   /** Slack members by id: a mention in an answer or a notice reads as the person. */
   names?: Record<string, string>;
+  /** A mate's conversation: its answers are chat bubbles with these classes (its colour and ink). */
+  bubble?: string;
 }) {
   const { item, onDecide } = props;
   switch (item.kind) {
@@ -4557,6 +4561,12 @@ function ItemView(props: {
         </div>
       );
     case "assistant":
+      if (props.bubble)
+        return (
+          <div className={props.bubble}>
+            <Markdown text={item.text} quotable names={props.names} />
+          </div>
+        );
       return <Markdown text={item.text} quotable names={props.names} />;
     case "tool":
     case "reasoning":

@@ -89,6 +89,10 @@ pub struct Meta {
     /// The agent's instructions or memory changed: its next turn carries them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub notes_changed: bool,
+    /// An agent's conversation was told to answer chat-sized (`agents::CHAT_STYLE`).
+    /// Unset on one an older yardd started: its next turn carries it once.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub chat_style: bool,
     /// The start of an agent's last answer, for its card.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_message: Option<String>,
@@ -592,6 +596,7 @@ impl App {
             slack_access: None,
             fresh_context: None,
             notes_changed: false,
+            chat_style: false,
             last_message: None,
             needs_you: None,
             needs_connector: None,
