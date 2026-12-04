@@ -1,0 +1,131 @@
+{
+  "v": 1,
+  "claim": "Slack messages reach Crew late and in bursts: a Socket Mode connection that goes quiet (laptop sleep, network change) was only redialled after 90-120 s",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-lanes",
+  "base": "d81793596b804de48dac0a21ea9ad38be146c5c8",
+  "head": "b77ae4da372417b84be72fb49e4e5b9a7a7ea68e",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-04T13:40:35.585Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "b1f74e076eb4c8496a9a3a5f78006909be02b1733a750cfb7100945453352fb9"
+        }
+      ],
+      "addedAt": "2026-12-04T13:51:49.010Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack socket_mode_redials_a_silent_connection",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "3f47c9cb77c419fc7034ec04450e5c3919ae8027e2175d3317e38d3af521b336"
+        }
+      ],
+      "addedAt": "2026-12-04T13:52:43.632Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-p2-cmd.log",
+          "sha256": "3f47c9cb77c419fc7034ec04450e5c3919ae8027e2175d3317e38d3af521b336"
+        }
+      ],
+      "addedAt": "2026-12-04T13:53:45.167Z",
+      "text": "The test runs an isolated yardd against a fake Slack server. After the server stops forwarding frames, the test still sees the same connection count and the inbox lacks the message after eight seconds."
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "note",
+      "at": "dd6bc5b3b610694a20ff001e9895dbf26f0efa1b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T13:54:56.651Z",
+      "text": "no-repro: daemon-only change with no UI; the base repro is the regression test above: a stalled socket (fake-slack relay, no close, no pong) is not redialled within 8 s, so the DM sent into it never shows"
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "note",
+      "at": "b77ae4da372417b84be72fb49e4e5b9a7a7ea68e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T14:14:56.584Z",
+      "text": "Preserved the earlier isolated repro and failing test after main advanced. The Slack diff has the same stable patch ID, and the isolated passing test and Slack suite were rerun at the updated head."
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "b77ae4da372417b84be72fb49e4e5b9a7a7ea68e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "e0348eaaf1522e21e4d1f66a24d6d5f060e2aa0db6ae101e789b2f96f4cf597e"
+        }
+      ],
+      "addedAt": "2026-12-04T14:14:56.630Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "b77ae4da372417b84be72fb49e4e5b9a7a7ea68e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "1fb106ea6eb305f58676ebb6c942e566650c3dc00914e3a632ea2c43d2674dd1"
+        }
+      ],
+      "addedAt": "2026-12-04T14:15:06.905Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack",
+      "exit": 0
+    }
+  ]
+}

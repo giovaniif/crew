@@ -1,0 +1,13 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact
+# exit 0 after 10210 ms at b77ae4da372417b84be72fb49e4e5b9a7a7ea68e
+
+
+running 1 test
+test a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 4.58s
+
+
+   Compiling yardd v0.33.1 (/home/giovani/.yard/wt/switchyard/fix-slack-lanes/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 5.52s
+     Running tests/slack.rs (target/debug/build/yardd/1a22287cd6e6a60a/out/slack-1a22287cd6e6a60a)
