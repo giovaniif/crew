@@ -15,6 +15,8 @@ import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunP
 import { SlackIcons } from "./SlackIcon";
 import { mateOfDm, slackPlaceRoute, sidebarSlackConversations, withoutMateDms } from "./slackInbox";
 import { AgentSessionsPage } from "./AgentSessionsPage";
+import { ApprovalsPage } from "./ApprovalsPage";
+import { approvalCount } from "./approvals";
 import { agentHost, agentOf, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
 import { queueWait, size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
@@ -125,6 +127,8 @@ export const Icon = ({ d, size = 14, width = 2 }: { d: string; size?: number; wi
 );
 export const PLUS = "M12 5v14M5 12h14";
 const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
+/** A shield with a check: something waits for your yes. */
+const APPROVE = "M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3ZM9 12l2 2 4-4";
 export const IMPORT = "M12 3v12M7 10l5 5 5-5M5 21h14";
 export const CHEVRON_RIGHT = "M9 6l6 6-6 6";
 const CHEVRON_DOWN = "M6 9l6 6 6-6";
@@ -477,6 +481,7 @@ export function App() {
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "slackThreads" && <SlackThreadsPage key={state.slackFrom ?? "local"} state={state} actions={actions} />}
+          {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
           {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
@@ -1362,6 +1367,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   // Runs of automations live on the Automations page, not in this list.
   const runs = Object.values(state.sessions).filter(hiddenFromSidebar);
   const runsMark = runsAttention(runs);
+  const approvals = approvalCount(state.sessions, state.agents);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
   // Opened as a drawer, focus moves into it, so the keyboard is where the eyes are.
@@ -1435,6 +1441,13 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
           <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
         </button>
         <NewSessionButton state={state} actions={actions} mark={archivedMark} />
+        {(approvals > 0 || route.page === "approvals") && (
+          <button className={`nav-row nav-approvals ${route.page === "approvals" ? "active" : ""}`} aria-current={route.page === "approvals" ? "page" : undefined} onClick={() => actions.go({ page: "approvals" })}>
+            <Icon d={APPROVE} />
+            Approvals
+            {approvals > 0 && <span className="nav-count" aria-label={`${approvals} waiting for you`}>{approvals}</span>}
+          </button>
+        )}
         <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
           <Icon d={CLOCK} />
           Automations

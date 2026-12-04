@@ -2258,3 +2258,14 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .bug-error { color: var(--bad-ink); font-size: 12px; }
 .bug-report-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .bug-report-foot .btn-primary { height: 30px; }
+
+/* Approvals: everything waiting on the owner, and its sidebar row's count. */
+.nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--warn); color: var(--bg); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+.approvals-intro { margin: 0 0 16px; }
+.approval-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.approval-entry { border: 1px solid var(--warn-border); border-radius: 10px; background: var(--warn-fill); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.approval-entry-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.approval-entry-who { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.approval-entry-who a { color: inherit; }
+.approval-entry-links { gap: 10px; flex-wrap: wrap; }
+.approval-entry .approval { margin: 0; background: var(--bg); }

@@ -716,6 +716,105 @@ async fn an_agents_app_answers_in_the_dm_or_thread_where_it_was_called() {
     assert!(st["acks"].as_array().unwrap().len() >= 9);
 }
 
+/// The DMs a mate's app sent its owner about something it waits on.
+fn wait_dms(state: &Value) -> Vec<Value> {
+    state["posts"].as_array().unwrap().iter()
+        .filter(|p| p["channel"] == "D0OWNER" && p["thread_ts"].is_null())
+        .filter(|p| p["blocks"].as_array().is_some_and(|b| b.iter().any(|b| b["text"]["text"].as_str().unwrap_or("").starts_with("*Reviewer") || b["elements"][0]["text"].as_str().unwrap_or("").contains("no longer waits"))))
+        .cloned()
+        .collect()
+}
+
+#[tokio::test]
+async fn a_mate_waiting_on_an_approval_in_a_channel_dms_its_owner_reminds_him_and_answers_from_slack() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-waits");
+    let daemon = sb.start_with(&[
+        ("YARD_SLACK_API", &fake.api()),
+        ("YARD_ALLOW_ORIGIN", ORIGIN),
+        ("YARD_APPROVAL_TICK_MS", "100"),
+        ("YARD_APPROVAL_REMIND_FIRST_SECS", "2"),
+        ("YARD_APPROVAL_REMIND_EVERY_SECS", "2"),
+    ]);
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let id = reviewer(&mut c).await;
+    agent_app(&mut c, daemon.port, &id).await;
+
+    // Called in a channel, its turn asks to run a command, and nobody looks.
+    let mention = fake.say(json!({ "app": "agent", "user": "UOWNER", "channel": "C0GENERAL", "text": "<@UAGENT> [cmd] TEST-run it" }));
+    let sid = place_of(&mut c, &id, &format!("T0TEST/C0GENERAL/{mention}")).await;
+    let card = c.wait_event(&sid, "approval_request", 0).await;
+    let request = card["requestId"].as_str().unwrap().to_string();
+    // Every window can list it from the session alone.
+    c.wait_for("the session lists what it waits on", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["waiting"][0]["requestId"] == request.as_str() && m["session"]["waiting"][0]["kind"] == "command"
+    }).await;
+
+    // One DM to the owner, from the mate's own app, with the command and a way to answer.
+    let st = fake.wait("the owner's DM", |s| wait_dms(s).len() == 1).await;
+    let dm = &wait_dms(&st)[0];
+    assert_eq!(dm["app"], "agent");
+    let text = dm["blocks"][0]["text"]["text"].as_str().unwrap();
+    assert!(text.starts_with("*Reviewer needs your approval*"), "{text}");
+    assert!(text.contains(card["title"].as_str().unwrap()), "{text}");
+    assert!(text.contains(&format!("https://slack.com/archives/C0GENERAL/p{}", mention.replace('.', ""))), "{text}");
+    let buttons: Vec<&str> = dm["blocks"][1]["elements"].as_array().unwrap().iter().map(|b| b["action_id"].as_str().unwrap()).collect();
+    assert_eq!(buttons, ["crew_approval_allow", "crew_approval_allow_always", "crew_approval_deny"]);
+    assert!(dm["blocks"][2]["elements"][0]["text"].as_str().unwrap().contains("https://yard.test/#/approvals"));
+
+    // Still waiting: a reminder in Slack and in his windows, not before.
+    let from = c.next_seq(&sid);
+    let note = c.wait_for("the reminder in the windows", |m| m["op"] == "notify" && m["sessionId"] == sid.as_str()).await;
+    assert_eq!(note["title"], "Reviewer still needs you");
+    let st = fake.wait("the reminder DM", |s| wait_dms(s).len() == 2).await;
+    let reminder = wait_dms(&st)[1].clone();
+    assert!(reminder["blocks"][0]["text"]["text"].as_str().unwrap().starts_with("*Reviewer is still waiting for you*"));
+
+    // Someone else's click, or a click on a message that is not his DM, does nothing.
+    let value = reminder["blocks"][1]["elements"][0]["value"].clone();
+    fake.request("POST", "/_fake/action", &json!({ "user": "UGUEST", "channel": reminder["channel"], "ts": reminder["ts"], "value": value, "action": "crew_approval_allow" }));
+    fake.request("POST", "/_fake/action", &json!({ "user": "UOWNER", "channel": "C0GENERAL", "ts": mention, "value": value, "action": "crew_approval_allow" }));
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    assert!(!c.events(&sid).iter().any(|e| e["type"] == "approval_resolved"));
+
+    // His Allow once on the reminder answers it, as the card in Crew would.
+    fake.request("POST", "/_fake/action", &json!({ "user": "UOWNER", "channel": reminder["channel"], "ts": reminder["ts"], "value": value, "action": "crew_approval_allow" }));
+    let resolved = c.wait_event(&sid, "approval_resolved", from).await;
+    assert_eq!(resolved["requestId"], request.as_str());
+    assert_eq!(resolved["decision"], "allow");
+    c.wait_turn_done(&sid, from).await;
+    // Both DMs now say how it ended, without buttons; no more reminders.
+    let st = fake.wait("the DMs settled", |s| {
+        let dms = wait_dms(s);
+        dms.len() == 2 && dms.iter().all(|d| d["text"].as_str().unwrap_or("").starts_with("Allowed once"))
+    }).await;
+    assert!(wait_dms(&st).iter().all(|d| d["blocks"][0]["type"] == "context"));
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert_eq!(wait_dms(&fake.state()).len(), 2, "reminded after it was answered");
+    let saved = saved_meta(&sb, &sid).unwrap();
+    assert!(saved["waiting"].is_null(), "{saved:#}");
+}
+
+/// When the turn that waits answers the owner in his own DM with the mate,
+/// its own note says so there: no second DM.
+#[tokio::test]
+async fn a_wait_in_the_owners_own_dm_with_the_mate_is_not_told_twice() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-waits-dm");
+    let daemon = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN), ("YARD_APPROVAL_TICK_MS", "100")]);
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let id = reviewer(&mut c).await;
+    agent_app(&mut c, daemon.port, &id).await;
+    fake.say(json!({ "app": "agent", "user": "UOWNER", "text": "[cmd] TEST-run it" }));
+    let sid = chat_of(&mut c, &id).await;
+    c.wait_event(&sid, "approval_request", 0).await;
+    fake.wait("the turn's own note", |s| FakeSlack::owner_dm_posts(s).iter().any(|t| t.starts_with("Reviewer needs your approval in Crew"))).await;
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert!(wait_dms(&fake.state()).is_empty(), "{:#}", fake.state());
+}
+
 #[tokio::test]
 async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm() {
     let fake = FakeSlack::start();

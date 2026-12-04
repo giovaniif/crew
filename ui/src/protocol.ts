@@ -9,6 +9,20 @@ export type Permission = "ask" | "acceptEdits" | "plan" | "full";
 
 export const SESSION_TITLE_LIMIT = 60;
 
+/** One request a session waits on: a command or an edit to allow, questions to answer, or a Slack guest's access. */
+export interface WaitingRequest {
+  requestId: string;
+  kind?: string;
+  title?: string;
+  detail?: string;
+  questions?: Question[];
+  /** When it was asked (the host's clock). */
+  at: number;
+  notifiedAt?: number;
+  remindedAt?: number;
+  reminders?: number;
+}
+
 export interface SessionMeta {
   id: string;
   title: string;
@@ -66,6 +80,8 @@ export interface SessionMeta {
   lastTurn?: "completed" | "failed" | "interrupted" | null;
   /** Messages sent while a turn ran, oldest first. The next one starts when a turn completes; Stop or a failure holds them. */
   pending?: PendingMessage[];
+  /** What the session waits on the owner for (each open approval request, oldest first), and what its host did to tell him. */
+  waiting?: WaitingRequest[];
   createdAt: number;
   updatedAt: number;
 }

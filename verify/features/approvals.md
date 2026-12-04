@@ -189,6 +189,21 @@ for vp in desktop mobile; do
 done
 ```
 
+### approvals-page
+Everything waiting on the owner is on one page, Approvals: the sidebar's
+row counts it, each entry says who waits, for what and how long, and answers
+it with the thread's own card. Answered, it leaves the list. (Mates' channel
+runs once sat overnight waiting for an answer nobody saw.) Its own sessions,
+so recipes before it that answered `sid_cmd` change nothing.
+
+```sh
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[cmd] TEST-page command"}' --wait '{"op":"created"}' --save page_cmd=sessionId
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[question] TEST-page question"}' --wait '{"op":"created"}' --save page_question=sessionId
+yv drive approvals --viewport desktop --steps '[{"expect":{"css":".approval-entry","hasText":"TEST-page command"}},{"expect":{"css":".approval-entry","hasText":"TEST-page question"}},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"expect":{"css":".approval-entry","hasText":"Allow this command?"}},{"expect":{"css":".approval-entry","hasText":"Waiting"}},{"expect":"css:.nav-approvals .nav-count"},{"shot":"approvals"},{"click":"css:.approval-entry:has-text(\"TEST-page command\") .btn-primary"},{"expect":{"css":".approval-entry","hasText":"TEST-page command"},"count":0},{"expect":{"css":".approval-entry","hasText":"TEST-page question"}}]'
+yv state --expect '{"sessions":[{"id":"{{page_cmd}}","status":"idle"},{"id":"{{page_question}}","status":"needs_approval"}]}'
+yv drive approvals --viewport mobile --steps '[{"expect":{"css":".approval-entry","hasText":"TEST-page question"}},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"shot":"approvals"}]'
+```
+
 ## Gotchas
 - A decided approval folds into the turn's "Worked for … · Ran 1 command" row; open it to read "Allowed", "Always allowed" or "Denied". One the turn ended on (Stop, a failure, a yardd restart) reads "Not answered before the turn ended".
 - `role:button:Allow` matches "Allow once" and "Always allow"; name buttons in full or use `exact`.

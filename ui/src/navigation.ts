@@ -25,6 +25,7 @@ const PAGES: NavigationEntry[] = [
   { id: "new", title: "New session", detail: "Start a conversation", group: "Pages", route: { page: "new" } },
   // Switchy's page became this one; the old name still finds it.
   { id: "agents", title: "Mates", detail: "Your named mates: @mention them anywhere, or in Slack", search: "agents agent bots switchy assistant ask", group: "Pages", route: { page: "agents" } },
+  { id: "approvals", title: "Approvals", detail: "What sessions and mates wait on you for", search: "approve allow deny questions waiting needs approval permission", group: "Pages", route: { page: "approvals" } },
   { id: "automations", title: "Automations", detail: "Scheduled work and runs", group: "Pages", route: { page: "automations" } },
   { id: "slackThreads", title: "Threads", detail: "Slack replies and mentions", group: "Pages", route: { page: "slackThreads" } },
   { id: "connectors", title: "Connectors", detail: "MCP servers and connections", group: "Pages", route: { page: "connectors" } },

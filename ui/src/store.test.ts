@@ -194,6 +194,7 @@ describe("route in the URL", () => {
       { page: "settings" },
       { page: "session", id: "s1a1e19674866" },
       { page: "automations" },
+      { page: "approvals" },
       { page: "automation", host: "local", id: "new" },
       { page: "automation", host: "h1", id: "a/7 b" },
     ] as const)
@@ -203,6 +204,7 @@ describe("route in the URL", () => {
     expect(routeHash({ page: "settings" })).toBe("#/settings");
     expect(routeHash({ page: "connectors" })).toBe("#/connectors");
     expect(parseHash("#/connectors")).toEqual({ page: "connectors" });
+    expect(routeHash({ page: "approvals" })).toBe("#/approvals");
   });
 
   test("a reload opens the session the URL names once the snapshot lists it", () => {

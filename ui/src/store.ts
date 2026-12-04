@@ -86,6 +86,8 @@ export type Route =
   /** One of the owner's own Slack conversations. */
   | { page: "slack"; team: string; channel: string; thread?: string; focus?: string; work?: string }
   | { page: "slackThreads" }
+  /** Everything waiting on the owner's answer, across sessions, mates and hosts. */
+  | { page: "approvals" }
   /** The create/edit form; `id` is `new` for a new automation. */
   | { page: "automation"; host: string; id: string };
 
@@ -122,6 +124,8 @@ export function routeHash(route: Route): string {
       return "#/connectors";
     case "slackThreads":
       return "#/slack/threads";
+    case "approvals":
+      return "#/approvals";
     case "slack": {
       const query = new URLSearchParams();
       if (route.thread) query.set("thread", route.thread);
@@ -166,6 +170,7 @@ export function parseHash(hash: string): Route {
     return { page: "hosts", ...(host ? { host } : {}), ...(tab === "sessions" || tab === "engines" || tab === "system" ? { tab } : {}) };
   }
   if (hash === "#/slack/threads") return { page: "slackThreads" };
+  if (hash === "#/approvals") return { page: "approvals" };
   if (hash === "#/subscriptions") return { page: "subscriptions" };
   if (hash === "#/sessions") return { page: "sessions" };
   if (hash === "#/sessions/archived") return { page: "archivedSessions" };

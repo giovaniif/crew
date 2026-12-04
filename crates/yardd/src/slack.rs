@@ -73,6 +73,7 @@ const MAX_THREADS: usize = 1000;
 const SILENT: Duration = Duration::from_secs(90);
 
 mod places;
+pub mod waits;
 pub use places::{bounded_history, guest_turn, history_frame, place_hosts, resolve_on_host, resume_approvals, stop_guest_turn, Access};
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -2408,7 +2409,10 @@ async fn run_lane(app: Arc<App>, lanes: Lanes, key: String, mut rx: mpsc::Unboun
 
 async fn handle_event(app: &Arc<App>, me: &Me, payload: &Value) {
     let result = if payload["type"] == "block_actions" {
-        places::on_action(app, me, payload).await
+        match waits::on_action(app, me, payload).await {
+            Ok(false) => places::on_action(app, me, payload).await,
+            other => other.map(|_| ()),
+        }
     } else {
         on_event(app, me, payload).await
     };
