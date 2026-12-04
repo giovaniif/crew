@@ -71,6 +71,11 @@
 //   POST /_fake/channel {id, name, private?}  he is in a new channel (joined or made just now)
 //   POST /_fake/disconnect {reason?}   a `disconnect` envelope, then a close
 //   POST /_fake/drop                   closes every socket at once
+//   POST /_fake/stall                  every socket goes quiet without closing, as after
+//        a laptop slept or changed networks: nothing passes either way, pings
+//        included. Needs YARD_TEST_SLACK_RELAY=1, which sends Socket Mode
+//        through a relay that can do that (Bun answers pings itself). A
+//        connection opened afterwards works.
 //   POST /_fake/event {url, user, text, channel?, thread_ts?, sign?, retry?, event_id?}
 //        Slack's Events API instead of Socket Mode: the same events for a
 //        message to the agent's app, POSTed to `url` (yardd's /slack/events)
@@ -246,7 +251,7 @@ function api(method, p, auth, port) {
     case "apps.connections.open":
       if (kind !== "app" || token.includes("bad")) return refused;
       state.opens++;
-      return { ok: true, url: `ws://127.0.0.1:${port}/socket?ticket=TEST-ticket-${state.opens}&app=${token.includes("agent") ? "agent" : token.includes("you") ? "you" : "shared"}` };
+      return { ok: true, url: `ws://127.0.0.1:${relay?.port ?? port}/socket?ticket=TEST-ticket-${state.opens}&app=${token.includes("agent") ? "agent" : token.includes("you") ? "you" : "shared"}` };
     case "tooling.tokens.rotate": {
       if (!(p.refresh_token ?? "").startsWith("xoxe-") || p.refresh_token.includes("bad") || lapsed(p.refresh_token)) return { ok: false, error: "invalid_refresh_token" };
       // Already expired (clock is in 2023): yardd rotates before each use.
@@ -646,6 +651,10 @@ const server = Bun.serve({
       sockets.forEach((ws) => ws.terminate?.() ?? ws.close());
       return json({ ok: true, dropped: n });
     }
+    if (url.pathname === "/_fake/stall" && req.method === "POST") {
+      for (const c of relayed) c.data.stalled = true;
+      return json({ ok: true, stalled: relayed.size });
+    }
     if (url.pathname === "/_fake/state") return json({ connections: sockets.size, ...state });
     return new Response("not found", { status: 404 });
   },
@@ -665,6 +674,62 @@ const server = Bun.serve({
     },
   },
 });
+
+// Socket Mode through a TCP relay (YARD_TEST_SLACK_RELAY=1), so a test can
+// make a connection go quiet the way a dead network does: no close, no pong.
+const relayed = new Set();
+const pipe = (to, chunk) => {
+  if (to.data.backlog.length) return void to.data.backlog.push(chunk);
+  const n = to.write(chunk);
+  if (n < chunk.byteLength) to.data.backlog.push(chunk.subarray(n));
+};
+const drain = (s) => {
+  while (s.data.backlog.length) {
+    const chunk = s.data.backlog[0];
+    const n = s.write(chunk);
+    if (n < chunk.byteLength) return void (s.data.backlog[0] = chunk.subarray(n));
+    s.data.backlog.shift();
+  }
+};
+const relay = process.env.YARD_TEST_SLACK_RELAY === "1" ? Bun.listen({
+  hostname: "127.0.0.1",
+  port: 0,
+  socket: {
+    open(client) {
+      client.data = { stalled: false, backlog: [], early: [], up: null };
+      relayed.add(client);
+      Bun.connect({
+        hostname: "127.0.0.1",
+        port: server.port,
+        socket: {
+          open(up) {
+            up.data = { backlog: [] };
+            client.data.up = up;
+            for (const chunk of client.data.early) pipe(up, chunk);
+            client.data.early = [];
+          },
+          data(up, chunk) {
+            if (!client.data.stalled) pipe(client, chunk);
+          },
+          drain,
+          close() {
+            if (!client.data.stalled) client.end();
+          },
+        },
+      });
+    },
+    data(client, chunk) {
+      if (client.data.stalled) return;
+      if (client.data.up) pipe(client.data.up, chunk);
+      else client.data.early.push(chunk);
+    },
+    drain,
+    close(client) {
+      relayed.delete(client);
+      client.data.up?.end();
+    },
+  },
+}) : null;
 
 const portFile = arg("port-file");
 if (portFile) await Bun.write(portFile, String(server.port));
