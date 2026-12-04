@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.33.2 (2026-12-04)
+
+- Use **⌘[** and **⌘]** to go back or forward through Crew on a Mac. Use **Ctrl+[** and **Ctrl+]** on Linux and Windows. The shortcuts work from the composer, and terminals keep their bracket keys.
+- Mate replies in Crew's web and desktop app appear in compact bubbles that use the mate's color. Mates are prompted to keep replies short unless their instructions call for more detail.
+- Crew detects a silent Slack connection after about 30 seconds so it can reconnect sooner and catch up on missed messages.
+
 ## 0.33.1 (2026-12-04)
 
 - **Approvals in one place.** A new Approvals page lists everything waiting on you, across your mates and hosts: commands and edits to allow, questions to answer, and people asking to talk to a mate. Each shows who is waiting, where it came from, for how long, and you answer it right there. The sidebar counts them while any wait, and Cmd-K finds the page.
