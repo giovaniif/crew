@@ -69,8 +69,17 @@ pub mod inbox;
 /// A Slack message stays readable below this; longer answers are split.
 const PART: usize = 3500;
 const MAX_THREADS: usize = 1000;
-/// With no frame from Slack for this long, the connection is redialled.
-const SILENT: Duration = Duration::from_secs(90);
+/// How often the Socket Mode connection is pinged. A laptop that slept or
+/// changed networks leaves the socket open but dead, and what Slack sends
+/// meanwhile only arrives once it is dialled again: so it is checked often.
+/// `YARD_SLACK_PING_MS` shortens it in tests.
+const PING_EVERY: Duration = Duration::from_secs(10);
+/// With no frame (a pong counts) for this many pings, it is dialled again.
+const SILENT_PINGS: u32 = 3;
+
+fn ping_every() -> Duration {
+    std::env::var("YARD_SLACK_PING_MS").ok().and_then(|v| v.parse().ok()).filter(|ms| *ms > 0).map(Duration::from_millis).unwrap_or(PING_EVERY)
+}
 
 mod places;
 pub mod waits;
@@ -2220,7 +2229,8 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
     let mut discovery_tick = tokio::time::interval_at(tokio::time::Instant::now() + discovery_period, discovery_period);
     discovery_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut discovery: Option<tokio::task::JoinHandle<()>> = None;
-    let mut tick = tokio::time::interval(Duration::from_secs(30));
+    let every = ping_every();
+    let mut tick = tokio::time::interval(every);
     tick.tick().await;
     loop {
         tokio::select! {
@@ -2273,7 +2283,7 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
                 }
             },
             _ = tick.tick() => {
-                if last.elapsed() > SILENT {
+                if last.elapsed() > every * SILENT_PINGS {
                     bail!("Slack stopped answering");
                 }
                 sink.send(Message::Ping(Vec::new())).await.map_err(|e| anyhow!("The Slack connection dropped ({})", ws_error(&e)))?;
