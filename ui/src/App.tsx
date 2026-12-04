@@ -5,6 +5,7 @@ import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, SlackConversation, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
+import { slackChannelKey, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
 import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar, SlackThreadsPage, THREAD_ICON } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
@@ -223,7 +224,9 @@ const WORKSPACE_NARROW = "(max-width: 1100px)";
 const DrawerContext = createContext<{ open: boolean; show(trigger: HTMLButtonElement): void }>({ open: false, show: () => {} });
 
 export function App() {
-  const { state, actions, navigation } = useYard();
+  const { state: yardState, actions, navigation } = useYard();
+  const muted = useMutedSlackChannels();
+  const state = { ...yardState, slackInbox: slackInboxWithMutes(yardState.slackInbox, muted) };
   const { route } = state;
   const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
   const sidebarSessions = Object.values(state.sessions).filter((s) => !hiddenFromSidebar(s) && !isAgentConversation(s, state.agents) && !slackSessions.has(s.id));
@@ -1295,11 +1298,13 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
 }) {
   const { pinned, ungrouped: active, groups, archived } = layout;
   const { placements, place } = useSidebarPlacement();
+  const muted = useMutedSlackChannels();
   const slackKey = (c: SlackConversation) => `slack:${c.team}/${c.id}`;
   const agentKey = (a: Agent) => `agent:${a.id}`;
   // Opened-only channels can feed Threads, but never return to the sidebar;
   // a mate's DM is the mate's own row.
-  const slackConversations = withoutMateDms(sidebarSlackConversations(state.slackInbox), state.agents, state.slack?.agentApps);
+  const slackConversations = withoutMateDms(sidebarSlackConversations(state.slackInbox), state.agents, state.slack?.agentApps)
+    .filter((c) => c.unread > 0 || !muted.has(slackChannelKey(c.team, c.id)));
   const sidebarKeys = [...state.agents.map(agentKey), ...slackConversations.map(slackKey)];
   const extraGroups = new Map<string, string[]>();
   const extraPinned: string[] = [];
