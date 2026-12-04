@@ -758,9 +758,9 @@ yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"o
 ### a-watched-message-filter
 Viewports: both
 Set a phrase in the agent's Slack dialog. A matching integration alert reaches
-the agent as a notice in its Slack place (read-only: nothing is posted in the
-alert's thread, nothing reacted), and a routine event in the same channel
-creates neither a turn nor a notice.
+the agent as a read-only notice in its Slack place and gets one triage reply
+in the alert's thread. A routine event in the same channel creates neither a
+turn nor a post. Neither event gets a reaction.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Domain","engine":"codex","model":"fake-fast","effort":"low"},"ref":"domain"}' --wait '{"op":"agent.saved"}' --save domain=agent.id
@@ -772,8 +772,11 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ROUTINE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Custom Domains upsell viewed"}' | jq -r .ts)
 FAILURE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Link Domain Setup Failed"}' | jq -r .ts)
 for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "{{domain}}" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
-sleep 2
-curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" --arg routine "$ROUTINE" '(.posts | map(select(.thread_ts == $failed or .thread_ts == $routine)) | length == 0) and (.reactions[$failed] == null) and (.reactions[$routine] == null)'
+for i in $(seq 100); do
+  curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" 'any(.posts[]; .thread_ts == $failed)' >/dev/null && break
+  sleep 0.1
+done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" --arg routine "$ROUTINE" '(.posts | map(select(.thread_ts == $failed and .app == "agent")) | length == 1) and (all(.posts[]; .thread_ts != $routine)) and (.reactions[$failed] == null) and (.reactions[$routine] == null)'
 yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":{"css":".agent-place","hasText":"#incidents · thread · TEST-Link Domain Setup Failed"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".watched-notice","hasText":"TEST-Link Domain Setup Failed"}},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"failure-in-conversation"}]'
 yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"expect":"css:.agent-place","count":1},{"eval":"!document.querySelector(\".agent-places, .agent-page\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"routine-ignored"}]'
 yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'

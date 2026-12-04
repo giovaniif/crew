@@ -1692,9 +1692,12 @@ async fn watched_phrase_filters_automatic_slack_turns_but_keeps_mentions() {
     assert_eq!(msgs[0]["origin"]["threadTs"], failure);
     let text = msgs[0]["text"].as_str().unwrap();
     assert!(text.contains("TEST-Link Domain Setup Failed") && !text.contains("upsell viewed"), "{text}");
-    let state = fake.state();
-    assert!(FakeSlack::posts(&state, &failure).is_empty());
+    // Slack posting can finish after the engine turn. The matched alert gets
+    // its triage; the filtered alert gets neither a turn nor a Slack reply.
+    let state = fake.wait("triage in the matching alert's thread", |s| FakeSlack::posts(s, &failure).len() == 1).await;
+    assert!(FakeSlack::posts(&state, &failure)[0].contains("TEST-Link Domain Setup Failed"), "{state:#}");
     assert!(FakeSlack::posts(&state, &routine).is_empty());
+    assert!(state["reactions"][&failure].is_null() && state["reactions"][&routine].is_null());
 
     let mention = fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "text": "<@UAGENT> TEST-still hear me?" }));
     let place = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{mention}")).await;
