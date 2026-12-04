@@ -2034,31 +2034,17 @@ pub fn set_chat(app: &App, id: &str, sid: &str) {
     }
 }
 
-/// The engine input for a turn: the user's text, with the agent's preamble
-/// on the first turn of an agent's session.
-pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<String> {
-    let input = engine_input(app, sid, text).await?;
-    let Some(meta) = app.meta(sid) else { return Ok(input) };
-    if meta.chat_style || !meta.agent.as_deref().is_some_and(|id| app.agents.get(id).is_some()) {
-        return Ok(input);
-    }
-    // Every engine thread hears the chat style in its preamble; one an
-    // older yardd started hears it once, with its next message.
-    app.update_meta(sid, |m| m.chat_style = true);
-    let style = CHAT_STYLE.trim_start();
-    Ok(if input.contains("<chat_style>") {
-        input
-    } else if input.contains("\nThe user's message:\n") {
-        format!("{style}{input}")
-    } else {
-        format!("{style}\nThe user's message:\n{input}")
-    })
-}
-
-async fn engine_input(app: &Arc<App>, sid: &str, text: &str) -> Result<String> {
-    let Some(meta) = app.meta(sid) else { return Ok(text.to_string()) };
+/// Prepare a turn and report whether delivering it also migrates an existing
+/// conversation to chat-style instructions.
+pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<(String, bool)> {
+    let Some(meta) = app.meta(sid) else { return Ok((text.to_string(), false)) };
     let Some(agent) = meta.agent.as_deref().and_then(|id| app.agents.get(id)) else {
-        return Ok(text.to_string());
+        return Ok((text.to_string(), false));
+    };
+    let add_chat_style = !meta.chat_style;
+    let with_preamble = |earlier: &str| {
+        let tools = crate::agent_tools::offered(app, sid);
+        (preamble(&agent, earlier, tools, &setup_part(app, &agent, tools), text), add_chat_style)
     };
     let (turns, has_engine, history) = {
         let map = app.sessions.lock().unwrap();
@@ -2070,8 +2056,7 @@ async fn engine_input(app: &Arc<App>, sid: &str, text: &str) -> Result<String> {
         (events.iter().filter(|e| e["type"] == "turn_started").count(), session.is_some_and(|s| s.engine_ref.is_some()), history)
     };
     if meta.slack_place.is_some() && !has_engine && meta.fresh_context.is_none() {
-        let tools = crate::agent_tools::offered(app, sid);
-        return Ok(preamble(&agent, "", tools, &setup_part(app, &agent, tools), text));
+        return Ok(with_preamble(""));
     }
     if meta.slack_place.is_none() && turns <= 1 {
         // A conversation that takes over from one on another host starts
@@ -2080,20 +2065,26 @@ async fn engine_input(app: &Arc<App>, sid: &str, text: &str) -> Result<String> {
         if let Some(seed) = &seed {
             app.emit(sid, json!({ "type": "note", "text": format!("Started a fresh context: {}. {} keeps its notes and the latest messages.", seed.why, agent.name) }));
         }
-        let tools = crate::agent_tools::offered(app, sid);
-        return Ok(preamble(&agent, seed.as_ref().map_or("", |s| s.recap.as_str()), tools, &setup_part(app, &agent, tools), text));
+        return Ok(with_preamble(seed.as_ref().map_or("", |s| s.recap.as_str())));
     }
     let Some(why) = meta.fresh_context.clone() else {
-        if meta.notes_changed {
+        let context = if meta.notes_changed {
             app.update_meta(sid, |m| m.notes_changed = false);
             let current = if crate::agent_tools::offered(app, sid) { current_setup(app, &agent) } else { String::new() };
-            return Ok(format!("{}{current}\nThe user's message:\n{text}", notes_update(&agent)));
-        }
-        // Not set up yet: the first-run rules stay until it names itself.
-        if agent.setup {
-            return Ok(format!("{}\nThe user's message:\n{text}", setup_rules(&agent, crate::agent_tools::offered(app, sid))));
-        }
-        return Ok(text.to_string());
+            format!("{}{current}", notes_update(&agent))
+        } else if agent.setup {
+            // The first-run rules stay until the agent names itself.
+            setup_rules(&agent, crate::agent_tools::offered(app, sid))
+        } else {
+            String::new()
+        };
+        let style = if add_chat_style { CHAT_STYLE.trim_start() } else { "" };
+        let input = if style.is_empty() && context.is_empty() {
+            text.to_string()
+        } else {
+            format!("{style}{context}\nThe user's message:\n{text}")
+        };
+        return Ok((input, add_chat_style));
     };
     // A fresh engine thread in the same conversation: the preamble again,
     // then the latest exchanges, then the message.
@@ -2101,8 +2092,7 @@ async fn engine_input(app: &Arc<App>, sid: &str, text: &str) -> Result<String> {
     crate::sessions::start_engine(app, sid).await?;
     app.update_meta(sid, |m| m.fresh_context = None);
     app.emit(sid, json!({ "type": "note", "text": format!("Started a fresh context: {why}. {} keeps its notes and the latest messages.", agent.name) }));
-    let tools = crate::agent_tools::offered(app, sid);
-    Ok(preamble(&agent, &recap(&history), tools, &setup_part(app, &agent, tools), text))
+    Ok(with_preamble(&recap(&history)))
 }
 
 /// The user changed the agent's notes during the conversation.
@@ -2164,7 +2154,7 @@ pub fn recap(history: &[(String, String, u64)]) -> String {
 /// like a person in a chat, not like a report (owner, 2026-12-04: "mates
 /// conversations messages should be much smaller than normal sessions").
 /// Before the user's instructions, which win where they say otherwise.
-const CHAT_STYLE: &str = "\n<chat_style>\nThe user reads your replies as messages in a chat, often on a phone. Keep each reply short and friendly: a few sentences, like a message to a colleague. Lead with the answer or what you did, in plain sentences; no preamble, recap or wall of text, and no headings, tables or long lists unless the user asks for them. Do the work as thoroughly as it needs: only the reply is short. If there is more worth saying, offer it in one line rather than writing it all out. Your instructions below win where they say otherwise.\n</chat_style>\n";
+const CHAT_STYLE: &str = "\n<chat_style>\nThe user reads your replies as messages in a chat, often on a phone. Keep each reply short and friendly: a few sentences, like a message to a colleague. Lead with the answer or what you did, in plain sentences; no preamble, recap or wall of text, and no headings, tables or long lists unless the user asks for them. Do the work as thoroughly as it needs: only the reply is short. If there is more worth saying, offer it in one line rather than writing it all out. Follow the user’s instructions where they ask for a different style.\n</chat_style>\n";
 
 /// The preamble of an agent's first turn: who it is, then the user's notes.
 /// The notes are the user's own words, so they are given as instructions.

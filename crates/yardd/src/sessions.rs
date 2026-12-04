@@ -348,8 +348,8 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
     }
     let original = text;
     // An agent's session gives its engine more than the user typed.
-    let text = match crate::agents::prepare(app, sid, text).await {
-        Ok(input) => input,
+    let (text, mut chat_style) = match crate::agents::prepare(app, sid, text).await {
+        Ok(prepared) => prepared,
         Err(e) => {
             fail_turn(app, sid, &e);
             return;
@@ -385,7 +385,10 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
             eprintln!("yardd: {sid}: {e:#}; starting a fresh context");
             app.update_meta(sid, |m| m.fresh_context = Some("the engine could not continue the conversation".into()));
             sent = match crate::agents::prepare(app, sid, original).await {
-                Ok(input) => send_to(app, sid, &engine, &input, attachments).await,
+                Ok((input, includes_style)) => {
+                    chat_style = includes_style;
+                    send_to(app, sid, &engine, &input, attachments).await
+                }
                 Err(e) => Err(e),
             };
         }
@@ -394,6 +397,8 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
     // turn from its own task too, and only one of them may.
     if let Err(e) = sent {
         app.fail_open_turn(sid, &format!("{e:#}"));
+    } else if chat_style {
+        app.update_meta(sid, |m| m.chat_style = true);
     }
 }
 
