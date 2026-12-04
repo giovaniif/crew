@@ -32,6 +32,10 @@ final class HomeFeedUITests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Report a bug"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.images["Screenshot of this screen"].exists)
+        let preview = XCTAttachment(screenshot: app.screenshot())
+        preview.name = "iPhone bug report preview"
+        preview.lifetime = .keepAlways
+        add(preview)
         let note = app.textViews["bug-report-note"]
         note.tap()
         note.typeText("Test report from Slack")
