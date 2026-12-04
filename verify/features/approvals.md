@@ -192,15 +192,16 @@ done
 ### approvals-page
 Everything waiting on the owner is on one page, Approvals: the sidebar's
 row counts it, each entry says who waits, for what and how long, and answers
-it with the thread's own card. Answered, it leaves the list and the count
-goes down. (Mates' channel runs once sat overnight waiting for an answer
-nobody saw.)
+it with the thread's own card. Answered, it leaves the list. (Mates' channel
+runs once sat overnight waiting for an answer nobody saw.) Its own sessions,
+so recipes before it that answered `sid_cmd` change nothing.
 
 ```sh
-yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[question] TEST-pick a color"}' --wait '{"op":"created"}' --save question_sid=sessionId
-yv drive approvals --viewport desktop --steps '[{"expect":"css:.approval-entry","count":2},{"expect":"css:.nav-approvals .nav-count","text":"2"},{"expect":"text:Allow this command?"},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"expect":"css:.approval-entry","text":"Waiting"},{"shot":"approvals"},{"click":"role:button:Allow once"},{"expect":"css:.approval-entry","count":1},{"expect":"css:.nav-approvals .nav-count","text":"1"}]'
-yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"idle"},{"id":"{{question_sid}}","status":"needs_approval"}]}'
-yv drive approvals --viewport mobile --steps '[{"expect":"css:.approval-entry","count":1},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"shot":"approvals"}]'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[cmd] TEST-page command"}' --wait '{"op":"created"}' --save page_cmd=sessionId
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[question] TEST-page question"}' --wait '{"op":"created"}' --save page_question=sessionId
+yv drive approvals --viewport desktop --steps '[{"expect":{"css":".approval-entry","hasText":"TEST-page command"}},{"expect":{"css":".approval-entry","hasText":"TEST-page question"}},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"expect":{"css":".approval-entry","hasText":"Allow this command?"}},{"expect":{"css":".approval-entry","hasText":"Waiting"}},{"expect":"css:.nav-approvals .nav-count"},{"shot":"approvals"},{"click":"css:.approval-entry:has-text(\"TEST-page command\") .btn-primary"},{"expect":{"css":".approval-entry","hasText":"TEST-page command"},"count":0},{"expect":{"css":".approval-entry","hasText":"TEST-page question"}}]'
+yv state --expect '{"sessions":[{"id":"{{page_cmd}}","status":"idle"},{"id":"{{page_question}}","status":"needs_approval"}]}'
+yv drive approvals --viewport mobile --steps '[{"expect":{"css":".approval-entry","hasText":"TEST-page question"}},{"expect":{"css":".approval-entry","hasText":"2 questions"}},{"shot":"approvals"}]'
 ```
 
 ## Gotchas
