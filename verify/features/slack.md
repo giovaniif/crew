@@ -784,9 +784,9 @@ yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}
 
 ### mute-a-channel-in-crew
 
-A Slack channel can be muted from its Crew conversation header. Its ordinary
-unreads stay quiet across reloads, while mentions keep their badge. Unmuting
-restores the usual unread indicator.
+A muted Slack channel stays out of the normal sidebar across reloads and
+ordinary messages. Direct and channel-wide unread mentions bring it back
+with a badge. The palette can still open the channel by name.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
@@ -818,10 +818,14 @@ for vp in desktop mobile; do
   if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
 
   say 'TEST-quiet activity' 'TEST-quiet'
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:"css:.slack-row.muted-channel[title*=TEST-quiet]"},{expect:{css:".slack-row.unread",hasText:$name},count:0},{shot:"quiet-channel"}]')"
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0},{shot:"quiet-channel"},{click:"role:button:Go to session or page"},{fill:"role:combobox:Search sessions, pages and Slack",value:$name},{expect:{css:".navigation-option",hasText:$name}},{press:"Enter"},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
 
-  say '<@UOWNER> TEST-mention' 'TEST-mention'
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.muted-channel.unread",hasText:$name}},{expect:"css:.slack-row.muted-channel[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row.muted-channel",hasText:$name}},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
+  if [ "$vp" = desktop ]; then
+    say '<@UOWNER> TEST-mention' 'TEST-mention'
+  else
+    say '<!channel> TEST-mention' 'TEST-mention'
+  fi
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row.muted-channel[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
 done
 ```
 
