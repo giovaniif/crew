@@ -1,0 +1,37 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents a_mate_is_asked_for_short_chat_replies
+# exit 101 after 1354 ms at bf353e513abf8e7382696e813ca8b0ff83a3d66a
+
+
+running 1 test
+test a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not ... FAILED
+
+failures:
+
+---- a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not stdout ----
+
+thread 'a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not' (189330) panicked at crates/yardd/tests/agents.rs:139:5:
+You are Buddy, an agent the user set up in Crew, the app that runs their coding agents. Keep this role for the whole conversation.
+Crew's tools let you reach the user when you need them (notify_owner), message another agent and get its answer back (message_agent, list_agents), keep your memory up to date (remember, set_memory), post in a Slack thread you were asked in, at any time, as your own Slack app (slack_reply), and change your own setup when the user asks (update_setup: name, what you are for, instructions, look, model, folder, permission, Slack).
+
+<instructions>
+TEST-be kind
+</instructions>
+
+Your setup now: name Buddy; face (picked for you); colour blue; engine codex; model fake-fast; effort low; folder its own folder; permission ask, ask first (asks before changes and commands); Slack not connected for you. Models on Codex: fake-fast (Fake Fast), fake-deep (Fake Deep).
+
+The user's message:
+TEST-hi
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-189329-agents-chat-style-0 for inspection
+
+
+failures:
+    a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.37s
+
+
+   Compiling yardd v0.33.1 (/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.92s
+     Running tests/agents.rs (target/debug/build/yardd/3ee50e4fbe8b67d2/out/agents-3ee50e4fbe8b67d2)
+error: test failed, to rerun pass `-p yardd --test agents`

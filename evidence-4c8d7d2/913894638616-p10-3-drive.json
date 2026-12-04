@@ -1,0 +1,34 @@
+{
+  "ok": true,
+  "route": "session:s1a2416238fe6",
+  "build": {
+    "sha": "4c8d7d22cd07b5ac7af3e921b67323d7eb5c3f2d",
+    "short": "4c8d7d2",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T14:08:05.013Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/.verify/evidence/mate-bubbles-updated-4c8d7d22/7",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3510,
+      "steps": 3,
+      "failed": null,
+      "captures": [],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "getComputedStyle(document.querySelector(\".thread .prose\")).fontSize",
+          "value": "14px"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

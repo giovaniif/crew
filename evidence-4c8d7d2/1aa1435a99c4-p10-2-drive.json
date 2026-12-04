@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "4c8d7d22cd07b5ac7af3e921b67323d7eb5c3f2d",
+    "short": "4c8d7d2",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T14:08:05.013Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/.verify/evidence/mate-bubbles-updated-4c8d7d22/6",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 5666,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/.verify/evidence/mate-bubbles-updated-4c8d7d22/6/dark-mate-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.backgroundColor, s.color].join(\"|\"); })()",
+          "value": "rgb(122, 63, 209)|rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

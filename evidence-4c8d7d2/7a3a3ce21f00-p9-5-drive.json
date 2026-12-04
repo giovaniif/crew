@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "6a0f3a62ef1a1cc94238f372762a243225993c65",
+    "short": "6a0f3a6",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T13:59:08.795Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/.verify/evidence/mate-bubbles-updated/9",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5199,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/.verify/evidence/mate-bubbles-updated/9/dark-mate-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "getComputedStyle(document.querySelector(\".mate-bubble\")).color",
+          "value": "rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
