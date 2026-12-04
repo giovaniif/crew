@@ -630,6 +630,20 @@ the composer and session view in `App.tsx`.
   folder tagged `Meta.agent`); yardd answers `created { sessionId, ref }` as
   soon as it is known. In the agent's own folder it does not hold the folder;
   in a folder the user chose it runs in place, one writer at a time.
+- **A chat, not a report** (2026-12-04, owner: "mates conversations messages
+  should be much smaller than normal sessions … in bubbles, the same color
+  the mate is"). In any conversation of a mate (its main one, its Slack
+  places) each answer is a bubble on the left in the mate's colour, with
+  13 px type and tighter spacing than a session (`.mate-thread`,
+  `.mate-bubble`); the text is white or black, whichever has the higher WCAG
+  contrast with that colour (`ui/src/contrast.ts`; every mate colour reaches
+  4.5:1). Code blocks, tables and diagrams inside keep the page's colours.
+  The user's messages keep their grey bubble. Coding sessions are unchanged.
+  yardd asks for the same: every preamble carries `<chat_style>` (short,
+  friendly replies, no headings or tables unless asked; the work itself as
+  thorough as it needs), before the user's instructions so those win; a
+  conversation an older yardd started hears it once with its next message
+  (`Meta.chat_style`).
 - **Long life.** The engine thread resumes after a restart like any session's.
   When it cannot continue, the next turn starts a fresh engine thread in the
   same conversation: the preamble again, then the latest exchanges as records
