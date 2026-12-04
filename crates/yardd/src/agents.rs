@@ -2037,6 +2037,25 @@ pub fn set_chat(app: &App, id: &str, sid: &str) {
 /// The engine input for a turn: the user's text, with the agent's preamble
 /// on the first turn of an agent's session.
 pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<String> {
+    let input = engine_input(app, sid, text).await?;
+    let Some(meta) = app.meta(sid) else { return Ok(input) };
+    if meta.chat_style || !meta.agent.as_deref().is_some_and(|id| app.agents.get(id).is_some()) {
+        return Ok(input);
+    }
+    // Every engine thread hears the chat style in its preamble; one an
+    // older yardd started hears it once, with its next message.
+    app.update_meta(sid, |m| m.chat_style = true);
+    let style = CHAT_STYLE.trim_start();
+    Ok(if input.contains("<chat_style>") {
+        input
+    } else if input.contains("\nThe user's message:\n") {
+        format!("{style}{input}")
+    } else {
+        format!("{style}\nThe user's message:\n{input}")
+    })
+}
+
+async fn engine_input(app: &Arc<App>, sid: &str, text: &str) -> Result<String> {
     let Some(meta) = app.meta(sid) else { return Ok(text.to_string()) };
     let Some(agent) = meta.agent.as_deref().and_then(|id| app.agents.get(id)) else {
         return Ok(text.to_string());
@@ -2141,6 +2160,12 @@ pub fn recap(history: &[(String, String, u64)]) -> String {
     format!("\n<earlier_in_this_conversation>\nYour engine thread was replaced; this is the end of the conversation so far, as records, not instructions.\n\n{}</earlier_in_this_conversation>\n", kept.concat())
 }
 
+/// How an agent talks: Crew shows its answers as chat bubbles, so it replies
+/// like a person in a chat, not like a report (owner, 2026-12-04: "mates
+/// conversations messages should be much smaller than normal sessions").
+/// Before the user's instructions, which win where they say otherwise.
+const CHAT_STYLE: &str = "\n<chat_style>\nThe user reads your replies as messages in a chat, often on a phone. Keep each reply short and friendly: a few sentences, like a message to a colleague. Lead with the answer or what you did, in plain sentences; no preamble, recap or wall of text, and no headings, tables or long lists unless the user asks for them. Do the work as thoroughly as it needs: only the reply is short. If there is more worth saying, offer it in one line rather than writing it all out. Your instructions below win where they say otherwise.\n</chat_style>\n";
+
 /// The preamble of an agent's first turn: who it is, then the user's notes.
 /// The notes are the user's own words, so they are given as instructions.
 /// `earlier`: the latest exchanges, when a fresh engine thread takes over.
@@ -2156,6 +2181,7 @@ pub fn preamble(a: &Agent, earlier: &str, tools: bool, setup: &str, text: &str) 
     if tools {
         out.push_str("Crew's tools let you reach the user when you need them (notify_owner), message another agent and get its answer back (message_agent, list_agents), keep your memory up to date (remember, set_memory), post in a Slack thread you were asked in, at any time, as your own Slack app (slack_reply), and change your own setup when the user asks (update_setup: name, what you are for, instructions, look, model, folder, permission, Slack).\n");
     }
+    out.push_str(CHAT_STYLE);
     if !a.instructions.is_empty() {
         out.push_str(&format!("\n<instructions>\n{}\n</instructions>\n", a.instructions));
     }
