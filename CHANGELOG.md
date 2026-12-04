@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.33.3 (2026-12-04)
+
+- Crew waits for the old Mac app process to quit before reopening after an update, so an update restart only requests one window.
+- Mate replies use light tints of their colors with high-contrast text, links and inline code across all eight colors.
+- Slack read markers catch up on reconnect. Unread channels have a dot, and the selected conversation has a leading bar.
+- Use the bell in a Slack channel’s Crew header to hide it on this device. An unread direct mention or channel-wide tag brings it back. Search can always open it for unmuting.
+
 ## 0.33.2 (2026-12-04)
 
 - Use **⌘[** and **⌘]** to go back or forward through Crew on a Mac. Use **Ctrl+[** and **Ctrl+]** on Linux and Windows. The shortcuts work from the composer, and terminals keep their bracket keys.
