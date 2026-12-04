@@ -1,0 +1,99 @@
+{
+  "v": 1,
+  "claim": "Crew used a forced new macOS app instance before restart could finish. The updater now waits for the old process and reopens via normal LaunchServices activation, with only one restart in flight.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mac-update-window",
+  "base": "a44459ac7c3e93bf5f08686e3aa09d464f1ce504",
+  "head": "df713437d296080aaa7302e7f30c562583d5af47",
+  "changed": [
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/src/relaunch.rs"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-04T15:43:28.926Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "04a022bff73cd9449021e6abd34f74621b338e81",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "3d5a990a42f866f0b3dc31cb891cd95a0989395c72f921a7cc4ef241dfe2977c"
+        }
+      ],
+      "addedAt": "2026-12-04T15:43:28.982Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "04a022bff73cd9449021e6abd34f74621b338e81",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-p1-cmd.log",
+          "sha256": "3d5a990a42f866f0b3dc31cb891cd95a0989395c72f921a7cc4ef241dfe2977c"
+        }
+      ],
+      "addedAt": "2026-12-04T15:43:39.222Z",
+      "text": "A synthetic old process was still running when the previous forced-open command completed."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "df713437d296080aaa7302e7f30c562583d5af47",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "3362a8011afbae747649f171ebd86d955cbbc05c2dae7ec0a48066d0b9c6afe2"
+        }
+      ],
+      "addedAt": "2026-12-04T15:43:39.291Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "df713437d296080aaa7302e7f30c562583d5af47",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "b3fe7427f9c896731adf7b4ceba0d60b25666aebd9a592f395a4e7f13bb94afb"
+        }
+      ],
+      "addedAt": "2026-12-04T15:43:39.842Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "note",
+      "at": "df713437d296080aaa7302e7f30c562583d5af47",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T15:43:40.382Z",
+      "text": "The subprocess test verifies actual launcher ordering and arguments on Linux with a fake open command. This does not exercise macOS LaunchServices or the signed in-app updater."
+    }
+  ]
+}
