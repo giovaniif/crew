@@ -48,6 +48,7 @@ struct AutomationsView: View {
         }
         .navigationTitle("Automations")
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/automations") }
             ToolbarItem(placement: .topBarLeading) {
                 Button("Home", systemImage: "chevron.left") { app.showAutomations = false }
             }

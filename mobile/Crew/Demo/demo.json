@@ -669,6 +669,15 @@
     "updatedAt": 1799999700000
    },
    {
+    "id": "fixer",
+    "name": "Fixer",
+    "handle": "Fixer",
+    "color": "teal",
+    "face": "wink",
+    "about": "Receives bug reports.",
+    "engine": "codex"
+   },
+   {
     "id": "triage",
     "name": "Triage",
     "handle": "Triage",

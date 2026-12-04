@@ -4,7 +4,6 @@ struct HomeFeedView: View {
     let yard: Yard
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var size
-    @Environment(\.openURL) private var openURL
     @State private var query = ""
     @State private var deleting: AgentInfo?
 
@@ -56,15 +55,8 @@ struct HomeFeedView: View {
                     ProgressView("Connecting…")
                 } else if !search.isEmpty {
                     ContentUnavailableView.search(text: search)
-                } else if app.feedFilter == .slack && !yard.slack.connected && !yard.slack.shown {
-                    ContentUnavailableView {
-                        Label("Connect Slack", systemImage: "number")
-                    } description: {
-                        Text("Use the same Crew host on your phone and desktop to share your Slack inbox.")
-                    } actions: {
-                        Button("Open Connectors", action: openConnectors)
-                            .buttonStyle(.borderless)
-                    }
+                } else if app.feedFilter == .slack && yard.link == .online && !yard.slack.shown {
+                    ConnectSlackView(host: yard.host)
                 } else if app.feedFilter != .agents {
                     ContentUnavailableView("Nothing here yet", systemImage: "bubble.left.and.bubble.right")
                 }
@@ -77,10 +69,13 @@ struct HomeFeedView: View {
         .searchable(text: $query, prompt: "Search Crew")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { HostMenu(yard: yard) }
+            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/") }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("More", systemImage: "ellipsis.circle") {
                     Button("Automations", systemImage: "clock.arrow.2.circlepath") { app.showAutomations = true }
-                    Button("Connectors", systemImage: "powerplug", action: openConnectors)
+                    if let url = slackConnectorsURL(yard.host) {
+                        Link(destination: url) { Label("Connectors", systemImage: "powerplug") }
+                    }
                     Button("Settings", systemImage: "gearshape") { app.showSettings = true }
                 }
             }
@@ -149,6 +144,7 @@ struct HomeFeedView: View {
                 .padding(.vertical, 8)
             }
         }
+        .contentMargins(.horizontal, 10, for: .scrollContent)
         .scrollIndicators(.hidden)
     }
 
@@ -233,12 +229,6 @@ struct HomeFeedView: View {
 
     private func edit(_ agent: AgentInfo) -> some View {
         Button("Edit", systemImage: "pencil") { app.agentForm = FormRoute(host: agent.host, id: agent.id) }
-    }
-
-    private func openConnectors() {
-        guard var address = URLComponents(url: yard.host, resolvingAgainstBaseURL: false) else { return }
-        address.fragment = "/connectors"
-        if let url = address.url { openURL(url) }
     }
 
     private func newAgent() {
