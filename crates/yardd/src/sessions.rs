@@ -406,6 +406,17 @@ async fn send_to(app: &Arc<App>, sid: &str, engine: &str, text: &str, attachment
 }
 
 /// The user answered an approval. Engines call this before passing the answer on.
+/// Answer a session's approval, from a window or from Slack: each engine
+/// logs `approval_resolved` itself, before it passes the answer on.
+pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str, answers: Option<&Value>) -> anyhow::Result<()> {
+    let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
+    match meta.engine.as_str() {
+        "codex" => crate::codex::approve(app, sid, request_id, decision, answers).await,
+        "opencode" | "grok" | "gemini" => crate::acp::approve(app, sid, request_id, decision).await,
+        _ => crate::claude::approve(app, sid, request_id, decision, answers),
+    }
+}
+
 pub fn approval_resolved(app: &App, sid: &str, request_id: &str, decision: &str) {
     app.emit(sid, json!({ "type": "approval_resolved", "requestId": request_id, "decision": decision }));
 }

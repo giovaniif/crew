@@ -4,6 +4,7 @@
 mod accounts;
 mod agent_tools;
 mod agents;
+mod approvals;
 mod acp;
 mod attachments;
 mod automations;
@@ -159,6 +160,7 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(opencode::run_usage_refresh(app.clone()));
     tokio::spawn(sweep::run(app.clone()));
     tokio::spawn(slack::run(app.clone()));
+    tokio::spawn(approvals::run(app.clone()));
     tokio::spawn(release::run(app.clone()));
 
     // Queued messages: into the running turn at a step, or the next turn.

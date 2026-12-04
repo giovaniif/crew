@@ -189,6 +189,20 @@ for vp in desktop mobile; do
 done
 ```
 
+### approvals-page
+Everything waiting on the owner is on one page, Approvals: the sidebar's
+row counts it, each entry says who waits, for what and how long, and answers
+it with the thread's own card. Answered, it leaves the list and the count
+goes down. (Mates' channel runs once sat overnight waiting for an answer
+nobody saw.)
+
+```sh
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"permission":"ask","text":"[question] TEST-pick a color"}' --wait '{"op":"created"}' --save question_sid=sessionId
+yv drive approvals --viewport desktop --steps '[{"expect":"css:.approval-entry","count":2},{"expect":"css:.nav-approvals .nav-count","text":"2"},{"expect":"text:Allow this command?"},{"expect":"css:.approval-entry","text":"has a question"},{"expect":"css:.approval-entry","text":"Waiting"},{"shot":"approvals"},{"click":"role:button:Allow once"},{"expect":"css:.approval-entry","count":1},{"expect":"css:.nav-approvals .nav-count","text":"1"}]'
+yv state --expect '{"sessions":[{"id":"{{sid_cmd}}","status":"idle"},{"id":"{{question_sid}}","status":"needs_approval"}]}'
+yv drive approvals --viewport mobile --steps '[{"expect":"css:.approval-entry","count":1},{"expect":"css:.approval-entry","text":"has a question"},{"shot":"approvals"}]'
+```
+
 ## Gotchas
 - A decided approval folds into the turn's "Worked for … · Ran 1 command" row; open it to read "Allowed", "Always allowed" or "Denied". One the turn ended on (Stop, a failure, a yardd restart) reads "Not answered before the turn ended".
 - `role:button:Allow` matches "Allow once" and "Always allow"; name buttons in full or use `exact`.

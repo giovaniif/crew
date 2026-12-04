@@ -127,6 +127,13 @@ pub struct Meta {
     /// go to the agent at its next step (see `Delivery`); Stop hands them back.
     #[serde(default)]
     pub pending: Vec<Value>,
+    /// What the session waits on the owner for, oldest first: each open
+    /// `approval_request` as `{ requestId, kind, title, detail, questions?,
+    /// at }`, plus what yardd did about it (`notifiedAt`, `remindedAt`,
+    /// `reminders`, `dms`: see `approvals`). Kept on the meta so every
+    /// window, a hub's included, can list them without the session's log.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting: Vec<Value>,
     pub created_at: u64,
     pub updated_at: u64,
 }
@@ -594,6 +601,7 @@ impl App {
             last_turn: None,
             background: Vec::new(),
             pending: Vec::new(),
+            waiting: Vec::new(),
             created_at: now,
             updated_at: now,
         };
@@ -739,7 +747,8 @@ impl App {
                     let _ = self.replies.send(crate::origins::Owed { sid: sid.to_string(), origins, status: "approval".into(), text });
                 }
             }
-            let moved = status.is_some_and(|st| s.meta.status != st);
+            let waits = crate::approvals::track(&mut s.meta.waiting, s.events.last().unwrap_or(&Value::Null));
+            let moved = status.is_some_and(|st| s.meta.status != st) || waits;
             if let Some(st) = status {
                 s.meta.status = st.to_string();
             }
@@ -830,6 +839,7 @@ impl App {
             for mut l in loaded {
                 // Their processes went with the yardd that ran them.
                 l.meta.background.clear();
+                l.meta.waiting = crate::approvals::rebuild(&l.meta.status, std::mem::take(&mut l.meta.waiting), &l.events);
                 if l.meta.status == "queued" {
                     if l.meta.priority_slack_place() {
                         priority.push(l.meta.id.clone());

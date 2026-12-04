@@ -206,7 +206,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
       await page.getByRole("button", { name: "Settings", exact: true }).first().click();
       await page.getByRole("button", { name: "Manage hosts" }).click();
     }
-  } else if (route === "subscriptions" || route === "sessions") {
+  } else if (route === "subscriptions" || route === "sessions" || route === "approvals") {
     await page.getByRole("button", { name: "Go to session or page" }).click();
     const search = page.getByRole("combobox", { name: "Search sessions and pages" });
     await search.fill(route);
@@ -268,7 +268,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     if ((await row.count()) === 0) fail("no-session", `no Slack conversation ${name} in the sidebar`, "verify/yv state");
     await row.first().click();
   } else if (route !== "") {
-    throw new Usage(`unknown route ${route}: new | hosts | subscriptions | sessions | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`);
+    throw new Usage(`unknown route ${route}: new | hosts | subscriptions | sessions | approvals | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`);
   }
   // Picking a row closes the drawer; a shot taken mid-slide would show it half open.
   if (drawer) await page.locator(".sidebar").waitFor({ state: "hidden", timeout: 5000 });

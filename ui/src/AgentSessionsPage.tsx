@@ -9,7 +9,7 @@ import { slackPlaceRoute } from "./slackInbox";
 import { hostOf, hostOnline, routeHash, type Actions, type State } from "./store";
 import { queueWait } from "./hosts";
 
-function slackSource(state: State, session: SessionMeta, place?: SlackPlace): string | undefined {
+export function slackSource(state: State, session: SessionMeta, place?: SlackPlace): string | undefined {
   if (place) {
     const route = slackPlaceRoute(place, state.slackInbox);
     if (route) return routeHash(route);
