@@ -2,6 +2,46 @@ import XCTest
 
 final class HomeFeedUITests: XCTestCase {
     @MainActor
+    func testAllPillHasRoomAtTheStartOfTheScroller() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "home"]
+        app.launch()
+
+        let all = app.buttons["All"]
+        XCTAssertTrue(all.waitForExistence(timeout: 15))
+        let scroller = app.scrollViews.containing(.button, identifier: "All").firstMatch
+        XCTAssertTrue(scroller.exists)
+        XCTAssertGreaterThanOrEqual(all.frame.minX - scroller.frame.minX, 8)
+        all.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["slack-row-C01"].firstMatch.exists)
+    }
+
+    @MainActor
+    func testReportBugFromSlackIncludesTheScreen() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "home"]
+        app.launch()
+
+        let conversation = app.descendants(matching: .any)["slack-row-C01"].firstMatch
+        XCTAssertTrue(conversation.waitForExistence(timeout: 15))
+        conversation.tap()
+        let report = app.buttons["Report a bug"]
+        XCTAssertTrue(report.waitForExistence(timeout: 10))
+        report.tap()
+
+        XCTAssertTrue(app.navigationBars["Report a bug"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.images["Screenshot of this screen"].exists)
+        let note = app.textViews["bug-report-note"]
+        note.tap()
+        note.typeText("Test report from Slack")
+        app.buttons["Send report"].tap()
+        XCTAssertTrue(app.alerts["Report sent"].waitForExistence(timeout: 10))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertTrue(app.navigationBars["#deploys"].exists)
+    }
+
+    @MainActor
     func testHomeOpensSlackAndComposeOffersAllThreeActions() {
         continueAfterFailure = false
         let app = XCUIApplication()
