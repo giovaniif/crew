@@ -1,0 +1,51 @@
+{
+  "ok": false,
+  "route": "slack:TEST-Ana",
+  "build": {
+    "sha": "8eec03c78bd4a9189ad0f45a6d61abbfdb72d5b4",
+    "short": "8eec03c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T15:02:19.249Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-slack-reading-state/.verify/drives/2026-12-04T15-02-21-144Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 13125,
+      "steps": 6,
+      "failed": {
+        "step": 3,
+        "action": {
+          "expect": "css:.slack-row.unread:not(.active) .slack-unread-dot"
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": "/home/giovani/.yard/wt/switchyard/fix-slack-reading-state/.verify/drives/2026-12-04T15-02-21-144Z/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Threads\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n  - text: No sessions yet.\n  - group \"Slack\":\n    - button \"Slack\" [expanded]\n    - button \"Slack list options\"\n    - button \"TEST-sidebar-state\"\n    - 'button \"Actions for #TEST-sidebar-state\"'\n    - button \"TEST-Ana\"\n    - button \"Actions for TEST-Ana\"\n    - button \"TEST-Ana, TEST-Stranger 1 unread\": TEST-Ana, TEST-Stranger 1\n    - button \"Actions for TEST-Ana, TEST-Stranger\"\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - heading \"TEST-Ana\" [level=1]\n  - button \"Add TEST-Ana to favorites\"\n  - text: Direct message\n- button \"Load older messages\"\n- separator: Tuesday, December 1\n- strong: TEST-Ana\n- text: 12:02 PM TEST-are you around?\n- strong: bold\n- link \"a link\":\n  - /url: https://example.com\n- separator: Wednesday, December 2\n- strong: TEST-Owner\n- text: 12:02 PM TEST-yes, @TEST-Ana\n- separator: Yesterday\n- strong: TEST-Ana\n- text: 12:02 PM TEST-lunch tomorrow?\n- button \"thumbsup, 1\" [pressed]: 👍 1\n- button \"1 reply\":\n  - strong: 1 reply\n- textbox \"Message TEST-Ana\"\n- toolbar \"Formatting\":\n  - button \"Bold\"\n  - button \"Italic\"\n  - button \"Strikethrough\"\n  - button \"Code\"\n  - button \"Code block\"\n  - button \"Quote\"\n  - button \"Bulleted list\"\n  - button \"Numbered list\"\n  - button \"Link\"\n  - button \"Attach files\"\n- button \"Send\" [disabled]\n- text: Sends as you, in Slack · @ to mention someone\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 67%\": iso-host 0% · 67%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-slack-reading-state/.verify/drives/2026-12-04T15-02-21-144Z/sidebar-states-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"expect\":\"css:.slack-row.unread:not(.active) .slack-unread-dot\"}: for: Timeout 10000ms exceeded.",
+      "hint": "see /home/giovani/.yard/wt/switchyard/fix-slack-reading-state/.verify/drives/2026-12-04T15-02-21-144Z/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}

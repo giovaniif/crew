@@ -1,0 +1,158 @@
+{
+  "v": 1,
+  "claim": "Crew kept stale Slack unread markers until the later poll after restart, and unread channels looked too much like the selected conversation. Catch-up refreshes read markers, unread non-mentions get a dot and selection has its own leading bar.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-reading-state",
+  "base": "b663cbc75413bb23651517207d0bc2e3f8e3c046",
+  "head": "a24316f3105c334b30d48b14eb7b4d5d49bb1bbf",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-04T15:03:27.699Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8eec03c78bd4a9189ad0f45a6d61abbfdb72d5b4",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "4e626dbb8fb899ef0b8a4afb4f5886ec0605ada18ed9b4b33e32179cf16c7c52"
+        },
+        {
+          "path": "p1-sidebar-states-desktop.png",
+          "sha256": "ce514f2af32d528a928a762a48e695428e445b133e9e40ff0b06bc2b5c3c2cd6"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "43bb816797d2924d0317f8f95f7675ea05a456b7dcd507b616832bd0edaee559"
+        }
+      ],
+      "addedAt": "2026-12-04T15:03:27.756Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "8eec03c78bd4a9189ad0f45a6d61abbfdb72d5b4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "99af1d8a6bb08ac2a001e71f6c1a127bffed26106219a3b5185d853d6cfccacd"
+        }
+      ],
+      "addedAt": "2026-12-04T15:03:27.808Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack slack_read_mark_catches_up_when_crew_restarts -- --exact",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "a24316f3105c334b30d48b14eb7b4d5d49bb1bbf",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "372ad232fb220156dd9f10a69745086c6cb947d4a50f4028a160f757542553d8"
+        }
+      ],
+      "addedAt": "2026-12-04T15:11:18.862Z",
+      "cmd": "CARGO_BUILD_JOBS=2 RUST_TEST_THREADS=4 cargo test -p yardd --test slack && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a24316f3105c334b30d48b14eb7b4d5d49bb1bbf",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-3-drive.json",
+          "sha256": "bb9f8c51f6cdd5e5b0566feb006f42779871dd682c2df3bfe44c1a630f7e9023"
+        },
+        {
+          "path": "p4-2-sidebar-states-desktop.png",
+          "sha256": "89832335cd43a4d34930ef79b5fe4e5835df49a9d5972024fa1acc17eb84e27a"
+        },
+        {
+          "path": "p4-4-drive.json",
+          "sha256": "864cfdac325dba9ec5d192920d5295aa48b021b43602abd2cd946e39fc6b9c94"
+        },
+        {
+          "path": "p4-2-sidebar-states-mobile.png",
+          "sha256": "d80791b7761971140fd06070b0ee68bcf12390cdd19e7ea0f61c5b540b788642"
+        }
+      ],
+      "addedAt": "2026-12-04T15:11:53.096Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "a24316f3105c334b30d48b14eb7b4d5d49bb1bbf",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "30553d2f128fc70de7b1ef75ed8d48695f29162e706cd7edc4ca39f54fb4e5c2"
+        }
+      ],
+      "addedAt": "2026-12-04T15:11:53.454Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe a-watched-message-filter",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "a24316f3105c334b30d48b14eb7b4d5d49bb1bbf",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "863eef1870937e7cd377588bdc3af42dd90912f9bf65bad81de2be8f2a71b3c6"
+        }
+      ],
+      "addedAt": "2026-12-04T15:13:22.230Z",
+      "cmd": "verify/yv design-check --base b663cbc75413",
+      "exit": 0
+    }
+  ]
+}

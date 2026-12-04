@@ -1,0 +1,26 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe a-watched-message-filter
+# exit 0 after 88735 ms at a24316f3105c334b30d48b14eb7b4d5d49bb1bbf
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-04T15:13:22.187Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "a-watched-message-filter",
+          "status": "pass",
+          "ms": 87962
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "slack:TEST-Ana",
+  "build": {
+    "sha": "a24316f3105c334b30d48b14eb7b4d5d49bb1bbf",
+    "short": "a24316f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T15:09:05.743Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-slack-reading-state/.verify/evidence/slack-reading-head/1",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2753,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-slack-reading-state/.verify/evidence/slack-reading-head/1/sidebar-states-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "(() => { const unread = document.querySelector(\".slack-row.unread:not(.active)\"); const selected = document.querySelector(\".slack-row.active\"); const dot = unread.querySelector(\".slack-unread-dot\"); return getComputedStyle(selected).backgroundColor !== getComputedStyle(unread).backgroundColor && getComputedStyle(dot).backgroundColor === \"rgb(74, 21, 75)\"; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
