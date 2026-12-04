@@ -440,10 +440,9 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 
 ### a-mates-answers-are-bubbles-in-its-colour
 A mate's conversation reads as a chat, smaller than a coding session: each
-of its answers is a bubble on the left in the mate's own colour, its text
-white or black, whichever contrasts more with that colour (WCAG), so a light
-mate (amber) writes in black and a dark one (violet) in white; inline code,
-code blocks and links stay readable inside it. Type is smaller than in a
+of its answers is a bubble on the left tinted in the mate's own colour.
+Both amber and violet use the page text colour. Inline code, code blocks and
+links stay readable inside it. Type is smaller than in a
 session (13 px against 14 px). The user's own message keeps its grey bubble
 on the right. A coding session's answers are unchanged: no bubble, 14 px. On
 a phone the bubbles fit the window.
@@ -453,11 +452,62 @@ yv api '{"op":"agent.save","agent":{"name":"TEST-Sunny","engine":"codex","model"
 yv api '{"op":"agent.save","agent":{"name":"TEST-Night","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save night=agent.id
 yv api '{"op":"agent.ask","agentId":"{{sunny}}","text":"TEST-sunny says hi, see \u0060npm test\u0060 and https://example.com/TEST\n\n\u0060\u0060\u0060\nTEST-block line\n\u0060\u0060\u0060"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 yv api '{"op":"agent.ask","agentId":"{{night}}","text":"TEST-night says hi"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi"},{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.backgroundColor, s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()","equals":"rgb(183, 121, 31)|rgb(0, 0, 0)|13px|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(0, 0, 0)|true|rgb(243, 243, 243)|true"},{"shot":"light-mate"}]'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi"},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.backgroundColor, s.color].join(\"|\"); })()","equals":"rgb(122, 63, 209)|rgb(255, 255, 255)"},{"shot":"dark-mate"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi"},{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.getPropertyValue(\"--accent\").trim(), s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()","equals":"#b7791f|rgb(26, 26, 26)|13px|rgb(26, 26, 26)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(26, 26, 26)|true|rgb(243, 243, 243)|true"},{"shot":"light-mate"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi"},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.getPropertyValue(\"--accent\").trim(), s.color].join(\"|\"); })()","equals":"#7a3fd1|rgb(26, 26, 26)"},{"shot":"dark-mate"}]'
 yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.thread .prose"},{"expect":"css:.mate-bubble","count":0},{"eval":"getComputedStyle(document.querySelector(\".thread .prose\")).fontSize","equals":"14px"}]'
 yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi","inViewport":true},{"eval":"(() => { const r = document.querySelector(\".mate-bubble\").getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"light-mate"}]'
-yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi","inViewport":true},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble\")).color","equals":"rgb(255, 255, 255)"},{"shot":"dark-mate"}]'
+yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi","inViewport":true},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble\")).color","equals":"rgb(26, 26, 26)"},{"shot":"dark-mate"}]'
+```
+
+### every-mate-colour-is-readable
+
+Text, links and inline code in mate replies have at least 10:1 contrast over
+the bubble for every palette colour, and each bubble keeps its own visible tint.
+
+```sh
+check=$(cat <<'JS'
+(() => {
+  const bubble = document.querySelector(".mate-bubble");
+  const style = getComputedStyle(bubble);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const pixel = colour => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data];
+  };
+  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {
+    const v = value / 255;
+    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const background = pixel(style.backgroundColor);
+  const code = getComputedStyle(bubble.querySelector(".prose code"));
+  const codeBackground = pixel(code.backgroundColor);
+  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);
+  const page = pixel(getComputedStyle(document.body).backgroundColor);
+  const accent = pixel(style.getPropertyValue("--accent").trim());
+  const link = getComputedStyle(bubble.querySelector(".prose a"));
+  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),
+    ratio(luminance(background), luminance(pixel(link.color))),
+    ratio(luminance(composedCode), luminance(pixel(code.color)))];
+  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - (page[i] * 0.86 + accent[i] * 0.14)) <= 1);
+  if (Math.min(...ratios) < 10 || !tint || background[3] !== 255 || link.textDecorationLine !== "underline") {
+    throw new Error("Unreadable mate bubble: ratios " + ratios.map(v => v.toFixed(2)).join(", ") + ", fill " + background.join(", ") + ", tint " + tint);
+  }
+  return ratios.map(v => Number(v.toFixed(2)));
+})()
+JS
+)
+for color in green blue amber rose violet teal orange slate; do
+  name="TEST-Contrast-$color"
+  yv api "$(jq -nc --arg name "$name" --arg color "$color" '{op:"agent.save",agent:{name:$name,engine:"codex",model:"fake-fast",effort:"low",color:$color}}')" --wait '{"op":"agent.saved"}' --save palette_mate=agent.id
+  yv api '{"op":"agent.ask","agentId":"{{palette_mate}}","text":"TEST-contrast: Read `crew status` and https://example.com/TEST"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+  steps=$(jq -nc --arg name "$name" --arg check "$check" --arg color "$color" '[{click:("css:.agent-card[aria-label=\"" + $name + "\"] .agent-message")},{expect:("css:.mate-bubble.agent-" + $color),text:"Echo: TEST-contrast",inViewport:true},{shot:$color},{eval:$check}]')
+  yv drive agents --steps "$steps"
+done
 ```
 
 Slack DMs and channel threads open from **Slack places** on the agent’s page.

@@ -65,10 +65,6 @@
   --agent-teal: #0f8b8d;
   --agent-orange: #c2560c;
   --agent-slate: #556070;
-  /* Text on a mate's colour (its answer bubbles): white or black, whichever
-     contrasts more with that colour (contrast.ts, which a test keeps equal). */
-  --bubble-ink-light: #ffffff;
-  --bubble-ink-dark: #000000;
   /* Slack's aubergine, for its connector tile and the badge on messages from Slack. */
   --slack-ink: #4a154b;
   --slack-fill: #f5edf5;
@@ -1396,14 +1392,14 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .agent-avatar-md { width: 32px; height: 32px; }
 .agent-avatar-lg { width: 48px; height: 48px; }
 .agent-avatar-xl { width: 88px; height: 88px; }
-.agent-blue { background-color: var(--agent-blue); }
-.agent-green { background-color: var(--agent-green); }
-.agent-amber { background-color: var(--agent-amber); }
-.agent-rose { background-color: var(--agent-rose); }
-.agent-violet { background-color: var(--agent-violet); }
-.agent-teal { background-color: var(--agent-teal); }
-.agent-orange { background-color: var(--agent-orange); }
-.agent-slate { background-color: var(--agent-slate); }
+.agent-blue { --accent: var(--agent-blue); }
+.agent-green { --accent: var(--agent-green); }
+.agent-amber { --accent: var(--agent-amber); }
+.agent-rose { --accent: var(--agent-rose); }
+.agent-violet { --accent: var(--agent-violet); }
+.agent-teal { --accent: var(--agent-teal); }
+.agent-orange { --accent: var(--agent-orange); }
+.agent-slate { --accent: var(--agent-slate); }
 .agent-card { gap: 6px; }
 /* Cards in a row share its height and keep their footer on the bottom edge, so
    a two-line description does not push one card's buttons below its neighbour's
@@ -1435,15 +1431,12 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .agent-suggestions .btn-quiet:hover:not(:disabled) { color: var(--ink); background: var(--side); }
 .agent-suggestions .btn-quiet span:first-child { flex: 1 1 0; }
 .agent-says { display: flex; align-items: center; gap: 8px; margin: 4px 0 -4px; font-size: 13px; }
-/* A mate's conversation reads as a chat, smaller than a session: its answers
-   are bubbles on the left in its colour, the user's stay grey on the right.
-   Cards inside an answer (code, tables, diagrams) keep the page's colours. */
+/* Keep each mate's colour visible while maintaining comfortable contrast for
+   long replies. Cards inside the bubble keep the page's colours. */
 .mate-thread { gap: 10px; }
 .mate-thread .agent-says { margin: 2px 0 -4px; font-size: 12px; }
 .mate-thread .bubble { padding: 8px 12px; font-size: 13px; line-height: 1.5; }
-.mate-bubble { align-self: flex-start; min-width: 0; max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; }
-.mate-bubble.ink-light { color: var(--bubble-ink-light); }
-.mate-bubble.ink-dark { color: var(--bubble-ink-dark); }
+.mate-bubble { align-self: flex-start; min-width: 0; max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; color: var(--ink); background-color: var(--fill); background-color: color-mix(in srgb, var(--bg) 86%, var(--accent, var(--agent-slate))); }
 .mate-bubble .prose { gap: 6px; font-size: 13px; line-height: 1.5; }
 .mate-bubble .prose h3 { font-size: 13px; }
 .mate-bubble .prose code { background: transparent; outline: 1px solid currentColor; outline-offset: -1px; font-size: 12px; }
@@ -1465,7 +1458,7 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 /* Colours sit on the faces' grid, one under each face, so both rows line up. */
 .agent-faces, .agent-colors { display: grid; grid-template-columns: repeat(8, 48px); justify-content: space-between; gap: 10px; }
 .btn-icon.agent-swatch { justify-self: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
-.agent-swatch-dot { flex: none; width: 24px; height: 24px; border-radius: 50%; }
+.agent-swatch-dot { background-color: var(--accent); flex: none; width: 24px; height: 24px; border-radius: 50%; }
 .btn-icon.agent-swatch[aria-pressed="true"] { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
 /* The agent form: one centred column. The agent's face and name on top, then
    a card per concern, and a footer that stays in reach while scrolling. */

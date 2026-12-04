@@ -38,7 +38,6 @@ import { fileTarget } from "./fileLinks";
 import { saveFile } from "./filePreview";
 import { AttachmentPreview, FileLinks, FileView, fileLabel } from "./FileView";
 import { MermaidDiagram } from "./MermaidDiagram";
-import { mateBubbleClass } from "./contrast";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
@@ -3658,7 +3657,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       asker={ENGINE_NAME[meta.engine]}
       agents={state.agents}
       names={slackNames}
-      bubble={agent && mateBubbleClass(agent.color)}
+      bubble={agent && `mate-bubble agent-${agent.color}`}
     />
     )}
     </Fragment>
