@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "bf353e513abf8e7382696e813ca8b0ff83a3d66a",
+    "short": "bf353e5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T13:31:38.104Z"
+  },
+  "dir": ".verify/evidence/mate-bubbles-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 6916,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/mate-bubbles-base/light-mate-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/mate-bubbles-base/dark-mate-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.querySelectorAll(\".mate-bubble\").length",
+          "value": 0
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4788,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/mate-bubbles-base/light-mate-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/mate-bubbles-base/dark-mate-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.querySelectorAll(\".mate-bubble\").length",
+          "value": 0
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
