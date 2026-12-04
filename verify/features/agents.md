@@ -438,6 +438,28 @@ yv drive new --viewport desktop --steps '[{"expect":"role:group:Mates"},{"expect
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"wait":500},{"expect":{"css":".agent-dms .session-row","hasText":"TEST-Builder"},"inViewport":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"drawer"}]'
 ```
 
+### a-mates-answers-are-bubbles-in-its-colour
+A mate's conversation reads as a chat, smaller than a coding session: each
+of its answers is a bubble on the left in the mate's own colour, its text
+white or black, whichever contrasts more with that colour (WCAG), so a light
+mate (amber) writes in black and a dark one (violet) in white; inline code,
+code blocks and links stay readable inside it. Type is smaller than in a
+session (13 px against 14 px). The user's own message keeps its grey bubble
+on the right. A coding session's answers are unchanged: no bubble, 14 px. On
+a phone the bubbles fit the window.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Sunny","engine":"codex","model":"fake-fast","effort":"low","color":"amber"}}' --wait '{"op":"agent.saved"}' --save sunny=agent.id
+yv api '{"op":"agent.save","agent":{"name":"TEST-Night","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save night=agent.id
+yv api '{"op":"agent.ask","agentId":"{{sunny}}","text":"TEST-sunny says hi, see \u0060npm test\u0060 and https://example.com/TEST\n\n\u0060\u0060\u0060\nTEST-block line\n\u0060\u0060\u0060"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv api '{"op":"agent.ask","agentId":"{{night}}","text":"TEST-night says hi"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi"},{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.backgroundColor, s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()","equals":"rgb(183, 121, 31)|rgb(0, 0, 0)|13px|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(0, 0, 0)|true|rgb(243, 243, 243)|true"},{"shot":"light-mate"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi"},{"eval":"(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.backgroundColor, s.color].join(\"|\"); })()","equals":"rgb(122, 63, 209)|rgb(255, 255, 255)"},{"shot":"dark-mate"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"css:.thread .prose"},{"expect":"css:.mate-bubble","count":0},{"eval":"getComputedStyle(document.querySelector(\".thread .prose\")).fontSize","equals":"14px"}]'
+yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Sunny\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-sunny says hi","inViewport":true},{"eval":"(() => { const r = document.querySelector(\".mate-bubble\").getBoundingClientRect(); return r.left >= 0 && r.right <= document.documentElement.clientWidth && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"light-mate"}]'
+yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Night\"] .agent-message"},{"expect":"css:.mate-bubble","text":"Echo: TEST-night says hi","inViewport":true},{"eval":"getComputedStyle(document.querySelector(\".mate-bubble\")).color","equals":"rgb(255, 255, 255)"},{"shot":"dark-mate"}]'
+```
+
 Slack DMs and channel threads open from **Slack places** on the agent’s page.
 Each row has its own session and last activity. A pending Slack access request
 marks the place as needing approval. The Slack map exercises the list and its
