@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.33.1 (2026-12-04)
+
+- **Approvals in one place.** A new Approvals page lists everything waiting on you, across your mates and hosts: commands and edits to allow, questions to answer, and people asking to talk to a mate. Each shows who is waiting, where it came from, for how long, and you answer it right there. The sidebar counts them while any wait, and Cmd-K finds the page.
+- **Mates tell you when they wait.** A mate stuck on an approval in a channel or alert sends you a Slack DM from its own app with what it needs and a link back, with Allow and Deny buttons for commands. It reminds you after 15 minutes, then hourly, and the DM says how it ended once answered.
+- **Your prompts read as you in Slack, wherever the mate runs.** Your Mac shares your Slack identity with your hosts, so a prompt to a mate on a server, sent from the Mac, the iPhone or a browser, posts in its Slack DM with your name. Connectors says, per host, which way it posts.
+- **The Mac app is called Crew in Finder too.** An app updated from Switchyard renames its folder to Crew.app and reopens; if its background service runs from the old folder, it asks once to restart.
+
 ## 0.33.0 (2026-12-03)
 
 - **The app is Crew, and its agents are mates.** The window, the sidebar, the pages, the docs and the repository say Crew; the named agents you talk to are mates, in the sidebar's first section, on their page and everywhere a label names them. Searching Cmd-K for "agents" still finds them, as the old name still does.
