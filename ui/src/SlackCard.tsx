@@ -52,6 +52,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
           <button className="btn-text btn-small" onClick={actions.slackSyncSeen}>Dismiss import summary</button>
         </div>
       )}
+      <PostingAsYou view={view} state={state} />
       <ul className="connector-list">
         {view.allowed.map((p) => (
           <AllowedRow key={p.id} person={p} onRemove={() => actions.slack("slack.disallow", { user: p.id })} />
@@ -461,5 +462,35 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
       )}
       <p className="muted small">Tokens stay on this host, readable by you alone.</p>
     </div>
+  );
+}
+
+/** Where a prompt typed in Crew to a mate goes into its Slack DM as him: this
+ *  yardd and each host his Mac shared his Slack with (`slack::share_owner`),
+ *  or why it posts from the mate's app instead. */
+function PostingAsYou({ view, state }: { view: SlackView; state: State }) {
+  const rows: { key: string; on: string; ok: boolean; why?: string }[] = [];
+  const add = (key: string, on: string, post?: unknown, error?: string | null) => {
+    if (post) rows.push({ key, on, ok: true });
+    else if (error) rows.push({ key, on, ok: false, why: error });
+  };
+  add("here", "this Crew", view.ownerPost, view.ownerPostError);
+  for (const [id, h] of Object.entries(view.hosts ?? {})) add(id, hostName(state, id), h.ownerPost, h.ownerPostError);
+  if (!rows.length) return null;
+  return (
+    <ul className="connector-list slack-posting-as-you" aria-label="Prompts in Slack">
+      {rows.map((r) => (
+        <li key={r.key} className="connector">
+          <div className="connector-row">
+            <span className="connector-id">
+              <span className={`dot ${r.ok ? "connector-dot-connected" : "connector-dot-needs-auth"}`} aria-hidden="true" />
+              <span className="connector-name">Prompts to mates on {r.on}</span>
+              <span className="muted small connector-via">{r.ok ? "post in Slack as you" : "post from the mate's app"}</span>
+            </span>
+          </div>
+          {r.why && <p className="muted small slack-hint">{r.why}</p>}
+        </li>
+      ))}
+    </ul>
   );
 }
