@@ -1,0 +1,232 @@
+{
+  "v": 1,
+  "claim": "The iOS home filter clips the All pill and iOS cannot send a screenshot report to Fixer",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mobile-reporter-slack-sidebar",
+  "base": "a832be8b5fee64a5478e299fed7d83bc84b54bfd",
+  "head": "f4a4adb406d05d4b06a8d310c5ef1950643eaa22",
+  "changed": [
+    {
+      "status": "A",
+      "path": "mobile/Crew/Core/BugReport.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Demo/demo.json"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AutomationsView.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/Crew/UI/BugReportView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/NewSlackMessageView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SlackConversationView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SlackListView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/WorkspaceView.swift"
+    },
+    {
+      "status": "A",
+      "path": "mobile/CrewTests/BugReportTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/DemoTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/SlackTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-04T21:30:47.687Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8bff11f31eea4df5d4af5c9803f0ddf7b0c3d65d",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-light-home.png",
+          "sha256": "4153e5e96965959d2722764cdc0d9695076223fae6fad47b8f97821da8a752ac"
+        },
+        {
+          "path": "p1-light-slack-channel.png",
+          "sha256": "5debb4ab5f4cac78582afb3f0710c4c403399cbe3d097ae25f4a9fd061b17dde"
+        }
+      ],
+      "addedAt": "2026-12-04T21:30:50.581Z",
+      "text": "Build 88.1 has the same mobile source as the test-only commit. All is clipped on the left edge and the Slack toolbar has no reporter."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "8bff11f31eea4df5d4af5c9803f0ddf7b0c3d65d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "1806e2dd2c87ae6e6d5298089c7be611cebb9bcbd7c070d915d1593c6594bc27"
+        }
+      ],
+      "addedAt": "2026-12-04T21:30:50.697Z",
+      "text": "iPhone XCTest ran on the test-only commit and the build/test step failed before the reporter and spacing fixes. The optional demo screenshot phase was cancelled afterward.",
+      "cmd": "bash /tmp/crew-record-ios-test.sh 47415911686",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "1771f460f354bfdc2a5e059e07cf134893833e1f",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-crew-ios-reporter-failed-frame.png",
+          "sha256": "0501b2092276e0832f93ab2b18e7a64bb085771e8d9283c8b74ec217aa4399be"
+        },
+        {
+          "path": "p3-crew-ios-regression-1771.log",
+          "sha256": "16077f27a476e71be5bea9a1169ba3b2969d92fdebc63a91a4b0c034cc1bb631"
+        }
+      ],
+      "addedAt": "2026-12-04T21:30:52.025Z",
+      "text": "The first iOS implementation fixed All, but the test recording showed the reporter sheet with no preview and the screenshot assertion failed."
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "f4a4adb406d05d4b06a8d310c5ef1950643eaa22",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "46ebaf645584d75920aeecada50594453a44f83fe6c90d7afa1737eeccc5add7"
+        }
+      ],
+      "addedAt": "2026-12-04T21:30:52.136Z",
+      "text": "The exact head passed the native simulator XCTest suites, including the All pill geometry and screenshot report flow.",
+      "cmd": "bash /tmp/crew-record-ios-test.sh 47424790652",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "regression",
+      "at": "f4a4adb406d05d4b06a8d310c5ef1950643eaa22",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-crew-native-reporter-web-protocol-f4a.json",
+          "sha256": "3a6808841ad7d45ecefc4b1e0361b74e57e5a0e7162f24e14fab9fc81a947cd3"
+        }
+      ],
+      "addedAt": "2026-12-04T21:30:53.352Z",
+      "text": "The isolated web reporter recipes drive the same attachment and Fixer operations as native iOS.",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "bug-reporter/report-from-a-session",
+        "bug-reporter/report-at-390",
+        "bug-reporter/hidden-and-shown-again",
+        "bug-reporter/report-after-a-rename"
+      ]
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "f4a4adb406d05d4b06a8d310c5ef1950643eaa22",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "0e8a1386ceb325874e7e961b5ae4acf56312ef9377611bf0176eefbcb11835ec"
+        }
+      ],
+      "addedAt": "2026-12-04T21:30:53.461Z",
+      "cmd": "verify/yv design-check --base a832be8b5fee",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f4a4adb406d05d4b06a8d310c5ef1950643eaa22",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-light-home.png",
+          "sha256": "b150cb8c22e5ed4c57d1877632b97b33cf466611d3bb21afa5a6a2ad09b8dd26"
+        },
+        {
+          "path": "p7-dark-home.png",
+          "sha256": "4196d605006c9d033df6e228215ee8e91b5d79716e820f5687473698e0919249"
+        },
+        {
+          "path": "p7-light-slack-channel.png",
+          "sha256": "2cfb9082521adbc11563f2ebf21f9c6938a2bb3d4746f8a1eb3634429af5f9ea"
+        },
+        {
+          "path": "p7-light-ipad-slack-split.png",
+          "sha256": "43826736011a49940f3a56e3a4323568614fbba5ed54211728a3b2254312fcbb"
+        },
+        {
+          "path": "p7-reporter-preview.png",
+          "sha256": "a90669aabc2ee5314e83bd8c9214b06318d62f506f79a1f8670df7c6951e8754"
+        }
+      ],
+      "addedAt": "2026-12-04T21:56:32.405Z",
+      "text": "Exact-head iPhone and iPad simulator screenshots. The All pill clears the left scroll edge and the toolbar shows the reporter. The retained XCTest preview shows the Slack channel captured inside the report before sending."
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+$ bash /tmp/crew-record-ios-test.sh 47424790652
+# exit 0 after 1131 ms at f4a4adb406d05d4b06a8d310c5ef1950643eaa22
+
+iPhone simulator build/test on f4a4adb406d05d4b06a8d310c5ef1950643eaa22: success
+
