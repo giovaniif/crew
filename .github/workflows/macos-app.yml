@@ -38,6 +38,31 @@ jobs:
           CARGO_BUILD_JOBS: "3"
         run: app/build.sh
 
+      # Run by hand only, so a release never waits on a window opening: an app
+      # updated in place from Switchyard renames its folder to Crew.app and
+      # opens again from there.
+      - name: Smoke test the rename from Switchyard.app
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 5
+        run: |
+          dir="$(mktemp -d)"
+          ditto target/release/bundle/macos/Crew.app "$dir/Switchyard.app"
+          "$dir/Switchyard.app/Contents/MacOS/crew" > "$dir/first.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            [ -d "$dir/Crew.app" ] && pgrep -f "$dir/Crew.app/Contents/MacOS/crew" >/dev/null && break
+            sleep 1
+          done
+          cat "$dir/first.log"
+          ls "$dir"
+          ok=1
+          [ -d "$dir/Crew.app" ] || { echo "::error::Crew.app was not made"; ok=0; }
+          [ ! -e "$dir/Switchyard.app" ] || { echo "::error::Switchyard.app is still there"; ok=0; }
+          pgrep -f "$dir/Crew.app/Contents/MacOS/crew" >/dev/null || { echo "::error::Crew.app did not open again"; ok=0; }
+          pkill -f "$dir/" || true
+          pids="$(lsof -nP -t -iTCP:47717 -sTCP:LISTEN || true)"
+          [ -n "$pids" ] && kill $pids || true
+          [ "$ok" = 1 ]
+
       - name: Sign, notarize, make DMG
         env:
           MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
