@@ -33,6 +33,8 @@ use tauri::{
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
+mod bundle_name;
+
 /// Keep in step with `DEFAULT_PORT` in crates/yardd/src/main.rs.
 const DEFAULT_PORT: u16 = 47717;
 
@@ -267,7 +269,71 @@ fn restart_now(app: &AppHandle, port: u16) {
     if let Err(e) = stop_yardd(port) {
         eprintln!("crew: {e}");
     }
+    // The stopped yardd was the last thing using the bundle's paths, so an
+    // app still in its Switchyard folder takes its name now.
+    if let Some((from, to)) = pending_rename() {
+        if rename_and_relaunch(&from, &to) {
+            app.exit(0);
+            return;
+        }
+    }
     app.restart();
+}
+
+/// The rename a packaged app still owes its folder (`bundle_name`): the old
+/// bundle and the Crew.app it becomes.
+fn pending_rename() -> Option<(PathBuf, PathBuf)> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let exe = std::env::current_exe().ok()?;
+    let bundle = bundle_name::bundle_of(&exe)?;
+    bundled(&bundle.join("Contents/Resources"))?;
+    match bundle_name::plan(&bundle, |p| p.exists()) {
+        bundle_name::Plan::Rename { from, to } => Some((from, to)),
+        bundle_name::Plan::Taken(to) => {
+            eprintln!("crew: {} keeps its name: {} is already there", bundle.display(), to.display());
+            None
+        }
+        bundle_name::Plan::Keep => None,
+    }
+}
+
+/// A yardd started from inside `bundle` serves its UI and starts engines from
+/// paths in it; renaming the folder under it would break both. Unsure counts
+/// as yes.
+fn yardd_runs_from(bundle: &Path, port: u16) -> bool {
+    if health(port).is_none() {
+        return false;
+    }
+    let Ok(out) = Command::new("/usr/sbin/lsof").args(["-nP", "-t", &format!("-iTCP:{port}"), "-sTCP:LISTEN"]).output() else {
+        return true;
+    };
+    let prefix = bundle.to_string_lossy().to_string();
+    String::from_utf8_lossy(&out.stdout).split_whitespace().any(|pid| {
+        Command::new("/bin/ps")
+            .args(["-o", "command=", "-p", pid])
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim_start().starts_with(&prefix))
+            .unwrap_or(true)
+    })
+}
+
+/// Renames the bundle and opens the renamed copy. False leaves this process
+/// running as it was (the folder needs an administrator, or the open failed).
+fn rename_and_relaunch(from: &Path, to: &Path) -> bool {
+    if let Err(e) = bundle_name::rename(from, to) {
+        eprintln!("crew: {} keeps its name: {e}", from.display());
+        return false;
+    }
+    eprintln!("crew: renamed {} to {}", from.display(), to.display());
+    match Command::new("/usr/bin/open").arg("-n").arg(to).spawn() {
+        Ok(_) => true,
+        Err(e) => {
+            eprintln!("crew: could not open {}: {e}", to.display());
+            false
+        }
+    }
 }
 
 /// Asked first: the message says what happens to running turns (`restart_effect`).
@@ -625,6 +691,14 @@ fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 fn main() {
+    // An app updated in place from Switchyard keeps the old folder, and macOS
+    // names it after the folder. With no yardd running from inside it, it is
+    // renamed and opened again as Crew.app; otherwise the restart does it.
+    if let Some((from, to)) = pending_rename() {
+        if !yardd_runs_from(&from, port()) && rename_and_relaunch(&from, &to) {
+            return;
+        }
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -750,6 +824,17 @@ fn main() {
                         format!(
                             "Crew was updated, but the background service still runs the old version. \
                              Restart it now?\n\n{}",
+                            restart_effect(port)
+                        ),
+                    );
+                } else if let Some((from, _)) = pending_rename().filter(|(from, _)| from.parent().is_some_and(bundle_name::writable)) {
+                    let name = from.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                    ask_restart(
+                        app.handle(),
+                        port,
+                        format!(
+                            "Crew is still installed as {name}, so the Mac shows it by its old name. \
+                             Restart to rename it to Crew.app? The background service restarts with it.\n\n{}",
                             restart_effect(port)
                         ),
                     );
