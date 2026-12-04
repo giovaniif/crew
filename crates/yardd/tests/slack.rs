@@ -1692,9 +1692,12 @@ async fn watched_phrase_filters_automatic_slack_turns_but_keeps_mentions() {
     assert_eq!(msgs[0]["origin"]["threadTs"], failure);
     let text = msgs[0]["text"].as_str().unwrap();
     assert!(text.contains("TEST-Link Domain Setup Failed") && !text.contains("upsell viewed"), "{text}");
-    let state = fake.state();
-    assert!(FakeSlack::posts(&state, &failure).is_empty());
+    // Slack posting can finish after the engine turn. The matched alert gets
+    // its triage; the filtered alert gets neither a turn nor a Slack reply.
+    let state = fake.wait("triage in the matching alert's thread", |s| FakeSlack::posts(s, &failure).len() == 1).await;
+    assert!(FakeSlack::posts(&state, &failure)[0].contains("TEST-Link Domain Setup Failed"), "{state:#}");
     assert!(FakeSlack::posts(&state, &routine).is_empty());
+    assert!(state["reactions"][&failure].is_null() && state["reactions"][&routine].is_null());
 
     let mention = fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "text": "<@UAGENT> TEST-still hear me?" }));
     let place = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{mention}")).await;
@@ -2598,6 +2601,31 @@ async fn synced_inbox_with(fake: &FakeSlack, name: &str, extra: &[(&str, &str)])
     connect_me(&mut c).await;
     inbox_list(&mut c, "the DMs synced", |l| l.len() == 2).await;
     (sb, daemon, c)
+}
+
+#[tokio::test]
+async fn slack_read_mark_catches_up_when_crew_restarts() {
+    let fake = FakeSlack::start();
+    let slow_read_poll = ("YARD_SLACK_READ_MS", "600000");
+    let (sb, daemon, mut c) = synced_inbox_with(&fake, "slack-read-after-restart", &[slow_read_poll]).await;
+    let before_restart = fake.say(json!({ "app": "you", "user": "UANA", "channel": "D0ANA", "text": "TEST-unread before restart" }));
+    inbox_list(&mut c, "the unread DM", |rows| rows.iter().any(|row| row["id"] == "D0ANA" && row["lastTs"] == before_restart.as_str() && row["unread"].as_i64().is_some_and(|n| n > 0))).await;
+    drop(c);
+    daemon.stop();
+
+    // The owner opens Ana's DM in Slack while Crew is down. A second DM
+    // received in the same gap should still show as unread.
+    let read = fake.request("POST", "/_fake/read", &json!({ "channel": "D0ANA" }));
+    assert_eq!(read["ok"], true);
+    let still_unread = fake.say(json!({ "app": "you", "user": "USTRANGER", "channel": "G0TRIO", "text": "TEST-not yet read" }));
+    let daemon = sb.start_with(&[("YARD_SLACK_API", &fake.api()), slow_read_poll]);
+    let mut c = daemon.client().await;
+    let rows = inbox_list(&mut c, "the post-restart catch-up", |rows| {
+        rows.iter().any(|row| row["id"] == "G0TRIO" && row["lastTs"] == still_unread.as_str() && row["unread"].as_i64().is_some_and(|n| n > 0))
+    }).await;
+    let ana = rows.iter().find(|row| row["id"] == "D0ANA").unwrap();
+    assert_eq!(ana["lastRead"], before_restart.as_str(), "{ana}");
+    assert_eq!(ana["unread"], 0, "{ana}");
 }
 
 #[tokio::test]

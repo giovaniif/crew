@@ -758,9 +758,9 @@ yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"o
 ### a-watched-message-filter
 Viewports: both
 Set a phrase in the agent's Slack dialog. A matching integration alert reaches
-the agent as a notice in its Slack place (read-only: nothing is posted in the
-alert's thread, nothing reacted), and a routine event in the same channel
-creates neither a turn nor a notice.
+the agent as a read-only notice in its Slack place and gets one triage reply
+in the alert's thread. A routine event in the same channel creates neither a
+turn nor a post. Neither event gets a reaction.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Domain","engine":"codex","model":"fake-fast","effort":"low"},"ref":"domain"}' --wait '{"op":"agent.saved"}' --save domain=agent.id
@@ -772,11 +772,39 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 ROUTINE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Custom Domains upsell viewed"}' | jq -r .ts)
 FAILURE=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BPOSTHOG","subtype":"bot_message","text":"TEST-Link Domain Setup Failed"}' | jq -r .ts)
 for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "{{domain}}" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
-sleep 2
-curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" --arg routine "$ROUTINE" '(.posts | map(select(.thread_ts == $failed or .thread_ts == $routine)) | length == 0) and (.reactions[$failed] == null) and (.reactions[$routine] == null)'
+for i in $(seq 100); do
+  curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" 'any(.posts[]; .thread_ts == $failed)' >/dev/null && break
+  sleep 0.1
+done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" --arg routine "$ROUTINE" '(.posts | map(select(.thread_ts == $failed and .app == "agent")) | length == 1) and (all(.posts[]; .thread_ts != $routine)) and (.reactions[$failed] == null) and (.reactions[$routine] == null)'
 yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":{"css":".agent-place","hasText":"#incidents · thread · TEST-Link Domain Setup Failed"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".watched-notice","hasText":"TEST-Link Domain Setup Failed"}},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"failure-in-conversation"}]'
 yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"expect":"css:.agent-place","count":1},{"eval":"!document.querySelector(\".agent-places, .agent-page\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"routine-ignored"}]'
 yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'
+```
+
+### unread-channel-and-selected-row-look-different
+
+An unread Slack channel without mentions shows a dot beside its title. The open
+conversation has its own selection treatment and exposes `aria-current`.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "D0ANA")' >/dev/null && break
+  sleep 0.2
+done
+curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0STATES","name":"TEST-sidebar-state"}' >/dev/null
+yv api '{"op":"slack.inbox.import","channel":"C0STATES","on":true}' --wait '{"op":"slack.inbox.imported"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0STATES","user":"UANA","text":"TEST-not a mention"}' >/dev/null
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "C0STATES" and .unread > 0 and .mentions == 0)' >/dev/null && break
+  sleep 0.2
+done
+steps='[{"expect":{"css":".slack-row.unread","hasText":"TEST-sidebar-state"}},{"expect":{"css":".slack-row.active","hasText":"TEST-Ana"}},{"shot":"sidebar-states"},{"expect":"css:.slack-row.unread:not(.active) .slack-unread-dot"},{"expect":"css:.slack-row.active[aria-current=page]"},{"eval":"(() => { const unread = document.querySelector(\".slack-row.unread:not(.active)\"); const selected = document.querySelector(\".slack-row.active\"); const dot = unread.querySelector(\".slack-unread-dot\"); return getComputedStyle(selected).backgroundColor !== getComputedStyle(unread).backgroundColor && getComputedStyle(dot).backgroundColor === \"rgb(74, 21, 75)\"; })()","equals":true}]'
+yv drive 'slack:TEST-Ana' --viewport desktop --steps "$steps"
+yv drive 'slack:TEST-Ana' --viewport mobile --steps "$(jq -nc --argjson steps "$steps" '[{click:"role:button:Open sessions"}] + $steps')"
 ```
 
 ### read-in-slack-read-here
