@@ -56,11 +56,11 @@ struct HomeFeedView: View {
                     ProgressView("Connecting…")
                 } else if !search.isEmpty {
                     ContentUnavailableView.search(text: search)
-                } else if app.feedFilter == .slack && !yard.slack.connected && !yard.slack.shown {
+                } else if app.feedFilter == .slack && yard.link == .online && !yard.slack.shown {
                     ContentUnavailableView {
                         Label("Connect Slack", systemImage: "number")
                     } description: {
-                        Text("Use the same Crew host on your phone and desktop to share your Slack inbox.")
+                        Text("Connect your Slack account on \(yard.host.host ?? "this Crew host") to share its inbox across devices.")
                     } actions: {
                         Button("Open Connectors", action: openConnectors)
                             .buttonStyle(.borderless)
@@ -77,6 +77,7 @@ struct HomeFeedView: View {
         .searchable(text: $query, prompt: "Search Crew")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { HostMenu(yard: yard) }
+            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/") }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu("More", systemImage: "ellipsis.circle") {
                     Button("Automations", systemImage: "clock.arrow.2.circlepath") { app.showAutomations = true }
@@ -149,6 +150,7 @@ struct HomeFeedView: View {
                 .padding(.vertical, 8)
             }
         }
+        .contentMargins(.horizontal, 10, for: .scrollContent)
         .scrollIndicators(.hidden)
     }
 

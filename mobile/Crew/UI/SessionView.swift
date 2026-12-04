@@ -126,6 +126,7 @@ struct SessionView: View {
                     .accessibilityIdentifier("agent-conversation-title")
                 }
             }
+            ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/s/\(id)") }
             ToolbarItem(placement: .topBarTrailing) { menu }
         }
         .onAppear {
