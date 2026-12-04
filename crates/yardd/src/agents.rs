@@ -1331,6 +1331,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             app.tools.hub_connected(hub, direct);
             crate::slack::resume_approvals(app, Some(hub));
         }
+        // His hub shares his Slack identity, so a prompt to an agent here
+        // reads in its Slack DM as him (`slack::share_owner`).
+        "agent.hosted.owner" => crate::slack::share_owner(app, &msg["owner"])?,
         "agent.hosted.answer" => app.tools.answered(direct, msg),
         "agent.hosted.leave" => {
             let id = msg["id"].as_str().context("missing `id`")?;

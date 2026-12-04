@@ -537,9 +537,30 @@ async fn serve_host(
     if sink.send(Message::Text(hello.to_string())).await.is_err() {
         return;
     }
+    // His own Slack, so a prompt to an agent on the host reads in its Slack
+    // DM as him (`slack::share_owner`): shared now, again when it changes,
+    // and withdrawn when he disconnects it here. A hub that never had it
+    // says nothing, so it cannot wipe what another hub shared.
+    let mut owner_changes = app.slack.owner_changes();
+    let mut shared = app.slack.owner_identity();
+    if let Some(owner) = &shared {
+        if sink.send(Message::Text(json!({ "op": "agent.hosted.owner", "owner": owner }).to_string())).await.is_err() {
+            return;
+        }
+    }
     let (answers, mut answers_rx) = mpsc::unbounded_channel::<Value>();
     loop {
         tokio::select! {
+            Ok(()) = owner_changes.changed() => {
+                let now = app.slack.owner_identity();
+                if now != shared {
+                    let owner = now.clone().unwrap_or(Value::Null);
+                    shared = now;
+                    if sink.send(Message::Text(json!({ "op": "agent.hosted.owner", "owner": owner }).to_string())).await.is_err() {
+                        return;
+                    }
+                }
+            }
             incoming = stream.next() => match incoming {
                 Some(Ok(Message::Text(text))) => {
                     if text.contains("\"op\":\"snapshot\"") || text.contains("\"op\":\"agents\"") || text.contains("\"op\":\"slack\"") {
