@@ -779,6 +779,31 @@ yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText"
 yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'
 ```
 
+### unread-channel-and-selected-row-look-different
+
+An unread Slack channel without mentions shows a dot beside its title. The open
+conversation has its own selection treatment and exposes `aria-current`.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "D0ANA")' >/dev/null && break
+  sleep 0.2
+done
+curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0STATES","name":"TEST-sidebar-state"}' >/dev/null
+yv api '{"op":"slack.inbox.import","channel":"C0STATES","on":true}' --wait '{"op":"slack.inbox.imported"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0STATES","user":"UANA","text":"TEST-not a mention"}' >/dev/null
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "C0STATES" and .unread > 0 and .mentions == 0)' >/dev/null && break
+  sleep 0.2
+done
+steps='[{"expect":{"css":".slack-row.unread","hasText":"TEST-sidebar-state"}},{"expect":{"css":".slack-row.active","hasText":"TEST-Ana"}},{"shot":"sidebar-states"},{"expect":"css:.slack-row.unread:not(.active) .slack-unread-dot"},{"expect":"css:.slack-row.active[aria-current=page]"},{"eval":"(() => { const unread = document.querySelector(\".slack-row.unread:not(.active)\"); const selected = document.querySelector(\".slack-row.active\"); const dot = unread.querySelector(\".slack-unread-dot\"); return getComputedStyle(selected).backgroundColor !== getComputedStyle(unread).backgroundColor && getComputedStyle(dot).backgroundColor === \"rgb(74, 21, 75)\"; })()","equals":true}]'
+yv drive 'slack:TEST-Ana' --viewport desktop --steps "$steps"
+yv drive 'slack:TEST-Ana' --viewport mobile --steps "$(jq -nc --argjson steps "$steps" '[{click:"role:button:Open sessions"}] + $steps')"
+```
+
 ### read-in-slack-read-here
 Viewports: desktop
 A conversation he reads in Slack itself loses its unread count here: yardd
