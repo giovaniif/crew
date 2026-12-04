@@ -934,6 +934,33 @@ curl -sf "$(v slack)/_fake/state" | jq -e 'any(.posts[]; .channel == "D0OWNER" a
 yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":true},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"expect":"css:.thread .origin-slack","text":"Via Slack"},{"expect":"css:.thread","text":"Add a step to verify the public beta."},{"expect":"css:.thread","text":"Added a public beta check to the checklist."},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
 ```
 
+### prompts-to-a-mate-on-a-host-post-as-you
+Viewports: both
+His Slack is this yardd's (his Mac); TEST-Far runs on a host (TEST-slack-box,
+a second isolated yardd on the same fake Slack) with its own app there. This
+yardd shares his Slack identity with the host, so a prompt typed here to
+TEST-Far goes into its Slack DM as him, with his user token and no "You, from
+Crew" line, and Connectors says so for that host.
+
+```sh
+yv var set slack_remote_port "$(yv iso up --name map-slack-remote --env "YARD_SLACK_API=$(v slack)/api/,YARD_ALLOW_ORIGIN=https://yard.test" | jq -r .iso.port)"
+yv api '{"op":"host.add","name":"TEST-slack-box","kind":"direct","url":"ws://127.0.0.1:{{slack_remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-slack-box","status":"connected","ownAgents":true}]}' --save slack_box='hosts[name=TEST-slack-box].id'
+yv api '{"op":"agent.save","agent":{"name":"TEST-Far","engine":"codex","model":"fake-fast","effort":"low","color":"teal","about":"TEST-runs on the server","host":"{{slack_box}}"},"ref":"far-owner"}' --wait '{"op":"agent.saved"}' --save far=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{far}}","origin":"http://127.0.0.1","ref":"grant-far-owner"}' --wait '{"op":"slack","ref":"grant-far-owner"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{far}}","token":"xoxb-agent-2-TEST","ref":"bot-far-owner"}' --wait '{"op":"slack","ref":"bot-far-owner"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{far}}","token":"xapp-1-agent-TEST","ref":"app-far-owner"}' --wait '{"op":"slack","ref":"app-far-owner"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-owner"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-owner"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-owner"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do yv state --full 2>/dev/null | grep -q '"ownerPost":{' && break; sleep 0.2; done
+yv api '{"op":"agent.ask","agentId":"{{far}}","text":"TEST-first words","ref":"ask-far-owner"}' --wait '{"op":"created","ref":"ask-far-owner"}' --save far_chat=sessionId
+yv api '{"op":"session.send","sessionId":"{{far_chat}}","text":"TEST-typed on the Mac"}'
+for i in $(seq 100); do curl -s "$(v slack)/_fake/state" | jq -e '[.calls[] | select(.method == "chat.postMessage" and .token == "user" and .params.text == "TEST-typed on the Mac")] | length == 1' > /dev/null && break; sleep 0.2; done
+curl -s "$(v slack)/_fake/state" | jq -e '[.calls[] | select(.method == "chat.postMessage" and .token == "user" and .params.text == "TEST-typed on the Mac")] | length == 1'
+curl -s "$(v slack)/_fake/state" | jq -e '[.posts[] | select((.text // "") | startswith("*You, from Crew*"))] | length == 0'
+yv drive connectors --viewport both --steps '[{"expect":"text:Prompts to mates on TEST-slack-box"},{"eval":"document.querySelector(\".slack-posting-as-you .connector-via\").textContent","equals":"post in Slack as you"},{"eval":"(() => { document.querySelector(\".slack-posting-as-you\").scrollIntoView({ block: \"center\" }); return true; })()","equals":true},{"shot":"posting-as-you"}]'
+```
+
 ### a-mates-slack-dm-is-the-mate
 Viewports: both
 His own Slack lists his DM with a mate's app (the fake's D0OWNER, a DM with

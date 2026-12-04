@@ -93,6 +93,26 @@ struct Config {
     /// The public https address Slack sends agents' apps' events to (set in
     /// the UI; `YARD_SLACK_PUBLIC_URL` wins). Empty: Socket Mode.
     public_url: String,
+    /// His own Slack identity as his hub (the Crew on his Mac) shared it
+    /// (`agent.hosted.owner`), for one thing only: a prompt typed in Crew to
+    /// an agent here goes into the agent's Slack DM as him. It starts no
+    /// inbox and no connection of his here (that is `me`). Kept like the
+    /// agents' bot tokens, so it holds across a restart and for prompts from
+    /// the phone or a browser when his Mac is away.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owner_post: Option<OwnerPost>,
+    /// Why the shared identity was dropped (Slack refused its token), for
+    /// Connectors; cleared when a new one is shared.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    owner_post_error: Option<String>,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+struct OwnerPost {
+    team_id: String,
+    user_id: String,
+    token: String,
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -444,6 +464,8 @@ impl Slack {
             "places": cfg.places,
             "workspaces": cfg.workspaces.iter().map(|w| json!({ "teamId": w.team_id, "teamName": if w.team_name.is_empty() { &w.team_id } else { &w.team_name } })).collect::<Vec<_>>(),
             "agentApps": self.apps_view(&cfg),
+            "ownerPost": cfg.owner_post.as_ref().map(|o| json!({ "teamId": o.team_id, "userId": o.user_id, "token": hint(&o.token) })),
+            "ownerPostError": cfg.owner_post_error,
             // Slack's events to agents' new apps come here, over HTTP.
             "publicUrl": public,
             "publicUrlFixed": fixed.is_some(),
@@ -529,6 +551,45 @@ impl Slack {
 
     fn me(&self) -> Option<MyApp> {
         self.cfg.lock().unwrap().me.clone()
+    }
+
+    /// His Slack identity as this yardd can share it with its hosts
+    /// (`agent.hosted.owner`): his user token and who he is, once he
+    /// connected his own Slack here.
+    pub fn owner_identity(&self) -> Option<Value> {
+        let m = self.me()?;
+        (!m.user_token.is_empty() && !m.user_id.is_empty() && !m.team_id.is_empty())
+            .then(|| json!({ "teamId": m.team_id, "userId": m.user_id, "token": m.user_token }))
+    }
+
+    /// Wakes when his own Slack here changes (connected, a new token, removed).
+    pub fn owner_changes(&self) -> watch::Receiver<u64> {
+        self.changed.subscribe()
+    }
+
+    /// The token that posts as the owner of `record`'s app: his own Slack
+    /// here, else the identity his hub shared, when it is his in that
+    /// workspace. The flag says it is the shared one.
+    fn owner_token(&self, record: &AgentApp) -> Option<(String, bool)> {
+        if let Some(token) = self.me().map(|m| m.user_token).filter(|t| !t.is_empty()) {
+            return Some((token, false));
+        }
+        let cfg = self.cfg.lock().unwrap();
+        cfg.owner_post
+            .as_ref()
+            .filter(|o| o.team_id == record.team_id && o.user_id == record.owner && !o.token.is_empty())
+            .map(|o| (o.token.clone(), true))
+    }
+
+    /// Slack refused the shared identity's token: it is dropped, and
+    /// Connectors says why until his hub shares a new one.
+    fn drop_owner_post(&self, token: &str, why: &str) {
+        self.change(|c| {
+            if c.owner_post.as_ref().is_some_and(|o| o.token == token) {
+                c.owner_post = None;
+                c.owner_post_error = Some(why.to_string());
+            }
+        });
     }
 
     /// Changes the owner's app in place; his connection redials.
@@ -793,7 +854,7 @@ pub fn view(app: &App) -> Value {
         if theirs.is_object() {
             // `me`: the owner's own Slack as that host has it (never a
             // token), so a window here can show it when this yardd has none.
-            hosts.insert(h.id.clone(), json!({ "workspaces": theirs["workspaces"], "canRedirect": theirs["canRedirect"], "publicUrl": theirs["publicUrl"], "me": theirs["me"] }));
+            hosts.insert(h.id.clone(), json!({ "workspaces": theirs["workspaces"], "canRedirect": theirs["canRedirect"], "publicUrl": theirs["publicUrl"], "me": theirs["me"], "ownerPost": theirs["ownerPost"], "ownerPostError": theirs["ownerPostError"] }));
         }
     }
     // Newest first, as each host keeps them.
@@ -2384,6 +2445,37 @@ fn shared_dm_app(slack: &Slack, origin: &Value) -> Option<AgentApp> {
         .then_some(record)
 }
 
+/// `agent.hosted.owner`: his hub shares his Slack identity (`owner`), or
+/// says it is gone (null). Only another Crew sends it (`agents::
+/// window_may_send`); it is kept like the agents' bot tokens.
+pub fn share_owner(app: &App, owner: &Value) -> Result<()> {
+    let id_ok = |v: &Value| v.as_str().filter(|s| !s.is_empty() && s.len() <= 32 && s.chars().all(|c| c.is_ascii_alphanumeric())).map(str::to_string);
+    let next = if owner.is_null() {
+        None
+    } else {
+        let token = owner["token"].as_str().filter(|t| t.starts_with("xoxp-") && t.len() <= 256 && !t.chars().any(char::is_whitespace)).context("not a user token")?;
+        Some(OwnerPost { team_id: id_ok(&owner["teamId"]).context("invalid team id")?, user_id: id_ok(&owner["userId"]).context("invalid user id")?, token: token.to_string() })
+    };
+    let changed = {
+        let cfg = app.slack.cfg.lock().unwrap();
+        cfg.owner_post != next || (next.is_some() && cfg.owner_post_error.is_some())
+    };
+    if changed {
+        app.slack.change(|c| {
+            c.owner_post = next;
+            c.owner_post_error = None;
+        });
+        broadcast(app);
+    }
+    Ok(())
+}
+
+/// Slack's answer for a token it no longer takes.
+fn token_refused(e: &anyhow::Error) -> bool {
+    let text = format!("{e:#}");
+    ["invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive", "no_permission", "missing_scope"].iter().any(|code| text.contains(code))
+}
+
 /// Publish prompts from this turn before the engine's answer can be sent.
 /// A failed Slack call leaves the Crew turn usable and visible.
 pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
@@ -2402,16 +2494,29 @@ pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
             let channel = dm["channel"]["id"].as_str().filter(|id| id.starts_with('D')).context("Slack did not return the owner's direct message")?;
             anyhow::ensure!(shared_dm_app(slack, origin).is_some(), "the Slack connection changed");
             let text = origin["mirrorText"].as_str().context("the prompt is missing")?;
-            // As him where his own Slack is connected: the prompt then reads in
-            // Slack with his name and face, as if he had typed it there. Only
-            // without it does the agent's app post, and say where it came from.
-            let his = slack.me().map(|m| m.user_token).filter(|t| !t.is_empty());
-            let (token, body) = match his {
-                Some(token) => (token, to_mrkdwn(text)),
-                None => (record.bot_token.clone(), format!("*You, from Crew*\n{}", to_mrkdwn(text))),
-            };
-            for part in split(&body, PART) {
-                slack.post(&token, channel, "", &part).await?;
+            // As him where his Slack is known here (connected, or shared by his
+            // hub): the prompt then reads in Slack with his name and face, as
+            // if he had typed it there. Only without it does the agent's app
+            // post, and say where it came from.
+            if let Some((token, shared)) = slack.owner_token(&record) {
+                let mut sent = Ok(());
+                for part in split(&to_mrkdwn(text), PART) {
+                    sent = slack.post(&token, channel, "", &part).await;
+                    if sent.is_err() {
+                        break;
+                    }
+                }
+                match sent {
+                    Ok(()) => return Ok::<_, anyhow::Error>(channel.to_string()),
+                    Err(e) if shared && token_refused(&e) => {
+                        slack.drop_owner_post(&token, &format!("Slack refused the identity your Mac shared ({e:#}). Prompts post from the agent's app until it shares a new one."));
+                        broadcast(app);
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            for part in split(&format!("*You, from Crew*\n{}", to_mrkdwn(text)), PART) {
+                slack.post(&record.bot_token, channel, "", &part).await?;
             }
             Ok::<_, anyhow::Error>(channel.to_string())
         }.await;
