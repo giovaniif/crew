@@ -782,6 +782,57 @@ yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText"
 yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'
 ```
 
+### mute-a-channel-in-crew
+
+A muted Slack channel stays out of the normal sidebar across reloads and
+ordinary messages. Direct and channel-wide unread mentions bring it back
+with a badge. The palette can still open the channel by name.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "D0ANA")' >/dev/null && break
+  sleep 0.2
+done
+for vp in desktop mobile; do
+  id="C0MUTE${vp:0:1}"
+  name="TEST-mute-$vp"
+  curl -sf -XPOST "$(v slack)/_fake/channel" -d "$(jq -nc --arg id "$id" --arg name "$name" '{id:$id,name:$name}')" >/dev/null
+  yv api "$(jq -nc --arg id "$id" '{op:"slack.inbox.import",channel:$id,on:true}')" --wait '{"op":"slack.inbox.imported"}'
+  say() {
+    curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -nc --arg id "$id" --arg text "$1" '{app:"you",channel:$id,user:"UANA",text:$text}')" >/dev/null
+    for i in $(seq 80); do
+      yv state --full | jq -e --arg id "$id" --arg text "$2" 'any(.snapshot.slackInbox[]; .id == $id and (.preview | contains($text)))' >/dev/null && return
+      sleep 0.2
+    done
+    return 1
+  }
+  say 'TEST-hello' 'TEST-hello'
+  toggled=$(yv drive "slack:#$name" --viewport "$vp" --steps "$(jq -nc --arg name "$name" '[{expect:("role:heading:#" + $name)},{shot:"before-mute"},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=true]"},{shot:"muted-channel"},{reload:true},{expect:"css:.slack-mute[aria-pressed=true]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")"}]')")
+  saved=$(jq -er '.runs[0].notes[-1].value' <<< "$toggled")
+  jq -e --arg id "$id" 'any(.[]; fromjson == ["T0TEST",$id])' <<< "$saved"
+  restore=$(jq -nc --arg saved "$saved" '[{eval:("localStorage.setItem(\"yard.slack.mutedChannels\", " + ($saved | tojson) + ")")},{reload:true}]')
+  drawer='[]'
+  close_drawer='[]'
+  if [ "$vp" = mobile ]; then
+    drawer='[{"click":"role:button:Open sessions"}]'
+    close_drawer='[{"click":"role:button:Close sessions"}]'
+  fi
+
+  say 'TEST-quiet activity' 'TEST-quiet'
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0},{shot:"quiet-channel"},{click:"role:button:Go to session or page"},{fill:"role:combobox:Search sessions, pages and Slack",value:$name},{expect:{css:".navigation-option",hasText:$name}},{press:"Enter"},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
+
+  if [ "$vp" = desktop ]; then
+    say '<@UOWNER> TEST-mention' 'TEST-mention'
+  else
+    say '<!channel> TEST-mention' 'TEST-mention'
+  fi
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --argjson close "$close_drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}}] + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0}] + $close + [{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
+done
+```
+
 ### unread-channel-and-selected-row-look-different
 
 An unread Slack channel without mentions shows a dot beside its title. The open
