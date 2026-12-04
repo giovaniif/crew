@@ -74,11 +74,16 @@ const MAX_THREADS: usize = 1000;
 /// meanwhile only arrives once it is dialled again: so it is checked often.
 /// `YARD_SLACK_PING_MS` shortens it in tests.
 const PING_EVERY: Duration = Duration::from_secs(10);
-/// With no frame (a pong counts) for this many pings, it is dialled again.
-const SILENT_PINGS: u32 = 3;
+/// Redial after three heartbeat intervals without an inbound frame.
+const SILENT_INTERVALS: u32 = 3;
 
 fn ping_every() -> Duration {
-    std::env::var("YARD_SLACK_PING_MS").ok().and_then(|v| v.parse().ok()).filter(|ms| *ms > 0).map(Duration::from_millis).unwrap_or(PING_EVERY)
+    std::env::var("YARD_SLACK_PING_MS")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .filter(|ms| *ms > 0)
+        .map(Duration::from_millis)
+        .unwrap_or(PING_EVERY)
 }
 
 mod places;
@@ -2224,18 +2229,19 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
         .map_err(|e| anyhow!("Could not open Slack's Socket Mode connection ({})", ws_error(&e)))?;
     let (mut sink, mut stream) = ws.split();
     let mut up = false;
-    let mut last = Instant::now();
+    let mut last = tokio::time::Instant::now();
     let discovery_period = inbox::dm_discovery_interval();
     let mut discovery_tick = tokio::time::interval_at(tokio::time::Instant::now() + discovery_period, discovery_period);
     discovery_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     let mut discovery: Option<tokio::task::JoinHandle<()>> = None;
     let every = ping_every();
-    let mut tick = tokio::time::interval(every);
-    tick.tick().await;
+    let silence = every * SILENT_INTERVALS;
+    let mut tick = tokio::time::interval_at(last + every, every);
+    tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
         tokio::select! {
             frame = stream.next() => {
-                last = Instant::now();
+                last = tokio::time::Instant::now();
                 let text = match frame {
                     Some(Ok(Message::Text(text))) => text,
                     Some(Ok(Message::Close(_))) | None => return Ok(Ended::Closed { up }),
@@ -2282,10 +2288,12 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
                     discovery = Some(tokio::spawn(async move { inbox::discover_group_dms(&app).await }));
                 }
             },
+            // Start the deadline at the last received frame so recovery does
+            // not have to wait for another heartbeat tick.
+            _ = tokio::time::sleep_until(last + silence) => {
+                bail!("Slack stopped answering");
+            },
             _ = tick.tick() => {
-                if last.elapsed() > every * SILENT_PINGS {
-                    bail!("Slack stopped answering");
-                }
                 sink.send(Message::Ping(Vec::new())).await.map_err(|e| anyhow!("The Slack connection dropped ({})", ws_error(&e)))?;
             }
         }
