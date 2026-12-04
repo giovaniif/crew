@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionMeta } from "./protocol";
-import { navigationEntries, navigationShortcut, selectedIndex } from "./navigation";
+import { historyShortcut, navigationEntries, navigationShortcut, selectedIndex } from "./navigation";
 
 const session = (id: string, patch: Partial<SessionMeta> = {}): SessionMeta => ({
   id, title: id, engine: "codex", model: "m", effort: "low", cwd: "/work/app", status: "idle", host: "local", createdAt: 0, updatedAt: 0, ...patch,
@@ -94,6 +94,33 @@ test("navigation shortcut preserves Mac Ctrl+K, modifiers, repeats and compositi
   for (const patch of [{ shiftKey: true }, { altKey: true }, { repeat: true }, { isComposing: true }, { key: "j" }]) {
     expect(navigationShortcut({ ...key, ...patch }, true)).toBe(false);
   }
+});
+
+test("Cmd-[ and Cmd-] go back and forward; Ctrl off Apple platforms, except in a terminal", () => {
+  const back = { key: "[", code: "BracketLeft", metaKey: true, ctrlKey: false, shiftKey: false, altKey: false, isComposing: false };
+  const forward = { ...back, key: "]", code: "BracketRight" };
+  expect(historyShortcut(back, true)).toBe("back");
+  expect(historyShortcut(forward, true)).toBe("forward");
+  // Held down, it keeps walking, as a browser's own Back does.
+  expect(historyShortcut({ ...back, repeat: true }, true)).toBe("back");
+  // Ctrl-[ is Escape on a Mac too; only Cmd walks the history there.
+  expect(historyShortcut({ ...back, metaKey: false, ctrlKey: true }, true)).toBeUndefined();
+  expect(historyShortcut({ ...back, metaKey: false, ctrlKey: true }, false)).toBe("back");
+  expect(historyShortcut({ ...forward, metaKey: false, ctrlKey: true }, false)).toBe("forward");
+  // A terminal reads Ctrl-[ as Escape: it keeps the key. Cmd never reaches the shell.
+  expect(historyShortcut({ ...back, metaKey: false, ctrlKey: true }, false, true)).toBeUndefined();
+  expect(historyShortcut(back, true, true)).toBe("back");
+  // Shift gives { and } (a browser's tab switch), Option other characters.
+  for (const patch of [{ shiftKey: true, key: "{" }, { altKey: true }, { isComposing: true }, { metaKey: false }, { key: "p", code: "KeyP" }, { metaKey: true, ctrlKey: true }]) {
+    expect(historyShortcut({ ...back, ...patch }, true)).toBeUndefined();
+  }
+  // The character on the key decides (Brazilian ABNT2 types [ on the key a
+  // US keyboard has ] on). A non-Latin layout has no [ to press, so the key
+  // where a US keyboard has it stands in, as browsers do for their own Back.
+  expect(historyShortcut({ ...back, code: "BracketRight" }, true)).toBe("back");
+  expect(historyShortcut({ ...back, key: "\u0445" }, true)).toBe("back");
+  expect(historyShortcut({ ...forward, key: "\u044a" }, true)).toBe("forward");
+  expect(historyShortcut({ ...back, key: "Dead" }, true)).toBeUndefined();
 });
 
 test("the highlight follows its entry when the list re-sorts", () => {

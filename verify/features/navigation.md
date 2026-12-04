@@ -188,6 +188,18 @@ printf 'TEST-preview contents\n' > "$(v work)/TEST-preview.txt"
 yv drive 'session:{{sid_echo}}' --steps '[{"upload":"input","files":["{{work}}/TEST-preview.txt"]},{"fill":"label:Message","value":"TEST-preview the file"},{"click":"role:button:Send"},{"click":"role:button:Open TEST-preview.txt"},{"expect":"role:dialog:TEST-preview.txt","text":"TEST-preview contents"},{"expect":"role:button:Download"},{"shot":"sent-file"},{"press":"Escape"},{"expect":"role:dialog:TEST-preview.txt","count":0},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"Settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"click":"role:button:Go back"},{"expect":"role:button:Open TEST-preview.txt"},{"reload":true},{"click":"role:button:Go forward"},{"expect":"role:heading:Settings"},{"shot":"history-forward"}]'
 ```
 
+### bracket-keys-walk-history
+Viewports: both
+Cmd-[ and Cmd-] (Ctrl off Apple platforms) do what Go back and Go forward do,
+also while typing in the composer, whose draft stays. On the first entry Cmd-[
+does nothing and is not left to the browser (it is default-prevented), whose own
+Back would leave the app: the app keeps its own history. A terminal keeps Ctrl-[, its Escape.
+
+```sh
+yv drive 'session:{{sid_echo}}' --steps '[{"click":"label:Message"},{"fill":"label:Message","value":"TEST-bracket draft"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+BracketLeft"},{"expect":"label:Message","value":"TEST-bracket draft"},{"expect":"role:heading:Settings","count":0},{"click":"label:Message"},{"press":"Meta+BracketRight"},{"expect":"role:heading:Settings"},{"shot":"forward"},{"press":"Control+BracketLeft"},{"expect":"label:Message","value":"TEST-bracket draft"},{"shot":"back"},{"press":"Meta+BracketLeft"},{"expect":"role:button:Go back","enabled":false},{"eval":"(() => { window.__href = location.href; const e = new KeyboardEvent(\"keydown\", { key: \"[\", code: \"BracketLeft\", metaKey: true, bubbles: true, cancelable: true }); document.querySelector(\"textarea\").dispatchEvent(e); return e.defaultPrevented; })()","equals":true},{"press":"Meta+BracketLeft"},{"wait":500},{"eval":"location.href === window.__href","equals":true},{"expect":"role:button:Go forward","enabled":true}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"settings"},{"press":"Enter"},{"expect":"role:heading:Settings"},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-say hello"},{"press":"Enter"},{"expect":"role:button:Go back","enabled":true},{"click":"role:button:Terminal"},{"expect":"css:.xterm","text":"$"},{"click":"label:Terminal input"},{"press":"Control+BracketLeft"},{"wait":500},{"expect":"role:heading:Settings","count":0},{"expect":"label:Terminal input"},{"shot":"terminal-keeps-ctrl-bracket"}]'
+```
+
 ### cross-harness-skills
 Viewports: both
 The composer offers skills from the selected host and folder. Selecting one
