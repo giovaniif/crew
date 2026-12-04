@@ -796,40 +796,33 @@ for i in $(seq 80); do
   yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "D0ANA")' >/dev/null && break
   sleep 0.2
 done
-curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0MUTE","name":"TEST-mute"}' >/dev/null
-yv api '{"op":"slack.inbox.import","channel":"C0MUTE","on":true}' --wait '{"op":"slack.inbox.imported"}'
-curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0MUTE","user":"UANA","text":"TEST-hello"}' >/dev/null
-for i in $(seq 80); do
-  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "C0MUTE")' >/dev/null && break
-  sleep 0.2
+for vp in desktop mobile; do
+  id="C0MUTE${vp:0:1}"
+  name="TEST-mute-$vp"
+  curl -sf -XPOST "$(v slack)/_fake/channel" -d "$(jq -nc --arg id "$id" --arg name "$name" '{id:$id,name:$name}')" >/dev/null
+  yv api "$(jq -nc --arg id "$id" '{op:"slack.inbox.import",channel:$id,on:true}')" --wait '{"op":"slack.inbox.imported"}'
+  say() {
+    curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -nc --arg id "$id" --arg text "$1" '{app:"you",channel:$id,user:"UANA",text:$text}')" >/dev/null
+    for i in $(seq 80); do
+      yv state --full | jq -e --arg id "$id" --arg text "$2" 'any(.snapshot.slackInbox[]; .id == $id and (.preview | contains($text)))' >/dev/null && return
+      sleep 0.2
+    done
+    return 1
+  }
+  say 'TEST-hello' 'TEST-hello'
+  toggled=$(yv drive "slack:#$name" --viewport "$vp" --steps "$(jq -nc --arg name "$name" '[{expect:("role:heading:#" + $name)},{shot:"before-mute"},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=true]"},{shot:"muted-channel"},{reload:true},{expect:"css:.slack-mute[aria-pressed=true]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")"}]')")
+  saved=$(jq -er '.runs[0].notes[-1].value' <<< "$toggled")
+  jq -e --arg id "$id" 'any(.[]; fromjson == ["T0TEST",$id])' <<< "$saved"
+  restore=$(jq -nc --arg saved "$saved" '[{eval:("localStorage.setItem(\"yard.slack.mutedChannels\", " + ($saved | tojson) + ")")},{reload:true}]')
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+
+  say 'TEST-quiet activity' 'TEST-quiet'
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:"css:.slack-row.muted-channel[title*=TEST-quiet]"},{expect:{css:".slack-row.unread",hasText:$name},count:0},{shot:"quiet-channel"}]')"
+
+  say '<@UOWNER> TEST-mention' 'TEST-mention'
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.muted-channel.unread",hasText:$name}},{expect:"css:.slack-row.muted-channel[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row.muted-channel",hasText:$name}},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
 done
-steps=$(cat <<'JSON'
-[
-  {"expect":"role:heading:#TEST-mute"},
-  {"shot":"before-mute"},
-  {"click":"role:button:Mute #TEST-mute in Crew"},
-  {"expect":"css:.slack-mute[aria-pressed=true]"},
-  {"shot":"muted-channel"},
-  {"reload":true},
-  {"expect":"css:.slack-mute[aria-pressed=true]"},
-  {"goto":"slack:TEST-Ana"},
-  {"eval":"void fetch('{{slack}}/_fake/message', {method:'POST',mode:'no-cors',body:JSON.stringify({app:'you',channel:'C0MUTE',user:'UANA',text:'TEST-quiet activity'})})"},
-  {"expect":"css:.slack-row.muted-channel[title*=TEST-quiet]"},
-  {"expect":{"css":".slack-row.unread","hasText":"TEST-mute"},"count":0},
-  {"eval":"void fetch('{{slack}}/_fake/message', {method:'POST',mode:'no-cors',body:JSON.stringify({app:'you',channel:'C0MUTE',user:'UANA',text:'<@UOWNER> TEST-mention'})})"},
-  {"expect":{"css":".slack-row.muted-channel.unread","hasText":"TEST-mute"}},
-  {"expect":"css:.slack-row.muted-channel .slack-unread","text":"1"},
-  {"goto":"slack:#TEST-mute"},
-  {"click":"role:button:Mute #TEST-mute in Crew"},
-  {"expect":"css:.slack-mute[aria-pressed=false]"},
-  {"goto":"slack:TEST-Ana"},
-  {"eval":"void fetch('{{slack}}/_fake/message', {method:'POST',mode:'no-cors',body:JSON.stringify({app:'you',channel:'C0MUTE',user:'UANA',text:'TEST-unmuted activity'})})"},
-  {"expect":"css:.slack-row.unread:not(.muted-channel)[title*=TEST-unmuted]"}
-]
-JSON
-)
-yv drive 'slack:#TEST-mute' --viewport desktop --steps "$steps"
-yv drive 'slack:#TEST-mute' --viewport mobile --steps "$(jq -nc --argjson steps "$steps" '$steps[:8] + [{click:"role:button:Open sessions"}] + $steps[8:17] + [{click:"role:button:Open sessions"}] + $steps[17:]')"
 ```
 
 ### unread-channel-and-selected-row-look-different
