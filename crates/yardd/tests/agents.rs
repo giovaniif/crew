@@ -151,14 +151,15 @@ async fn a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not() {
     let daemon = sb.start();
     let mut c = daemon.client().await;
     ready(&mut c).await;
-    for text in ["TEST-after the update", "TEST-and then"] {
+    let after_update = "TEST-after the update, what does <chat_style> mean?";
+    for text in [after_update, "TEST-and then"] {
         let seq = c.next_seq(&sid);
         ask(&mut c, &id, text, json!({})).await.unwrap();
         c.wait_turn_done(&sid, seq).await;
     }
     let t = texts(&sb);
     let n = t.len();
-    assert!(t[n - 2].starts_with("<chat_style>") && t[n - 2].ends_with("The user's message:\nTEST-after the update"), "{}", t[n - 2]);
+    assert!(t[n - 2].starts_with("<chat_style>") && t[n - 2].ends_with(&format!("The user's message:\n{after_update}")), "{}", t[n - 2]);
     assert_eq!(t[n - 1], "TEST-and then");
 }
 
