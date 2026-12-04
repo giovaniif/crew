@@ -1,0 +1,243 @@
+{
+  "v": 1,
+  "claim": "Full-strength mate colors made chat text hard to read. Each of the eight reply colors now uses a light tint and high-contrast text, links and inline code.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mate-contrast",
+  "base": "b663cbc75413bb23651517207d0bc2e3f8e3c046",
+  "head": "853561c58e6085a8e6909a173acae2785b9cf476",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "D",
+      "path": "ui/src/contrast.test.ts"
+    },
+    {
+      "status": "D",
+      "path": "ui/src/contrast.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-04T15:00:15.482Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b5b315d4b47213bce26fba80b068ef2ef9220c60",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "f04ee3cf020980af2c4566dbf3e338f1781408ecc5e80204b8b6092765f5f2a7"
+        },
+        {
+          "path": "p1-green-base-mobile.png",
+          "sha256": "fa443027e6fac956c56afcdcdf921953dc91004b776c5e557f12c0e0fdbebbe5"
+        },
+        {
+          "path": "p1-green-base-desktop.png",
+          "sha256": "f48a0a8a1487e3ef477fc42541463fdb74815b7d44dae807dd49d6989c876920"
+        }
+      ],
+      "addedAt": "2026-12-04T15:00:15.544Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "b5b315d4b47213bce26fba80b068ef2ef9220c60",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "1a731c6c466d7c4a06a02e90e6d03319b0fad64fc06733cade0a40bb97fa8ae7"
+        }
+      ],
+      "addedAt": "2026-12-04T15:00:15.595Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run agents --recipe every-mate-colour-is-readable",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "853561c58e6085a8e6909a173acae2785b9cf476",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "c02e4c6cf9f08a6bd07680147d72f29089ad4dd303f49cc061645db05e510339"
+        },
+        {
+          "path": "p3-green-mobile.png",
+          "sha256": "17affef72b80d31a6f67a31b585640f8c3d57a4c655210b711776d748093f0a4"
+        },
+        {
+          "path": "p3-green-desktop.png",
+          "sha256": "054a95966d2ff076d02f09cdb3b4f8aa716ed4b2b1c7554cade5eeddc92e269c"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "178c42c9065234fb8edfb03032ffc0712f9266632aad6d49b849c2e36c7a83a7"
+        },
+        {
+          "path": "p3-blue-mobile.png",
+          "sha256": "67c8aa52e15398bffa0efc697627b0d1a106e208021153b44ab8a9dc7bae247e"
+        },
+        {
+          "path": "p3-blue-desktop.png",
+          "sha256": "637ef498c1f6abd1064bede901e9998c24bdb67da9ac04c6add7304492057d10"
+        },
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "5403e2a844b4026dfefc55fc23457e94921b9cc1769064985169fa45e1475882"
+        },
+        {
+          "path": "p3-amber-mobile.png",
+          "sha256": "3de03670776a69c44378d2ef831ac7639d6eca5b42a4aa4bcb327657646a89e1"
+        },
+        {
+          "path": "p3-amber-desktop.png",
+          "sha256": "273cdfa6eb445223c3a5d48a29dd3ad9327472f811aef2c267f57e587f89517d"
+        },
+        {
+          "path": "p3-4-drive.json",
+          "sha256": "aff2521c62cdf415b5457c7fd9d10a1ee5d33913ab13c4cb580ca4261fea3019"
+        },
+        {
+          "path": "p3-rose-mobile.png",
+          "sha256": "f72dacb0c0826920d1e9d72d19edf8e57cb02e9a145babf9dc86f6068dde19cd"
+        },
+        {
+          "path": "p3-rose-desktop.png",
+          "sha256": "1adcd38e43a8f159a319f4de11721c071744ec7045ae4d4e6761cc6af65fb53c"
+        },
+        {
+          "path": "p3-5-drive.json",
+          "sha256": "d1db566426796c0dece1b8651f3fc3c137ecbf22890672edc1f190bee4a0ad9f"
+        },
+        {
+          "path": "p3-violet-mobile.png",
+          "sha256": "dc9f3caa2c6eee9bcbae7952943a1a9216e087e36d3ac77eaf0045646f083664"
+        },
+        {
+          "path": "p3-violet-desktop.png",
+          "sha256": "b843376499cd8011b80a6d3c4d94cfa2d3a7308c4e81c2398634587c5d0e12a2"
+        },
+        {
+          "path": "p3-6-drive.json",
+          "sha256": "af9cb615aaa7133dc21e0fc8f0dae6b4ef1bfcb463ebdc469d3f996c5b4f06c4"
+        },
+        {
+          "path": "p3-teal-mobile.png",
+          "sha256": "344077fd72723e660dcbfb82a3e70f5c976b3c9e717cbeaf17814569c086aefc"
+        },
+        {
+          "path": "p3-teal-desktop.png",
+          "sha256": "23aa1e626cc2020453677ee374110abfb294d59b741a0837bc44004477ee24c6"
+        },
+        {
+          "path": "p3-7-drive.json",
+          "sha256": "6ef8fc8d58d2e6f9097e7e39aa8615095c3e62ef6fcf9af635da0c176bcec540"
+        },
+        {
+          "path": "p3-orange-mobile.png",
+          "sha256": "638ec6d9c44ecc09da1d440981b62be5f122610e791f1cf002e3f16f798f0824"
+        },
+        {
+          "path": "p3-orange-desktop.png",
+          "sha256": "771ea05810d5e020b48723d6f53e68bdffd799b614dce7485aa0192c43a0700b"
+        },
+        {
+          "path": "p3-8-drive.json",
+          "sha256": "3ef40873945f103889c9cb95dd1c7d060cc43518129c66770c14e76edd6ab8b9"
+        },
+        {
+          "path": "p3-slate-mobile.png",
+          "sha256": "cddbb2826c09407c012a77718e0ff000256b1fe411051696d1d7a89b77083f83"
+        },
+        {
+          "path": "p3-slate-desktop.png",
+          "sha256": "9c2e2d527b1805970ca5e77ea082c795955a0d06159406276025e4e8c115a99e"
+        }
+      ],
+      "addedAt": "2026-12-04T15:01:55.941Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "853561c58e6085a8e6909a173acae2785b9cf476",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "5d95e4e102776b9626d3d48ed9ef5a6015c9d5bb6299e9cfa896e3613d3f27de"
+        }
+      ],
+      "addedAt": "2026-12-04T15:01:56.006Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "853561c58e6085a8e6909a173acae2785b9cf476",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "bade7ad7478010110373954e273251464dcf23dafd3f19364035c6f41e749566"
+        }
+      ],
+      "addedAt": "2026-12-04T15:01:56.551Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run agents --recipe a-mates-answers-are-bubbles-in-its-colour",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "853561c58e6085a8e6909a173acae2785b9cf476",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "b322920e6dae0a79c847feffb83a1d1745b359641f58d4646732482a0002170f"
+        }
+      ],
+      "addedAt": "2026-12-04T15:02:30.249Z",
+      "cmd": "verify/yv design-check --base b663cbc75413",
+      "exit": 0
+    }
+  ]
+}

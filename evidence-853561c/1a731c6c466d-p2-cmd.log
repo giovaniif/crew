@@ -1,0 +1,45 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run agents --recipe every-mate-colour-is-readable
+# exit 1 after 18652 ms at b5b315d4b47213bce26fba80b068ef2ef9220c60
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-04T15:00:34.244Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "every-mate-colour-is-readable",
+          "status": "fail",
+          "ms": 10889,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 3 {\"eval\":\"(() => {\\n  const bubble = document.querySelector(\\\".mate-bubble\\\");\\n  const style = getComputedStyle(bubble);\\n  const canvas = document.createElement(\\\"canvas\\\");\\n  canvas.width = canvas.height = 1;\\n  const ctx = canvas.getContext(\\\"2d\\\", { willReadFrequently: true });\\n  const pixel = colour => {\\n    ctx.clearRect(0, 0, 1, 1);\\n    ctx.fillStyle = colour;\\n    ctx.fillRect(0, 0, 1, 1);\\n    return [...ctx.getImageData(0, 0, 1, 1).data];\\n  };\\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\\n    const v = value / 255;\\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\\n  }, 0);\\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\\n  const background = pixel(style.backgroundColor);\\n  const code = getComputedStyle(bubble.querySelector(\\\".prose code\\\"));\\n  const codeBackground = pixel(code.backgroundColor);\\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\\n  const page = pixel(getComputedStyle(document.body).backgroundColor);\\n  const accent = pixel(style.getPropertyValue(\\\"--accent\\\").trim());\\n  const link = getComputedStyle(bubble.querySelector(\\\".prose a\\\"));\\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\\n    ratio(luminance(background), luminance(pixel(link.color))),\\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - (page[i] * 0.86 + accent[i] * 0.14)) <= 1);\\n  if (Math.min(...ratios) < 10 || !tint || background[3] !== 255 || link.textDecorationLine !== \\\"underline\\\") {\\n    throw new Error(\\\"Unreadable mate bubble: ratios \\\" + ratios.map(v => v.toFixed(2)).join(\\\", \\\") + \\\", fill \\\" + background.join(\\\", \\\") + \\\", tint \\\" + tint);\\n  }\\n  return ratios.map(v => Number(v.toFixed(2)));\\n})()\"}: evaluate: Error: Unreadable mate bubble: ratios 4.80, 4.80, 4.80, fill 31, 138, 76, 255, tint false",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-mate-contrast/.verify/drives/2026-12-04T15-00-23-427Z/fail-mobile-step3.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"eval\":\"(() => {\\n  const bubble = document.querySelector(\\\".mate-bubble\\\");\\n  const style = getComputedStyle(bubble);\\n  const canvas = document.createElement(\\\"canvas\\\");\\n  canvas.width = canvas.height = 1;\\n  const ctx = canvas.getContext(\\\"2d\\\", { willReadFrequently: true });\\n  const pixel = colour => {\\n    ctx.clearRect(0, 0, 1, 1);\\n    ctx.fillStyle = colour;\\n    ctx.fillRect(0, 0, 1, 1);\\n    return [...ctx.getImageData(0, 0, 1, 1).data];\\n  };\\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\\n    const v = value / 255;\\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\\n  }, 0);\\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\\n  const background = pixel(style.backgroundColor);\\n  const code = getComputedStyle(bubble.querySelector(\\\".prose code\\\"));\\n  const codeBackground = pixel(code.backgroundColor);\\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\\n  const page = pixel(getComputedStyle(document.body).backgroundColor);\\n  const accent = pixel(style.getPropertyValue(\\\"--accent\\\").trim());\\n  const link = getComputedStyle(bubble.querySelector(\\\".prose a\\\"));\\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\\n    ratio(luminance(background), luminance(pixel(link.color))),\\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - (page[i] * 0.86 + accent[i] * 0.14)) <= 1);\\n  if (Math.min(...ratios) < 10 || !tint || background[3] !== 255 || link.textDecorationLine !== \\\"underline\\\") {\\n    throw new Error(\\\"Unreadable mate bubble: ratios \\\" + ratios.map(v => v.toFixed(2)).join(\\\", \\\") + \\\", fill \\\" + background.join(\\\", \\\") + \\\", tint \\\" + tint);\\n  }\\n  return ratios.map(v => Number(v.toFixed(2)));\\n})()\"}: evaluate: Error: Unreadable mate bubble: ratios 4.80, 4.80, 4.80, fill 31, 138, 76, 255, tint false",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-mate-contrast/.verify/drives/2026-12-04T15-00-23-427Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "wt/switchyard/fix-mate-contrast/.verify/drives/2026-12-04T15-00-23-427Z/fail-mobile-step3.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"eval\\\":\\\"(() => {\\\\n  const bubble = document.querySelector(\\\\\\\".mate-bubble\\\\\\\");\\\\n  const style = getComputedStyle(bubble);\\\\n  const canvas = document.createElement(\\\\\\\"canvas\\\\\\\");\\\\n  canvas.width = canvas.height = 1;\\\\n  const ctx = canvas.getContext(\\\\\\\"2d\\\\\\\", { willReadFrequently: true });\\\\n  const pixel = colour => {\\\\n    ctx.clearRect(0, 0, 1, 1);\\\\n    ctx.fillStyle = colour;\\\\n    ctx.fillRect(0, 0, 1, 1);\\\\n    return [...ctx.getImageData(0, 0, 1, 1).data];\\\\n  };\\\\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\\\\n    const v = value / 255;\\\\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\\\\n  }, 0);\\\\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\\\\n  const background = pixel(style.backgroundColor);\\\\n  const code = getComputedStyle(bubble.querySelector(\\\\\\\".prose code\\\\\\\"));\\\\n  const codeBackground = pixel(code.backgroundColor);\\\\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\\\\n  const page = pixel(getComputedStyle(document.body).backgroundColor);\\\\n  const accent = pixel(style.getPropertyValue(\\\\\\\"--accent\\\\\\\").trim());\\\\n  const link = getComputedStyle(bubble.querySelector(\\\\\\\".prose a\\\\\\\"));\\\\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\\\\n    ratio(luminance(background), luminance(pixel(link.color))),\\\\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\\\\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - (page[i] * 0.86 + accent[i] * 0.14)) <= 1);\\\\n  if (Math.min(...ratios) < 10 || !tint || background[3] !== 255 || link.textDecorationLine !== \\\\\\\"underline\\\\\\\") {\\\\n    throw new Error(\\\\\\\"Unreadable mate bubble: ratios \\\\\\\" + ratios.map(v => v.toFixed(2)).join(\\\\\\\", \\\\\\\") + \\\\\\\", fill \\\\\\\" + background.join(\\\\\\\", \\\\\\\") + \\\\\\\", tint \\\\\\\" + tint);\\\\n  }\\\\n  return ratios.map(v => Number(v.toFixed(2)));\\\\n})()\\\"}: evaluate: Error: Unreadable mate bubble: ratios 4.80, 4.80, 4.80, fill 31, 138, 76, 255, tint false\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-mate-contrast/.verify/drives/2026-12-04T15-00-23-427Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "agents/every-mate-colour-is-readable",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

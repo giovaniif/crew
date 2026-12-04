@@ -1,0 +1,79 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "853561c58e6085a8e6909a173acae2785b9cf476",
+    "short": "853561c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T15:00:49.589Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mate-contrast/.verify/evidence/mate-contrast-head/2",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5061,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mate-contrast/.verify/evidence/mate-contrast-head/2/blue-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => {\n  const bubble = document.querySelector(\".mate-bubble\");\n  const style = getComputedStyle(bubble);\n  const canvas = document.createElement(\"canvas\");\n  canvas.width = canvas.height = 1;\n  const ctx = canvas.getContext(\"2d\", { willReadFrequently: true });\n  const pixel = colour => {\n    ctx.clearRect(0, 0, 1, 1);\n    ctx.fillStyle = colour;\n    ctx.fillRect(0, 0, 1, 1);\n    return [...ctx.getImageData(0, 0, 1, 1).data];\n  };\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\n    const v = value / 255;\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\n  }, 0);\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\n  const background = pixel(style.backgroundColor);\n  const code = getComputedStyle(bubble.querySelector(\".prose code\"));\n  const codeBackground = pixel(code.backgroundColor);\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\n  const page = pixel(getComputedStyle(document.body).backgroundColor);\n  const accent = pixel(style.getPropertyValue(\"--accent\").trim());\n  const link = getComputedStyle(bubble.querySelector(\".prose a\"));\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\n    ratio(luminance(background), luminance(pixel(link.color))),\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - (page[i] * 0.86 + accent[i] * 0.14)) <= 1);\n  if (Math.min(...ratios) < 10 || !tint || background[3] !== 255 || link.textDecorationLine !== \"underline\") {\n    throw new Error(\"Unreadable mate bubble: ratios \" + ratios.map(v => v.toFixed(2)).join(\", \") + \", fill \" + background.join(\", \") + \", tint \" + tint);\n  }\n  return ratios.map(v => Number(v.toFixed(2)));\n})()",
+          "value": [
+            14.52,
+            14.52,
+            14.52
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3429,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mate-contrast/.verify/evidence/mate-contrast-head/2/blue-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => {\n  const bubble = document.querySelector(\".mate-bubble\");\n  const style = getComputedStyle(bubble);\n  const canvas = document.createElement(\"canvas\");\n  canvas.width = canvas.height = 1;\n  const ctx = canvas.getContext(\"2d\", { willReadFrequently: true });\n  const pixel = colour => {\n    ctx.clearRect(0, 0, 1, 1);\n    ctx.fillStyle = colour;\n    ctx.fillRect(0, 0, 1, 1);\n    return [...ctx.getImageData(0, 0, 1, 1).data];\n  };\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\n    const v = value / 255;\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\n  }, 0);\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\n  const background = pixel(style.backgroundColor);\n  const code = getComputedStyle(bubble.querySelector(\".prose code\"));\n  const codeBackground = pixel(code.backgroundColor);\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\n  const page = pixel(getComputedStyle(document.body).backgroundColor);\n  const accent = pixel(style.getPropertyValue(\"--accent\").trim());\n  const link = getComputedStyle(bubble.querySelector(\".prose a\"));\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\n    ratio(luminance(background), luminance(pixel(link.color))),\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - (page[i] * 0.86 + accent[i] * 0.14)) <= 1);\n  if (Math.min(...ratios) < 10 || !tint || background[3] !== 255 || link.textDecorationLine !== \"underline\") {\n    throw new Error(\"Unreadable mate bubble: ratios \" + ratios.map(v => v.toFixed(2)).join(\", \") + \", fill \" + background.join(\", \") + \", tint \" + tint);\n  }\n  return ratios.map(v => Number(v.toFixed(2)));\n})()",
+          "value": [
+            14.52,
+            14.52,
+            14.52
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

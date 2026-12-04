@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "b5b315d4b47213bce26fba80b068ef2ef9220c60",
+    "short": "b5b315d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T14:59:43.240Z"
+  },
+  "dir": ".verify/evidence/mate-contrast-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3379,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/mate-contrast-base/green-base-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.color, s.backgroundColor]; })()",
+          "value": [
+            "rgb(0, 0, 0)",
+            "rgb(31, 138, 76)"
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2331,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/mate-contrast-base/green-base-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.color, s.backgroundColor]; })()",
+          "value": [
+            "rgb(0, 0, 0)",
+            "rgb(31, 138, 76)"
+          ]
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,26 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run agents --recipe a-mates-answers-are-bubbles-in-its-colour
+# exit 0 after 33657 ms at 853561c58e6085a8e6909a173acae2785b9cf476
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-04T15:02:30.206Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "a-mates-answers-are-bubbles-in-its-colour",
+          "status": "pass",
+          "ms": 31910
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+
