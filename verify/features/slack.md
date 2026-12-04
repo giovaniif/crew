@@ -782,6 +782,56 @@ yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText"
 yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'
 ```
 
+### mute-a-channel-in-crew
+
+A Slack channel can be muted from its Crew conversation header. Its ordinary
+unreads stay quiet across reloads, while mentions keep their badge. Unmuting
+restores the usual unread indicator.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "D0ANA")' >/dev/null && break
+  sleep 0.2
+done
+curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0MUTE","name":"TEST-mute"}' >/dev/null
+yv api '{"op":"slack.inbox.import","channel":"C0MUTE","on":true}' --wait '{"op":"slack.inbox.imported"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0MUTE","user":"UANA","text":"TEST-hello"}' >/dev/null
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "C0MUTE")' >/dev/null && break
+  sleep 0.2
+done
+steps=$(cat <<'JSON'
+[
+  {"expect":"role:heading:#TEST-mute"},
+  {"shot":"before-mute"},
+  {"click":"role:button:Mute #TEST-mute in Crew"},
+  {"expect":"css:.slack-mute[aria-pressed=true]"},
+  {"shot":"muted-channel"},
+  {"reload":true},
+  {"expect":"css:.slack-mute[aria-pressed=true]"},
+  {"goto":"slack:TEST-Ana"},
+  {"eval":"void fetch('{{slack}}/_fake/message', {method:'POST',mode:'no-cors',body:JSON.stringify({app:'you',channel:'C0MUTE',user:'UANA',text:'TEST-quiet activity'})})"},
+  {"expect":"css:.slack-row.muted-channel[title*=TEST-quiet]"},
+  {"expect":{"css":".slack-row.unread","hasText":"TEST-mute"},"count":0},
+  {"eval":"void fetch('{{slack}}/_fake/message', {method:'POST',mode:'no-cors',body:JSON.stringify({app:'you',channel:'C0MUTE',user:'UANA',text:'<@UOWNER> TEST-mention'})})"},
+  {"expect":{"css":".slack-row.muted-channel.unread","hasText":"TEST-mute"}},
+  {"expect":"css:.slack-row.muted-channel .slack-unread","text":"1"},
+  {"goto":"slack:#TEST-mute"},
+  {"click":"role:button:Mute #TEST-mute in Crew"},
+  {"expect":"css:.slack-mute[aria-pressed=false]"},
+  {"goto":"slack:TEST-Ana"},
+  {"eval":"void fetch('{{slack}}/_fake/message', {method:'POST',mode:'no-cors',body:JSON.stringify({app:'you',channel:'C0MUTE',user:'UANA',text:'TEST-unmuted activity'})})"},
+  {"expect":"css:.slack-row.unread:not(.muted-channel)[title*=TEST-unmuted]"}
+]
+JSON
+)
+yv drive 'slack:#TEST-mute' --viewport desktop --steps "$steps"
+yv drive 'slack:#TEST-mute' --viewport mobile --steps "$(jq -nc --argjson steps "$steps" '$steps[:8] + [{click:"role:button:Open sessions"}] + $steps[8:17] + [{click:"role:button:Open sessions"}] + $steps[17:]')"
+```
+
 ### unread-channel-and-selected-row-look-different
 
 An unread Slack channel without mentions shows a dot beside its title. The open
