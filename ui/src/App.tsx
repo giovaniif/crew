@@ -1303,7 +1303,8 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const agentKey = (a: Agent) => `agent:${a.id}`;
   // Opened-only channels can feed Threads, but never return to the sidebar;
   // a mate's DM is the mate's own row.
-  const slackConversations = withoutMateDms(sidebarSlackConversations(state.slackInbox), state.agents, state.slack?.agentApps);
+  const slackConversations = withoutMateDms(sidebarSlackConversations(state.slackInbox), state.agents, state.slack?.agentApps)
+    .filter((c) => c.unread > 0 || !muted.has(slackChannelKey(c.team, c.id)));
   const sidebarKeys = [...state.agents.map(agentKey), ...slackConversations.map(slackKey)];
   const extraGroups = new Map<string, string[]>();
   const extraPinned: string[] = [];
@@ -1432,7 +1433,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       c={c}
       actions={actions}
       active={route.page === "slack" && route.team === c.team && route.channel === c.id}
-      muted={muted.has(slackChannelKey(c.team, c.id))}
       menu={placementMenu(slackKey(c), c.name)}
     />
   );

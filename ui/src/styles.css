@@ -2045,7 +2045,6 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
   background: var(--slack-ink);
 }
 .slack-unread-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--slack-ink); }
-.slack-row.muted-channel:not(.unread):not(.active) .session-title { color: var(--muted); }
 .slack-row .session-title { flex: 1 1 auto; min-width: 0; }
 .session-item:is(.agent-item, .slack-item):is(:hover, :focus-within, :has(.row-more[aria-expanded="true"])) .session-row { padding-right: 36px; }
 .session-item:has(.row-more[aria-expanded="true"]) .row-more { opacity: 1; }

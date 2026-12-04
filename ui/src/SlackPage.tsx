@@ -147,13 +147,13 @@ export function SlackSidebar({ state, route, list: conversations, row, open: sec
   );
 }
 
-export function SlackRow({ c, actions, active, muted, menu }: { c: SlackConversation; actions: Actions; active: boolean; muted: boolean; menu: ReactNode }) {
+export function SlackRow({ c, actions, active, menu }: { c: SlackConversation; actions: Actions; active: boolean; menu: ReactNode }) {
   const dm = c.kind === "im" || c.kind === "mpim";
   const count = badgeCount(c);
   return (
     <div className="session-item slack-item">
       <button
-        className={`session-row slack-row ${active ? "active" : ""} ${c.unread > 0 ? "unread" : ""} ${muted ? "muted-channel" : ""}`}
+        className={`session-row slack-row ${active ? "active" : ""} ${c.unread > 0 ? "unread" : ""}`}
         aria-current={active ? "page" : undefined}
         title={c.preview ? `${c.previewFrom ? `${c.previewFrom}: ` : ""}${c.preview}` : c.name}
         onClick={() => actions.go({ page: "slack", team: c.team, channel: c.id })}
@@ -448,7 +448,7 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
                   className="btn-icon slack-mute"
                   aria-pressed={muted}
                   aria-label={`Mute ${conversation.name} in Crew`}
-                  title={muted ? "Unmute in Crew" : "Mute on this device"}
+                  title={muted ? "Unmute in Crew" : "Hide until mentioned on this device"}
                   onClick={() => setSlackChannelMuted(team, channel, !muted)}
                 >
                   <Icon d={muted ? BELL_OFF : BELL} size={14} />

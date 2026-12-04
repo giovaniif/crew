@@ -815,7 +815,11 @@ for vp in desktop mobile; do
   jq -e --arg id "$id" 'any(.[]; fromjson == ["T0TEST",$id])' <<< "$saved"
   restore=$(jq -nc --arg saved "$saved" '[{eval:("localStorage.setItem(\"yard.slack.mutedChannels\", " + ($saved | tojson) + ")")},{reload:true}]')
   drawer='[]'
-  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  close_drawer='[]'
+  if [ "$vp" = mobile ]; then
+    drawer='[{"click":"role:button:Open sessions"}]'
+    close_drawer='[{"click":"role:button:Close sessions"}]'
+  fi
 
   say 'TEST-quiet activity' 'TEST-quiet'
   yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0},{shot:"quiet-channel"},{click:"role:button:Go to session or page"},{fill:"role:combobox:Search sessions, pages and Slack",value:$name},{expect:{css:".navigation-option",hasText:$name}},{press:"Enter"},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
@@ -825,7 +829,7 @@ for vp in desktop mobile; do
   else
     say '<!channel> TEST-mention' 'TEST-mention'
   fi
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row.muted-channel[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --argjson close "$close_drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row.muted-channel[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}}] + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0}] + $close + [{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
 done
 ```
 
