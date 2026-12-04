@@ -1,0 +1,10 @@
+$ rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test && rustc --edition 2021 --target aarch64-apple-darwin --crate-type lib --emit metadata app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-macos.rmeta
+# exit 0 after 714 ms at 5f4117fd0c073f35bf17665537e6b314d162c1e2
+
+
+running 1 test
+test tests::relaunch_waits_for_the_old_process_and_uses_normal_open ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+

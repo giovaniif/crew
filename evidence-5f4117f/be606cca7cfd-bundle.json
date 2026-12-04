@@ -1,0 +1,110 @@
+{
+  "v": 1,
+  "claim": "Crew used a forced new macOS app instance before restart could finish. The updater now waits for the old process and reopens via normal LaunchServices activation, with only one restart in flight.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mac-update-window",
+  "base": "2f381c95082327e10720848fdf03930ee48d20e9",
+  "head": "5f4117fd0c073f35bf17665537e6b314d162c1e2",
+  "changed": [
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "app/src-tauri/src/relaunch.rs"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-04T15:43:28.926Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "04a022bff73cd9449021e6abd34f74621b338e81",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "3d5a990a42f866f0b3dc31cb891cd95a0989395c72f921a7cc4ef241dfe2977c"
+        }
+      ],
+      "addedAt": "2026-12-04T15:43:28.982Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "04a022bff73cd9449021e6abd34f74621b338e81",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-p1-cmd.log",
+          "sha256": "3d5a990a42f866f0b3dc31cb891cd95a0989395c72f921a7cc4ef241dfe2977c"
+        }
+      ],
+      "addedAt": "2026-12-04T15:43:39.222Z",
+      "text": "A synthetic old process was still running when the previous forced-open command completed."
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "note",
+      "at": "5f4117fd0c073f35bf17665537e6b314d162c1e2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T19:59:36.635Z",
+      "text": "Main advanced by UI-only channel mute PR #634. The Mac relaunch patch ID is unchanged. Both earlier base proofs are from ancestor commits and head testing was repeated."
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "5f4117fd0c073f35bf17665537e6b314d162c1e2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "0711ac5b357b8877c5f1dfec0a0cc4ce391f47daff327252cd4ee996f31d8000"
+        }
+      ],
+      "addedAt": "2026-12-04T19:59:36.675Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "5f4117fd0c073f35bf17665537e6b314d162c1e2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "12db15ed026ea154f16bec82a62d02096c5d39c4b1292af347b033cf636d17bf"
+        }
+      ],
+      "addedAt": "2026-12-04T19:59:37.864Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test && rustc --edition 2021 --target aarch64-apple-darwin --crate-type lib --emit metadata app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-macos.rmeta",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "note",
+      "at": "5f4117fd0c073f35bf17665537e6b314d162c1e2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T19:59:38.626Z",
+      "text": "The subprocess test runs on Linux with a fake open command. The launcher also type-checks for Apple Silicon. Native LaunchServices and the signed update flow remain unverified."
+    }
+  ]
+}

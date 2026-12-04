@@ -1,0 +1,22 @@
+$ rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o /tmp/crew-relaunch-proof-test && /tmp/crew-relaunch-proof-test
+# exit 101 after 10185 ms at 04a022bff73cd9449021e6abd34f74621b338e81
+
+
+running 1 test
+test tests::relaunch_waits_for_the_old_process_and_uses_normal_open ... FAILED
+
+failures:
+
+---- tests::relaunch_waits_for_the_old_process_and_uses_normal_open stdout ----
+
+thread 'tests::relaunch_waits_for_the_old_process_and_uses_normal_open' (1749962) panicked at app/src-tauri/src/relaunch.rs:41:9:
+the old and new copies could both open a window
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::relaunch_waits_for_the_old_process_and_uses_normal_open
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+
