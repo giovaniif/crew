@@ -829,7 +829,7 @@ for vp in desktop mobile; do
   else
     say '<!channel> TEST-mention' 'TEST-mention'
   fi
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --argjson close "$close_drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row.muted-channel[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}}] + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0}] + $close + [{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --argjson close "$close_drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}}] + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0}] + $close + [{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
 done
 ```
 
