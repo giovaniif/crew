@@ -3064,6 +3064,18 @@ mod tests {
     }
 
     #[test]
+    fn the_preamble_asks_for_short_chat_replies_before_the_users_own_instructions() {
+        let mut a = agent();
+        a.instructions = "Write long reports.".into();
+        let p = preamble(&a, "", true, "", "hi");
+        let style = p.find("<chat_style>").expect("the chat style is in the preamble");
+        assert!(p[style..].contains("short"), "{p}");
+        // His own instructions come after it, so they win where they differ.
+        assert!(style < p.find("<instructions>").unwrap());
+        assert!(preamble(&agent(), "", false, "", "hi").contains("<chat_style>"));
+    }
+
+    #[test]
     fn earlier_exchanges_leave_out_the_current_question_and_steered_text() {
         let events = vec![
             json!({ "type": "user_message", "text": "one" }),

@@ -117,6 +117,51 @@ async fn an_agents_first_turn_carries_its_preamble_and_every_message_goes_to_its
     assert!(saved.as_array().unwrap().is_empty());
 }
 
+/// A mate's conversation is a chat: its engine is asked for short, friendly
+/// replies once per engine thread (and once for a conversation an older
+/// yardd started), and a coding session hears nothing of it.
+#[tokio::test]
+async fn a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not() {
+    let sb = Sandbox::new("agents-chat-style");
+    let daemon = sb.start();
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let plain = c.create(&sb.folder("TEST-proj"), "TEST-a coding task", json!({})).await;
+    c.wait_turn_done(&plain, 0).await;
+    let id = save(&mut c, json!({ "name": "Buddy", "engine": "codex", "model": MODEL, "effort": EFFORT, "instructions": "TEST-be kind" })).await.unwrap()["id"].as_str().unwrap().to_string();
+    let sid = ask(&mut c, &id, "TEST-hi", json!({})).await.unwrap();
+    c.wait_turn_done(&sid, 0).await;
+    let seq = c.next_seq(&sid);
+    ask(&mut c, &id, "TEST-again", json!({})).await.unwrap();
+    c.wait_turn_done(&sid, seq).await;
+    let t = texts(&sb);
+    assert!(!t[0].contains("<chat_style>"), "{}", t[0]);
+    assert!(t[1].contains("<chat_style>") && t[1].find("<chat_style>") < t[1].find("<instructions>"), "{}", t[1]);
+    assert_eq!(t[2], "TEST-again");
+    c.wait_status(&sid, "idle").await;
+    drop(c);
+    daemon.stop();
+
+    // A conversation an older yardd started never heard it: its next turn does, once.
+    let mut meta = saved_meta(&sb, &sid).unwrap();
+    meta.as_object_mut().unwrap().remove("chatStyle");
+    let conn = rusqlite::Connection::open(sb.data().join("yard.db")).unwrap();
+    conn.execute("UPDATE sessions SET meta = ?2 WHERE id = ?1", [sid.as_str(), meta.to_string().as_str()]).unwrap();
+    drop(conn);
+    let daemon = sb.start();
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    for text in ["TEST-after the update", "TEST-and then"] {
+        let seq = c.next_seq(&sid);
+        ask(&mut c, &id, text, json!({})).await.unwrap();
+        c.wait_turn_done(&sid, seq).await;
+    }
+    let t = texts(&sb);
+    let n = t.len();
+    assert!(t[n - 2].starts_with("<chat_style>") && t[n - 2].ends_with("The user's message:\nTEST-after the update"), "{}", t[n - 2]);
+    assert_eq!(t[n - 1], "TEST-and then");
+}
+
 #[tokio::test]
 async fn pressure_queues_a_new_chat_until_start_anyway() {
     let sb = Sandbox::new("agents-pressure");
