@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+    "short": "d7eb1b9",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T17:48:02.656Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute/.verify/drives/2026-12-04T17-48-09-487Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4258,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute/.verify/drives/2026-12-04T17-48-09-487Z/quiet-channel-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "localStorage.setItem(\"yard.slack.mutedChannels\", \"[\\\"[\\\\\\\"T0TEST\\\\\\\",\\\\\\\"C0MUTEd\\\\\\\"]\\\"]\")"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

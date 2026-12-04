@@ -1,0 +1,237 @@
+{
+  "v": 1,
+  "claim": "Crew did not let people mute noisy Slack channels. A channel header toggle now quiets ordinary activity on this device and keeps mentions visible.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute",
+  "base": "a44459ac7c3e93bf5f08686e3aa09d464f1ce504",
+  "head": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/slackMute.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-04T17:41:11.830Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "c4128f892e3c1f3b1c3bbe245115772b05f2d346",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "abe657eb6e3052ad00b861f3a538d0da68178a6476351c25812deb6849b3dc46"
+        }
+      ],
+      "addedAt": "2026-12-04T17:41:11.873Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe mute-a-channel-in-crew",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "c4128f892e3c1f3b1c3bbe245115772b05f2d346",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "351c81cb82af0c7caaefd97c7ab1be11a1d216b2804e5bf3c5bbe0380190c4d9"
+        },
+        {
+          "path": "p2-before-mute-desktop.png",
+          "sha256": "4c1cb04d881ba02ac1a728b6659cb7dca381c9d8ac1c459ac19263d213ebe7b7"
+        },
+        {
+          "path": "p2-fail-desktop-step2.png",
+          "sha256": "e1c21a592c73f13bc13798d8caeb4f4e209a8cdaee06ffc22a36932d01046f4c"
+        }
+      ],
+      "addedAt": "2026-12-04T17:43:23.033Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6f8ec47a85ca69003859dd0da3a1ba835bdb3018",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-7-drive.json",
+          "sha256": "0f16954ead23c2eaecde5438778e90c8728c0ca5c4d92a83a38b392f032f45be"
+        },
+        {
+          "path": "p3-fail-desktop-step2.png",
+          "sha256": "aa145dee44dd79804f1a9564b8a38e24dbf5650bc1fbe4ae4c001306649f7341"
+        }
+      ],
+      "addedAt": "2026-12-04T17:48:43.077Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "test",
+      "at": "6f8ec47a85ca69003859dd0da3a1ba835bdb3018",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "f90b8aa526d216e6e84d9e2b33be1bc55996f9b695b0300d571981be055ccfea"
+        }
+      ],
+      "addedAt": "2026-12-04T17:48:43.126Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe mute-a-channel-in-crew",
+      "exit": 1
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "189da0831309ebbe88215765b8c731ff6d866e21ac49b792d26668e6a4e3e822"
+        },
+        {
+          "path": "p5-before-mute-desktop.png",
+          "sha256": "22fa6595182d04c68dfa67cb30cbdb32d85787fbcab49acd232f10d32449bdcf"
+        },
+        {
+          "path": "p5-muted-channel-desktop.png",
+          "sha256": "f8257903a47f55cda0738e4ffd548e88a52d1bb18877c157a640406f3a712c99"
+        },
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "0a73883cc73247bb5c08cc3e0aa0ff0b5d2f360e7231034627f96f77a9f5c4c8"
+        },
+        {
+          "path": "p5-quiet-channel-desktop.png",
+          "sha256": "fc43a919127e8f3e81afa109eedd17bfa4e82f6bdfbb13e59402330150c9b143"
+        },
+        {
+          "path": "p5-3-drive.json",
+          "sha256": "5bc1ba2726c52f342f6a0a19427080ee9cb16d8b8e580720aead48d9b846f3ae"
+        },
+        {
+          "path": "p5-muted-mention-desktop.png",
+          "sha256": "8ad55a6bf066790d72d9325033a6ac470bbfabb632b11640775193d903a026d5"
+        },
+        {
+          "path": "p5-4-drive.json",
+          "sha256": "21087e684835e5aa75045c83afa4dc9e0ddf274a8fe2e6af17e8773b95a3522c"
+        },
+        {
+          "path": "p5-before-mute-mobile.png",
+          "sha256": "95d9d00f63eb54c79952277c737e6770e6a090c07507dc149065d1b07a6ee6bf"
+        },
+        {
+          "path": "p5-muted-channel-mobile.png",
+          "sha256": "14fe4f36c67689c86fd5b790ccf3a2be9d30ed3bda9d42fa96089a99ed536338"
+        },
+        {
+          "path": "p5-5-drive.json",
+          "sha256": "67c8620388fead7682cac34d10b5586c2b46a3e8b88260c19bc91ce43226dd3b"
+        },
+        {
+          "path": "p5-quiet-channel-mobile.png",
+          "sha256": "b5e31e311637739fd3a31ee8b79ec0a242abd1ed4f14eae33b95648a184d3ca2"
+        },
+        {
+          "path": "p5-6-drive.json",
+          "sha256": "2ac5a8c6de0cc9c7a227884f1712fbe6d353c339123c30ddf241473505862743"
+        },
+        {
+          "path": "p5-muted-mention-mobile.png",
+          "sha256": "c98e8dd1eb9b6b744719ec174f393cbeaa5982ddc1c48ac53698d4e56f1a99f8"
+        }
+      ],
+      "addedAt": "2026-12-04T17:49:11.048Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "68bfd7760c035623afc4b553334e8d64b092370b72bd304ff09db9fa9d23d05f"
+        }
+      ],
+      "addedAt": "2026-12-04T17:49:11.114Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "81afb76cf7d1c308a61a0f90b36f7fade2c4ff4692e551b917410b006a2c5518"
+        }
+      ],
+      "addedAt": "2026-12-04T17:49:11.611Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe mute-a-channel-in-crew",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "design",
+      "at": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-design.json",
+          "sha256": "57ec8c6a80b5d325a2589b4730fb505b0a13956c7f2a1a7b99b8364ee2f7106c"
+        }
+      ],
+      "addedAt": "2026-12-04T17:49:58.870Z",
+      "cmd": "verify/yv design-check --base a44459ac7c3e",
+      "exit": 0
+    }
+  ]
+}

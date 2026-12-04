@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "slack:#TEST-mute-desktop",
+  "build": {
+    "sha": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+    "short": "d7eb1b9",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T17:48:02.656Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute/.verify/drives/2026-12-04T17-48-04-547Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3964,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute/.verify/drives/2026-12-04T17-48-04-547Z/before-mute-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute/.verify/drives/2026-12-04T17-48-04-547Z/muted-channel-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "localStorage.getItem(\"yard.slack.mutedChannels\")",
+          "value": "[\"[\\\"T0TEST\\\",\\\"C0MUTEd\\\"]\"]"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

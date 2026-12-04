@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "d7eb1b9bcf5bd7efb5140b14e32a102c777b3530",
+    "short": "d7eb1b9",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T17:48:02.656Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute/.verify/drives/2026-12-04T17-48-31-911Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5428,
+      "steps": 13,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-crew-slack-mute/.verify/drives/2026-12-04T17-48-31-911Z/muted-mention-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "localStorage.setItem(\"yard.slack.mutedChannels\", \"[\\\"[\\\\\\\"T0TEST\\\\\\\",\\\\\\\"C0MUTEm\\\\\\\"]\\\"]\")"
+        },
+        {
+          "step": 12,
+          "eval": "localStorage.getItem(\"yard.slack.mutedChannels\")",
+          "value": "[]"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
