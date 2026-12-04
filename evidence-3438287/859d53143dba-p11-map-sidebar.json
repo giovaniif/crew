@@ -1,0 +1,439 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "sidebar",
+      "at": "2026-12-04T13:55:11.088Z",
+      "counts": {
+        "pass": 9,
+        "fail": 21
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "agents-come-first-and-quiet",
+          "status": "pass",
+          "ms": 2363
+        },
+        {
+          "label": "rows-show-status",
+          "status": "pass",
+          "ms": 5936
+        },
+        {
+          "label": "compact-rows-with-engine-marks",
+          "status": "pass",
+          "ms": 6021
+        },
+        {
+          "label": "hover-shows-archive",
+          "status": "fail",
+          "ms": 15049,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 7 {\"expect\":\"role:button:Archived\"}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-53-07-287Z/fail-desktop-step7.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\\"[think] TEST-plan the refactor · Fake Fast · Idle\\\"\\n  - button \\\"Archive [think] TEST-plan the refactor\\\"\\n  - button \\\"Actions for [think] TEST-plan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 48%\\\": iso-host 0% · 48%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-53-07-287Z/hover-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 1,\n          \"eval\": \"getComputedStyle(document.querySelector(\\\"[aria-label=\\\\\\\"Archive TEST-archive me\\\\\\\"]\\\")).opacity\",\n          \"value\": \"0\"\n        },\n        {\n          \"step\": 4,\n          \"eval\": \"(() => { const item = document.querySelector(\\\"[aria-label=\\\\\\\"Archive TEST-archive me\\\\\\\"]\\\").closest(\\\".session-item\\\"); return getComputedStyle(item.querySelector(\\\".row-archive\\\")).opacity; })()\",\n          \"value\": \"1\"\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 7 {\\\"expect\\\":\\\"role:button:Archived\\\"}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-53-07-287Z/fail-desktop-step7.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "rows-mark-what-needs-you",
+          "status": "pass",
+          "ms": 16707
+        },
+        {
+          "label": "mark-chat-unread",
+          "status": "pass",
+          "ms": 19577
+        },
+        {
+          "label": "rename-session",
+          "status": "pass",
+          "ms": 15264
+        },
+        {
+          "label": "fold-a-section",
+          "status": "pass",
+          "ms": 7753
+        },
+        {
+          "label": "pin-and-unpin",
+          "status": "fail",
+          "ms": 14456,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"expect\":\"css:.list-head\",\"text\":\"Pinned\"}: expected \"css:.list-head\" to contain \"Pinned\", got \"Mates\"",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-54-21-535Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": "expanded]\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n  - button \\\"Sessions\\\" [expanded]\\n  - button \\\"[cmd] TEST-run the migration · Fake Fast · Needs approval\\\"\\n  - button \\\"Archive [cmd] TEST-run the migration\\\"\\n  - button \\\"Actions for [cmd] TEST-run the migration\\\"\\n  - button \\\"TEST-hello from Claude · Haiku 5.5 · Idle\\\"\\n  - button \\\"Archive TEST-hello from Claude\\\"\\n  - button \\\"Actions for TEST-hello from Claude\\\"\\n  - button \\\"[edit] TEST-fix the greeting · Fake Fast · Idle\\\"\\n  - button \\\"Archive [edit] TEST-fix the greeting\\\"\\n  - button \\\"Actions for [edit] TEST-fix the greeting\\\"\\n  - button \\\"[think] TEST-plan the refactor · Fake Fast · Idle\\\"\\n  - button \\\"Archive [think] TEST-plan the refactor\\\"\\n  - button \\\"Actions for [think] TEST-plan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 54%\\\": iso-host 0% · 54%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"expect\\\":\\\"css:.list-head\\\",\\\"text\\\":\\\"Pinned\\\"}: expected \\\"css:.list-head\\\" to contain \\\"Pinned\\\", got \\\"Mates\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-54-21-535Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "server-status-in-the-bottom-bar",
+          "status": "pass",
+          "ms": 6770
+        },
+        {
+          "label": "archive-and-restore",
+          "status": "pass",
+          "ms": 8016
+        },
+        {
+          "label": "archiving-the-open-session-keeps-the-list-closed",
+          "status": "fail",
+          "ms": 17681,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 17 {\"expect\":{\"css\":\".sidebar .session-row\",\"hasText\":\"TEST-say hello\"}}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-54-50-759Z/fail-desktop-step17.png and the aria snapshot"
+            },
+            {
+              "code": "errors",
+              "msg": "desktop: 7 console, 0 page, 0 API, 0 HTTP errors"
+            }
+          ],
+          "tail": "ke Fast · Idle\\\"\\n  - button \\\"Restore TEST-archive me\\\"\\n  - button \\\"Actions for TEST-archive me\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Restore TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 69%\\\": iso-host 0% · 69%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-54-50-759Z/archived-open-session-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [\n        \"WebSocket connection to 'ws://127.0.0.1:39539/ws' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED\",\n        \"WebSocket connection to 'ws://127.0.0.1:39539/ws' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED\",\n        \"WebSocket connection to 'ws://127.0.0.1:39539/ws' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED\",\n        \"WebSocket connection to 'ws://127.0.0.1:39539/ws' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED\",\n        \"WebSocket connection to 'ws://127.0.0.1:39539/ws' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED\",\n        \"WebSocket connection to 'ws://127.0.0.1:39539/ws' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED\",\n        \"WebSocket connection to 'ws://127.0.0.1:39539/ws' failed: Error in connection establishment: net::ERR_CONNECTION_REFUSED\"\n      ],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 17 {\\\"expect\\\":{\\\"css\\\":\\\".sidebar .session-row\\\",\\\"hasText\\\":\\\"TEST-say hello\\\"}}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-cmd-brackets/.verify/drives/2026-12-04T13-54-50-759Z/fail-desktop-step17.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"errors\",\n      \"msg\": \"desktop: 7 console, 0 page, 0 API, 0 HTTP errors\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "delete-keeps-worktree",
+          "status": "fail",
+          "ms": 38,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"state --save\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-new",
+          "status": "fail",
+          "ms": 313,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-move-to-existing",
+          "status": "fail",
+          "ms": 345,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-drag-out-to-ungrouped",
+          "status": "fail",
+          "ms": 383,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-drag-into-group",
+          "status": "fail",
+          "ms": 363,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-drag-noop",
+          "status": "fail",
+          "ms": 34,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"state --save\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-collapse-persists",
+          "status": "fail",
+          "ms": 311,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-rename",
+          "status": "fail",
+          "ms": 309,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-remove-from-group",
+          "status": "fail",
+          "ms": 316,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-ungroup",
+          "status": "fail",
+          "ms": 317,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"drive new\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "group-count-clear-of-the-menu-button",
+          "status": "fail",
+          "ms": 31,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"api {\\\"op\\\":\\\"session.update\\\",\\\"sessionId\\\":\\\"{{sid_echo}}\\\",\\\"group\\\":\\\"TEST-a group name long enough to be cut off\\\"}\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "collapsed-group-shows-a-waiting-approval",
+          "status": "fail",
+          "ms": 31,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"api {\\\"op\\\":\\\"session.update\\\",\\\"sessionId\\\":\\\"{{sid_cmd}}\\\",\\\"group\\\":\\\"TEST-waiting\\\"}\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "collapsed-archive-menu-shows-a-waiting-approval",
+          "status": "fail",
+          "ms": 28,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"state --expect\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "archive-menu-stays-above-scroll",
+          "status": "fail",
+          "ms": 32,
+          "tail": ""
+        },
+        {
+          "label": "hand-off-keeps-the-group",
+          "status": "fail",
+          "ms": 36,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"api {\\\"op\\\":\\\"session.update\\\",\\\"sessionId\\\":\\\"{{sid_claude}}\\\",\\\"group\\\":\\\"TEST-handoff\\\"}\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "hand-off-from-a-pinned-session-stays-in-its-group",
+          "status": "fail",
+          "ms": 35,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"api {\\\"op\\\":\\\"session.update\\\",\\\"sessionId\\\":\\\"{{sid_echo}}\\\",\\\"pinned\\\":true,\\\"group\\\":\\\"TEST-pinned\\\"}\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "menu-on-a-row-below-the-fold",
+          "status": "fail",
+          "ms": 37,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"api {\\\"op\\\":\\\"session.create\\\",\\\"engine\\\":\\\"codex\\\",\\\"model\\\":\\\"fake-fast\\\",\\\"effort\\\":\\\"low\\\",\\\"cwd\\\":\\\"{{plain}}\\\",\\\"text\\\":\\\"TEST-filler 1\\\"}\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "session-named-from-the-conversation",
+          "status": "fail",
+          "ms": 34,
+          "problems": [
+            {
+              "code": "iso-not-running",
+              "msg": "no isolated environment named map-sidebar",
+              "hint": "verify/yv iso up --name map-sidebar"
+            }
+          ],
+          "tail": "{\n  \"command\": \"api {\\\"op\\\":\\\"session.create\\\",\\\"engine\\\":\\\"codex\\\",\\\"model\\\":\\\"fake-fast\\\",\\\"effort\\\":\\\"low\\\",\\\"cwd\\\":\\\"{{work}}\\\",\\\"text\\\":\\\"[name] TEST-hey can you look at this\\\"}\",\n  \"ok\": false,\n  \"problems\": [\n    {\n      \"code\": \"iso-not-running\",\n      \"msg\": \"no isolated environment named map-sidebar\",\n      \"hint\": \"verify/yv iso up --name map-sidebar\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/hover-shows-archive",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/pin-and-unpin",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/archiving-the-open-session-keeps-the-list-closed",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/delete-keeps-worktree",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-new",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-move-to-existing",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-drag-out-to-ungrouped",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-drag-into-group",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-drag-noop",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-collapse-persists",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-rename",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-remove-from-group",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-ungroup",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/group-count-clear-of-the-menu-button",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/collapsed-group-shows-a-waiting-approval",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/collapsed-archive-menu-shows-a-waiting-approval",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/archive-menu-stays-above-scroll",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/hand-off-keeps-the-group",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/hand-off-from-a-pinned-session-stays-in-its-group",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/menu-on-a-row-below-the-fold",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/session-named-from-the-conversation",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}

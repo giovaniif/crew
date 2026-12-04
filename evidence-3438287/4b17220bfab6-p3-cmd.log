@@ -1,0 +1,18 @@
+$ cd ui && bun test src/navigation.test.ts
+# exit 1 after 17 ms at 63c25a43c9dc1d74bd10dc09afeb6d21748943df
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/navigation.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Export named 'historyShortcut' not found in module '/home/giovani/.yard/wt/switchyard/fix-cmd-brackets/ui/src/navigation.ts'.
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [11.00ms]

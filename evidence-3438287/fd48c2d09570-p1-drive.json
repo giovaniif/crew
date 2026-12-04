@@ -1,0 +1,88 @@
+{
+  "ok": false,
+  "route": "session:s1a24132a74a6",
+  "build": {
+    "sha": "63c25a43c9dc1d74bd10dc09afeb6d21748943df",
+    "short": "63c25a4",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T13:21:20.716Z"
+  },
+  "dir": ".verify/evidence/cmd-bracket-nav-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 13653,
+      "steps": 15,
+      "failed": {
+        "step": 8,
+        "action": {
+          "expect": "label:Message",
+          "value": "TEST-bracket draft"
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": ".verify/evidence/cmd-bracket-nav-base/fail-mobile-step8.png",
+        "aria": "- banner:\n  - button \"Open sessions\"\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - heading \"Settings\" [level=1]\n- region \"New session defaults\":\n  - heading \"New session defaults\" [level=2]\n  - text: Start new sessions on this host with this model. Existing sessions keep their settings. Mates keep their own, set on the Mates page.\n  - group \"New session defaults\":\n    - button \"iso-host\"\n    - button \"Model Opus 5.5\": Opus 5.5\n    - button \"Effort High\": High\n  - button \"Save defaults\"\n- region \"Notifications\":\n  - heading \"Notifications\" [level=2]\n  - text: A banner when a session waits for an approval, fails, or finishes a turn of a minute or more, while you are looking elsewhere.\n  - switch \"Notifications\"\n- region \"Bug reporter\":\n  - heading \"Bug reporter\" [level=2]\n  - text: \"A floating button on every page: drag it to move it, right-click it to hide it, or turn it off here. A report carries a screenshot, any images you add, and a note to the bug-fix agent (the one called Fixer, or renamed, its instructions), which drives the fix and the merge.\"\n  - switch \"Bug reporter\" [checked]\n- region \"Bottom bar\":\n  - heading \"Bottom bar\" [level=2]\n  - text: Show host status, CPU and memory in the bottom bar. Plan usage comes from these hosts. iso-host Show in bottom bar\n  - switch \"Show iso-host in bottom bar\" [checked]\n  - button \"Manage hosts\"\n- text: Kept in this browser.\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 46%\": iso-host 0% · 46%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/cmd-bracket-nav-base/settings-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 12897,
+      "steps": 15,
+      "failed": {
+        "step": 8,
+        "action": {
+          "expect": "label:Message",
+          "value": "TEST-bracket draft"
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": ".verify/evidence/cmd-bracket-nav-base/fail-desktop-step8.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - heading \"Settings\" [level=1]\n- region \"New session defaults\":\n  - heading \"New session defaults\" [level=2]\n  - text: Start new sessions on this host with this model. Existing sessions keep their settings. Mates keep their own, set on the Mates page.\n  - group \"New session defaults\":\n    - button \"iso-host\"\n    - button \"Model Opus 5.5\": Opus 5.5\n    - button \"Effort High\": High\n  - button \"Save defaults\"\n- region \"Notifications\":\n  - heading \"Notifications\" [level=2]\n  - text: A banner when a session waits for an approval, fails, or finishes a turn of a minute or more, while you are looking elsewhere.\n  - switch \"Notifications\"\n- region \"Bug reporter\":\n  - heading \"Bug reporter\" [level=2]\n  - text: \"A floating button on every page: drag it to move it, right-click it to hide it, or turn it off here. A report carries a screenshot, any images you add, and a note to the bug-fix agent (the one called Fixer, or renamed, its instructions), which drives the fix and the merge.\"\n  - switch \"Bug reporter\" [checked]\n- region \"Bottom bar\":\n  - heading \"Bottom bar\" [level=2]\n  - text: Show host status, CPU and memory in the bottom bar. Plan usage comes from these hosts. iso-host Show in bottom bar\n  - switch \"Show iso-host in bottom bar\" [checked]\n  - button \"Manage hosts\"\n- text: Kept in this browser.\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 46%\": iso-host 0% · 46%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/cmd-bracket-nav-base/settings-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 8 {\"expect\":\"label:Message\",\"value\":\"TEST-bracket draft\"}: for: Timeout 10000ms exceeded.",
+      "hint": "see .verify/evidence/cmd-bracket-nav-base/fail-mobile-step8.png and the aria snapshot"
+    },
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 8 {\"expect\":\"label:Message\",\"value\":\"TEST-bracket draft\"}: for: Timeout 10000ms exceeded.",
+      "hint": "see .verify/evidence/cmd-bracket-nav-base/fail-desktop-step8.png and the aria snapshot"
+    }
+  ]
+}

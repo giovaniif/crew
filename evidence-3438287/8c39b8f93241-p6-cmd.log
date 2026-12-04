@@ -1,0 +1,26 @@
+$ verify/yv map run navigation --recipe bracket-keys-walk-history
+# exit 0 after 23155 ms at 3438287987f6a73032be56e942c2055f0477627b
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "navigation",
+      "at": "2026-12-04T13:23:53.792Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "bracket-keys-walk-history",
+          "status": "pass",
+          "ms": 22192
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

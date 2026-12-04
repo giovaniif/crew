@@ -1,0 +1,91 @@
+{
+  "ok": true,
+  "route": "session:s1a24132a74a6",
+  "build": {
+    "sha": "3438287987f6a73032be56e942c2055f0477627b",
+    "short": "3438287",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T13:22:53.391Z"
+  },
+  "dir": ".verify/evidence/cmd-bracket-nav-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4754,
+      "steps": 15,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/cmd-bracket-nav-head/settings-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/cmd-bracket-nav-head/after-cmd-left-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/cmd-bracket-nav-head/after-cmd-right-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 5688,
+      "steps": 15,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/cmd-bracket-nav-head/settings-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/cmd-bracket-nav-head/after-cmd-left-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/cmd-bracket-nav-head/after-cmd-right-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

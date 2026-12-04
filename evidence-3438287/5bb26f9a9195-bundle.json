@@ -1,0 +1,366 @@
+{
+  "v": 1,
+  "claim": "Cmd-[ and Cmd-] (Ctrl off Apple platforms) did nothing in Crew: only the Go back / Go forward buttons walked the page history. They now go back and forward, also while typing in the composer; a terminal keeps Ctrl-[.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-cmd-brackets",
+  "base": "07dddf7f27d459d74fc3a4af48b90cedf830506b",
+  "head": "3438287987f6a73032be56e942c2055f0477627b",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-04T13:21:13.091Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "63c25a43c9dc1d74bd10dc09afeb6d21748943df",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "fd48c2d09570796033e4b374d977c1f7aca9fc89c1211466c8bf9cb90d1c07ca"
+        },
+        {
+          "path": "p1-settings-mobile.png",
+          "sha256": "d57d1f0c5e14dd0500e95c65e2158279e06ed3819414d5e786de20f5b7fae214"
+        },
+        {
+          "path": "p1-fail-mobile-step8.png",
+          "sha256": "d57d1f0c5e14dd0500e95c65e2158279e06ed3819414d5e786de20f5b7fae214"
+        },
+        {
+          "path": "p1-settings-desktop.png",
+          "sha256": "15131387276f2a4aee14ccf45cb3301fe7369d20f3bf2c433f7b5c6b56bd0514"
+        },
+        {
+          "path": "p1-fail-desktop-step8.png",
+          "sha256": "2bb760e884ab4abf7b3e31e0106b71586ed2f41c347abe80b454c865f1516bc6"
+        }
+      ],
+      "addedAt": "2026-12-04T13:22:01.180Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "63c25a43c9dc1d74bd10dc09afeb6d21748943df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "44a0997bcff2c2e70b5c3ad10d3fd135d39bfb288f6d418de79cb72dfb2bf39c"
+        }
+      ],
+      "addedAt": "2026-12-04T13:22:02.794Z",
+      "cmd": "verify/yv map run navigation --recipe bracket-keys-walk-history",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "63c25a43c9dc1d74bd10dc09afeb6d21748943df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "4b17220bfab67e4b03621663ce698253d8cfd2d526eea0dc069a0dbe1329b937"
+        }
+      ],
+      "addedAt": "2026-12-04T13:22:41.228Z",
+      "cmd": "cd ui && bun test src/navigation.test.ts",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "3438287987f6a73032be56e942c2055f0477627b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "447bad51bef646378528558debe73176c924cbb44aebde5129f5aa3dcb3f5194"
+        },
+        {
+          "path": "p4-settings-mobile.png",
+          "sha256": "b868c46981e0f4419c916588921830563e3ae41eb08f21840fc8a4650b2c8264"
+        },
+        {
+          "path": "p4-after-cmd-left-mobile.png",
+          "sha256": "b1824660d5dae65ac2518d25c91ee539c914339ebdb797479028cf9e6ab20a68"
+        },
+        {
+          "path": "p4-after-cmd-right-mobile.png",
+          "sha256": "b868c46981e0f4419c916588921830563e3ae41eb08f21840fc8a4650b2c8264"
+        },
+        {
+          "path": "p4-settings-desktop.png",
+          "sha256": "ade506d68902cf95ee6cac226c2d6685201d008e3464406fd00eea0c9e2b6f5f"
+        },
+        {
+          "path": "p4-after-cmd-left-desktop.png",
+          "sha256": "98ab4e8dc05ed08eb1b8ddb65de66f28c8a83065dd784182d5140e309e1b893c"
+        },
+        {
+          "path": "p4-after-cmd-right-desktop.png",
+          "sha256": "ade506d68902cf95ee6cac226c2d6685201d008e3464406fd00eea0c9e2b6f5f"
+        }
+      ],
+      "addedAt": "2026-12-04T13:23:04.887Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "3438287987f6a73032be56e942c2055f0477627b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "5f7b56d992c196eadf633f10612254e7e787f36a6735e493c38fb8ef436479e4"
+        }
+      ],
+      "addedAt": "2026-12-04T13:23:29.879Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "3438287987f6a73032be56e942c2055f0477627b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "8c39b8f932416e6186ba69c4d47caf91cd39bd8946edb2e5f96864123425fa16"
+        }
+      ],
+      "addedAt": "2026-12-04T13:23:30.641Z",
+      "cmd": "verify/yv map run navigation --recipe bracket-keys-walk-history",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "3438287987f6a73032be56e942c2055f0477627b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "0c97fac1c7160dcd0515430779c8a6a1941f213941307ef3993fd4f66a67a95c"
+        }
+      ],
+      "addedAt": "2026-12-04T13:23:53.856Z",
+      "cmd": "verify/yv design-check --base 07dddf7f27d4",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "3438287987f6a73032be56e942c2055f0477627b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map-navigation.json",
+          "sha256": "0d44b5be69c990b899c97fedc37f48504b869b31e39fb4506031d11bf27136c1"
+        }
+      ],
+      "addedAt": "2026-12-04T13:28:17.458Z",
+      "cmd": "verify/yv map run navigation",
+      "exit": 1,
+      "failingRecipes": [
+        "navigation/native-app-menu"
+      ],
+      "passingRecipes": [
+        "navigation/compact-conversation-menu",
+        "navigation/command-k-navigation",
+        "navigation/command-k-prioritizes-attention",
+        "navigation/unread-button-scrolls-to-first-offscreen-reply",
+        "navigation/command-k-finds-agents",
+        "navigation/command-k-rows-name-repo-and-branch",
+        "navigation/recent-list-skips-automation-runs",
+        "navigation/selection-survives-a-re-sort",
+        "navigation/shortcut-hint-only-with-a-keyboard",
+        "navigation/back-and-forward-live-in-the-sidebar",
+        "navigation/palette-keyboard-hints-only-with-a-keyboard",
+        "navigation/history-and-sent-file",
+        "navigation/bracket-keys-walk-history",
+        "navigation/cross-harness-skills"
+      ]
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "regression",
+      "at": "3438287987f6a73032be56e942c2055f0477627b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-map-sidebar.json",
+          "sha256": "21461f26ff618c0eb5d7de437fbe124a5e405b38e9bfdaf99b4a4995d2856331"
+        }
+      ],
+      "addedAt": "2026-12-04T13:33:44.064Z",
+      "cmd": "verify/yv map run sidebar",
+      "exit": 1,
+      "failingRecipes": [
+        "sidebar/hover-shows-archive",
+        "sidebar/pin-and-unpin"
+      ],
+      "passingRecipes": [
+        "sidebar/agents-come-first-and-quiet",
+        "sidebar/rows-show-status",
+        "sidebar/compact-rows-with-engine-marks",
+        "sidebar/rows-mark-what-needs-you",
+        "sidebar/mark-chat-unread",
+        "sidebar/rename-session",
+        "sidebar/fold-a-section",
+        "sidebar/server-status-in-the-bottom-bar",
+        "sidebar/archive-and-restore",
+        "sidebar/archiving-the-open-session-keeps-the-list-closed",
+        "sidebar/delete-keeps-worktree",
+        "sidebar/group-new",
+        "sidebar/group-move-to-existing",
+        "sidebar/group-drag-out-to-ungrouped",
+        "sidebar/group-drag-into-group",
+        "sidebar/group-drag-noop",
+        "sidebar/group-collapse-persists",
+        "sidebar/group-rename",
+        "sidebar/group-remove-from-group",
+        "sidebar/group-ungroup",
+        "sidebar/group-count-clear-of-the-menu-button",
+        "sidebar/collapsed-group-shows-a-waiting-approval",
+        "sidebar/collapsed-archive-menu-shows-a-waiting-approval",
+        "sidebar/archive-menu-stays-above-scroll",
+        "sidebar/hand-off-keeps-the-group",
+        "sidebar/hand-off-from-a-pinned-session-stays-in-its-group",
+        "sidebar/menu-on-a-row-below-the-fold",
+        "sidebar/session-named-from-the-conversation"
+      ]
+    },
+    {
+      "id": 10,
+      "ref": "base",
+      "kind": "regression",
+      "at": "63c25a43c9dc1d74bd10dc09afeb6d21748943df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-map-navigation.json",
+          "sha256": "826e3f7e283f86ebe48811c4a6165334fe53853943cd0d83259367f5476865a3"
+        }
+      ],
+      "addedAt": "2026-12-04T13:40:17.389Z",
+      "cmd": "verify/yv map run navigation",
+      "exit": 1,
+      "failingRecipes": [
+        "navigation/native-app-menu",
+        "navigation/bracket-keys-walk-history"
+      ],
+      "passingRecipes": [
+        "navigation/compact-conversation-menu",
+        "navigation/command-k-navigation",
+        "navigation/command-k-prioritizes-attention",
+        "navigation/unread-button-scrolls-to-first-offscreen-reply",
+        "navigation/command-k-finds-agents",
+        "navigation/command-k-rows-name-repo-and-branch",
+        "navigation/recent-list-skips-automation-runs",
+        "navigation/selection-survives-a-re-sort",
+        "navigation/shortcut-hint-only-with-a-keyboard",
+        "navigation/back-and-forward-live-in-the-sidebar",
+        "navigation/palette-keyboard-hints-only-with-a-keyboard",
+        "navigation/history-and-sent-file",
+        "navigation/cross-harness-skills"
+      ]
+    },
+    {
+      "id": 11,
+      "ref": "base",
+      "kind": "regression",
+      "at": "63c25a43c9dc1d74bd10dc09afeb6d21748943df",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p11-map-sidebar.json",
+          "sha256": "859d53143dba00e5efe4200614e3834f30915576ea9a72d05efa9a5911e083ca"
+        }
+      ],
+      "addedAt": "2026-12-04T13:52:43.653Z",
+      "cmd": "verify/yv map run sidebar",
+      "exit": 1,
+      "failingRecipes": [
+        "sidebar/hover-shows-archive",
+        "sidebar/pin-and-unpin",
+        "sidebar/archiving-the-open-session-keeps-the-list-closed",
+        "sidebar/delete-keeps-worktree",
+        "sidebar/group-new",
+        "sidebar/group-move-to-existing",
+        "sidebar/group-drag-out-to-ungrouped",
+        "sidebar/group-drag-into-group",
+        "sidebar/group-drag-noop",
+        "sidebar/group-collapse-persists",
+        "sidebar/group-rename",
+        "sidebar/group-remove-from-group",
+        "sidebar/group-ungroup",
+        "sidebar/group-count-clear-of-the-menu-button",
+        "sidebar/collapsed-group-shows-a-waiting-approval",
+        "sidebar/collapsed-archive-menu-shows-a-waiting-approval",
+        "sidebar/archive-menu-stays-above-scroll",
+        "sidebar/hand-off-keeps-the-group",
+        "sidebar/hand-off-from-a-pinned-session-stays-in-its-group",
+        "sidebar/menu-on-a-row-below-the-fold",
+        "sidebar/session-named-from-the-conversation"
+      ],
+      "passingRecipes": [
+        "sidebar/agents-come-first-and-quiet",
+        "sidebar/rows-show-status",
+        "sidebar/compact-rows-with-engine-marks",
+        "sidebar/rows-mark-what-needs-you",
+        "sidebar/mark-chat-unread",
+        "sidebar/rename-session",
+        "sidebar/fold-a-section",
+        "sidebar/server-status-in-the-bottom-bar",
+        "sidebar/archive-and-restore"
+      ]
+    }
+  ]
+}
