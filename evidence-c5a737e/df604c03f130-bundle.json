@@ -1,0 +1,130 @@
+{
+  "v": 1,
+  "claim": "A prompt typed in Crew to a mate running on a host goes into the mate's Slack DM as 'You, from Crew' from the mate's app instead of as Giovani, because his Slack is connected only on his Mac",
+  "repo": "/home/giovani/www/crew-owner-slack",
+  "base": "8e02c38166157d17c416886375c1a8addc3b0afa",
+  "head": "c5a737e50e59bfc23a9d1f91f24ac4212663c8e0",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-04T12:19:56.321Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "50fbc83d66900e3cf723796a7c52dac7fa56f7a2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "195d5e10a149c5db96a9b8963be15d992558fc0db38f19d39f15e1af374d2e54"
+        }
+      ],
+      "addedAt": "2026-12-04T12:19:56.388Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd --test slack a_prompt_to_an_agent_on_a_host",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "50fbc83d66900e3cf723796a7c52dac7fa56f7a2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-04T12:20:33.853Z",
+      "text": "no-repro: the wrong sender shows only inside Slack; the daemon test above (fails on this commit: the host never gets his identity) and the map recipe prompts-to-a-mate-on-a-host-post-as-you are the repro"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "c5a737e50e59bfc23a9d1f91f24ac4212663c8e0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "ac32a675afb76ad710d32234c69d46be832b31dfcf7f8cdeac1bf1f4c61223b1"
+        }
+      ],
+      "addedAt": "2026-12-04T12:20:44.193Z",
+      "cmd": "CARGO_BUILD_JOBS=4 cargo test -p yardd --test slack --test agents && (cd ui && bun test src)",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "c5a737e50e59bfc23a9d1f91f24ac4212663c8e0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "102ac1ae494b6b7aadd986d8f9becaea6fe5fd9132f281df0b75d2ccaa9796d0"
+        }
+      ],
+      "addedAt": "2026-12-04T12:21:21.902Z",
+      "cmd": "verify/yv design-check --base 8e02c3816615",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c5a737e50e59bfc23a9d1f91f24ac4212663c8e0",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "ce393c56f2193c7cda26f5bbec24d6cef17b2acb009df74b20b5874d13375b7d"
+        },
+        {
+          "path": "p5-posting-as-you-mobile.png",
+          "sha256": "a6fa573cc9d4246aa0006d97cd1bb91037ca951cd21cca5233be22e3f7cc279f"
+        },
+        {
+          "path": "p5-posting-as-you-desktop.png",
+          "sha256": "cb174e67082bf222350d03159a2369191141854b6b37c984fe69ea43f531986c"
+        }
+      ],
+      "addedAt": "2026-12-04T12:22:39.171Z",
+      "failedApi": []
+    }
+  ]
+}

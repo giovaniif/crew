@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "c5a737e50e59bfc23a9d1f91f24ac4212663c8e0",
+    "short": "c5a737e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T12:21:32.021Z"
+  },
+  "dir": "/home/giovani/www/crew-owner-slack/.verify/drives/2026-12-04T12-22-31-993Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3417,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/www/crew-owner-slack/.verify/drives/2026-12-04T12-22-31-993Z/posting-as-you-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".slack-posting-as-you .connector-via\").textContent",
+          "value": "post in Slack as you"
+        },
+        {
+          "step": 2,
+          "eval": "(() => { document.querySelector(\".slack-posting-as-you\").scrollIntoView({ block: \"center\" }); return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2517,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/www/crew-owner-slack/.verify/drives/2026-12-04T12-22-31-993Z/posting-as-you-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".slack-posting-as-you .connector-via\").textContent",
+          "value": "post in Slack as you"
+        },
+        {
+          "step": 2,
+          "eval": "(() => { document.querySelector(\".slack-posting-as-you\").scrollIntoView({ block: \"center\" }); return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

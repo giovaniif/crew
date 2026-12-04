@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=4 cargo test -p yardd --test slack a_prompt_to_an_agent_on_a_host
+# exit 101 after 37407 ms at 50fbc83d66900e3cf723796a7c52dac7fa56f7a2
+
+
+running 1 test
+test a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac ... FAILED
+
+failures:
+
+---- a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac stdout ----
+
+thread 'a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac' (886431) panicked at crates/yardd/tests/common/mod.rs:501:27:
+timed out after 20s waiting for the box has his identity; last messages:
+{"event":{"itemId":"msg-886506-3","text":"n the box","type":"assistant_delta"},"op":"event","seq":4,"sessionId":"s1a240ff74702"}
+{"event":{"at":1796386813050,"itemId":"msg-886506-3","text":"Echo: TEST-first on the box","type":"assistant_message"},"op":"event","seq":5,"sessionId":"s1a240ff74702"}
+{"event":{"at":1796386813051,"status":"completed","type":"turn_completed"},"op":"event","seq":6,"sessionId":"s1a240ff74702"}
+{"op":"session","session":{"account":"default","agent":"g1a240ff74451","archived":false,"automation":null,"branch":null,"createdAt":1796386813040,"cwd":"/tmp/yardd-test-886430-slack-owner-host-0/data/agents/g1a240ff74451","effort":"low","engine":"codex","host":"local","id":"s1a240ff74702","lastMessa
+{"op":"slack","ref":"step-19","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","authorizeUrl":"https://slack.test/oauth/v2/authorize?client_id=C0AGENT&scope=app_mentions:read,chat:write&redirect_uri=https%3A%2F%2Fyard.test%2Fslack%2Foauth&state=slack-1a240ff74dd3584cca03e55a660f9ef66aa95961e
+{"op":"slack","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","authorizeUrl":"https://slack.test/oauth/v2/authorize?client_id=C0AGENT&scope=app_mentions:read,chat:write&redirect_uri=https%3A%2F%2Fyard.test%2Fslack%2Foauth&state=slack-1a240ff74dd3584cca03e55a660f9ef66aa95961e0e6","botUser":"
+{"op":"slack","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","authorizeUrl":"https://slack.test/oauth/v2/authorize?client_id=C0AGENT&scope=app_mentions:read,chat:write&redirect_uri=https%3A%2F%2Fyard.test%2Fslack%2Foauth&state=slack-1a240ff74dd3584cca03e55a660f9ef66aa95961e0e6","botUser":"
+{"op":"slack","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerDmSync":false,"ownerName":"TEST-Owner","step":"appToken","syncError":null,"teamId":"T0TEST","teamName":"TEST-workspace"}},"allowed":[{"id
+{"op":"slack","ref":"step-21","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerDmSync":true,"ownerName":"TEST-Owner","state":"connecting","step":"ready","syncError":null,"teamId":"T0TEST"
+{"op":"slack","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerDmSync":true,"ownerName":"TEST-Owner","state":"connecting","step":"ready","syncError":null,"teamId":"T0TEST","teamName":"TES
+{"op":"slack","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerDmSync":true,"ownerName":"TEST-Owner","state":"connecting","step":"ready","syncError":null,"teamId":"T0TEST","teamName":"TES
+{"op":"slack","slack":{"agentApps":{"g1a240ff74451":{"appId":"A0AGENT","botUser":"UAGENT","canRedirect":true,"error":null,"eventsUrl":"","handle":"reviewer","iconKey":"","ownerDmSync":true,"ownerName":"TEST-Owner","state":"connected","step":"ready","syncError":null,"teamId":"T0TEST","teamName":"TEST
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-886430-slack-owner-hub-1 for inspection
+kept /tmp/yardd-test-886430-slack-owner-host-0 for inspection
+
+
+failures:
+    a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 20.95s
+
+
+   Compiling yardd v0.33.0 (/home/giovani/www/crew-owner-slack/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 16.37s
+     Running tests/slack.rs (/home/giovani/www/crew-slack-live/target/debug/build/yardd/1afc789482fe873b/out/slack-1afc789482fe873b)
+error: test failed, to rerun pass `-p yardd --test slack`

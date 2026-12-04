@@ -1,0 +1,93 @@
+$ CARGO_BUILD_JOBS=4 cargo test -p yardd --test slack --test agents && (cd ui && bun test src)
+# exit 0 after 37648 ms at c5a737e50e59bfc23a9d1f91f24ac4212663c8e0
+
+
+running 34 tests
+test an_agent_leaving_by_one_hand_over_is_not_exported_by_another ... ok
+test a_host_does_not_let_go_mid_turn ... ok
+test a_host_takes_an_agent_with_its_slack_app_or_not_at_all ... ok
+test a_new_account_in_edit_continues_the_conversation_in_a_fresh_context ... ok
+test a_hand_over_that_cannot_be_saved_says_so_and_keeps_nothing ... ok
+test a_host_shows_connected_once_the_hub_knows_it_can_own_agents ... ok
+test an_agents_first_turn_carries_its_preamble_and_every_message_goes_to_its_one_conversation ... ok
+test a_window_cannot_send_a_hand_over_to_a_host_through_the_hub ... ok
+test an_agents_slack_app_moves_between_hosts_whole_and_once ... ok
+test a_display_name_gets_a_mention_handle_that_stays_while_it_fits ... ok
+test a_message_to_a_kept_record_its_host_took_reaches_the_host_s_own ... ok
+test sending_an_agent_again_is_the_same_hand_over_or_refused ... ok
+test an_agent_belongs_to_the_host_it_runs_on_and_the_hub_lists_it ... ok
+test a_hub_hands_the_agents_it_kept_to_their_host_once_and_safely ... ok
+test pressure_queues_a_new_chat_until_start_anyway ... ok
+test an_agent_moves_between_hosts_and_its_next_conversation_starts_where_the_last_ended ... ok
+test a_second_hub_sees_the_hosts_agents_and_can_ask_edit_and_delete_them ... ok
+test a_fresh_context_continues_the_same_conversation ... ok
+test the_retired_host_agent_leaves_with_its_conversation ... ok
+test fields_this_build_does_not_know_survive_saves_and_hand_overs ... ok
+test a_host_too_old_to_own_agents_keeps_running_the_hubs_copy ... ok
+test an_owed_release_from_another_hand_over_never_drops_an_agent ... ok
+test a_hand_over_tried_again_and_again_backs_up_once_and_is_listed_once ... ok
+test a_move_whose_export_answer_is_lost_leaves_nothing_leaving ... ok
+test an_edit_made_while_a_hand_over_succeeds_says_where_the_agent_went ... ok
+test a_refusal_is_told_by_its_code_never_by_the_agents_name ... ok
+test an_edit_waits_for_a_hand_over_s_answer_not_for_the_steps_after_it ... ok
+test a_move_between_hosts_whose_adopt_answer_is_lost_still_has_one_owner ... ok
+test an_agent_moved_back_before_its_old_host_let_go_is_never_lost ... ok
+test an_agent_deleted_on_its_host_after_a_lost_adopt_answer_stays_deleted ... ok
+test a_hidden_copy_another_mac_runs_is_left_alone_and_its_page_says_why ... ok
+test an_agent_deleted_on_its_host_mid_hand_over_stays_deleted ... ok
+test an_edit_made_while_a_refused_hand_over_is_tried_again_waits_for_the_answer ... ok
+test a_hand_over_waits_for_the_turn_running_on_its_host_and_leaves_no_trace_meanwhile ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.32s
+
+
+running 35 tests
+test a_member_a_thread_mentions_is_named_and_never_shown_as_an_id ... ok
+test claude_guests_use_a_fresh_tool_less_sidecar_and_can_ask_for_access ... ok
+test slack_places_are_distinct_and_history_is_framed_as_data ... ok
+test an_app_being_handed_over_is_not_deleted_in_slack_until_its_old_host_let_go ... ok
+test a_group_dm_named_in_slack_shows_its_name ... ok
+test a_direct_message_shows_at_once_while_slack_is_slow_about_another_channel ... ok
+test an_agents_own_slack_app_moves_with_it_and_answers_from_its_host_while_the_hub_sleeps ... ok
+test slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_the_dm ... ok
+test the_owner_and_agent_share_one_dm_in_slack_and_crew ... ok
+test an_agent_gets_a_slack_app_of_its_own_from_a_configuration_token ... ok
+test the_owner_calls_an_agent_from_his_reply_box_with_a_real_mention ... ok
+test slack_and_reply_box_messages_stay_in_the_agent_dm_or_channel_thread ... ok
+test an_agent_posts_later_only_in_slack_threads_routed_to_it_as_its_own_app ... ok
+test a_moved_agents_slack_places_and_approvals_stay_on_the_host_they_were_made_on ... ok
+test an_agents_slack_app_follows_its_name_and_icon_and_says_when_it_cannot ... ok
+test an_agent_called_in_another_case_still_hears_it ... ok
+test without_an_https_address_the_owner_pastes_his_user_token ... ok
+test the_inbox_discovers_new_group_dms_without_a_socket_event_and_searches_messages ... ok
+test codex_guest_requests_wait_for_the_owner_and_each_decision_is_applied_once ... ok
+test the_owners_mention_from_crews_reply_box_reaches_the_agent_and_bots_still_do_not ... ok
+test a_reply_box_thread_mention_reaches_an_agent_on_another_host ... ok
+test the_owner_calls_agents_here_and_on_a_remote_host_from_his_reply_box ... ok
+test the_owner_replies_reacts_and_reads_from_crew_as_himself ... ok
+test a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac ... ok
+test a_channel_he_joins_comes_in_by_itself_while_auto_import_is_on ... ok
+test the_owner_imports_the_channels_he_picks_and_only_those ... ok
+test a_watched_turn_cannot_change_the_agents_setup_or_pass_its_access_on ... ok
+test with_a_public_address_an_agents_app_needs_only_the_configuration_token ... ok
+test watched_phrase_filters_automatic_slack_turns_but_keeps_mentions ... ok
+test the_owners_direct_messages_come_into_crew_new_ones_too ... ok
+test the_owner_connects_his_own_slack_and_it_comes_back_after_a_disconnect_a_drop_or_a_restart ... ok
+test watching_off_drops_channel_messages_but_keeps_mentions ... ok
+test an_agents_app_answers_in_the_dm_or_thread_where_it_was_called ... ok
+test slack_places_start_under_pressure_while_ordinary_and_main_agent_sessions_wait ... ok
+test a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batch ... ok
+
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.92s
+
+bun test v1.4.4 (38afee6c8)
+
+   Compiling yardd v0.33.0 (/home/giovani/www/crew-owner-slack/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 16.83s
+     Running tests/agents.rs (/home/giovani/www/crew-slack-live/target/debug/build/yardd/9da96f76804dbfcb/out/agents-9da96f76804dbfcb)
+     Running tests/slack.rs (/home/giovani/www/crew-slack-live/target/debug/build/yardd/1afc789482fe873b/out/slack-1afc789482fe873b)
+
+ 610 pass
+ 0 fail
+ 5384 expect() calls
+Ran 610 tests across 44 files. [495.00ms]

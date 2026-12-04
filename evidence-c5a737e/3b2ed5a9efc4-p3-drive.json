@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "50fbc83d66900e3cf723796a7c52dac7fa56f7a2",
+    "short": "50fbc83",
+    "dirty": true,
+    "diffHash": "e3cfcaa7a0c2a95f",
+    "at": "2026-12-04T12:17:34.074Z"
+  },
+  "dir": "/home/giovani/www/crew-owner-slack/.verify/drives/2026-12-04T12-18-33-499Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4381,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/www/crew-owner-slack/.verify/drives/2026-12-04T12-18-33-499Z/posting-as-you-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".slack-posting-as-you .connector-via\").textContent",
+          "value": "post in Slack as you"
+        },
+        {
+          "step": 2,
+          "eval": "(() => { document.querySelector(\".slack-posting-as-you\").scrollIntoView({ block: \"center\" }); return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2282,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/www/crew-owner-slack/.verify/drives/2026-12-04T12-18-33-499Z/posting-as-you-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector(\".slack-posting-as-you .connector-via\").textContent",
+          "value": "post in Slack as you"
+        },
+        {
+          "step": 2,
+          "eval": "(() => { document.querySelector(\".slack-posting-as-you\").scrollIntoView({ block: \"center\" }); return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
