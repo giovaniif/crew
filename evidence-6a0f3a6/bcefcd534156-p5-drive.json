@@ -1,0 +1,107 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "65bb491b931c7b2a564419b7a74cc2fda67a3086",
+    "short": "65bb491",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T13:43:51.799Z"
+  },
+  "dir": ".verify/evidence/mate-bubbles-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5750,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/mate-bubbles-head/light-mate-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/mate-bubbles-head/dark-mate-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.backgroundColor, s.color].join(\"|\"); })()",
+          "value": "rgb(183, 121, 31)|rgb(0, 0, 0)"
+        },
+        {
+          "step": 3,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.backgroundColor, s.color].join(\"|\"); })()",
+          "value": "rgb(122, 63, 209)|rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4822,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/mate-bubbles-head/light-mate-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/mate-bubbles-head/dark-mate-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.backgroundColor, s.color].join(\"|\"); })()",
+          "value": "rgb(183, 121, 31)|rgb(0, 0, 0)"
+        },
+        {
+          "step": 3,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "(() => { const s = getComputedStyle(document.querySelector(\".mate-bubble\")); return [s.backgroundColor, s.color].join(\"|\"); })()",
+          "value": "rgb(122, 63, 209)|rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

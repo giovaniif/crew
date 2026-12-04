@@ -1,0 +1,18 @@
+$ cd ui && bun test src/contrast.test.ts
+# exit 1 after 21 ms at bf353e513abf8e7382696e813ca8b0ff83a3d66a
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/contrast.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module './contrast' from '/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/ui/src/contrast.test.ts'
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [16.00ms]

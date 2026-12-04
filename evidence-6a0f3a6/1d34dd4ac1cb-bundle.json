@@ -1,0 +1,258 @@
+{
+  "v": 1,
+  "claim": "A mate's conversation rendered like a coding session: full-width plain answers at session size, and nothing asked the mate to keep replies chat-sized. Now each answer is a compact bubble in the mate's colour with white or black text by WCAG contrast, and yardd asks mates for short, friendly replies.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles",
+  "base": "07dddf7f27d459d74fc3a4af48b90cedf830506b",
+  "head": "6a0f3a62ef1a1cc94238f372762a243225993c65",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/contrast.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/contrast.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-04T13:23:57.604Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "bf353e513abf8e7382696e813ca8b0ff83a3d66a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "1c52fe852b397962c866e9f78ab6ac08ee87076442cd5b94c5d54a578098ed47"
+        }
+      ],
+      "addedAt": "2026-12-04T13:31:43.324Z",
+      "cmd": "cd ui && bun test src/contrast.test.ts",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "bf353e513abf8e7382696e813ca8b0ff83a3d66a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "9f9fd38f52010ad7d0a2979ee6f47729c911d14b7e2d6cd4ee82984fd2bdd34d"
+        }
+      ],
+      "addedAt": "2026-12-04T13:31:43.390Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents a_mate_is_asked_for_short_chat_replies",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "bf353e513abf8e7382696e813ca8b0ff83a3d66a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "7651eaa649c738359bc00cc17180b37cc6a2c38dc2bf4d27eb76c3080092d020"
+        }
+      ],
+      "addedAt": "2026-12-04T13:31:44.788Z",
+      "cmd": "verify/yv map run agents --recipe a-mates-answers-are-bubbles-in-its-colour",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "bf353e513abf8e7382696e813ca8b0ff83a3d66a",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "730af5544c34e3f047f4e4c99577f8f0c59f681329a2fd46f3183da949e930b6"
+        },
+        {
+          "path": "p4-light-mate-mobile.png",
+          "sha256": "cf06b8cd3387de295b399994f6d41cb5e42a71f25b0fa2657436b1df7806a3c8"
+        },
+        {
+          "path": "p4-dark-mate-mobile.png",
+          "sha256": "71eac72d9622e4c14e6808903b1bec3b485f475fc39733c9aadb0d7f1f21fa3f"
+        },
+        {
+          "path": "p4-light-mate-desktop.png",
+          "sha256": "ddd4eb48324816fa6741c6982a87a9f954f47c22ada2e8d3d6b704b51317e9ab"
+        },
+        {
+          "path": "p4-dark-mate-desktop.png",
+          "sha256": "d1f9f10097b13b19c6c8f2d21aa58e899643686148d23fa26cfd067cb15a7d33"
+        }
+      ],
+      "addedAt": "2026-12-04T13:40:00.245Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "8da789e4fc23f4efbc9c4120fcc8e1a61f95cca5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "3302a4b5d2c1cf6a54e586bf67ea5f1cf7f335d9db789ddf16bb36ad193dd4d8"
+        }
+      ],
+      "addedAt": "2026-12-04T13:58:08.811Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not -- --exact",
+      "exit": 101
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "test",
+      "at": "8da789e4fc23f4efbc9c4120fcc8e1a61f95cca5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "32dae1fd31b2d7a1e35c37cb766642a93fb070ded46261a5b813f650cf73eef1"
+        }
+      ],
+      "addedAt": "2026-12-04T13:58:15.006Z",
+      "cmd": "verify/yv map run agents --recipe a-mates-answers-are-bubbles-in-its-colour",
+      "exit": 1
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "6a0f3a62ef1a1cc94238f372762a243225993c65",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "7eb04f0d9a64491c4da7428623b3f2776454bb76c5ba2181ad838dd8125b5963"
+        }
+      ],
+      "addedAt": "2026-12-04T13:58:32.389Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "design",
+      "at": "6a0f3a62ef1a1cc94238f372762a243225993c65",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-design.json",
+          "sha256": "bc8a8c6de2ae6f2843a0dcfb032d2aaf0e5693de3e125baa9071f98becd7aeb3"
+        }
+      ],
+      "addedAt": "2026-12-04T13:58:54.167Z",
+      "cmd": "verify/yv design-check --base 07dddf7f27d4",
+      "exit": 0
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "6a0f3a62ef1a1cc94238f372762a243225993c65",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-drive.json",
+          "sha256": "a772fb71edc994fca156c7a0fd2cc0ed194ce8e5208eb5848b0ae49241908604"
+        },
+        {
+          "path": "p9-light-mate-desktop.png",
+          "sha256": "9e1966f68e3ef6bcbd06ff7bc51d6c7cccb14e513e5c7c1dd56615932b199619"
+        },
+        {
+          "path": "p9-2-drive.json",
+          "sha256": "4692628f228ad47f49d84607ba6c56fcabf80fbed6d9d8fe7bb245a98d61fe4d"
+        },
+        {
+          "path": "p9-dark-mate-desktop.png",
+          "sha256": "dee209a177c4e3bad50cd2a7b7c72673f7af29024d0f70afb65af49bf08f9379"
+        },
+        {
+          "path": "p9-3-drive.json",
+          "sha256": "e5d1feab9858e7973d9bf28f840e642c5565e31a10a97573fa589bf93bdf67c5"
+        },
+        {
+          "path": "p9-4-drive.json",
+          "sha256": "a366ae48a0ed0387f91d1d84862bfd525de487a7e2ab303f7d89373533a55ca9"
+        },
+        {
+          "path": "p9-light-mate-mobile.png",
+          "sha256": "99b47f1a1f868bda612cefd9f3eb0bdeba7b1fa06d95d3a7ef7b3f6a5e2bb95c"
+        },
+        {
+          "path": "p9-5-drive.json",
+          "sha256": "7a3a3ce21f000a39ecad41396a4a70dc030c3abe004d5a2104497e2773f794be"
+        },
+        {
+          "path": "p9-dark-mate-mobile.png",
+          "sha256": "3d9cdf240176ee842450d79fdc262cd8c729f75477fe155be5edb3f43ed20113"
+        }
+      ],
+      "addedAt": "2026-12-04T13:59:31.893Z",
+      "failedApi": []
+    }
+  ]
+}

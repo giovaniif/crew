@@ -1,0 +1,27 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not -- --exact
+# exit 101 after 6143 ms at 8da789e4fc23f4efbc9c4120fcc8e1a61f95cca5
+
+
+running 1 test
+test a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not ... FAILED
+
+failures:
+
+---- a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not stdout ----
+
+thread 'a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not' (462383) panicked at crates/yardd/tests/agents.rs:162:5:
+TEST-after the update, what does <chat_style> mean?
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-462382-agents-chat-style-0 for inspection
+
+
+failures:
+    a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 34 filtered out; finished in 0.68s
+
+
+   Compiling yardd v0.33.1 (/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 5.40s
+     Running tests/agents.rs (target/debug/build/yardd/3ee50e4fbe8b67d2/out/agents-3ee50e4fbe8b67d2)
+error: test failed, to rerun pass `-p yardd --test agents`

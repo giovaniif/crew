@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "6a0f3a62ef1a1cc94238f372762a243225993c65",
+    "short": "6a0f3a6",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-04T13:59:08.795Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/.verify/evidence/mate-bubbles-updated/5",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2749,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mate-bubbles/.verify/evidence/mate-bubbles-updated/5/light-mate-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = getComputedStyle(b); const col = document.querySelector(\".thread .column\").getBoundingClientRect(); const r = b.getBoundingClientRect(); const u = document.querySelector(\".thread .bubble\"); return [s.backgroundColor, s.color, getComputedStyle(b.querySelector(\".prose\")).fontSize, getComputedStyle(b.querySelector(\".prose code\")).color, getComputedStyle(b.querySelector(\".prose code\")).backgroundColor, getComputedStyle(b.querySelector(\".code\")).color, getComputedStyle(b.querySelector(\".prose a\")).color, Math.abs(r.left - col.left) < 2 && r.right < col.right - 40, getComputedStyle(u).backgroundColor, u.getBoundingClientRect().right > col.right - 2].join(\"|\"); })()",
+          "value": "rgb(183, 121, 31)|rgb(0, 0, 0)|13px|rgb(0, 0, 0)|rgba(0, 0, 0, 0)|rgb(26, 26, 26)|rgb(0, 0, 0)|true|rgb(243, 243, 243)|true"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
