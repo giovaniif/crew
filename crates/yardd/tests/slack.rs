@@ -300,6 +300,158 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     assert_eq!(chat_of(&mut c, &id).await, sid);
 }
 
+/// A client of `d` that a browser would be: it sends the page's Origin.
+async fn window(d: &Daemon) -> tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>> {
+    use tokio_tungstenite::tungstenite::{client::IntoClientRequest, http::HeaderValue};
+    let mut req = d.url().into_client_request().unwrap();
+    req.headers_mut().insert("Origin", HeaderValue::from_str(&format!("http://127.0.0.1:{}", d.port)).unwrap());
+    tokio_tungstenite::connect_async(req).await.unwrap().0
+}
+
+/// Send one op on a raw socket and read the answer that carries its `ref`.
+async fn on_socket(ws: &mut tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>, msg: Value) -> Value {
+    use futures_util::{SinkExt, StreamExt};
+    let r = msg["ref"].clone();
+    ws.send(tokio_tungstenite::tungstenite::Message::Text(msg.to_string())).await.unwrap();
+    let deadline = tokio::time::Instant::now() + WAIT;
+    loop {
+        let next = tokio::time::timeout_at(deadline, ws.next()).await.expect("an answer").unwrap().unwrap();
+        if let tokio_tungstenite::tungstenite::Message::Text(t) = next {
+            let v: Value = serde_json::from_str(&t).unwrap();
+            if v["ref"] == r {
+                return v;
+            }
+        }
+    }
+}
+
+/// Every file under `dir` but `skip`, read as text where it is text.
+fn files_text(dir: &std::path::Path, skip: &str) -> String {
+    let mut out = String::new();
+    let Ok(entries) = std::fs::read_dir(dir) else { return out };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            out.push_str(&files_text(&path, skip));
+        } else if path.file_name().is_some_and(|n| n != skip) {
+            if let Ok(bytes) = std::fs::read(&path) {
+                out.push_str(&String::from_utf8_lossy(&bytes));
+            }
+        }
+    }
+    out
+}
+
+#[tokio::test]
+async fn a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac() {
+    let fake = FakeSlack::start();
+    let env = [("YARD_SLACK_API", fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN.to_string())];
+    let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
+    // The box runs the agent and its own Slack app; his own Slack is not
+    // connected there.
+    let host_sb = Sandbox::new("slack-owner-host");
+    let host = host_sb.start_with(&env);
+    let mut h = host.client().await;
+    ready(&mut h).await;
+    let id = reviewer(&mut h).await;
+    let sid = ask(&mut h, &id, "TEST-first on the box").await;
+    h.wait_turn_done(&sid, 0).await;
+    agent_app(&mut h, host.port, &id).await;
+    let posts = |s: &Value| s["posts"].as_array().unwrap().iter().filter(|p| p["channel"] == "D0OWNER").cloned().collect::<Vec<_>>();
+    let as_him = |s: &Value, text: &str| s["calls"].as_array().unwrap().iter().any(|c| c["method"] == "chat.postMessage" && c["token"] == "user" && c["params"]["text"] == text);
+
+    // A window on the box cannot speak for his Mac.
+    let mut w = window(&host).await;
+    let refused = on_socket(&mut w, json!({ "op": "agent.hosted.owner", "owner": { "teamId": "T0TEST", "userId": "UOWNER", "token": "xoxp-TEST-window" }, "ref": "w" })).await;
+    assert_eq!(refused["op"], "error", "{refused}");
+    assert!(!files_text(&host_sb.data(), "").contains("xoxp-TEST-window"));
+
+    // His Mac: his own Slack is connected there, and it uses the box.
+    let hub_sb = Sandbox::new("slack-owner-hub");
+    let hub = hub_sb.start_with(&env);
+    let mut c = hub.client().await;
+    ready(&mut c).await;
+    step(&mut c, json!({ "op": "slack.grant", "token": "xoxe-1-TEST-refresh", "me": true, "origin": "http://127.0.0.1" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.me.userToken", "token": "xoxp-you-TEST" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.me.appToken", "token": "xapp-1-you-TEST" })).await.unwrap();
+    c.send(json!({ "op": "host.add", "name": "TEST-box", "kind": "direct", "url": host.url() })).await;
+    let hosts = c
+        .wait_for("the box connected", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-box" && h["status"] == "connected")))
+        .await;
+    let host_id = hosts["hosts"].as_array().unwrap().iter().find(|h| h["name"] == "TEST-box").unwrap()["id"].as_str().unwrap().to_string();
+    slack_state(&mut h, "the box has his identity", |s| s["ownerPost"]["userId"] == "UOWNER").await;
+
+    // A prompt typed on his Mac to the agent's conversation on the box.
+    let seq = h.next_seq(&sid);
+    c.send(json!({ "op": "session.send", "sessionId": format!("{host_id}~{sid}"), "text": "TEST-typed on the Mac" })).await;
+    h.wait_turn_done(&sid, seq).await;
+    let state = fake.wait("the mirrored prompt and its answer", |s| posts(s).len() == 2).await;
+    let dm = posts(&state);
+    // As him, with his own token, the words as typed: no "You, from Crew".
+    assert_eq!(dm[0]["text"], "TEST-typed on the Mac", "{state:#}");
+    assert!(as_him(&state, "TEST-typed on the Mac"), "posted with his user token: {state:#}");
+    assert_eq!(dm[1]["text"], "Echo: TEST-typed on the Mac");
+
+    // His Mac goes away and the box restarts: a prompt from his phone or a
+    // browser, straight to the box, still goes in as him.
+    drop(c);
+    drop(hub);
+    drop(h);
+    drop(w);
+    drop(host);
+    let host = host_sb.start_with(&env);
+    let mut h = host.client().await;
+    ready(&mut h).await;
+    let seq = h.next_seq(&sid);
+    h.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-typed on the phone" })).await;
+    h.wait_turn_done(&sid, seq).await;
+    let state = fake.wait("the phone's prompt and its answer", |s| posts(s).len() == 4).await;
+    let dm = posts(&state);
+    assert_eq!(dm[2]["text"], "TEST-typed on the phone", "{state:#}");
+    assert!(as_him(&state, "TEST-typed on the phone"), "{state:#}");
+    // Kept where the agents' bot tokens are, and nowhere else: not in the
+    // conversations, the database or the log.
+    assert!(std::fs::read_to_string(host_sb.data().join("slack.json")).unwrap().contains("xoxp-you-TEST"));
+    assert!(!files_text(&host_sb.data(), "slack.json").contains("xoxp-you-TEST"), "his token is outside slack.json on the box");
+    // And it is no inbox of his there: the box opens no connection of his.
+    let view = slack_state(&mut h, "the box's view", |_| true).await;
+    assert!(view["me"].is_null(), "{view:#}");
+    assert!(!view.to_string().contains("xoxp-you-TEST"), "the view carries a hint, never the token: {view:#}");
+
+    // He disconnects his Slack on his Mac: the box forgets it. (The box came
+    // back on another port, so his Mac adds it again.)
+    let hub_sb = Sandbox::new("slack-owner-hub-again");
+    let hub = hub_sb.start_with(&env);
+    let mut c = hub.client().await;
+    ready(&mut c).await;
+    step(&mut c, json!({ "op": "slack.grant", "token": "xoxe-1-TEST-refresh", "me": true, "origin": "http://127.0.0.1" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.me.userToken", "token": "xoxp-you-TEST" })).await.unwrap();
+    step(&mut c, json!({ "op": "slack.me.appToken", "token": "xapp-1-you-TEST" })).await.unwrap();
+    c.send(json!({ "op": "host.add", "name": "TEST-box", "kind": "direct", "url": host.url() })).await;
+    c.wait_for("the box connected again", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-box" && h["status"] == "connected"))).await;
+    step(&mut c, json!({ "op": "slack.me.remove" })).await.unwrap();
+    slack_state(&mut h, "the box dropped his identity", |s| s["ownerPost"].is_null()).await;
+    let seq = h.next_seq(&sid);
+    h.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-after he disconnected" })).await;
+    h.wait_turn_done(&sid, seq).await;
+    let state = fake.wait("the labelled fallback", |s| posts(s).len() == 6).await;
+    assert_eq!(posts(&state)[4]["text"], "*You, from Crew*\nTEST-after he disconnected", "{state:#}");
+    drop(c);
+    drop(hub);
+
+    // A token Slack refuses: dropped, the prompt still reaches the DM from
+    // the agent's app, and Connectors says why.
+    h.send(json!({ "op": "agent.hosted.owner", "owner": { "teamId": "T0TEST", "userId": "UOWNER", "token": "xoxp-bad-TEST" } })).await;
+    slack_state(&mut h, "the refused identity is kept", |s| s["ownerPost"]["userId"] == "UOWNER").await;
+    let seq = h.next_seq(&sid);
+    h.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-with a refused token" })).await;
+    h.wait_turn_done(&sid, seq).await;
+    let state = fake.wait("the fallback after the refusal", |s| posts(s).len() == 8).await;
+    assert_eq!(posts(&state)[6]["text"], "*You, from Crew*\nTEST-with a refused token", "{state:#}");
+    let view = slack_state(&mut h, "the reason in Connectors", |s| s["ownerPost"].is_null() && s["ownerPostError"].is_string()).await;
+    assert!(view["ownerPostError"].as_str().unwrap().contains("invalid_auth"), "{view:#}");
+}
+
 async fn approval_dm(fake: &FakeSlack, id: &str) -> Value {
     let state = fake.wait("the owner's approval DM", |s| {
         s["posts"].as_array().unwrap().iter().any(|p| p["blocks"][1]["elements"][0]["value"] == id)
