@@ -2601,6 +2601,31 @@ async fn synced_inbox_with(fake: &FakeSlack, name: &str, extra: &[(&str, &str)])
 }
 
 #[tokio::test]
+async fn slack_read_mark_catches_up_when_crew_restarts() {
+    let fake = FakeSlack::start();
+    let slow_read_poll = ("YARD_SLACK_READ_MS", "600000");
+    let (sb, daemon, mut c) = synced_inbox_with(&fake, "slack-read-after-restart", &[slow_read_poll]).await;
+    let before_restart = fake.say(json!({ "app": "you", "user": "UANA", "channel": "D0ANA", "text": "TEST-unread before restart" }));
+    inbox_list(&mut c, "the unread DM", |rows| rows.iter().any(|row| row["id"] == "D0ANA" && row["lastTs"] == before_restart.as_str() && row["unread"].as_i64().is_some_and(|n| n > 0))).await;
+    drop(c);
+    daemon.stop();
+
+    // The owner opens Ana's DM in Slack while Crew is down. A second DM
+    // received in the same gap should still show as unread.
+    let read = fake.request("POST", "/_fake/read", &json!({ "channel": "D0ANA" }));
+    assert_eq!(read["ok"], true);
+    let still_unread = fake.say(json!({ "app": "you", "user": "USTRANGER", "channel": "G0TRIO", "text": "TEST-not yet read" }));
+    let daemon = sb.start_with(&[("YARD_SLACK_API", &fake.api()), slow_read_poll]);
+    let mut c = daemon.client().await;
+    let rows = inbox_list(&mut c, "the post-restart catch-up", |rows| {
+        rows.iter().any(|row| row["id"] == "G0TRIO" && row["lastTs"] == still_unread.as_str() && row["unread"].as_i64().is_some_and(|n| n > 0))
+    }).await;
+    let ana = rows.iter().find(|row| row["id"] == "D0ANA").unwrap();
+    assert_eq!(ana["lastRead"], before_restart.as_str(), "{ana}");
+    assert_eq!(ana["unread"], 0, "{ana}");
+}
+
+#[tokio::test]
 async fn a_direct_message_shows_at_once_while_slack_is_slow_about_another_channel() {
     let fake = FakeSlack::start_with(&[("YARD_TEST_SLACK_SLOW", r#"{"conversations.info:C0SLOW": 4000}"#)]);
     let (_sb, _daemon, mut c) = synced_inbox(&fake, "slack-live").await;
