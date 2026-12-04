@@ -34,6 +34,8 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 mod bundle_name;
+#[cfg(any(target_os = "macos", all(unix, test)))]
+mod relaunch;
 
 /// Keep in step with `DEFAULT_PORT` in crates/yardd/src/main.rs.
 const DEFAULT_PORT: u16 = 47717;
@@ -55,6 +57,8 @@ const OPEN_NAVIGATION: &str = "open-navigation";
 /// One update check at a time: the timer's and the menu's would otherwise
 /// download the same release twice.
 static CHECKING: AtomicBool = AtomicBool::new(false);
+/// The menu and the page can both confirm Restart while yardd is stopping.
+static RESTARTING: AtomicBool = AtomicBool::new(false);
 
 /// The release found by the last check, until the restart into it.
 static FOUND: Mutex<Option<Found>> = Mutex::new(None);
@@ -266,15 +270,34 @@ fn stop_yardd(port: u16) -> Result<(), String> {
 /// installed version: sessions come back; running turns and terminals go on
 /// in the keeper, which the stop leaves alone (it is not on the port).
 fn restart_now(app: &AppHandle, port: u16) {
+    if RESTARTING.swap(true, Ordering::SeqCst) {
+        return;
+    }
     if let Err(e) = stop_yardd(port) {
         eprintln!("crew: {e}");
     }
     // The stopped yardd was the last thing using the bundle's paths, so an
     // app still in its Switchyard folder takes its name now.
-    if let Some((from, to)) = pending_rename() {
-        if rename_and_relaunch(&from, &to) {
-            app.exit(0);
-            return;
+    #[cfg(target_os = "macos")]
+    {
+        if let Some((from, to)) = pending_rename() {
+            if rename_and_relaunch(&from, &to) {
+                app.exit(0);
+                return;
+            }
+        }
+        // A legacy bundle the app cannot rename can still reopen from its
+        // existing path, such as after an administrator-authorized update.
+        if let Some(bundle) = tauri::process::current_binary(&app.env())
+            .ok().as_deref().and_then(bundle_name::bundle_of)
+        {
+            match relaunch::schedule(&bundle) {
+                Ok(()) => {
+                    app.exit(0);
+                    return;
+                }
+                Err(e) => eprintln!("crew: could not relaunch {}: {e}", bundle.display()),
+            }
         }
     }
     app.restart();
@@ -302,6 +325,7 @@ fn pending_rename() -> Option<(PathBuf, PathBuf)> {
 /// A yardd started from inside `bundle` serves its UI and starts engines from
 /// paths in it; renaming the folder under it would break both. Unsure counts
 /// as yes.
+#[cfg(target_os = "macos")]
 fn yardd_runs_from(bundle: &Path, port: u16) -> bool {
     if health(port).is_none() {
         return false;
@@ -321,13 +345,14 @@ fn yardd_runs_from(bundle: &Path, port: u16) -> bool {
 
 /// Renames the bundle and opens the renamed copy. False leaves this process
 /// running as it was (the folder needs an administrator, or the open failed).
+#[cfg(target_os = "macos")]
 fn rename_and_relaunch(from: &Path, to: &Path) -> bool {
     if let Err(e) = bundle_name::rename(from, to) {
         eprintln!("crew: {} keeps its name: {e}", from.display());
         return false;
     }
     eprintln!("crew: renamed {} to {}", from.display(), to.display());
-    match Command::new("/usr/bin/open").arg("-n").arg(to).spawn() {
+    match relaunch::schedule(to) {
         Ok(_) => true,
         Err(e) => {
             eprintln!("crew: could not open {}: {e}", to.display());
@@ -694,6 +719,7 @@ fn main() {
     // An app updated in place from Switchyard keeps the old folder, and macOS
     // names it after the folder. With no yardd running from inside it, it is
     // renamed and opened again as Crew.app; otherwise the restart does it.
+    #[cfg(target_os = "macos")]
     if let Some((from, to)) = pending_rename() {
         if !yardd_runs_from(&from, port()) && rename_and_relaunch(&from, &to) {
             return;
