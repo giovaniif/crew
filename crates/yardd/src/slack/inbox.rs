@@ -1377,17 +1377,18 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
     Ok(())
 }
 
-/// One conversation: its 60 days and Slack's read mark the first time, else
-/// what came since its newest message.
+/// Catch up messages and the read marker together. Slack may have marked
+/// cached messages as read while this daemon was down.
 async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Result<()> {
-    let (_, last_ts, synced, _) = app.slack.inbox.conversation(team, id).unwrap_or_default();
-    if synced && !last_ts.is_empty() {
-        load_since(app, token, team, id, &last_ts).await?;
-        return Ok(());
-    }
-    let newest = load_since(app, token, team, id, &window_start()).await?;
-    // Slack's own read mark, where there is anything to read.
-    let last_read = if newest.is_empty() {
+    let inbox = &app.slack.inbox;
+    let (_, last_ts, synced, _) = inbox.conversation(team, id).unwrap_or_default();
+    let oldest = if synced && !last_ts.is_empty() { last_ts.clone() } else { window_start() };
+    let newest = load_since(app, token, team, id, &oldest).await?;
+    let kept: String = inbox.with(|c| {
+        c.query_row("SELECT last_read FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |row| row.get(0))
+    }).unwrap_or_default();
+    // An already-current marker needs no extra Slack API call.
+    let last_read = if last_ts.max(newest) <= kept {
         String::new()
     } else {
         match app.slack.api(token, "conversations.info", &[("channel", id)]).await {

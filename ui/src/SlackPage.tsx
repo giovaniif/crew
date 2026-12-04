@@ -151,16 +151,22 @@ export function SlackRow({ c, actions, active, menu }: { c: SlackConversation; a
     <div className="session-item slack-item">
       <button
         className={`session-row slack-row ${active ? "active" : ""} ${c.unread > 0 ? "unread" : ""}`}
+        aria-current={active ? "page" : undefined}
         title={c.preview ? `${c.previewFrom ? `${c.previewFrom}: ` : ""}${c.preview}` : c.name}
         onClick={() => actions.go({ page: "slack", team: c.team, channel: c.id })}
       >
         <span className="row-engine"><ConversationFace c={c} /></span>
         <span className="session-title">{dm ? c.name : c.name.replace(/^#/, "")}</span>
         {c.favorite && <span className="slack-star" role="img" aria-label="Favorite"><Icon d={STAR} size={11} /></span>}
-        {count > 0 && (
+        {count > 0 ? (
           <span className="slack-unread" aria-label={dm ? `${count} unread` : `${count} mentions`}>
             {count > 99 ? "99+" : count}
           </span>
+        ) : c.unread > 0 && (
+          <>
+            <span className="slack-unread-dot" aria-hidden="true" />
+            <span className="sr-only">Unread</span>
+          </>
         )}
       </button>
       {menu}
