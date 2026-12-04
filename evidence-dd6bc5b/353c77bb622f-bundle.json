@@ -1,0 +1,109 @@
+{
+  "v": 1,
+  "claim": "Slack messages reach Crew late and in bursts: a Socket Mode connection that goes quiet (laptop sleep, network change) was only redialled after 90-120 s",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-lanes",
+  "base": "07dddf7f27d459d74fc3a4af48b90cedf830506b",
+  "head": "dd6bc5b3b610694a20ff001e9895dbf26f0efa1b",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/fake-slack"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-04T13:40:35.585Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "b1f74e076eb4c8496a9a3a5f78006909be02b1733a750cfb7100945453352fb9"
+        }
+      ],
+      "addedAt": "2026-12-04T13:51:49.010Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack socket_mode_redials_a_silent_connection",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "3f47c9cb77c419fc7034ec04450e5c3919ae8027e2175d3317e38d3af521b336"
+        }
+      ],
+      "addedAt": "2026-12-04T13:52:43.632Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "dd9bffeb045ae95e7936ce916c1b249716a38fb4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-p2-cmd.log",
+          "sha256": "3f47c9cb77c419fc7034ec04450e5c3919ae8027e2175d3317e38d3af521b336"
+        }
+      ],
+      "addedAt": "2026-12-04T13:53:45.167Z",
+      "text": "The test runs an isolated yardd against a fake Slack server. After the server stops forwarding frames, the test still sees the same connection count and the inbox lacks the message after eight seconds."
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dd6bc5b3b610694a20ff001e9895dbf26f0efa1b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "5920672ea643cfc133b8ce24016e087f69dde240cab8e44811c88e97590f2520"
+        }
+      ],
+      "addedAt": "2026-12-04T13:53:45.252Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "dd6bc5b3b610694a20ff001e9895dbf26f0efa1b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "bd53e35905e02d0bf77bf2784aa7527940f97a4bbb13c40d2e87ffab49eeb44b"
+        }
+      ],
+      "addedAt": "2026-12-04T13:54:02.532Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack",
+      "exit": 0
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows -- --exact
+# exit 101 after 11422 ms at dd9bffeb045ae95e7936ce916c1b249716a38fb4
+
+
+running 1 test
+test a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows ... FAILED
+
+failures:
+
+---- a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows stdout ----
+
+thread 'a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows' (334864) panicked at crates/yardd/tests/slack.rs:2642:9:
+the message sent into a quiet connection did not show within 8 s (2 opens, 2 before)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-334863-slack-quiet-0 for inspection
+
+
+failures:
+    a_connection_that_goes_quiet_is_dialled_again_at_once_and_what_it_missed_shows
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 10.76s
+
+
+    Finished `test` profile [unoptimized] target(s) in 0.61s
+     Running tests/slack.rs (target/debug/build/yardd/1a22287cd6e6a60a/out/slack-1a22287cd6e6a60a)
+error: test failed, to rerun pass `-p yardd --test slack`

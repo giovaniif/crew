@@ -1,0 +1,12 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack socket_mode_redials_a_silent_connection
+# exit 0 after 11325 ms at dd9bffeb045ae95e7936ce916c1b249716a38fb4
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 38 filtered out; finished in 0.00s
+
+
+   Compiling yardd v0.33.1 (/home/giovani/.yard/wt/switchyard/fix-slack-lanes/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 11.26s
+     Running tests/slack.rs (target/debug/build/yardd/1a22287cd6e6a60a/out/slack-1a22287cd6e6a60a)
