@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type FormEvent } from "react";
+import { useRef, useState, type DragEvent, type FormEvent, type PointerEvent } from "react";
 import { Icon, PLUS } from "./App";
 import { useArtifact } from "./ArtifactView";
 import type { ArtifactViewProps } from "./artifactKinds";
@@ -77,6 +77,7 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
   const [saving, setSaving] = useState(false);
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
+  const touchDrag = useRef<{ pointer: number; id: string; over?: string } | null>(null);
   const [undo, setUndo] = useState<{ revision: number; steps: Step[] }>();
   const current = steps.find((step) => step.status === "in_progress");
   const blocked = steps.filter((step) => step.status === "blocked").length;
@@ -112,6 +113,29 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
     setOver(null);
   }
 
+  function startTouchDrag(event: PointerEvent<HTMLButtonElement>, id: string) {
+    if (event.pointerType !== "touch" || saving) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    touchDrag.current = { pointer: event.pointerId, id };
+    setDragging(id);
+  }
+
+  function moveTouchDrag(event: PointerEvent<HTMLButtonElement>) {
+    const active = touchDrag.current;
+    if (!active || active.pointer !== event.pointerId) return;
+    active.over = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-todo-step]")?.dataset.todoStep;
+    setOver(active.over && active.over !== active.id ? active.over : null);
+  }
+
+  function finishTouchDrag(event: PointerEvent<HTMLButtonElement>, dropped: boolean) {
+    const active = touchDrag.current;
+    if (!active || active.pointer !== event.pointerId) return;
+    if (dropped && active.over) move(active.id, steps.findIndex((step) => step.id === active.over));
+    touchDrag.current = null;
+    setDragging(null);
+    setOver(null);
+  }
+
   async function add(event: FormEvent) {
     event.preventDefault();
     const text = entry.trim();
@@ -138,7 +162,7 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
       {steps.length ? (
         <ol className="todo-steps">
           {steps.map((step, index) => (
-            <li key={step.id} className={`todo-step todo-step-${step.status}${over === step.id ? " todo-drop-target" : ""}`}
+            <li key={step.id} data-todo-step={step.id} className={`todo-step todo-step-${step.status}${over === step.id ? " todo-drop-target" : ""}`}
               onDragOver={(event) => {
                 if (!dragging || dragging === step.id) return;
                 event.preventDefault();
@@ -148,6 +172,10 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
             >
               <button type="button" className="btn-icon todo-grip" aria-label={`Move ${step.text} with arrow keys`}
                 draggable={!saving} disabled={saving}
+                onPointerDown={(event) => startTouchDrag(event, step.id)}
+                onPointerMove={moveTouchDrag}
+                onPointerUp={(event) => finishTouchDrag(event, true)}
+                onPointerCancel={(event) => finishTouchDrag(event, false)}
                 onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", step.id); setDragging(step.id); }}
                 onDragEnd={() => { setDragging(null); setOver(null); }}
                 onKeyDown={(event) => {
