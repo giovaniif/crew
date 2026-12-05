@@ -1,0 +1,61 @@
+{
+  "ok": true,
+  "route": "session:s1a2483381956",
+  "build": {
+    "sha": "af986bce3487edaf476679ae034fa143716a9825",
+    "short": "af986bc",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T21:54:24.202Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mac-overlay-titlebar/.verify/drives/2026-12-05T21-54-39-085Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6357,
+      "steps": 14,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mac-overlay-titlebar/.verify/drives/2026-12-05T21-54-39-085Z/mac-overlay-collapsed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mac-overlay-titlebar/.verify/drives/2026-12-05T21-54-39-085Z/mac-overlay-expanded-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(document.documentElement.classList.add(\"glass\", \"mac-overlay\"), true)",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(() => { const drag = document.querySelector(\".sidebar .titlebar-drag\").getBoundingClientRect(); const heading = document.querySelector(\".sidebar-heading\").getBoundingClientRect(); return drag.top === 0 && drag.height >= 28 && heading.top >= drag.bottom && document.querySelector(\".main .bar\").getBoundingClientRect().top === 0; })()",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); return drag.top === 0 && drag.width >= 80 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

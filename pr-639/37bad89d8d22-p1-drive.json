@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "session:s1a248326c886",
+  "build": {
+    "sha": "1a019f445141be19040512f384fd21e46f28b188",
+    "short": "1a019f4",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T21:53:37.077Z"
+  },
+  "dir": ".verify/overlay-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2441,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/overlay-base/base-no-titlebar-space-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(document.documentElement.classList.add(\"glass\", \"mac-overlay\"), true)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

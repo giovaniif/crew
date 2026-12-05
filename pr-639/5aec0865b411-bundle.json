@@ -1,0 +1,172 @@
+{
+  "v": 1,
+  "claim": "The separate Mac title strip interrupts the side-by-side layout. Overlay the native window controls on the sidebar so the conversation reaches the top.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mac-overlay-titlebar",
+  "base": "3b0acd5766efdb5e39de12b65bd37876995f3d9e",
+  "head": "af986bce3487edaf476679ae034fa143716a9825",
+  "changed": [
+    {
+      "status": "A",
+      "path": "app/src-tauri/capabilities/macos-titlebar.json"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/main.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-05T21:52:39.418Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "1a019f445141be19040512f384fd21e46f28b188",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "37bad89d8d2241deafe1bebab72a6bc285b89a8aece08e870e03ccc90753dc00"
+        },
+        {
+          "path": "p1-base-no-titlebar-space-desktop.png",
+          "sha256": "2ffb929e50af0d024cb266b1b55ad3dfac679a84efba5edaafef59b0f87006af"
+        }
+      ],
+      "addedAt": "2026-12-05T21:53:52.092Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "1a019f445141be19040512f384fd21e46f28b188",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "a598335e06d36f9c31cf2ac445e8738fcc1d4445d907c5bfc0f7358c5b33bd2b"
+        }
+      ],
+      "addedAt": "2026-12-05T21:53:52.141Z",
+      "cmd": "verify/yv map run layout --recipe mac-overlay-titlebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "af986bce3487edaf476679ae034fa143716a9825",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "b93460ed8453cb6a08ec25e4680af2760f404cdee3cd059c04b347038045d87c"
+        }
+      ],
+      "addedAt": "2026-12-05T21:54:36.239Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "af986bce3487edaf476679ae034fa143716a9825",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "aff21693c884588e047d2f8b54ff639898c5e3122b4c9cf0b119cdcb79658283"
+        },
+        {
+          "path": "p4-mac-overlay-collapsed-desktop.png",
+          "sha256": "fafee0d26ee5a460285da67bc206157617a56393afbb868af190efbabf3de1a4"
+        },
+        {
+          "path": "p4-mac-overlay-expanded-desktop.png",
+          "sha256": "ced437deef42a81632cbf568f6452853bdbb1b430d869ac6bf60bf3d769cc923"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "0b858966bb6f7c1910a3e35480a946071a60a42e2e6e4caa0407a605ef007d19"
+        },
+        {
+          "path": "p4-mobile-sidebar-mobile.png",
+          "sha256": "0bba0adedf967600e9a86405266e131c6fcd47256dab30bc2ccadb33caf2c7fa"
+        },
+        {
+          "path": "p4-mobile-conversation-mobile.png",
+          "sha256": "aafe65fead02daabd0da092ef82b0a82980c7bbe07b616a9e61a895b07bcbc6c"
+        },
+        {
+          "path": "p4-3-drive.json",
+          "sha256": "5af7339b510dfb9841685c7f2fa222d1f4021b3fd2d94c8e3b3c45944dd7e06b"
+        },
+        {
+          "path": "p4-failed-turn-mobile.png",
+          "sha256": "dee432522bf217629c0bcadf0fb95069234951789593a8b68f3060e57b3313a9"
+        },
+        {
+          "path": "p4-failed-turn-desktop.png",
+          "sha256": "d6485fa45adcccf84c2f92e1cf7b0ed03129948b04df599e609dfe9228172e58"
+        }
+      ],
+      "addedAt": "2026-12-05T21:58:02.705Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "af986bce3487edaf476679ae034fa143716a9825",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "e845b01f1a228dc17b1c03a0d89ab842f59eabf5f38130cee4fbde8f5955ba5d"
+        }
+      ],
+      "addedAt": "2026-12-05T21:58:02.757Z",
+      "cmd": "verify/yv design-check --base 3b0acd5766ef",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "note",
+      "at": "af986bce3487edaf476679ae034fa143716a9825",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T21:58:02.851Z",
+      "text": "Chromium drives the web layout in both viewports with the Mac overlay class simulated on desktop. Native build, launch and interaction verification run separately on macOS."
+    }
+  ]
+}

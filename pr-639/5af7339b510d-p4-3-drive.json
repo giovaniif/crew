@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "session:s1a248326bbd2",
+  "build": {
+    "sha": "af986bce3487edaf476679ae034fa143716a9825",
+    "short": "af986bc",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T21:54:24.202Z"
+  },
+  "dir": ".verify/overlay-failed-turn",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3331,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/overlay-failed-turn/failed-turn-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(matchMedia(\"(min-width: 900px)\").matches && document.documentElement.classList.add(\"glass\", \"mac-overlay\"), true)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3286,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/overlay-failed-turn/failed-turn-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(matchMedia(\"(min-width: 900px)\").matches && document.documentElement.classList.add(\"glass\", \"mac-overlay\"), true)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
