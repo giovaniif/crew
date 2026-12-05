@@ -147,7 +147,7 @@ function outerDetours(a: BoardPoint, b: BoardPoint, boxes: Rect[]): BoardPoint[]
 }
 
 function placeLabel(text: string, points: BoardPoint[], boxes: Rect[]): Rect {
-  const width = Math.min(184, Math.max(36, Array.from(text).length * 8 + 12));
+  const width = Math.min(224, Math.max(44, Array.from(text).length * 11 + 16));
   const segments = points.slice(1).map((b, i) => {
     const a = points[i];
     return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, horizontal: a.y === b.y, length: distance(a, b) };
