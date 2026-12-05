@@ -1,0 +1,5 @@
+$ jq -e .ok '.verify/drives/2026-12-05T21-19-20-870Z/drive.json'
+# exit 1 after 6 ms at afa607065357fa319316a2daa22f6d55a08ec40a
+
+false
+

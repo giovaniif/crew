@@ -1,0 +1,43 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "afa607065357fa319316a2daa22f6d55a08ec40a",
+    "short": "afa6070",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T21:19:00.771Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mate-session-shortcut/.verify/drives/2026-12-05T21-19-20-870Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 13294,
+      "steps": 12,
+      "failed": {
+        "step": 2,
+        "action": {
+          "expect": "css:.agent-bar",
+          "text": "Slack sessions"
+        },
+        "reason": "expected \"css:.agent-bar\" to contain \"Slack sessions\", got \"TEST-Reviewer",
+        "screenshot": "/home/giovani/.yard/wt/switchyard/fix-mate-session-shortcut/.verify/drives/2026-12-05T21-19-20-870Z/fail-desktop-step2.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n  - text: No sessions yet.\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - button \"Face and colour of TEST-Reviewer\"\n  - heading \"TEST-Reviewer\" [level=1]:\n    - button \"TEST-Reviewer\"\n  - button \"TEST-reviews pull requests\"\n  - button \"In Slack\"\n  - button \"Edit\"\n- button \"Face and colour of TEST-Reviewer\"\n- heading \"Message TEST-Reviewer\" [level=1]\n- paragraph:\n  - button \"TEST-reviews pull requests\"\n- region \"Slack places\":\n  - heading \"Slack places\" [level=2]\n  - list:\n    - listitem:\n      - button \"#general · thread · TEST-from its own app 12/5/2026, 6:19:15 PM\":\n        - text: \"#general · thread · TEST-from its own app\"\n        - time: 12/5/2026, 6:19:15 PM\n- paragraph: Text messages sync with your Slack DM.\n- textbox \"Message\":\n  - /placeholder: Message TEST-Reviewer\n- button \"Attach files\"\n- button \"Dictate\"\n- button \"Model Fake Fast\": Fake Fast\n- button \"Effort Low\": Low\n- button \"Ask first\"\n- button \"Send\" [disabled]\n- button \"iso-host\"\n- text: Works in its own folder\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 46%\": iso-host 0% · 46%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 2 {\"expect\":\"css:.agent-bar\",\"text\":\"Slack sessions\"}: expected \"css:.agent-bar\" to contain \"Slack sessions\", got \"TEST-Reviewer",
+      "hint": "see /home/giovani/.yard/wt/switchyard/fix-mate-session-shortcut/.verify/drives/2026-12-05T21-19-20-870Z/fail-desktop-step2.png and the aria snapshot"
+    }
+  ]
+}
