@@ -1,0 +1,129 @@
+{
+  "ok": true,
+  "route": "",
+  "build": {
+    "sha": "7a3403277237ddcc49fbdc8851fc2aa229142008",
+    "short": "7a34032",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T22:23:54.337Z"
+  },
+  "dir": ".verify/w3-board-preview-retry",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2251,
+      "steps": 16,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-retry/crew-sketch-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-retry/crew-clean-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-retry/board-empty-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-retry/long-labels-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { setTimeout(() => location.assign('/verify-board/test/board-preview.html'), 100); return true; })()",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "(async () => { await document.fonts.ready; return [...document.fonts].some(font => font.family === 'Kalam' && font.status === 'loaded'); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2669,
+      "steps": 16,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-retry/crew-sketch-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-retry/crew-clean-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-retry/board-empty-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-retry/long-labels-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { setTimeout(() => location.assign('/verify-board/test/board-preview.html'), 100); return true; })()",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "(async () => { await document.fonts.ready; return [...document.fonts].some(font => font.family === 'Kalam' && font.status === 'loaded'); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

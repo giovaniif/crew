@@ -1,0 +1,68 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "bce3f83ca7ebeac0a0d3f1c4529b137e4f826c43",
+  "ui": true,
+  "touched": [
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/BoardDrawing.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/Kalam-OFL.txt"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/Kalam-Regular.woff2"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/board.css"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/layout.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/layout.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/model.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/routing.ts"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "raw-svg",
+      "severity": "warn",
+      "file": "ui/src/board/BoardDrawing.tsx",
+      "line": 74,
+      "text": "return <svg className=\"board-drawing\" data-style={style} viewBox={`${x} ${y} ${width} ${height}`}",
+      "hint": "use <Icon d={PATH} /> like the rest of the UI"
+    }
+  ],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}
