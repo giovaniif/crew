@@ -1,0 +1,182 @@
+{
+  "v": 1,
+  "claim": "A mate’s conversation has no direct shortcut to its Slack sessions",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mate-session-shortcut",
+  "base": "6d2a51c22827fbaf06490209807b0b16d2e34f93",
+  "head": "4e9e1685f55f8f88bcfc1fd5369c3e3e8fb6a3a1",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-05T21:17:37.073Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "afa607065357fa319316a2daa22f6d55a08ec40a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-2-drive.json",
+          "sha256": "c39457cf98433cfb9584ef0918a3bf87cf8029eb9443ad1c8443916b5726c270"
+        },
+        {
+          "path": "p1-2-fail-desktop-step2.png",
+          "sha256": "c516e371aa859bd31a387f7f27d0441c5e5cde86e92e6038c8e3f4ca0c4f9c49"
+        }
+      ],
+      "addedAt": "2026-12-05T21:19:46.323Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "afa607065357fa319316a2daa22f6d55a08ec40a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "c39457cf98433cfb9584ef0918a3bf87cf8029eb9443ad1c8443916b5726c270"
+        },
+        {
+          "path": "p2-fail-desktop-step2.png",
+          "sha256": "c516e371aa859bd31a387f7f27d0441c5e5cde86e92e6038c8e3f4ca0c4f9c49"
+        },
+        {
+          "path": "p2-cmd.log",
+          "sha256": "ec287d651e935faefbbbaa1492d58fa57b960b3ede32818a5512154038aa4668"
+        }
+      ],
+      "addedAt": "2026-12-05T21:19:46.366Z",
+      "text": "The exact red run failed on the missing shortcut in the conversation header.",
+      "failedApi": [],
+      "cmd": "jq -e .ok '.verify/drives/2026-12-05T21-19-20-870Z/drive.json'",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "4e9e1685f55f8f88bcfc1fd5369c3e3e8fb6a3a1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "352df95b0b1a94c5906825120dec5b656bee44f1a55e86ece579eeb29f9272fb"
+        }
+      ],
+      "addedAt": "2026-12-05T21:21:23.477Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "4e9e1685f55f8f88bcfc1fd5369c3e3e8fb6a3a1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "c9c794b5fcdf815a27339563015c33636a77e400b1b777b63cef50cb8c65d200"
+        }
+      ],
+      "addedAt": "2026-12-05T21:21:23.963Z",
+      "cmd": "verify/yv design-check --base 6d2a51c22827",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4e9e1685f55f8f88bcfc1fd5369c3e3e8fb6a3a1",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "f5899803b03ead9516c4e8e11f0f43df5070fdc125e9cb4d9ea69ab33f5c3bcf"
+        },
+        {
+          "path": "p5-2-shortcut-desktop.png",
+          "sha256": "1fa2d2c7f857b86b6fdfe125699fa2ba7585ae3e7a010cac2b0e98769512e772"
+        },
+        {
+          "path": "p5-2-sessions-desktop.png",
+          "sha256": "37c4c0c068c6e9a12cd23ff590569b0a6a06ff6424c47b6bebd6562a33838c3e"
+        }
+      ],
+      "addedAt": "2026-12-05T21:21:57.767Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4e9e1685f55f8f88bcfc1fd5369c3e3e8fb6a3a1",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-2-drive.json",
+          "sha256": "357c7890543ac12772a96c3f0a5ecdfdb5f4eadcc48d982344d01d5b2ec5fb37"
+        },
+        {
+          "path": "p6-2-shortcut-mobile.png",
+          "sha256": "5d56237657366be12dfe487e3e89e29940299e4facbf980c85cb38da133fadec"
+        },
+        {
+          "path": "p6-2-sessions-mobile.png",
+          "sha256": "0413613fa22c01a755fa899e61590a08eedd7825856553f9a95855d00fb77171"
+        }
+      ],
+      "addedAt": "2026-12-05T21:21:57.817Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "4e9e1685f55f8f88bcfc1fd5369c3e3e8fb6a3a1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-crew-mate-shortcut-final.json",
+          "sha256": "66e179e51979349f6d45cbad2fe5786d94140c1086b957e446708dc07bc308ca"
+        }
+      ],
+      "addedAt": "2026-12-05T21:21:57.858Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "slack/an-agents-own-slack-app"
+      ]
+    }
+  ]
+}

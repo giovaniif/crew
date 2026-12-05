@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "4e9e1685f55f8f88bcfc1fd5369c3e3e8fb6a3a1",
+    "short": "4e9e168",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T21:21:23.754Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-mate-session-shortcut/.verify/drives/2026-12-05T21-21-47-546Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 7755,
+      "steps": 12,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mate-session-shortcut/.verify/drives/2026-12-05T21-21-47-546Z/shortcut-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-mate-session-shortcut/.verify/drives/2026-12-05T21-21-47-546Z/sessions-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 8,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
