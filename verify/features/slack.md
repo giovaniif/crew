@@ -82,6 +82,7 @@ comes back to the https address yardd serves its page on
 one screen with Open Basic Information (the app's own page) and the app-level
 token. Then it is in Slack and connected. A mention of its bot in #general
 reaches it without its name and is answered in the thread through its app.
+The mate conversation also opens its Slack session list directly at both widths.
 
 ```sh
 yv api '{"op":"slack.allow","user":"UOWNER"}' --wait '{"op":"slack"}'
@@ -91,6 +92,9 @@ TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNE
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.posts | map(select(.thread_ts == $ts)) | length == 1 and (.[0].text | contains("TEST-from its own app"))) and (.manifests[0].display_information.name == "TEST-Reviewer") and (.manifests[0].features.bot_user.display_name == "test-reviewer") and (.calls | any(.method == "oauth.v2.access" and .params.redirect_uri == "https://yard.test/slack/oauth"))'
 yv drive agents --viewport mobile --steps '[{"expect":{"css":".agent-card[aria-label=\"TEST-Reviewer\"]","hasText":"In Slack"}},{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"role:heading:Slack places"},{"click":{"css":".agent-place","hasText":"#general · thread"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"From TEST-Owner on Slack · #general"}}]'
+for vp in desktop mobile; do
+  yv drive agents --viewport "$vp" --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"role:heading:Slack places"},{"expect":"css:.agent-bar","text":"Slack sessions"},{"shot":"shortcut"},{"click":"role:button:Slack sessions"},{"expect":"role:heading:Slack sessions"},{"expect":"role:heading:TEST-Reviewer"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"sessions"},{"click":{"css":".agent-session-row strong a","hasText":"#general · thread"}},{"expect":"css:.thread","text":"TEST-from its own app"}]'
+done
 ```
 
 ### allow-from-an-agents-app
