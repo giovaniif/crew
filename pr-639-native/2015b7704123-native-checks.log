@@ -1,0 +1,93 @@
+PASS Crew is the active macOS app
+PASS Crew has a visible native window
+traffic-light pixels in top left 81×28 points: red 112, yellow 112, green 112
+PASS visible red, yellow and green native controls in the reserved area
+PASS the runner permits synthetic pointer events
+click 224.0 75.0
+Preparing pointer event 5 at (224.0, 75.0)
+Posting pointer event 5
+Posted pointer event 5
+Preparing pointer event 1 at (224.0, 75.0)
+Posting pointer event 1
+Posted pointer event 1
+Preparing pointer event 2 at (224.0, 75.0)
+Posting pointer event 2
+Posted pointer event 2
+traffic-light pixels in top left 81×28 points: red 112, yellow 112, green 112
+PASS visible red, yellow and green native controls in the reserved area
+click 41.0 75.0
+Preparing pointer event 5 at (41.0, 75.0)
+Posting pointer event 5
+Posted pointer event 5
+Preparing pointer event 1 at (41.0, 75.0)
+Posting pointer event 1
+Posted pointer event 1
+Preparing pointer event 2 at (41.0, 75.0)
+Posting pointer event 2
+Posted pointer event 2
+traffic-light pixels in top left 81×28 points: red 112, yellow 112, green 112
+PASS visible red, yellow and green native controls in the reserved area
+drag 150.0 41.0 186.0 71.0
+Preparing pointer event 5 at (150.0, 41.0)
+Posting pointer event 5
+Posted pointer event 5
+Preparing pointer event 1 at (150.0, 41.0)
+Posting pointer event 1
+Posted pointer event 1
+Preparing pointer event 6 at (156.0, 46.0)
+Posting pointer event 6
+Posted pointer event 6
+Preparing pointer event 6 at (162.0, 51.0)
+Posting pointer event 6
+Posted pointer event 6
+Preparing pointer event 6 at (168.0, 56.0)
+Posting pointer event 6
+Posted pointer event 6
+Preparing pointer event 6 at (174.0, 61.0)
+Posting pointer event 6
+Posted pointer event 6
+Preparing pointer event 6 at (180.0, 66.0)
+Posting pointer event 6
+Posted pointer event 6
+Preparing pointer event 6 at (186.0, 71.0)
+Posting pointer event 6
+Posted pointer event 6
+Preparing pointer event 2 at (186.0, 71.0)
+Posting pointer event 2
+Posted pointer event 2
+Initial bounds (24, 0.0, 25.0, 1024.0, 681.0) dragged bounds (24, 34.0, 27.0, 1024.0, 681.0)
+PASS dragging the sidebar row moves the native window
+double-click 184.0 43.0
+Preparing pointer event 5 at (184.0, 43.0)
+Posting pointer event 5
+Posted pointer event 5
+Preparing pointer event 1 at (184.0, 43.0)
+Posting pointer event 1
+Posted pointer event 1
+Preparing pointer event 2 at (184.0, 43.0)
+Posting pointer event 2
+Posted pointer event 2
+Preparing pointer event 5 at (184.0, 43.0)
+Posting pointer event 5
+Posted pointer event 5
+Preparing pointer event 1 at (184.0, 43.0)
+Posting pointer event 1
+Posted pointer event 1
+Preparing pointer event 2 at (184.0, 43.0)
+Posting pointer event 2
+Posted pointer event 2
+Dragged bounds (24, 34.0, 27.0, 1024.0, 681.0) zoomed bounds (24, 0.0, 25.0, 1024.0, 684.0)
+PASS double-click zooms the native window
+traffic-light pixels in top left 81×28 points: red 112, yellow 112, green 112
+PASS visible red, yellow and green native controls in the reserved area
+click 40.0 36.0
+Preparing pointer event 5 at (40.0, 36.0)
+Posting pointer event 5
+Posted pointer event 5
+Preparing pointer event 1 at (40.0, 36.0)
+Posting pointer event 1
+Posted pointer event 1
+Preparing pointer event 2 at (40.0, 36.0)
+Posting pointer event 2
+Posted pointer event 2
+PASS the native yellow control minimizes Crew
