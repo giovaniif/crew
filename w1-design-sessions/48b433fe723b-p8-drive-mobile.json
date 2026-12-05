@@ -1,0 +1,38 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a2487d237b6",
+  "build": {
+    "sha": "71285eb5edfaead5395e196cc60040f8f19dc7bb",
+    "short": "71285eb",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T23:14:49.999Z"
+  },
+  "dir": ".verify/evidence/w1-design-sessions-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4527,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w1-design-sessions-head/parent-mobile-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

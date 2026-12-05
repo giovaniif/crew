@@ -1,0 +1,399 @@
+{
+  "v": 1,
+  "claim": "There is no way to run a Claude design session for another session: design.start is unknown, so no link or frames can be captured",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-with-claude",
+  "base": "375ba32c3938d0044a634e76b1012872d5d973c1",
+  "head": "825a177b24655ad11441c00352472bd96e049702",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C0-cards.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C0-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C1-board-A.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C1-board-B.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C1-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C2-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C2-mermaid.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C3-images.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C3-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C4-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C4-todo.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C5-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/C5-markdown.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D1-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D1b-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D1b-picker.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D2-brief.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D3-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D3-running.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D3b-usage.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D4-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D4-review.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D5-handback.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/D5-iphone.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/Decide.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/Main.dc.html"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/canvas.json"
+    },
+    {
+      "status": "A",
+      "path": "design/visual-tools/crew.css"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "A",
+      "path": "docs/VISUAL_TOOLS.md"
+    },
+    {
+      "status": "A",
+      "path": "sidecar/yard-claude/src/design.fixture.jsonl"
+    },
+    {
+      "status": "A",
+      "path": "sidecar/yard-claude/src/design.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "sidecar/yard-claude/src/design.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/oneshot.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/api.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-05T23:13:44.036Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a31f0739a6f644b4e3c5fca9c843d35096574f07",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-design-start.json",
+          "sha256": "aa09e7474a5207da11ae259d727f62b9e712b2cd392649231796a3b9680cea26"
+        }
+      ],
+      "addedAt": "2026-12-05T23:14:07.491Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "a31f0739a6f644b4e3c5fca9c843d35096574f07",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "ff5d49f9049a7d5b91ab376877f17dc572d263a4cfdd61422496c28d60611b11"
+        }
+      ],
+      "addedAt": "2026-12-05T23:14:07.537Z",
+      "cmd": "cargo test -p yardd --test design",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-2-design-start.json",
+          "sha256": "f97cd87a53eb39d300d198afd5e24dbc8a9eca8b4dba95f953903a123a4cefdb"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.429Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-2-state.json",
+          "sha256": "b983d171498492ef92dac819f7b0aaaf98c0a269c328d02794ce878361e4ce35"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.467Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-2-frame.json",
+          "sha256": "6343cc029fab70ab51f40637fa49bc4a8b807d8f0d0bb3aa5c2db50995e80c01"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.507Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-2-accounts.json",
+          "sha256": "f9c19652385303374d8e55e41068ffc8fec86686c77501156e87a877b2ad7d0f"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.547Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-2-drive-desktop.json",
+          "sha256": "a12b5eac1b6ac14c15343e7f26e352a3332fac747d0fbe7e0548aa23ed637e1c"
+        },
+        {
+          "path": "p7-2-parent-desktop-desktop.png",
+          "sha256": "df8ddc7e4d69f7eca63cdbd45a22a42eacfb4c6a23b78e836e2f98200355cb74"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.588Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-2-drive-mobile.json",
+          "sha256": "405da8a13c87bfb0f74d8457102e9143823c837ab2b3c0f43c4ce0582699e329"
+        },
+        {
+          "path": "p8-2-parent-mobile-mobile.png",
+          "sha256": "12a4c6801bedda24141a3fc9cd769f3d94de39061c745b9af1d2c8648d1ca095"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.628Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-2-drive-design.json",
+          "sha256": "7a06e5995d481b1364210300a1d496656132e1e3a6cc02b68f704c835ded6471"
+        },
+        {
+          "path": "p9-2-design-session-mobile.png",
+          "sha256": "fff42b581c829a6c7aaf556898eedb77fd6260fadc8e11c3b7d2b04eb05ee7d0"
+        },
+        {
+          "path": "p9-2-design-session-desktop.png",
+          "sha256": "9a381eb6ed87d397067f41182b7f7dcf4743aef693626bc1ce13974975d1beeb"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.669Z",
+      "failedApi": []
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "test",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-cmd.log",
+          "sha256": "5e27ef4b875fa2477dedf3eafa5fccb7b6fdcf5ca9592b7f9a4ec9d463a67e2d"
+        }
+      ],
+      "addedAt": "2026-12-05T23:21:13.712Z",
+      "cmd": "cargo test -p yardd && (cd sidecar/yard-claude && bun test) && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "design",
+      "at": "825a177b24655ad11441c00352472bd96e049702",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p11-design.json",
+          "sha256": "70360fd462d399b4b88a4cd3baf02330c60af2d41c4e9b4adb02f43069c0be42"
+        }
+      ],
+      "addedAt": "2026-12-05T23:25:37.090Z",
+      "cmd": "verify/yv design-check --base 375ba32c3938",
+      "exit": 0
+    }
+  ]
+}

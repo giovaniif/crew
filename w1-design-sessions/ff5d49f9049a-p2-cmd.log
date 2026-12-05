@@ -1,0 +1,50 @@
+$ cargo test -p yardd --test design
+# exit 101 after 21142 ms at a31f0739a6f644b4e3c5fca9c843d35096574f07
+
+
+running 3 tests
+test a_design_session_designs_beside_its_parent ... FAILED
+test design_accounts_say_which_can_design_and_remember_the_choice ... FAILED
+test frames_without_a_publish_are_captured_at_the_turns_end ... FAILED
+
+failures:
+
+---- a_design_session_designs_beside_its_parent stdout ----
+
+thread 'a_design_session_designs_beside_its_parent' (2504879) panicked at crates/yardd/tests/design.rs:48:63:
+design.start failed: {"for":"design.start","message":"unknown op `design.start`","op":"error"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-2504878-design-session-0 for inspection
+
+---- design_accounts_say_which_can_design_and_remember_the_choice stdout ----
+
+thread 'design_accounts_say_which_can_design_and_remember_the_choice' (2504880) panicked at crates/yardd/tests/design.rs:155:43:
+called `Option::unwrap()` on a `None` value
+kept /tmp/yardd-test-2504878-design-accounts-1 for inspection
+
+---- frames_without_a_publish_are_captured_at_the_turns_end stdout ----
+
+thread 'frames_without_a_publish_are_captured_at_the_turns_end' (2505089) panicked at crates/yardd/tests/common/mod.rs:501:27:
+timed out after 20s waiting for the design session; last messages:
+{"accounts":[],"agents":[],"automations":[],"home":"/tmp/yardd-test-2504878-design-quiet-2/home","host":null,"hostName":"giovani","hosts":[],"mobile":{"configured":false,"devices":[],"live":[],"origins":[],"testFlightUrl":"https://testflight.apple.com/join/BygX29JY"},"models":{"claude":[{"defaultEff
+{"for":"design.start","message":"unknown op `design.start`","op":"error"}
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"op":"usage","usage":{"codex":{"byLimitId":{"codex":{"limitId":"codex","primary":{"resetsAt":1796520278,"usedPercent":12,"windowDurationMins":300},"secondary":{"resetsAt":1796786078,"usedPercent":34,"windowDurationMins":10080}},"codex_spark":{"limitId":"codex_spark","limitName":"TEST-Spark","primar
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+kept /tmp/yardd-test-2504878-design-quiet-2 for inspection
+
+
+failures:
+    a_design_session_designs_beside_its_parent
+    design_accounts_say_which_can_design_and_remember_the_choice
+    frames_without_a_publish_are_captured_at_the_turns_end
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.44s
+
+
+   Compiling yardd v0.33.3 (/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-with-claude/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.65s
+     Running tests/design.rs (target/debug/build/yardd/c55d3478c293cbdb/out/design-c55d3478c293cbdb)
+error: test failed, to rerun pass `-p yardd --test design`

@@ -1,0 +1,21 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "design.frame",
+    "sessionId": "s1a24882af82d",
+    "round": 1,
+    "name": "A-iphone.html"
+  },
+  "reply": {
+    "html": "<!doctype html><html><body style=\"margin:0\"><div style=\"width:390px;height:844px;display:flex;align-items:center;justify-content:center;font:600 32px system-ui\">A · iPhone · round 1</div></body></html>",
+    "name": "A-iphone.html",
+    "op": "design.frame",
+    "ref": null,
+    "round": 1,
+    "sessionId": "s1a24882af82d"
+  },
+  "saved": {},
+  "received": 1,
+  "problems": []
+}
