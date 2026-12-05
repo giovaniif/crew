@@ -105,7 +105,7 @@ async function snapshotSessions(port: number) {
   }
 }
 
-/** The daemon's view: sessions (id, title, status, engine, branch, pinned, archived, group, automation, agent, needsYou, needsConnector, updatedAt), hosts, models. */
+/** The daemon's view: sessions (id, title, status, engine, branch, pinned, archived, group, automation, agent, needsYou, needsConnector, parent, kind, design, updatedAt), hosts, models. */
 export async function state(a: Args): Promise<Result> {
   const name = str(a, "iso", DEFAULT_ISO)!;
   const iso = loadIso(name);
@@ -129,6 +129,10 @@ export async function state(a: Args): Promise<Result> {
       agent: s.agent ?? null,
       needsYou: s.needsYou ?? null,
       needsConnector: s.needsConnector ?? null,
+      // A design sub-session: its parent, and its project's link and rounds.
+      parent: s.parent ?? null,
+      kind: s.kind ?? null,
+      design: s.design ?? null,
       // Every session.update bumps it, so a recipe can prove nothing was sent.
       updatedAt: s.updatedAt,
     }));
