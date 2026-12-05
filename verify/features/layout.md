@@ -53,6 +53,32 @@ Below 1100 px the workspace pane is hidden and the composer stays on screen.
 yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"expect":"role:region:Workspace","visible":false},{"expect":"label:Message","inViewport":true}]'
 ```
 
+### mac-overlay-titlebar
+Viewports: desktop
+The Mac shell's overlay leaves room for the native window controls over the
+sidebar and keeps the conversation header at the top. The sidebar and its
+collapsed rail both provide a blank drag surface above their buttons. This
+recipe exercises the web layout with the class the overlay shell enables.
+
+```sh
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
+  {"expect":"css:.sidebar .titlebar-drag","visible":false},
+  {"eval":"(document.documentElement.classList.add(\"glass\", \"mac-overlay\"), true)","equals":true},
+  {"resize":{"width":900,"height":600}},
+  {"expect":"css:.sidebar .titlebar-drag[data-tauri-drag-region]","inViewport":true},
+  {"eval":"(() => { const drag = document.querySelector(\".sidebar .titlebar-drag\").getBoundingClientRect(); const heading = document.querySelector(\".sidebar-heading\").getBoundingClientRect(); return drag.top === 0 && drag.height >= 28 && heading.top >= drag.bottom && document.querySelector(\".main .bar\").getBoundingClientRect().top === 0; })()","equals":true},
+  {"expect":"role:button:Go to session or page","inViewport":true},
+  {"click":"role:button:Collapse sessions sidebar"},
+  {"expect":"css:.sidebar-rail .titlebar-drag[data-tauri-drag-region]","inViewport":true},
+  {"eval":"(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); return drag.top === 0 && drag.width >= 80 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right; })()","equals":true},
+  {"resize":{"width":1440,"height":900}},
+  {"shot":"mac-overlay-collapsed"},
+  {"click":"role:button:Expand sessions sidebar"},
+  {"expect":"role:navigation:Sessions","inViewport":true},
+  {"shot":"mac-overlay-expanded"}
+]'
+```
+
 ### desktop-sidebars-collapse-independently
 Viewports: desktop
 Each sidebar can give its space to the conversation independently. The open
