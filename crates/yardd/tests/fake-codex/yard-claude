@@ -559,6 +559,11 @@ for await (const line of console) {
       emit({ type: "turn_completed", status: "completed" });
       continue;
     }
+    if (/\[Rewrite [^\]]+\]/.test(behaviorText)) {
+      emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: "```crew-rewrite\nThe app and the web UI share one connection.\n\nThe daemon replays events after a reconnect.\n```" });
+      emit({ type: "turn_completed", status: "completed" });
+      continue;
+    }
     if (behaviorText.includes("[artifact]")) {
       emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: "Here are the Canvas artifacts." });
       for (const [id, kind, title, summary, preview] of [
