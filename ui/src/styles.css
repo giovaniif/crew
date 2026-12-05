@@ -143,6 +143,11 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .sidebar-heading { display: flex; align-items: center; gap: 2px; padding: 6px 8px 0 8px; }
 .sidebar-collapse { flex: none; }
 .sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: center; gap: 8px; padding-top: 10px; background: var(--side); border-right: 1px solid var(--line); }
+/* The overlay puts the native window controls over this space. The collapsed
+   rail spans them too, so every page can use its full height beside it. */
+.titlebar-drag { display: none; }
+html.mac-overlay .titlebar-drag { display: block; flex: 0 0 28px; align-self: stretch; }
+html.mac-overlay .sidebar-rail { flex-basis: 82px; padding-top: 0; }
 .history-stacked { flex-direction: column; }
 .sidebar-heading .history-controls { margin-right: 2px; }
 .brand { padding: 0 2px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }

@@ -8,6 +8,7 @@ import "./styles.css";
 // the sidebar goes clear to show it, and everything else stays as it is.
 // Other windows never set the flag, so their sidebar keeps its colour.
 if ((window as any).__CREW_GLASS__ === true) document.documentElement.classList.add("glass");
+if ((window as any).__CREW_MAC_OVERLAY__ === true) document.documentElement.classList.add("mac-overlay");
 
 // The setup QR code lands here on the iPhone: hand over to the app, not the whole UI.
 const phone = phonePage(location.href);

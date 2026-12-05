@@ -417,6 +417,7 @@ export function App() {
         {drawer && <div className="drawer-backdrop" aria-hidden="true" onClick={closeDrawer} />}
         {sidebarHidden ? (
           <div className="sidebar-rail">
+            <div className="titlebar-drag" data-tauri-drag-region="" aria-hidden="true" />
             <button ref={sidebarExpandButton} className="btn-icon" aria-label="Expand sessions sidebar" title="Expand sessions sidebar" aria-controls="sidebar" aria-expanded={false} onClick={toggleSidebar}>
               <Icon d={LEFT_PANEL} size={18} />
             </button>
@@ -1450,6 +1451,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const ungroupSlot = active.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
   return (
     <nav ref={nav} id="sidebar" className="sidebar" aria-label="Sessions" hidden={hidden}>
+      <div className="titlebar-drag" data-tauri-drag-region="" aria-hidden="true" />
       <div className="sidebar-heading">
         <HistoryControls />
         <span className="brand">Crew</span>

@@ -776,15 +776,26 @@ fn main() {
                 None => "Crew".to_string(),
             };
             let downloads = DownloadPaths::default();
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                // A newer UI must keep its sidebar entry points in older shells.
-                // On macOS the page also learns that a sidebar material stands
-                // behind it, so only there the sidebar goes translucent.
-                .initialization_script(if cfg!(target_os = "macos") {
-                    "window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;"
+            let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url));
+            #[cfg(target_os = "macos")]
+            let builder = {
+                let builder = builder.initialization_script(
+                    "window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;",
+                );
+                // The matching page leaves space for the lights before it
+                // paints. Keep the native title bar with an older daemon or
+                // when the title needs to show a startup error.
+                if problem.is_none() {
+                    builder
+                        .title_bar_style(tauri::TitleBarStyle::Overlay)
+                        .hidden_title(true)
+                        .traffic_light_position(tauri::LogicalPosition::new(14.0, 8.0))
+                        .initialization_script("window.__CREW_MAC_OVERLAY__ = true;")
                 } else {
-                    ""
-                })
+                    builder
+                }
+            };
+            builder
                 // The sidebar material is behind the page: what the page leaves
                 // clear shows it, and everything else paints its own colour.
                 .transparent(cfg!(target_os = "macos"))
