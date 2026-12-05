@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from "react";
 
 // Importing Mermaid only for diagrams keeps ordinary chat startup small.
 let renderer: Promise<typeof import("mermaid")["default"]> | undefined;
-function loadRenderer() {
+export function loadRenderer() {
   return (renderer ??= import("mermaid").then(({ default: mermaid }) => {
     const style = getComputedStyle(document.documentElement);
     const token = (name: string) => style.getPropertyValue(name).trim();
@@ -32,6 +32,20 @@ function loadRenderer() {
   }));
 }
 
+export async function renderMermaid(id: string, source: string) {
+  const mermaid = await loadRenderer();
+  const { svg, diagramType } = await mermaid.render(id, source);
+  const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
+  const [, , width, height] = root.getAttribute("viewBox")?.trim().split(/[\s,]+/).map(Number) ?? [];
+  return {
+    // An SVG inside an image has no script or access to the host document.
+    url: URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })),
+    width: Number.isFinite(width) && width > 0 ? width : undefined,
+    height: Number.isFinite(height) && height > 0 ? height : undefined,
+    diagramType,
+  };
+}
+
 export function MermaidDiagram({ source, complete }: { source: string; complete: boolean }) {
   const id = `mermaid-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [showSource, setShowSource] = useState(false);
@@ -43,18 +57,10 @@ export function MermaidDiagram({ source, complete }: { source: string; complete:
     if (!complete || empty) return;
     let live = true;
     let url: string | undefined;
-    loadRenderer().then(async (mermaid) => {
-      if (!live) return;
-      const { svg } = await mermaid.render(id, source);
-      if (!live) return;
-      // SVG images have no script, navigation or access to the host document.
-      // Never insert the renderer's markup into the React tree.
-      url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      // Mermaid's percentage width otherwise stretches small diagrams and text
-      // to fill the thread. Measure the SVG without mounting it in the document.
-      const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
-      const width = Number(root.getAttribute("viewBox")?.trim().split(/[\s,]+/)[2]);
-      setResult({ source, url, width: Number.isFinite(width) && width > 0 ? width : undefined });
+    renderMermaid(id, source).then((rendered) => {
+      url = rendered.url;
+      if (live) setResult({ source, ...rendered });
+      else URL.revokeObjectURL(url);
     }).catch(() => {
       if (live) setResult({ source, error: true });
     });

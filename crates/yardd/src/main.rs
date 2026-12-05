@@ -28,6 +28,7 @@ mod keeper;
 mod kept;
 mod login;
 mod mcp;
+mod mermaid;
 mod mobile;
 mod naming;
 mod origins;
