@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.33.4 (2026-12-05)
+
+- On macOS, the window controls sit above the sidebar navigation and the conversation reaches the top edge of the window. You can drag the window from the space beside the controls.
+- Open a mate’s Slack sessions directly from the conversation header to find the channels and threads it’s working in.
+- Mate replies use dark bubbles in all eight mate colors, with white text, links, and inline code.
+- The iPhone and iPad beta adds an in-app bug reporter and keeps the All filter fully visible on the home screen.
+
 ## 0.33.3 (2026-12-04)
 
 - Crew waits for the old Mac app process to quit before reopening after an update, so an update restart only requests one window.
