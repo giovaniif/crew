@@ -669,8 +669,8 @@ export function AgentBar({ state, agent, actions, host = agentHost(agent), busy 
       <span className="spacer" />
       {children}
       {hasSlackSessions(state, agent) && (
-        <button className="btn-text" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
-          Slack sessions
+        <button className="btn-text agent-sessions-button" aria-label="Slack sessions" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
+          <span className="agent-slack-label">Slack </span>sessions
         </button>
       )}
       <button
