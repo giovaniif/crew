@@ -1932,6 +1932,10 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .agent-start-foot .btn-text, .agent-slack-button { display: inline-flex; align-items: center; gap: 6px; }
 .agent-start-foot > .btn-text:first-child { margin-left: -10px; }
 .agent-slack-button.is-live { color: var(--ok-ink); }
+.agent-sessions-button { white-space: nowrap; }
+@media (max-width: 700px) {
+  .agent-sessions-button { text-transform: capitalize; }
+}
 .agent-card-slack { display: flex; align-items: center; gap: 4px; }
 /* An agent's own Slack app: the dialog. */
 .slack-modal { width: min(500px, 100%); max-height: 84vh; overflow-y: auto; }
