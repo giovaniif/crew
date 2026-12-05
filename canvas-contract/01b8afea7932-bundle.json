@@ -1,0 +1,283 @@
+{
+  "v": 1,
+  "claim": "Canvas cards appear in the thread and open in the workspace, expanded canvas or phone sheet.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-w2-canvas-core",
+  "base": "bce3f83ca7ebeac0a0d3f1c4529b137e4f826c43",
+  "head": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/ArtifactView.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/api.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-05T22:19:48.661Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T22:19:48.717Z",
+      "text": "no-repro: Canvas is a new feature. The base publishes no Canvas artifacts."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T22:19:48.764Z",
+      "text": "no-failing-test: The new contract has integration coverage for storage, ownership, revision reads, and edit delivery."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "fbe88f2c784e6e7907e5f7ae69b4dff5f3e0269261e82c7f49e0e2d349eb2a91"
+        }
+      ],
+      "addedAt": "2026-12-05T22:19:48.809Z",
+      "cmd": "verify/yv design-check --base bce3f83ca7eb",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "8b25e4a2203d7301c0577c32d779626254efb71ef247d48ba7b2925e72d824f0"
+        },
+        {
+          "path": "p4-2-cards-desktop.png",
+          "sha256": "279a08a2e0cac31a92adf65e3e2cec3151b243e34fda2d9d465b55c6b3ac961c"
+        },
+        {
+          "path": "p4-2-workspace-desktop.png",
+          "sha256": "bf4808473b64a00e48f999b022c6189b1c41ea82085dd444a8217f3fc94dee50"
+        },
+        {
+          "path": "p4-2-canvas-desktop.png",
+          "sha256": "dac5eb7fcc6e0f698e14c02462649c7f092c3ffadda6c2d31a5753d745eeedc5"
+        },
+        {
+          "path": "p4-2-canvas-chat-desktop.png",
+          "sha256": "bf3cbba3e34a5d25d857b589edd13c48b2635764e296a7c3d4bd9c123146e10f"
+        },
+        {
+          "path": "p4-2-long-title-empty-desktop.png",
+          "sha256": "3dca06e0368e21cfc125346b311ebcf3555710a9cfd449d62c7b83b2a366783c"
+        }
+      ],
+      "addedAt": "2026-12-05T22:24:32.726Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "554a9789f9c85609a824194e2a62a88ac0b2aa210ae1bf2d5dc39b7b0a9894d9"
+        },
+        {
+          "path": "p5-2-cards-mobile.png",
+          "sha256": "126e65cc218f7430bd0bd2898d8beaae5dc09b3c1ae6fc0e522e0cc7eb94ee64"
+        },
+        {
+          "path": "p5-2-sheet-mobile.png",
+          "sha256": "3f9ac6ceb13c74a4b7b39a60744e1d423eb85e4945b0602eb4f3208f4a4d948b"
+        },
+        {
+          "path": "p5-2-long-title-empty-mobile.png",
+          "sha256": "7056e1de0ae8227d94463beeffd0b0c472ec984ba5ee15bc6fa4848cf2f355ff"
+        }
+      ],
+      "addedAt": "2026-12-05T22:24:39.586Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "72dfc9d791cec65b3f37a36e52520a8d00b505903f9fb9047392baa264e8c55a"
+        },
+        {
+          "path": "p6-loading-mobile.png",
+          "sha256": "b60e36fa9d3871515335a823f1774b71267d00a744b8c28ed903ba4578bb77c2"
+        },
+        {
+          "path": "p6-loading-desktop.png",
+          "sha256": "ca0b177df14008c173c67ffbf54743be007cae4dc5e91148aa3586070d9327a7"
+        }
+      ],
+      "addedAt": "2026-12-05T22:24:49.472Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "note",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T22:24:59.929Z",
+      "text": "expected-api: artifact.get: unavailable fixture verifies the error and retry when a saved revision file disappears."
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "37ee6d07783ecf8038e6682aef443a2fa4b4c6e3a16fe9a40d5a5db68a8bbe25"
+        },
+        {
+          "path": "p8-file-unavailable-mobile.png",
+          "sha256": "338e3749e63e68b5fb89bbb01f3c996f2c03f175ed65a3157f8501c9b5ece7c5"
+        },
+        {
+          "path": "p8-file-unavailable-desktop.png",
+          "sha256": "ae89ea9674ac6ec86242ca76c2014eed7e4c3276538340304cd40d38991e042e"
+        }
+      ],
+      "addedAt": "2026-12-05T22:24:59.971Z",
+      "failedApi": [
+        "artifact.get: The artifact file is missing or unreadable.: No such file or directory (os error 2)",
+        "artifact.get: The artifact file is missing or unreadable.: No such file or directory (os error 2)",
+        "artifact.get: The artifact file is missing or unreadable.: No such file or directory (os error 2)",
+        "artifact.get: The artifact file is missing or unreadable.: No such file or directory (os error 2)"
+      ]
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "test",
+      "at": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-cmd.log",
+          "sha256": "46d62fafe104ccfe4a3ce6947d0ceec3cb2777a3f1823c67dd465525a8dd8ac8"
+        }
+      ],
+      "addedAt": "2026-12-05T22:25:00.024Z",
+      "cmd": "cargo test -p yardd && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    }
+  ]
+}

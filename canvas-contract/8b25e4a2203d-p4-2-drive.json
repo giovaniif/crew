@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "route": "session:s1a24848152ba",
+  "build": {
+    "sha": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+    "short": "dbfe401",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T22:24:23.105Z"
+  },
+  "dir": ".verify/evidence/canvas-contract-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 8432,
+      "steps": 21,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-contract-desktop/cards-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-contract-desktop/workspace-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-contract-desktop/canvas-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-contract-desktop/canvas-chat-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-contract-desktop/long-title-empty-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

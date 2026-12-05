@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "session:s1a24848152ba",
+  "build": {
+    "sha": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+    "short": "dbfe401",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T22:24:23.105Z"
+  },
+  "dir": ".verify/evidence/canvas-contract-error",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5419,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-contract-error/file-unavailable-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "error",
+          "for": "artifact.get",
+          "message": "The artifact file is missing or unreadable.: No such file or directory (os error 2)"
+        },
+        {
+          "op": "error",
+          "for": "artifact.get",
+          "message": "The artifact file is missing or unreadable.: No such file or directory (os error 2)"
+        }
+      ],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4366,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-contract-error/file-unavailable-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "error",
+          "for": "artifact.get",
+          "message": "The artifact file is missing or unreadable.: No such file or directory (os error 2)"
+        },
+        {
+          "op": "error",
+          "for": "artifact.get",
+          "message": "The artifact file is missing or unreadable.: No such file or directory (os error 2)"
+        }
+      ],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

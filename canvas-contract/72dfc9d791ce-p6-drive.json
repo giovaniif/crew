@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "session:s1a24848152ba",
+  "build": {
+    "sha": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+    "short": "dbfe401",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T22:24:23.105Z"
+  },
+  "dir": ".verify/evidence/canvas-contract-states",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4782,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-contract-states/loading-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const send = WebSocket.prototype.send; WebSocket.prototype.send = function (data) { if (typeof data === 'string') { const m = JSON.parse(data); if (m.op === 'artifact.get' && m.id === 'reconnect') { setTimeout(() => send.call(this, data), 2300); return; } } send.call(this, data); }; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4507,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-contract-states/loading-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const send = WebSocket.prototype.send; WebSocket.prototype.send = function (data) { if (typeof data === 'string') { const m = JSON.parse(data); if (m.op === 'artifact.get' && m.id === 'reconnect') { setTimeout(() => send.call(this, data), 2300); return; } } send.call(this, data); }; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

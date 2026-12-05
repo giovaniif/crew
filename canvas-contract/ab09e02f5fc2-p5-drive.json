@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "route": "session:s1a24848152ba",
+  "build": {
+    "sha": "229201598aff5388962fe9ab3430a1834bb0e878",
+    "short": "2292015",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T22:16:52.769Z"
+  },
+  "dir": ".verify/evidence/canvas-contract-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 6277,
+      "steps": 14,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-contract-mobile/cards-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-contract-mobile/sheet-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-contract-mobile/long-title-empty-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
