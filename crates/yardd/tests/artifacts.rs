@@ -16,7 +16,8 @@ async fn request(client: &mut Client, mut msg: Value) -> Value {
 #[tokio::test]
 async fn artifacts_are_versioned_and_edits_reach_only_the_next_turn() {
     let sandbox = Sandbox::new("canvas");
-    let daemon = sandbox.start();
+    let fake = common::fake_bin().join("yard-claude");
+    let daemon = sandbox.start_with(&[("YARD_SIDECAR", fake.to_str().unwrap())]);
     let mut client = daemon.client().await;
     let sid = client
         .create(
@@ -91,7 +92,7 @@ async fn artifacts_are_versioned_and_edits_reach_only_the_next_turn() {
         .any(|e| e["type"] == "artifact_edits_sent"));
 
     daemon.stop();
-    let daemon = sandbox.start();
+    let daemon = sandbox.start_with(&[("YARD_SIDECAR", fake.to_str().unwrap())]);
     let mut client = daemon.client().await;
     let latest = request(&mut client, get(&sid)).await;
     assert_eq!(latest["artifact"]["title"], "Hub notes");

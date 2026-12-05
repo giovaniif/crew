@@ -2309,8 +2309,9 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .approval-entry .approval { margin: 0; background: var(--bg); }
 
 /* Canvas artifacts sit in the answer, with their controls in the workspace. */
-.artifact-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.artifact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
 .artifact-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.artifact-card-selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .artifact-card:only-child, .artifact-card-markdown, .artifact-card-design { grid-column: 1 / -1; }
 .artifact-preview { height: 104px; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--side); }
 .artifact-preview-text { padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2321,7 +2322,7 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .artifact-title { font-weight: 500; }
 .artifact-summary { color: var(--muted); font-size: 12px; }
 .artifact-open { flex: none; }
-.artifact-card-markdown:has(.artifact-preview) { display: grid; grid-template-columns: 1fr 1fr; }
+.artifact-card-markdown:has(.artifact-preview) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .artifact-card-markdown .artifact-preview { height: 64px; border-right: 1px solid var(--line); border-bottom: 0; }
 
 .artifact-view { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
@@ -2345,6 +2346,11 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
   .artifact-cards { display: flex; flex-direction: column; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
   .artifact-card { border: 0; border-radius: 0; }
   .artifact-card + .artifact-card { border-top: 1px solid var(--line); }
+  .artifact-cards:has(> .artifact-card-board:first-child:not(:only-child)) { border: 0; border-radius: 0; }
+  .artifact-card-board:first-child:not(:only-child) { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .artifact-card-board:first-child ~ .artifact-card { border-inline: 1px solid var(--line); }
+  .artifact-card-board:first-child + .artifact-card { border-radius: 12px 12px 0 0; }
+  .artifact-card-board:first-child ~ .artifact-card:last-child { border-bottom: 1px solid var(--line); border-radius: 0 0 12px 12px; }
   .artifact-card-markdown:has(.artifact-preview) { display: block; }
   .artifact-card:not(.artifact-card-board) .artifact-preview { display: none; }
   .artifact-card-board .artifact-preview { height: 148px; }

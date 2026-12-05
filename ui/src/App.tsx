@@ -3778,7 +3778,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           {before}
             {rows.map((row) => row.type === "artifacts" ? (
               <div key={row.key} className="artifact-cards">
-                {row.entries.map((entry) => <ArtifactCard key={entry.key} reference={entry.artifact} actions={actions} onOpen={openArtifact} />)}
+                {row.entries.map((entry) => <ArtifactCard key={entry.key} reference={entry.artifact} selected={entry.artifact.id === artifact?.id} actions={actions} onOpen={openArtifact} />)}
               </div>
             ) : (
               <RowView key={row.key} row={row} render={renderItem} widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />} />

@@ -35,16 +35,17 @@ function CardPreview({ reference, actions }: { reference: ArtifactRef; actions: 
   return <div className="artifact-preview">{Card ? <Card artifact={artifact} /> : <p className="artifact-preview-text">{text}</p>}</div>;
 }
 
-export function ArtifactCard({ reference, actions, onOpen }: {
+export function ArtifactCard({ reference, actions, selected, onOpen }: {
   reference: ArtifactRef;
   actions: Actions;
+  selected?: boolean;
   onOpen(id: string, opener?: HTMLButtonElement): void;
 }) {
   const renderer = artifactKinds[reference.kind];
   const label = renderer?.label ?? "Artifact";
   const details = reference.summary || (reference.revision > 1 ? `v${reference.revision}` : "");
   return (
-    <article className={`artifact-card artifact-card-${reference.kind}`}>
+    <article className={`artifact-card artifact-card-${reference.kind}${selected ? " artifact-card-selected" : ""}`}>
       <CardPreview reference={reference} actions={actions} />
       <div className="artifact-card-row">
         <span className="artifact-kind-icon"><Icon d={renderer?.icon ?? artifactKinds.markdown.icon} /></span>
