@@ -1,0 +1,197 @@
+{
+  "v": 1,
+  "claim": "Canvas todo opens, edits and saves from the session workspace on desktop and phone.",
+  "repo": "/tmp/crew-w2-canvas-todo",
+  "base": "dbfe40161b6d57e924d26c0120597f7b694ec7f9",
+  "head": "29d7593d1462d8c5b2863a9eba4a4f92ebc2ccbb",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/codex.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/todo.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/todo.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ArtifactView.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/TodoArtifact.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-05T22:36:46.474Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "29d7593d1462d8c5b2863a9eba4a4f92ebc2ccbb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T22:36:46.552Z",
+      "text": "no-repro: The Canvas view and its controls are a new feature."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "29d7593d1462d8c5b2863a9eba4a4f92ebc2ccbb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T22:36:46.616Z",
+      "text": "no-failing-test: The new feature is covered by its own tests and a browser walkthrough."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "29d7593d1462d8c5b2863a9eba4a4f92ebc2ccbb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "9fe33668dd96be939019a71973d6ace039cc0d8875801a8042a3fd34f731386b"
+        }
+      ],
+      "addedAt": "2026-12-05T22:36:46.677Z",
+      "cmd": "verify/yv design-check --base dbfe40161b6d",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "29d7593d1462d8c5b2863a9eba4a4f92ebc2ccbb",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "970f26b2df72a5111f2037087c584378629ba986aa6c1158ba982eef0b865350"
+        },
+        {
+          "path": "p4-pinned-desktop.png",
+          "sha256": "2971dea47278ee119cc1648af1b1c5100e7e20422780b1e91dac50347da1fefa"
+        },
+        {
+          "path": "p4-edit-queued-desktop.png",
+          "sha256": "c49df4c35fb8f9afe18f5e73981f9810bfb2e3c7ba1cead091f3e8b55af879cd"
+        },
+        {
+          "path": "p4-edit-delivered-desktop.png",
+          "sha256": "4ad0b140182048ef32ce7b2b0aeb51c8e2ede3c7bc8628ef7820963b7fefdda3"
+        }
+      ],
+      "addedAt": "2026-12-05T22:37:39.443Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "29d7593d1462d8c5b2863a9eba4a4f92ebc2ccbb",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "9f1dc8d84576428d2021a467d7b8b31ff695b72827d261262db6b86dc8efd4ae"
+        },
+        {
+          "path": "p5-pinned-mobile.png",
+          "sha256": "fbe987792b2a45d2fdb667bb82afa8d062411c4c6b5e2a6228f72c724ac3a522"
+        },
+        {
+          "path": "p5-edit-queued-mobile.png",
+          "sha256": "5ed54e60563935fb156b172cbb4f1a9415a3256d1e4b723c3e2770038155d62f"
+        },
+        {
+          "path": "p5-edit-delivered-mobile.png",
+          "sha256": "5d057a35bd2ed78ab59d10826a3ffc48ff00bcb8ecd1a4d945419277e6741ea2"
+        }
+      ],
+      "addedAt": "2026-12-05T22:37:49.718Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "29d7593d1462d8c5b2863a9eba4a4f92ebc2ccbb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "fb8c1c04f4db0b3fd163479bc182b33d34fd7b5f50599648ccc29478cda22dbb"
+        }
+      ],
+      "addedAt": "2026-12-05T22:37:49.768Z",
+      "cmd": "cargo test -p yardd --test todo && (cd sidecar/yard-claude && bun test) && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    }
+  ]
+}
