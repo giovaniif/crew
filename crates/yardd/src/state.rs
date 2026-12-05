@@ -45,6 +45,13 @@ pub struct Meta {
     /// existed have no such key.
     #[serde(default)]
     pub parent: Option<String>,
+    /// `design`: a design sub-session of `parent` (see `design`). Absent on
+    /// every other session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    /// A design session's Claude Design project and captured frames (see `design`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub design: Option<Value>,
     /// How much the engine may do unasked: `ask`, `acceptEdits`, `plan` or
     /// `full`. Rows saved before modes existed ran as `ask`.
     #[serde(default = "default_permission")]
@@ -584,6 +591,8 @@ impl App {
             branch,
             repo,
             parent: None,
+            kind: None,
+            design: None,
             permission: default_permission(),
             account: account.to_string(),
             pinned: false,
@@ -617,6 +626,8 @@ impl App {
                 let busy = map.values().find(|s| {
                     matches!(s.meta.status.as_str(), "running" | "needs_approval" | "queued")
                         && same_folder_key(&s.meta.cwd) == here
+                        // It writes only its frames, under `.crew/`.
+                        && !crate::design::is_design(&s.meta)
                 });
                 // Only a folder that cannot have a worktree (or a review in a
                 // session's own one) gets here, so a worktree is no way out:

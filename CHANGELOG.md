@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- Crew can run a Claude design session for another session: it shares that session's folder and branch, appears under it in the sidebar, uses Claude Design, and saves each round of frames for review in Crew. The cards and picker that start it come next.
+
 ## 0.33.5 (2026-12-06)
 
 - The Mac window controls have more padding above them, with the sidebar expanded or collapsed.
