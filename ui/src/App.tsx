@@ -4693,7 +4693,10 @@ function WorkPane({
   onChat(): void;
 }) {
   const [paneW, setPaneW] = useWidth("yard.paneWidth", PANE_W);
+  const [artifactW, setArtifactW] = useWidth("yard.artifactPaneWidth", 780);
   const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file" | "artifact">(artifact ? "artifact" : "terminal");
+  const maxWidth = Math.max(300, window.innerWidth - 640);
+  const width = Math.min(tab === "artifact" ? artifactW : paneW, maxWidth);
   const artifactButton = useRef<HTMLButtonElement>(null);
   const artifactId = artifact?.id;
   useEffect(() => {
@@ -4718,8 +4721,8 @@ function WorkPane({
     if (shown && tab === "terminal" && !artifactOnly) setTerminalUsed(true);
   }, [shown, tab, artifactOnly]);
   return (
-    <section id="session-workspace" className="pane" aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${paneW}px` } as CSSProperties}>
-      <Resizer width={paneW} min={300} max={Math.max(300, window.innerWidth - 640)} initial={PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={setPaneW} />
+    <section id="session-workspace" className="pane" aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${width}px` } as CSSProperties}>
+      <Resizer width={width} min={300} max={maxWidth} initial={tab === "artifact" ? 780 : PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={tab === "artifact" ? setArtifactW : setPaneW} />
       <header className="bar tabs workspace-tabs">
         <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}><Icon d={CLOSE} /></button>
         {!artifactOnly && <>

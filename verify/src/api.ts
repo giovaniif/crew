@@ -36,7 +36,8 @@ export async function api(a: Args): Promise<Result> {
   if (!a.pos[0]) throw new Usage("api needs an op as JSON, e.g. '{\"op\":\"session.open\",\"sessionId\":\"{{sid_echo}}\"}'");
   const msg = parseJsonArg(substitute(a.pos[0], vars), "the op");
   if (typeof msg.op !== "string") throw new Usage("the op needs an `op` field");
-  if (iso.engines === "real" && SPENDING.has(msg.op) && !a.flags["allow-spend"]) {
+  const spends = SPENDING.has(msg.op) || (msg.op === "artifact.edit" && msg.sendNow === true);
+  if (iso.engines === "real" && spends && !a.flags["allow-spend"]) {
     const sid = msg.sessionId ? (await snapshotSessions(iso.port))[msg.sessionId] : null;
     const engine = msg.engine ?? sid?.engine;
     const model = msg.model ?? sid?.model;
