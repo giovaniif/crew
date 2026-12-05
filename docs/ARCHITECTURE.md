@@ -144,6 +144,19 @@ Flowcharts, sequence diagrams and statecharts can be converted from Pele's
 parsed model to a graph validated by the board model. The conversion is
 available when the board view is registered.
 
+**Markdown workspace.** `markdown.open` opens a linked workspace file as
+a Markdown artifact. Files and Markdown artifacts with `data.path` share
+the editor. `markdown.get { sessionId, path }` and
+`markdown.save { sessionId, path, base, text }` only access UTF-8 Markdown
+within the session's folder. The daemon walks the path under held
+directory descriptors with symlink traversal disabled. Save checks the
+previous text and replaces the file atomically. A rewrite sends a prompt
+with the selection to the session. The editor recognizes a fenced
+`crew-rewrite` proposal in the matching answer and offers block-by-block
+review before saving. When a turn changes the open file on disk and the
+editor has no draft, it offers the same review against the previous text.
+Rendering uses the same element-based Markdown as chat.
+
 ## Architecture boards
 
 A board carries a semantic graph of nodes, edges and groups plus optional user

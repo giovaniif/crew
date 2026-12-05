@@ -516,6 +516,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
     }
     match msg["op"].as_str().unwrap_or("") {
         "mermaid.openFile" => crate::mermaid::open_file(app, direct, msg)?,
+        "markdown.open" | "markdown.get" | "markdown.save" => crate::markdown_file::handle(app, direct, msg)?,
         "mermaid.toBoard" => crate::mermaid::to_board(app, direct, msg)?,
         "session.create" => {
             create_session(app, Some(direct), msg, None, None, None, None).await?;

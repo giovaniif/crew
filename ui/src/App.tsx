@@ -44,6 +44,7 @@ import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
 import { ConnectCard } from "./ConnectCard";
+import { MarkdownSession } from "./MarkdownEditor";
 import { SessionImages } from "./ImageGallery";
 import { attachedImage, sessionImages } from "./sessionImages";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
@@ -3675,6 +3676,13 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       }
       return result.error ?? "The diagram could not be opened.";
     }
+    if (/\.(?:md|markdown)$/i.test(fileLabel(path))) {
+      const id = await actions.openMarkdown(meta.id, path);
+      if (id) {
+        openArtifact(id);
+        return null;
+      }
+    }
     setOpenedFile((f) => ({ path, nonce: (f?.nonce ?? 0) + 1 }));
     collapseCanvas();
     if (wide) setWorkspaceCollapsed(false);
@@ -3775,6 +3783,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   return (
     <FileLinks.Provider value={openFile}>
     <SessionImages.Provider value={imageSession}>
+    <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
     <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
       <main className="thread" inert={expanded && !canvasChat}>
         {agent ? (
@@ -3978,6 +3987,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       />}
       {!wide && artifact && <ArtifactSheet key={artifact.id} reference={artifact} previous={artifactPrevious} activity={boardActivity} editPending={editPending} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
     </div>
+    </MarkdownSession.Provider>
     </SessionImages.Provider>
     </FileLinks.Provider>
   );
