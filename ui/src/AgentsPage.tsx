@@ -542,6 +542,11 @@ export function AgentPlaces({ state, actions, agent }: { state: State; actions: 
   );
 }
 
+function hasSlackSessions(state: State, agent: Agent): boolean {
+  return state.slack?.agentApps?.[agent.id]?.step === "ready" ||
+    !!state.slack?.places?.some((place) => place.agentId === agent.id);
+}
+
 function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actions: Actions; agent: Agent; now: number; seenAt(id: string): number }) {
   const chat = conversationOf(agent, state.sessions);
   const waiting = activePlaces(state, agent).some((p) => state.sessions[p.sessionId]?.status === "needs_approval");
@@ -579,7 +584,7 @@ function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actio
         <button className="btn agent-message" onClick={() => openAgent(agent, actions)}>
           Message
         </button>
-        {(inSlack || state.slack?.places?.some((place) => place.agentId === agent.id)) && (
+        {hasSlackSessions(state, agent) && (
           <button className="btn" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
             Slack sessions
           </button>
@@ -663,6 +668,11 @@ export function AgentBar({ state, agent, actions, host = agentHost(agent), busy 
       )}
       <span className="spacer" />
       {children}
+      {hasSlackSessions(state, agent) && (
+        <button className="btn-text agent-sessions-button" aria-label="Slack sessions" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
+          <span className="agent-slack-label">Slack </span>sessions
+        </button>
+      )}
       <button
         className={`btn-text agent-slack-button${slack?.state === "connected" ? " is-live" : ""}`}
         aria-label={slackLabel}
