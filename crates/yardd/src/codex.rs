@@ -402,6 +402,9 @@ impl Client {
         }
         let Some(sid) = self.session_for(p) else { return };
         match method {
+            "turn/plan/updated" if !crate::private::internal(&sid) => {
+                crate::todo::publish(app, &sid, "Codex plan", &p["plan"]);
+            }
             "turn/started" => set_turn(app, &sid, p["turn"]["id"].as_str()),
             "item/agentMessage/delta" => app.emit(
                 &sid,

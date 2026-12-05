@@ -153,8 +153,21 @@ fn save(
 }
 
 pub fn publish(app: &App, sid: &str, artifact: Value) -> Result<()> {
-    let draft: Draft = serde_json::from_value(artifact).context("invalid artifact")?;
-    let file = path(sid, &draft.id)?;
+    publish_with(app, sid, artifact, |_, _| {})
+}
+
+/// A full producer snapshot can preserve user edits that still await the engine.
+pub fn publish_with(
+    app: &App,
+    sid: &str,
+    mut artifact: Value,
+    reconcile: impl FnOnce(&Value, &mut Value),
+) -> Result<()> {
+    let id = artifact["id"]
+        .as_str()
+        .context("missing artifact id")?
+        .to_string();
+    let file = path(sid, &id)?;
     let mut map = app.sessions.lock().unwrap();
     let session = map.get_mut(sid).context("no such session")?;
     let versions = if file.exists() {
@@ -162,6 +175,18 @@ pub fn publish(app: &App, sid: &str, artifact: Value) -> Result<()> {
     } else {
         Vec::new()
     };
+    let after = edits_sent(session);
+    if session
+        .events
+        .iter()
+        .skip(after)
+        .any(|e| e["type"] == "artifact" && e["artifact"]["id"] == id && e["userEdit"].is_string())
+    {
+        if let Some(previous) = versions.last() {
+            reconcile(&serde_json::to_value(previous)?, &mut artifact);
+        }
+    }
+    let draft: Draft = serde_json::from_value(artifact).context("invalid artifact")?;
     anyhow::ensure!(
         versions.first().is_none_or(|a| a.draft.kind == draft.kind),
         "an artifact's kind cannot change"
@@ -310,18 +335,22 @@ pub fn handle(app: &Arc<App>, direct: &UnboundedSender<String>, msg: &Value) -> 
     Ok(())
 }
 
-/// Keep edit context until the host has sent it to an engine. The sequence
-/// lets an edit arriving while the engine starts wait for the following turn.
-pub fn pending_context(app: &App, sid: &str, before_turn: bool) -> Option<(usize, String)> {
-    let map = app.sessions.lock().unwrap();
-    let session = map.get(sid)?;
-    let from = session
+fn edits_sent(session: &Session) -> usize {
+    session
         .events
         .iter()
         .filter(|e| e["type"] == "artifact_edits_sent")
         .filter_map(|e| e["through"].as_u64())
         .max()
-        .map_or(0, |n| n as usize + 1);
+        .map_or(0, |n| n as usize + 1)
+}
+
+/// Keep edit context until the host has sent it to an engine. The sequence
+/// lets an edit arriving while the engine starts wait for the following turn.
+pub fn pending_context(app: &App, sid: &str, before_turn: bool) -> Option<(usize, String)> {
+    let map = app.sessions.lock().unwrap();
+    let session = map.get(sid)?;
+    let from = edits_sent(session);
     let end = if before_turn {
         session
             .events

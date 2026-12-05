@@ -514,6 +514,24 @@ async function runTurn(threadId, cwd, turn, text) {
     return;
   }
 
+  if (behaviorText.includes("[todo]")) {
+    notify("turn/plan/updated", {
+      threadId, turnId, explanation: null,
+      plan: [
+        { step: "Read the invoices schema", status: "completed" },
+        { step: "Write the migration", status: "inProgress" },
+        { step: "Backfill tax IDs", status: "blocked", reason: "Waiting for the staging database" },
+        { step: "Update the PDF", status: "pending" },
+      ],
+    });
+    if (behaviorText.includes("[hold]")) {
+      const ctl = running.get(turnId);
+      if (!ctl.interrupted) await new Promise((resolve) => (ctl.wake = resolve));
+      return finish("interrupted");
+    }
+    return finish("completed");
+  }
+
   if (behaviorText.includes("[slow]")) {
     const itemId = newId("msg");
     const ctl = running.get(turnId);
