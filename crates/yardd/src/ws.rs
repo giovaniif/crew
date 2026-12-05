@@ -515,6 +515,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         return crate::import::handle(app, direct, msg).await;
     }
     match msg["op"].as_str().unwrap_or("") {
+        "mermaid.toBoard" => crate::mermaid::to_board(app, direct, msg)?,
         "session.create" => {
             create_session(app, Some(direct), msg, None, None, None, None).await?;
         }

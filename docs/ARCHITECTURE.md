@@ -136,6 +136,13 @@ changes. An Images artifact may supply additional local paths in
 the decoded images and keeps markup per image. Sending renders a PNG in
 the browser and uses the existing session attachment upload and prompt.
 
+**Mermaid Canvas.** Yardd publishes completed Mermaid fences in assistant
+answers as artifacts. The workspace edits their source and renders them
+through the same strict Mermaid configuration used by inline chat. Canvas
+keeps the last valid rendered image while the source has an error. The
+conversion reads the parsed nodes and edges for flowcharts and sequence
+diagrams and publishes a Board when the board renderer is registered.
+
 ## Architecture boards
 
 A board carries a semantic graph of nodes, edges and groups plus optional user
