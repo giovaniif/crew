@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "session:s1a248637e68a",
+  "build": {
+    "sha": "f52aca98859416994c77fa7a247d44924eb92c6d",
+    "short": "f52aca9",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T22:46:49.131Z"
+  },
+  "dir": ".verify/evidence/canvas-markdown-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 11468,
+      "steps": 18,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-markdown-desktop/review-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/canvas-markdown-desktop/saved-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

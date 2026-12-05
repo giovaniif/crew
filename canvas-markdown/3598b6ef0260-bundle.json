@@ -1,0 +1,181 @@
+{
+  "v": 1,
+  "claim": "Canvas markdown opens, edits and saves from the session workspace on desktop and phone.",
+  "repo": "/tmp/crew-w2-canvas-markdown",
+  "base": "6c25eb059a5d24f2d8fa6e63f0c00d58719542bf",
+  "head": "f52aca98859416994c77fa7a247d44924eb92c6d",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/markdown_file.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/markdown_file.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/FileView.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/MarkdownEditor.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/markdownChanges.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/markdownChanges.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-05T22:46:14.536Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "f52aca98859416994c77fa7a247d44924eb92c6d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T22:46:14.592Z",
+      "text": "no-repro: The Canvas view and its controls are a new feature."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "f52aca98859416994c77fa7a247d44924eb92c6d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T22:46:14.635Z",
+      "text": "no-failing-test: The new feature is covered by its own tests and a browser walkthrough."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "f52aca98859416994c77fa7a247d44924eb92c6d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "11b04faa931236ead9682fd6c73802ead52f99f25c356733381cb76759f43dd1"
+        }
+      ],
+      "addedAt": "2026-12-05T22:46:14.677Z",
+      "cmd": "verify/yv design-check --base 6c25eb059a5d",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f52aca98859416994c77fa7a247d44924eb92c6d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "7f4dcd2e00e6b2ebe87f2ccf1faacac842fd736ebb7794b644d39dea404f484b"
+        },
+        {
+          "path": "p4-review-desktop.png",
+          "sha256": "442b74190c5d2af124f183cba85a311054bbb4c351e2b705dba15c9bc7030988"
+        },
+        {
+          "path": "p4-saved-desktop.png",
+          "sha256": "26a85cc8f76d64bde298e3e8a3635f44daaddef3e1a742fdebd13c4359a25556"
+        }
+      ],
+      "addedAt": "2026-12-05T22:47:03.214Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f52aca98859416994c77fa7a247d44924eb92c6d",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "5875638fc766d6ce87f0a4dd3a9ce310c023a412199a2a0c330c515a2400d26d"
+        },
+        {
+          "path": "p5-review-mobile.png",
+          "sha256": "1fc4c197593bfe38fadad61b75b80022896da6ffaddc83e08a0ceb17741bb5c8"
+        },
+        {
+          "path": "p5-saved-mobile.png",
+          "sha256": "12b5d67e3cdcaac2a486130b7ea825cf3efbc64b207d82a43ec650935db7ae6e"
+        }
+      ],
+      "addedAt": "2026-12-05T22:47:13.452Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "f52aca98859416994c77fa7a247d44924eb92c6d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "9afb575004d8d03bb6a4c85f74b3d9ab2c098e6e3f74e27bf12832b8520755ce"
+        }
+      ],
+      "addedAt": "2026-12-05T22:47:13.500Z",
+      "cmd": "cargo test -p yardd --test markdown_file && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    }
+  ]
+}
