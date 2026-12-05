@@ -1,0 +1,36 @@
+{
+  "nodes": [
+    { "id": "mac", "label": "Mac app (Tauri)", "kind": "client" },
+    { "id": "iphone", "label": "iPhone app", "kind": "client" },
+    { "id": "web", "label": "web UI (React)", "kind": "client" },
+    { "id": "yardd", "label": "yardd", "kind": "service", "note": "Rust daemon" },
+    { "id": "hub", "label": "remote hosts (hub)", "kind": "external" },
+    { "id": "slack", "label": "Slack apps of mates", "kind": "external" },
+    { "id": "events", "label": "event log (SQLite)", "kind": "store" },
+    { "id": "terminals", "label": "terminals (PTY)", "kind": "service" },
+    { "id": "claude", "label": "yard-claude (Bun)", "kind": "service", "group": "harnesses" },
+    { "id": "codex", "label": "codex app-server", "kind": "service", "group": "harnesses" },
+    { "id": "opencode", "label": "opencode", "kind": "service", "group": "harnesses" },
+    { "id": "grok", "label": "grok", "kind": "service", "group": "harnesses" },
+    { "id": "gemini", "label": "gemini", "kind": "service", "group": "harnesses" },
+    { "id": "sdk", "label": "Claude Agent SDK", "kind": "service", "group": "harnesses" },
+    { "id": "build-box", "label": "build-box (host)", "kind": "external" },
+    { "id": "restart", "label": "Hub must survive a yardd restart. Check?", "kind": "note" }
+  ],
+  "edges": [
+    { "id": "mac-web", "from": "mac", "to": "web" },
+    { "id": "iphone-web", "from": "iphone", "to": "web" },
+    { "id": "ws", "from": "web", "to": "yardd", "label": "WebSocket" },
+    { "id": "hub", "from": "yardd", "to": "hub", "direction": "both" },
+    { "id": "slack", "from": "yardd", "to": "slack" },
+    { "id": "events", "from": "yardd", "to": "events", "relation": "resource" },
+    { "id": "pty", "from": "yardd", "to": "terminals", "relation": "resource" },
+    { "id": "claude", "from": "yardd", "to": "claude" },
+    { "id": "codex", "from": "yardd", "to": "codex" },
+    { "id": "opencode", "from": "yardd", "to": "opencode" },
+    { "id": "grok", "from": "yardd", "to": "grok" },
+    { "id": "gemini", "from": "yardd", "to": "gemini" },
+    { "id": "sdk", "from": "claude", "to": "sdk" }
+  ],
+  "groups": [{ "id": "harnesses", "label": "Harnesses" }]
+}
