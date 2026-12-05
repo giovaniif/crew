@@ -43,6 +43,8 @@ import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
 import { ConnectCard } from "./ConnectCard";
+import { SessionImages } from "./ImageGallery";
+import { attachedImage, sessionImages } from "./sessionImages";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
 import { TodoProgress } from "./TodoArtifact";
 import { artifactKinds } from "./artifactKinds";
@@ -2863,6 +2865,7 @@ function PendingChip({ file, onRemove }: { file: PendingFile; onRemove(): void }
  *  session's host; other files show their name, with the path on hover. */
 function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(a: Attachment): Promise<string> }) {
   const image = isInlineImage(a.mime);
+  const gallery = useContext(SessionImages);
   const [url, setUrl] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -2890,7 +2893,7 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
           </>
         )}
       </button>
-      {open && <AttachmentPreview key={a.id} name={a.name} load={() => load(a)} onClose={() => setOpen(false)} />}
+      {open && <AttachmentPreview key={a.id} name={a.name} image={image && gallery ? attachedImage(a) : undefined} load={() => load(a)} onClose={() => setOpen(false)} />}
     </>
   );
 }
@@ -3493,6 +3496,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   useEffect(() => setWorkspace(false), [wide]);
   const thread = state.threads[meta.id];
   const items = thread?.items ?? [];
+  const imageSession = useMemo(() => ({ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, images: sessionImages(items) }), [meta.id, meta.engine, actions, items]);
   // A Slack mention shows the person, not their id: the ids the thread draws,
   // resolved once each (slack.people).
   const slackNames = useSlackNames(items, meta.agent ?? undefined, actions);
@@ -3712,6 +3716,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
 
   return (
     <FileLinks.Provider value={openFile}>
+    <SessionImages.Provider value={imageSession}>
     <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
       <main className="thread" inert={expanded && !canvasChat}>
         {agent ? (
@@ -3914,6 +3919,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       />}
       {!wide && artifact && <ArtifactSheet reference={artifact} editPending={editPending} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
     </div>
+    </SessionImages.Provider>
     </FileLinks.Provider>
   );
 }

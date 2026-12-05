@@ -2,13 +2,14 @@ import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FILE, Icon, IMPORT, Markdown, REFRESH } from "./App";
 import { humanSize } from "./attach";
+import { ImageGallery } from "./ImageGallery";
+import { linkedImage, type SessionImage } from "./sessionImages";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { frameDocument } from "./widget";
 import {
   decodeText,
   delimiterFor,
   describe,
-  imageMime,
   linkedLine,
   parseDelimited,
   PREVIEW_MAX_BYTES,
@@ -96,15 +97,16 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
       ) : !file ? (
         <p className="file-loading muted shimmer">Opening {name}…</p>
       ) : (
-        <FileBody key={file.path} file={file} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
+        <FileBody key={file.path} file={file} imagePath={path} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
       )}
     </section>
   );
 }
 
 /** Preview a sent file after its host or Slack connection resolves access. */
-export function AttachmentPreview({ name, load, onClose }: {
+export function AttachmentPreview({ name, image, load, onClose }: {
   name: string;
+  image?: SessionImage;
   load(): Promise<string>;
   onClose(): void;
 }) {
@@ -114,6 +116,7 @@ export function AttachmentPreview({ name, load, onClose }: {
   const [attempt, retry] = useState(0);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
+    if (image) return;
     let live = true;
     void load()
       .then((url) => fetch(url))
@@ -121,16 +124,16 @@ export function AttachmentPreview({ name, load, onClose }: {
       .then((data) => { if (live) setFile({ name, data: new Uint8Array(data) }); })
       .catch(() => { if (live) setError("The attachment could not be loaded."); });
     return () => { live = false; };
-  }, [name, attempt]);
+  }, [name, attempt, image?.key]);
   return createPortal(
-    <dialog className="modal attachment-preview file-view" ref={dialog} aria-label={name} onClose={onClose}>
+    <dialog className={`modal attachment-preview file-view${image ? " image-attachment-preview" : ""}`} ref={dialog} aria-label={name} onClose={onClose}>
       <header className="modal-head">
         <h2 className="file-name" title={name}>{name}</h2>
         <span className="spacer" />
         {file && <button className="btn" onClick={() => saveFile(file.name, file.data)}>Download</button>}
         <button className="btn-text" onClick={onClose} autoFocus>Close</button>
       </header>
-      {file ? (
+      {image ? <ImageGallery initial={image} /> : file ? (
         <FileLinks.Provider value={null}>
           <FileBody file={file} kind={previewKind(file.name, file.data)} line={null} onOpen={async () => "This attachment does not include linked files."} />
         </FileLinks.Provider>
@@ -169,7 +172,7 @@ function FileMeta({ file, kind }: { file: { name: string; data: Uint8Array }; ki
   );
 }
 
-function FileBody({ file, kind, line, onOpen }: { file: { name: string; data: Uint8Array }; kind: PreviewKind; line: number | null; onOpen(path: string): Promise<string | null> }) {
+function FileBody({ file, imagePath, kind, line, onOpen }: { imagePath?: string; file: { name: string; data: Uint8Array }; kind: PreviewKind; line: number | null; onOpen(path: string): Promise<string | null> }) {
   const text = useMemo(() => (kind === "markdown" || kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? decodeText(file.data) ?? "" : ""), [file, kind]);
   if (kind === "markdown") {
     return (
@@ -182,7 +185,7 @@ function FileBody({ file, kind, line, onOpen }: { file: { name: string; data: Ui
     );
   }
   if (kind === "table") return <FileTable name={file.name} text={text} />;
-  if (kind === "image") return <FileImage name={file.name} data={file.data} />;
+  if (kind === "image") return <ImageGallery initial={linkedImage(imagePath ?? file.name)} pixels={file.data} />;
   if (kind === "html") return <FileHtml name={file.name} text={text} line={line} />;
   if (kind === "diagram") {
     return (
@@ -286,30 +289,6 @@ function FileTable({ name, text }: { name: string; text: string }) {
           Showing the first {view.rows.length.toLocaleString("en-US")} of {view.total.toLocaleString("en-US")} rows. Download the file for the rest.
         </p>
       )}
-    </>
-  );
-}
-
-function FileImage({ name, data }: { name: string; data: Uint8Array }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [zoom, setZoom] = useState(100);
-  useEffect(() => {
-    const next = URL.createObjectURL(new Blob([data as BlobPart], { type: imageMime(name) ?? "application/octet-stream" }));
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [name, data]);
-  return (
-    <>
-      <div className="file-preview-bar">
-        <div className="file-zoom" role="group" aria-label="Image zoom">
-          <button className="btn-icon" type="button" aria-label="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => setZoom(zoom - ZOOM_STEP)}>−</button>
-          <button className="btn-text file-zoom-reset" type="button" aria-label="Reset zoom" onClick={() => setZoom(100)}>{zoom === 100 ? "Fit" : `${zoom}%`}</button>
-          <button className="btn-icon" type="button" aria-label="Zoom in" disabled={zoom >= 400} onClick={() => setZoom(zoom + ZOOM_STEP)}>+</button>
-        </div>
-      </div>
-      <div className="file-image">
-        {url && <img src={url} alt={name} style={{ "--image-zoom": `${zoom}%` } as React.CSSProperties} />}
-      </div>
     </>
   );
 }
