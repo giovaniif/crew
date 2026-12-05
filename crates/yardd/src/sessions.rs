@@ -346,9 +346,11 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
             return;
         }
     }
-    let original = text;
+    let edits = crate::artifacts::pending_context(app, sid, true);
+    let input = edits.as_ref().map(|(_, context)| format!("{context}\n\n{text}"));
+    let original = input.as_deref().unwrap_or(text);
     // An agent's session gives its engine more than the user typed.
-    let (text, mut chat_style) = match crate::agents::prepare(app, sid, text).await {
+    let (text, mut chat_style) = match crate::agents::prepare(app, sid, original).await {
         Ok(prepared) => prepared,
         Err(e) => {
             fail_turn(app, sid, &e);
@@ -397,8 +399,13 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
     // turn from its own task too, and only one of them may.
     if let Err(e) = sent {
         app.fail_open_turn(sid, &format!("{e:#}"));
-    } else if chat_style {
-        app.update_meta(sid, |m| m.chat_style = true);
+    } else {
+        if let Some((through, _)) = edits {
+            app.emit(sid, json!({ "type": "artifact_edits_sent", "through": through }));
+        }
+        if chat_style {
+            app.update_meta(sid, |m| m.chat_style = true);
+        }
     }
 }
 
@@ -497,4 +504,29 @@ fn force_stop(app: &Arc<App>, sid: &str, engine: &str) {
     if engine == "claude" {
         claude::kill(app, sid);
     }
+}
+
+/// Send now waits for the interrupted turn rather than steering the edit
+/// into it. If another window already started a turn with the edit, it wins.
+pub async fn send_artifact_now(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
+    if crate::artifacts::pending_context(app, sid, false).is_none() {
+        return Ok(());
+    }
+    if let Some(turn) = running_turn(app, sid) {
+        interrupt(app, sid).await?;
+        let wait = async {
+            while running_turn(app, sid) == Some(turn) {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        };
+        tokio::time::timeout(STOP_GRACE + Duration::from_secs(1), wait)
+            .await.map_err(|_| anyhow::anyhow!("the running turn did not stop"))?;
+        if running_turn(app, sid).is_some() {
+            return Ok(());
+        }
+    }
+    if crate::artifacts::pending_context(app, sid, false).is_some() {
+        send_message(app, sid, "Continue with my Canvas changes.", &[], None).await?;
+    }
+    Ok(())
 }

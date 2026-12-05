@@ -1,11 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import { applyEvent, type AgentEvent, type Item } from "./protocol";
+import { applyEvent, type AgentEvent, type ArtifactRef, type Item } from "./protocol";
 
 /** Fold events in order, numbering them as yardd does. */
 const fold = (events: AgentEvent[], items: Item[] = [], first = 0): Item[] =>
   events.reduce((acc, ev, i) => applyEvent(acc, ev, first + i), items);
 
 describe("applyEvent", () => {
+  test("an artifact's latest revision keeps its original position in the thread", () => {
+    const first: ArtifactRef = { id: "plan", sessionId: "s1", kind: "todo", title: "Plan", updatedAt: 1, revision: 1, turn: 1 };
+    const latest = { ...first, title: "Revised plan", updatedAt: 2, revision: 2, turn: 2 };
+    const items = fold([
+      { type: "artifact", artifact: first },
+      { type: "user_message", text: "Update the plan" },
+      { type: "artifact", artifact: latest },
+      { type: "artifact", artifact: first },
+    ]);
+    expect(items).toEqual([
+      { kind: "artifact", key: "e0", artifact: latest },
+      { kind: "user", key: "e1", text: "Update the plan" },
+    ]);
+  });
+
   test("a command that started before a steered message still completes after it", () => {
     // Steering happens at a step's start, so the completion arrives after the steered message.
     const items = fold([

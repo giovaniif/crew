@@ -43,6 +43,9 @@ import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
 import { ConnectCard } from "./ConnectCard";
+import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
+import { artifactKinds } from "./artifactKinds";
+import type { ArtifactRef } from "./protocol";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
@@ -3573,6 +3576,27 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   // An agent in its own folder has no project: no terminal, subagents or
   // processes to show.
   const noPane = !!agent && !agent.cwd;
+  const [artifactTab, setArtifactTab] = useState<{ id: string; nonce: number } | null>(null);
+  const [canvas, setCanvas] = useState(false);
+  const [canvasChat, setCanvasChat] = useState(false);
+  const artifactOpener = useRef<HTMLButtonElement>(null);
+  const selectedArtifact = items.find((item) => item.kind === "artifact" && item.artifact.id === artifactTab?.id);
+  const artifact = selectedArtifact?.kind === "artifact" ? selectedArtifact.artifact : undefined;
+  const expanded = wide && canvas && !!artifact;
+  const collapseCanvas = () => {
+    setCanvas(false);
+    setCanvasChat(false);
+  };
+  const closeArtifact = () => {
+    setArtifactTab(null);
+    collapseCanvas();
+    requestAnimationFrame(() => artifactOpener.current?.focus({ preventScroll: true }));
+  };
+  const openArtifact = (id: string, opener?: HTMLButtonElement) => {
+    if (opener) artifactOpener.current = opener;
+    setArtifactTab((tab) => ({ id, nonce: (tab?.nonce ?? 0) + 1 }));
+    if (wide) setWorkspaceCollapsed(false);
+  };
   // A file link opens the file in the workspace; where there is none (an
   // agent with no folder), it downloads.
   const [openedFile, setOpenedFile] = useState<{ path: string; nonce: number } | null>(null);
@@ -3585,6 +3609,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       return null;
     }
     setOpenedFile((f) => ({ path, nonce: (f?.nonce ?? 0) + 1 }));
+    collapseCanvas();
     if (wide) setWorkspaceCollapsed(false);
     else openWorkspace();
     return null;
@@ -3672,8 +3697,8 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
 
   return (
     <FileLinks.Provider value={openFile}>
-    <div className={`session ${!wide && workspace ? "workspace-open" : ""}`}>
-      <main className="thread">
+    <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
+      <main className="thread" inert={expanded && !canvasChat}>
         {agent ? (
           <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
             {busy && online && !meta.slackAccess && (
@@ -3683,7 +3708,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             )}
             {!noPane &&
               (wide ? (
-                <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => setWorkspaceCollapsed(!workspaceCollapsed)}>
+                <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
                   <Icon d={RIGHT_PANEL} size={18} />
                 </button>
               ) : (
@@ -3711,7 +3736,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           <span className="spacer" />
           <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
           {wide ? (
-            <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => setWorkspaceCollapsed(!workspaceCollapsed)}>
+            <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
               <Icon d={RIGHT_PANEL} size={18} />
             </button>
           ) : (
@@ -3751,7 +3776,11 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             </div>
           )}
           {before}
-            {rows.map((row) => (
+            {rows.map((row) => row.type === "artifacts" ? (
+              <div key={row.key} className="artifact-cards">
+                {row.entries.map((entry) => <ArtifactCard key={entry.key} reference={entry.artifact} actions={actions} onOpen={openArtifact} />)}
+              </div>
+            ) : (
               <RowView key={row.key} row={row} render={renderItem} widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />} />
             ))}
             {working && <Working since={turnStart} />}
@@ -3857,7 +3886,14 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
         </div>
         )}
       </main>
-      {!noPane && <WorkPane key={meta.id} shown={workspaceShown} connected={online} actions={actions} meta={meta} state={state} items={items} closeButton={workspaceCloseButton} onClose={closeWorkspace} file={openedFile} onOpenFile={openFile} onCloseFile={() => setOpenedFile(null)} />}
+      {(!noPane || (wide && artifact)) && <WorkPane
+        key={meta.id} shown={workspaceShown || expanded} connected={online} actions={actions} meta={meta} state={state} items={items}
+        closeButton={workspaceCloseButton} onClose={closeWorkspace} file={openedFile} onOpenFile={openFile} onCloseFile={() => setOpenedFile(null)}
+        artifact={wide ? artifact : undefined} artifactNonce={artifactTab?.nonce} artifactOnly={noPane}
+        onCloseArtifact={closeArtifact} onOpenArtifact={openArtifact} expanded={expanded} chatOpen={canvasChat}
+        onExpand={() => expanded ? collapseCanvas() : setCanvas(true)} onChat={() => setCanvasChat(!canvasChat)}
+      />}
+      {!wide && artifact && <ArtifactSheet reference={artifact} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
     </div>
     </FileLinks.Provider>
   );
@@ -4108,6 +4144,7 @@ function Working({ since, label = "Working" }: { since: number | null; label?: s
 
 function RowView({ row, render, widget }: { row: Row; render(item: Item): ReactNode; widget?(tool: ToolItem): ReactNode }) {
   if (row.type === "item") return <>{render(row.item)}</>;
+  if (row.type === "artifacts") return null;
   if (row.type === "work") return <WorkGroup entries={row.entries} live={row.live} />;
   if (row.type === "widget") return <>{widget?.(row.tool) ?? null}</>;
   if (row.type === "stopped") return <div className="stopped-mark muted">{row.ms != null ? `Stopped after ${duration(row.ms)}` : "Stopped"}</div>;
@@ -4578,6 +4615,7 @@ function ItemView(props: {
     case "reasoning":
       return <WorkEntry entry={item} />;
     case "turn":
+    case "artifact":
       return null;
     case "diff":
       return (
@@ -4628,7 +4666,10 @@ function FileDiff({ file }: { file: ChangedFile }) {
   );
 }
 
-function WorkPane({ shown, connected, actions, meta, state, items, closeButton, onClose, file, onOpenFile, onCloseFile }: {
+function WorkPane({
+  shown, connected, actions, meta, state, items, closeButton, onClose, file, onOpenFile, onCloseFile,
+  artifact, artifactNonce, artifactOnly, onCloseArtifact, onOpenArtifact, expanded, chatOpen, onExpand, onChat,
+}: {
   shown: boolean;
   connected: boolean;
   actions: Actions;
@@ -4641,35 +4682,69 @@ function WorkPane({ shown, connected, actions, meta, state, items, closeButton, 
   file: { path: string; nonce: number } | null;
   onOpenFile(path: string): Promise<string | null>;
   onCloseFile(): void;
+  artifact?: ArtifactRef;
+  artifactNonce?: number;
+  artifactOnly: boolean;
+  onCloseArtifact(): void;
+  onOpenArtifact(id: string): void;
+  expanded: boolean;
+  chatOpen: boolean;
+  onExpand(): void;
+  onChat(): void;
 }) {
   const [paneW, setPaneW] = useWidth("yard.paneWidth", PANE_W);
-  const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file">("terminal");
+  const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file" | "artifact">(artifact ? "artifact" : "terminal");
+  const artifactButton = useRef<HTMLButtonElement>(null);
+  const artifactId = artifact?.id;
+  useEffect(() => {
+    if (artifactId) {
+      setTab("artifact");
+      requestAnimationFrame(() => artifactButton.current?.focus({ preventScroll: true }));
+    } else {
+      setTab((value) => value === "artifact" ? (file ? "file" : "terminal") : value);
+    }
+  }, [artifactId, artifactNonce]);
+  const chooseTab = (value: typeof tab) => {
+    if (expanded && value !== "artifact") onExpand();
+    setTab(value);
+  };
   useEffect(() => {
     if (file) setTab("file");
     else setTab((t) => (t === "file" ? "terminal" : t));
   }, [file?.path, file?.nonce]);
-  const [terminalUsed, setTerminalUsed] = useState(shown);
+  const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
   const agents = useMemo(() => tab === "agents" ? sessionSubagents(items) : [], [tab, items]);
   useEffect(() => {
-    if (shown && tab === "terminal") setTerminalUsed(true);
-  }, [shown, tab]);
+    if (shown && tab === "terminal" && !artifactOnly) setTerminalUsed(true);
+  }, [shown, tab, artifactOnly]);
   return (
     <section id="session-workspace" className="pane" aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${paneW}px` } as CSSProperties}>
       <Resizer width={paneW} min={300} max={Math.max(300, window.innerWidth - 640)} initial={PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={setPaneW} />
       <header className="bar tabs workspace-tabs">
         <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}><Icon d={CLOSE} /></button>
-        <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} onClick={() => setTab("terminal")}>Terminal</button>
-        <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => setTab("agents")}>Subagents</button>
-        <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => setTab("procs")}>Processes</button>
-        {file && (
-          <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
-            <button className={`tab ${tab === "file" ? "active" : ""}`} aria-pressed={tab === "file"} aria-label={fileLabel(file.path)} title={file.path} onClick={() => setTab("file")}>
-              <Icon d={FILE} size={13} />
-              <span className="file-tab-name">{fileLabel(file.path)}</span>
+        {!artifactOnly && <>
+          <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} onClick={() => chooseTab("terminal")}>Terminal</button>
+          <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => chooseTab("agents")}>Subagents</button>
+          <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => chooseTab("procs")}>Processes</button>
+          {file && (
+            <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
+              <button className={`tab ${tab === "file" ? "active" : ""}`} aria-pressed={tab === "file"} aria-label={fileLabel(file.path)} title={file.path} onClick={() => chooseTab("file")}>
+                <Icon d={FILE} size={13} />
+                <span className="file-tab-name">{fileLabel(file.path)}</span>
+              </button>
+              <button className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
+                <Icon d={CLOSE} size={12} />
+              </button>
+            </span>
+          )}
+        </>}
+        {artifact && (
+          <span className={`file-tab ${tab === "artifact" ? "active" : ""}`}>
+            <button ref={artifactButton} className={`tab ${tab === "artifact" ? "active" : ""}`} aria-pressed={tab === "artifact"} title={artifact.title} onClick={() => chooseTab("artifact")}>
+              <Icon d={artifactKinds[artifact.kind]?.icon ?? FILE} size={13} />
+              <span className="file-tab-name">{artifact.title}</span>
             </button>
-            <button className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
-              <Icon d={CLOSE} size={12} />
-            </button>
+            <button type="button" className="btn-icon file-tab-close" aria-label="Close artifact tab" onClick={onCloseArtifact}><Icon d={CLOSE} size={12} /></button>
           </span>
         )}
         <span className="spacer" />
@@ -4683,6 +4758,10 @@ function WorkPane({ shown, connected, actions, meta, state, items, closeButton, 
       )}
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
       {file && tab === "file" && <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />}
+      {shown && artifact && tab === "artifact" && <ArtifactView
+        key={artifact.id} reference={artifact} actions={actions} openArtifact={onOpenArtifact} onClose={onCloseArtifact}
+        mode={expanded ? "canvas" : "workspace"} onExpand={onExpand} onChat={onChat} chatOpen={chatOpen}
+      />}
     </section>
   );
 }

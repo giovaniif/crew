@@ -69,6 +69,7 @@ Every engine is normalized to one event list per session. The UI replays it on o
 | `reasoning_delta`, `reasoning` | Thinking: Claude's summarized thinking (`--thinking-display summarized`), Codex's reasoning summary (parts become paragraphs) |
 | `tool_started`, `tool_completed` | A command, read, search or other tool call. Claude's Agent call carries `agent` (the subagent's type); a subagent's own steps carry `parent` (the Agent call's id); its `tool_completed` carries `ms` |
 | `file_change` | Edited files with diffs |
+| `artifact` | A saved Canvas revision, visible as a thread card |
 | `approval_request`, `approval_resolved` | A command or edit waiting on me, or (kind `question`, with `questions`/`answers`) Claude's or Codex's questions |
 | `error` | Engine error text |
 | `queued` | The session is waiting for the host to have room. Carries its prompt |
@@ -92,6 +93,31 @@ Rendering uses strict security, disabled HTML labels and protected security
 and CSS settings. The result is a blob-backed SVG image, never inline HTML or
 SVG in the chat DOM; object URLs are revoked on changes and unmount. Diagrams
 fit the thread width on mobile. No service or engine-specific event is needed.
+
+**Canvas artifacts.** Producers send `App::emit(sid, { type: "artifact", artifact })` with
+`{ id, kind, title, data, source?, summary? }`. The six kinds are `board`,
+`mermaid`, `images`, `todo`, `markdown` and `design`. IDs use ASCII
+letters, digits, hyphens and underscores and are stable within their session.
+The daemon assigns `sessionId`, `updatedAt`, `revision` and the optional
+one-based `turn`. It saves the revision before announcing its metadata.
+The thread updates the existing card in place. The registry in
+`ui/src/artifactKinds.tsx` supplies the card body and view per kind.
+Revision histories live at `artifacts/<sessionId>/<id>.json` in the data
+directory. `artifact.get { sessionId, id, turn?, revision?, ref }` returns
+`artifact.data` with the full record. A turn selects its last revision.
+As for widgets, the session's own log must name the revision. The host hub
+prefixes the session ID in the reply and event. Session deletion removes its
+artifact directory.
+
+Opening a card selects its workspace tab. Expand fills the session area
+with Canvas and opens chat on demand in a side drawer. At narrow widths a
+full-screen dialog keeps the current conversation underneath.
+`artifact.edit { sessionId, id, patch, revision?, change?, sendNow?, ref }`
+updates title, summary or data. Data uses JSON Merge Patch, and the optional
+revision refuses stale edits. Edits queue a short context line for the next
+engine turn, including across restart. Send now interrupts a running turn
+and starts the next one with the context. The daemon marks which edit
+events it handed to the engine.
 
 ## Persistence
 
