@@ -1,0 +1,81 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "8edc95ea313713622a82547dead6184fc426453b",
+    "short": "8edc95e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T21:30:13.220Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-30-40-517Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5107,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-30-40-517Z/file-error-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "getComputedStyle(document.querySelector(\".mate-bubble .file-link-error\")).color",
+          "value": "rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "file.data",
+          "message": "/tmp/yv-map-agents-1547805-mxaxexrb/data/agents/g1a2481d6012f/TEST-mate-gone.csv was not found"
+        }
+      ],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 6314,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-30-40-517Z/file-error-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "getComputedStyle(document.querySelector(\".mate-bubble .file-link-error\")).color",
+          "value": "rgb(255, 255, 255)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "file.data",
+          "message": "/tmp/yv-map-agents-1547805-mxaxexrb/data/agents/g1a2481d6012f/TEST-mate-gone.csv was not found"
+        }
+      ],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,86 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "68f30dc31a1cafe1a9f52e233301c2ad63c4afdb",
+    "short": "68f30dc",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-05T21:26:15.489Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-26-17-226Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3388,
+      "steps": 4,
+      "failed": {
+        "step": 3,
+        "action": {
+          "eval": "(() => {\n  const bubble = document.querySelector(\".mate-bubble\");\n  const style = getComputedStyle(bubble);\n  const canvas = document.createElement(\"canvas\");\n  canvas.width = canvas.height = 1;\n  const ctx = canvas.getContext(\"2d\", { willReadFrequently: true });\n  const pixel = colour => {\n    ctx.clearRect(0, 0, 1, 1);\n    ctx.fillStyle = colour;\n    ctx.fillRect(0, 0, 1, 1);\n    return [...ctx.getImageData(0, 0, 1, 1).data];\n  };\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\n    const v = value / 255;\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\n  }, 0);\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\n  const background = pixel(style.backgroundColor);\n  const code = getComputedStyle(bubble.querySelector(\".prose code\"));\n  const codeBackground = pixel(code.backgroundColor);\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\n  const accent = pixel(style.getPropertyValue(\"--accent\").trim());\n  const link = getComputedStyle(bubble.querySelector(\".prose a\"));\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\n    ratio(luminance(background), luminance(pixel(link.color))),\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - accent[i] * 0.48) <= 1);\n  const white = [style.color, link.color, code.color].every(colour => pixel(colour).every(v => v === 255));\n  if (Math.min(...ratios) < 10 || !tint || !white || background[3] !== 255 || link.textDecorationLine !== \"underline\") {\n    throw new Error(\"Unreadable mate bubble: ratios \" + ratios.map(v => v.toFixed(2)).join(\", \") + \", fill \" + background.join(\", \") + \", tint \" + tint);\n  }\n  return ratios.map(v => Number(v.toFixed(2)));\n})()"
+        },
+        "reason": "evaluate: Error: Unreadable mate bubble: ratios 14.64, 14.64, 14.64, fill 224, 239, 230, 255, tint false",
+        "screenshot": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-26-17-226Z/fail-mobile-step3.png",
+        "aria": "- main:\n  - button \"Open sessions\"\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - button \"Face and colour of TEST-Contrast-green\"\n  - heading \"TEST-Contrast-green\" [level=1]:\n    - button \"TEST-Contrast-green\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"TEST-contrast: Read `crew status` and https://example.com/TEST 6:26 PM\"\n  - strong: TEST-Contrast-green\n  - text: 6:26 PM\n  - paragraph:\n    - text: \"Echo: TEST-contrast: Read\"\n    - code: crew status\n    - text: and\n    - link \"https://example.com/TEST\":\n      - /url: https://example.com/TEST\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Contrast-green\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - 'button \"Mate setup: Fake Fast, Low, Ask first\"': Fake Fast · Low\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 54%\": iso-host 0% · 54%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 54%\": TEST-agents-box 0% · 54%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-26-17-226Z/green-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 6817,
+      "steps": 4,
+      "failed": {
+        "step": 3,
+        "action": {
+          "eval": "(() => {\n  const bubble = document.querySelector(\".mate-bubble\");\n  const style = getComputedStyle(bubble);\n  const canvas = document.createElement(\"canvas\");\n  canvas.width = canvas.height = 1;\n  const ctx = canvas.getContext(\"2d\", { willReadFrequently: true });\n  const pixel = colour => {\n    ctx.clearRect(0, 0, 1, 1);\n    ctx.fillStyle = colour;\n    ctx.fillRect(0, 0, 1, 1);\n    return [...ctx.getImageData(0, 0, 1, 1).data];\n  };\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\n    const v = value / 255;\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\n  }, 0);\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\n  const background = pixel(style.backgroundColor);\n  const code = getComputedStyle(bubble.querySelector(\".prose code\"));\n  const codeBackground = pixel(code.backgroundColor);\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\n  const accent = pixel(style.getPropertyValue(\"--accent\").trim());\n  const link = getComputedStyle(bubble.querySelector(\".prose a\"));\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\n    ratio(luminance(background), luminance(pixel(link.color))),\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - accent[i] * 0.48) <= 1);\n  const white = [style.color, link.color, code.color].every(colour => pixel(colour).every(v => v === 255));\n  if (Math.min(...ratios) < 10 || !tint || !white || background[3] !== 255 || link.textDecorationLine !== \"underline\") {\n    throw new Error(\"Unreadable mate bubble: ratios \" + ratios.map(v => v.toFixed(2)).join(\", \") + \", fill \" + background.join(\", \") + \", tint \" + tint);\n  }\n  return ratios.map(v => Number(v.toFixed(2)));\n})()"
+        },
+        "reason": "evaluate: Error: Unreadable mate bubble: ratios 14.64, 14.64, 14.64, fill 224, 239, 230, 255, tint false",
+        "screenshot": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-26-17-226Z/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n    - button \"TEST-Contrast-green · Idle\"\n    - button \"Actions for TEST-Contrast-green\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - button \"Face and colour of TEST-Contrast-green\"\n  - heading \"TEST-Contrast-green\" [level=1]:\n    - button \"TEST-Contrast-green\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"TEST-contrast: Read `crew status` and https://example.com/TEST 6:26 PM\"\n  - strong: TEST-Contrast-green\n  - text: 6:26 PM\n  - paragraph:\n    - text: \"Echo: TEST-contrast: Read\"\n    - code: crew status\n    - text: and\n    - link \"https://example.com/TEST\":\n      - /url: https://example.com/TEST\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Contrast-green\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"iso-host\"\n  - button \"Model Fake Fast\": Fake Fast\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 54%\": iso-host 0% · 54%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 55%\": TEST-agents-box 0% · 55%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-26-17-226Z/green-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 3 {\"eval\":\"(() => {\\n  const bubble = document.querySelector(\\\".mate-bubble\\\");\\n  const style = getComputedStyle(bubble);\\n  const canvas = document.createElement(\\\"canvas\\\");\\n  canvas.width = canvas.height = 1;\\n  const ctx = canvas.getContext(\\\"2d\\\", { willReadFrequently: true });\\n  const pixel = colour => {\\n    ctx.clearRect(0, 0, 1, 1);\\n    ctx.fillStyle = colour;\\n    ctx.fillRect(0, 0, 1, 1);\\n    return [...ctx.getImageData(0, 0, 1, 1).data];\\n  };\\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\\n    const v = value / 255;\\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\\n  }, 0);\\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\\n  const background = pixel(style.backgroundColor);\\n  const code = getComputedStyle(bubble.querySelector(\\\".prose code\\\"));\\n  const codeBackground = pixel(code.backgroundColor);\\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\\n  const accent = pixel(style.getPropertyValue(\\\"--accent\\\").trim());\\n  const link = getComputedStyle(bubble.querySelector(\\\".prose a\\\"));\\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\\n    ratio(luminance(background), luminance(pixel(link.color))),\\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - accent[i] * 0.48) <= 1);\\n  const white = [style.color, link.color, code.color].every(colour => pixel(colour).every(v => v === 255));\\n  if (Math.min(...ratios) < 10 || !tint || !white || background[3] !== 255 || link.textDecorationLine !== \\\"underline\\\") {\\n    throw new Error(\\\"Unreadable mate bubble: ratios \\\" + ratios.map(v => v.toFixed(2)).join(\\\", \\\") + \\\", fill \\\" + background.join(\\\", \\\") + \\\", tint \\\" + tint);\\n  }\\n  return ratios.map(v => Number(v.toFixed(2)));\\n})()\"}: evaluate: Error: Unreadable mate bubble: ratios 14.64, 14.64, 14.64, fill 224, 239, 230, 255, tint false",
+      "hint": "see /home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-26-17-226Z/fail-mobile-step3.png and the aria snapshot"
+    },
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"eval\":\"(() => {\\n  const bubble = document.querySelector(\\\".mate-bubble\\\");\\n  const style = getComputedStyle(bubble);\\n  const canvas = document.createElement(\\\"canvas\\\");\\n  canvas.width = canvas.height = 1;\\n  const ctx = canvas.getContext(\\\"2d\\\", { willReadFrequently: true });\\n  const pixel = colour => {\\n    ctx.clearRect(0, 0, 1, 1);\\n    ctx.fillStyle = colour;\\n    ctx.fillRect(0, 0, 1, 1);\\n    return [...ctx.getImageData(0, 0, 1, 1).data];\\n  };\\n  const luminance = pixel => pixel.slice(0, 3).reduce((total, value, i) => {\\n    const v = value / 255;\\n    return total + [0.2126, 0.7152, 0.0722][i] * (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);\\n  }, 0);\\n  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);\\n  const background = pixel(style.backgroundColor);\\n  const code = getComputedStyle(bubble.querySelector(\\\".prose code\\\"));\\n  const codeBackground = pixel(code.backgroundColor);\\n  const composedCode = background.map((v, i) => (1 - codeBackground[3] / 255) * v + codeBackground[3] / 255 * codeBackground[i]);\\n  const accent = pixel(style.getPropertyValue(\\\"--accent\\\").trim());\\n  const link = getComputedStyle(bubble.querySelector(\\\".prose a\\\"));\\n  const ratios = [ratio(luminance(background), luminance(pixel(style.color))),\\n    ratio(luminance(background), luminance(pixel(link.color))),\\n    ratio(luminance(composedCode), luminance(pixel(code.color)))];\\n  const tint = background.slice(0, 3).every((v, i) => Math.abs(v - accent[i] * 0.48) <= 1);\\n  const white = [style.color, link.color, code.color].every(colour => pixel(colour).every(v => v === 255));\\n  if (Math.min(...ratios) < 10 || !tint || !white || background[3] !== 255 || link.textDecorationLine !== \\\"underline\\\") {\\n    throw new Error(\\\"Unreadable mate bubble: ratios \\\" + ratios.map(v => v.toFixed(2)).join(\\\", \\\") + \\\", fill \\\" + background.join(\\\", \\\") + \\\", tint \\\" + tint);\\n  }\\n  return ratios.map(v => Number(v.toFixed(2)));\\n})()\"}: evaluate: Error: Unreadable mate bubble: ratios 14.64, 14.64, 14.64, fill 224, 239, 230, 255, tint false",
+      "hint": "see /home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast/.verify/drives/2026-12-05T21-26-17-226Z/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}

@@ -1,0 +1,432 @@
+{
+  "v": 1,
+  "claim": "Mate replies lost their dark colors and white text",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-dark-mate-bubble-contrast",
+  "base": "375ba32c3938d0044a634e76b1012872d5d973c1",
+  "head": "8edc95ea313713622a82547dead6184fc426453b",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-05T21:26:54.920Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "68f30dc31a1cafe1a9f52e233301c2ad63c4afdb",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "8970de087a09633dcfb8b5a24dac0e95be82a550d4be5680cdc51c79811364fa"
+        },
+        {
+          "path": "p1-green-mobile.png",
+          "sha256": "f8d559b75ec38500be8a3410ae1edc36d195e08c9ba209d8558e475998b3025b"
+        },
+        {
+          "path": "p1-fail-mobile-step3.png",
+          "sha256": "b56b3904a00f95826a7a9f6ab2884654cf28ff92e5221c10aef1c77f599b5d1a"
+        },
+        {
+          "path": "p1-green-desktop.png",
+          "sha256": "85bcf6050670d8f63a4277ab435e6c339f9ddd6a968baedae32b105876d83202"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "65274a90d26a2e3a4f2c0a85c18f8b42a79d83bb04d9ec4902a7dee272380a73"
+        }
+      ],
+      "addedAt": "2026-12-05T21:26:54.960Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "68f30dc31a1cafe1a9f52e233301c2ad63c4afdb",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "8970de087a09633dcfb8b5a24dac0e95be82a550d4be5680cdc51c79811364fa"
+        },
+        {
+          "path": "p2-green-mobile.png",
+          "sha256": "f8d559b75ec38500be8a3410ae1edc36d195e08c9ba209d8558e475998b3025b"
+        },
+        {
+          "path": "p2-fail-mobile-step3.png",
+          "sha256": "b56b3904a00f95826a7a9f6ab2884654cf28ff92e5221c10aef1c77f599b5d1a"
+        },
+        {
+          "path": "p2-green-desktop.png",
+          "sha256": "85bcf6050670d8f63a4277ab435e6c339f9ddd6a968baedae32b105876d83202"
+        },
+        {
+          "path": "p2-fail-desktop-step3.png",
+          "sha256": "65274a90d26a2e3a4f2c0a85c18f8b42a79d83bb04d9ec4902a7dee272380a73"
+        },
+        {
+          "path": "p2-cmd.log",
+          "sha256": "960e786c2b713be490a236b837e28563f0310b1a1c115df25e6aa58b069b5de9"
+        }
+      ],
+      "addedAt": "2026-12-05T21:26:55.011Z",
+      "failedApi": [],
+      "cmd": "jq -e .ok '.verify/drives/2026-12-05T21-26-17-226Z/drive.json'",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "a18c9664491d72149d46479a962e914652e55d6662b98a5807eaea51dc3123e5"
+        }
+      ],
+      "addedAt": "2026-12-05T21:30:08.988Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "0e7db3dd5d638cb9a473b41edccd1aaab8cee5409f7d4febe7268cc836d4b7a1"
+        }
+      ],
+      "addedAt": "2026-12-05T21:30:09.582Z",
+      "cmd": "verify/yv design-check --base 375ba32c3938",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "note",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-05T21:30:58.488Z",
+      "text": "expected-api: file.data: the test intentionally clicks TEST-mate-gone.csv, then checks the inline not-found message and its white color at both viewports."
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "6d2e60a1aaa3af798e24e0fbafea2fd696c8a3f6ca58a975a601b4f59a80944e"
+        },
+        {
+          "path": "p6-file-error-mobile.png",
+          "sha256": "5616b34af576b5f36145f94bf563b21670755d7a3e08e527b8409eeb1e2b7adf"
+        },
+        {
+          "path": "p6-file-error-desktop.png",
+          "sha256": "803b67af7987cfbb2a852047de697ebd01ec32bb51cc402edbae0beeb429f60b"
+        }
+      ],
+      "addedAt": "2026-12-05T21:30:58.534Z",
+      "failedApi": [
+        "file.data: /tmp/yv-map-agents-1547805-mxaxexrb/data/agents/g1a2481d6012f/TEST-mate-gone.csv was not found",
+        "file.data: /tmp/yv-map-agents-1547805-mxaxexrb/data/agents/g1a2481d6012f/TEST-mate-gone.csv was not found"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-crew-dark-mates-markdown-current.json",
+          "sha256": "8f2d7b6e5840254ca24067303b2e5ca2841e115167f2de1e1b2bd47dda0a60ec"
+        }
+      ],
+      "addedAt": "2026-12-05T21:30:58.581Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "agents/a-mates-answers-are-bubbles-in-its-colour"
+      ]
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "d46e6350bd07071737260fd5cf15da75a989b993dbc9dcf6461df2ea1f31a54a"
+        },
+        {
+          "path": "p8-green-mobile.png",
+          "sha256": "261c20268c09c161c4f6d9b45847ce1af1c8339131bb2869baacdcfb501e9bd1"
+        },
+        {
+          "path": "p8-green-desktop.png",
+          "sha256": "0b0f6a80efce3143181f04a0e7df53a76c4a8e39bff23290ed57d209c02d96bf"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:12.602Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-drive.json",
+          "sha256": "6a9ba0419d3ac8af73730133266f5d8956df069e62499f43c8230e3c761cd99e"
+        },
+        {
+          "path": "p9-blue-mobile.png",
+          "sha256": "7582c941116c0b01c8bfd34f03fba90c4e047067a83a437efce4abc9bf382e8a"
+        },
+        {
+          "path": "p9-blue-desktop.png",
+          "sha256": "7258acecd6295737652405114c55799dc6cd2f0d209708164472bb09132ad2d2"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:12.666Z",
+      "failedApi": []
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p10-drive.json",
+          "sha256": "1aa2805cd7ae43ad9b4edfcc8af6f7686f6638b60cb4e8cf35e9a6e82f038b0f"
+        },
+        {
+          "path": "p10-amber-mobile.png",
+          "sha256": "4ffbcb0c79a39f8cb02d0a56559b73a945440d3e8b2411b865f4febd5d33faee"
+        },
+        {
+          "path": "p10-amber-desktop.png",
+          "sha256": "6f6036382770025265960bdb4fe963496800baa2d7b0e050c6499f427d67d4fe"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:12.732Z",
+      "failedApi": []
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p11-drive.json",
+          "sha256": "998fd7300e86197f540b59d3b9fe69a94fcb8c037f4fec4e0a5d4f5fc47b8499"
+        },
+        {
+          "path": "p11-rose-mobile.png",
+          "sha256": "c09b32b4dcb62cb19e6990ce6fa617ec1bcb19bbf44531a3ffa39043e4cd1440"
+        },
+        {
+          "path": "p11-rose-desktop.png",
+          "sha256": "0029aef33d943aa2d4d7aae0a996dab0fc8c7e17189d8b40ced200cb1e443e6d"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:12.797Z",
+      "failedApi": []
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p12-drive.json",
+          "sha256": "9bee44a75e7dd6723a18a6f2c02e01014799285d1888681dad7b8a60d277b09f"
+        },
+        {
+          "path": "p12-violet-mobile.png",
+          "sha256": "74ff71d6156ee0be59ef60a7b4d1f07d5bd466068aa5d33367e2f64e65e8daf4"
+        },
+        {
+          "path": "p12-violet-desktop.png",
+          "sha256": "279c23031f4c7f6a07b8b85383efbe17f5f9ca13188b32e21cde60e29ad146e7"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:12.862Z",
+      "failedApi": []
+    },
+    {
+      "id": 13,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p13-drive.json",
+          "sha256": "3b12de3a756babbfc6043d1c6469e4f1391bac0923db86a7811ed8d505752469"
+        },
+        {
+          "path": "p13-teal-mobile.png",
+          "sha256": "824a85415ad49a64ab027ed547e41dc90f454a1d985abbbd38fba73d9af7ec32"
+        },
+        {
+          "path": "p13-teal-desktop.png",
+          "sha256": "74ff69fe56b1a89767227d03c321077047776f3f679da535ef7b7b4d0c0555f1"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:12.932Z",
+      "failedApi": []
+    },
+    {
+      "id": 14,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p14-drive.json",
+          "sha256": "eff6e3922b85f60886e3afb2431277661fe5acafd8d1b35c06a56ea45fe4db85"
+        },
+        {
+          "path": "p14-orange-mobile.png",
+          "sha256": "5e0826ccc94c0460c9d713ecf89e0009243d64144d1c060b907d548afdfa8762"
+        },
+        {
+          "path": "p14-orange-desktop.png",
+          "sha256": "f2eb2bc9fda9163a427084249f43b47bfd8c9fdf91f522310971112d13148dbb"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:12.991Z",
+      "failedApi": []
+    },
+    {
+      "id": 15,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p15-drive.json",
+          "sha256": "a03190da2fcfbffdce9306b32e3ca4ae33f7715739c8070dea981f9d920f706b"
+        },
+        {
+          "path": "p15-slate-mobile.png",
+          "sha256": "4b2743279ea8ce9e0172efa67f62c30027e7d83e5b75518b6d04b45c311e94be"
+        },
+        {
+          "path": "p15-slate-desktop.png",
+          "sha256": "3ad2b9159cc34b6e96e5b1500005f5b5f6beb757376079af6edef3576890b6d7"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:13.054Z",
+      "failedApi": []
+    },
+    {
+      "id": 16,
+      "ref": "head",
+      "kind": "regression",
+      "at": "8edc95ea313713622a82547dead6184fc426453b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p16-crew-dark-mates-current.json",
+          "sha256": "cfad8311eee1808f2db9b098201391e146f1a93d46496daa033070dceabb5909"
+        }
+      ],
+      "addedAt": "2026-12-05T21:32:13.099Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "agents/every-mate-colour-is-readable"
+      ]
+    }
+  ]
+}
