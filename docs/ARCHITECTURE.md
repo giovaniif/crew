@@ -1300,9 +1300,7 @@ the composer and session view in `App.tsx`.
 
 Two things: the owner's own Slack (his direct messages and the channels he
 picks, read and answered as him) and his agents in Slack, each with an app of
-its own. Crew's home shows sessions and mates. The owner's personal
-Slack conversations can still be reached through search or compose, and the
-Threads page opens Slack replies and mentions. `crates/yardd/src/slack.rs`; UI `ui/src/SlackCard.tsx` (the
+its own. `crates/yardd/src/slack.rs`; UI `ui/src/SlackCard.tsx` (the
 Connectors card: his own Slack and who may request agent tool use),
 `ui/src/SlackSetup.tsx` (an agent's app), `ui/src/slack.ts` (status words,
 steps, the badge's words). Agents' messages and answers ride the shared
@@ -1386,8 +1384,9 @@ its engine framing and one arm in `origins::reply`.
     `current` by name, `error`, `channels` whose first load runs, `first`,
     `seen`). `first`: most of the conversations load for the first time,
     the import he watches and not a catch-up. Then the Connectors page
-    shows the import's progress and then how many conversations synced,
-    with Choose channels.
+    opens a dialog (what comes, how far it is, then how many conversations
+    are in the sidebar, with Choose channels), the sidebar's Slack section
+    shows a bar from the start, and the card's Direct messages row counts.
     Closing the dialog is `slack.inbox.sync.seen`, for every window (kept in
     memory only); the import goes on. A sync that failed says why on the
     card with Try again (`slack.inbox.sync.retry`), not only at the
@@ -1398,24 +1397,25 @@ its engine framing and one arm in `origins::reply`.
     Import switch (`slack.inbox.import { channel, on }`, a `C…`/`G…` id that
     `conversations.info` confirms is a channel). On: the conversation is kept
     with `imported = 1` and its 60 days load in the background, then it is
-    live and caught up like a DM, and available in search. Off: its
+    live and caught up like a DM, listed with them (a `#` mark). Off: its
     messages and row are deleted. Live channel messages also feed Threads,
     even when the channel is not imported. Opening one from Threads
     (`slack.inbox.openThread`) loads 60 days and sets `opened = 1`, which makes
-    its conversation page reachable without importing the channel; `imported` stays false. A channel's read mark stays in
+    its conversation page reachable without listing the channel in the
+    sidebar; `imported` stays false. A channel's read mark stays in
     Crew: `conversations.mark`
     on a channel needs `channels:write`/`groups:write`, which can also make
     and archive channels, and his app does not ask for them.
   - **Read in Slack, read here** (`follow_reads`): Slack does not tell an
     app when he reads something (`im_marked` and `channel_marked` are not in
-    the Events API), so every 30 s (`YARD_SLACK_READ_MS`) each synced
+    the Events API), so every 30 s (`YARD_SLACK_READ_MS`) each sidebar
     conversation unread here, the 20 newest at most, is asked for its mark
     (`conversations.info last_read`) and takes it when it is newer. Nothing
     unread, nothing asked; so a conversation read in Slack clears here
     within half a minute.
   - **Live**: `message` in an `im`/`mpim` or any channel (an unknown
     conversation is looked up with `conversations.info` first; unimported
-    channels feed Threads), `message_changed`,
+    channels feed Threads but not the sidebar), `message_changed`,
     `message_deleted` (kept as deleted, text dropped), `message_replied`,
     `reaction_added`/`removed`. A reply live for the first time is one more
     on its parent (Slack's count; replies loaded from history are already in

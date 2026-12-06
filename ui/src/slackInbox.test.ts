@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackConversation, SlackMessage } from "./protocol";
-import { applyFormat, applyLink, applyMessage, callableAgents, calledAgents, composerKey, initials, linkUrl, mateOfDm, mateOfSlackRoute, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, slackImportConversations, startsGroup, suggestAgents, suggestMentions, withoutMateDms } from "./slackInbox";
+import { applyFormat, applyLink, applyMessage, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mateOfDm, mateOfSlackRoute, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, readListPrefs, shownConversations, sidebarConversations, sidebarSlackConversations, startsGroup, suggestAgents, suggestMentions, withoutMateDms } from "./slackInbox";
 import { initial, parseHash, reduce, routeHash } from "./store";
 // The same cases yardd's `mention_handle` is tested on: the box must say a
 // message calls an agent exactly when yardd will make it a mention.
@@ -40,6 +40,12 @@ describe("the Slack inbox's pages", () => {
     next = applyMessage(next, "T", "D1", msg("5", { threadTs: "2", subtype: "thread_broadcast" }), {});
     expect(next[pageKey("T", "D1")].messages.map((m) => m.ts)).toEqual(["1", "2", "5"]);
     expect(applyMessage(next, "T", "D9", msg("6"), {})).toBe(next);
+  });
+
+  test("the sidebar keeps unread and open conversations past its limit", () => {
+    const list = [conv("A"), conv("B"), conv("C", { unread: 2 }), conv("D"), conv("E")];
+    expect(shownConversations(list, 2, null).map((c) => c.id)).toEqual(["A", "B", "C"]);
+    expect(shownConversations(list, 2, "T/E").map((c) => c.id)).toEqual(["A", "B", "C", "E"]);
   });
 
   test("groups messages by author and time", () => {
@@ -148,7 +154,7 @@ describe("the Slack inbox in the store", () => {
   });
 });
 
-describe("what counts in the Slack import summary", () => {
+describe("what the Slack sidebar lists", () => {
   test("DMs, imported channels, favorites and older yardds; not a channel opened only for Threads", () => {
     const list = [
       conv("D1"),
@@ -158,7 +164,42 @@ describe("what counts in the Slack import summary", () => {
       conv("C4", { kind: "channel", imported: false, favorite: true }),
       conv("C5", { kind: "channel" }),
     ];
-    expect(slackImportConversations(list).map((c) => c.id)).toEqual(["D1", "C1", "C4", "C5"]);
+    expect(sidebarSlackConversations(list).map((c) => c.id)).toEqual(["D1", "C1", "C4", "C5"]);
+  });
+});
+
+describe("the sidebar's Slack list as he sets it", () => {
+  const list = [conv("D1", { name: "Marc" }), conv("C1", { name: "#eng", kind: "channel", unread: 2 }), conv("D2", { name: "Ana", favorite: true }), conv("D3", { name: "Bo" })];
+  const ids = (prefs: Parameters<typeof sidebarConversations>[1], limit = 8, open: string | null = null, expanded = false) => sidebarConversations(list, prefs, limit, open, expanded).shown.map((c) => c.id);
+
+  test("favorites come first, then the rest newest first", () => {
+    expect(ids({ show: "all", sort: "recent" })).toEqual(["D2", "D1", "C1", "D3"]);
+  });
+
+  test("A to Z ignores a channel's #", () => {
+    expect(ids({ show: "all", sort: "name" })).toEqual(["D2", "D3", "C1", "D1"]);
+  });
+
+  test("a filter keeps its conversations and the one open", () => {
+    expect(ids({ show: "unread", sort: "recent" })).toEqual(["C1"]);
+    expect(ids({ show: "unread", sort: "recent" }, 8, "T/D3")).toEqual(["C1", "D3"]);
+    expect(ids({ show: "favorites", sort: "recent" })).toEqual(["D2"]);
+  });
+
+  test("the limit cuts only the rest, never a favorite, an unread or the open one", () => {
+    const cut = sidebarConversations(list, { show: "all", sort: "recent" }, 1, "T/D3", false);
+    expect(cut.shown.map((c) => c.id)).toEqual(["D2", "D1", "C1", "D3"]);
+    expect(sidebarConversations(list, { show: "all", sort: "recent" }, 1, null, false)).toMatchObject({ hidden: 1 });
+    expect(sidebarConversations(list, { show: "all", sort: "recent" }, 1, null, true).hidden).toBe(0);
+    // A filter lists everything it keeps.
+    expect(sidebarConversations(list, { show: "unread", sort: "recent" }, 0, null, false).hidden).toBe(0);
+  });
+
+  test("saved preferences are read back, anything else is the default", () => {
+    expect(readListPrefs(JSON.stringify({ show: "unread", sort: "name" }))).toEqual({ show: "unread", sort: "name" });
+    expect(readListPrefs("{\"show\":\"toString\"}")).toEqual({ show: "all", sort: "recent" });
+    expect(readListPrefs("not json")).toEqual({ show: "all", sort: "recent" });
+    expect(readListPrefs(null)).toEqual({ show: "all", sort: "recent" });
   });
 });
 
@@ -242,6 +283,18 @@ describe("his Slack from another device", () => {
     s = server(s, { op: "slack.inbox", hostId: "h1", conversations: [conv("D1")] });
     expect(s.slackFrom).toBeNull();
     expect(s.slackInbox).toEqual([]);
+  });
+});
+
+describe("badgeCount", () => {
+  test("a direct message counts every unread message", () => {
+    expect(badgeCount({ kind: "im", unread: 2, mentions: 0 })).toBe(2);
+    expect(badgeCount({ kind: "mpim", unread: 3 })).toBe(3);
+  });
+  test("a channel counts only mentions; other unread just bolds it", () => {
+    expect(badgeCount({ kind: "channel", unread: 5, mentions: 0 })).toBe(0);
+    expect(badgeCount({ kind: "channel", unread: 5, mentions: 2 })).toBe(2);
+    expect(badgeCount({ kind: "group", unread: 1 })).toBe(0);
   });
 });
 

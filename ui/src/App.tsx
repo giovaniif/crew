@@ -3,10 +3,10 @@ import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect,
 import { createPortal } from "react-dom";
 import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
-import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
+import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, SlackConversation, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
-import { NewSlackDm, SlackConversationPage, SlackThreadsPage, THREAD_ICON } from "./SlackPage";
+import { NewSlackDm, SlackConversationPage, SlackRow, SlackSidebar, SlackThreadsPage, THREAD_ICON } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
@@ -14,7 +14,7 @@ import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { SlackIcons } from "./SlackIcon";
-import { mateOfDm, slackPlaceRoute } from "./slackInbox";
+import { mateOfDm, slackPlaceRoute, sidebarSlackConversations, withoutMateDms } from "./slackInbox";
 import { AgentSessionsPage } from "./AgentSessionsPage";
 import { ApprovalsPage } from "./ApprovalsPage";
 import { approvalCount } from "./approvals";
@@ -1311,8 +1311,14 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
 }) {
   const { pinned, ungrouped: active, groups, archived } = layout;
   const { placements, place } = useSidebarPlacement();
+  const muted = useMutedSlackChannels();
+  const slackKey = (c: SlackConversation) => `slack:${c.team}/${c.id}`;
   const agentKey = (a: Agent) => `agent:${a.id}`;
-  const sidebarKeys = state.agents.map(agentKey);
+  // Opened-only channels can feed Threads, but never return to the sidebar;
+  // a mate's DM is the mate's own row.
+  const slackConversations = withoutMateDms(sidebarSlackConversations(state.slackInbox), state.agents, state.slack?.agentApps)
+    .filter((c) => c.unread > 0 || !slackChannelMuted(c, muted));
+  const sidebarKeys = [...state.agents.map(agentKey), ...slackConversations.map(slackKey)];
   const extraGroups = new Map<string, string[]>();
   const extraPinned: string[] = [];
   for (const key of sidebarKeys) {
@@ -1333,6 +1339,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   ])].sort((a, b) => a.localeCompare(b));
   const unplaced = (key: string) => !placements[key]?.pinned && !placements[key]?.group;
   const agents = state.agents.filter((a) => unplaced(agentKey(a)));
+  const slack = slackConversations.filter((c) => unplaced(slackKey(c)));
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const [folded, toggleSection] = useCollapsedGroups(SECTIONS_KEY);
   const { route } = state;
@@ -1433,7 +1440,19 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       menu={(read) => placementMenu(agentKey(a), a.name, read)}
     />
   );
-  const extraRows = new Map(state.agents.map((agent) => [agentKey(agent), agentRow(agent)]));
+  const slackRow = (c: SlackConversation) => (
+    <SlackRow
+      key={slackKey(c)}
+      c={c}
+      actions={actions}
+      active={route.page === "slack" && route.team === c.team && route.channel === c.id}
+      menu={placementMenu(slackKey(c), c.name)}
+    />
+  );
+  const extraRows = new Map<string, ReactNode>([
+    ...state.agents.map((a) => [agentKey(a), agentRow(a)] as const),
+    ...slackConversations.map((c) => [slackKey(c), slackRow(c)] as const),
+  ]);
   const extraSessions = new Map(state.agents.map((agent) => [agentKey(agent), conversationOf(agent, state.sessions)]));
   const placedChats = (keys: string[]) => keys.flatMap((key) => {
     const chat = extraSessions.get(key);
@@ -1544,6 +1563,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
             </div>
           );
         })}
+        <SlackSidebar state={state} list={slack} row={slackRow} route={route} open={!folded.has("slack")} onToggle={() => toggleSection("slack")} />
       </div>
       {unreadAbove && (
         <button type="button" className="unread-pill unread-pill-top" onClick={() => jumpToUnread("above")}>

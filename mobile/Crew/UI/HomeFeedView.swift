@@ -14,6 +14,9 @@ struct HomeFeedView: View {
         let shown = feed.filter { item in
             guard item.matches(search) else { return false }
             if app.feedFilter != .all { return item.filter == app.feedFilter }
+            if case .slack(let conversation) = item, conversation.muted == true, search.isEmpty {
+                return conversation.unread > 0
+            }
             return item.filter != .agents || item.updatedAt > 0 || item.needsAttention || !search.isEmpty
         }.sorted(by: FeedItem.mostRecentFirst)
         let attention = shown.filter(\.needsAttention)
@@ -31,6 +34,9 @@ struct HomeFeedView: View {
             .listRowSeparator(.hidden)
             if case .offline(let problem) = yard.link {
                 OfflineRow(reason: problem) { yard.resume() }.listRowSeparator(.hidden)
+            }
+            if let sync = yard.slack.sync, sync.running, app.feedFilter == .all || app.feedFilter == .slack {
+                SlackImportRow(sync: sync)
             }
             if !attention.isEmpty {
                 Section("Needs you") { ForEach(attention) { feedRow($0) } }
@@ -52,6 +58,8 @@ struct HomeFeedView: View {
                     ProgressView("Connecting…")
                 } else if !search.isEmpty {
                     ContentUnavailableView.search(text: search)
+                } else if app.feedFilter == .slack && yard.link == .online && !yard.slack.shown {
+                    ConnectSlackView(host: yard.host)
                 } else if app.feedFilter != .agents {
                     ContentUnavailableView("Nothing here yet", systemImage: "bubble.left.and.bubble.right")
                 }
@@ -93,7 +101,10 @@ struct HomeFeedView: View {
                 .accessibilityIdentifier("compose-menu")
             }
         }
-        .refreshable { yard.resume() }
+        .refreshable {
+            yard.resume()
+            if app.feedFilter == .all || app.feedFilter == .slack { yard.slackSyncNow() }
+        }
         .confirmationDialog("Delete this agent?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { agent in
             Button("Delete \(agent.name)", role: .destructive) {
                 Task { if let problem = await yard.deleteAgent(agent.id) { yard.problem = problem } }
@@ -116,6 +127,8 @@ struct HomeFeedView: View {
                                 Text(filter.title)
                                 if filter == .sessions {
                                     Text(sessions, format: .number).monospacedDigit().foregroundStyle(.secondary)
+                                } else if filter == .slack, yard.slack.unread > 0 {
+                                    SlackUnreadBadge(count: yard.slack.unread)
                                 } else if filter == .agents, feed.contains(where: { $0.filter == .agents && $0.needsAttention }) {
                                     Circle().fill(Color.yardWarn).frame(width: 7, height: 7)
                                         .accessibilityLabel("Needs attention")
@@ -158,6 +171,16 @@ struct HomeFeedView: View {
                         Button("Stop", systemImage: "stop.circle", role: .destructive) { yard.interrupt(session.id) }
                     }
                 }
+        case .slack(let conversation):
+            SlackConversationRow(c: conversation, showKind: app.feedFilter == .all)
+                .accessibilityIdentifier("slack-row-\(conversation.channel)")
+                .tag(item.id)
+                .swipeActions(edge: .leading) { slackPin(conversation).tint(.yardWarn) }
+                .swipeActions(edge: .trailing) { markRead(conversation) }
+                .contextMenu {
+                    slackPin(conversation)
+                    markRead(conversation)
+                }
         case .agent(let agent, let chat):
             let offline = agent.host != "local" && !yard.isOnline(agent.host) ? yard.hostLabel(agent.host) : nil
             let status = AgentStatus(agent, chat: chat, now: Date.now.timeIntervalSince1970 * 1000, offline: offline)
@@ -190,6 +213,21 @@ struct HomeFeedView: View {
             if !session.archived, app.selected == session.id { app.selected = nil }
         }
         .tint(.indigo)
+    }
+
+    private func slackPin(_ conversation: SlackConversation) -> some View {
+        Button(conversation.favorite ? "Unpin" : "Pin", systemImage: conversation.favorite ? "pin.slash" : "pin") {
+            yard.slackFavorite(team: conversation.team, channel: conversation.channel, on: !conversation.favorite)
+        }
+    }
+
+    @ViewBuilder private func markRead(_ conversation: SlackConversation) -> some View {
+        if conversation.unread > 0 {
+            Button("Mark read", systemImage: "envelope.open") {
+                yard.slackRead(team: conversation.team, channel: conversation.channel, ts: conversation.lastTs)
+            }
+            .tint(.gray)
+        }
     }
 
     private func edit(_ agent: AgentInfo) -> some View {

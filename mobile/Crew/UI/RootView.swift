@@ -104,7 +104,7 @@ struct MainView: View {
             .tint(.primary)
         default:
             ContentUnavailableView("Open a conversation", systemImage: "bubble.left.and.text.bubble.right",
-                                   description: Text("Choose a session or a mate."))
+                                   description: Text("Choose a session, a Slack conversation or an agent."))
         }
     }
 }

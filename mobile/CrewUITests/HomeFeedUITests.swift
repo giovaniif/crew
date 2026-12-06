@@ -13,18 +13,19 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(scroller.exists)
         XCTAssertGreaterThanOrEqual(all.frame.minX - scroller.frame.minX, 8)
         all.tap()
-        XCTAssertFalse(app.buttons["Slack"].exists)
-        XCTAssertFalse(app.descendants(matching: .any)["slack-row-C01"].firstMatch.exists)
+        XCTAssertTrue(app.descendants(matching: .any)["slack-row-C01"].firstMatch.exists)
     }
 
     @MainActor
     func testReportBugFromSlackIncludesTheScreen() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-screen", "slack:T01/C01"]
+        app.launchArguments = ["-demo", "-screen", "home"]
         app.launch()
 
-        XCTAssertTrue(app.navigationBars["#deploys"].waitForExistence(timeout: 15))
+        let conversation = app.descendants(matching: .any)["slack-row-C01"].firstMatch
+        XCTAssertTrue(conversation.waitForExistence(timeout: 15))
+        conversation.tap()
         let report = app.buttons["Report a bug"]
         XCTAssertTrue(report.waitForExistence(timeout: 10))
         report.tap()
@@ -45,21 +46,24 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
-    func testSlackDetailCanReturnToHomeAndComposeOffersAllThreeActions() {
+    func testHomeOpensSlackAndComposeOffersAllThreeActions() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-demo", "-screen", "slack:T01/C01"]
+        app.launchArguments = ["-demo", "-screen", "home"]
         app.launch()
 
+        let slack = app.descendants(matching: .any).matching(identifier: "slack-row-C01").firstMatch
+        XCTAssertTrue(slack.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.searchFields.firstMatch.exists || app.buttons["Search"].exists)
+        slack.tap()
         let conversation = app.navigationBars["#deploys"]
         XCTAssertTrue(conversation.waitForExistence(timeout: 10))
         XCTAssertTrue(app.textFields["slack-conversation-C01"].exists)
 
-        // The conversation uses the detail column, so going back returns to the home feed.
+        // The conversation uses the detail column, so going back returns to the mixed feed.
         let back = conversation.buttons["BackButton"]
         XCTAssertTrue(back.waitForExistence(timeout: 5))
         back.tap()
-        XCTAssertTrue(app.searchFields.firstMatch.exists || app.buttons["Search"].exists)
 
         let compose = app.buttons["compose-menu"]
         XCTAssertTrue(compose.waitForExistence(timeout: 5))

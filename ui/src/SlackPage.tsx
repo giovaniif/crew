@@ -1,5 +1,7 @@
 import { setSlackChannelMuted, slackChannelMuted, useMutedSlackChannels } from "./slackMute";
-// The owner's own Slack in Crew: a conversation's page (messages
+// The owner's own Slack in Crew: the sidebar's Slack section (his
+// direct messages, group DMs and imported channels: favorites first, unread
+// counts, a filter and an order he picks) and a conversation's page (messages
 // drawn as Slack draws them: pictures, grouped by author and day, attachments
 // as cards, Load older, threads in a pane he can resize, reactions, and a
 // reply box with formatting that posts as him). yardd's slack/inbox.rs keeps
@@ -9,7 +11,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSS
 import type { SlackAttachment, SlackConversation, SlackFile, SlackMessage, SessionMeta, SlackPage as Page, SlackPerson, SlackThread } from "./protocol";
 import { dragHasFiles, humanSize, pastedFiles, tooLarge } from "./attach";
 import { slackMe, type Actions, type Route, type State } from "./store";
-import { Icon, MenuButton, RowMark, Resizer, useWidth } from "./App";
+import { Icon, MenuButton, RowMark, Resizer, SectionToggle, useWidth } from "./App";
 import { ROW_LABEL, type RowState } from "./rowState";
 import { AttachmentPreview } from "./FileView";
 import { AnchoredPopover } from "./AnchoredPopover";
@@ -17,12 +19,14 @@ import { SLACK_MARK } from "./SlackSetup";
 import { parseSlack, emojiChar } from "./slackText";
 import { SlackPreview, render } from "./SlackMarkup";
 import {
-  applyFormat, applyLink, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, startsGroup, suggestMentions, topLevel, type CallableAgent, type SlackFormat,
+  applyFormat, applyLink, badgeCount, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, readListPrefs,
+  sidebarConversations, sidebarSlackConversations, startsGroup, suggestMentions, topLevel, SLACK_SHOW_LABEL, SLACK_SORT_LABEL, type CallableAgent, type SlackFormat, type SlackListPrefs,
 } from "./slackInbox";
 
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const ARROW_UP = "M12 19V5M5 12l7-7 7 7";
 const CHECK = "m5 12 5 5 9-11";
+const FILTER = "M4 6h16M7 12h10M10 18h4";
 const PAPERCLIP = "M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48";
 const DOWNLOAD = "M12 4v11M7 10l5 5 5-5M5 20h14";
 const PLAY = "M8 5v14l11-7Z";
@@ -33,9 +37,12 @@ type FetchFile = (ts: string, id: string, thumb: boolean) => Promise<{ url?: str
 const BELL = "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4";
 const BELL_OFF = "M10 21h4M9 3a6 6 0 0 1 9 5c0 1 .1 2 .3 3M6 8c0 7-3 7-3 9h14M3 3l18 18";
 const STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8Z";
+/** Conversations the sidebar lists before Show all. */
+const SIDEBAR_LIMIT = 8;
 /** Reactions offered on a message: these first, the rest under More. */
 const QUICK = ["thumbsup", "white_check_mark", "eyes"];
 const MORE = ["joy", "pray", "tada", "heart", "fire", "raised_hands"];
+const LIST_KEY = "yard.slack.list";
 const THREAD_W = 400;
 const THREADS_PAGE = 50;
 export const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
@@ -54,6 +61,120 @@ export function SlackFace({ name, src, className = "" }: { name: string; src?: s
 function ConversationFace({ c }: { c: SlackConversation }) {
   if (c.kind === "im") return <SlackFace name={c.name} src={c.face} />;
   return <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">{c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}</span>;
+}
+
+export function SlackSidebar({ state, route, list: conversations, row, open: sectionOpen, onToggle }: { state: State; route: Route; list: SlackConversation[]; row(c: SlackConversation): ReactNode; open: boolean; onToggle(): void }) {
+  // Live channels can feed Threads without becoming sidebar conversations.
+  const list = sidebarSlackConversations(conversations);
+  const [all, setAll] = useState(false);
+  const [prefs, setPrefs] = useState<SlackListPrefs>(() => readListPrefs(localStorage.getItem(LIST_KEY)));
+  const [menu, setMenu] = useState(false);
+  const options = useRef<HTMLButtonElement>(null);
+  const sync = state.slackSync;
+  // The first import shows here from its start, before anything is loaded.
+  const importing = !!sync?.running && sync.first;
+  const connected = slackMe(state)?.step === "ready";
+  if (!connected && !list.length && !importing) return null;
+  const open = route.page === "slack" ? `${route.team}/${route.channel}` : null;
+  const { shown, hidden } = sidebarConversations(list, prefs, SIDEBAR_LIMIT, open, all);
+  const unread = list.reduce((n, c) => n + badgeCount(c), 0);
+  const set = (next: SlackListPrefs) => {
+    setPrefs(next);
+    try {
+      localStorage.setItem(LIST_KEY, JSON.stringify(next));
+    } catch {
+      /* the choice just isn't remembered */
+    }
+  };
+  const choice = <K extends keyof SlackListPrefs>(key: K, labels: Record<SlackListPrefs[K], string>) =>
+    (Object.keys(labels) as SlackListPrefs[K][]).map((value) => (
+      <button key={value} type="button" className="picker-item" role="menuitemradio" aria-checked={prefs[key] === value} onClick={() => set({ ...prefs, [key]: value })}>
+        <span>{labels[value]}</span>
+        {prefs[key] === value && <Icon d={CHECK} size={13} />}
+      </button>
+    ));
+  return (
+    <div className="agent-dms slack-dms" role="group" aria-label="Slack">
+      <div className="section-head">
+        <SectionToggle label="Slack" open={sectionOpen} onToggle={onToggle}>
+          {sectionOpen && prefs.show !== "all" && <span className="muted section-filter">{prefs.show === "unread" ? "Unread" : "Favorites"}</span>}
+          {!sectionOpen && unread > 0 && (
+            <span className="slack-unread" aria-label={`${unread} unread`}>
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </SectionToggle>
+        {sectionOpen && (
+          <button ref={options} className={`btn-icon section-options ${prefs.show !== "all" || prefs.sort !== "recent" ? "on" : ""}`} aria-label="Slack list options" title="Filter and sort" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+            <Icon d={FILTER} size={14} />
+          </button>
+        )}
+      </div>
+      {menu && (
+        <AnchoredPopover anchor={options} label="Slack list options" variant="select-panel" onClose={() => setMenu(false)}>
+          <div className="popover-heading"><strong>Show</strong></div>
+          <div className="choice-menu" role="menu" aria-label="Show">{choice("show", SLACK_SHOW_LABEL)}</div>
+          <div className="popover-heading"><strong>Sort</strong></div>
+          <div className="choice-menu" role="menu" aria-label="Sort">{choice("sort", SLACK_SORT_LABEL)}</div>
+        </AnchoredPopover>
+      )}
+      {sectionOpen && importing && sync && (
+        <div className="slack-importing" role="status">
+          <span className="muted small">{sync.total ? `Importing ${sync.done} of ${sync.total}` : "Finding your conversations"}</span>
+          <SyncBar done={sync.done} total={sync.total} />
+        </div>
+      )}
+      {sectionOpen && shown.map(row)}
+      {sectionOpen && !shown.length && list.length > 0 && (
+        <p className="muted small slack-none">
+          {prefs.show === "unread" ? "Nothing unread." : "No favorites yet. Star a conversation from its page."}{" "}
+          <button className="btn-text btn-small" onClick={() => set({ ...prefs, show: "all" })}>
+            Show all
+          </button>
+        </p>
+      )}
+      {sectionOpen && hidden > 0 && (
+        <button className="list-head list-toggle" onClick={() => setAll(true)}>
+          Show all {list.length}
+        </button>
+      )}
+      {sectionOpen && all && prefs.show === "all" && list.length > SIDEBAR_LIMIT && (
+        <button className="list-head list-toggle" onClick={() => setAll(false)}>
+          Show fewer
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function SlackRow({ c, actions, active, menu }: { c: SlackConversation; actions: Actions; active: boolean; menu: ReactNode }) {
+  const dm = c.kind === "im" || c.kind === "mpim";
+  const count = badgeCount(c);
+  return (
+    <div className="session-item slack-item">
+      <button
+        className={`session-row slack-row ${active ? "active" : ""} ${c.unread > 0 ? "unread" : ""}`}
+        aria-current={active ? "page" : undefined}
+        title={c.preview ? `${c.previewFrom ? `${c.previewFrom}: ` : ""}${c.preview}` : c.name}
+        onClick={() => actions.go({ page: "slack", team: c.team, channel: c.id })}
+      >
+        <span className="row-engine"><ConversationFace c={c} /></span>
+        <span className="session-title">{dm ? c.name : c.name.replace(/^#/, "")}</span>
+        {c.favorite && <span className="slack-star" role="img" aria-label="Favorite"><Icon d={STAR} size={11} /></span>}
+        {count > 0 ? (
+          <span className="slack-unread" aria-label={dm ? `${count} unread` : `${count} mentions`}>
+            {count > 99 ? "99+" : count}
+          </span>
+        ) : c.unread > 0 && (
+          <>
+            <span className="slack-unread-dot" aria-hidden="true" />
+            <span className="sr-only">Unread</span>
+          </>
+        )}
+      </button>
+      {menu}
+    </div>
+  );
 }
 
 export function NewSlackDm({ state, actions, onClose }: { state: State; actions: Actions; onClose(): void }) {

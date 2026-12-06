@@ -10,7 +10,7 @@ import { Icon } from "./App";
 import { SyncBar } from "./SlackPage";
 import { SLACK_MARK, TokenField } from "./SlackSetup";
 import { allowedSummary, mySteps, slackStatus } from "./slack";
-import { slackImportConversations, withoutMateDms } from "./slackInbox";
+import { sidebarSlackConversations, withoutMateDms } from "./slackInbox";
 
 const APPS = "https://api.slack.com/apps";
 
@@ -26,7 +26,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
   const from = state.slackFrom;
   const me = from ? (view.hosts?.[from]?.me ?? null) : view.me;
   const status = slackStatus(from ? { ...view, me } : view);
-  const conversationCount = withoutMateDms(slackImportConversations(state.slackInbox), state.agents, state.slack?.agentApps).length;
+  const sidebarCount = withoutMateDms(sidebarSlackConversations(state.slackInbox), state.agents, state.slack?.agentApps).length;
   const attention = !from && me?.state === "error";
   return (
     <section className={`host-card slack-card ${attention ? "connectors-card-attention" : ""}`} aria-label="Slack">
@@ -48,7 +48,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
       {me?.step === "ready" && <FilesRow me={me} actions={actions} on={from ? hostName(state, from) : null} />}
       {me?.step === "ready" && sync?.first && !sync.seen && !sync.running && !sync.error && (
         <div className="row slack-import-summary">
-          <span role="status">{conversationCount} {conversationCount === 1 ? "conversation" : "conversations"} synced from the last 60 days.</span>
+          <span role="status">{sidebarCount} {sidebarCount === 1 ? "conversation" : "conversations"} from the last 60 days in your sidebar.</span>
           <button className="btn-text btn-small" onClick={actions.slackSyncSeen}>Dismiss import summary</button>
         </div>
       )}
