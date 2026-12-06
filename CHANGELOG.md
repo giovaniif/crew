@@ -22,6 +22,10 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## 0.33.3 (2026-12-04)
 
+- Edit Markdown files from the workspace with a live preview. Ask the agent to rewrite a selection, review its changes paragraph by paragraph, and save the result to the session folder.
+- Open Mermaid diagrams from the thread, edit their source beside the preview, and see the offending line when a diagram cannot render. Linked Mermaid files open in Canvas, and Pele renders large statecharts.
+- Open a session image to browse the full filmstrip, compare two images and send a marked-up PNG to the agent.
+- Claude and Codex plans appear as editable checklists. The current step and progress stay above the reply box while the agent works.
 - Canvas artifacts stay in the conversation as cards. Open one in the workspace, expand it to Canvas with chat on the side, or open its full-screen view on a phone.
 - Crew waits for the old Mac app process to quit before reopening after an update, so an update restart only requests one window.
 - Mate replies use light tints of their colors with high-contrast text, links and inline code across all eight colors.

@@ -998,6 +998,11 @@ export interface Actions {
   slackImport(channel: string, on: boolean): Promise<{ error?: string }>;
   /** Channels he joins from now on: imported by themselves, or not. */
   slackAutoImport(on: boolean): Promise<{ error?: string }>;
+  openMermaid(sessionId: string, path: string): Promise<{ id?: string; error?: string }>;
+  openMarkdown(sessionId: string, path: string): Promise<string | undefined>;
+  readMarkdown(sessionId: string, path: string): Promise<{ text: string } | { error: string }>;
+  saveMarkdown(sessionId: string, path: string, base: string, text: string): Promise<{ error?: string }>;
+  mermaidBoard(reference: ArtifactRef, graph: { nodes: { id: string; label: string }[]; edges: { id: string; from: string; to: string; label?: string; style?: "solid" | "dashed" }[] }): Promise<{ id?: string; error?: string }>;
   loadArtifact(sessionId: string, id: string, version?: { revision?: number; turn?: number }): Promise<{ artifact?: Artifact; error?: string }>;
   editArtifact(reference: ArtifactRef, patch: ArtifactPatch, options?: { change?: string; sendNow?: boolean }): Promise<{ error?: string }>;
   /** A tool call's widget: its HTML, CSP, input and result. */
@@ -1532,6 +1537,26 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       slackReact: async (team, channel, ts, name, add) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.react", team, channel, ts, name, add }), 30_000);
         return reply.error ? { error: reply.error as string } : {};
+      },
+      openMermaid: async (sessionId, path) => {
+        const reply = await ask({ op: "mermaid.openFile", sessionId, path }, 15_000);
+        return reply.id ? { id: String(reply.id) } : { error: reply.error ?? "The diagram could not be opened." };
+      },
+      openMarkdown: async (sessionId, path) => {
+        const reply = await ask({ op: "markdown.open", sessionId, path }, 15_000);
+        return typeof reply.id === "string" ? reply.id : undefined;
+      },
+      readMarkdown: async (sessionId, path) => {
+        const reply = await ask({ op: "markdown.get", sessionId, path }, 15_000);
+        return typeof reply.text === "string" ? { text: reply.text } : { error: reply.error ?? "The Markdown file could not be read." };
+      },
+      saveMarkdown: async (sessionId, path, base, text) => {
+        const reply = await ask({ op: "markdown.save", sessionId, path, base, text }, 15_000);
+        return reply.op === "markdown.saved" ? {} : { error: reply.error ?? "The Markdown file could not be saved." };
+      },
+      mermaidBoard: async ({ sessionId, id }, graph) => {
+        const reply = await ask({ op: "mermaid.toBoard", sessionId, id, graph }, 15_000);
+        return reply.id ? { id: String(reply.id) } : { error: reply.error ?? "The board could not be created." };
       },
       loadArtifact: async (sessionId, id, version) => {
         const reply = await ask({ op: "artifact.get", sessionId, id, ...version }, 15_000);
