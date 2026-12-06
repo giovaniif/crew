@@ -887,6 +887,8 @@ export interface Actions {
   startDesign(sessionId: string, brief: DesignBrief, account: string, requestId?: string): Promise<{ sessionId: string } | { error: string }>;
   /** Keep the design in the session: the card closes and the agent is told. */
   declineDesign(sessionId: string, requestId: string): void;
+  /** One frame's HTML from a design session: a saved round, or 0 for the frame as drafted now. Agent output: show it only in a sandboxed frame. */
+  designFrame(sessionId: string, round: number, name: string): Promise<{ html: string } | { error: string }>;
   loadChanges(sessionId: string): void;
   /** Start a queued session even though the host is under pressure. */
   startNow(sessionId: string): void;
@@ -1372,6 +1374,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         return reply.op === "created" && typeof reply.sessionId === "string" ? { sessionId: reply.sessionId } : { error: reply.error ?? "The design did not start." };
       },
       declineDesign: (sessionId, requestId) => post({ op: "design.decline", sessionId, requestId }),
+      designFrame: async (sessionId, round, name) => {
+        const reply = await ask({ op: "design.frame", sessionId, round, name }, 30_000);
+        return typeof reply.html === "string" ? { html: reply.html } : { error: reply.error ?? "The frame did not load." };
+      },
       approve: (sessionId, requestId, decision, answers) => {
         // Until yardd resolves it, a second click (a double click) would send a second decision.
         dispatch({ t: "deciding", sessionId, requestId });

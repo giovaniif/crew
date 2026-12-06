@@ -10,7 +10,9 @@
 //! numbered round, so a later round never overwrites what was reviewed.
 //!
 //! `Meta::design` holds what the windows show:
-//! `{ url?, title?, updatedAt?, version?, expected?, rounds: [{ round, at, version?, frames: [{ name, bytes }] }] }`.
+//! `{ url?, title?, updatedAt?, version?, expected?, directions?, sizes?, ready?, rounds: [{ round, at, version?, frames: [{ name, bytes }] }] }`.
+//! `ready` is the frames written since the last round (after each tool call
+//! the session makes), so a window can follow a round as it is drawn.
 //! Whether an account can design at all is read with its models, without a
 //! turn (`claude::refresh_models`), and kept with them.
 //!
@@ -263,6 +265,8 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
     // writes only under `.crew/`.
     let sid = app.insert_session("claude", model, effort, &cwd, &title, worktree, false, account, None, None)?;
     let expected = expected_frames(msg);
+    let directions = msg["directions"].as_u64().filter(|n| *n > 0);
+    let sizes: Vec<&str> = msg["sizes"].as_array().map(|l| l.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     app.update_meta(&sid, |m| {
         m.kind = Some(KIND.into());
         m.parent = parent.as_ref().map(|p| p.id.clone());
@@ -272,7 +276,7 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         if let Some(p) = &parent {
             m.group = p.group.clone();
         }
-        m.design = Some(json!({ "rounds": [], "expected": expected }));
+        m.design = Some(json!({ "rounds": [], "expected": expected, "directions": directions, "sizes": sizes }));
     });
     if let Some(meta) = app.meta(&sid) {
         if let Err(e) = prepare_frames_dir(&frames_dir(&meta)) {
@@ -342,6 +346,70 @@ pub fn turn_ended(app: &Arc<App>, sid: &str) {
     }
 }
 
+/// A design session finished a tool call: it may have written a frame.
+pub fn tool_done(app: &Arc<App>, sid: &str) {
+    if !app.meta(sid).is_some_and(|m| is_design(&m)) {
+        return;
+    }
+    let (app, sid) = (app.clone(), sid.to_string());
+    tokio::task::spawn_blocking(move || {
+        if let Err(e) = note_ready(&app, &sid) {
+            eprintln!("yardd: design frames for {sid}: {e:#}");
+        }
+    });
+}
+
+/// `ready`: the frames that are new or changed since the last round.
+fn note_ready(app: &Arc<App>, sid: &str) -> Result<()> {
+    let _one = CAPTURING.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(()) };
+    let frames = read_frames(&frames_dir(&meta));
+    let design = meta.design.clone().unwrap_or_else(|| json!({ "rounds": [] }));
+    let before = last_round(sid, &design);
+    let ready: Vec<&str> = frames.iter().filter(|(name, bytes)| before.iter().all(|(n, b)| n != name || b != bytes)).map(|(name, _)| name.as_str()).collect();
+    if design["ready"] != json!(ready) {
+        app.update_meta(sid, |m| {
+            let d = m.design.get_or_insert_with(|| json!({ "rounds": [] }));
+            d["ready"] = json!(ready);
+        });
+    }
+    Ok(())
+}
+
+/// The frames in a folder, by name: regular `.html` files only (a link could
+/// lead out of it), 2 MB each and 40 at most.
+fn read_frames(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut frames: Vec<(String, Vec<u8>)> = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !frame_name_ok(&name) {
+            continue;
+        }
+        let Ok(kind) = entry.file_type() else { continue };
+        if !kind.is_file() || entry.metadata().map(|m| m.len() > MAX_FRAME_BYTES).unwrap_or(true) {
+            continue;
+        }
+        if let Ok(bytes) = std::fs::read(entry.path()) {
+            frames.push((name, bytes));
+        }
+    }
+    frames.sort_by(|a, b| a.0.cmp(&b.0));
+    frames.truncate(MAX_FRAMES);
+    frames
+}
+
+/// The last saved round's frames, by name.
+fn last_round(sid: &str, design: &Value) -> Vec<(String, Vec<u8>)> {
+    let Some(last) = design["rounds"].as_array().and_then(|r| r.last()) else { return Vec::new() };
+    let Some(n) = last["round"].as_u64() else { return Vec::new() };
+    let dir = rounds_dir(sid).join(format!("r{n}"));
+    last["frames"]
+        .as_array()
+        .map(|l| l.iter().filter_map(|f| f["name"].as_str()).filter_map(|name| Some((name.to_string(), std::fs::read(dir.join(name)).ok()?))).collect())
+        .unwrap_or_default()
+}
+
 fn capture_later(app: &Arc<App>, sid: &str) {
     let (app, sid) = (app.clone(), sid.to_string());
     tokio::task::spawn_blocking(move || {
@@ -359,39 +427,22 @@ static CAPTURING: Mutex<()> = Mutex::new(());
 pub fn capture(app: &Arc<App>, sid: &str) -> Result<Option<u64>> {
     let _one = CAPTURING.lock().unwrap_or_else(|e| e.into_inner());
     let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(None) };
-    let dir = frames_dir(&meta);
-    let Ok(entries) = std::fs::read_dir(&dir) else { return Ok(None) };
-    let mut frames: Vec<(String, Vec<u8>)> = Vec::new();
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if !frame_name_ok(&name) {
-            continue;
-        }
-        // Not a link out of the folder.
-        let Ok(kind) = entry.file_type() else { continue };
-        if !kind.is_file() || entry.metadata().map(|m| m.len() > MAX_FRAME_BYTES).unwrap_or(true) {
-            continue;
-        }
-        if let Ok(bytes) = std::fs::read(entry.path()) {
-            frames.push((name, bytes));
-        }
-    }
-    frames.sort_by(|a, b| a.0.cmp(&b.0));
-    frames.truncate(MAX_FRAMES);
+    let frames = read_frames(&frames_dir(&meta));
     if frames.is_empty() {
         return Ok(None);
     }
     let design = meta.design.clone().unwrap_or_else(|| json!({ "rounds": [] }));
     let rounds = design["rounds"].as_array().cloned().unwrap_or_default();
     let last = rounds.last().and_then(|r| r["round"].as_u64()).unwrap_or(0);
-    if last > 0 {
-        let before = rounds_dir(sid).join(format!("r{last}"));
-        let names: Vec<&str> = rounds.last().and_then(|r| r["frames"].as_array()).map(|l| l.iter().filter_map(|f| f["name"].as_str()).collect()).unwrap_or_default();
-        let same = names.len() == frames.len()
-            && frames.iter().all(|(name, bytes)| names.contains(&name.as_str()) && std::fs::read(before.join(name)).is_ok_and(|b| &b == bytes));
-        if same {
-            return Ok(None);
+    if last > 0 && last_round(sid, &design) == frames {
+        if design["ready"].as_array().is_some_and(|l| !l.is_empty()) {
+            app.update_meta(sid, |m| {
+                if let Some(d) = m.design.as_mut() {
+                    d["ready"] = json!([]);
+                }
+            });
         }
+        return Ok(None);
     }
     let round = last + 1;
     let into = rounds_dir(sid).join(format!("r{round}"));
@@ -413,6 +464,7 @@ pub fn capture(app: &Arc<App>, sid: &str) -> Result<Option<u64>> {
         if let Some(list) = d["rounds"].as_array_mut() {
             list.push(entry);
         }
+        d["ready"] = json!([]);
     });
     Ok(Some(round))
 }
@@ -425,12 +477,22 @@ fn frame_name_ok(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ' '))
 }
 
-/// `design.frame { sessionId, round, name }`: one captured frame's HTML.
-fn frame(sid: &str, round: u64, name: &str) -> Result<String> {
-    if !frame_name_ok(name) || round == 0 {
+/// `design.frame { sessionId, round, name }`: one captured frame's HTML;
+/// round 0 is the frame as drafted now, in the session's frames folder.
+fn frame(meta: &Meta, round: u64, name: &str) -> Result<String> {
+    if !frame_name_ok(name) {
         bail!("no such frame");
     }
-    let path = rounds_dir(sid).join(format!("r{round}")).join(name);
+    if round == 0 {
+        let path = frames_dir(meta).join(name);
+        // Not a link out of the folder.
+        let ok = std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_FRAME_BYTES);
+        if !ok {
+            bail!("no such frame");
+        }
+        return std::fs::read_to_string(&path).map_err(|_| anyhow::anyhow!("no such frame"));
+    }
+    let path = rounds_dir(&meta.id).join(format!("r{round}")).join(name);
     std::fs::read_to_string(&path).map_err(|_| anyhow::anyhow!("no such frame"))
 }
 
@@ -543,10 +605,8 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
             let round = msg["round"].as_u64().context("missing `round`")?;
             let name = msg["name"].as_str().context("missing `name`")?;
-            if !app.meta(sid).is_some_and(|m| is_design(&m)) {
-                bail!("not a design session");
-            }
-            let html = frame(sid, round, name)?;
+            let Some(meta) = app.meta(sid).filter(is_design) else { bail!("not a design session") };
+            let html = frame(&meta, round, name)?;
             reply(json!({ "op": "design.frame", "sessionId": sid, "round": round, "name": name, "html": html }));
         }
         other => bail!("unknown op {other}"),
