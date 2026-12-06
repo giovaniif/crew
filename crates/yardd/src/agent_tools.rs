@@ -18,7 +18,9 @@
 //! puts a card in the thread for the owner to sign a service in (Linear,
 //! Sentry, ...). It gives the session nothing by itself: the owner connects,
 //! or does not, and the session hears which as its next message. The agents'
-//! tools stay an agent's alone.
+//! tools stay an agent's alone. A session on an engine other than Claude also
+//! gets `design_with_claude` (see `design`): a card offering the owner a
+//! Claude design sub-session, which likewise starts nothing by itself.
 //!
 //! An agent on a remote host runs there, from a hidden copy of its record
 //! (`agents::save_hosted`), but its tools act on the hub: the record, its
@@ -333,7 +335,7 @@ pub fn launch(app: &App, sid: &str) -> Option<Launch> {
     })
 }
 
-pub const TOOLS: [&str; 8] = ["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", CONNECTOR_TOOL];
+pub const TOOLS: [&str; 9] = ["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", CONNECTOR_TOOL, crate::design::TOOL];
 /// The one tool every session has.
 pub const CONNECTOR_TOOL: &str = "request_connector";
 
@@ -360,6 +362,7 @@ pub fn label(tool: &str, args: &Value) -> Option<(String, String)> {
         "update_setup" => ("Updated its setup".into(), args.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>().join(", ")).unwrap_or_default()),
         "slack_reply" => ("Posted in Slack".into(), s("text")),
         CONNECTOR_TOOL => (format!("Asked to connect {}", s("service")), s("reason")),
+        crate::design::TOOL => ("Suggested a Claude design".into(), s("brief")),
         _ => return None,
     })
 }
@@ -653,9 +656,18 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
         let (text, error) = request_connector(&app, &sid, &req["params"]["arguments"]);
         return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": error })).into_response();
     }
+    // Likewise a design card: the design runs beside the session, on its host.
+    let design = app.meta(&sid).is_some_and(|m| crate::design::offered(&m));
+    if req["method"] == "tools/call" && req["params"]["name"] == crate::design::TOOL {
+        let (text, error) = if design { crate::design::request(&app, &sid, &req["params"]["arguments"]) } else { ("This conversation has no such tool.".to_string(), true) };
+        return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": error })).into_response();
+    }
     let with_connector = |mut tools: Value| {
         if let Some(list) = tools.as_array_mut() {
             list.push(connector_definition());
+            if design {
+                list.push(crate::design::definition());
+            }
         }
         tools
     };
@@ -708,7 +720,7 @@ fn connector_definition() -> Value {
 
 /// One line of an agent's words for a card: no line breaks or control
 /// characters, cut to `max`.
-fn one_line(text: &str, max: usize) -> String {
+pub fn one_line(text: &str, max: usize) -> String {
     clip(&text.split_whitespace().collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_control()).collect::<String>(), max)
 }
 
@@ -746,6 +758,10 @@ fn request_connector(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) 
         return (format!("No one is watching this run, so {service} cannot be connected now. The request is kept for the user to see later. Go on without {service}, and say in your answer what you could not do."), false);
     }
     (format!("The user now sees a card to connect {service}. {waiting}"), false)
+}
+
+pub fn new_request_id() -> String {
+    random_key()[..16].to_string()
 }
 
 /// How many cards one conversation may have open: an agent that keeps asking cannot fill the thread.
