@@ -1,0 +1,216 @@
+{
+  "v": 1,
+  "claim": "Crew architecture arranges into a readable diagram at desktop and phone widths from semantic data without pinned coordinates.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-w3-architecture-board",
+  "base": "ebc624883670316f77ed6bc46f84f84ad7b32c8e",
+  "head": "0373239408ae287c310bdda90c7ccd04ebaef226",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/board.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/BoardDrawing.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/Kalam-OFL.txt"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/Kalam-Regular.woff2"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/board.css"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/layout.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/layout.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/model.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/routing.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/test/board-preview.config.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/test/board-preview.css"
+    },
+    {
+      "status": "A",
+      "path": "ui/test/board-preview.html"
+    },
+    {
+      "status": "A",
+      "path": "ui/test/board-preview.tsx"
+    },
+    {
+      "status": "A",
+      "path": "verify/fixtures/board-preview-steps.json"
+    },
+    {
+      "status": "A",
+      "path": "verify/fixtures/crew-board.json"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T16:16:36.547Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "0373239408ae287c310bdda90c7ccd04ebaef226",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-06T16:16:36.592Z",
+      "text": "no-repro: new standalone board renderer and model"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "0373239408ae287c310bdda90c7ccd04ebaef226",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-06T16:16:36.644Z",
+      "text": "no-failing-test: new functionality without a pre-existing regression"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "0373239408ae287c310bdda90c7ccd04ebaef226",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "d4dd221eb12787f08933d6d54b4f8cadb7dad917d56c093b9d5c5e524be8087a"
+        }
+      ],
+      "addedAt": "2026-12-06T16:16:36.685Z",
+      "cmd": "verify/yv design-check --base ebc624883670",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "0373239408ae287c310bdda90c7ccd04ebaef226",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-2-C1-board-A.png",
+          "sha256": "d67fde40efd514657549da92ba1e9efb6d25de74816f552d5df1e6043613cdb6"
+        },
+        {
+          "path": "p4-2-C1-board-B.png",
+          "sha256": "d8cf74b26c8000f6514470cde10c4a2321f4e2e0fbdceb2ac7d4d5230637e3d7"
+        },
+        {
+          "path": "p4-2-C1-iphone.png",
+          "sha256": "19b7e457a52187c5ce6e5d3fc76807dfb2c9826b6f90851c3dbe63baa7258390"
+        }
+      ],
+      "addedAt": "2026-12-06T16:16:36.777Z",
+      "text": "Approved C1 references at 1440×900 and 390×844 CSS pixels."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "0373239408ae287c310bdda90c7ccd04ebaef226",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "f62b812d849d588a89e3e6156835c1bd03d03f7df8088a96a39d22444c63b711"
+        },
+        {
+          "path": "p5-crew-sketch-mobile.png",
+          "sha256": "ed1f72e3638820295377fac56722c5f3280b97a394c6a7e541236d678637d675"
+        },
+        {
+          "path": "p5-crew-clean-mobile.png",
+          "sha256": "ae27ccae5e7aa9d4a2bc16afeae8eca3638e2ba2c857873a86264935b7efcac2"
+        },
+        {
+          "path": "p5-board-empty-mobile.png",
+          "sha256": "161a18f0af6e616bc75409b4ef4f8febfc2ae6d6ba04b776dafb20d6a3530e47"
+        },
+        {
+          "path": "p5-long-labels-mobile.png",
+          "sha256": "9777a06de56fbf037ad8806c1ec58c1fc87752effa45e5735ef8dcc0432e4df2"
+        },
+        {
+          "path": "p5-crew-sketch-desktop.png",
+          "sha256": "70fd635f195d496fe86a2e3811deb4f309dfeae7033747f9f2aaa2d24d3864f3"
+        },
+        {
+          "path": "p5-crew-clean-desktop.png",
+          "sha256": "1dc8e15dc3333f293b9b00b0f209678399ae710d9c661bb4ca719a7854c1c1fa"
+        },
+        {
+          "path": "p5-board-empty-desktop.png",
+          "sha256": "0adb27f88fd85042b095ec7e91c07409e57a1debb5014d5040e1c2bc609ad4ec"
+        },
+        {
+          "path": "p5-long-labels-desktop.png",
+          "sha256": "82dc5ec6c1ea44366c71bb89a54bf7d3b85f12172d5e03ba1a6c6ed708c53e00"
+        }
+      ],
+      "addedAt": "2026-12-06T16:18:16.060Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "0373239408ae287c310bdda90c7ccd04ebaef226",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "753dd2da8f98ea720253dd2ffbf468eb409cf581611ca028716a2ab5b5f25988"
+        }
+      ],
+      "addedAt": "2026-12-06T16:18:16.107Z",
+      "cmd": "cargo test -p yardd && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    }
+  ]
+}

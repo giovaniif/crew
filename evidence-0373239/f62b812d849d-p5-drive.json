@@ -1,0 +1,139 @@
+{
+  "ok": true,
+  "route": "",
+  "build": {
+    "sha": "0373239408ae287c310bdda90c7ccd04ebaef226",
+    "short": "0373239",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T16:18:10.184Z"
+  },
+  "dir": ".verify/w3-board-preview-final",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2027,
+      "steps": 17,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-final/crew-sketch-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-final/crew-clean-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-final/board-empty-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/w3-board-preview-final/long-labels-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { setTimeout(() => location.assign('/verify-board/test/board-preview.html'), 100); return true; })()",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "(async () => { await document.fonts.ready; return [...document.fonts].some(font => font.family === 'Kalam' && font.status === 'loaded'); })()",
+          "value": true
+        },
+        {
+          "step": 9,
+          "eval": "(() => { const label = document.querySelector('.board-edge-label'); return label.textContent === 'WebSocket' && label.scrollWidth <= label.clientWidth; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 2450,
+      "steps": 17,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-final/crew-sketch-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-final/crew-clean-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-final/board-empty-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/w3-board-preview-final/long-labels-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { setTimeout(() => location.assign('/verify-board/test/board-preview.html'), 100); return true; })()",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "(async () => { await document.fonts.ready; return [...document.fonts].some(font => font.family === 'Kalam' && font.status === 'loaded'); })()",
+          "value": true
+        },
+        {
+          "step": 9,
+          "eval": "(() => { const label = document.querySelector('.board-edge-label'); return label.textContent === 'WebSocket' && label.scrollWidth <= label.clientWidth; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
