@@ -5,6 +5,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - Crew can run a Claude design session for another session: it shares that session's folder and branch, appears under it in the sidebar, uses Claude Design, and saves each round of frames for review in Crew. The cards and picker that start it come next.
+- Architecture boards gain automatic layout and a hand-drawn renderer, starting with a standalone preview of Crew’s architecture.
 
 ## 0.33.5 (2026-12-06)
 

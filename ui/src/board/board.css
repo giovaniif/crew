@@ -1,0 +1,152 @@
+@font-face {
+  font-family: Kalam;
+  src: url("./Kalam-Regular.woff2") format("woff2");
+  font-display: swap;
+}
+
+.board-drawing {
+  display: block;
+  overflow: visible;
+  color: var(--ink);
+  font: 14px/1.2 Inter, system-ui, sans-serif;
+}
+
+.board-drawing[data-style="sketch"] {
+  font-family: Kalam, system-ui, sans-serif;
+  font-size: 16px;
+}
+
+.board-empty {
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.board-group > path,
+.board-group > rect {
+  fill: var(--side);
+  fill-opacity: .72;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.board-group > text {
+  fill: var(--muted);
+}
+
+.board-edge > path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-edge > .board-edge-arrow {
+  fill: currentColor;
+  stroke: none;
+}
+
+.board-drawing[data-style="clean"] .board-edge {
+  color: var(--muted);
+}
+
+.board-edge-line[data-style="dashed"] {
+  stroke-dasharray: 5 4;
+}
+
+.board-edge-label {
+  display: block;
+  overflow: hidden;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 4px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board-node-shape {
+  fill: var(--bg);
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linejoin: round;
+}
+
+.board-drawing[data-style="sketch"] .board-node-shape {
+  filter: drop-shadow(1px 2px 0 var(--line-strong));
+}
+
+.board-drawing[data-style="clean"] .board-node-shape {
+  stroke: var(--line-strong);
+}
+
+.board-node[data-kind="external"][data-isolated="true"] {
+  color: var(--muted);
+}
+
+.board-node[data-kind="external"][data-isolated="true"] .board-node-shape {
+  stroke-dasharray: 5 4;
+}
+
+.board-node[data-kind="note"] .board-node-shape {
+  fill: color-mix(in srgb, var(--warn) 18%, var(--bg));
+  stroke: var(--warn-border);
+}
+
+.board-node[data-kind="note"][data-isolated="true"] .board-node-shape {
+  stroke: none;
+}
+
+.board-node-text {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  padding: 2px 4px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.board-node-label,
+.board-node-note {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.board-node-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.board-node-label:has(+ .board-node-note) {
+  font-weight: 600;
+}
+
+.board-node[data-kind="note"] .board-node-text {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 8px 6px;
+  text-align: start;
+}
+
+.board-node[data-kind="note"] .board-node-label {
+  -webkit-line-clamp: 4;
+}
+
+.board-node[data-prominent="true"] .board-node-label {
+  font-size: 22px;
+  font-weight: 650;
+}
+
+.board-node[data-prominent="true"] .board-node-note {
+  font-size: 16px;
+}
