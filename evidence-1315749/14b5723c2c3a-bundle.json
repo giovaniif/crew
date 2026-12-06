@@ -1,0 +1,167 @@
+{
+  "v": 1,
+  "claim": "The Mac controls crowd the top edge. Give them room and limit Crew to one desktop window per service when a second process starts during an update.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mac-window-padding-relaunch",
+  "base": "68f521503eb3f96284c6beb6917835316fe46262",
+  "head": "13157492481e6f1ff4ec1fcbf7853f9ee651eba8",
+  "changed": [
+    {
+      "status": "A",
+      "path": "app/src-tauri/src/instance.rs"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T15:20:22.123Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "68f521503eb3f96284c6beb6917835316fe46262",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-base-drive.json",
+          "sha256": "d43d915aa23e186fb968f2170ab4dad8df0b3561ed4eeb9514170bedac0e02ab"
+        },
+        {
+          "path": "p1-base-expanded-desktop.png",
+          "sha256": "fc3570ae7ce07436e3bdfc31f76ddad4643f29a8eff9a932b54e780513a52f10"
+        },
+        {
+          "path": "p1-base-collapsed-desktop.png",
+          "sha256": "8c9b4cd9f8e662e3f907515e6030362974b2a613cdd959975c43c3f4e28962cb"
+        }
+      ],
+      "addedAt": "2026-12-06T15:20:38.588Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "2416a853dfd0cff55608ddbfc553e09ddfdf9e0a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "3f9b69f70697628263c738a43122e70f588dae906e91d1ef340c3672ebea2269"
+        }
+      ],
+      "addedAt": "2026-12-06T15:21:04.298Z",
+      "cmd": "verify/yv map run layout --recipe mac-overlay-titlebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "68f521503eb3f96284c6beb6917835316fe46262",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-expanded.png",
+          "sha256": "5eaca2a61eede502a07dd083b97712b06883fbdb299a0e72f34d148a73d615c6"
+        },
+        {
+          "path": "p3-spacing.log",
+          "sha256": "d4848fb7de6dcff6ae4a25c3ecd5061c55de6fa2ad77e6b5099ca519aa8aedbf"
+        },
+        {
+          "path": "p3-instance.log",
+          "sha256": "1a6c0b1ec49a1b8c360733381a7e0d20628002c9f8c452a2eaa492a54273aeda"
+        }
+      ],
+      "addedAt": "2026-12-06T15:21:40.752Z",
+      "text": "Signed 0.33.4 on macOS had a 4-point top inset and allowed a second process to open a second main window."
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "13157492481e6f1ff4ec1fcbf7853f9ee651eba8",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-head-drive.json",
+          "sha256": "2ce5e0eb231ae423998aeb1276e6720b593798737525b9e1c94e102d9cd6d47c"
+        },
+        {
+          "path": "p4-window-spacing-mobile.png",
+          "sha256": "f6a46ef2c2e334fc971d70d14a85030a8ad7524c5e892bac1236ee13e62cf14f"
+        },
+        {
+          "path": "p4-window-spacing-collapsed-mobile.png",
+          "sha256": "f6a46ef2c2e334fc971d70d14a85030a8ad7524c5e892bac1236ee13e62cf14f"
+        },
+        {
+          "path": "p4-window-spacing-desktop.png",
+          "sha256": "90cc6a1103a73a56dd0ac6a0b75d102ed603e69bf2b9017deb323f2ba36a2a74"
+        },
+        {
+          "path": "p4-window-spacing-collapsed-desktop.png",
+          "sha256": "76310ace0aafde3c4337da4184ea463b956061181569cc1c5ab513526649073d"
+        }
+      ],
+      "addedAt": "2026-12-06T15:21:55.110Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "13157492481e6f1ff4ec1fcbf7853f9ee651eba8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "f3720f055caddb35f0a32608c5f23f2c47b434ce681a199eaa328ce4ba945f51"
+        }
+      ],
+      "addedAt": "2026-12-06T15:21:55.152Z",
+      "cmd": "verify/yv design-check --base 68f521503eb3",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "13157492481e6f1ff4ec1fcbf7853f9ee651eba8",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "371a0c405f21e8b3e3182876fc80ddc064b66870c595af0c953177d07ffc98fc"
+        }
+      ],
+      "addedAt": "2026-12-06T15:21:55.235Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/instance.rs -o .verify/test-instance && .verify/test-instance && rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o .verify/test-relaunch && .verify/test-relaunch && verify/yv map run layout --recipe mac-overlay-titlebar",
+      "exit": 0
+    }
+  ]
+}
