@@ -50,6 +50,8 @@ export interface SessionMeta {
   kind?: "design";
   /** A design session's Claude Design project and captured frames. */
   design?: DesignState | null;
+  /** The design card the agent posted (`design_with_claude`), until the owner starts the design or keeps it in the session. */
+  needsDesign?: DesignBrief & { requestId: string; at?: number } | null;
   /** Kept at the top of the sidebar. */
   pinned?: boolean;
   /** Moved into the sidebar's Archived section. */
@@ -101,6 +103,17 @@ export interface DesignState {
   version?: string;
   expected?: number | null;
   rounds: { round: number; at: number; version?: string | null; frames: { name: string; bytes: number }[] }[];
+}
+
+/** What a design session is asked for: by an agent's card (`design_request`)
+ *  or typed in the brief dialog. Sizes are `desktop` (1440x900) and `iphone`
+ *  (390x844); `directions` counts the distinct takes (A, B, C). */
+export interface DesignBrief {
+  brief: string;
+  screens: string[];
+  sizes: string[];
+  directions: number;
+  files: string[];
 }
 
 /** One row of `design.accounts`: a Claude account, whether it can make Claude
@@ -986,7 +999,11 @@ export type AgentEvent =
   /** The agent asked for a service to be connected (Crew's `request_connector`):
    *  a card for the owner. Resolved by `connector.resolve`, which also tells the agent. */
   | { type: "connector_request"; requestId: string; service: string; reason: string; at?: number }
-  | { type: "connector_resolved"; requestId: string; outcome: "connected" | "skipped"; at?: number };
+  | { type: "connector_resolved"; requestId: string; outcome: "connected" | "skipped"; at?: number }
+  /** The agent offers the owner a Claude design sub-session (`design_with_claude`); nothing starts until he picks. */
+  | ({ type: "design_request"; requestId: string; at?: number } & DesignBrief)
+  /** The card's answer: `started` names the design session. */
+  | { type: "design_resolved"; requestId: string; outcome: "started" | "declined"; session?: string; at?: number };
 
 /** A tool call. An Agent call has `agent` (the subagent's type) and, in
  *  `layout`, `steps`: the calls that ran under it, nested as deep as the
@@ -1098,7 +1115,9 @@ export type Item =
   | { kind: "note"; key: string; text: string; session?: string }
   | { kind: "queued"; key: string; reason: string }
   /** A service the agent asked the owner to connect: a card until `outcome`. */
-  | { kind: "connector"; key: string; requestId: string; service: string; reason: string; outcome?: "connected" | "skipped" };
+  | { kind: "connector"; key: string; requestId: string; service: string; reason: string; outcome?: "connected" | "skipped" }
+  /** A Claude design sub-session the agent offered: a card until `outcome`. */
+  | ({ kind: "design"; key: string; requestId: string; outcome?: "started" | "declined"; session?: string } & DesignBrief);
 
 /** Where an item with this engine id sits in the current turn, or -1. Ids
  *  are matched only after the last user message: an engine may reuse them
@@ -1292,6 +1311,10 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
       return [...items, { kind: "connector", key, requestId: ev.requestId, service: ev.service, reason: ev.reason }];
     case "connector_resolved":
       return items.map((it) => (it.kind === "connector" && it.requestId === ev.requestId ? { ...it, outcome: ev.outcome } : it));
+    case "design_request":
+      return [...items, { kind: "design", key, requestId: ev.requestId, brief: ev.brief, screens: ev.screens ?? [], sizes: ev.sizes ?? [], directions: ev.directions ?? 1, files: ev.files ?? [] }];
+    case "design_resolved":
+      return items.map((it) => (it.kind === "design" && it.requestId === ev.requestId ? { ...it, outcome: ev.outcome, ...(ev.session ? { session: ev.session } : {}) } : it));
     case "note":
       return [...items, ev.session ? { kind: "note", key, text: ev.text, session: ev.session } : { kind: "note", key, text: ev.text }];
     case "queued":
