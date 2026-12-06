@@ -37,6 +37,8 @@
   --mono: "JetBrains Mono", ui-monospace, monospace;
   /* The harnesses' own brand colours, for their marks (EngineIcon.tsx). */
   --brand-claude: #d97757;
+  /* Text on the Claude mark colour, in light and dark. */
+  --on-brand: #ffffff;
   --brand-gemini: #3186ff;
   --brand-gemini-green: #08b962;
   --brand-gemini-red: #f94543;
@@ -1243,7 +1245,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .design-frame-box iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
 .design-frame-hit { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: crosshair; }
 .design-frame-hit:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
-.design-pin, .design-pin-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-claude); color: #fff; font-size: 11px; font-weight: 600; }
+.design-pin, .design-pin-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-claude); color: var(--on-brand); font-size: 11px; font-weight: 600; }
 .design-pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 .design-pin.sent, .design-comments li.sent .design-pin-n { background: var(--muted); }
 .design-pin.new { outline: 2px dashed var(--brand-claude); outline-offset: 2px; }
