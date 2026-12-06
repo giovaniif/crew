@@ -1,0 +1,55 @@
+{
+  "ok": false,
+  "route": "new",
+  "build": {
+    "sha": "d11aef3ed372ad9c4e5284e9cdb8ae39569af729",
+    "short": "d11aef3",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T16:19:59.575Z"
+  },
+  "dir": ".verify/slack-mute-quiet-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 11838,
+      "steps": 2,
+      "failed": {
+        "step": 1,
+        "action": {
+          "expect": {
+            "css": ".slack-row",
+            "hasText": "general"
+          },
+          "count": 0
+        },
+        "reason": "expected {\"css\":\".slack-row\",\"hasText\":\"general\"} to be absent or hidden",
+        "screenshot": ".verify/slack-mute-quiet-desktop/fail-desktop-step1.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\" [disabled]\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Threads\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n  - text: No sessions yet.\n  - group \"Slack\":\n    - button \"Slack\" [expanded]\n    - button \"Slack list options\"\n    - button \"general Unread\"\n    - 'button \"Actions for #general\"'\n    - button \"TEST-Ana 1 unread\": TEST-Ana 1\n    - button \"Actions for TEST-Ana\"\n    - button \"TEST-Ana, TEST-Stranger 1 unread\": TEST-Ana, TEST-Stranger 1\n    - button \"Actions for TEST-Ana, TEST-Stranger\"\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - button \"Set up iPhone app\"\n- heading \"What should we work on?\" [level=1]\n- textbox \"Message\":\n  - /placeholder: Describe the task\n- button \"Attach files\"\n- button \"Dictate\"\n- button \"Voice mode\"\n- button \"Model Opus 5.5\": Opus 5.5\n- 'button \"Account: Claude, Default\"'\n- button \"Effort High\": High\n- button \"Ask first\"\n- button \"Send\" [disabled]\n- button \"iso-host\"\n- button \"work\"\n- text: Works in the folder itself\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 51%\": iso-host 0% · 51%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/slack-mute-quiet-desktop/after-restart-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 1 {\"expect\":{\"css\":\".slack-row\",\"hasText\":\"general\"},\"count\":0}: expected {\"css\":\".slack-row\",\"hasText\":\"general\"} to be absent or hidden",
+      "hint": "see .verify/slack-mute-quiet-desktop/fail-desktop-step1.png and the aria snapshot"
+    }
+  ]
+}
