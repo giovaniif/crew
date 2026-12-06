@@ -848,13 +848,15 @@ when that same older preference is still present.
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true}' --wait '{"op":"slack.inbox.imported"}'
-yv drive 'slack:#general' --viewport desktop --steps '[{"click":"role:button:Mute #general in Crew"},{"expect":"css:.slack-mute[aria-pressed=true]"}]'
-curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0GENERAL","user":"UANA","text":"TEST-quiet after restart","silent":true}'
+curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0RESTARTMUTE","name":"TEST-restart-mute"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0RESTARTMUTE","user":"UANA","text":"TEST-initial activity","silent":true}'
+yv api '{"op":"slack.inbox.import","channel":"C0RESTARTMUTE","on":true}' --wait '{"op":"slack.inbox.imported"}'
+yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/slack/T0TEST/C0RESTARTMUTE\""},{"click":"role:button:Mute #TEST-restart-mute in Crew"},{"expect":"css:.slack-mute[aria-pressed=true]"}]'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0RESTARTMUTE","user":"UANA","text":"TEST-quiet after restart","silent":true}'
 yv iso restart
 wait_for_preview() {
   for i in $(seq 80); do
-    yv state --full | jq -e --arg text "$1" 'any(.snapshot.slackInbox[]; .id == "C0GENERAL" and (.preview | contains($text)))' >/dev/null && return
+    yv state --full | jq -e --arg text "$1" 'any(.snapshot.slackInbox[]; .id == "C0RESTARTMUTE" and (.preview | contains($text)))' >/dev/null && return
     sleep 0.2
   done
   return 1
@@ -863,9 +865,9 @@ wait_for_preview 'TEST-quiet after restart'
 for vp in desktop mobile; do
   drawer='[]'
   if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
-  yv drive new --viewport "$vp" --out ".verify/slack-mute-quiet-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{shot:"after-restart"},{expect:{css:".slack-row",hasText:"general"},count:0}]')"
+  yv drive new --viewport "$vp" --out ".verify/slack-mute-quiet-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{expect:{css:".slack-row",hasText:"TEST-Ana"}},{shot:"after-restart"},{expect:{css:".slack-row",hasText:"TEST-restart-mute"},count:0}]')"
 done
-curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0GENERAL","user":"UANA","text":"<@UOWNER> TEST-mention after restart"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0RESTARTMUTE","user":"UANA","text":"<@UOWNER> TEST-mention after restart"}'
 wait_for_preview 'TEST-mention after restart'
 for vp in desktop mobile; do
   drawer='[]'
@@ -874,13 +876,13 @@ for vp in desktop mobile; do
 done
 yv api '{"op":"slack.inbox.import","channel":"G0PRIV","on":true}' --wait '{"op":"slack.inbox.imported"}'
 LEGACY='{"eval":"localStorage.setItem(\"yard.slack.mutedChannels\", JSON.stringify([JSON.stringify([\"T0TEST\",\"G0PRIV\"])]))"}'
-yv drive 'slack:#secret-plans' --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{reload:true},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
+yv drive new --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{reload:true},{eval:"location.hash = \"#/slack/T0TEST/G0PRIV\""},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
 for i in $(seq 80); do
   yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "G0PRIV" and .muted == true)' >/dev/null && break
   sleep 0.2
 done
 yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "G0PRIV" and .muted == true)'
-yv drive 'slack:#secret-plans' --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{expect:"css:.slack-mute[aria-pressed=true]"},{click:"role:button:Mute #secret-plans in Crew"},{expect:"css:.slack-mute[aria-pressed=false]"},{reload:true},{expect:"css:.slack-mute[aria-pressed=false]"}]')"
+yv drive new --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{eval:"location.hash = \"#/slack/T0TEST/G0PRIV\""},{expect:"css:.slack-mute[aria-pressed=true]"},{click:"role:button:Mute #secret-plans in Crew"},{expect:"css:.slack-mute[aria-pressed=false]"},{reload:true},{expect:"css:.slack-mute[aria-pressed=false]"}]')"
 ```
 
 ### unread-channel-and-selected-row-look-different
