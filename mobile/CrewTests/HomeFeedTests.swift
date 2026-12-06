@@ -3,14 +3,14 @@ import XCTest
 
 @MainActor
 final class HomeFeedTests: XCTestCase {
-    func testFeedIncludesEachKindWithoutDuplicatingAgentChatsOrAutomationRuns() {
+    func testFeedShowsMatesAndSessionsWhileSlackRemainsConnected() {
         let transport = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: transport)
         yard.start()
         transport.say([
             "op": "snapshot",
             "sessions": [
-                ["id": "s1", "title": "Session", "updatedAt": 6_000, "status": "needs_approval"],
+                ["id": "s1", "title": "Session", "updatedAt": 6_000, "status": "needs_approval", "pinned": true],
                 ["id": "old", "title": "Archived", "archived": true],
                 ["id": "a1", "title": "Agent chat", "updatedAt": 5_000],
                 ["id": "r1", "title": "Automation run", "automation": "run1"]
@@ -28,12 +28,13 @@ final class HomeFeedTests: XCTestCase {
         ])
 
         let feed = yard.homeFeed.sorted(by: FeedItem.mostRecentFirst)
-        XCTAssertEqual(feed.map(\.title), ["#ios", "Session", "Reviewer", "Ana", "Idle"])
-        XCTAssertEqual(feed.map(\.filter), [.slack, .sessions, .agents, .slack, .agents])
-        XCTAssertEqual(feed.filter(\.needsAttention).map(\.title), ["#ios", "Session"])
-        XCTAssertEqual(feed.filter(\.pinned).map(\.title), ["#ios"])
-        XCTAssertEqual(feed[2].id, .session("a1"))
-        XCTAssertEqual(feed[4].id, .agent("idle"))
+        XCTAssertEqual(feed.map(\.title), ["Session", "Reviewer", "Idle"])
+        XCTAssertEqual(feed.map(\.filter), [.sessions, .agents, .agents])
+        XCTAssertEqual(feed.filter(\.needsAttention).map(\.title), ["Session"])
+        XCTAssertEqual(feed.filter(\.pinned).map(\.title), ["Session"])
+        XCTAssertEqual(feed.first { $0.title == "Reviewer" }?.id, .session("a1"))
+        XCTAssertEqual(feed.first { $0.title == "Idle" }?.id, .agent("idle"))
+        XCTAssertEqual(yard.slack.inbox.map(\.name), ["#ios", "Ana"])
         XCTAssertTrue(yard.homeSessions.contains { $0.id == "old" })
     }
 
