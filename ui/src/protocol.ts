@@ -114,7 +114,31 @@ export interface DesignState {
   /** The design session this one continues on another account, and the one that continued it. */
   continues?: string;
   continuedIn?: string;
+  /** The direction the owner picked (D5): its spec is being written, was handed back, or was not written. */
+  picked?: DesignPick | null;
   rounds: { round: number; at: number; version?: string | null; frames: { name: string; bytes: number }[] }[];
+}
+
+export interface DesignPick {
+  direction: string;
+  round: number;
+  status: "writing" | "done" | "failed";
+}
+
+/** A picked direction, handed back to the session that asked (`design_handback`):
+ *  the frames are copied to `.crew/design/<session>/picked/`, the spec's four
+ *  sections are cut short for the card, `comments` counts the owner's on it. */
+export interface DesignHandback {
+  session: string;
+  title: string;
+  direction: string;
+  round: number;
+  url?: string | null;
+  frames: string[];
+  spec: { tokens: string; components: string; states: string; build: string };
+  specPath: string;
+  comments: number;
+  at?: number;
 }
 
 /** What a design session is asked for: by an agent's card (`design_request`)
@@ -1019,7 +1043,9 @@ export type AgentEvent =
   /** The agent offers the owner a Claude design sub-session (`design_with_claude`); nothing starts until he picks. */
   | ({ type: "design_request"; requestId: string; at?: number } & DesignBrief)
   /** The card's answer: `started` names the design session. */
-  | { type: "design_resolved"; requestId: string; outcome: "started" | "declined"; session?: string; at?: number };
+  | { type: "design_resolved"; requestId: string; outcome: "started" | "declined"; session?: string; at?: number }
+  /** A design session handed back the direction the owner picked. */
+  | ({ type: "design_handback" } & DesignHandback);
 
 /** A tool call. An Agent call has `agent` (the subagent's type) and, in
  *  `layout`, `steps`: the calls that ran under it, nested as deep as the
@@ -1133,7 +1159,9 @@ export type Item =
   /** A service the agent asked the owner to connect: a card until `outcome`. */
   | { kind: "connector"; key: string; requestId: string; service: string; reason: string; outcome?: "connected" | "skipped" }
   /** A Claude design sub-session the agent offered: a card until `outcome`. */
-  | ({ kind: "design"; key: string; requestId: string; outcome?: "started" | "declined"; session?: string } & DesignBrief);
+  | ({ kind: "design"; key: string; requestId: string; outcome?: "started" | "declined"; session?: string } & DesignBrief)
+  /** A design session's hand-back: its picked frames and spec. */
+  | { kind: "design_handback"; key: string; handback: DesignHandback };
 
 /** Where an item with this engine id sits in the current turn, or -1. Ids
  *  are matched only after the last user message: an engine may reuse them
@@ -1331,6 +1359,10 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
       return [...items, { kind: "design", key, requestId: ev.requestId, brief: ev.brief, screens: ev.screens ?? [], sizes: ev.sizes ?? [], directions: ev.directions ?? 1, files: ev.files ?? [] }];
     case "design_resolved":
       return items.map((it) => (it.kind === "design" && it.requestId === ev.requestId ? { ...it, outcome: ev.outcome, ...(ev.session ? { session: ev.session } : {}) } : it));
+    case "design_handback": {
+      const { type: _, ...handback } = ev;
+      return [...items, { kind: "design_handback", key, handback }];
+    }
     case "note":
       return [...items, ev.session ? { kind: "note", key, text: ev.text, session: ev.session } : { kind: "note", key, text: ev.text }];
     case "queued":

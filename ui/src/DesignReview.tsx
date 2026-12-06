@@ -5,7 +5,7 @@
 // sends the request with the round's unsent pins as a normal message.
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ArtifactViewProps } from "./artifactKinds";
-import type { Artifact } from "./protocol";
+import type { Artifact, DesignPick } from "./protocol";
 import { frameLabel } from "./DesignCard";
 
 export interface DesignComment {
@@ -32,6 +32,8 @@ export interface DesignData {
   sizes: string[];
   rounds: DesignRound[];
   comments: DesignComment[];
+  /** The direction picked for hand-back (D5), and how far its spec is. */
+  picked: DesignPick | null;
 }
 
 const FRAME = /^[\w.-]{1,120}\.html$/;
@@ -75,7 +77,12 @@ export function designData(raw: unknown): DesignData {
   const directions = [...new Set([...LETTERS.slice(0, count), ...seen])].sort();
   const sizes = list(d.sizes).filter((s): s is string => typeof s === "string");
   const comments = list(d.comments).map(comment).filter((c): c is DesignComment => !!c);
-  return { url: designUrl(d.url), directions, sizes, rounds, comments };
+  const p = record(d.picked);
+  const picked: DesignPick | null =
+    typeof p.direction === "string" && /^[A-D]$/.test(p.direction) && typeof p.round === "number" && (p.status === "writing" || p.status === "done" || p.status === "failed")
+      ? { direction: p.direction, round: p.round, status: p.status }
+      : null;
+  return { url: designUrl(d.url), directions, sizes, rounds, comments, picked };
 }
 
 /** A frame's pins in one round, numbered in the order they were made. */
@@ -245,6 +252,8 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [ask, setAsk] = useState("");
   const [sending, setSending] = useState(false);
+  const [picking, setPicking] = useState<string | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
 
   if (!round) return <p className="artifact-state muted">No frames yet. They show here when the first round is in.</p>;
 
@@ -282,9 +291,35 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
     setSending(false);
   };
 
-  const column = (title: string, list: string[]) => (
+  const pick = async (letter: string) => {
+    setPickError(null);
+    setPicking(letter);
+    const result = await actions.pickDesign(artifact.sessionId, letter, round.round);
+    setPicking(null);
+    if (result.error) setPickError(result.error);
+  };
+  const writing = d.picked?.status === "writing";
+  const pickState = (letter: string) => {
+    const p = d.picked;
+    if (!p || p.direction !== letter || p.round !== round.round) return null;
+    if (p.status === "writing") return "Claude is writing its spec…";
+    if (p.status === "done") return "Picked · handed back";
+    return null;
+  };
+
+  const column = (title: string, list: string[], letter?: string) => (
     <section key={title} className="design-direction" aria-label={title}>
-      <h3 className="design-direction-title">{title}</h3>
+      <div className="design-direction-head">
+        <h3 className="design-direction-title">{title}</h3>
+        <span className="spacer" />
+        {letter && (pickState(letter) ? (
+          <span className={`design-picked ${d.picked?.status === "writing" ? "writing" : ""}`} role="status">{pickState(letter)}</span>
+        ) : (
+          <button type="button" className="btn btn-small" disabled={writing || picking !== null || !list.length} onClick={() => void pick(letter)}>
+            Pick {letter}
+          </button>
+        ))}
+      </div>
       {list.length ? list.map((f) => (
         <Frame key={`${round.round}/${f}`} artifact={artifact} round={round.round} frame={f} comments={d.comments}
           draft={draft} setDraft={setDraft} save={save} remove={remove} actions={actions} />
@@ -310,9 +345,10 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
         <span className="spacer" />
         {d.url && <a className="small design-out" href={d.url} target="_blank" rel="noopener noreferrer">Open in Claude Design ↗</a>}
       </div>
+      {pickError && <p className="error-line small" role="alert">{pickError}</p>}
       <p className="muted small design-review-hint">Round {round.round}{round.round !== latest ? ` of ${latest}` : ""}. Click a frame to pin a comment.</p>
       <div className="design-columns">
-        {columns.map((l) => column(l === "?" ? "Frames" : `Direction ${l}`, byDirection(l)))}
+        {columns.map((l) => (l === "?" ? column("Frames", byDirection(l)) : column(`Direction ${l}`, byDirection(l), l)))}
         {other.length > 0 && column("Other", other)}
       </div>
       <form className="design-revise" onSubmit={(e) => { e.preventDefault(); void revise(); }}>

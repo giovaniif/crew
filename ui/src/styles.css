@@ -1262,6 +1262,14 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .design-card-grid { display: flex; align-items: flex-end; gap: 4px; }
 .design-card-grid span { display: grid; place-items: center; width: 40px; height: 26px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--muted); font-size: 10px; }
 .design-card-grid span.iphone { width: 14px; height: 30px; }
+.design-direction-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.design-picked { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ok) 12%, transparent); color: var(--ok-ink); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.design-picked.writing { background: var(--fill); color: var(--muted); }
+.design-handback { gap: 10px; border-color: color-mix(in srgb, var(--ok) 35%, var(--line-strong)); }
+.design-spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 10px 16px; margin: 0; padding-top: 10px; border-top: 1px solid var(--line); }
+.design-spec dt { margin-bottom: 2px; }
+.design-spec dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.row-frames.ok { color: var(--ok-ink); font-family: inherit; }
 .design-live.limited { border-color: var(--warn-border); }
 .design-limit { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--warn-border); border-radius: 10px; color: var(--warn-ink); background: var(--warn-fill); }
 .design-limit .muted { color: var(--warn-ink); opacity: 0.85; }
