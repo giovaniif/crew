@@ -84,11 +84,17 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const shown = useMemo(() => accounts.filter((a) => scope === "all" || accountKey(a) === scope), [accounts, scope]);
   const keyOf = (a: ConnectorAccount) => mcpKey(host, a.engine, a.account);
 
-  // One probe per engine at a time. Claude's startup can be slow, so it
-  // must not stop Codex or Crew-held accounts from becoming usable.
+  // One probe per engine at a time. A ready account can still be viewed
+  // on its own while the all-accounts list waits for a slower engine.
   const [recheck, setRecheck] = useState<string[]>([]);
   const listable = useMemo(() => accounts.filter((a) => !a.signedOut), [accounts]);
-  const loading = listable.some((a) => state.mcp[keyOf(a)]?.loading);
+  const loading = listable.some((a) => recheck.includes(keyOf(a)) || state.mcp[keyOf(a)]?.loading);
+  const [refreshInventory, setRefreshInventory] = useState<State["mcp"] | null>(null);
+  useEffect(() => {
+    if (!loading || !online) setRefreshInventory(null);
+    if (!online) setRecheck([]);
+  }, [loading, online]);
+  const inventory = refreshInventory ?? state.mcp;
   useEffect(() => {
     if (!online) return;
     const busy = new Set(listable.filter((a) => state.mcp[keyOf(a)]?.loading).map((a) => a.engine));
@@ -111,11 +117,13 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     setFlows({});
     setOpen(null);
     setScope("all");
+    setRecheck([]);
+    setRefreshInventory(null);
   }, [host]);
 
   const listed = useMemo(
-    () => groupServices(shown.map((account) => ({ account, servers: state.mcp[keyOf(account)]?.servers ?? [] }))),
-    [host, shown, state.mcp],
+    () => groupServices(shown.map((account) => ({ account, servers: inventory[keyOf(account)]?.servers ?? [] }))),
+    [host, shown, inventory],
   );
   // A request made in a run nobody watched still stands under Needs you.
   const asks = useMemo<Ask[]>(() => Object.values(state.sessions)
@@ -143,7 +151,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const inSection = (section: ServiceSection) => found.filter((s) => sectionFor(s) === section);
 
   // Only where the account's servers are known: one that could not be listed might have it already.
-  const startable = (s: Service) => shown.filter((a) => state.mcp[keyOf(a)]?.servers).map((a) => targetFor(s, a)).filter((t): t is ConnectTarget => !!t && (t.kind === "auth" || t.kind === "add"));
+  const startable = (s: Service) => shown.filter((a) => inventory[keyOf(a)]?.servers).map((a) => targetFor(s, a)).filter((t): t is ConnectTarget => !!t && (t.kind === "auth" || t.kind === "add"));
   const start = (s: Service, only?: ConnectorAccount) => {
     const targets = startable(s).filter((t) => !only || accountKey(t.account) === accountKey(only));
     if (!targets.length) return;
@@ -214,11 +222,16 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const cardProps = (s: Service) => ({ service: s, accounts: shown, asks: asks.filter((a) => a.id === s.id), onSession: (id: string) => actions.go({ page: "session", id }), ...flowProps(s), targets: startable(s), onConnect: () => start(s), onOpen: () => setOpen(s.id), onReconnect: (t: ConnectTarget) => actions.mcpReconnect(host, t.account.engine, t.account.account, t.server) });
 
   const refresh = (
-    <button className="btn-icon cx-refresh" aria-label={loading ? "Checking…" : "Check again"} title={loading ? "Checking…" : "Check again"} disabled={!online || loading || !listable.length} onClick={() => setRecheck(listable.map(keyOf))}>
+    <button className="btn-icon cx-refresh" aria-label={loading ? "Checking…" : "Check again"} title={loading ? "Checking…" : "Check again"} disabled={!online || loading || !listable.length} onClick={() => { setRefreshInventory(state.mcp); setRecheck(listable.map(keyOf)); }}>
       <Icon d={REFRESH} size={15} />
     </button>
   );
-  const checking = online && listable.some((a) => !state.mcp[keyOf(a)]?.servers && !state.mcp[keyOf(a)]?.error);
+  // Publish the assembled list once per scope so late account results cannot
+  // insert cards or move Messaging while someone is scrolling it.
+  const checking = online && shown.some((a) => {
+    const status = inventory[keyOf(a)];
+    return !a.signedOut && !status?.servers && !status?.error;
+  });
   const needs = inSection("needs");
   const connected = inSection("connected");
   const available = inSection("available");
@@ -261,62 +274,67 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           </div>
 
           {!online && <p className="cx-notice muted" role="status">Connect to {hostName(state, host)} to view or change its connectors.</p>}
-          {online && shown.filter((a) => a.signedOut).map((a) => (
-            <p key={accountKey(a)} className="cx-notice cx-notice-warn" role="status">
-              <span>{accountText(a)} is logged out on {hostName(state, host)}, so its connectors cannot be listed.</span>
-              <button className="btn btn-small" onClick={() => actions.go({ page: "hosts", host, tab: "engines" })}>Log in</button>
-            </p>
-          ))}
-          {online && shown.filter((a) => state.mcp[keyOf(a)]?.error && !state.mcp[keyOf(a)]?.servers).map((a) =>
-            // A yardd from before it held connectors itself refuses the engine.
-            a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(state.mcp[keyOf(a)]!.error!) ? (
-              <p key={accountKey(a)} className="cx-notice muted" role="status">Update Crew on {hostName(state, host)} to connect services for {a.name}.</p>
-            ) : (
-              <p key={accountKey(a)} className="cx-notice bad" role="alert">{accountText(a)}: {shortError(state.mcp[keyOf(a)]!.error)}</p>
-            ),
-          )}
-          {checking && !services.some((s) => s.entries.length) && <p className="cx-notice muted" role="status">Checking connectors…</p>}
+          {checking ? (
+            <p className="cx-notice muted" role="status">Checking connectors…</p>
+          ) : (
+            <>
+                {online && shown.filter((a) => a.signedOut).map((a) => (
+                  <p key={accountKey(a)} className="cx-notice cx-notice-warn" role="status">
+                    <span>{accountText(a)} is logged out on {hostName(state, host)}, so its connectors cannot be listed.</span>
+                    <button className="btn btn-small" onClick={() => actions.go({ page: "hosts", host, tab: "engines" })}>Log in</button>
+                  </p>
+                ))}
+                {online && shown.filter((a) => inventory[keyOf(a)]?.error && !inventory[keyOf(a)]?.servers).map((a) =>
+                  // A yardd from before it held connectors itself refuses the engine.
+                  a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(inventory[keyOf(a)]!.error!) ? (
+                    <p key={accountKey(a)} className="cx-notice muted" role="status">Update Crew on {hostName(state, host)} to connect services for {a.name}.</p>
+                  ) : (
+                    <p key={accountKey(a)} className="cx-notice bad" role="alert">{accountText(a)}: {shortError(inventory[keyOf(a)]!.error)}</p>
+                  ),
+                )}
 
-          {needs.length > 0 && (
-            <Section title="Needs you" count={needs.length}>
-              <div className="cx-grid">{needs.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
-            </Section>
-          )}
-          {connected.length > 0 && (
-            <Section title="Connected" count={connected.length}>
-              <div className="cx-grid">{connected.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
-            </Section>
-          )}
-          {online && (available.length > 0 || !query.trim()) && (
-            <Section title="Available" note="Each signs in on the service’s own page.">
-              <div className="cx-grid">
-                {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
-                {!query.trim() && shown.some((a) => !a.signedOut) && (
-                  <div className="cx-avail cx-avail-own">
-                    <span className="cx-tile cx-tile-md cx-tile-empty" aria-hidden="true"><Icon d={PLUS} size={16} /></span>
-                    <span className="cx-avail-text"><strong>Your own server</strong><span className="muted small">Any https MCP address</span></span>
-                    <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>Add</button>
+                {needs.length > 0 && (
+                  <Section title="Needs you" count={needs.length}>
+                    <div className="cx-grid">{needs.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
+                  </Section>
+                )}
+                {connected.length > 0 && (
+                  <Section title="Connected" count={connected.length}>
+                    <div className="cx-grid">{connected.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
+                  </Section>
+                )}
+                {online && (available.length > 0 || !query.trim()) && (
+                  <Section title="Available" note="Each signs in on the service’s own page.">
+                    <div className="cx-grid">
+                      {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
+                      {!query.trim() && shown.some((a) => !a.signedOut) && (
+                        <div className="cx-avail cx-avail-own">
+                          <span className="cx-tile cx-tile-md cx-tile-empty" aria-hidden="true"><Icon d={PLUS} size={16} /></span>
+                          <span className="cx-avail-text"><strong>Your own server</strong><span className="muted small">Any https MCP address</span></span>
+                          <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>Add</button>
+                        </div>
+                      )}
+                      {page.more > 0 && (
+                        <p className="cx-more muted small" role="status">
+                          {page.more} more {page.more === 1 ? "service is" : "services are"} not shown. Search to find one.
+                        </p>
+                      )}
+                    </div>
+                  </Section>
+                )}
+                {query.trim() && !found.length && (
+                  <div className="cx-empty muted" role="status">
+                    No connectors match your search.
+                    <button className="btn-text btn-small" onClick={() => setQuery("")}>Clear search</button>
                   </div>
                 )}
-                {page.more > 0 && (
-                  <p className="cx-more muted small" role="status">
-                    {page.more} more {page.more === 1 ? "service is" : "services are"} not shown. Search to find one.
-                  </p>
-                )}
-              </div>
-            </Section>
-          )}
-          {query.trim() && !found.length && (
-            <div className="cx-empty muted" role="status">
-              No connectors match your search.
-              <button className="btn-text btn-small" onClick={() => setQuery("")}>Clear search</button>
-            </div>
-          )}
 
-          {state.slack && (
-            <Section title="Messaging" note="Your own Slack, and who can talk to your mates there.">
-              <div className="connector-apps"><SlackCard state={state} actions={actions} /></div>
-            </Section>
+                {state.slack && (
+                  <Section title="Messaging" note="Your own Slack, and who can talk to your mates there.">
+                    <div className="connector-apps"><SlackCard state={state} actions={actions} /></div>
+                  </Section>
+                )}
+            </>
           )}
         </div>
       </div>
