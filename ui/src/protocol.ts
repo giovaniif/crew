@@ -1128,7 +1128,7 @@ export type Item =
   /** A turn's span, for "Worked for 1m 12s". Not drawn by itself. */
   | { kind: "turn"; key: string; start?: number; end?: number; status: string }
   | ToolItem
-  | { kind: "artifact"; key: string; artifact: ArtifactRef; pendingEdit?: number }
+  | { kind: "artifact"; key: string; artifact: ArtifactRef; pendingEdit?: number; previous?: ArtifactRef[] }
   | { kind: "diff"; key: string; files: ChangedFile[] }
   | {
       kind: "approval";
@@ -1213,7 +1213,10 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
       const item = items[index];
       if (item.kind !== "artifact" || item.artifact.revision >= ev.artifact.revision) return items;
       const updated = items.slice();
-      updated[index] = { ...item, artifact: ev.artifact, ...edit };
+      const previous = item.artifact.kind === "board" && item.artifact.turn !== ev.artifact.turn
+        ? [...(item.previous ?? []), item.artifact]
+        : item.previous;
+      updated[index] = { ...item, artifact: ev.artifact, ...edit, ...(previous ? { previous } : {}) };
       return updated;
     }
     case "artifact_edits_sent":
