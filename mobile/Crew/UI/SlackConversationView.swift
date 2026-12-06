@@ -40,6 +40,15 @@ struct SlackConversationView: View {
                                 Label(conversation.favorite ? "Unpin" : "Pin", systemImage: conversation.favorite ? "pin.fill" : "pin")
                             }
                         }
+                        if let muted = conversation.muted {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button {
+                                    yard.slackMute(team: team, channel: channel, on: !muted)
+                                } label: {
+                                    Label(muted ? "Unmute in Crew" : "Mute in Crew", systemImage: muted ? "bell.slash" : "bell")
+                                }
+                            }
+                        }
                     }
             } else {
                 ContentUnavailableView {

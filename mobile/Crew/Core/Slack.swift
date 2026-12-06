@@ -20,6 +20,8 @@ struct SlackConversation: Identifiable, Equatable, Sendable {
     var preview: String
     var previewFrom: String
     var favorite: Bool
+    /// Nil when the host cannot save a mute for this conversation.
+    var muted: Bool?
     var face: String
 
     var id: String { "\(team)/\(channel)" }
@@ -49,6 +51,7 @@ struct SlackConversation: Identifiable, Equatable, Sendable {
         preview = j["preview"].text
         previewFrom = j["previewFrom"].text
         favorite = j["favorite"].bool ?? false
+        muted = j.object?["muted"].map { $0.bool ?? false }
         face = j["face"].text
     }
 }

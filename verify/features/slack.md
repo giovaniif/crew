@@ -788,9 +788,9 @@ yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}
 
 ### mute-a-channel-in-crew
 
-A muted Slack channel stays out of the normal sidebar across reloads and
-ordinary messages. Direct and channel-wide unread mentions bring it back
-with a badge. The palette can still open the channel by name.
+A muted Slack channel stays out of the normal sidebar across reloads,
+fresh browser profiles and ordinary messages. Direct and channel-wide unread mentions bring it
+back with a badge. The palette can still open the channel by name.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
@@ -814,10 +814,8 @@ for vp in desktop mobile; do
     return 1
   }
   say 'TEST-hello' 'TEST-hello'
-  toggled=$(yv drive "slack:#$name" --viewport "$vp" --steps "$(jq -nc --arg name "$name" '[{expect:("role:heading:#" + $name)},{shot:"before-mute"},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=true]"},{shot:"muted-channel"},{reload:true},{expect:"css:.slack-mute[aria-pressed=true]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")"}]')")
-  saved=$(jq -er '.runs[0].notes[-1].value' <<< "$toggled")
-  jq -e --arg id "$id" 'any(.[]; fromjson == ["T0TEST",$id])' <<< "$saved"
-  restore=$(jq -nc --arg saved "$saved" '[{eval:("localStorage.setItem(\"yard.slack.mutedChannels\", " + ($saved | tojson) + ")")},{reload:true}]')
+  yv drive "slack:#$name" --viewport "$vp" --steps "$(jq -nc --arg name "$name" '[{expect:("role:heading:#" + $name)},{shot:"before-mute"},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=true]"},{shot:"muted-channel"},{reload:true},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
+  yv state --full | jq -e --arg id "$id" 'any(.snapshot.slackInbox[]; .id == $id and .muted == true)'
   drawer='[]'
   close_drawer='[]'
   if [ "$vp" = mobile ]; then
@@ -826,15 +824,65 @@ for vp in desktop mobile; do
   fi
 
   say 'TEST-quiet activity' 'TEST-quiet'
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0},{shot:"quiet-channel"},{click:"role:button:Go to session or page"},{fill:"role:combobox:Search sessions, pages and Slack",value:$name},{expect:{css:".navigation-option",hasText:$name}},{press:"Enter"},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson drawer "$drawer" --arg name "$name" '$drawer + [{expect:{css:".slack-row",hasText:$name},count:0},{shot:"quiet-channel"},{click:"role:button:Go to session or page"},{fill:"role:combobox:Search sessions, pages and Slack",value:$name},{expect:{css:".navigation-option",hasText:$name}},{press:"Enter"},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
 
   if [ "$vp" = desktop ]; then
     say '<@UOWNER> TEST-mention' 'TEST-mention'
   else
     say '<!channel> TEST-mention' 'TEST-mention'
   fi
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson restore "$restore" --argjson drawer "$drawer" --argjson close "$close_drawer" --arg name "$name" '$restore + $drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}}] + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0}] + $close + [{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"},{eval:"localStorage.getItem(\"yard.slack.mutedChannels\")",equals:"[]"}]')"
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson drawer "$drawer" --argjson close "$close_drawer" --arg name "$name" '$drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}}] + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0}] + $close + [{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"}]')"
+  yv state --full | jq -e --arg id "$id" 'any(.snapshot.slackInbox[]; .id == $id and .muted == false)'
 done
+```
+
+### mute-a-channel-across-devices-and-restarts
+
+Mute an imported channel in one browser. After yardd restarts and catches
+up, a fresh browser and the phone-sized drawer both keep ordinary activity
+out of the sidebar. A mention still brings the channel back. A browser
+mute from an older version is imported once, so an explicit unmute wins
+when that same older preference is still present.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0RESTARTMUTE","name":"TEST-restart-mute"}'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0RESTARTMUTE","user":"UANA","text":"TEST-initial activity","silent":true}'
+yv api '{"op":"slack.inbox.import","channel":"C0RESTARTMUTE","on":true}' --wait '{"op":"slack.inbox.imported"}'
+yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/slack/T0TEST/C0RESTARTMUTE\""},{"click":"role:button:Mute #TEST-restart-mute in Crew"},{"expect":"css:.slack-mute[aria-pressed=true]"}]'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0RESTARTMUTE","user":"UANA","text":"TEST-quiet after restart","silent":true}'
+yv iso restart
+wait_for_preview() {
+  for i in $(seq 80); do
+    yv state --full | jq -e --arg text "$1" 'any(.snapshot.slackInbox[]; .id == "C0RESTARTMUTE" and (.preview | contains($text)))' >/dev/null && return
+    sleep 0.2
+  done
+  return 1
+}
+wait_for_preview 'TEST-quiet after restart'
+for vp in desktop mobile; do
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  yv drive new --viewport "$vp" --out ".verify/slack-mute-quiet-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{expect:{css:".slack-row",hasText:"TEST-Ana"}},{shot:"after-restart"},{expect:{css:".slack-row",hasText:"TEST-restart-mute"},count:0}]')"
+done
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0RESTARTMUTE","user":"UANA","text":"<@UOWNER> TEST-mention after restart"}'
+wait_for_preview 'TEST-mention after restart'
+for vp in desktop mobile; do
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  yv drive new --viewport "$vp" --out ".verify/slack-mute-mention-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"mention-after-restart"}]')"
+done
+yv api '{"op":"slack.inbox.import","channel":"G0PRIV","on":true}' --wait '{"op":"slack.inbox.imported"}'
+LEGACY='{"eval":"localStorage.setItem(\"yard.slack.mutedChannels\", JSON.stringify([JSON.stringify([\"T0TEST\",\"G0PRIV\"])]))"}'
+yv drive new --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{reload:true},{eval:"location.hash = \"#/slack/T0TEST/G0PRIV\""},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
+for i in $(seq 80); do
+  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "G0PRIV" and .muted == true)' >/dev/null && break
+  sleep 0.2
+done
+yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "G0PRIV" and .muted == true)'
+yv drive new --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{eval:"location.hash = \"#/slack/T0TEST/G0PRIV\""},{expect:"css:.slack-mute[aria-pressed=true]"},{click:"role:button:Mute #secret-plans in Crew"},{expect:"css:.slack-mute[aria-pressed=false]"},{reload:true},{expect:"css:.slack-mute[aria-pressed=false]"}]')"
 ```
 
 ### unread-channel-and-selected-row-look-different

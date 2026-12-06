@@ -976,6 +976,7 @@ export interface Actions {
   slackUpload(team: string, channel: string, files: File[], text: string, thread?: string, mentions?: string[], people?: string[]): Promise<{ error?: string }>;
   /** His star on a conversation, on or off. */
   slackFavorite(team: string, channel: string, on: boolean): void;
+  slackMute(team: string, channel: string, on: boolean, ifUnset?: boolean): void;
   /** The people of his workspace, to mention. */
   slackPeople(): Promise<SlackPerson[]>;
   /** Slack members' names by id, as yardd knows them: an agent's answer
@@ -1490,6 +1491,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         return reply.error ? { error: reply.error as string } : {};
       },
       slackFavorite: (team, channel, on) => post(inboxOp({ op: "slack.inbox.favorite", team, channel, on })),
+      slackMute: (team, channel, on, ifUnset) => post(inboxOp({ op: "slack.inbox.mute", team, channel, on, ifUnset })),
       slackPeople: async () => {
         const reply = await ask(inboxOp({ op: "slack.inbox.people" }), 30_000);
         return reply.error ? [] : ((reply.people as SlackPerson[] | undefined) ?? []);

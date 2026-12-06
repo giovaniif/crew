@@ -40,6 +40,10 @@ extension Yard {
         send(inboxOp(["op": "slack.inbox.favorite", "team": .string(team), "channel": .string(channel), "on": .bool(on)]))
     }
 
+    func slackMute(team: String, channel: String, on: Bool) {
+        send(inboxOp(["op": "slack.inbox.mute", "team": .string(team), "channel": .string(channel), "on": .bool(on)]))
+    }
+
     /// Posts as him; nil when Slack took it, else why not.
     func slackSend(team: String, channel: String, text: String, thread: String?, mentions: [String], people: [String]) async -> String? {
         var msg: [String: JSON] = ["op": "slack.inbox.send", "team": .string(team), "channel": .string(channel), "text": .string(text)]

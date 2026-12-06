@@ -169,6 +169,10 @@ struct MyApp {
     /// Channels he joins from now on come into Crew by themselves
     /// (`slack.inbox.autoImport`; inbox.rs).
     auto_import: bool,
+    /// Inbox display preferences, shared by clients of this connection.
+    /// Explicit unmute wins over a mute left in an older browser.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    muted_channels: std::collections::BTreeMap<String, bool>,
 }
 
 impl MyApp {
@@ -1692,6 +1696,11 @@ async fn me_installed(app: &Arc<App>, mut rec: MyApp) {
             if let Some(w) = c.workspaces.iter_mut().find(|w| w.team_id == team) {
                 w.team_name = team_name;
             }
+        }
+        if let Some(me) = c.me.as_mut().filter(|m| m.team_id == team && m.user_id == rec.user_id) {
+            rec.muted_channels = std::mem::take(&mut me.muted_channels);
+        } else {
+            rec.muted_channels.clear();
         }
         c.me = Some(rec);
     });

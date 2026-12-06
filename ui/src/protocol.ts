@@ -262,6 +262,8 @@ export interface SlackConversation {
   previewFrom?: string;
   /** His star on it, kept in Crew (not Slack's own). */
   favorite?: boolean;
+  /** Crew's shared mute. Null while unset, absent on older hosts and DMs. */
+  muted?: boolean | null;
   /** A channel shown in the sidebar. Live unimported channels feed Threads. */
   imported?: boolean;
   /** Opened from Threads: its page is reachable without importing it. */
