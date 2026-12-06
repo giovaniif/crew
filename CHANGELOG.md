@@ -9,6 +9,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - A Codex, OpenCode, Grok or Gemini session can offer a Claude design when the work is design: a card in its thread shows the brief it drafted, the files to read and the Claude account to use. Design with Claude starts it; Keep it in Codex tells the agent to do it itself. The Claude mark next to Attach files opens the same brief, empty, for any session.
 - A design in progress shows in the thread of the session it is for: which account it runs on, a link to the project in Claude Design, how many frames are drawn, and a small preview of each as it lands. Its sidebar row counts the frames too.
 - Picking the Claude account for a design shows each account's plan, login, what is left of its 5-hour and week usage, and whether it can make Claude Design projects. An account running low says when it resets. Remember for the repo can be unticked.
+- When a design's Claude account runs out of usage, its card says which limit ran out, when it resets and how far the design got. Continue on another account starts a new design session from the same brief and the frames so far; Wait for reset keeps it where it is.
 
 ## 0.33.5 (2026-12-06)
 

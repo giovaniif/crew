@@ -107,6 +107,13 @@ export interface DesignState {
   sizes?: string[];
   /** Frames written since the last round, as the session draws them. */
   ready?: string[];
+  /** The brief it was started with, for `design.continue`. */
+  brief?: { brief: string; screens: string[]; sizes: string[]; directions: number | null; files: string[] };
+  /** Its account ran out of usage: the window (`five_hour`, `seven_day`, …) and when it resets (epoch seconds). */
+  limit?: { window: string | null; resetsAt: number | null; at: number };
+  /** The design session this one continues on another account, and the one that continued it. */
+  continues?: string;
+  continuedIn?: string;
   rounds: { round: number; at: number; version?: string | null; frames: { name: string; bytes: number }[] }[];
 }
 
