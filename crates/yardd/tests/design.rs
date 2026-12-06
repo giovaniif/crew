@@ -388,3 +388,59 @@ async fn a_design_out_of_usage_continues_on_another_account() {
     assert_eq!(again["op"], "error", "{again}");
     assert!(again["message"].as_str().unwrap().contains("already continued"), "{again}");
 }
+
+/// Review in Crew (D4): each captured round is a revision of the design
+/// session's `design` artifact (frames by round, the project's link), and the
+/// owner's comments, saved as artifact edits, carry over to the next round.
+#[tokio::test]
+async fn each_round_is_a_design_artifact_and_comments_carry_over() {
+    let sb = Sandbox::new("design-review");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    let repo = sb.folder("TEST-app");
+
+    let created = ask(&mut c, json!({ "op": "design.start", "cwd": repo, "brief": "TEST-billing", "sizes": ["desktop", "iphone"], "directions": 1 }), "created").await;
+    let sid = created["sessionId"].as_str().unwrap_or_else(|| panic!("{created}")).to_string();
+    let artifact_rev = |c: &Client, n: u64| c.events(&sid).iter().any(|e| e["type"] == "artifact" && e["artifact"]["id"] == "design" && e["artifact"]["revision"] == n);
+    for _ in 0..100 {
+        if artifact_rev(&c, 1) {
+            break;
+        }
+        c.drain_for(Duration::from_millis(100)).await;
+    }
+    let event = c.events(&sid).into_iter().find(|e| e["type"] == "artifact").unwrap_or_else(|| panic!("no artifact"));
+    assert_eq!(event["artifact"]["kind"], "design");
+    assert_eq!(event["artifact"]["summary"], "R1 · 2 frames");
+    assert_eq!(event["artifact"]["title"], "TEST-billing: design");
+
+    let got = ask(&mut c, json!({ "op": "artifact.get", "sessionId": sid, "id": "design" }), "artifact.data").await;
+    let data = &got["artifact"]["data"];
+    assert_eq!(data["url"], "https://claude.ai/artifact/TESTdesign1", "{got}");
+    assert_eq!(data["rounds"][0]["round"], 1);
+    assert_eq!(data["rounds"][0]["frames"], json!(["A-desktop.html", "A-iphone.html"]));
+    assert_eq!(data["directions"], 1);
+    assert_eq!(data["comments"], json!([]));
+
+    let comment = json!({ "id": "c1", "round": 1, "frame": "A-desktop.html", "x": 0.3, "y": 0.2, "text": "TEST-the total is too loud" });
+    let out = ask(&mut c, json!({ "op": "artifact.edit", "sessionId": sid, "id": "design", "patch": { "data": { "comments": [comment] } }, "change": "Comment on A · desktop (R1): TEST-the total is too loud" }), "artifact.edited").await;
+    assert_eq!(out["op"], "artifact.edited", "{out}");
+
+    let seq = c.next_seq(&sid);
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-quieter total" })).await;
+    c.wait_turn_done(&sid, seq).await;
+    for _ in 0..100 {
+        if artifact_rev(&c, 3) {
+            break;
+        }
+        c.drain_for(Duration::from_millis(100)).await;
+    }
+    let got = ask(&mut c, json!({ "op": "artifact.get", "sessionId": sid, "id": "design" }), "artifact.data").await;
+    let data = &got["artifact"]["data"];
+    assert_eq!(data["rounds"].as_array().map(Vec::len), Some(2), "{got}");
+    assert_eq!(data["comments"], json!([comment]), "the comment carries over: {got}");
+    assert_eq!(got["artifact"]["summary"], "R2 · 2 frames");
+    // The comment reached the designer with its turn.
+    let turn = c.events(&sid).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
+    assert!(turn["text"].as_str().unwrap().contains("TEST-quieter total"), "{turn}");
+}
