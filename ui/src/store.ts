@@ -45,6 +45,7 @@ import {
   type SlackChannel,
 } from "./protocol";
 import { applyMessage, mateOfSlackRoute, mergePage, pageKey } from "./slackInbox";
+import type { Artifact, ArtifactPatch, ArtifactRef } from "./protocol";
 import type { WidgetRecord } from "./widget";
 import { createNotifier } from "./notify";
 import { inMobileApp, type MobileStatus } from "./mobile";
@@ -989,6 +990,8 @@ export interface Actions {
   slackImport(channel: string, on: boolean): Promise<{ error?: string }>;
   /** Channels he joins from now on: imported by themselves, or not. */
   slackAutoImport(on: boolean): Promise<{ error?: string }>;
+  loadArtifact(sessionId: string, id: string, version?: { revision?: number; turn?: number }): Promise<{ artifact?: Artifact; error?: string }>;
+  editArtifact(reference: ArtifactRef, patch: ArtifactPatch, options?: { change?: string; sendNow?: boolean }): Promise<{ error?: string }>;
   /** A tool call's widget: its HTML, CSP, input and result. */
   widget(sessionId: string, id: string): Promise<{ widget?: WidgetRecord; error?: string }>;
   /** A call a widget makes to its own server. */
@@ -1510,6 +1513,14 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       slackReact: async (team, channel, ts, name, add) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.react", team, channel, ts, name, add }), 30_000);
         return reply.error ? { error: reply.error as string } : {};
+      },
+      loadArtifact: async (sessionId, id, version) => {
+        const reply = await ask({ op: "artifact.get", sessionId, id, ...version }, 15_000);
+        return reply.artifact ? { artifact: reply.artifact as Artifact } : { error: reply.error ?? "The artifact did not load." };
+      },
+      editArtifact: async ({ sessionId, id, revision }, patch, options) => {
+        const reply = await ask({ op: "artifact.edit", sessionId, id, revision, patch, ...options }, 30_000);
+        return reply.error ? { error: String(reply.error) } : {};
       },
       widget: (sessionId, id) => {
         const key = `${sessionId}\n${id}`;

@@ -899,6 +899,32 @@ export interface Question {
 }
 
 /** Normalized session events. Both engines produce exactly these. */
+export type ArtifactKind = "board" | "mermaid" | "images" | "todo" | "markdown" | "design";
+
+/** A saved revision from an artifact event. The kind's payload comes from artifact.get. */
+export interface ArtifactRef {
+  id: string;
+  sessionId: string;
+  kind: ArtifactKind;
+  title: string;
+  updatedAt: number;
+  revision: number;
+  turn?: number;
+  source?: string;
+  summary?: string;
+}
+
+export interface Artifact extends ArtifactRef {
+  data: Record<string, unknown>;
+}
+
+/** JSON Merge Patch for data. null removes a field and arrays are replaced. */
+export interface ArtifactPatch {
+  title?: string;
+  summary?: string | null;
+  data?: Record<string, unknown>;
+}
+
 export type AgentEvent =
   /** `session.create` and `session.send` take `attachments: string[]` (ids
    *  from `attach.put`) and may then have empty text; the event carries
@@ -919,6 +945,8 @@ export type AgentEvent =
    *  can be after the turn that started it. `app`: the MCP tool's widget
    *  (a chart), fetched with `widget.get`. */
   | { type: "tool_completed"; itemId: string; ok: boolean; output?: string | null; note?: string | null; ms?: number | null; app?: WidgetRef }
+  | { type: "artifact"; artifact: ArtifactRef; userEdit?: string }
+  | { type: "artifact_edits_sent"; through: number }
   | { type: "file_change"; itemId: string; files: ChangedFile[] }
   /** Kind `question`: the agent asks the user to choose (`questions`), answered with `session.approve`'s `answers`. */
   | { type: "approval_request"; requestId: string; kind: string; title: string; detail: string; /** The call it asks about. */ itemId?: string | null; at?: number; questions?: Question[] }
@@ -1014,6 +1042,7 @@ export type Item =
   /** A turn's span, for "Worked for 1m 12s". Not drawn by itself. */
   | { kind: "turn"; key: string; start?: number; end?: number; status: string }
   | ToolItem
+  | { kind: "artifact"; key: string; artifact: ArtifactRef }
   | { kind: "diff"; key: string; files: ChangedFile[] }
   | {
       kind: "approval";
@@ -1087,6 +1116,15 @@ function turnStart(items: Item[]): number {
 export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
   const key = `e${seq}`;
   switch (ev.type) {
+    case "artifact": {
+      const index = items.findIndex((item) => item.kind === "artifact" && item.artifact.id === ev.artifact.id);
+      if (index < 0) return [...items, { kind: "artifact", key, artifact: ev.artifact }];
+      const item = items[index];
+      if (item.kind !== "artifact" || item.artifact.revision >= ev.artifact.revision) return items;
+      const updated = items.slice();
+      updated[index] = { ...item, artifact: ev.artifact };
+      return updated;
+    }
     case "user_message":
       return [
         ...items,

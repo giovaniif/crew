@@ -1273,6 +1273,8 @@ fn rewrite_session(host: &str, s: &mut Value) {
 fn rewrite_event(host: &str, ev: &mut Value) {
     if ev["type"] == "note" {
         prefix(host, ev, "session");
+    } else if ev["type"] == "artifact" {
+        prefix(host, &mut ev["artifact"], "sessionId");
     }
 }
 
@@ -1404,6 +1406,10 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
             if op == "error" {
                 prefix(host, &mut msg, "sessionId");
             }
+        }
+        "artifact.data" => {
+            prefix(host, &mut msg, "sessionId");
+            prefix(host, &mut msg["artifact"], "sessionId");
         }
         "term.list" => {
             prefix(host, &mut msg, "sessionId");

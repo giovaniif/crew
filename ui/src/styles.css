@@ -2307,3 +2307,56 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .approval-entry-who a { color: inherit; }
 .approval-entry-links { gap: 10px; flex-wrap: wrap; }
 .approval-entry .approval { margin: 0; background: var(--bg); }
+
+/* Canvas artifacts sit in the answer, with their controls in the workspace. */
+.artifact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
+.artifact-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.artifact-card-selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.artifact-card:only-child, .artifact-card-markdown, .artifact-card-design { grid-column: 1 / -1; }
+.artifact-preview { height: 104px; overflow: hidden; border-bottom: 1px solid var(--line); background: var(--side); }
+.artifact-preview-text { padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.artifact-card-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; }
+.artifact-kind-icon { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--fill); }
+.artifact-card-text, .artifact-view-title { flex: 1 1 0; min-width: 0; }
+.artifact-title, .artifact-summary, .artifact-view-title h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.artifact-title { font-weight: 500; }
+.artifact-summary { color: var(--muted); font-size: 12px; }
+.artifact-open { flex: none; }
+.artifact-card-markdown:has(.artifact-preview) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.artifact-card-markdown .artifact-preview { height: 64px; border-right: 1px solid var(--line); border-bottom: 0; }
+
+.artifact-view { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
+.artifact-view-bar { display: flex; flex: none; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.artifact-view-title h2 { font-size: 14px; font-weight: 600; }
+.artifact-view-bar button { flex: none; }
+.artifact-body { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; overflow: auto; }
+.artifact-state { display: grid; justify-items: start; gap: 8px; padding: 16px; }
+.artifact-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border: 0; background: var(--bg); color: var(--ink); }
+.artifact-sheet[open] { display: flex; }
+.artifact-sheet::backdrop { background: var(--scrim); }
+
+.session-canvas { position: relative; }
+.session-canvas > .pane { flex: 1 1 0; width: auto; border-left: 0; }
+.session-canvas > .pane > .resizer { display: none; }
+.session-canvas > .thread { visibility: hidden; position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: min(420px, 100%); background: var(--bg); }
+.session-canvas.canvas-chat-open > .thread { visibility: visible; box-shadow: var(--shadow-pop); border-left: 1px solid var(--line); }
+.session-canvas.canvas-chat-open > .pane { margin-right: 420px; }
+
+@media (max-width: 700px) {
+  .artifact-cards { display: flex; flex-direction: column; gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+  .artifact-card { border: 0; border-radius: 0; }
+  .artifact-card + .artifact-card { border-top: 1px solid var(--line); }
+  .artifact-cards:has(> .artifact-card-board:first-child:not(:only-child)) { border: 0; border-radius: 0; }
+  .artifact-card-board:first-child:not(:only-child) { margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .artifact-card-board:first-child ~ .artifact-card { border-inline: 1px solid var(--line); }
+  .artifact-card-board:first-child + .artifact-card { border-radius: 12px 12px 0 0; }
+  .artifact-card-board:first-child ~ .artifact-card:last-child { border-bottom: 1px solid var(--line); border-radius: 0 0 12px 12px; }
+  .artifact-card-markdown:has(.artifact-preview) { display: block; }
+  .artifact-card:not(.artifact-card-board) .artifact-preview { display: none; }
+  .artifact-card-board .artifact-preview { height: 148px; }
+  .artifact-card-row { min-height: 56px; padding-block: 6px; }
+  .artifact-kind-icon { width: 30px; height: 30px; border-radius: 8px; }
+  .artifact-title { font-size: 15px; }
+  .artifact-open { height: 44px; border-color: transparent; color: var(--info); font-size: 14px; font-weight: 600; }
+  .artifact-sheet .artifact-view-bar { min-height: 56px; }
+}

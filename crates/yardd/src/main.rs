@@ -5,6 +5,7 @@ mod accounts;
 mod agent_tools;
 mod agents;
 mod approvals;
+mod artifacts;
 mod acp;
 mod attachments;
 mod automations;

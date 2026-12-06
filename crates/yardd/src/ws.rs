@@ -214,8 +214,10 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
 
 /// Ops that run one after another per client (see `client`), in `in_order`,
 /// which cannot wait on anything: the next one waits for each.
-const IN_ORDER: [&str; 9] = [
+const IN_ORDER: [&str; 11] = [
     "session.send",
+    "artifact.get",
+    "artifact.edit",
     // It sends the session a message, so it keeps its place among them.
     "connector.resolve",
     "session.unqueue",
@@ -838,6 +840,7 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
     not_private(msg)?;
     match msg["op"].as_str().unwrap_or("") {
         "session.send" => send(app, msg)?,
+        "artifact.get" | "artifact.edit" => crate::artifacts::handle(app, direct, msg)?,
         "connector.resolve" => {
             if let Some(next) = crate::agent_tools::resolve_connector(app, msg)? {
                 if !matches!(next, sessions::Taken::Done) {

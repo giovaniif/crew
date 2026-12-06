@@ -8,6 +8,7 @@ export type WorkItem = Extract<Item, { kind: "tool" | "reasoning" }>;
 
 export type Row =
   | { type: "item"; key: string; item: Item }
+  | { type: "artifacts"; key: string; entries: Extract<Item, { kind: "artifact" }>[] }
   /** Consecutive tool calls and thinking. `live` while the turn is still adding to it. */
   | { type: "work"; key: string; entries: WorkItem[]; live: boolean }
   /** Everything a finished turn did before its answer. `inline`: the turn
@@ -60,7 +61,10 @@ function group(items: Item[], liveTail: boolean): Row[] {
   for (const it of items) {
     if (it.kind === "turn") continue;
     const last = rows[rows.length - 1];
-    if (isWork(it)) {
+    if (it.kind === "artifact") {
+      if (last?.type === "artifacts") last.entries.push(it);
+      else rows.push({ type: "artifacts", key: it.key, entries: [it] });
+    } else if (isWork(it)) {
       // A subagent still at work keeps a row of its own: folded into "Ran 4
       // commands, ran 2 subagents" it read as done while it still ran.
       if (last?.type === "work" && !goingOn(it) && !last.entries.some(goingOn)) last.entries.push(it);
@@ -125,7 +129,8 @@ export function layout(items: Item[], running: boolean): Row[] {
         break;
       }
     }
-    const folded = (answer < 0 ? body : body.slice(0, answer)).filter((it) => it.kind !== "error" && !goingOn(it));
+    const folded = (answer < 0 ? body : body.slice(0, answer)).filter((it) => it.kind !== "error" && it.kind !== "artifact" && !goingOn(it));
+    const earlyArtifacts = body.filter((it, i) => it.kind === "artifact" && (answer < 0 || i < answer));
     const shown = body.filter((it, i) => (answer >= 0 && i >= answer) || (it.kind === "error" && !folded.includes(it)) || goingOn(it));
     const work = folded.filter(isWork);
     if (!work.length) {
@@ -149,7 +154,7 @@ export function layout(items: Item[], running: boolean): Row[] {
       summary: summarize(work),
     });
     for (const t of work) if (t.kind === "tool" && t.app) rows.push(widgetRow(t));
-    rows.push(...group(shown, false));
+    rows.push(...group([...shown, ...earlyArtifacts], false));
   }
 }
 

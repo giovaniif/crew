@@ -673,6 +673,12 @@ impl App {
             let _ = self.private.events.send((sid.to_string(), event));
             return;
         }
+        if event["type"] == "artifact" {
+            if let Err(e) = crate::artifacts::publish(self, sid, event["artifact"].take()) {
+                eprintln!("yardd: cannot publish artifact for {sid}: {e:#}");
+            }
+            return;
+        }
         // A widget's HTML and data go to a file; the log keeps its id.
         crate::widgets::take(self, &mut event);
         // Turn boundaries carry the time, so the UI can say how long one took;
@@ -893,6 +899,7 @@ impl App {
             let removed = map.remove(sid);
             if removed.is_some() {
                 self.store.delete(sid);
+                crate::artifacts::remove(sid);
             }
             removed
         };
