@@ -1,7 +1,7 @@
 # Slack
 
 The Slack connector on the Connectors page, under Messaging, the owner's own
-Slack in the sidebar (his DMs and group DMs, read and answered as him), and
+Slack search, threads and compose (read and answered as him), and
 agents' own Slack apps. The card connects the owner's own Slack: an app of his with
 user scopes (his direct messages and the channels he is in, as him), made from
 a configuration token (one click for a workspace an agent's app already has),
@@ -45,6 +45,23 @@ bun verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
 echo $! > "$D/pid"
 for i in $(seq 100); do [ -s "$D/port" ] && break; sleep 0.1; done
 yv iso up --env "YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000,YARD_SLACK_READ_MS=500"
+cat > "$D/drive.sh" <<'SH'
+slack_drive() {
+  local name="$1"
+  shift
+  local args=()
+  while [ "$1" != "--steps" ]; do
+    args+=("$1")
+    shift
+  done
+  local steps
+  steps=$(jq -nc --arg name "$name" --argjson checks "$2" '
+    [{press:"Meta+k"},
+     {fill:"role:combobox:Search sessions, pages and Slack",value:$name},
+     {click:{css:".navigation-option:has(.navigation-detail:text-matches(\"^Slack( ·|$)\"))",hasText:$name}}] + $checks')
+  yv drive new "${args[@]}" --steps "$steps"
+}
+SH
 yv var set slack_dir "$D"
 yv var set slack "http://127.0.0.1:$(cat "$D/port")"
 yv api '{"op":"agent.save","agent":{"name":"TEST-Reviewer","engine":"codex","model":"fake-fast","effort":"low","color":"rose","about":"TEST-reviews pull requests"},"ref":"slack-setup"}' --wait '{"op":"agent.saved"}' --save reviewer=agent.id
@@ -61,6 +78,26 @@ rm -rf "$D"
 ```
 
 ## Recipes
+
+### personal-inbox-stays-out-of-the-sidebar
+Viewports: both
+With personal Slack connected and its inbox populated, the sidebar shows
+mates and Threads. Personal DMs and channels have no section or rows there.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true}' --wait '{"op":"slack.inbox.imported"}'
+for i in $(seq 100); do
+  yv state --full | jq -e '([.snapshot.slackInbox[].id] | contains(["D0ANA","C0GENERAL"]))' >/dev/null && break
+  sleep 0.2
+done
+yv state --full | jq -e '([.snapshot.slackInbox[].id] | contains(["D0ANA","C0GENERAL"]))'
+STEPS='[{"expect":{"css":".agent-row","hasText":"TEST-Reviewer"}},{"expect":"role:button:Threads"},{"shot":"sidebar"},{"expect":"css:.slack-dms","count":0},{"expect":"css:.slack-row","count":0}]'
+yv drive new --viewport desktop --steps "$STEPS" --out .verify/personal-inbox-desktop
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')" --out .verify/personal-inbox-mobile
+```
 
 ### not-connected
 Viewports: both
@@ -182,10 +219,7 @@ ls -l "$(v data)/slack.json" | cut -c1-10 | grep -qx -- "-rw-------"
 
 ### mixed-sidebar-groups-and-new-dm
 Viewports: both
-Group an agent, a session, and a Slack conversation together. Pinning the
-Slack row keeps its group on reload, and unpinning restores it to the group.
-The New session dropdown opens a DM with a teammate who has no conversation
-in the sidebar. Opening it does not post to Slack.
+A mate can be pinned and grouped with a coding session. The grouping survives reload and can be renamed. New Slack DM opens a conversation from the creation menu.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
@@ -194,8 +228,8 @@ yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 yv iso seed
 yv api '{"op":"session.update","sessionId":"{{sid_edit}}","archived":true}'
-STEPS='[{"expect":"css:.sidebar-top .nav-row[aria-label=Mates]","count":0},{"expect":"css:.sidebar-create button[aria-label=\"New conversation options\"]"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Reviewer"},{"shot":"pinned-agent"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Unpin"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:New group…"},{"fill":"label:Group name","value":"TEST-Triage"},{"press":"Enter"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"expect":"css:.group-zone .session-row","count":3},{"shot":"mixed-group"},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"reload":true}]'
-AFTER='[{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":2},{"click":{"role":"button","name":"Actions for TEST-Ana","exact":true}},{"click":"role:menuitem:Unpin"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:Actions for group TEST-Triage"},{"click":"role:menuitem:Rename"},{"fill":"label:Group name","value":"TEST-Follow up"},{"press":"Enter"},{"expect":{"css":".group-zone","hasText":"TEST-Follow up"},"text":"TEST-Ana"},{"expect":"css:.group-zone .session-row","count":3},{"click":"role:button:New conversation options"},{"expect":"role:menuitem:Manage mates"},{"shot":"creation-menu"},{"click":"role:menuitem:New Slack DM"},{"fill":"label:Find a Slack teammate","value":"TEST-Fresh DM"},{"click":{"role":"button","name":"TEST-Fresh DM","exact":true,"within":"role:dialog:New Slack DM"}},{"expect":"role:heading:TEST-Fresh DM"},{"shot":"new-slack-dm"}]'
+STEPS='[{"expect":"css:.sidebar-top .nav-row[aria-label=Mates]","count":0},{"expect":"css:.sidebar-create button[aria-label=\"New conversation options\"]"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Pin"},{"expect":{"css":".drop-zone","hasText":"Pinned"},"text":"TEST-Reviewer"},{"shot":"pinned-agent"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Unpin"},{"click":"role:button:Actions for TEST-Reviewer"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:New group…"},{"fill":"label:Group name","value":"TEST-Triage"},{"press":"Enter"},{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Move to group…"},{"click":"role:menuitem:TEST-Triage"},{"expect":"css:.group-zone .session-row","count":2},{"shot":"mixed-group"},{"reload":true}]'
+AFTER='[{"expect":{"css":".group-zone","hasText":"TEST-Triage"},"text":"TEST-Reviewer"},{"expect":"css:.group-zone .session-row","count":2},{"click":"role:button:Actions for group TEST-Triage"},{"click":"role:menuitem:Rename"},{"fill":"label:Group name","value":"TEST-Follow up"},{"press":"Enter"},{"expect":{"css":".group-zone","hasText":"TEST-Follow up"},"text":"TEST-Reviewer"},{"expect":"css:.group-zone .session-row","count":2},{"click":"role:button:New conversation options"},{"expect":"role:menuitem:Manage mates"},{"shot":"creation-menu"},{"click":"role:menuitem:New Slack DM"},{"fill":"label:Find a Slack teammate","value":"TEST-Fresh DM"},{"click":{"role":"button","name":"TEST-Fresh DM","exact":true,"within":"role:dialog:New Slack DM"}},{"expect":"role:heading:TEST-Fresh DM"},{"shot":"new-slack-dm"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '$steps + $after')"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" --argjson after "$AFTER" '[{"click":"role:button:Open sessions"}] + $steps + [{"click":"role:button:Open sessions"}] + $after')"
 yv state --full | jq -e '.snapshot.slackInbox | any(.team == "T0TEST" and .name == "TEST-Fresh DM" and .lastTs == "")'
@@ -203,39 +237,37 @@ yv state --full | jq -e '.snapshot.slackInbox | any(.team == "T0TEST" and .name 
 
 ### your-direct-messages
 Viewports: both
-Connected, the owner's DMs and group DMs with a message in the last 60 days
-are in the sidebar's Slack section, newest first, with unread counts (the
-group DM has one); one quiet for longer is not. A conversation shows its
+Connected, a DM can be opened through search. It shows its
 messages grouped by author and day, Slack's markup as text (bold, a link, a
 mention by name), reactions, and "1 reply"; the thread opens in a pane (the
 whole screen on a phone). Load older brings the messages older than 60 days
 from Slack, and then there is no more to load.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana, TEST-Stranger"},"text":"1"},{"eval":"!document.querySelector(\".slack-dms\").innerText.includes(\"TEST-Old\")","equals":true},{"expect":"role:heading:TEST-Ana"},{"expect":{"css":".slack-text strong","hasText":"bold"}},{"expect":{"css":".slack-text a","hasText":"a link"}},{"eval":"document.querySelector(\".slack-text a\").getAttribute(\"href\")","equals":"https://example.com"},{"expect":{"css":".slack-mention","hasText":"@TEST-Ana"}},{"expect":"role:button:thumbsup, 1"},{"shot":"dm"},{"click":"role:button:Load older messages"},{"expect":{"css":".slack-messages"},"text":"TEST-old news"},{"expect":"role:button:Load older messages","count":0},{"click":"role:button:1 reply"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"shot":"thread"}]'
-yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-lunch tomorrow?"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"dm"},{"click":"role:button:1 reply"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"eval":"getComputedStyle(document.querySelector(\".slack-main\")).display","equals":"none"},{"shot":"thread"}]'
+slack_drive 'TEST-Ana' --viewport desktop --steps '[{"expect":"role:heading:TEST-Ana"},{"expect":{"css":".slack-text strong","hasText":"bold"}},{"expect":{"css":".slack-text a","hasText":"a link"}},{"eval":"document.querySelector(\".slack-text a\").getAttribute(\"href\")","equals":"https://example.com"},{"expect":{"css":".slack-mention","hasText":"@TEST-Ana"}},{"expect":"role:button:thumbsup, 1"},{"shot":"dm"},{"click":"role:button:Load older messages"},{"expect":{"css":".slack-messages"},"text":"TEST-old news"},{"expect":"role:button:Load older messages","count":0},{"click":"role:button:1 reply"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"shot":"thread"}]'
+slack_drive 'TEST-Ana' --viewport mobile --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-lunch tomorrow?"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"dm"},{"click":"role:button:1 reply"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"eval":"getComputedStyle(document.querySelector(\".slack-main\")).display","equals":"none"},{"shot":"thread"}]'
 ```
 
 ### a-named-group-dm
 Viewports: both
 A group DM someone named in Slack ("Engineering Plan: Cycle 6") shows that
-name in the sidebar's Slack section and as the conversation's heading, not
-the members' names; Slack's own name for it (`mpdm-…`) never shows.
+name in search and as the conversation's heading; Slack's own name for it (`mpdm-…`) never shows.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 curl -sf -X POST "$(v slack)/_fake/rename" -H 'content-type: application/json' -d '{"channel":"G0TRIO","name":"TEST-Engineering Plan: Cycle 6"}'
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
 for vp in desktop mobile; do
-yv drive 'slack:TEST-Engineering Plan: Cycle 6' --viewport $vp --steps '[{"expect":"role:heading:TEST-Engineering Plan: Cycle 6"},{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"eval":"!document.body.innerText.includes(\"mpdm-\")","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"named-group"}]'
+slack_drive 'TEST-Engineering Plan: Cycle 6' --viewport $vp --steps '[{"expect":"role:heading:TEST-Engineering Plan: Cycle 6"},{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"eval":"!document.body.innerText.includes(\"mpdm-\")","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"named-group"}]'
 done
-yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Engineering Plan: Cycle 6"}},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana, TEST-Stranger"},"count":0},{"shot":"sidebar"}]'
 ```
 
 ### reply-react-and-read
@@ -246,6 +278,7 @@ reaction from a message's actions; a reply in the thread. Opening the group
 DM reads it: its unread count goes, here and in Slack (`conversations.mark`).
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
@@ -253,10 +286,10 @@ for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sl
 for vp in desktop mobile; do
 # Each viewport reacts on a message of its own: the same reaction again would take it off.
 if [ $vp = desktop ]; then M="TEST-yes,"; else M="TEST-are you around"; fi
-yv drive 'slack:TEST-Ana' --viewport $vp --steps '[{"fill":"label:Message TEST-Ana","value":"TEST-on my way <'$vp'>"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-on my way <'$vp'>"},{"click":{"css":".slack-message","hasText":"'"$M"'"}},{"click":"role:button:React white_check_mark"},{"expect":"role:button:white_check_mark, 1"},{"shot":"sent"},{"click":"css:.slack-replies"},{"fill":"label:Reply in the thread","value":"TEST-thread reply '$vp'"},{"click":{"css":".slack-thread button[aria-label=Send]"}},{"expect":{"css":".slack-thread"},"text":"TEST-thread reply '$vp'"},{"shot":"thread-reply"}]'
+slack_drive 'TEST-Ana' --viewport $vp --steps '[{"fill":"label:Message TEST-Ana","value":"TEST-on my way <'$vp'>"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-on my way <'$vp'>"},{"click":{"css":".slack-message","hasText":"'"$M"'"}},{"click":"role:button:React white_check_mark"},{"expect":"role:button:white_check_mark, 1"},{"shot":"sent"},{"click":"css:.slack-replies"},{"fill":"label:Reply in the thread","value":"TEST-thread reply '$vp'"},{"click":{"css":".slack-thread button[aria-label=Send]"}},{"expect":{"css":".slack-thread"},"text":"TEST-thread reply '$vp'"},{"shot":"thread-reply"}]'
 done
 curl -sf "$(v slack)/_fake/state" | jq -e '(.posts | map(select(.app == "you")) | (any(.text == "TEST-on my way &lt;desktop&gt;") and any(.thread_ts != null and (.text | startswith("TEST-thread reply"))))) and (.calls | any(.method == "reactions.add" and .token == "user"))'
-yv drive 'slack:TEST-Stranger' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"expect":{"css":".slack-row.active .slack-unread"},"count":0}]'
+slack_drive 'TEST-Stranger' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-hello all"}]'
 for i in $(seq 50); do curl -sf "$(v slack)/_fake/state" | jq -e '.marks | any(.channel == "G0TRIO")' > /dev/null && break; sleep 0.2; done
 curl -sf "$(v slack)/_fake/state" | jq -e '.marks | any(.channel == "G0TRIO")'
 ```
@@ -268,12 +301,13 @@ seen) comes in live: the new conversation tops the Slack section with one
 unread, and opens.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UNEW","channel":"D0NEW","text":"TEST-hi, I am new here"}' > /dev/null
-yv drive 'slack:TEST-UNEW' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-hi, I am new here"},{"expect":"role:heading:TEST-UNEW"},{"shot":"new-dm"}]'
+slack_drive 'TEST-UNEW' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-hi, I am new here"},{"expect":"role:heading:TEST-UNEW"},{"shot":"new-dm"}]'
 ```
 
 ### import-all-channels
@@ -296,10 +330,11 @@ yv drive connectors --viewport both --steps '[{"click":"role:button:Choose chann
 Viewports: both
 In Choose channels, an "Import new channels" switch sits above the list,
 off at first. Switched on, a channel he joins afterwards comes into the
-sidebar's Slack section by itself with its message, while the channels he was
+local Slack inbox by itself with its message, while the channels he was
 already in keep their switches as they were.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-auto"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-auto"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-auto"}' --wait '{"op":"slack"}'
@@ -311,7 +346,7 @@ yv drive connectors --viewport mobile --steps '[{"click":"role:button:Choose cha
 curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0FRESH","name":"fresh"}'
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UANA","channel":"C0FRESH","text":"TEST-welcome to #fresh"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "C0FRESH" and .imported == true)] | length > 0' > /dev/null && break; sleep 0.2; done
-yv drive 'slack:#fresh' --viewport both --steps '[{"expect":"role:heading:#fresh"},{"expect":{"css":".slack-messages"},"text":"TEST-welcome to #fresh"},{"shot":"fresh-channel"}]'
+slack_drive '#fresh' --viewport both --steps '[{"expect":"role:heading:#fresh"},{"expect":{"css":".slack-messages"},"text":"TEST-welcome to #fresh"},{"shot":"fresh-channel"}]'
 ```
 
 ### import-a-channel
@@ -319,19 +354,19 @@ Viewports: both
 Connected, the card says direct messages all come and channels only when
 imported. Choose channels lists the ones he is in (#general, and
 #secret-plans marked private), each with an Import switch; switched on,
-#general's messages load and it shows in the sidebar's Slack section with a
-# mark, and opens like a DM. Switched off, it leaves the sidebar.
+#general's messages load and can be opened from search. Switched off, they leave the local inbox.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":false,"ref":"off"}' --wait '{"op":"slack.inbox.imported"}'
 yv api '{"op":"slack.inbox.sync.seen"}'
-yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-channels"},"text":"all of them, new ones too"},{"click":"role:button:Choose channels"},{"expect":{"role":"switch","name":"Import #general"}},{"expect":{"css":".slack-channel","hasText":"#secret-plans"},"text":"private"},{"eval":"(document.querySelector(\".connector-apps\").scrollIntoView({block:\"start\"}), true)","equals":true},{"shot":"channels"},{"click":{"role":"switch","name":"Import #general"}},{"eval":"document.querySelector(\"[aria-label=\\\"Import #general\\\"]\").getAttribute(\"aria-checked\")","equals":"true"},{"expect":{"css":".slack-dms .slack-row","hasText":"#general"}}]'
-yv drive 'slack:#general' --viewport desktop --steps '[{"expect":"role:heading:#general"},{"expect":{"css":".slack-messages"},"text":"TEST-shipping today"},{"expect":{"css":".slack-row.active .slack-face"},"text":"#"},{"shot":"channel"}]'
-yv drive 'slack:#general' --viewport mobile --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-standup in 5"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"channel"}]'
+yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-channels"},"text":"all of them, new ones too"},{"click":"role:button:Choose channels"},{"expect":{"role":"switch","name":"Import #general"}},{"expect":{"css":".slack-channel","hasText":"#secret-plans"},"text":"private"},{"eval":"(document.querySelector(\".connector-apps\").scrollIntoView({block:\"start\"}), true)","equals":true},{"shot":"channels"},{"click":{"role":"switch","name":"Import #general"}},{"eval":"document.querySelector(\"[aria-label=\\\"Import #general\\\"]\").getAttribute(\"aria-checked\")","equals":"true"}]'
+slack_drive '#general' --viewport desktop --steps '[{"expect":"role:heading:#general"},{"expect":{"css":".slack-messages"},"text":"TEST-shipping today"},{"shot":"channel"}]'
+slack_drive '#general' --viewport mobile --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-standup in 5"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"channel"}]'
 yv drive connectors --viewport mobile --steps '[{"click":"role:button:Choose channels"},{"click":{"role":"switch","name":"Import #general"}},{"eval":"document.querySelector(\"[aria-label=\\\"Import #general\\\"]\").getAttribute(\"aria-checked\")","equals":"false"},{"eval":"(document.querySelector(\".connector-apps\").scrollIntoView({block:\"start\"}), document.documentElement.scrollWidth <= document.documentElement.clientWidth)","equals":true},{"shot":"channels"}]'
 for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break; sleep 0.2; done
 ```
@@ -339,7 +374,7 @@ for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break;
 ### the-first-import
 Viewports: both
 The first Slack import shows its progress inline. Once it is done the
-Connectors page reports how many conversations are in the sidebar. Search
+Connectors page reports how many conversations synced. Search
 and the channel picker remain usable, and dismissing the summary hides it
 in every window. The daemon reports the full import with no error.
 
@@ -352,39 +387,8 @@ yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '.. | objects | select(has("slackSync")) | .slackSync | (.running == false and .first == true and .seen == false and .done == .total and .total >= 3 and .error == null)' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(has("slackSync")) | .slackSync][0] | (.running == false and .first == true and .seen == false and .done == .total and .total >= 3 and .error == null)'
-yv drive connectors --viewport mobile --steps '[{"expect":"css:.slack-import-summary","text":"conversations from the last 60 days in your sidebar"},{"fill":"label:Search connectors","value":"TEST-no-match"},{"expect":"text:No connectors match your search."},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"imported"}]'
+yv drive connectors --viewport mobile --steps '[{"expect":"css:.slack-import-summary","text":"conversations synced from the last 60 days"},{"fill":"label:Search connectors","value":"TEST-no-match"},{"expect":"text:No connectors match your search."},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"imported"}]'
 yv drive connectors --viewport desktop --steps '[{"expect":"css:.slack-import-summary"},{"shot":"imported"},{"click":"role:button:Choose channels"},{"expect":{"role":"switch","name":"Import #general"}},{"click":"role:button:Dismiss import summary"},{"expect":"css:.slack-import-summary","count":0},{"reload":true},{"expect":{"css":".slack-channels"},"text":"all of them, new ones too"},{"expect":"css:.slack-import-summary","count":0}]'
-```
-
-### fold-filter-and-favorites
-Viewports: both
-The Slack section folds from its heading (folded, the heading carries the
-unread count) and stays folded after a reload. Its options button filters
-the list to unread conversations or favorites and sorts it A to Z; the
-heading says which filter is on, and the choice is kept. The star in a
-conversation's header makes it a favorite: it tops the list with a star, the
-daemon keeps it (`favorite`), and Favorites only lists just it. An unread
-count does not move when the pointer is on its row.
-
-```sh
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
-for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
-yv api '{"op":"slack.inbox.sync.seen"}'
-# Something unread, whatever earlier recipes read: the group DM.
-curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"USTRANGER","channel":"G0TRIO","text":"TEST-ping for the filter"}' > /dev/null
-for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-ping for the filter")' > /dev/null && break; sleep 0.2; done
-yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-ping for the filter")'
-# Then one from Ana, so her conversation is the newest again: `slack:TEST-Ana` opens the first row with her name.
-curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UANA","channel":"D0ANA","text":"TEST-and one from Ana"}' > /dev/null
-for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "D0ANA")][0].preview == "TEST-and one from Ana"' > /dev/null && break; sleep 0.2; done
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:A to Z"},{"press":"Escape"},{"eval":"(t => t.length > 1 && t.join() === [...t].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: \"base\" })).join())([...document.querySelectorAll(\".slack-dms .slack-row .session-title\")].map((e) => e.textContent.replace(/^#/, \"\")))","equals":true},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:Most recent"},{"click":"role:menuitemradio:Unread only"},{"shot":"options"},{"press":"Escape"},{"expect":{"css":".slack-dms .section-toggle"},"text":"Unread"},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"reload":true},{"expect":{"css":".slack-dms .section-toggle"},"text":"Unread"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:All conversations"},{"press":"Escape"},{"click":"role:button:Add TEST-Ana to favorites"},{"eval":"document.querySelector(\".slack-dms .slack-row .session-title\").textContent","equals":"TEST-Ana"},{"expect":"css:.slack-row .slack-star"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:Favorites only"},{"press":"Escape"},{"expect":"css:.slack-dms .slack-row","count":1},{"shot":"favorites"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:All conversations"},{"press":"Escape"},{"click":"css:.slack-dms .section-toggle"},{"expect":"css:.slack-dms .slack-row","count":0},{"expect":"css:.slack-dms .section-toggle .slack-unread"},{"shot":"folded"},{"reload":true},{"expect":"css:.slack-dms .slack-row","count":0},{"click":"css:.slack-dms .section-toggle"},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana"}}]'
-yv state --full | jq -e '[.. | objects | select(.id? == "D0ANA")][0].favorite == true'
-# The unread count stays where it is under the pointer (a row has no hover buttons to make room for).
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"eval":"(window.at = Math.round(document.querySelector(\".slack-row .slack-unread\").getBoundingClientRect().right), true)","equals":true},{"hover":{"css":".slack-row.unread"}},{"eval":"Math.round(document.querySelector(\".slack-row:hover .slack-unread\").getBoundingClientRect().right) === window.at","equals":true}]'
-yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":"css:.slack-row .slack-star"},{"click":"role:button:Slack list options"},{"click":"role:menuitemradio:Favorites only"},{"press":"Escape"},{"expect":"css:.slack-dms .slack-row","count":1},{"shot":"favorites"},{"click":"css:.slack-dms .section-toggle"},{"expect":"css:.slack-dms .slack-row","count":0}]'
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"click":"role:button:Remove TEST-Ana from favorites"},{"expect":"css:.slack-row .slack-star","count":0}]'
 ```
 
 ### messages-as-slack-draws-them
@@ -398,6 +402,7 @@ footer. The thread opens beside the conversation under a bar level with the
 conversation's own, and its edge drags to resize it (kept after a reload).
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
@@ -406,9 +411,9 @@ yv api '{"op":"slack.inbox.sync.seen"}'
 yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true,"ref":"on"}' --wait '{"op":"slack.inbox.imported"}'
 for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(.id? == "D0ANA")][0].face | endswith("/_fake/face/UANA")'
-yv drive 'slack:#general' --viewport desktop --steps '[{"expect":{"css":".slack-attachment-title a"},"text":"TEST-Recovered: load balancer"},{"eval":"document.querySelector(\".slack-attachment-title a\").getAttribute(\"href\")","equals":"https://example.com/monitors/1"},{"eval":"getComputedStyle(document.querySelector(\".slack-attachment\"), \"::before\").backgroundColor","equals":"rgb(54, 166, 79)"},{"expect":{"css":".slack-attachment .slack-text a","hasText":"the breakdown"}},{"expect":{"css":".slack-fields"},"text":"TEST-Metric value"},{"expect":{"css":".slack-attachment-footer"},"text":"TEST-Datadog"},{"expect":{"css":".slack-author","hasText":"TEST-Datadog"}},{"expect":{"css":".slack-day span","nth":0}},{"shot":"alert"}]'
-yv drive 'slack:#general' --viewport mobile --steps '[{"expect":{"css":".slack-attachment-title"},"text":"TEST-Recovered"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"alert"}]'
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":"css:.slack-conversation-head .slack-title"},{"click":"css:.slack-replies"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"expect":"css:.slack-thread-head .slack-thread-title"},{"expect":"css:.slack-thread .slack-thread-root","count":1},{"eval":"(() => { const composer = document.querySelector(\".slack-thread .slack-composer\"); const text = composer.querySelector(\"textarea\"); const tools = composer.querySelector(\".slack-format\"); return Boolean(text && tools && (text.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING)); })()","equals":true},{"eval":"Math.abs(document.querySelector(\".slack-thread .bar\").getBoundingClientRect().bottom - document.querySelector(\".slack-main .bar\").getBoundingClientRect().bottom) < 1","equals":true},{"expect":{"css":".slack-reply-count"},"text":"repl"},{"eval":"(document.querySelector(\".slack-thread .resizer\").focus(), true)","equals":true},{"press":"ArrowLeft"},{"press":"ArrowLeft"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432},{"shot":"thread"},{"reload":true},{"click":"css:.slack-replies"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432}]'
+slack_drive '#general' --viewport desktop --steps '[{"expect":{"css":".slack-attachment-title a"},"text":"TEST-Recovered: load balancer"},{"eval":"document.querySelector(\".slack-attachment-title a\").getAttribute(\"href\")","equals":"https://example.com/monitors/1"},{"eval":"getComputedStyle(document.querySelector(\".slack-attachment\"), \"::before\").backgroundColor","equals":"rgb(54, 166, 79)"},{"expect":{"css":".slack-attachment .slack-text a","hasText":"the breakdown"}},{"expect":{"css":".slack-fields"},"text":"TEST-Metric value"},{"expect":{"css":".slack-attachment-footer"},"text":"TEST-Datadog"},{"expect":{"css":".slack-author","hasText":"TEST-Datadog"}},{"expect":{"css":".slack-day span","nth":0}},{"shot":"alert"}]'
+slack_drive '#general' --viewport mobile --steps '[{"expect":{"css":".slack-attachment-title"},"text":"TEST-Recovered"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"alert"}]'
+slack_drive 'TEST-Ana' --viewport desktop --steps '[{"expect":"css:.slack-conversation-head .slack-title"},{"click":"css:.slack-replies"},{"expect":{"css":".slack-thread"},"text":"TEST-sure, noon"},{"expect":"css:.slack-thread-head .slack-thread-title"},{"expect":"css:.slack-thread .slack-thread-root","count":1},{"eval":"(() => { const composer = document.querySelector(\".slack-thread .slack-composer\"); const text = composer.querySelector(\"textarea\"); const tools = composer.querySelector(\".slack-format\"); return Boolean(text && tools && (text.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING)); })()","equals":true},{"eval":"Math.abs(document.querySelector(\".slack-thread .bar\").getBoundingClientRect().bottom - document.querySelector(\".slack-main .bar\").getBoundingClientRect().bottom) < 1","equals":true},{"expect":{"css":".slack-reply-count"},"text":"repl"},{"eval":"(document.querySelector(\".slack-thread .resizer\").focus(), true)","equals":true},{"press":"ArrowLeft"},{"press":"ArrowLeft"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432},{"shot":"thread"},{"reload":true},{"click":"css:.slack-replies"},{"eval":"Math.round(document.querySelector(\".slack-thread\").getBoundingClientRect().width)","equals":432}]'
 yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":false,"ref":"off"}' --wait '{"op":"slack.inbox.imported"}'
 for i in $(seq 50); do yv state --full 2>/dev/null | grep -q C0GENERAL || break; sleep 0.2; done
 ```
@@ -423,14 +428,15 @@ TEST-Stranger") and reaches Slack as a real mention; the link reaches it as
 Slack's own markup, and what he typed besides stays plain text.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q D0ANA && break; sleep 0.2; done
 yv api '{"op":"slack.inbox.sync.seen"}'
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":"role:toolbar:Formatting"},{"fill":"label:Message TEST-Ana","value":"TEST-fmt <b> @TEST-Str"},{"expect":"role:listbox:People and agents"},{"expect":{"css":".slack-mention-list [role=option]","hasText":"TEST-Stranger"}},{"eval":"!document.querySelector(\".slack-mention-list\").innerText.includes(\"UGONE\") && !document.querySelector(\".slack-mention-list\").innerText.includes(\"DATADOG\")","equals":true},{"shot":"people"},{"press":"Enter"},{"expect":{"css":".slack-main .composer-row"},"text":"Mentions TEST-Stranger"},{"click":"role:button:Bold"},{"expect":"label:Message TEST-Ana","value":"TEST-fmt <b> @TEST-Stranger *bold*"},{"click":"role:button:Link"},{"expect":"role:dialog:Add a link"},{"fill":"placeholder:What it says","value":"TEST-docs"},{"fill":"placeholder:https://","value":"example.com/docs"},{"shot":"link"},{"click":"role:button:Add link"},{"click":"role:button:Send"},{"expect":{"css":".slack-main .slack-mention","hasText":"@TEST-Stranger"}},{"expect":{"css":".slack-main .slack-text a","hasText":"TEST-docs"}},{"shot":"sent"}]'
+slack_drive 'TEST-Ana' --viewport desktop --steps '[{"expect":"role:toolbar:Formatting"},{"fill":"label:Message TEST-Ana","value":"TEST-fmt <b> @TEST-Str"},{"expect":"role:listbox:People and agents"},{"expect":{"css":".slack-mention-list [role=option]","hasText":"TEST-Stranger"}},{"eval":"!document.querySelector(\".slack-mention-list\").innerText.includes(\"UGONE\") && !document.querySelector(\".slack-mention-list\").innerText.includes(\"DATADOG\")","equals":true},{"shot":"people"},{"press":"Enter"},{"expect":{"css":".slack-main .composer-row"},"text":"Mentions TEST-Stranger"},{"click":"role:button:Bold"},{"expect":"label:Message TEST-Ana","value":"TEST-fmt <b> @TEST-Stranger *bold*"},{"click":"role:button:Link"},{"expect":"role:dialog:Add a link"},{"fill":"placeholder:What it says","value":"TEST-docs"},{"fill":"placeholder:https://","value":"example.com/docs"},{"shot":"link"},{"click":"role:button:Add link"},{"click":"role:button:Send"},{"expect":{"css":".slack-main .slack-mention","hasText":"@TEST-Stranger"}},{"expect":{"css":".slack-main .slack-text a","hasText":"TEST-docs"}},{"shot":"sent"}]'
 curl -sf "$(v slack)/_fake/state" | jq -e '.posts | any(.app == "you" and (.text | (contains("TEST-fmt &lt;b&gt; <@USTRANGER> ") and contains("<https://example.com/docs|TEST-docs>"))))'
-yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":"role:toolbar:Formatting","inViewport":true},{"fill":"label:Message TEST-Ana","value":"TEST-phone"},{"click":"role:button:Italic"},{"expect":"label:Message TEST-Ana","value":"TEST-phone_italic_"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"toolbar"}]'
+slack_drive 'TEST-Ana' --viewport mobile --steps '[{"expect":"role:toolbar:Formatting","inViewport":true},{"fill":"label:Message TEST-Ana","value":"TEST-phone"},{"click":"role:button:Italic"},{"expect":"label:Message TEST-Ana","value":"TEST-phone_italic_"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"toolbar"}]'
 ```
 
 ### files-images-and-videos
@@ -446,6 +452,7 @@ Slack Connect event carries only the picture’s ID. The inbox resolves its meta
 and retrieves the original when the thumbnail URL is unavailable.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
@@ -457,9 +464,9 @@ curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","n
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '.snapshot.slack.me.files == true and ([.. | objects | select(.id? == "D0ANA")][0].lastTs != "")' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '.snapshot.slack.me.files == true'
 printf 'TEST-bytes of a text file\n' > "$(v slack_dir)/TEST-upload.txt"
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-here is the chart"},{"expect":"css:.slack-file-picture img"},{"eval":"(i => i.src.startsWith(\"blob:\") && i.naturalWidth === 8)(document.querySelector(\".slack-file-picture img\"))","equals":true},{"eval":"!document.body.innerHTML.includes(\"_fake/file\")","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png"},{"shot":"picture-open"},{"click":"role:button:Close"},{"click":"role:button:Play TEST-clip.mp4"},{"expect":"css:video.slack-file-video"},{"eval":"document.querySelector(\"video.slack-file-video\").src.startsWith(\"blob:\")","equals":true},{"expect":"role:button:Save TEST-notes.pdf"},{"expect":{"css":".slack-file","hasText":"TEST-notes.pdf"},"text":"Open in Slack"},{"shot":"files"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"fill":"label:Message TEST-Ana","value":"TEST-see attached <desktop>"},{"shot":"attached"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-see attached <desktop>"},{"expect":"role:button:Save TEST-upload.txt"},{"expect":"css:.slack-pending","count":0}]'
+slack_drive 'TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-here is the chart"},{"expect":"css:.slack-file-picture img"},{"eval":"(i => i.src.startsWith(\"blob:\") && i.naturalWidth === 8)(document.querySelector(\".slack-file-picture img\"))","equals":true},{"eval":"!document.body.innerHTML.includes(\"_fake/file\")","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png"},{"shot":"picture-open"},{"click":"role:button:Close"},{"click":"role:button:Play TEST-clip.mp4"},{"expect":"css:video.slack-file-video"},{"eval":"document.querySelector(\"video.slack-file-video\").src.startsWith(\"blob:\")","equals":true},{"expect":"role:button:Save TEST-notes.pdf"},{"expect":{"css":".slack-file","hasText":"TEST-notes.pdf"},"text":"Open in Slack"},{"shot":"files"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"fill":"label:Message TEST-Ana","value":"TEST-see attached <desktop>"},{"shot":"attached"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-see attached <desktop>"},{"expect":"role:button:Save TEST-upload.txt"},{"expect":"css:.slack-pending","count":0}]'
 curl -sf "$(v slack)/_fake/state" | jq -e '(.uploads | any(.channel == "D0ANA" and .comment == "TEST-see attached &lt;desktop&gt;" and .files == [{"name":"TEST-upload.txt","size":26}])) and (.fileReads | length > 0 and all(.token == "user") and any(.thumb) and any(.thumb == false))'
-yv drive 'slack:TEST-Ana' --viewport mobile --steps '[{"expect":"css:.slack-file-picture img"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png","inViewport":true},{"shot":"picture-open"},{"click":"role:button:Close"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"click":"role:button:Remove TEST-upload.txt"},{"expect":"css:.slack-pending","count":0},{"shot":"files"}]'
+slack_drive 'TEST-Ana' --viewport mobile --steps '[{"expect":"css:.slack-file-picture img"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"click":"role:button:Open TEST-chart.png"},{"expect":"role:dialog:TEST-chart.png","inViewport":true},{"shot":"picture-open"},{"click":"role:button:Close"},{"upload":"css:.slack-main input[type=file]","files":["'"$(v slack_dir)"'/TEST-upload.txt"]},{"expect":{"css":".slack-pending"},"text":"TEST-upload.txt"},{"click":"role:button:Remove TEST-upload.txt"},{"expect":"css:.slack-pending","count":0},{"shot":"files"}]'
 ```
 
 ### inbox-profile-and-file-permissions
@@ -470,6 +477,7 @@ app metadata uses the signed-in member's profile when Slack identifies them as
 the author. An integration's post retains its app attribution.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 curl -sf -XPOST "$(v slack)/_fake/fail-file-check" | jq -e .ok
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
@@ -480,7 +488,7 @@ yv api '{"op":"slack.inbox.sync.seen"}'
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"D0ANA","user":"UOWNER","text":"TEST-my message with an app icon","bot_profile":{"icons":{"image_72":"'"$(v slack)"'/_fake/face/APP"}}}' > /dev/null
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"D0ANA","user":null,"bot_id":"B0INTEGRATION","subtype":"bot_message","text":"TEST-integration message","bot_profile":{"name":"TEST-Integration","icons":{"image_72":"'"$(v slack)"'/_fake/face/APP"}}}' > /dev/null
 curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-available.png"}' > /dev/null
-yv drive 'slack:TEST-Ana' --steps '[{"expect":{"css":".slack-message","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message","hasText":"TEST-available.png"}},{"shot":"inbox"},{"expect":{"css":".slack-message:has(img[src$=\"/UOWNER\"])","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-my message with an app icon"},"count":0},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-integration message"}},{"expect":"css:.slack-file-picture img"},{"click":"role:button:Open TEST-available.png"},{"expect":"role:dialog:TEST-available.png"},{"shot":"preview"}]'
+slack_drive 'TEST-Ana' --steps '[{"expect":{"css":".slack-message","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message","hasText":"TEST-available.png"}},{"shot":"inbox"},{"expect":{"css":".slack-message:has(img[src$=\"/UOWNER\"])","hasText":"TEST-my message with an app icon"}},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-my message with an app icon"},"count":0},{"expect":{"css":".slack-message:has(.slack-app-tag)","hasText":"TEST-integration message"}},{"expect":"css:.slack-file-picture img"},{"click":"role:button:Open TEST-available.png"},{"expect":"role:dialog:TEST-available.png"},{"shot":"preview"}]'
 ```
 
 ### allow-files-for-an-older-app
@@ -493,6 +501,7 @@ approval link, which asks for them; once he has approved it again the card
 says files are shown and shared, and the picture draws.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
@@ -503,7 +512,7 @@ yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"old"}' --wait 
 yv state --full | jq -e '.snapshot.slack.me.files == false'
 curl -sf -XPOST "$(v slack)/_fake/share" -d '{"channel":"D0ANA","user":"UANA","name":"TEST-before.png","text":"TEST-a picture before files were allowed"}' > /dev/null
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "D0ANA")][0].preview == "TEST-a picture before files were allowed"' > /dev/null && break; sleep 0.2; done
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-file-plain","hasText":"TEST-before.png"},"text":"Open in Slack"},{"expect":{"css":".slack-message","hasText":"TEST-a picture before files were allowed"}},{"eval":"!document.querySelector(\".slack-message:last-child .slack-file-picture\")","equals":true},{"click":"role:button:Attach files"},{"expect":"role:alert","text":"Allow files for your Slack on the Connectors page first."},{"shot":"not-allowed"},{"click":"role:link:Manage Slack file access"},{"expect":"role:button:Allow files"}]'
+slack_drive 'TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-file-plain","hasText":"TEST-before.png"},"text":"Open in Slack"},{"expect":{"css":".slack-message","hasText":"TEST-a picture before files were allowed"}},{"eval":"!document.querySelector(\".slack-message:last-child .slack-file-picture\")","equals":true},{"click":"role:button:Attach files"},{"expect":"role:alert","text":"Allow files for your Slack on the Connectors page first."},{"shot":"not-allowed"},{"click":"role:link:Manage Slack file access"},{"expect":"role:button:Allow files"}]'
 yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-files-row"},"text":"need your approval in Slack"},{"click":"role:button:Allow files"},{"expect":"role:link:Approve in Slack"},{"eval":"decodeURIComponent(document.querySelector(\".slack-files-approve a.btn-primary\").href).includes(\"files:read,files:write\")","equals":true},{"eval":"(document.querySelector(\".slack-files-row\").scrollIntoView({block:\"center\"}), true)","equals":true},{"shot":"approve-again"}]'
 curl -sf "$(v slack)/_fake/state" | jq -e '.updates | any(.app_id == "A0YOU" and (.manifest.oauth_config.scopes.user | index("files:read") and index("files:write")))'
 # He approves it again: Slack gives the token its new scopes.
@@ -511,7 +520,7 @@ curl -sf -XPOST "$(v slack)/_fake/approve-files" | jq -e .ok
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"again"}' --wait '{"op":"slack","ref":"again"}'
 yv state --full | jq -e '.snapshot.slack.me | (.files == true and .filesAsked == false)'
 yv drive connectors --viewport desktop --steps '[{"expect":{"css":".slack-files-row"},"text":"shown here, shared as you"},{"expect":"role:button:Allow files","count":0}]'
-yv drive 'slack:TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-file","hasText":"TEST-before.png"}},{"expect":{"css":".slack-file-picture[aria-label=\"Open TEST-before.png\"] img"}},{"shot":"allowed"}]'
+slack_drive 'TEST-Ana' --viewport desktop --steps '[{"expect":{"css":".slack-file","hasText":"TEST-before.png"}},{"expect":{"css":".slack-file-picture[aria-label=\"Open TEST-before.png\"] img"}},{"shot":"allowed"}]'
 ```
 
 ### call-an-agent-from-slack
@@ -524,6 +533,7 @@ any case (`@TEST-Reviewer`, as its name shows) it is a call too, exactly when
 the box says so. Anything else he types stays plain text.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
@@ -532,7 +542,7 @@ yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app2"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
 for vp in desktop mobile; do
-yv drive 'slack:TEST-Stranger' --viewport $vp --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@rev"},{"expect":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"shot":"suggest"},{"click":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"type":"check the deploy '$vp'"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"check the deploy '$vp'"},{"shot":"called"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"@TEST-Reviewer typed '$vp'"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"typed '$vp'"}]'
+slack_drive 'TEST-Stranger' --viewport $vp --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@rev"},{"expect":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"shot":"suggest"},{"click":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"type":"check the deploy '$vp'"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"check the deploy '$vp'"},{"shot":"called"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"@TEST-Reviewer typed '$vp'"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"typed '$vp'"}]'
 done
 curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and (.text | startswith("<@UAGENT> check the deploy")))] | length == 2'
 curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and (.text | startswith("<@UAGENT> typed")))] | length == 2'
@@ -550,6 +560,7 @@ mention goes through Slack to its app, not through this yardd. Its app's
 icon is not sent to the offline host, so no window size gets a refusal.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv var set slack_remote_port "$(yv iso up --name map-slack-remote --env "YARD_SLACK_API=$(v slack)/api/,YARD_ALLOW_ORIGIN=https://yard.test" | jq -r .iso.port)"
 yv api '{"op":"host.add","name":"TEST-slack-box","kind":"direct","url":"ws://127.0.0.1:{{slack_remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-slack-box","status":"connected","ownAgents":true}]}' --save slack_box='hosts[name=TEST-slack-box].id'
 yv api '{"op":"agent.save","agent":{"name":"TEST-Far","engine":"codex","model":"fake-fast","effort":"low","color":"teal","about":"TEST-runs on the server","host":"{{slack_box}}"},"ref":"far"}' --wait '{"op":"agent.saved"}' --save far=agent.id
@@ -564,14 +575,14 @@ yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app2"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
 for vp in desktop mobile; do
-yv drive 'slack:TEST-Stranger' --viewport $vp --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@"},{"expect":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"expect":{"role":"option","name":"TEST-Far @test-far"}},{"shot":"suggest-both"},{"type":"test-f"},{"click":{"role":"option","name":"TEST-Far @test-far"}},{"type":"and @test-r"},{"click":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"type":"look '$vp'"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer, TEST-Far"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"look '$vp'"},{"expect":{"css":".slack-messages .slack-mention","hasText":"TEST-Far"}},{"shot":"called-both"}]'
+slack_drive 'TEST-Stranger' --viewport $vp --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@"},{"expect":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"expect":{"role":"option","name":"TEST-Far @test-far"}},{"shot":"suggest-both"},{"type":"test-f"},{"click":{"role":"option","name":"TEST-Far @test-far"}},{"type":"and @test-r"},{"click":{"role":"option","name":"TEST-Reviewer @test-reviewer"}},{"type":"look '$vp'"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer, TEST-Far"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"look '$vp'"},{"expect":{"css":".slack-messages .slack-mention","hasText":"TEST-Far"}},{"shot":"called-both"}]'
 done
 curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and (.text | startswith("<@UAGENT2> and <@UAGENT> look")))] | length == 2'
 yv iso down --name map-slack-remote
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '.snapshot.hosts | any(.name == "TEST-slack-box" and .status != "connected")' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '.snapshot.hosts | any(.name == "TEST-slack-box" and .status != "connected")'
 for vp in desktop mobile; do
-yv drive 'slack:TEST-Stranger' --viewport $vp --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@test-f"},{"click":{"role":"option","name":"TEST-Far @test-far"}},{"type":"still there '$vp'?"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Far"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"still there '$vp'?"},{"shot":"called-offline"}]'
+slack_drive 'TEST-Stranger' --viewport $vp --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@test-f"},{"click":{"role":"option","name":"TEST-Far @test-far"}},{"type":"still there '$vp'?"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Far"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"still there '$vp'?"},{"shot":"called-offline"}]'
 done
 curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and (.text | startswith("<@UAGENT2> still there")))] | length == 2'
 # The recipes after this one know no such host.
@@ -634,6 +645,7 @@ thread pane's reply box does the same. The rows' text is centred in them. On
 a phone the list fits the screen and a tap picks.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
@@ -649,8 +661,8 @@ for i in $(seq 100); do yv state --full 2>/dev/null | grep -q G0TRIO && break; s
 HL='{"eval":"document.getElementById(document.activeElement.getAttribute(\"aria-activedescendant\")).textContent"'
 ONE='{"eval":"document.querySelectorAll(\"[role=option][aria-selected=true]\").length","equals":1}'
 CENTRED='{"eval":"[...document.querySelectorAll(\"[role=option]\")].every((o) => { const r = o.getBoundingClientRect(), t = o.querySelector(\"strong\").getBoundingClientRect(); return Math.abs((t.top + t.bottom) / 2 - (r.top + r.bottom) / 2) <= 2; })","equals":true}'
-yv drive 'slack:TEST-Stranger' --viewport desktop --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@test-rev"},{"expect":"role:option","count":2},'"$HL"',"equals":"TEST-Reviewer@test-reviewer"},'"$ONE"','"$CENTRED"',{"press":"ArrowDown"},'"$HL"',"equals":"TEST-Reviewer Two@test-reviewer-two"},'"$ONE"',{"shot":"highlighted"},{"press":"ArrowDown"},'"$HL"',"equals":"TEST-Reviewer@test-reviewer"},{"press":"ArrowUp"},'"$HL"',"equals":"TEST-Reviewer Two@test-reviewer-two"},{"press":"Enter"},{"expect":"role:option","count":0},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":"@test-reviewer-two "},{"type":"keys desktop"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer Two"},{"press":"Enter"},{"expect":{"css":".slack-messages"},"text":"keys desktop"},{"type":"@"},{"expect":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"eval":"[...document.querySelectorAll(\"[role=option]\")].slice(0, 2).map((o) => o.textContent).join(\" | \")","equals":"TEST-Reviewer@test-reviewer | TEST-Reviewer Two@test-reviewer-two"},{"expect":{"role":"option","name":"TEST-Stranger"}},{"press":"Enter"},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":"@test-reviewer "},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":""},{"type":"@"},{"press":"Escape"},{"expect":"role:option","count":0},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":"@"},{"type":"t"},{"expect":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"eval":"[...document.querySelectorAll(\"[role=option]\")].slice(0, 2).map((o) => o.textContent).join(\" | \")","equals":"TEST-Reviewer@test-reviewer | TEST-Reviewer Two@test-reviewer-two"},{"expect":{"role":"option","name":"TEST-Stranger"}},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":""},{"type":"ping exact desktop @test-reviewer"},{"expect":"role:option","count":2},'"$HL"',"equals":"TEST-Reviewer@test-reviewer"},{"press":"Enter"},{"expect":{"css":".slack-messages"},"text":"ping exact desktop"},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":""},{"shot":"sent"},{"click":{"css":".slack-message","hasText":"keys desktop"}},{"click":"role:button:Reply in thread"},{"click":"label:Reply in the thread"},{"type":"@test-rev"},{"expect":{"css":".slack-thread [role=option]"},"count":2},{"press":"ArrowDown"},'"$HL"',"equals":"TEST-Reviewer Two@test-reviewer-two"},{"shot":"thread-highlighted"},{"press":"Escape"},{"expect":"role:option","count":0},{"expect":"css:.slack-thread"},{"type":"-"},{"press":"Backspace"},{"press":"ArrowDown"},{"press":"Enter"},{"expect":"label:Reply in the thread","value":"@test-reviewer-two "},{"type":"thread keys"},{"press":"Enter"},{"expect":{"css":".slack-thread"},"text":"thread keys"}]'
-yv drive 'slack:TEST-Stranger' --viewport mobile --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@test-rev"},{"expect":"role:option","count":2},'"$CENTRED"',{"eval":"(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0)(document.querySelector(\".slack-compose .mention-list\").getBoundingClientRect())","equals":true},{"shot":"suggest"},{"tap":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"expect":"role:option","count":0},{"type":"tap mobile"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"tap mobile"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"sent"},{"click":{"css":".slack-message","hasText":"tap mobile"}},{"click":"role:button:Reply in thread"},{"click":"label:Reply in the thread"},{"type":"@test-rev"},{"expect":{"css":".slack-thread [role=option]"},"count":2},{"eval":"(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0)(document.querySelector(\".slack-thread .mention-list\").getBoundingClientRect())","equals":true},{"shot":"thread-suggest"},{"tap":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"type":"thread tap mobile"},{"click":{"css":".slack-thread button[aria-label=Send]"}},{"expect":{"css":".slack-thread"},"text":"thread tap mobile"}]'
+slack_drive 'TEST-Stranger' --viewport desktop --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@test-rev"},{"expect":"role:option","count":2},'"$HL"',"equals":"TEST-Reviewer@test-reviewer"},'"$ONE"','"$CENTRED"',{"press":"ArrowDown"},'"$HL"',"equals":"TEST-Reviewer Two@test-reviewer-two"},'"$ONE"',{"shot":"highlighted"},{"press":"ArrowDown"},'"$HL"',"equals":"TEST-Reviewer@test-reviewer"},{"press":"ArrowUp"},'"$HL"',"equals":"TEST-Reviewer Two@test-reviewer-two"},{"press":"Enter"},{"expect":"role:option","count":0},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":"@test-reviewer-two "},{"type":"keys desktop"},{"expect":{"css":".slack-compose"},"text":"Calls TEST-Reviewer Two"},{"press":"Enter"},{"expect":{"css":".slack-messages"},"text":"keys desktop"},{"type":"@"},{"expect":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"eval":"[...document.querySelectorAll(\"[role=option]\")].slice(0, 2).map((o) => o.textContent).join(\" | \")","equals":"TEST-Reviewer@test-reviewer | TEST-Reviewer Two@test-reviewer-two"},{"expect":{"role":"option","name":"TEST-Stranger"}},{"press":"Enter"},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":"@test-reviewer "},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":""},{"type":"@"},{"press":"Escape"},{"expect":"role:option","count":0},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":"@"},{"type":"t"},{"expect":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"eval":"[...document.querySelectorAll(\"[role=option]\")].slice(0, 2).map((o) => o.textContent).join(\" | \")","equals":"TEST-Reviewer@test-reviewer | TEST-Reviewer Two@test-reviewer-two"},{"expect":{"role":"option","name":"TEST-Stranger"}},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":""},{"type":"ping exact desktop @test-reviewer"},{"expect":"role:option","count":2},'"$HL"',"equals":"TEST-Reviewer@test-reviewer"},{"press":"Enter"},{"expect":{"css":".slack-messages"},"text":"ping exact desktop"},{"expect":"label:Message TEST-Ana, TEST-Stranger","value":""},{"shot":"sent"},{"click":{"css":".slack-message","hasText":"keys desktop"}},{"click":"role:button:Reply in thread"},{"click":"label:Reply in the thread"},{"type":"@test-rev"},{"expect":{"css":".slack-thread [role=option]"},"count":2},{"press":"ArrowDown"},'"$HL"',"equals":"TEST-Reviewer Two@test-reviewer-two"},{"shot":"thread-highlighted"},{"press":"Escape"},{"expect":"role:option","count":0},{"expect":"css:.slack-thread"},{"type":"-"},{"press":"Backspace"},{"press":"ArrowDown"},{"press":"Enter"},{"expect":"label:Reply in the thread","value":"@test-reviewer-two "},{"type":"thread keys"},{"press":"Enter"},{"expect":{"css":".slack-thread"},"text":"thread keys"}]'
+slack_drive 'TEST-Stranger' --viewport mobile --steps '[{"click":"label:Message TEST-Ana, TEST-Stranger"},{"type":"@test-rev"},{"expect":"role:option","count":2},'"$CENTRED"',{"eval":"(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0)(document.querySelector(\".slack-compose .mention-list\").getBoundingClientRect())","equals":true},{"shot":"suggest"},{"tap":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"expect":"role:option","count":0},{"type":"tap mobile"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"tap mobile"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"sent"},{"click":{"css":".slack-message","hasText":"tap mobile"}},{"click":"role:button:Reply in thread"},{"click":"label:Reply in the thread"},{"type":"@test-rev"},{"expect":{"css":".slack-thread [role=option]"},"count":2},{"eval":"(r => r.left >= 0 && r.right <= innerWidth && r.top >= 0)(document.querySelector(\".slack-thread .mention-list\").getBoundingClientRect())","equals":true},{"shot":"thread-suggest"},{"tap":{"role":"option","name":"TEST-Reviewer Two @test-reviewer-two"}},{"type":"thread tap mobile"},{"click":{"css":".slack-thread button[aria-label=Send]"}},{"expect":{"css":".slack-thread"},"text":"thread tap mobile"}]'
 S=$(curl -sf "$(v slack)/_fake/state")
 echo "$S" | jq -e '[.posts[] | select(.app == "you" and .thread_ts == null and (.text | startswith("<@UAGENT2> keys desktop")))] | length == 1'
 echo "$S" | jq -e '[.posts[] | select(.app == "you" and .text == "ping exact desktop <@UAGENT>")] | length == 1'
@@ -788,11 +800,10 @@ yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}
 
 ### mute-a-channel-in-crew
 
-A muted Slack channel stays out of the normal sidebar across reloads,
-fresh browser profiles and ordinary messages. Direct and channel-wide unread mentions bring it
-back with a badge. The palette can still open the channel by name.
+A channel mute survives reloads and suppresses ordinary unread activity. Direct and channel-wide mentions still count. Search can open the channel to unmute it.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
@@ -814,24 +825,18 @@ for vp in desktop mobile; do
     return 1
   }
   say 'TEST-hello' 'TEST-hello'
-  yv drive "slack:#$name" --viewport "$vp" --steps "$(jq -nc --arg name "$name" '[{expect:("role:heading:#" + $name)},{shot:"before-mute"},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=true]"},{shot:"muted-channel"},{reload:true},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
+  slack_drive "#$name" --viewport "$vp" --steps "$(jq -nc --arg name "$name" '[{expect:("role:heading:#" + $name)},{shot:"before-mute"},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=true]"},{shot:"muted-channel"},{reload:true},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
   yv state --full | jq -e --arg id "$id" 'any(.snapshot.slackInbox[]; .id == $id and .muted == true)'
-  drawer='[]'
-  close_drawer='[]'
-  if [ "$vp" = mobile ]; then
-    drawer='[{"click":"role:button:Open sessions"}]'
-    close_drawer='[{"click":"role:button:Close sessions"}]'
-  fi
-
   say 'TEST-quiet activity' 'TEST-quiet'
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson drawer "$drawer" --arg name "$name" '$drawer + [{expect:{css:".slack-row",hasText:$name},count:0},{shot:"quiet-channel"},{click:"role:button:Go to session or page"},{fill:"role:combobox:Search sessions, pages and Slack",value:$name},{expect:{css:".navigation-option",hasText:$name}},{press:"Enter"},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
+  yv state --full | jq -e --arg id "$id" 'any(.snapshot.slackInbox[]; .id == $id and .unread == 0)'
 
   if [ "$vp" = desktop ]; then
     say '<@UOWNER> TEST-mention' 'TEST-mention'
   else
     say '<!channel> TEST-mention' 'TEST-mention'
   fi
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson drawer "$drawer" --argjson close "$close_drawer" --arg name "$name" '$drawer + [{expect:{css:".slack-row.unread",hasText:$name}},{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"muted-mention"},{click:{css:".slack-row",hasText:$name}}] + $drawer + [{expect:{css:".slack-row",hasText:$name},count:0}] + $close + [{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"}]')"
+  yv state --full | jq -e --arg id "$id" 'any(.snapshot.slackInbox[]; .id == $id and .unread == 1 and .mentions == 1)'
+  slack_drive "#$name" --viewport "$vp" --steps "$(jq -nc --arg name "$name" '[{expect:"css:.slack-mute[aria-pressed=true]"},{click:("role:button:Mute #" + $name + " in Crew")},{expect:"css:.slack-mute[aria-pressed=false]"}]')"
   yv state --full | jq -e --arg id "$id" 'any(.snapshot.slackInbox[]; .id == $id and .muted == false)'
 done
 ```
@@ -839,8 +844,7 @@ done
 ### mute-a-channel-across-devices-and-restarts
 
 Mute an imported channel in one browser. After yardd restarts and catches
-up, a fresh browser and the phone-sized drawer both keep ordinary activity
-out of the sidebar. A mention still brings the channel back. A browser
+up, ordinary messages still have zero unread count and a mention still counts. A browser
 mute from an older version is imported once, so an explicit unmute wins
 when that same older preference is still present.
 
@@ -862,18 +866,10 @@ wait_for_preview() {
   return 1
 }
 wait_for_preview 'TEST-quiet after restart'
-for vp in desktop mobile; do
-  drawer='[]'
-  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
-  yv drive new --viewport "$vp" --out ".verify/slack-mute-quiet-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{expect:{css:".slack-row",hasText:"TEST-Ana"}},{shot:"after-restart"},{expect:{css:".slack-row",hasText:"TEST-restart-mute"},count:0}]')"
-done
+yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "C0RESTARTMUTE" and .muted == true and .unread == 0)'
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0RESTARTMUTE","user":"UANA","text":"<@UOWNER> TEST-mention after restart"}'
 wait_for_preview 'TEST-mention after restart'
-for vp in desktop mobile; do
-  drawer='[]'
-  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
-  yv drive new --viewport "$vp" --out ".verify/slack-mute-mention-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"mention-after-restart"}]')"
-done
+yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "C0RESTARTMUTE" and .muted == true and .unread == 1 and .mentions == 1)'
 yv api '{"op":"slack.inbox.import","channel":"G0PRIV","on":true}' --wait '{"op":"slack.inbox.imported"}'
 LEGACY='{"eval":"localStorage.setItem(\"yard.slack.mutedChannels\", JSON.stringify([JSON.stringify([\"T0TEST\",\"G0PRIV\"])]))"}'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{reload:true},{eval:"location.hash = \"#/slack/T0TEST/G0PRIV\""},{expect:"css:.slack-mute[aria-pressed=true]"}]')"
@@ -885,37 +881,12 @@ yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "G0PRIV" and .muted 
 yv drive new --viewport desktop --steps "$(jq -nc --argjson legacy "$LEGACY" '[$legacy,{eval:"location.hash = \"#/slack/T0TEST/G0PRIV\""},{expect:"css:.slack-mute[aria-pressed=true]"},{click:"role:button:Mute #secret-plans in Crew"},{expect:"css:.slack-mute[aria-pressed=false]"},{reload:true},{expect:"css:.slack-mute[aria-pressed=false]"}]')"
 ```
 
-### unread-channel-and-selected-row-look-different
-
-An unread Slack channel without mentions shows a dot beside its title. The open
-conversation has its own selection treatment and exposes `aria-current`.
-
-```sh
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
-for i in $(seq 80); do
-  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "D0ANA")' >/dev/null && break
-  sleep 0.2
-done
-curl -sf -XPOST "$(v slack)/_fake/channel" -d '{"id":"C0STATES","name":"TEST-sidebar-state"}' >/dev/null
-yv api '{"op":"slack.inbox.import","channel":"C0STATES","on":true}' --wait '{"op":"slack.inbox.imported"}'
-curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0STATES","user":"UANA","text":"TEST-not a mention"}' >/dev/null
-for i in $(seq 80); do
-  yv state --full | jq -e 'any(.snapshot.slackInbox[]; .id == "C0STATES" and .unread > 0 and .mentions == 0)' >/dev/null && break
-  sleep 0.2
-done
-steps='[{"expect":{"css":".slack-row.unread","hasText":"TEST-sidebar-state"}},{"expect":{"css":".slack-row.active","hasText":"TEST-Ana"}},{"shot":"sidebar-states"},{"expect":"css:.slack-row.unread:not(.active) .slack-unread-dot"},{"expect":"css:.slack-row.active[aria-current=page]"},{"eval":"(() => { const unread = document.querySelector(\".slack-row.unread:not(.active)\"); const selected = document.querySelector(\".slack-row.active\"); const dot = unread.querySelector(\".slack-unread-dot\"); return getComputedStyle(selected).backgroundColor !== getComputedStyle(unread).backgroundColor && getComputedStyle(dot).backgroundColor === \"rgb(74, 21, 75)\"; })()","equals":true}]'
-yv drive 'slack:TEST-Ana' --viewport desktop --steps "$steps"
-yv drive 'slack:TEST-Ana' --viewport mobile --steps "$(jq -nc --argjson steps "$steps" '[{click:"role:button:Open sessions"}] + $steps')"
-```
-
 ### read-in-slack-read-here
 Viewports: desktop
 A conversation he reads in Slack itself loses its unread count here: yardd
 asks Slack for the read mark of each conversation that is unread here
 (every 30 s; half a second in this area) and takes it when it is newer. A
-new message in the group DM shows unread in the sidebar; once Slack says he
+new message in the group DM is unread in the inbox; once Slack says he
 read it, the count goes, without the conversation being opened here.
 
 ```sh
@@ -927,11 +898,9 @@ yv api '{"op":"slack.inbox.sync.seen"}'
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"USTRANGER","channel":"G0TRIO","text":"TEST-read me in Slack"}' > /dev/null
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-read me in Slack")' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0] | (.unread > 0 and .preview == "TEST-read me in Slack")'
-yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-row.unread","hasText":"TEST-Ana, TEST-Stranger"}},{"shot":"unread"}]'
 curl -sf -XPOST "$(v slack)/_fake/read" -d '{"channel":"G0TRIO"}' | jq -e .ok
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].unread == 0' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].unread == 0'
-yv drive new --viewport desktop --steps '[{"expect":{"css":".slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"expect":{"css":".slack-row.unread","hasText":"TEST-Ana, TEST-Stranger"},"count":0},{"shot":"read"}]'
 # Ana's conversation is the newest again, for recipes that open it by her name.
 curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","user":"UANA","channel":"D0ANA","text":"TEST-Ana again"}' > /dev/null
 ```
@@ -942,11 +911,12 @@ His Slack is connected once, on one yardd, and every window that reaches
 that yardd shows it. Here it is connected on a host (TEST-slack-server, a
 second isolated yardd on the same fake Slack) and not on this yardd: this
 yardd's own inbox is empty, yet its window lists the host's conversations
-in the sidebar, opens one, sends a message as him through the host (Slack
+through search, opens one, sends a message as him through the host (Slack
 gets it once) and stars it (the host keeps the star). The Connectors card
 says where it is connected and offers no second sign-in and no Disconnect.
 
 ```sh
+source "$(v slack_dir)/drive.sh"
 yv api '{"op":"slack.me.remove","ref":"gone"}' --wait '{"op":"slack"}' || true
 for i in $(seq 50); do yv state --full 2>/dev/null | jq -e '.snapshot.slackInbox | length == 0' > /dev/null && break; sleep 0.2; done
 yv var set slack_remote_port "$(yv iso up --name map-slack-remote --env "YARD_SLACK_API=$(v slack)/api/,YARD_ALLOW_ORIGIN=https://yard.test" | jq -r .iso.port)"
@@ -957,8 +927,8 @@ yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --iso 
 for i in $(seq 100); do yv state --iso map-slack-remote --full 2>/dev/null | grep -q G0TRIO && break; sleep 0.2; done
 yv api '{"op":"slack.inbox.sync.seen"}' --iso map-slack-remote
 yv state --full | jq -e '.snapshot.slackInbox | length == 0'
-yv drive new --viewport desktop --steps '[{"click":{"css":".slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"expect":"role:heading:TEST-Ana, TEST-Stranger"},{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"TEST-from another device desktop"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-from another device desktop"},{"click":"role:button:Add TEST-Ana, TEST-Stranger to favorites"},{"expect":"css:.slack-row .slack-star"},{"shot":"through-the-host"}]'
-yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":{"css":".slack-row","hasText":"TEST-Ana, TEST-Stranger"}},{"expect":{"css":".slack-messages"},"text":"TEST-from another device desktop"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"TEST-from another device mobile"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-from another device mobile"},{"shot":"through-the-host"}]'
+slack_drive 'TEST-Ana, TEST-Stranger' --viewport desktop --steps '[{"expect":"role:heading:TEST-Ana, TEST-Stranger"},{"expect":{"css":".slack-messages"},"text":"TEST-hello all"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"TEST-from another device desktop"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-from another device desktop"},{"click":"role:button:Add TEST-Ana, TEST-Stranger to favorites"},{"shot":"through-the-host"}]'
+slack_drive 'TEST-Ana, TEST-Stranger' --viewport mobile --steps '[{"expect":{"css":".slack-messages"},"text":"TEST-from another device desktop"},{"fill":"label:Message TEST-Ana, TEST-Stranger","value":"TEST-from another device mobile"},{"click":"role:button:Send"},{"expect":{"css":".slack-messages"},"text":"TEST-from another device mobile"},{"shot":"through-the-host"}]'
 curl -sf "$(v slack)/_fake/state" | jq -e '[.posts[] | select(.app == "you" and .channel == "G0TRIO" and (.text | startswith("TEST-from another device")))] | length == 2'
 yv state --iso map-slack-remote --full | jq -e '[.. | objects | select(.id? == "G0TRIO")][0].favorite == true'
 for vp in desktop mobile; do
@@ -1116,7 +1086,7 @@ yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user"}' --wait
 yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app"}' --wait '{"op":"slack"}'
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '.snapshot.slackInbox | any(.id == "D0OWNER" and .peer == "UAGENT" and .unread > 0)' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '.snapshot.slackInbox | any(.id == "D0OWNER" and .peer == "UAGENT" and .unread > 0)'
-ONE='[{"expect":{"role":"button","name":"Actions for TEST-Reviewer","exact":true},"count":1},{"expect":{"css":".agent-row","hasText":"TEST-Reviewer"}},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Ana"}},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Reviewer"},"count":0}]'
+ONE='[{"expect":{"role":"button","name":"Actions for TEST-Reviewer","exact":true},"count":1},{"expect":{"css":".agent-row","hasText":"TEST-Reviewer"}},{"expect":"css:.slack-dms","count":0},{"expect":{"css":".slack-dms .slack-row","hasText":"TEST-Reviewer"},"count":0}]'
 OPEN='[{"eval":"(location.hash = \"#/slack/T0TEST/D0OWNER\", true)","equals":true},{"expect":"text:Text messages sync with your Slack DM."},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"eval":"location.hash.startsWith(\"#/agents/\")","equals":true},{"expect":{"css":".agent-row.active","hasText":"TEST-Reviewer"},"count":1},{"expect":"css:.slack-row.active","count":0}]'
 PALETTE='[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"expect":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":{"css":".navigation-option","hasText":"Slack"},"count":0},{"press":"Escape"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson one "$ONE" --argjson open "$OPEN" --argjson palette "$PALETTE" '$one + [{"shot":"one-row"}] + $palette + $open + [{"shot":"dm-is-the-mate"}]')"

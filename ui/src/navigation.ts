@@ -73,9 +73,8 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
     })
     .filter(matches);
   const pages = PAGES.filter(matches);
-  // A mate's DM is offered as the mate.
+  // The empty palette is for Crew work; a Slack conversation shows after a search.
   const slack = withoutMateDms(context.slackInbox ?? [], context.agents ?? [], context.slack?.agentApps)
-    .filter((c) => words.length || c.unread > 0)
     .map((c): NavigationEntry => ({
       id: `slack-${c.team}/${c.id}`,
       title: c.name,
@@ -96,7 +95,6 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
     ...rows.filter((entry) => entry.group === "Sessions" && live(entry)),
     ...rows.filter((entry) => entry.group === "Sessions" && !live(entry)).slice(0, 8),
     ...agents.filter((entry) => entry.group === "Mates"),
-    ...slack,
     ...pages,
   ];
 }

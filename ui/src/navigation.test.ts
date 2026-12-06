@@ -38,7 +38,7 @@ describe("navigationEntries", () => {
     const rows = navigationEntries([working], withSlack, "handoff", undefined, () => "working");
     expect(rows.find((e) => e.title === "handoff")?.mark).toBe("working");
     expect(rows.find((e) => e.title === c.name)).toMatchObject({ mark: "unread", route: { page: "slack", team: "T1", channel: "G1" } });
-    expect(navigationEntries([], withSlack, "")[0]?.group).toBe("Slack");
+    expect(navigationEntries([], withSlack, "").some((entry) => entry.group === "Slack")).toBe(false);
   });
   test("a session's detail names its repository and branch, not the worktree path under the data dir", () => {
     const s = session("fix login", { cwd: "/home/me/.yard/wt/app/yard-fix-login-1a2b", repo: "/work/app", branch: "yard/fix-login-1a2b" });

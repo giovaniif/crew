@@ -197,18 +197,19 @@ final class SlackTests: XCTestCase {
         XCTAssertEqual(yard.slack.pages["T/D1"]?.messages.count, 1)
     }
 
-    func testOwnerInboxAppearsWhenTheSharedHostConnectsSlack() {
+    func testOwnerInboxLoadsWhenTheSharedHostConnectsSlack() {
         let t = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: t)
         yard.start()
         t.say(["op": "snapshot", "sessions": [], "slack": ["me": nil, "agentApps": ["a1": ["step": "ready"]]]])
         XCTAssertFalse(yard.slack.shown)
-        XCTAssertTrue(yard.homeFeed.filter { $0.filter == .slack }.isEmpty)
+        XCTAssertTrue(yard.slack.inbox.isEmpty)
 
         t.say(["op": "slack", "slack": ["me": ["step": "ready", "userId": "UME", "state": "connected"]]])
         t.say(["op": "slack.inbox", "conversations": [["team": "T", "id": "C1", "kind": "channel", "name": "#releases"]]])
         XCTAssertTrue(yard.slack.connected)
-        XCTAssertEqual(yard.homeFeed.filter { $0.filter == .slack }.map(\.title), ["#releases"])
+        XCTAssertEqual(yard.slack.inbox.map(\.name), ["#releases"])
+        XCTAssertFalse(yard.homeFeed.contains { $0.title == "#releases" })
     }
 
     func testTheDemoSlackAnswers() async throws {
