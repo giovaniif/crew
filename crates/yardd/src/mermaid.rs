@@ -1,5 +1,10 @@
+use std::fs::File;
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::io::Read;
+use std::path::Path;
+
 use anyhow::{Context, Result};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::state::App;
@@ -61,29 +66,75 @@ fn diagrams(text: &str) -> Vec<String> {
     result
 }
 
+pub fn open_file(app: &App, direct: &UnboundedSender<String>, msg: &Value) -> Result<()> {
+    const MAX_SOURCE: u64 = 1_000_000;
+    let sid = msg["sessionId"].as_str().context("missing sessionId")?;
+    let raw = msg["path"].as_str().context("missing path")?;
+    let session = app.meta(sid).context("no such session")?;
+    let home = std::env::var("HOME").unwrap_or_default();
+    let path = crate::files::resolve(raw, Path::new(&session.cwd), Path::new(&home))?;
+    anyhow::ensure!(
+        path.extension()
+            .and_then(|ext| ext.to_str())
+            .is_some_and(
+                |ext| ext.eq_ignore_ascii_case("mmd") || ext.eq_ignore_ascii_case("mermaid")
+            ),
+        "This file is not a Mermaid diagram."
+    );
+    let mut source = String::new();
+    File::open(&path)?
+        .take(MAX_SOURCE + 1)
+        .read_to_string(&mut source)?;
+    anyhow::ensure!(
+        source.len() as u64 <= MAX_SOURCE,
+        "This Mermaid source is too large."
+    );
+
+    // Reopening the same file revision keeps the user's edits to the Canvas copy.
+    let mut hash = DefaultHasher::new();
+    path.canonicalize()?.hash(&mut hash);
+    source.hash(&mut hash);
+    let id = format!("mermaid-file-{:016x}", hash.finish());
+    if crate::artifacts::title_for(app, sid, &id, "mermaid").is_err() {
+        let title = path
+            .file_name()
+            .context("missing file name")?
+            .to_string_lossy();
+        crate::artifacts::publish(
+            app,
+            sid,
+            json!({
+                "id": id, "kind": "mermaid", "title": title, "source": "File",
+                "data": { "source": source },
+            }),
+        )?;
+    }
+    let _ = direct.send(
+        json!({
+            "op": "mermaid.file", "sessionId": sid, "id": id, "ref": msg["ref"]
+        })
+        .to_string(),
+    );
+    Ok(())
+}
+
 pub fn to_board(app: &App, direct: &UnboundedSender<String>, msg: &Value) -> Result<()> {
     let sid = msg["sessionId"].as_str().context("missing sessionId")?;
     let id = msg["id"].as_str().context("missing artifact id")?;
     let title = crate::artifacts::title_for(app, sid, id, "mermaid")?;
-    let nodes = msg["graph"]["nodes"]
-        .as_array()
-        .context("missing graph nodes")?;
-    let edges = msg["graph"]["edges"]
-        .as_array()
-        .context("missing graph edges")?;
-    anyhow::ensure!(!nodes.is_empty(), "This diagram has no board nodes.");
-    anyhow::ensure!(
-        nodes.len() <= 200 && edges.len() <= 400,
-        "This diagram is too large for a board."
-    );
+    let graph: crate::board::Board =
+        serde_json::from_value(msg["graph"].clone()).context("Invalid board graph")?;
+    anyhow::ensure!(!graph.nodes.is_empty(), "This diagram has no board nodes.");
+    graph.validate().map_err(anyhow::Error::msg)?;
+    let count = graph.nodes.len();
     let bid = app.id("board");
     crate::artifacts::publish(
         app,
         sid,
         json!({
             "id": bid, "kind": "board", "title": title, "source": "Mermaid",
-            "summary": format!("{} nodes", nodes.len()),
-            "data": { "nodes": nodes, "edges": edges },
+            "summary": format!("{count} nodes"),
+            "data": graph,
         }),
     )?;
     let _ = direct
