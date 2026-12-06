@@ -171,4 +171,166 @@ async fn design_accounts_say_which_can_design_and_remember_the_choice() {
     assert_eq!(out["op"], "created", "{out}");
     let got = ask(&mut c, json!({ "op": "design.accounts", "cwd": repo }), "design.accounts").await;
     assert_eq!(got["last"], "default", "{got}");
+
+    // Unticked Remember: the choice is used once and not kept.
+    let other = sb.folder("TEST-other");
+    let out = ask(&mut c, json!({ "op": "design.start", "cwd": other, "brief": "TEST-y", "account": "default", "remember": false }), "created").await;
+    assert_eq!(out["op"], "created", "{out}");
+    let got = ask(&mut c, json!({ "op": "design.accounts", "cwd": other }), "design.accounts").await;
+    assert!(got["last"].is_null(), "{got}");
+}
+
+fn marker(tool: &str, args: Value) -> String {
+    format!("[[tool {tool} {args}]]")
+}
+
+/// Every call the fake engines made through the tools server, with its result.
+fn tool_results(sb: &Sandbox, tool: &str) -> Vec<Value> {
+    fs::read_to_string(sb.fake_state().join("agent-tools.jsonl"))
+        .unwrap_or_default()
+        .lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap())
+        .filter(|r| r["tool"] == tool)
+        .collect()
+}
+
+/// A Codex session offers the owner a Claude design (`design_with_claude`):
+/// a card with the agent's brief and nothing started. Started from the card,
+/// the design session gets that brief and the card says so; kept in Codex,
+/// the agent hears it as its next message. A card answers once.
+#[tokio::test]
+async fn a_codex_session_offers_a_claude_design_and_the_owner_decides() {
+    let sb = Sandbox::new("design-offer");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    let repo = sb.folder("TEST-app");
+    let offer = marker("design_with_claude", json!({
+        "brief": "TEST-billing page: plans easy to compare.\nKeep the tokens.",
+        "screens": ["Billing overview", "Invoices\nempty state"], "sizes": ["desktop", "iphone"], "directions": 3,
+        "files": ["web/BillingPage.tsx"],
+    }));
+    let parent = c.create(&repo, &offer, json!({})).await;
+    c.wait_turn_done(&parent, 0).await;
+    let card = c.events(&parent).into_iter().find(|e| e["type"] == "design_request").expect("a design_request card");
+    assert_eq!(card["brief"], "TEST-billing page: plans easy to compare.\nKeep the tokens.");
+    assert_eq!(card["screens"], json!(["Billing overview", "Invoices empty state"]));
+    assert_eq!(card["directions"], 3);
+    assert_eq!(card["files"], json!(["web/BillingPage.tsx"]));
+    let id = card["requestId"].as_str().unwrap().to_string();
+    let told = &tool_results(&sb, "design_with_claude")[0];
+    assert_eq!(told["isError"], false, "{told}");
+    assert!(told["text"].as_str().unwrap().contains("Do not design it yourself"), "{told}");
+    assert_eq!(c.events(&parent).iter().find(|e| e["type"] == "tool_started").unwrap()["title"], "Suggested a Claude design");
+    c.wait_for("the open card on the session", |m| design_of(m, &parent).is_some_and(|s| s["needsDesign"]["requestId"] == id.as_str())).await;
+    // Nothing started by itself.
+    assert!(!c.log.iter().any(|m| m["op"] == "session" && m["session"]["kind"] == "design"));
+
+    // A second offer while one is open makes no second card.
+    let seq = c.next_seq(&parent);
+    c.send(json!({ "op": "session.send", "sessionId": parent, "text": marker("design_with_claude", json!({ "brief": "again" })) })).await;
+    c.wait_turn_done(&parent, seq).await;
+    assert_eq!(c.events(&parent).iter().filter(|e| e["type"] == "design_request").count(), 1);
+    assert!(tool_results(&sb, "design_with_claude")[1]["text"].as_str().unwrap().contains("already has a design card"));
+
+    // Started from the card (the owner may have edited the brief).
+    let out = ask(&mut c, json!({ "op": "design.start", "sessionId": parent, "requestId": id, "brief": "TEST-billing, edited", "sizes": ["iphone"], "directions": 2 }), "created").await;
+    let sid = out["sessionId"].as_str().unwrap_or_else(|| panic!("{out}")).to_string();
+    let resolved = c.wait_for("the card resolved", |m| is_event(m, &parent) && m["event"]["type"] == "design_resolved").await;
+    assert_eq!(resolved["event"]["outcome"], "started");
+    assert_eq!(resolved["event"]["session"], sid.as_str());
+    c.wait_for("the card closed", |m| design_of(m, &parent).is_some_and(|s| s.get("needsDesign").is_none())).await;
+    c.wait_turn_done(&sid, 0).await;
+    let first = c.events(&sid).into_iter().find(|e| e["type"] == "user_message").unwrap();
+    assert!(first["text"].as_str().unwrap().contains("TEST-billing, edited"), "{first}");
+    assert_eq!(last_meta(&c, &sid)["design"]["expected"], 2);
+    // The same card cannot start a second design.
+    let again = ask(&mut c, json!({ "op": "design.start", "sessionId": parent, "requestId": id, "brief": "x" }), "design.start").await;
+    assert_eq!(again["op"], "error", "{again}");
+
+    // Another offer, kept in Codex: the agent is told, as a turn of its own.
+    let seq = c.next_seq(&parent);
+    c.send(json!({ "op": "session.send", "sessionId": parent, "text": marker("design_with_claude", json!({ "brief": "TEST-settings page" })) })).await;
+    c.wait_turn_done(&parent, seq).await;
+    let card = c.events(&parent).into_iter().filter(|e| e["type"] == "design_request").last().unwrap();
+    assert_eq!(card["sizes"], json!(["desktop", "iphone"]), "both sizes unless the agent names them");
+    assert_eq!(card["directions"], 2);
+    let id2 = card["requestId"].as_str().unwrap().to_string();
+    c.send(json!({ "op": "design.decline", "sessionId": parent, "requestId": id2 })).await;
+    let word = c.wait_for("the agent hears", |m| is_event(m, &parent) && m["event"]["type"] == "user_message" && m["event"]["origin"]["kind"] == "design").await;
+    assert!(word["event"]["text"].as_str().unwrap().starts_with("The user chose to keep the design with you"), "{word}");
+    let resolved: Vec<Value> = c.events(&parent).into_iter().filter(|e| e["type"] == "design_resolved").collect();
+    assert_eq!(resolved.last().unwrap()["outcome"], "declined");
+    // Declined again from another window: nothing more.
+    c.send(json!({ "op": "design.decline", "sessionId": parent, "requestId": id2 })).await;
+    c.drain_for(Duration::from_millis(400)).await;
+    assert_eq!(c.events(&parent).iter().filter(|e| e["type"] == "design_resolved").count(), 2);
+    assert_eq!(c.events(&parent).iter().filter(|e| e["origin"]["kind"] == "design").count(), 1);
+}
+
+/// Claude sessions and design sessions are not offered the tool.
+#[tokio::test]
+async fn claude_sessions_are_not_offered_a_claude_design() {
+    let sb = Sandbox::new("design-no-offer");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    let claude = c.create(&sb.folder("p"), &marker("design_with_claude", json!({ "brief": "x" })), json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
+    c.wait_turn_done(&claude, 0).await;
+    let refused = &tool_results(&sb, "design_with_claude")[0];
+    assert!(refused["isError"] == true || refused["missing"] == true, "{refused}");
+    assert!(!c.events(&claude).iter().any(|e| e["type"] == "design_request"));
+}
+
+/// The live card: what the brief asked for (directions and sizes) is on the
+/// session, and each frame counts as ready as soon as it is written, before
+/// the round is captured. A draft frame can be shown; a link in the frames
+/// folder is neither counted nor shown.
+#[tokio::test]
+async fn frames_count_as_they_are_written() {
+    let sb = Sandbox::new("design-live");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    let repo = sb.folder("TEST-app");
+    let secret = sb.folder("TEST-elsewhere");
+    fs::write(format!("{secret}/secret.html"), "TEST-secret").unwrap();
+
+    let from = c.mark();
+    c.send(json!({ "op": "design.start", "cwd": repo, "brief": "TEST-billing [design-slow]", "sizes": ["desktop", "iphone"], "directions": 2 })).await;
+    let created = c.wait_after(from, "the design session", |m| m["op"] == "created" || (m["op"] == "error" && m["for"] == "design.start")).await;
+    let sid = created["sessionId"].as_str().unwrap_or_else(|| panic!("design.start failed: {created}")).to_string();
+    let frames = format!("{repo}/.crew/design/{sid}");
+    // Waits for the folder, then plants a link to a file outside it.
+    for _ in 0..100 {
+        if std::path::Path::new(&frames).is_dir() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    std::os::unix::fs::symlink(format!("{secret}/secret.html"), format!("{frames}/Z-desktop.html")).unwrap();
+
+    let ready = |n: usize| move |m: &Value| m["op"] == "session" && m["session"]["design"]["ready"].as_array().is_some_and(|l| l.len() == n);
+    let first = c.wait_for("one frame ready", ready(1)).await;
+    let design = &first["session"]["design"];
+    assert_eq!(first["session"]["status"], "running", "counted during the turn: {first}");
+    assert_eq!(design["directions"], 2);
+    assert_eq!(design["sizes"], json!(["desktop", "iphone"]));
+    assert_eq!(design["expected"], 4);
+    assert_eq!(design["ready"], json!(["A-desktop.html"]));
+    assert_eq!(design["rounds"], json!([]));
+
+    let draft = ask(&mut c, json!({ "op": "design.frame", "sessionId": sid, "round": 0, "name": "A-desktop.html" }), "design.frame").await;
+    assert!(draft["html"].as_str().is_some_and(|h| h.contains("A · desktop · round 1")), "{draft}");
+    let out = ask(&mut c, json!({ "op": "design.frame", "sessionId": sid, "round": 0, "name": "Z-desktop.html" }), "design.frame").await;
+    assert_eq!(out["op"], "error", "a link out of the folder is not a frame: {out}");
+
+    c.wait_for("two frames ready", ready(2)).await;
+    // The round takes the frames; nothing is left drafting.
+    let done = c
+        .wait_for("the round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1)))
+        .await;
+    let names: Vec<&str> = done["session"]["design"]["rounds"][0]["frames"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["A-desktop.html", "A-iphone.html", "B-desktop.html", "B-iphone.html"]);
+    assert_eq!(done["session"]["design"]["ready"], json!([]), "{done}");
 }

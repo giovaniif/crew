@@ -46,6 +46,7 @@ import { ConnectCard } from "./ConnectCard";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
 import { artifactKinds } from "./artifactKinds";
 import type { ArtifactRef } from "./protocol";
+import { DesignBriefDialog, DesignCard, DesignLive, designProgress } from "./DesignCard";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
@@ -802,6 +803,8 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
     };
   }, [menu]);
   const rowAccount = accountLabel(accountsOn(state, host), s);
+  // A design session's frames, as its card counts them.
+  const rowFrames = s.kind === "design" && s.design ? designProgress(s.design, s.status === "running") : null;
   const rowAgent = agentOf(state.agents, s);
   const rowModel = modelName(modelsOn(state, host), s.engine, s.model);
   // The row shows only the title; the rest is a hover away.
@@ -849,10 +852,13 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
           {/* The badge is colour and motion; screen readers get the words. */}
           <span className="sr-only">
             {" · "}
+            {s.kind === "design" && "design · "}
             {rowAgent ? rowAgent.name : rowModel} · <span className={`row-status row-status-${mark}`}>{ROW_LABEL[mark]}</span>
             {rowAccount && <span className="row-account"> · {rowAccount}</span>}
+            {rowFrames && rowFrames.total > 0 && ` · ${rowFrames.done} of ${rowFrames.total} frames`}
           </span>
         </span>
+        {rowFrames && rowFrames.total > 0 && <span className="row-frames" aria-hidden="true">{rowFrames.done}/{rowFrames.total}</span>}
       </button>
       {/* Shown on hover: archive in one click, the rest under ⋯. */}
       <button className="btn-icon row-archive" aria-label={`${s.archived ? "Restore" : "Archive"} ${s.title}`} title={s.archived ? "Restore" : "Archive"} disabled={!online} onClick={() => actions.setArchived(s.id, !s.archived)}>
@@ -2128,6 +2134,8 @@ export function Composer(props: {
   /** What a leading `@Name` does with this message, shown above the box; null says nothing. */
   mentionHint?(agent: Agent): string | null;
   skills?: { host: string; cwd: string; load: Actions["listSkills"] };
+  /** Opens the brief for a Claude design sub-session of this session. */
+  onDesign?(): void;
   children: ReactNode;
 }) {
   const toolbar = useRef<HTMLDivElement>(null);
@@ -2589,6 +2597,11 @@ export function Composer(props: {
           <button className="btn-icon attach-btn" aria-label="Attach files" disabled={!props.upload} title={props.upload ? "Attach files" : "Attachments are not supported here"} onClick={() => picker.current?.click()}>
             <Icon d={PAPERCLIP} size={16} />
           </button>
+          {props.onDesign && (
+            <button className="btn-icon attach-btn design-btn" aria-label="New design with Claude" title="New design with Claude: a Claude design sub-session beside this one" onClick={props.onDesign}>
+              <EngineIcon engine="claude" size={16} />
+            </button>
+          )}
           {!voiceOn && (
             <button
               className={`btn-icon attach-btn mic-btn${voice.dictating ? " listening" : ""}`}
@@ -3601,6 +3614,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   // A file link opens the file in the workspace; where there is none (an
   // agent with no folder), it downloads.
   const [openedFile, setOpenedFile] = useState<{ path: string; nonce: number } | null>(null);
+  const [designing, setDesigning] = useState(false);
   useEffect(() => setOpenedFile(null), [meta.id]);
   const openFile = async (path: string): Promise<string | null> => {
     if (noPane) {
@@ -3672,7 +3686,15 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       )}
     {item.kind === "connector" ? (
       <ConnectCard item={item} meta={meta} state={state} actions={actions} />
-    ) : item.kind === "user" && item.origin?.kind === "connector" ? null : (
+    ) : item.kind === "design" ? (
+      <DesignCard item={item} meta={meta} state={state} actions={actions} />
+    ) : item.kind === "note" && item.session && state.sessions[item.session]?.kind === "design" && state.sessions[item.session]?.parent === meta.id ? (
+      // The design this session started, live: its note becomes its card.
+      <>
+        <div className="note design-started"><EngineIcon engine="claude" size={13} /> You started a Claude design sub-session.</div>
+        <DesignLive child={state.sessions[item.session]!} state={state} actions={actions} />
+      </>
+    ) : item.kind === "user" && (item.origin?.kind === "connector" || item.origin?.kind === "design") ? null : (
     // ^ yardd's own word to the agent that the card was answered: the card says it.
     <ItemView
       item={item}
@@ -3827,6 +3849,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
           {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
           {agentMove.confirm}
+          {designing && <DesignBriefDialog session={meta} state={state} actions={actions} onClose={() => setDesigning(false)} />}
           {agentEdit.error && (
             <div className="small error-line agent-edit-error" role="alert">
               {agentEdit.error}
@@ -3857,6 +3880,8 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
             voice={voice}
             settings={agent ? agentSettings(state, agent) : setupSettings(modelName(models, meta.engine, meta.model), accountName(accounts, meta.engine, accountOf(meta)), shownEffort(models, meta.engine, meta.model, meta.effort), meta.permission)}
             setupTitle={agent ? "Mate setup" : undefined}
+            // A design session designs itself; a mate's chat has its own ways.
+            onDesign={!agent && meta.kind !== "design" && online ? () => setDesigning(true) : undefined}
           >
             {agent ? (
               <AgentRunPickers
@@ -4628,8 +4653,9 @@ function ItemView(props: {
       );
     case "approval":
       return <ApprovalCard item={item} onDecide={onDecide} asker={props.asker} />;
-    // Drawn by the thread itself (ConnectCard): it needs the session.
+    // Drawn by the thread itself (ConnectCard, DesignCard): they need the session.
     case "connector":
+    case "design":
       return null;
     case "error":
       return <div className="error-line">{item.message}</div>;

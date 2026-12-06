@@ -101,6 +101,8 @@ async fn claude_status(app: &Arc<App>, account: &str) -> Value {
                     "installed": true,
                     "loggedIn": logged_in,
                     "account": v["email"].as_str().or_else(|| v["account"]["email"].as_str()),
+                    // "max", "team", "pro": the design account picker shows it.
+                    "plan": v["subscriptionType"].as_str(),
                 }),
                 None => json!({ "installed": true, "loggedIn": null, "error": "could not read `claude auth status`" }),
             }
