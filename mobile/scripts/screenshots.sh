@@ -21,7 +21,6 @@ for appearance in light dark; do
   shoot "$appearance-home" home
   shoot "$appearance-session-running" session:d1
   shoot "$appearance-voice" voice:d4
-  shoot "$appearance-slack" slack
   shoot "$appearance-slack-channel" slack:T01/C01
   shoot "$appearance-slack-dm" slack:T01/D01
   shoot "$appearance-agents" agents

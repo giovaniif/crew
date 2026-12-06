@@ -18,12 +18,6 @@ extension Yard {
         send(inboxOp(msg))
     }
 
-    /// Read up to `ts`, here and (for DMs) in Slack.
-    func slackSyncNow() {
-        guard slack.connected, slack.sync?.running != true else { return }
-        send(inboxOp(["op": "slack.inbox.sync.retry"]))
-    }
-
     func slackAgent(_ conversation: SlackConversation) -> AgentInfo? {
         guard conversation.kind == "im", !conversation.peer.isEmpty else { return nil }
         return agents.first { agent in

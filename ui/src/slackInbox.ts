@@ -44,10 +44,10 @@ export function applyMessage(pages: Record<string, SlackPage>, team: string, cha
   return next;
 }
 
-/** What belongs in the sidebar: DMs, imported channels and favorites. A
- *  channel opened from Threads is reachable but still not listed here. Older
- *  yardds do not send `imported`, and every channel they list belongs. */
-export function sidebarSlackConversations(list: SlackConversation[]): SlackConversation[] {
+/** What counts in the import summary: DMs, imported channels and favorites. A
+ *  channel opened from Threads is excluded from the import summary. Older
+ *  yardds do not send `imported`, so include every channel they return. */
+export function slackImportConversations(list: SlackConversation[]): SlackConversation[] {
   return list.filter((c) => c.kind === "im" || c.kind === "mpim" || c.imported !== false || c.favorite);
 }
 
@@ -74,49 +74,6 @@ export function mateOfSlackRoute(route: Route, inbox: SlackConversation[], agent
   if (route.page !== "slack" || route.thread) return undefined;
   const c = inbox.find((x) => x.team === route.team && x.id === route.channel);
   return c ? mateOfDm(c, agents, apps) : undefined;
-}
-
-/** The conversations the sidebar shows: newest first, `limit` of them, but
- *  never hiding one with unread messages or the one open. */
-export function shownConversations(list: SlackConversation[], limit: number, open: string | null): SlackConversation[] {
-  return list.filter((c, i) => i < limit || c.unread > 0 || `${c.team}/${c.id}` === open);
-}
-
-/** What the sidebar's Slack section lists, as he set it (kept per browser). */
-export interface SlackListPrefs {
-  show: "all" | "unread" | "favorites";
-  sort: "recent" | "name";
-}
-export const SLACK_LIST_DEFAULT: SlackListPrefs = { show: "all", sort: "recent" };
-export const SLACK_SHOW_LABEL: Record<SlackListPrefs["show"], string> = { all: "All conversations", unread: "Unread only", favorites: "Favorites only" };
-export const SLACK_SORT_LABEL: Record<SlackListPrefs["sort"], string> = { recent: "Most recent", name: "A to Z" };
-
-/** Saved preferences read back; anything else is the default. */
-export function readListPrefs(saved: string | null): SlackListPrefs {
-  try {
-    const v = JSON.parse(saved ?? "null");
-    return { show: Object.hasOwn(SLACK_SHOW_LABEL, v?.show) ? v.show : "all", sort: Object.hasOwn(SLACK_SORT_LABEL, v?.sort) ? v.sort : "recent" };
-  } catch {
-    return SLACK_LIST_DEFAULT;
-  }
-}
-
-/** The section's rows: favorites first, then the rest in the chosen order
- *  (`list` comes newest first). A filter keeps only its conversations and
- *  the one open, so reading a conversation does not take it from under him.
- *  Unfiltered and not expanded, the rest stops at `limit`, but an unread or
- *  open conversation and a favorite always show. `hidden`: how many Show all
- *  would add. */
-export function sidebarConversations(list: SlackConversation[], prefs: SlackListPrefs, limit: number, open: string | null, expanded: boolean): { shown: SlackConversation[]; hidden: number } {
-  const isOpen = (c: SlackConversation) => `${c.team}/${c.id}` === open;
-  const bare = (c: SlackConversation) => c.name.replace(/^#/, "");
-  const ordered = prefs.sort === "name" ? [...list].sort((a, b) => bare(a).localeCompare(bare(b), undefined, { sensitivity: "base" })) : list;
-  const kept = ordered.filter((c) => (prefs.show === "unread" ? c.unread > 0 || isOpen(c) : prefs.show === "favorites" ? !!c.favorite || isOpen(c) : true));
-  const favorites = kept.filter((c) => c.favorite);
-  const rest = kept.filter((c) => !c.favorite);
-  const cut = prefs.show === "all" && !expanded;
-  const shownRest = cut ? rest.filter((c, i) => i < limit || c.unread > 0 || isOpen(c)) : rest;
-  return { shown: [...favorites, ...shownRest], hidden: rest.length - shownRest.length };
 }
 
 /** A formatting button of the reply box applied to its text: Slack's marks
@@ -282,13 +239,6 @@ export function initials(name: string): string {
   const words = name.replace(/^[@#]/, "").split(/[\s._-]+/).filter(Boolean);
   const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2);
   return letters.toUpperCase();
-}
-
-/** The number on a conversation's row, as Slack shows it: a direct message
- *  counts its unread messages; a channel only those that mention him (its
- *  other unread messages bold the row, with no number). */
-export function badgeCount(c: Pick<SlackConversation, "kind" | "unread" | "mentions">): number {
-  return c.kind === "im" || c.kind === "mpim" ? c.unread : (c.mentions ?? 0);
 }
 
 /** A DM uses one agent session across its messages. Channel work is scoped to
