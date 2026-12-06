@@ -65,6 +65,7 @@ pub enum EdgeStyle {
 pub enum EdgeDirection {
     Forward,
     Both,
+    None,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]

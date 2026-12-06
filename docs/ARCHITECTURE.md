@@ -143,6 +143,11 @@ rendered as React elements, and the board bundles its Kalam font. The board
 kind registers a thumbnail and scrollable workspace view in the artifact
 registry. The workspace retains its layout between updates to the same board.
 
+The Mermaid workspace passes Pele's parsed flowchart or state graph to
+`boardFromPele`. The converter preserves labels, flat group membership, and
+edge direction and style. Links to a group land on an editable node inside
+it. Crew lays out and draws the resulting graph as a normal board.
+
 The C1 graph in `verify/fixtures/crew-board.json` is shared by the Rust and UI
 tests and the isolated browser preview. After starting an isolated yardd,
 run `heavy bunx vite build --config test/board-preview.config.ts` from `ui/`.

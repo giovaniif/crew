@@ -91,7 +91,7 @@ pub fn definitions() -> [Value; 3] {
         json!({
             "id": id, "from": id, "to": id, "label": string,
             "style": { "enum": ["solid", "dashed"] },
-            "direction": { "enum": ["forward", "both"] },
+            "direction": { "enum": ["forward", "both", "none"] },
             "relation": {
                 "enum": ["flow", "resource"],
                 "description": "Use resource for a store or supporting process alongside the main flow."

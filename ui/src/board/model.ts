@@ -15,7 +15,7 @@ export type BoardEdge = {
   to: string;
   label?: string;
   style?: "solid" | "dashed";
-  direction?: "forward" | "both";
+  direction?: "forward" | "both" | "none";
   relation?: "flow" | "resource";
 };
 

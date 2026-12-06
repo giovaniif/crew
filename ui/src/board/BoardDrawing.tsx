@@ -54,11 +54,13 @@ function arrow(tip: BoardPoint, previous: BoardPoint) {
 function Edge({ route, sketch, names }: { route: RoutedEdge; sketch: boolean; names: Map<string, string> }) {
   const { edge, points } = route;
   if (points.length < 2) return null;
+  const direction = edge.direction ?? "forward";
+  const link = { both: "↔", forward: "→", none: "—" }[direction];
   return <g className="board-edge">
-    <title>{names.get(edge.from)} {edge.direction === "both" ? "↔" : "→"} {names.get(edge.to)}{edge.label ? ` · ${edge.label}` : ""}</title>
+    <title>{names.get(edge.from)} {link} {names.get(edge.to)}{edge.label ? ` · ${edge.label}` : ""}</title>
     <path d={edgePath(points, sketch)} className="board-edge-line" data-style={edge.style ?? "solid"}/>
-    <path className="board-edge-arrow" d={arrow(points.at(-1)!, points.at(-2)!)}/>
-    {edge.direction === "both" && <path className="board-edge-arrow" d={arrow(points[0], points[1])}/>}
+    {direction !== "none" && <path className="board-edge-arrow" d={arrow(points.at(-1)!, points.at(-2)!)}/>}
+    {direction === "both" && <path className="board-edge-arrow" d={arrow(points[0], points[1])}/>}
   </g>;
 }
 
