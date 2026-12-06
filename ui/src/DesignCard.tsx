@@ -2,13 +2,14 @@
 // with `design_with_claude` (D1), and the brief the owner writes or edits
 // before a Claude design sub-session starts (D2). Nothing starts until he
 // picks; the design runs beside the session, which keeps working.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnchoredPopover } from "./AnchoredPopover";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
-import type { DesignAccount, DesignBrief, DesignState, Item, SessionMeta } from "./protocol";
-import { accountName, accountOf } from "./accounts";
-import { SelectPicker } from "./SelectPicker";
-import { useEscape } from "./App";
+import type { DesignAccount, DesignBrief, DesignState, EngineStates, Item, SessionMeta, Usage } from "./protocol";
+import { accountName, accountOf, DEFAULT_ACCOUNT, usageForAccount } from "./accounts";
+import { metersFor, type Level } from "./usage";
+import { Icon, useEscape } from "./App";
 import { hostOf, type Actions, type State } from "./store";
 
 type Card = Extract<Item, { kind: "design" }>;
@@ -29,17 +30,12 @@ export function briefSummary(b: DesignBrief): string {
   return parts.join(" · ");
 }
 
-/** "Work · 62% left", "Old client · can't design". */
-export function accountLabel(a: DesignAccount): string {
-  if (a.available === false) return `${a.name} · can't design`;
-  if (typeof a.used === "number") return `${a.name} · ${Math.max(0, Math.round((1 - a.used) * 100))}% left`;
-  return a.name;
-}
-
 /** The accounts a design could run on, with yardd's suggestion picked. */
 function useDesignAccounts(sessionId: string, actions: Actions) {
   const [rows, setRows] = useState<DesignAccount[] | null>(null);
   const [account, setAccount] = useState("");
+  const [last, setLast] = useState<string | null>(null);
+  const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -47,6 +43,7 @@ function useDesignAccounts(sessionId: string, actions: Actions) {
       if (!live) return;
       if ("error" in r) return setError(r.error);
       setRows(r.accounts);
+      setLast(r.last);
       const usable = r.accounts.filter((a) => a.available !== false);
       setAccount(r.suggested ?? usable[0]?.account ?? "");
     });
@@ -55,7 +52,129 @@ function useDesignAccounts(sessionId: string, actions: Actions) {
     };
   }, [sessionId]);
   const usable = (rows ?? []).filter((a) => a.available !== false);
-  return { rows, usable, account, setAccount, error };
+  return { rows, usable, account, setAccount, error, last, remember, setRemember };
+}
+
+type Accounts = ReturnType<typeof useDesignAccounts>;
+
+const PLANS: Record<string, string> = { max: "Max", team: "Team", pro: "Pro", enterprise: "Enterprise" };
+
+/** "max" → "Claude Max", from `claude auth status`. */
+export function planName(type: string | null | undefined): string | null {
+  if (!type) return null;
+  return `Claude ${PLANS[type] ?? type[0].toUpperCase() + type.slice(1)}`;
+}
+
+const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+
+export interface AccountFacts {
+  plan: string | null;
+  login: string | null;
+  loggedOut: boolean;
+  meters: { label: "5h" | "Week"; left: number; level: Level; resetsAt: number | null }[];
+  /** "Low on 5-hour usage, resets 7:40 PM". */
+  low: string | null;
+}
+
+/** What the picker says of a Claude account: its plan and login (from the
+ *  host's engine status), and what is left of its 5-hour and week windows. */
+export function accountFacts(account: string, engines: EngineStates | undefined, usage: Usage, now: number): AccountFacts {
+  const e = account === DEFAULT_ACCOUNT ? engines?.claude : engines?.accounts?.[account];
+  const meters = metersFor("claude", usageForAccount(usage, "claude", account), now)
+    .filter((m) => m.key === "five_hour" || m.key === "seven_day")
+    .map((m) => ({ label: m.key === "five_hour" ? ("5h" as const) : ("Week" as const), left: Math.round(100 - m.percent), level: m.level, resetsAt: m.resetsAt }));
+  const tight = meters.find((m) => m.level !== "ok");
+  const low = tight ? `Low on ${tight.label === "5h" ? "5-hour" : "weekly"} usage${tight.resetsAt ? `, resets ${timeOfDay.format(tight.resetsAt)}` : ""}` : null;
+  return { plan: planName(e?.plan), login: e?.loggedIn ? e.account ?? null : null, loggedOut: e?.loggedIn === false, meters, low };
+}
+
+const repoName = (meta: SessionMeta) => (meta.repo || meta.cwd).replace(/\/+$/, "").split("/").pop() || meta.cwd;
+
+/** D1b: every Claude account on the host, as radios. */
+function AccountList({ accounts, meta, state, actions, onPick }: { accounts: Accounts; meta: SessionMeta; state: State; actions: Actions; onPick?(): void }) {
+  const host = hostOf(meta);
+  const now = Date.now();
+  return (
+    <div className="design-accounts" role="radiogroup" aria-label="Design account">
+      {(accounts.rows ?? []).map((a) => {
+        const f = accountFacts(a.account, state.engines[host], state.usage[host] ?? {}, now);
+        const off = a.available === false || f.loggedOut;
+        return (
+          <label key={a.account} className={`design-account ${off ? "off" : ""}`}>
+            <input type="radio" name={`design-account-${meta.id}`} value={a.account} checked={accounts.account === a.account} disabled={off}
+              onChange={() => { accounts.setAccount(a.account); onPick?.(); }} />
+            <span className="design-account-main">
+              <span className="design-account-top">
+                <span className="design-account-name">{a.name}</span>
+                {f.login && <span className="muted small mono design-login" title={f.login}>{f.login}</span>}
+                {f.plan && <span className="design-plan small">{f.plan}</span>}
+              </span>
+              {f.meters.length > 0 && !f.loggedOut && (
+                <span className="design-meters small">
+                  {f.meters.map((m) => (
+                    <span key={m.label} className="design-meter">
+                      <span className="muted">{m.label}</span>
+                      <span className={`design-bar ${m.level}`} aria-hidden="true"><span style={{ width: `${m.left}%` }} /></span>
+                      <span>{m.left}% left</span>
+                    </span>
+                  ))}
+                </span>
+              )}
+              {f.loggedOut ? (
+                <span className="bad small">Not logged in · <button type="button" className="btn-text btn-small design-relogin" onClick={() => actions.go({ page: "hosts", tab: "engines" })}>Log in</button></span>
+              ) : a.available === false ? (
+                <span className="muted small">Can't make Claude Design projects</span>
+              ) : a.available === true ? (
+                <span className="design-ok small">Design available</span>
+              ) : (
+                <span className="muted small">Checking whether it can design…</span>
+              )}
+              {f.low && !off && <span className="design-low small">{f.low}</span>}
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
+function RememberBox({ accounts, meta }: { accounts: Accounts; meta: SessionMeta }) {
+  return (
+    <label className="design-remember small">
+      <input type="checkbox" checked={accounts.remember} onChange={(e) => accounts.setRemember(e.target.checked)} />
+      Remember for {repoName(meta)}
+    </label>
+  );
+}
+
+const ORG_NOTE = "The project lives in this account's claude.ai. Teammates in its organization may see it.";
+
+/** The card's account: "Work · Claude Team", opening the full list. */
+function AccountPicker({ accounts, meta, state, actions }: { accounts: Accounts; meta: SessionMeta; state: State; actions: Actions }) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const row = accounts.rows?.find((a) => a.account === accounts.account);
+  const plan = row ? accountFacts(row.account, state.engines[hostOf(meta)], {}, 0).plan : null;
+  return (
+    <>
+      <button ref={anchor} type="button" className="btn select-trigger design-pick" aria-label="Design account" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <EngineIcon engine="claude" size={14} />
+        <span>{row ? `${row.name}${plan ? ` · ${plan}` : ""}` : "Pick an account"}</span>
+        <Icon d="m6 9 6 6 6-6" size={12} />
+      </button>
+      {open && (
+        <AnchoredPopover anchor={anchor} label="Design account" variant="select-panel design-pop" onClose={() => setOpen(false)}>
+          <div className="design-pop-head">
+            <strong>Design account</strong>
+            {accounts.last && <span className="muted small">Last used for design in {repoName(meta)}</span>}
+          </div>
+          <AccountList accounts={accounts} meta={meta} state={state} actions={actions} onPick={() => setOpen(false)} />
+          <p className="muted small design-pop-note">{ORG_NOTE}</p>
+          <RememberBox accounts={accounts} meta={meta} />
+        </AnchoredPopover>
+      )}
+    </>
+  );
 }
 
 export function DesignCard({ item, meta, state, actions }: { item: Card; meta: SessionMeta; state: State; actions: Actions }) {
@@ -97,7 +216,7 @@ function OpenCard({ item, meta, state, actions }: { item: Card; meta: SessionMet
   const start = async () => {
     setBusy(true);
     setError(null);
-    const r = await actions.startDesign(meta.id, brief, accounts.account, item.requestId);
+    const r = await actions.startDesign(meta.id, brief, accounts.account, item.requestId, accounts.remember);
     setBusy(false);
     if ("error" in r) setError(r.error);
   };
@@ -127,9 +246,7 @@ function OpenCard({ item, meta, state, actions }: { item: Card; meta: SessionMet
       <div className="design-run">
         {accounts.rows === null && !accounts.error && <span className="muted small" role="status">Checking Claude accounts…</span>}
         {accounts.error && <span className="bad small" role="alert">{accounts.error}</span>}
-        {accounts.usable.length > 0 && (
-          <SelectPicker label="Design account" value={accounts.account} onChange={accounts.setAccount} options={accounts.usable.map((a) => ({ value: a.account, label: accountLabel(a) }))} />
-        )}
+        {accounts.usable.length > 0 && <AccountPicker accounts={accounts} meta={meta} state={state} actions={actions} />}
         {none && <span className="muted small">No Claude account here can make Claude Design projects.</span>}
         <span className="muted small">Opus 5.5</span>
       </div>
@@ -176,7 +293,7 @@ export function DesignBriefDialog({ session, state, actions, initial, requestId,
     if (!ready) return;
     setBusy(true);
     setError(null);
-    const r = await actions.startDesign(session.id, { brief: goal.trim(), screens: lines(screens), sizes, directions, files: lines(files) }, accounts.account, requestId);
+    const r = await actions.startDesign(session.id, { brief: goal.trim(), screens: lines(screens), sizes, directions, files: lines(files) }, accounts.account, requestId, accounts.remember);
     setBusy(false);
     if ("error" in r) setError(r.error);
     else onClose();
@@ -202,20 +319,9 @@ export function DesignBriefDialog({ session, state, actions, initial, requestId,
           <span className="muted small">Account</span>
           {accounts.rows === null && !accounts.error && <span className="muted small" role="status">Checking Claude accounts…</span>}
           {accounts.error && <span className="bad small" role="alert">{accounts.error}</span>}
-          {accounts.rows && (
-            <div className="design-accounts" role="radiogroup" aria-label="Design account">
-              {accounts.rows.map((a) => (
-                <label key={a.account} className={`design-account ${a.available === false ? "off" : ""}`}>
-                  <input type="radio" name="design-account" value={a.account} checked={accounts.account === a.account} disabled={a.available === false} onChange={() => accounts.setAccount(a.account)} />
-                  <EngineIcon engine="claude" size={14} />
-                  <span className="design-account-name">{a.name}</span>
-                  <span className="muted small">{a.available === false ? "Can't make Claude Design projects" : typeof a.used === "number" ? `${Math.max(0, Math.round((1 - a.used) * 100))}% left` : ""}</span>
-                  {a.available === true && <span className="design-ok small">Design available</span>}
-                </label>
-              ))}
-            </div>
-          )}
-          <span className="muted small">The project lives in this account's claude.ai. The account cannot change during the design.</span>
+          {accounts.rows && <AccountList accounts={accounts} meta={session} state={state} actions={actions} />}
+          {accounts.rows && <RememberBox accounts={accounts} meta={session} />}
+          <span className="muted small">{ORG_NOTE} The account cannot change during the design.</span>
         </div>
         <label className="design-field">
           <span className="muted small">Goal</span>

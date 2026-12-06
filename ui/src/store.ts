@@ -884,7 +884,7 @@ export interface Actions {
   /** The Claude accounts a design for this session could run on, and the one to suggest (yardd's `design.accounts`). */
   designAccounts(sessionId: string): Promise<{ accounts: DesignAccount[]; suggested: string | null; last: string | null } | { error: string }>;
   /** Start a Claude design sub-session of `sessionId`; `requestId` answers the agent's card. Stays on the asking session. */
-  startDesign(sessionId: string, brief: DesignBrief, account: string, requestId?: string): Promise<{ sessionId: string } | { error: string }>;
+  startDesign(sessionId: string, brief: DesignBrief, account: string, requestId?: string, remember?: boolean): Promise<{ sessionId: string } | { error: string }>;
   /** Keep the design in the session: the card closes and the agent is told. */
   declineDesign(sessionId: string, requestId: string): void;
   /** One frame's HTML from a design session: a saved round, or 0 for the frame as drafted now. Agent output: show it only in a sandboxed frame. */
@@ -1367,9 +1367,9 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         if (reply.error || !Array.isArray(reply.accounts)) return { error: reply.error ?? "The accounts did not load." };
         return { accounts: reply.accounts as DesignAccount[], suggested: reply.suggested ?? null, last: reply.last ?? null };
       },
-      startDesign: async (sessionId, brief, account, requestId) => {
+      startDesign: async (sessionId, brief, account, requestId, remember = true) => {
         // Answered once the session exists; its first turn goes on after.
-        const reply = await ask({ op: "design.start", sessionId, account, ...brief, ...(requestId ? { requestId } : {}) }, 120_000);
+        const reply = await ask({ op: "design.start", sessionId, account, remember, ...brief, ...(requestId ? { requestId } : {}) }, 120_000);
         return reply.op === "created" && typeof reply.sessionId === "string" ? { sessionId: reply.sessionId } : { error: reply.error ?? "The design did not start." };
       },
       declineDesign: (sessionId, requestId) => post({ op: "design.decline", sessionId, requestId }),
