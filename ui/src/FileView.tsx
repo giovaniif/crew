@@ -112,16 +112,21 @@ export function AttachmentPreview({ name, image, load, onClose }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [file, setFile] = useState<{ name: string; data: Uint8Array }>();
+  const [imageUrl, setImageUrl] = useState<string>();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
   useEffect(() => { dialog.current?.showModal(); }, []);
   useEffect(() => {
-    if (image) return;
     let live = true;
     void load()
-      .then((url) => fetch(url))
-      .then((response) => response.arrayBuffer())
-      .then((data) => { if (live) setFile({ name, data: new Uint8Array(data) }); })
+      .then(async (url) => {
+        if (image) {
+          if (live) setImageUrl(url);
+          return;
+        }
+        const data = await fetch(url).then((response) => response.arrayBuffer());
+        if (live) setFile({ name, data: new Uint8Array(data) });
+      })
       .catch(() => { if (live) setError("The attachment could not be loaded."); });
     return () => { live = false; };
   }, [name, attempt, image?.key]);
@@ -130,6 +135,7 @@ export function AttachmentPreview({ name, image, load, onClose }: {
       <header className="modal-head">
         <h2 className="file-name" title={name}>{name}</h2>
         <span className="spacer" />
+        {imageUrl && <a className="btn" href={imageUrl} download={name}>Download</a>}
         {file && <button className="btn" onClick={() => saveFile(file.name, file.data)}>Download</button>}
         <button className="btn-text" onClick={onClose} autoFocus>Close</button>
       </header>
