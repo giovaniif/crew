@@ -119,6 +119,23 @@ engine turn, including across restart. Send now interrupts a running turn
 and starts the next one with the context. The daemon marks which edit
 events it handed to the engine.
 
+**Plan.** Codex's `turn/plan/updated` and successful Claude `TodoWrite` calls
+update one `todo` artifact named `plan` per session. yardd normalizes the
+steps into pending, in progress, done and blocked. The list continues to
+accept checkmarks, new steps and changes to the order while the engine
+runs. Until the engine receives those edits on its next turn, a fresh
+engine snapshot preserves the user's changes alongside its own progress.
+The thread pins the current step and completion count above the reply
+box while the agent is working.
+
+**Image review.** The workspace image viewer and attachment sheet share
+`ImageGallery`. The filmstrip gathers attachments, local image links in
+answers, successful image reads and edits, and images listed in file
+changes. An Images artifact may supply additional local paths in
+`data.paths`. Thumbnails load when visible. Canvas pans, zooms and compares
+the decoded images and keeps markup per image. Sending renders a PNG in
+the browser and uses the existing session attachment upload and prompt.
+
 ## Architecture boards
 
 A board carries a semantic graph of nodes, edges and groups plus optional user

@@ -1086,7 +1086,7 @@ export type Item =
   /** A turn's span, for "Worked for 1m 12s". Not drawn by itself. */
   | { kind: "turn"; key: string; start?: number; end?: number; status: string }
   | ToolItem
-  | { kind: "artifact"; key: string; artifact: ArtifactRef }
+  | { kind: "artifact"; key: string; artifact: ArtifactRef; pendingEdit?: number }
   | { kind: "diff"; key: string; files: ChangedFile[] }
   | {
       kind: "approval";
@@ -1164,13 +1164,16 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
   switch (ev.type) {
     case "artifact": {
       const index = items.findIndex((item) => item.kind === "artifact" && item.artifact.id === ev.artifact.id);
-      if (index < 0) return [...items, { kind: "artifact", key, artifact: ev.artifact }];
+      const edit = ev.userEdit ? { pendingEdit: seq } : {};
+      if (index < 0) return [...items, { kind: "artifact", key, artifact: ev.artifact, ...edit }];
       const item = items[index];
       if (item.kind !== "artifact" || item.artifact.revision >= ev.artifact.revision) return items;
       const updated = items.slice();
-      updated[index] = { ...item, artifact: ev.artifact };
+      updated[index] = { ...item, artifact: ev.artifact, ...edit };
       return updated;
     }
+    case "artifact_edits_sent":
+      return items.map((item) => item.kind === "artifact" && item.pendingEdit != null && item.pendingEdit <= ev.through ? { ...item, pendingEdit: undefined } : item);
     case "user_message":
       return [
         ...items,
