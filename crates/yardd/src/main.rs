@@ -45,6 +45,7 @@ mod slack;
 mod state;
 mod store;
 mod sweep;
+mod todo;
 mod usage;
 mod voice;
 mod widgets;

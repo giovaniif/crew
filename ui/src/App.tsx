@@ -44,6 +44,7 @@ import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
 import { ConnectCard } from "./ConnectCard";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
+import { TodoProgress } from "./TodoArtifact";
 import { artifactKinds } from "./artifactKinds";
 import type { ArtifactRef } from "./protocol";
 import { DesignBriefDialog, DesignCard } from "./DesignCard";
@@ -3591,6 +3592,8 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   const artifactOpener = useRef<HTMLButtonElement>(null);
   const selectedArtifact = items.find((item) => item.kind === "artifact" && item.artifact.id === artifactTab?.id);
   const artifact = selectedArtifact?.kind === "artifact" ? selectedArtifact.artifact : undefined;
+  const editPending = selectedArtifact?.kind === "artifact" && selectedArtifact.pendingEdit != null;
+  const plan = busy ? items.find((item) => item.kind === "artifact" && item.artifact.kind === "todo") : undefined;
   const expanded = wide && canvas && !!artifact;
   const collapseCanvas = () => {
     setCanvas(false);
@@ -3844,6 +3847,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
               {agentEdit.error}
             </div>
           )}
+          {plan?.kind === "artifact" && <TodoProgress reference={plan.artifact} actions={actions} onOpen={openArtifact} />}
           <Composer
             // yardd refuses a message to a queued session, so Send stays disabled:
             // say why instead of a "Reply" that silently does nothing.
@@ -3904,11 +3908,11 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       {(!noPane || (wide && artifact)) && <WorkPane
         key={meta.id} shown={workspaceShown || expanded} connected={online} actions={actions} meta={meta} state={state} items={items}
         closeButton={workspaceCloseButton} onClose={closeWorkspace} file={openedFile} onOpenFile={openFile} onCloseFile={() => setOpenedFile(null)}
-        artifact={wide ? artifact : undefined} artifactNonce={artifactTab?.nonce} artifactOnly={noPane}
+        artifact={wide ? artifact : undefined} artifactNonce={artifactTab?.nonce} artifactOnly={noPane} artifactEditPending={editPending}
         onCloseArtifact={closeArtifact} onOpenArtifact={openArtifact} expanded={expanded} chatOpen={canvasChat}
         onExpand={() => expanded ? collapseCanvas() : setCanvas(true)} onChat={() => setCanvasChat(!canvasChat)}
       />}
-      {!wide && artifact && <ArtifactSheet reference={artifact} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
+      {!wide && artifact && <ArtifactSheet reference={artifact} editPending={editPending} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
     </div>
     </FileLinks.Provider>
   );
@@ -4684,7 +4688,7 @@ function FileDiff({ file }: { file: ChangedFile }) {
 
 function WorkPane({
   shown, connected, actions, meta, state, items, closeButton, onClose, file, onOpenFile, onCloseFile,
-  artifact, artifactNonce, artifactOnly, onCloseArtifact, onOpenArtifact, expanded, chatOpen, onExpand, onChat,
+  artifact, artifactNonce, artifactOnly, artifactEditPending, onCloseArtifact, onOpenArtifact, expanded, chatOpen, onExpand, onChat,
 }: {
   shown: boolean;
   connected: boolean;
@@ -4701,6 +4705,7 @@ function WorkPane({
   artifact?: ArtifactRef;
   artifactNonce?: number;
   artifactOnly: boolean;
+  artifactEditPending: boolean;
   onCloseArtifact(): void;
   onOpenArtifact(id: string): void;
   expanded: boolean;
@@ -4761,7 +4766,7 @@ function WorkPane({
           <span className={`file-tab ${tab === "artifact" ? "active" : ""}`}>
             <button ref={artifactButton} className={`tab ${tab === "artifact" ? "active" : ""}`} aria-pressed={tab === "artifact"} title={artifact.title} onClick={() => chooseTab("artifact")}>
               <Icon d={artifactKinds[artifact.kind]?.icon ?? FILE} size={13} />
-              <span className="file-tab-name">{artifact.title}</span>
+              <span className="file-tab-name">{artifact.title}{artifact.kind === "todo" && artifact.summary && ` · ${artifact.summary}`}</span>
             </button>
             <button type="button" className="btn-icon file-tab-close" aria-label="Close artifact tab" onClick={onCloseArtifact}><Icon d={CLOSE} size={12} /></button>
           </span>
@@ -4778,7 +4783,7 @@ function WorkPane({
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
       {file && tab === "file" && <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />}
       {shown && artifact && tab === "artifact" && <ArtifactView
-        key={artifact.id} reference={artifact} actions={actions} openArtifact={onOpenArtifact} onClose={onCloseArtifact}
+        key={artifact.id} reference={artifact} editPending={artifactEditPending} actions={actions} openArtifact={onOpenArtifact} onClose={onCloseArtifact}
         mode={expanded ? "canvas" : "workspace"} onExpand={onExpand} onChat={onChat} chatOpen={chatOpen}
       />}
     </section>
