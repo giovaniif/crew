@@ -261,7 +261,9 @@ pub async fn refresh_models(app: &Arc<App>, account: &str) -> Result<()> {
     let lists = {
         let known = claude_accounts(&app.accounts);
         let mut lists = app.claude_models.lock().unwrap();
-        lists[account] = json!({ "at": crate::state::now_ms(), "models": models });
+        // Whether it can make Claude Design projects comes with the same read
+        // (see `design::available`); a sidecar from before says nothing.
+        lists[account] = json!({ "at": crate::state::now_ms(), "models": models, "design": v["design"].as_bool() });
         // A removed account's list goes with it.
         if let Some(map) = lists.as_object_mut() {
             map.retain(|a, _| known.contains(a));
@@ -359,6 +361,8 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
             "resume": resume,
             "tools": tools,
             "mcp": mcp,
+            // A design session: artifact tools on, frames to this folder.
+            "design": crate::design::start_option(&meta),
         })
         .to_string(),
     );
@@ -435,7 +439,13 @@ fn run(
                 continue;
             };
             match msg["type"].as_str() {
-                Some("event") => reader_app.emit(&reader_sid, msg["event"].clone()),
+                Some("event") => {
+                    reader_app.emit(&reader_sid, msg["event"].clone());
+                    if msg["event"]["type"] == "turn_completed" {
+                        crate::design::turn_ended(&reader_app, &reader_sid);
+                    }
+                }
+                Some("design") => crate::design::line(&reader_app, &reader_sid, &msg),
                 Some("usage") => {
                     if let Some(account) = reader_app.meta(&reader_sid).map(|m| m.account) {
                         // A turn names only the windows it touched.

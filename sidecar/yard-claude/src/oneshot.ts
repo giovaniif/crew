@@ -3,7 +3,7 @@
 //   yard-claude messages <sessionId>   -> { session: SessionRow & { model }, events }
 // and for an account's plan limits and models, with no turn,
 //   yard-claude usage                  -> { usage: ClaudeUsage | null }
-//   yard-claude models                 -> { models: PickerModel[] }
+//   yard-claude models                 -> { models: PickerModel[], design: boolean }
 //   yard-claude reset <grantId>        -> { result, reason, resetsLeft }
 // and reads one JSON line. Sessions come from the SDK, never from parsing
 // ~/.claude/projects, and use whatever account the CLI is logged in with.
@@ -12,6 +12,7 @@ import { historyEvents, lastModel, sessionRow } from "./history";
 import { readResets, spendReset } from "./resets";
 import { fromUsageReport } from "./usage";
 import { pickerModels } from "./models";
+import { DESIGN_ENV, designAvailable } from "./design";
 
 async function* never(): AsyncGenerator<never> {
   await new Promise(() => {});
@@ -19,20 +20,21 @@ async function* never(): AsyncGenerator<never> {
 
 /** A Claude Code with no prompt, so nothing is sent to a model: what it
  *  answers at start (models) and on request (usage) needs no turn. */
-async function withClaude<T>(read: (q: any) => Promise<T>): Promise<T> {
+async function withClaude<T>(read: (q: any, init: any) => Promise<T>, extraEnv: Record<string, string> = {}): Promise<T> {
   const env: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
     if (value === undefined) continue;
     if (key === "CLAUDECODE" || key.startsWith("CLAUDE_CODE_") || key.startsWith("CLAUDE_AGENT_SDK")) continue;
     env[key] = value;
   }
+  Object.assign(env, extraEnv);
   const options: Record<string, unknown> = { cwd: process.env.HOME || process.cwd(), env };
   const claudeBin = Bun.which("claude");
   if (claudeBin) options.pathToClaudeCodeExecutable = claudeBin;
   const q: any = query({ prompt: never() as any, options: options as any });
   try {
-    await q.initializationResult();
-    return await read(q);
+    const init = await q.initializationResult();
+    return await read(q, init);
   } finally {
     q.close?.();
   }
@@ -62,8 +64,11 @@ function cliVersion(bin: string | null): string {
   return r.stdout.toString().match(/^\s*(\d+\.\d+\.\d+)/)?.[1] ?? "2.1.0";
 }
 
-/** The models the account's plan has, from Claude Code's initialize answer. */
-const models = () => withClaude(async (q) => ({ models: pickerModels(await q.supportedModels()) }));
+/** The models the account's plan has, from Claude Code's initialize answer,
+ *  and whether it can make Claude Design projects: started with the artifact
+ *  flag, Claude Code lists the artifact skills only where the account has them. */
+const models = () =>
+  withClaude(async (q, init) => ({ models: pickerModels(await q.supportedModels()), design: designAvailable(init?.commands) }), DESIGN_ENV);
 
 export async function oneShot(mode: string, args: string[]): Promise<unknown> {
   if (mode === "usage") return usage();

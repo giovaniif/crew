@@ -493,6 +493,9 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
     if msg["op"].as_str().is_some_and(|op| op.starts_with("mcp.")) {
         return crate::mcp::handle(app, msg).await;
     }
+    if msg["op"].as_str().is_some_and(|op| op.starts_with("design.")) {
+        return crate::design::handle(app, direct, msg).await;
+    }
     if msg["op"].as_str().is_some_and(|op| op.starts_with("widget.")) {
         return crate::widgets::handle(app, direct, msg).await;
     }
@@ -1016,7 +1019,7 @@ const SESSION_TITLE_LIMIT: usize = 60;
 /// A session's title from its first line: at most 60 characters. A longer
 /// line is cut at a word and marked "…", so it does not read like a typo
 /// (the whole prompt is still the first message).
-fn title_from(first: &str) -> String {
+pub(crate) fn title_from(first: &str) -> String {
     let first = first.trim();
     if first.chars().count() <= SESSION_TITLE_LIMIT {
         return first.to_string();

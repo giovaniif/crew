@@ -10,12 +10,17 @@
 // stdout (JSON lines): { type: "event", event } | { type: "usage", usage }
 //                      | { type: "session", claudeSessionId }
 //                      | { type: "reply", ref, result } | { type: "reply", ref, error }
+//                      | { type: "design", link } | { type: "design", published }
 //
 // An MCP tool with a widget (MCP Apps) ends with `tool_completed` carrying
 // `app` (see apps.ts); yardd stores the widget and keeps an id in the log.
 //
 // `start` may carry `mcp`: the connectors an agent's or automation's
 // session may use (see scope.ts).
+//
+// `start` may carry `design: { frames }`: a design sub-session (see design.ts),
+// which turns on Claude Code's artifact tools and adds `{ type: "design" }`
+// lines to stdout.
 //
 // `start` may carry `resume`: a Claude Code session id to continue after a
 // yardd restart. yardd learns that id from the `session` line.
@@ -36,6 +41,7 @@ import { createApps } from "./apps";
 import { connectors } from "./connectors";
 import { mergeUsage, type ClaudeUsage } from "./usage";
 import { modeFor, PERMISSION_MODE } from "./permission";
+import { createDesign, DESIGN_ENV, DESIGN_TOOLS, designPrompt } from "./design";
 
 type Decision = "allow" | "allow_always" | "deny";
 
@@ -95,7 +101,7 @@ let firstTurn = true;
 // `user` lines are handled one after another: one may wait for a mode switch.
 let userLines: Promise<void> = Promise.resolve();
 
-async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: string; model: string; effort?: string; permission?: string; resume?: string | null; tools?: Record<string, unknown> | null; mcp?: McpScope }) {
+async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: string; model: string; effort?: string; permission?: string; resume?: string | null; tools?: Record<string, unknown> | null; mcp?: McpScope; design?: { frames: string } | null }) {
   if (start.slackGuest && !readOnly(start)) throw new Error("A Slack guest turn requires the restricted profile.");
   cwd = start.cwd;
   startMode = start.permission ?? "ask";
@@ -160,6 +166,12 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
   Object.assign(options, restrictedProfile(start));
   if (start.effort && efforts.includes(start.effort)) options.effort = start.effort;
   if (start.resume && !readOnly(start)) options.resume = start.resume;
+  const design = start.design && !readOnly(start) ? createDesign() : null;
+  if (design && start.design) {
+    Object.assign(env, DESIGN_ENV);
+    options.systemPrompt = { type: "preset", preset: "claude_code", append: designPrompt(start.design.frames) };
+    options.allowedTools = [...((options.allowedTools as string[] | undefined) ?? []), ...DESIGN_TOOLS];
+  }
   // Recent models omit thinking text unless asked; summarized is what Claude Code shows.
   options.extraArgs = { "thinking-display": "summarized" };
   const claudeBin = Bun.which("claude");
@@ -174,6 +186,7 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
   let openThinking: string | null = null;
 
   for await (const m of q as AsyncIterable<any>) {
+    if (design) for (const line of design.message(m)) out(line);
     // A subagent's steps nest under its Agent call; the rest of its chatter
     // stays out of the thread.
     if (m.parent_tool_use_id) {

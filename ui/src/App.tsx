@@ -1285,7 +1285,8 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
     return subsessions?.length ? (
       <Fragment key={session.id}>
         {row(session)}
-        <div className="session-children" role="group" aria-label={`Handovers from ${session.title}`}>
+        <div className="session-children" role="group"
+          aria-label={subsessions.every((child) => child.kind === "design") ? `Designs for ${session.title}` : `Handovers from ${session.title}`}>
           {subsessions.map(tree)}
         </div>
       </Fragment>
