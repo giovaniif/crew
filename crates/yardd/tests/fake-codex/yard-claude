@@ -49,7 +49,9 @@
 // `[design-slow]` waits 1.5 s after each frame. `[design-limit]`: the Default
 // account is out of usage, so a turn there writes the first frame, reports
 // its 5-hour window as refused (a `usage` line with status "rejected") and
-// fails; on another account it designs as usual.
+// fails; on another account it designs as usual. Asked for a hand-back spec
+// (" to <frames>/spec-B.md"), it writes one there with the four sections
+// and no frames.
 // A widget's calls (`mcp_call`) go to mcp-chart: a read-only tool runs, any
 // other is refused as Claude Code's permission check would without an answer.
 // `mcp_reconnect` is logged (`reconnect <server>`).
@@ -480,6 +482,16 @@ let designDirections = 1;
 let designSlow = false;
 let designLimited = false;
 async function runDesign(text) {
+  const spec = / to (\S+\/spec-[A-D]\.md)/.exec(text)?.[1];
+  if (spec) {
+    const write = `tool-${process.pid}-${++n}`;
+    emit({ type: "tool_started", itemId: write, kind: "edit", title: "Write", detail: spec });
+    writeFileSync(spec, "# TEST-spec\n\n## Tokens\nTEST-tokens: --bg, --ink, --line\n\n## Components\nTEST-PlanCard, TEST-UsageMeter\n\n## States\nTEST-empty, loading\n\n## What to build\n1. TEST-build the PlanCard\n");
+    emit({ type: "tool_completed", itemId: write, ok: true, output: `Wrote ${spec}` });
+    emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: `Wrote the spec: ${spec}` });
+    emit({ type: "turn_completed", status: "completed" });
+    return;
+  }
   const turn = ++designTurns;
   const url = "https://claude.ai/artifact/TESTdesign1";
   const id = `tool-${process.pid}-${++n}`;
