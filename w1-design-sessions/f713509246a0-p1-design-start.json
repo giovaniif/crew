@@ -1,0 +1,22 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "design.start",
+    "sessionId": "s1a24c0345676",
+    "brief": "TEST-billing page",
+    "sizes": [
+      "desktop",
+      "iphone"
+    ],
+    "directions": 1
+  },
+  "reply": {
+    "for": "design.start",
+    "message": "unknown op `design.start`",
+    "op": "error"
+  },
+  "saved": {},
+  "received": 1,
+  "problems": []
+}

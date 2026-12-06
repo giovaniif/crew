@@ -1,0 +1,60 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24c03ee88d",
+  "build": {
+    "sha": "d59014633ebe8b92d4d639bce0a20e6fba6e906f",
+    "short": "d590146",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T15:40:55.116Z"
+  },
+  "dir": ".verify/evidence/w1-design-sessions-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3428,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w1-design-sessions-head/design-session-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3338,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-sessions-head/design-session-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

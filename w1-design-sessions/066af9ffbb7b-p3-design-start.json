@@ -1,0 +1,23 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "design.start",
+    "sessionId": "s1a24c03ed356",
+    "brief": "TEST-billing page, less cramped",
+    "sizes": [
+      "desktop",
+      "iphone"
+    ],
+    "directions": 1
+  },
+  "reply": {
+    "op": "created",
+    "sessionId": "s1a24c03ee88d"
+  },
+  "saved": {
+    "sid_design": "s1a24c03ee88d"
+  },
+  "received": 11,
+  "problems": []
+}
