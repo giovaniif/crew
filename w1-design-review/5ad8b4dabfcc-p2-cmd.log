@@ -1,0 +1,27 @@
+$ cargo test -p yardd --test design each_round_is_a_design_artifact_and_comments_carry_over && (cd ui && bun test src/DesignReview.test.ts)
+# exit 101 after 11112 ms at 238f974e1d62368221cb6cb721af230dfd6293f7
+
+
+running 1 test
+test each_round_is_a_design_artifact_and_comments_carry_over ... FAILED
+
+failures:
+
+---- each_round_is_a_design_artifact_and_comments_carry_over stdout ----
+
+thread 'each_round_is_a_design_artifact_and_comments_carry_over' (3764121) panicked at crates/yardd/tests/design.rs:412:96:
+no artifact
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-3764119-design-review-0 for inspection
+
+
+failures:
+    each_round_is_a_design_artifact_and_comments_carry_over
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7 filtered out; finished in 10.41s
+
+
+   Compiling yardd v0.33.5 (/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-review/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.65s
+     Running tests/design.rs (target/debug/build/yardd/4772570c2b496a3c/out/design-4772570c2b496a3c)
+error: test failed, to rerun pass `-p yardd --test design`

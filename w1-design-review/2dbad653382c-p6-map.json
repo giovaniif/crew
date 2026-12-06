@@ -1,0 +1,67 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "design",
+      "at": "2026-12-06T18:05:58.481Z",
+      "counts": {
+        "pass": 10
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "offer-card",
+          "status": "pass",
+          "ms": 7079
+        },
+        {
+          "label": "account-picker",
+          "status": "pass",
+          "ms": 10387
+        },
+        {
+          "label": "edit-brief",
+          "status": "pass",
+          "ms": 8963
+        },
+        {
+          "label": "start-from-card",
+          "status": "pass",
+          "ms": 6770
+        },
+        {
+          "label": "keep-in-codex",
+          "status": "pass",
+          "ms": 5089
+        },
+        {
+          "label": "new-design-from-composer",
+          "status": "pass",
+          "ms": 10706
+        },
+        {
+          "label": "live-card",
+          "status": "pass",
+          "ms": 15664
+        },
+        {
+          "label": "out-of-usage",
+          "status": "pass",
+          "ms": 17091
+        },
+        {
+          "label": "review",
+          "status": "pass",
+          "ms": 13451
+        },
+        {
+          "label": "not-in-design-sessions",
+          "status": "pass",
+          "ms": 3658
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

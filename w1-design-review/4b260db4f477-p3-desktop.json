@@ -1,0 +1,70 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24c86eca0d",
+  "build": {
+    "sha": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+    "short": "d161186",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T18:03:59.829Z"
+  },
+  "dir": ".verify/evidence/w1-design-review-head",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 11627,
+      "steps": 24,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-review-head/review-opened-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-review-head/review-pinned-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-review-head/review-iphone-only-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-review-head/review-round-2-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-review-head/review-round-1-sent-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

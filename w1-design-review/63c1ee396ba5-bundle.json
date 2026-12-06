@@ -1,0 +1,275 @@
+{
+  "v": 1,
+  "claim": "A Claude design's frames can only be seen small in the asking session's card or in claude.ai: Crew has no view of its rounds, nowhere to comment on a frame, and no way to ask for a revision with those comments",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-review",
+  "base": "acc6b8f8997544a8d4b0011765ebf9de5e3ec693",
+  "head": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/login.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/claude"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/DesignCard.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/DesignCard.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignReview.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignReview.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/design.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T18:03:19.113Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "238f974e1d62368221cb6cb721af230dfd6293f7",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "b94d08fafcdac286905d938a591f37ba9f74db8c7a6f48dc9d4a52063f108e88"
+        },
+        {
+          "path": "p1-base-no-review-desktop.png",
+          "sha256": "56b40fc4e102044668be34c68eaa621e1b1dbeb14552705386120b7bf0a809c9"
+        }
+      ],
+      "addedAt": "2026-12-06T18:03:38.603Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "238f974e1d62368221cb6cb721af230dfd6293f7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "5ad8b4dabfcca1ebc585c1125bae8533e071c423db81a4ad8ca77294596c5ea0"
+        }
+      ],
+      "addedAt": "2026-12-06T18:03:38.660Z",
+      "cmd": "cargo test -p yardd --test design each_round_is_a_design_artifact_and_comments_carry_over && (cd ui && bun test src/DesignReview.test.ts)",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-desktop.json",
+          "sha256": "4b260db4f477bc21ed9b2efa50ca78af91e329c87fb703d35dc95f8816a44e65"
+        },
+        {
+          "path": "p3-review-opened-desktop.png",
+          "sha256": "a1ac2aed243864b869395438be3a2e50b5c223f1d3acfbd7afd80fc912dd1c67"
+        },
+        {
+          "path": "p3-review-pinned-desktop.png",
+          "sha256": "27022b632b9f734306fed0b0c76cfcaee8ce4a2739d37e6a61400300239de962"
+        },
+        {
+          "path": "p3-review-iphone-only-desktop.png",
+          "sha256": "9aeb513118cf2b79cd4c83f3210093953dd4dd424f8119a121fefcd438acf4fd"
+        },
+        {
+          "path": "p3-review-round-2-desktop.png",
+          "sha256": "3b7335d798bf53322c47fdb22d0f7dfaad92c0619af2bb7a719d3f68606da89f"
+        },
+        {
+          "path": "p3-review-round-1-sent-desktop.png",
+          "sha256": "4eb0cf9e44a7eeea6ead764fefa0f00335a8de33931b1c4dad1d63622cd0d049"
+        }
+      ],
+      "addedAt": "2026-12-06T18:04:17.945Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-mobile.json",
+          "sha256": "394d17d499733a25d4ceb55ff19b89b4e6b8b69ec5f939197263ebfa8e244a23"
+        },
+        {
+          "path": "p4-thread-card-mobile-mobile.png",
+          "sha256": "9a5f7fa836604043715a324123b50d745205377860993412d4abf500c1423a9a"
+        },
+        {
+          "path": "p4-review-mobile-mobile.png",
+          "sha256": "6e56b2e18b8b3225a2b65ac596ff9d44ff58f1901714286a952a3c93404160fc"
+        }
+      ],
+      "addedAt": "2026-12-06T18:04:18.002Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-artifact.json",
+          "sha256": "f62d426e2de41c91e12deb64b78d60ccc0557276d55fe8e7aca4068ae0fe1574"
+        }
+      ],
+      "addedAt": "2026-12-06T18:04:18.058Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-map.json",
+          "sha256": "2dbad653382c83300aa49c6de5f281b8ff7e917d6140a05de7f3e3a12c7fbe9a"
+        }
+      ],
+      "addedAt": "2026-12-06T18:05:58.536Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "design/offer-card",
+        "design/account-picker",
+        "design/edit-brief",
+        "design/start-from-card",
+        "design/keep-in-codex",
+        "design/new-design-from-composer",
+        "design/live-card",
+        "design/out-of-usage",
+        "design/review",
+        "design/not-in-design-sessions"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "9bdbf52ab6f1b9c23087563d9fb4bcbd91e981b0de78dd7378e3562e624ab138"
+        }
+      ],
+      "addedAt": "2026-12-06T18:05:58.577Z",
+      "cmd": "cargo test -p yardd && (cd sidecar/yard-claude && bun test) && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "design",
+      "at": "d16118614cd0a1c32300f0ae85ffebd9ca0f57d9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-design.json",
+          "sha256": "5da2887e10b0b3d34e3fbc6b2707c6aca9070687988c618a9798356bdbeacf0f"
+        }
+      ],
+      "addedAt": "2026-12-06T18:10:39.857Z",
+      "cmd": "verify/yv design-check --base acc6b8f89975",
+      "exit": 0
+    }
+  ]
+}

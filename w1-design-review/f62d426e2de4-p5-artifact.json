@@ -1,0 +1,70 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "artifact.get",
+    "sessionId": "s1a24c86eca0d",
+    "id": "design"
+  },
+  "reply": {
+    "artifact": {
+      "data": {
+        "comments": [
+          {
+            "frame": "B-desktop.html",
+            "id": "cmxc5hpyb0",
+            "round": 1,
+            "sent": true,
+            "text": "TEST-the total is too loud",
+            "x": 0.4993197278911565,
+            "y": 0.49658749658749657
+          }
+        ],
+        "directions": 2,
+        "rounds": [
+          {
+            "at": 1796580240680,
+            "frames": [
+              "A-desktop.html",
+              "A-iphone.html",
+              "B-desktop.html",
+              "B-iphone.html"
+            ],
+            "round": 1,
+            "version": "v1"
+          },
+          {
+            "at": 1796580250265,
+            "frames": [
+              "A-desktop.html",
+              "A-iphone.html",
+              "B-desktop.html",
+              "B-iphone.html"
+            ],
+            "round": 2,
+            "version": "v2"
+          }
+        ],
+        "sizes": [
+          "desktop",
+          "iphone"
+        ],
+        "url": "https://claude.ai/artifact/TESTdesign1"
+      },
+      "id": "design",
+      "kind": "design",
+      "revision": 4,
+      "sessionId": "s1a24c86eca0d",
+      "summary": "R2 · 4 frames",
+      "title": "TEST-review the billing page: design",
+      "turn": 2,
+      "updatedAt": 1796580250266
+    },
+    "op": "artifact.data",
+    "ref": null,
+    "sessionId": "s1a24c86eca0d"
+  },
+  "saved": {},
+  "received": 1,
+  "problems": []
+}
