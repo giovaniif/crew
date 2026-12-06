@@ -1,0 +1,221 @@
+{
+  "v": 1,
+  "claim": "Connected personal Slack shows a DM and channel inbox in Crew home. Remove that section while keeping mates and Slack thread work reachable.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-hide-personal-slack",
+  "base": "dafbaa438898db5859cf4c72d1f2a49ef4a5baff",
+  "head": "7bbb7a46773fb0fb1b8a040c501a221bb888aff5",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/HomeFeed.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Yard+Slack.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SlackListView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/HomeFeedTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/SlackTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/scripts/screenshots.sh"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T17:52:54.676Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "aa5d27abdf9362898459d5fd601265982b737720",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "66ab6dcf9c819d055d55f626e7a7db63723b6dc60f306096e3e9a4f79a9ad346"
+        },
+        {
+          "path": "p1-sidebar-desktop.png",
+          "sha256": "37c72706f026d876d3762017107c95e32986d90dc5d1dc58ebeac73ba2a2d5a8"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "b778cce399b25e16bcde63bfb26c13b7766e3db15408f9fe0cd5eaeefb8d4a0d"
+        }
+      ],
+      "addedAt": "2026-12-06T17:52:54.719Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "aa5d27abdf9362898459d5fd601265982b737720",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "6f90f302394e1a59a42cdec2efd679e878dfe02f3080df3b0506666e8fd6fce5"
+        }
+      ],
+      "addedAt": "2026-12-06T17:52:54.791Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe personal-inbox-stays-out-of-the-sidebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "7bbb7a46773fb0fb1b8a040c501a221bb888aff5",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-5-drive.json",
+          "sha256": "2e766cad9844d6340f2732d83109602fc02b12136db61696d04bbca3bae1fffa"
+        },
+        {
+          "path": "p3-3-sidebar-desktop.png",
+          "sha256": "1492983c9a6c56f1b8fb57b78bf898d35e319ad715eaa42c33bbe3012c38cdfa"
+        },
+        {
+          "path": "p3-6-drive.json",
+          "sha256": "bc988642c30403e56d231d1845fdefeab56c63d63a644db63d5db07e0dd9a735"
+        },
+        {
+          "path": "p3-3-sidebar-mobile.png",
+          "sha256": "8fa6b5ee412be1fa31cabf0e967e90cbbaa82b0f5bd20fe7471751246a208c62"
+        }
+      ],
+      "addedAt": "2026-12-06T18:07:10.512Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "7bbb7a46773fb0fb1b8a040c501a221bb888aff5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "87bd312e460e4b6389e51f166af1bf199fc5f57f9df4e5c22e6f5c9d549ef19b"
+        }
+      ],
+      "addedAt": "2026-12-06T18:07:10.555Z",
+      "cmd": "verify/yv design-check --base dafbaa438898",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "7bbb7a46773fb0fb1b8a040c501a221bb888aff5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "a5cbbb4fe41bd8b53ba27d61ae6fe3d829f0875b4b7efb8cd728d610d00d5142"
+        }
+      ],
+      "addedAt": "2026-12-06T18:07:10.651Z",
+      "cmd": "(cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "7bbb7a46773fb0fb1b8a040c501a221bb888aff5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-3-crew-no-inbox-head.json",
+          "sha256": "33458b4ef10c1966c7e1e67b90a8bb0eb702a45e182d709ae524257ef8b9d726"
+        }
+      ],
+      "addedAt": "2026-12-06T18:07:11.711Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "slack/personal-inbox-stays-out-of-the-sidebar"
+      ]
+    }
+  ]
+}

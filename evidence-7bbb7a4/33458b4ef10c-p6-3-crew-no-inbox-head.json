@@ -1,0 +1,22 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-06T18:07:10.473Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "personal-inbox-stays-out-of-the-sidebar",
+          "status": "pass",
+          "ms": 5970
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

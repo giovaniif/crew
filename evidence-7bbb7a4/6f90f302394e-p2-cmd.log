@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe personal-inbox-stays-out-of-the-sidebar
+# exit 1 after 22005 ms at aa5d27abdf9362898459d5fd601265982b737720
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-06T17:53:16.793Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "personal-inbox-stays-out-of-the-sidebar",
+          "status": "fail",
+          "ms": 13531,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"expect\":\"css:.slack-dms\",\"count\":0}: expected \"css:.slack-dms\" to be absent or hidden",
+              "hint": "see .verify/personal-inbox-desktop/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\\" [disabled]\\n  - text: Crew\\n  - button \\\"Collapse sessions sidebar\\\" [expanded]\\n  - button \\\"Go to session or page\\\": Search or jump to Ctrl K\\n  - button \\\"New session\\\"\\n  - button \\\"New conversation options\\\"\\n  - button \\\"Automations\\\"\\n  - button \\\"Threads\\\"\\n  - button \\\"Connectors\\\"\\n  - button \\\"Import\\\"\\n  - button \\\"Settings\\\"\\n  - group \\\"Mates\\\":\\n    - button \\\"Mates\\\" [expanded]\\n    - button \\\"TEST-Reviewer · Idle\\\"\\n    - button \\\"Actions for TEST-Reviewer\\\"\\n  - text: No sessions yet.\\n  - group \\\"Slack\\\":\\n    - button \\\"Slack\\\" [expanded]\\n    - button \\\"Slack list options\\\"\\n    - button \\\"general Unread\\\"\\n    - 'button \\\"Actions for #general\\\"'\\n    - button \\\"TEST-Ana 1 unread\\\": TEST-Ana 1\\n    - button \\\"Actions for TEST-Ana\\\"\\n    - button \\\"TEST-Ana, TEST-Stranger 1 unread\\\": TEST-Ana, TEST-Stranger 1\\n    - button \\\"Actions for TEST-Ana, TEST-Stranger\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 49%\\\": iso-host 0% · 49%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \".verify/personal-inbox-desktop/sidebar-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"expect\\\":\\\"css:.slack-dms\\\",\\\"count\\\":0}: expected \\\"css:.slack-dms\\\" to be absent or hidden\",\n      \"hint\": \"see .verify/personal-inbox-desktop/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/personal-inbox-stays-out-of-the-sidebar",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
