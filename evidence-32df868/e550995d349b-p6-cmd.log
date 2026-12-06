@@ -1,0 +1,38 @@
+$ rustc --edition 2021 --test app/src-tauri/src/instance.rs -o .verify/test-instance && .verify/test-instance && rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o .verify/test-relaunch && .verify/test-relaunch && verify/yv map run layout --recipe mac-overlay-titlebar
+# exit 0 after 7595 ms at 32df868ae2924795a0e1222da08dd95358d34bfa
+
+
+running 1 test
+test tests::one_window_per_port_until_the_lock_is_released ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 1 test
+test tests::relaunch_waits_for_the_old_process_and_uses_normal_open ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-06T15:23:44.038Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "pass",
+          "ms": 5801
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

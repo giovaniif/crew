@@ -1,0 +1,118 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24bf0b71b6",
+  "build": {
+    "sha": "32df868ae2924795a0e1222da08dd95358d34bfa",
+    "short": "32df868",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T15:23:28.112Z"
+  },
+  "dir": ".verify/mac-window-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3703,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/mac-window-head/window-spacing-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/mac-window-head/window-spacing-collapsed-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { if (innerWidth >= 900) document.documentElement.classList.add(\"glass\", \"mac-overlay\"); return true; })()",
+          "value": true
+        },
+        {
+          "step": 1,
+          "eval": "(() => { const drag = document.querySelector(\".sidebar .titlebar-drag\"); return innerWidth >= 900 ? drag.getBoundingClientRect().height === 38 && document.querySelector(\".main .bar\").getBoundingClientRect().top === 0 : getComputedStyle(drag).display === \"none\"; })()",
+          "value": true
+        },
+        {
+          "step": 3,
+          "eval": "(() => { if (innerWidth >= 900) document.querySelector(\"button[aria-label=\\\"Collapse sessions sidebar\\\"]\").click(); return true; })()",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(() => { if (innerWidth < 900) return true; const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); return drag.height === 38 && document.querySelector(\".sidebar-rail button\").getBoundingClientRect().top >= drag.bottom; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3216,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/mac-window-head/window-spacing-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/mac-window-head/window-spacing-collapsed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { if (innerWidth >= 900) document.documentElement.classList.add(\"glass\", \"mac-overlay\"); return true; })()",
+          "value": true
+        },
+        {
+          "step": 1,
+          "eval": "(() => { const drag = document.querySelector(\".sidebar .titlebar-drag\"); return innerWidth >= 900 ? drag.getBoundingClientRect().height === 38 && document.querySelector(\".main .bar\").getBoundingClientRect().top === 0 : getComputedStyle(drag).display === \"none\"; })()",
+          "value": true
+        },
+        {
+          "step": 3,
+          "eval": "(() => { if (innerWidth >= 900) document.querySelector(\"button[aria-label=\\\"Collapse sessions sidebar\\\"]\").click(); return true; })()",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(() => { if (innerWidth < 900) return true; const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); return drag.height === 38 && document.querySelector(\".sidebar-rail button\").getBoundingClientRect().top >= drag.bottom; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

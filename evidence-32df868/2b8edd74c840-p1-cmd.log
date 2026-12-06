@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=2 CARGO_TARGET_DIR=/tmp/crew-w2-target verify/yv map run layout --recipe mac-overlay-titlebar
+# exit 1 after 11764 ms at 2416a853dfd0cff55608ddbfc553e09ddfdf9e0a
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-06T15:20:33.926Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "fail",
+          "ms": 4311,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 4 {\"eval\":\"(() => { const drag = document.querySelector(\\\".sidebar .titlebar-drag\\\").getBoundingClientRect(); const heading = document.querySelector(\\\".sidebar-heading\\\").getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && heading.top >= drag.bottom && document.querySelector(\\\".main .bar\\\").getBoundingClientRect().top === 0; })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-mac-window-padding-relaunch/.verify/drives/2026-12-06T15-20-29-728Z/fail-desktop-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": " for [fail] TEST-failing turn\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- main:\\n  - heading \\\"TEST-say hello\\\" [level=1]\\n  - code: yard/test-say-hello-68d5\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Workspace\\\"\\n  - button \\\"Delete\\\"\\n  - text: TEST-say hello 12:20 PM 12:20 PM\\n  - paragraph: \\\"Echo: TEST-say hello\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 56%\\\": iso-host 0% · 56%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 1,\n          \"eval\": \"(document.documentElement.classList.add(\\\"glass\\\", \\\"mac-overlay\\\"), true)\",\n          \"value\": true\n        },\n        {\n          \"step\": 4,\n          \"eval\": \"(() => { const drag = document.querySelector(\\\".sidebar .titlebar-drag\\\").getBoundingClientRect(); const heading = document.querySelector(\\\".sidebar-heading\\\").getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && heading.top >= drag.bottom && document.querySelector(\\\".main .bar\\\").getBoundingClientRect().top === 0; })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 4 {\\\"eval\\\":\\\"(() => { const drag = document.querySelector(\\\\\\\".sidebar .titlebar-drag\\\\\\\").getBoundingClientRect(); const heading = document.querySelector(\\\\\\\".sidebar-heading\\\\\\\").getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && heading.top >= drag.bottom && document.querySelector(\\\\\\\".main .bar\\\\\\\").getBoundingClientRect().top === 0; })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-mac-window-padding-relaunch/.verify/drives/2026-12-06T15-20-29-728Z/fail-desktop-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mac-overlay-titlebar",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
