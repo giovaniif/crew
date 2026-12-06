@@ -1,0 +1,38 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24c6d528d6",
+  "build": {
+    "sha": "281aac81f6dae143b54ab8a5092beeadd786d9e9",
+    "short": "281aac8",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T17:36:02.350Z"
+  },
+  "dir": ".verify/evidence/w1-design-usage-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 10428,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-usage-base/base-stopped-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

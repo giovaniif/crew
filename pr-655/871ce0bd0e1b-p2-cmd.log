@@ -1,0 +1,39 @@
+$ cargo test -p yardd --test design a_design_out_of_usage_continues_on_another_account && (cd ui && bun test src/DesignCard.test.ts)
+# exit 101 after 21048 ms at 281aac81f6dae143b54ab8a5092beeadd786d9e9
+
+
+running 1 test
+test a_design_out_of_usage_continues_on_another_account ... FAILED
+
+failures:
+
+---- a_design_out_of_usage_continues_on_another_account stdout ----
+
+thread 'a_design_out_of_usage_continues_on_another_account' (3427623) panicked at crates/yardd/tests/common/mod.rs:501:27:
+timed out after 20s waiting for out of usage; last messages:
+{"event":{"detail":"quickstart","itemId":"tool-3427750-1","kind":"other","title":"Artifact","type":"tool_started"},"op":"event","seq":3,"sessionId":"s1a24c6d82bd3"}
+{"event":{"itemId":"tool-3427750-1","ok":true,"output":"Quickstart for a design.","type":"tool_completed"},"op":"event","seq":4,"sessionId":"s1a24c6d82bd3"}
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796578575037,"cwd":"/tmp/yardd-test-3427622-design-usage-0/work/TEST-app","design":{"directions":1,"expected":2,"rounds":[],"sizes":["desktop","iphone"],"title":"TEST-design","updatedAt":"202
+{"event":{"detail":"/tmp/yardd-test-3427622-design-usage-0/work/TEST-app/.crew/design/s1a24c6d82bd3/A-desktop.html","itemId":"tool-3427750-2","kind":"edit","title":"Write","type":"tool_started"},"op":"event","seq":5,"sessionId":"s1a24c6d82bd3"}
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796578575037,"cwd":"/tmp/yardd-test-3427622-design-usage-0/work/TEST-app","design":{"directions":1,"expected":2,"ready":["A-desktop.html"],"rounds":[],"sizes":["desktop","iphone"],"title":"TE
+{"event":{"itemId":"tool-3427750-2","ok":true,"output":"Wrote /tmp/yardd-test-3427622-design-usage-0/work/TEST-app/.crew/design/s1a24c6d82bd3/A-desktop.html","type":"tool_completed"},"op":"event","seq":6,"sessionId":"s1a24c6d82bd3"}
+{"op":"usage","usage":{"claude":{"status":"rejected","windows":{"five_hour":{"resetsAt":1796582175,"utilization":1},"seven_day":{"resetsAt":1796931405,"utilization":0.17},"seven_day_sonnet":{"resetsAt":1796931405,"utilization":0.08}}},"codex":{"byLimitId":{"codex":{"limitId":"codex","primary":{"rese
+{"event":{"message":"Claude AI usage limit reached","type":"error"},"op":"event","seq":7,"sessionId":"s1a24c6d82bd3"}
+{"event":{"at":1796578575074,"status":"failed","type":"turn_completed"},"op":"event","seq":8,"sessionId":"s1a24c6d82bd3"}
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796578575037,"cwd":"/tmp/yardd-test-3427622-design-usage-0/work/TEST-app","design":{"directions":1,"expected":2,"ready":["A-desktop.html"],"rounds":[],"sizes":["desktop","iphone"],"title":"TE
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796578575037,"cwd":"/tmp/yardd-test-3427622-design-usage-0/work/TEST-app","design":{"directions":1,"expected":2,"ready":[],"rounds":[{"at":1796578575074,"frames":[{"bytes":205,"name":"A-deskt
+{"accounts":{"a1a24c6d82921":{"account":null,"installed":true,"loggedIn":false,"plan":null}},"engines":{"claude":{"account":null,"installed":true,"loggedIn":false,"plan":null},"codex":{"account":null,"installed":true,"loggedIn":false},"gemini":{"error":"Authentication required","installed":true,"log
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-3427622-design-usage-0 for inspection
+
+
+failures:
+    a_design_out_of_usage_continues_on_another_account
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 6 filtered out; finished in 20.31s
+
+
+   Compiling yardd v0.33.5 (/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-usage/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.68s
+     Running tests/design.rs (target/debug/build/yardd/4772570c2b496a3c/out/design-4772570c2b496a3c)
+error: test failed, to rerun pass `-p yardd --test design`

@@ -1,0 +1,262 @@
+{
+  "v": 1,
+  "claim": "When a design's Claude account runs out of usage, the design just stops: nothing says which limit ran out or when it resets, and there is no way to continue it on another account",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-usage",
+  "base": "25e306ab393e4417596ed87c08de7a3346e79548",
+  "head": "8347d18ea8f34fed3ed2e4c63ad9a192550e40dd",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/login.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/claude"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignCard.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.ts"
+    },
+    {
+      "status": "A",
+      "path": "verify/features/design.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T17:35:48.863Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "281aac81f6dae143b54ab8a5092beeadd786d9e9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "0a4dba3d07d1e8d369a4174348c1928017d9b9aaeb9d51c4756e51db28914532"
+        },
+        {
+          "path": "p1-base-stopped-desktop.png",
+          "sha256": "993f205d67bd7a95b3a1ec2081ca8f76c3249bdc191517aeafb65a27295e01ca"
+        }
+      ],
+      "addedAt": "2026-12-06T17:36:14.108Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "281aac81f6dae143b54ab8a5092beeadd786d9e9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "871ce0bd0e1bd6c78494c2ab2926d6d1ea073fb83d469ff16d80fa757aeb1fb8"
+        }
+      ],
+      "addedAt": "2026-12-06T17:36:14.155Z",
+      "cmd": "cargo test -p yardd --test design a_design_out_of_usage_continues_on_another_account && (cd ui && bun test src/DesignCard.test.ts)",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8347d18ea8f34fed3ed2e4c63ad9a192550e40dd",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-desktop.json",
+          "sha256": "69ba7f9a46f1aaac124456f85cf0b63dd802c4b1be84423164166ab3b2b2f33b"
+        },
+        {
+          "path": "p3-out-of-usage-desktop.png",
+          "sha256": "cbbed2ef39e6d5a7d1fa9c5d702c9e04f04488c21e63b8a8cab8a05f18f2dc3d"
+        },
+        {
+          "path": "p3-continued-desktop.png",
+          "sha256": "4ee4d807e31ffe4dea1ed4489dc38b800cf7938870f2b217e84722270cefa38f"
+        }
+      ],
+      "addedAt": "2026-12-06T17:37:02.574Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8347d18ea8f34fed3ed2e4c63ad9a192550e40dd",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-mobile.json",
+          "sha256": "455939aaaa568af283c0d3f331c67f81e8a3eb970c965dc0dc55fceefb36a2b3"
+        },
+        {
+          "path": "p4-continued-mobile-mobile.png",
+          "sha256": "9ab47781eb5d591881bfc26b2d8d5936b5cde200d1112d14cc6da1069ae83057"
+        }
+      ],
+      "addedAt": "2026-12-06T17:37:02.618Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "8347d18ea8f34fed3ed2e4c63ad9a192550e40dd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-state.json",
+          "sha256": "cd7e132aacb9e63ff7f889d258e94b0a7190a02d88a2d1e13872d623002f65aa"
+        }
+      ],
+      "addedAt": "2026-12-06T17:37:02.659Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "8347d18ea8f34fed3ed2e4c63ad9a192550e40dd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-map.json",
+          "sha256": "d0380e16c37f2aa30d5576fbec6256ca2666f66d692bbc732db774abfa04fcc2"
+        }
+      ],
+      "addedAt": "2026-12-06T17:38:21.848Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "design/offer-card",
+        "design/account-picker",
+        "design/edit-brief",
+        "design/start-from-card",
+        "design/keep-in-codex",
+        "design/new-design-from-composer",
+        "design/live-card",
+        "design/out-of-usage",
+        "design/not-in-design-sessions"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "8347d18ea8f34fed3ed2e4c63ad9a192550e40dd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "4e11aa1f354dade83a898fe59ca9d927766b9c7f0998a691941984e2a2cf6a6d"
+        }
+      ],
+      "addedAt": "2026-12-06T17:38:21.889Z",
+      "cmd": "cargo test -p yardd && (cd sidecar/yard-claude && bun test) && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "design",
+      "at": "8347d18ea8f34fed3ed2e4c63ad9a192550e40dd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-design.json",
+          "sha256": "655ac4420af735d49c6979cd8657806703cb522c365315ceb2cabbf112321364"
+        }
+      ],
+      "addedAt": "2026-12-06T17:42:56.997Z",
+      "cmd": "verify/yv design-check --base 25e306ab393e",
+      "exit": 0
+    }
+  ]
+}
