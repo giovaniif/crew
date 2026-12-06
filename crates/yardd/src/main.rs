@@ -3,7 +3,6 @@
 
 mod accounts;
 mod agent_tools;
-#[cfg(test)]
 mod board;
 mod agents;
 mod approvals;
@@ -28,6 +27,7 @@ mod keeper;
 mod kept;
 mod login;
 mod mcp;
+mod mermaid;
 mod mobile;
 mod naming;
 mod origins;
@@ -45,6 +45,7 @@ mod slack;
 mod state;
 mod store;
 mod sweep;
+mod todo;
 mod usage;
 mod voice;
 mod widgets;
