@@ -92,7 +92,7 @@ export function layout(items: Item[], running: boolean): Row[] {
   let lastMarker: Extract<Item, { kind: "turn" }> | undefined;
   // A connect card stays at the end of the turn that asked, whatever folds:
   // it is what the turn waits on.
-  const isCard = (it: Item) => it.kind === "connector";
+  const isCard = (it: Item) => it.kind === "connector" || it.kind === "design";
   turns.forEach((all, n) => {
     lay(all.filter((it) => !isCard(it)), n);
     for (const it of all) if (isCard(it)) rows.push({ type: "item", key: it.key, item: it });

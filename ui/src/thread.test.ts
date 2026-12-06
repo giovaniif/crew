@@ -409,6 +409,29 @@ test("Copy on a step offers the command it ran, and only for commands", () => {
   expect(stepCommand(step("read", "src/main.rs"))).toBeNull();
 });
 
+describe("a design card", () => {
+  const offered: AgentEvent[] = [
+    { type: "user_message", text: "redesign billing" },
+    { type: "turn_started", at: 1_000 },
+    { type: "tool_started", itemId: "t1", kind: "other", title: "Suggested a Claude design", detail: "Billing page" },
+    { type: "design_request", requestId: "d1", brief: "Billing page", screens: ["Overview"], sizes: ["desktop", "iphone"], directions: 3, files: ["web/Billing.tsx"], at: 1_100 },
+    { type: "tool_completed", itemId: "t1", ok: true },
+    { type: "assistant_message", itemId: "m1", text: "The design is with you." },
+    { type: "turn_completed", status: "completed", at: 2_000 },
+  ];
+
+  test("stays under the turn that offered it, after its answer, like a connect card", () => {
+    const items = fold(offered);
+    expect(items.find((it) => it.kind === "design")).toMatchObject({ requestId: "d1", brief: "Billing page", directions: 3, files: ["web/Billing.tsx"] });
+    expect(shape(layout(items, false))).toEqual(["user", "fold(1 other step)", "assistant", "design"]);
+  });
+
+  test("is answered in place: started names the design session", () => {
+    const items = fold([...offered, { type: "design_resolved", requestId: "d1", outcome: "started", session: "s-design", at: 3_000 }]);
+    expect(items.find((it) => it.kind === "design")).toMatchObject({ outcome: "started", session: "s-design" });
+  });
+});
+
 describe("a connect card", () => {
   const asked: AgentEvent[] = [
     { type: "user_message", text: "pick up ENG-412" },
