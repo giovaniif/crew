@@ -291,7 +291,10 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         app.emit(&p.id, json!({ "type": "note", "text": "Started a Claude design sub-session.", "session": sid }));
         app.emit(&sid, json!({ "type": "note", "text": format!("Designing for \"{}\".", p.title), "session": p.id }));
     }
-    remember(&repo_key(parent.as_ref().map(|p| p as &Meta), &cwd), account);
+    // The picker's "Remember for <repo>"; on unless unticked.
+    if msg["remember"] != json!(false) {
+        remember(&repo_key(parent.as_ref().map(|p| p as &Meta), &cwd), account);
+    }
     if let Some(direct) = direct {
         let mut created = json!({ "op": "created", "sessionId": sid });
         if !msg["ref"].is_null() {

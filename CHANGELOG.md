@@ -5,6 +5,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - A design in progress shows in the thread of the session it is for: which account it runs on, a link to the project in Claude Design, how many frames are drawn, and a small preview of each as it lands. Its sidebar row counts the frames too.
+- Picking the Claude account for a design shows each account's plan, login, what is left of its 5-hour and week usage, and whether it can make Claude Design projects. An account running low says when it resets. Remember for the repo can be unticked.
 
 ## 0.33.6 (2026-12-07)
 

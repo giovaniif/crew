@@ -50,6 +50,16 @@ yv drive 'session:{{offer_sid}}' --viewport both --steps '[{"expect":"role:group
 yv state --expect '{"sessions":[{"id":"{{offer_sid}}","status":"idle"}]}'
 ```
 
+### account-picker
+The card's account opens every Claude account on the host: plan, login, what
+is left of its 5-hour and week windows, whether it can design (one that cannot,
+or is not logged in, cannot be picked), and Remember for the repo.
+
+```sh
+yv api '{"op":"account.add","engine":"claude","name":"TEST-Old client"}' --wait '{"op":"accounts"}'
+yv drive 'session:{{offer_sid}}' --viewport both --steps '[{"click":{"role":"button","name":"Design account"}},{"expect":"role:dialog:Design account"},{"expect":{"role":"radio","name":"Default"}},{"eval":"document.querySelector(\".design-pop input[type=radio][value=default]\").checked","equals":true},{"expect":"role:dialog:Design account","text":"Claude Max"},{"expect":"role:dialog:Design account","text":"Design available"},{"expect":{"role":"radio","name":"TEST-Old client"},"enabled":false},{"expect":"role:dialog:Design account","text":"Not logged in"},{"expect":{"role":"checkbox","name":"Remember for"}},{"eval":"document.querySelector(\".design-pop .design-remember input\").checked","equals":true},{"shot":"picker"},{"press":"Escape"},{"expect":"role:dialog:Design account","visible":false}]'
+```
+
 ### edit-brief
 Edit opens the brief with the agent's draft in it; Cancel leaves the card as it was.
 
@@ -104,7 +114,7 @@ yv drive 'session:TEST-a calmer greeting screen: design' --viewport desktop --st
 
 ## Gotchas
 
-- Not built yet: "Always do this for design" on the card, the full account
-  picker with plan and login (D1b), out of usage (D3b), review in Crew (D4)
+- Not built yet: "Always do this for design" on the card, a mate's own design
+  account, out of usage (D3b), review in Crew (D4)
   and hand back (D5). Review so far opens the design session for now.
 - The card has no elapsed time: yardd does not keep when a turn started.

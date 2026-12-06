@@ -691,6 +691,8 @@ export interface EngineState {
   installed: boolean;
   loggedIn: boolean | null;
   account?: string | null;
+  /** Claude: the plan, `claude auth status`'s subscriptionType ("max", "team", "pro"). */
+  plan?: string | null;
   /** OpenCode: the providers it can use (it works with its free ones alone). */
   providers?: string[];
   error?: string;
