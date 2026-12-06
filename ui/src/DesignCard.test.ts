@@ -62,3 +62,36 @@ test("without a brief's shape, the frames it made are the slots", () => {
   expect(extra.slots.map((s) => s.name)).toEqual(["A-desktop.html", "extra.html"]);
   expect(extra.total).toBe(1);
 });
+
+import { accountFacts, planName } from "./DesignCard";
+
+test("a plan reads as its name", () => {
+  expect(planName("max")).toBe("Claude Max");
+  expect(planName("team")).toBe("Claude Team");
+  expect(planName("pro")).toBe("Claude Pro");
+  expect(planName("enterprise")).toBe("Claude Enterprise");
+  expect(planName(undefined)).toBeNull();
+  expect(planName("")).toBeNull();
+});
+
+test("an account row has its plan, login, what is left of each window, and a warning when low", () => {
+  const now = Date.UTC(2026, 11, 6, 12);
+  const usage = {
+    claude: { windows: { five_hour: { utilization: 0.06, resetsAt: now / 1000 + 3600 }, seven_day: { utilization: 0.3, resetsAt: now / 1000 + 86400 } } },
+    accounts: { w: { windows: { five_hour: { utilization: 0.82, resetsAt: now / 1000 + 5400 }, seven_day: { utilization: 0.19, resetsAt: null } } } },
+  };
+  const engines = { claude: { installed: true, loggedIn: true, account: "me@example.com", plan: "max" }, accounts: { w: { installed: true, loggedIn: true, account: "work@example.com", plan: "team" } } };
+  const d = accountFacts("default", engines, usage, now);
+  expect(d).toMatchObject({ plan: "Claude Max", login: "me@example.com", loggedOut: false, low: null });
+  expect(d.meters.map((m) => [m.label, m.left])).toEqual([["5h", 94], ["Week", 70]]);
+  const w = accountFacts("w", engines, usage, now);
+  expect(w.plan).toBe("Claude Team");
+  expect(w.meters.map((m) => [m.label, m.left, m.level])).toEqual([["5h", 18], ["Week", 81]].map(([l, n]) => [l, n, l === "5h" ? "warn" : "ok"]));
+  expect(w.low).toMatch(/^Low on 5-hour usage, resets /);
+});
+
+test("a logged-out account says so; one never read says nothing", () => {
+  const out = accountFacts("o", { accounts: { o: { installed: true, loggedIn: false } } }, {}, 0);
+  expect(out).toMatchObject({ loggedOut: true, plan: null, login: null, meters: [] });
+  expect(accountFacts("x", undefined, {}, 0)).toMatchObject({ loggedOut: false, plan: null, meters: [] });
+});
