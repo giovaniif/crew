@@ -12,9 +12,8 @@ pub fn acquire(directory: &Path, port: u16) -> io::Result<Option<File>> {
     // for the old process, its replacement, and copies launched by the Dock.
     // Leave the file in place so contenders always lock the same inode.
     let file = OpenOptions::new()
-        .write(true)
         .create(true)
-        .truncate(false)
+        .append(true)
         .open(directory.join(format!("window-{port}.lock")))?;
     match file.try_lock() {
         Ok(()) => Ok(Some(file)),
@@ -28,7 +27,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn one_window_per_port_until_its_process_exits() {
+    fn one_window_per_port_until_the_lock_is_released() {
         let directory = std::env::temp_dir().join(format!("crew-instance-test-{}", std::process::id()));
         let current = acquire(&directory, 49152).unwrap().unwrap();
         assert!(acquire(&directory, 49152).unwrap().is_none());
