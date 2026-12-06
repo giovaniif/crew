@@ -35,6 +35,8 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 
 mod bundle_name;
 #[cfg(any(target_os = "macos", all(unix, test)))]
+mod instance;
+#[cfg(any(target_os = "macos", all(unix, test)))]
 mod relaunch;
 
 /// Keep in step with `DEFAULT_PORT` in crates/yardd/src/main.rs.
@@ -716,6 +718,21 @@ fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 fn main() {
+    // LaunchServices normally activates the running app. If it starts another
+    // process anyway, quit before it can touch yardd or create a second window.
+    #[cfg(target_os = "macos")]
+    let _instance = match std::env::home_dir()
+        .ok_or_else(|| std::io::Error::other("home directory unavailable"))
+        .and_then(|home| instance::acquire(&home.join("Library/Application Support/dev.crew.app"), port()))
+    {
+        Ok(Some(lock)) => Some(lock),
+        Ok(None) => return,
+        Err(error) => {
+            eprintln!("crew: could not lock the window for this service: {error}");
+            None
+        }
+    };
+
     // An app updated in place from Switchyard keeps the old folder, and macOS
     // names it after the folder. With no yardd running from inside it, it is
     // renamed and opened again as Crew.app; otherwise the restart does it.
@@ -789,7 +806,9 @@ fn main() {
                     builder
                         .title_bar_style(tauri::TitleBarStyle::Overlay)
                         .hidden_title(true)
-                        .traffic_light_position(tauri::LogicalPosition::new(14.0, 8.0))
+                        // Give the controls an inset at the rounded corner.
+                        // The page reserves 38 points in .titlebar-drag.
+                        .traffic_light_position(tauri::LogicalPosition::new(16.0, 16.0))
                         .initialization_script("window.__CREW_MAC_OVERLAY__ = true;")
                 } else {
                     builder
