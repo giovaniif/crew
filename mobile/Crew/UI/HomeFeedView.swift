@@ -14,6 +14,9 @@ struct HomeFeedView: View {
         let shown = feed.filter { item in
             guard item.matches(search) else { return false }
             if app.feedFilter != .all { return item.filter == app.feedFilter }
+            if case .slack(let conversation) = item, conversation.muted == true, search.isEmpty {
+                return conversation.unread > 0
+            }
             return item.filter != .agents || item.updatedAt > 0 || item.needsAttention || !search.isEmpty
         }.sorted(by: FeedItem.mostRecentFirst)
         let attention = shown.filter(\.needsAttention)

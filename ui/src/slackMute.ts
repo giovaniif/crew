@@ -5,7 +5,7 @@ const KEY = "yard.slack.mutedChannels";
 const listeners = new Set<() => void>();
 let cached: { raw: string | null; channels: ReadonlySet<string> } | undefined;
 
-export const slackChannelKey = (team: string, channel: string) => JSON.stringify([team, channel]);
+const slackChannelKey = (team: string, channel: string) => JSON.stringify([team, channel]);
 
 function snapshot(): ReadonlySet<string> {
   try {
@@ -51,11 +51,15 @@ export function setSlackChannelMuted(team: string, channel: string, muted: boole
   for (const listener of listeners) listener();
 }
 
-/** Derive attention for Crew's sidebar and search without moving Slack's read cursor. */
+export function slackChannelMuted(c: SlackConversation, legacy: ReadonlySet<string>): boolean {
+  return (c.kind === "channel" || c.kind === "group") && (c.muted ?? legacy.has(slackChannelKey(c.team, c.id)));
+}
+
+/** While an older host or unimported browser preference still supplies the mute. */
 export function slackInboxWithMutes(inbox: SlackConversation[], muted: ReadonlySet<string>): SlackConversation[] {
   if (!muted.size) return inbox;
   return inbox.map((c) => {
-    if ((c.kind !== "channel" && c.kind !== "group") || !muted.has(slackChannelKey(c.team, c.id))) {
+    if (c.muted != null || !slackChannelMuted(c, muted)) {
       return c;
     }
     return { ...c, unread: c.mentions ?? 0 };

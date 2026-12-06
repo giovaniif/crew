@@ -1074,14 +1074,24 @@ async fn follow_reads(app: Arc<App>) {
 }
 
 fn broadcast_list(app: &App) {
-    let me = ready(app).map(|m| m.user_id).unwrap_or_default();
-    app.broadcast(json!({ "op": "slack.inbox", "conversations": app.slack.inbox.list(&me) }));
+    app.broadcast(json!({ "op": "slack.inbox", "conversations": snapshot(app) }));
 }
 
 /// The list for the snapshot.
 pub fn snapshot(app: &App) -> Value {
-    let me = ready(app).map(|m| m.user_id).unwrap_or_default();
-    app.slack.inbox.list(&me)
+    let me = ready(app);
+    let mut list = app.slack.inbox.list(me.as_ref().map(|m| m.user_id.as_str()).unwrap_or(""));
+    if let (Some(me), Some(rows)) = (me, list.as_array_mut()) {
+        for c in rows.iter_mut().filter(|c| c["team"] == me.team_id.as_str() && matches!(c["kind"].as_str(), Some("channel" | "group"))) {
+            let muted = c["id"].as_str().and_then(|id| me.muted_channels.get(id)).copied();
+            c["muted"] = json!(muted);
+            if muted == Some(true) {
+                // A mute changes attention, never the stored read marker.
+                c["unread"] = c["mentions"].clone();
+            }
+        }
+    }
+    list
 }
 
 /// How the loading goes, for the snapshot.
@@ -1549,7 +1559,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             }
             json!({ "op": "slack.inbox.publisher" })
         }
-        "slack.inbox.list" => json!({ "op": "slack.inbox", "conversations": inbox.list(me.as_ref().map(|m| m.user_id.as_str()).unwrap_or("")) }),
+        "slack.inbox.list" => json!({ "op": "slack.inbox", "conversations": snapshot(app) }),
         "slack.inbox.messages" => {
             let (team, channel, before, thread) = (s("team"), s("channel"), s("before"), s("thread"));
             anyhow::ensure!(!team.is_empty() && !channel.is_empty(), "missing `team` or `channel`");
@@ -1633,6 +1643,30 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             anyhow::ensure!(found, "no such conversation");
             inbox.touched();
             json!({ "op": "slack.inbox.favorited", "team": team, "channel": channel, "on": on })
+        }
+        "slack.inbox.mute" => {
+            let m = me.context("Your Slack is not connected.")?;
+            let (team, channel) = (s("team"), s("channel"));
+            let on = msg["on"].as_bool().context("missing `on`")?;
+            anyhow::ensure!(
+                team == m.team_id && inbox.conversation(&team, &channel).is_some_and(|(kind, ..)| matches!(kind.as_str(), "channel" | "group")),
+                "no such Slack channel"
+            );
+            let mut muted = None;
+            app.slack.try_change(|cfg| {
+                if let Some(current) = cfg.me.as_mut().filter(|current| current.user_token == m.user_token && current.step() == "ready") {
+                    let mut on = on;
+                    if msg["ifUnset"] == true {
+                        on = *current.muted_channels.entry(channel.clone()).or_insert(on);
+                    } else {
+                        current.muted_channels.insert(channel.clone(), on);
+                    }
+                    muted = Some(on);
+                }
+            })?;
+            let muted = muted.context("Your Slack connection changed. Try again.")?;
+            inbox.touched();
+            json!({ "op": "slack.inbox.muted", "team": team, "channel": channel, "on": muted })
         }
         "slack.inbox.people" => {
             let m = me.context("Your Slack is not connected.")?;

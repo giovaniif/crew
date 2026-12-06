@@ -1,4 +1,4 @@
-import { setSlackChannelMuted, slackChannelKey, useMutedSlackChannels } from "./slackMute";
+import { setSlackChannelMuted, slackChannelMuted, useMutedSlackChannels } from "./slackMute";
 // The owner's own Slack in Crew: the sidebar's Slack section (his
 // direct messages, group DMs and imported channels: favorites first, unread
 // counts, a filter and an order he picks) and a conversation's page (messages
@@ -347,8 +347,9 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
   state: State; actions: Actions; team: string; channel: string; thread?: string; focus?: string; work?: string;
   markFor(session: SessionMeta): RowState; renderWork(session: SessionMeta): ReactNode;
 }) {
-  const muted = useMutedSlackChannels().has(slackChannelKey(team, channel));
   const conversation = state.slackInbox.find((c) => c.team === team && c.id === channel);
+  const legacyMutes = useMutedSlackChannels();
+  const muted = !!conversation && slackChannelMuted(conversation, legacyMutes);
   const page = state.slackPages[pageKey(team, channel)];
   const slackRoute = { page: "slack" as const, team, channel, thread, focus };
   const places = (state.slack?.places ?? []).filter((p) => p.key === `${team}/${channel}/${thread ?? ""}`);
@@ -448,8 +449,8 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
                   className="btn-icon slack-mute"
                   aria-pressed={muted}
                   aria-label={`Mute ${conversation.name} in Crew`}
-                  title={muted ? "Unmute in Crew" : "Hide until mentioned on this device"}
-                  onClick={() => setSlackChannelMuted(team, channel, !muted)}
+                  title={muted ? "Unmute in Crew" : conversation.muted === undefined ? "Hide until mentioned on this device" : "Hide until mentioned in Crew"}
+                  onClick={() => conversation.muted === undefined ? setSlackChannelMuted(team, channel, !muted) : actions.slackMute(team, channel, !muted)}
                 >
                   <Icon d={muted ? BELL_OFF : BELL} size={14} />
                 </button>
