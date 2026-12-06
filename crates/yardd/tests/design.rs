@@ -274,3 +274,56 @@ async fn claude_sessions_are_not_offered_a_claude_design() {
     assert!(refused["isError"] == true || refused["missing"] == true, "{refused}");
     assert!(!c.events(&claude).iter().any(|e| e["type"] == "design_request"));
 }
+
+/// The live card: what the brief asked for (directions and sizes) is on the
+/// session, and each frame counts as ready as soon as it is written, before
+/// the round is captured. A draft frame can be shown; a link in the frames
+/// folder is neither counted nor shown.
+#[tokio::test]
+async fn frames_count_as_they_are_written() {
+    let sb = Sandbox::new("design-live");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    let repo = sb.folder("TEST-app");
+    let secret = sb.folder("TEST-elsewhere");
+    fs::write(format!("{secret}/secret.html"), "TEST-secret").unwrap();
+
+    let from = c.mark();
+    c.send(json!({ "op": "design.start", "cwd": repo, "brief": "TEST-billing [design-slow]", "sizes": ["desktop", "iphone"], "directions": 2 })).await;
+    let created = c.wait_after(from, "the design session", |m| m["op"] == "created" || (m["op"] == "error" && m["for"] == "design.start")).await;
+    let sid = created["sessionId"].as_str().unwrap_or_else(|| panic!("design.start failed: {created}")).to_string();
+    let frames = format!("{repo}/.crew/design/{sid}");
+    // Waits for the folder, then plants a link to a file outside it.
+    for _ in 0..100 {
+        if std::path::Path::new(&frames).is_dir() {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    std::os::unix::fs::symlink(format!("{secret}/secret.html"), format!("{frames}/Z-desktop.html")).unwrap();
+
+    let ready = |n: usize| move |m: &Value| m["op"] == "session" && m["session"]["design"]["ready"].as_array().is_some_and(|l| l.len() == n);
+    let first = c.wait_for("one frame ready", ready(1)).await;
+    let design = &first["session"]["design"];
+    assert_eq!(first["session"]["status"], "running", "counted during the turn: {first}");
+    assert_eq!(design["directions"], 2);
+    assert_eq!(design["sizes"], json!(["desktop", "iphone"]));
+    assert_eq!(design["expected"], 4);
+    assert_eq!(design["ready"], json!(["A-desktop.html"]));
+    assert_eq!(design["rounds"], json!([]));
+
+    let draft = ask(&mut c, json!({ "op": "design.frame", "sessionId": sid, "round": 0, "name": "A-desktop.html" }), "design.frame").await;
+    assert!(draft["html"].as_str().is_some_and(|h| h.contains("A · desktop · round 1")), "{draft}");
+    let out = ask(&mut c, json!({ "op": "design.frame", "sessionId": sid, "round": 0, "name": "Z-desktop.html" }), "design.frame").await;
+    assert_eq!(out["op"], "error", "a link out of the folder is not a frame: {out}");
+
+    c.wait_for("two frames ready", ready(2)).await;
+    // The round takes the frames; nothing is left drafting.
+    let done = c
+        .wait_for("the round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1)))
+        .await;
+    let names: Vec<&str> = done["session"]["design"]["rounds"][0]["frames"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["A-desktop.html", "A-iphone.html", "B-desktop.html", "B-iphone.html"]);
+    assert_eq!(done["session"]["design"]["ready"], json!([]), "{done}");
+}
