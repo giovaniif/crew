@@ -567,7 +567,42 @@ pub fn capture(app: &Arc<App>, sid: &str) -> Result<Option<u64>> {
         }
         d["ready"] = json!([]);
     });
+    publish_artifact(app, sid);
     Ok(Some(round))
+}
+
+/// Review in Crew (D4): the rounds as the session's `design` artifact, one
+/// revision per round. The owner's comments are artifact edits; a new round
+/// keeps them.
+fn publish_artifact(app: &Arc<App>, sid: &str) {
+    let Some(meta) = app.meta(sid) else { return };
+    let d = meta.design.clone().unwrap_or(Value::Null);
+    let rounds: Vec<Value> = d["rounds"]
+        .as_array()
+        .map(|l| {
+            l.iter()
+                .map(|r| {
+                    let frames: Vec<&str> = r["frames"].as_array().map(|f| f.iter().filter_map(|x| x["name"].as_str()).collect()).unwrap_or_default();
+                    json!({ "round": r["round"], "at": r["at"], "version": r["version"], "frames": frames })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let comments = crate::artifacts::latest_data(app, sid, "design")
+        .and_then(|data| data.get("comments").cloned())
+        .filter(Value::is_array)
+        .unwrap_or_else(|| json!([]));
+    let summary = rounds.last().map(|r| format!("R{} · {} frames", r["round"], r["frames"].as_array().map_or(0, Vec::len)));
+    let artifact = json!({
+        "id": "design",
+        "kind": "design",
+        "title": meta.title,
+        "summary": summary,
+        "data": { "url": d["url"], "directions": d["directions"], "sizes": d["sizes"], "rounds": rounds, "comments": comments },
+    });
+    if let Err(e) = crate::artifacts::publish(app, sid, artifact) {
+        eprintln!("yardd: design artifact for {sid}: {e:#}");
+    }
 }
 
 /// A frame's file name: `<name>.html`, nothing that leaves the folder.

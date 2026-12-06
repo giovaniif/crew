@@ -25,6 +25,16 @@ Claude. The fake Claude sidecar designs on every turn: a link
 in the brief, a publish, then "Designed: <link>". `[design-slow]` in the brief
 waits 1.5 s after each frame.
 
+Each round the design session captures is its `design` artifact, one
+revision per round: a card in its thread, and on a wide screen the session
+opens on it. The view has the rounds (R1, R2…), Desktop / iPhone / Both, a
+column per direction with each frame sandboxed, and Open in Claude Design.
+Clicking a frame pins a numbered comment there; each comment is an artifact
+edit, so it reaches the designer with the next turn, and it carries over to
+later rounds. **Ask for a revision** sends the request with the round's
+unsent pins (where each sits, in % across and down) as a normal message and
+marks them sent.
+
 ## Setup
 
 ```sh
@@ -122,6 +132,18 @@ yv state --iso usage --expect '{"sessions":[{"title":"TEST-out of usage [design-
 yv iso down --name usage
 ```
 
+### review
+The design opens beside its session; a pin on a frame becomes a comment, the
+filter narrows to one size, and a revision request sends the pin with it;
+the next round shows as R2 and the pin stays on R1, marked sent.
+
+```sh
+yv api '{"op":"design.start","sessionId":"{{sid_echo}}","brief":"TEST-review the billing page","sizes":["desktop","iphone"],"directions":2}' --wait '{"op":"created"}' --save sid_review=sessionId
+yv drive 'session:{{sid_review}}' --viewport desktop --steps '[{"expect":"css:.design-review .design-frame iframe","count":4,"timeout":15000},{"expect":{"role":"region","name":"Direction B"}},{"expect":"css:.design-review a.design-out[href=\"https://claude.ai/artifact/TESTdesign1\"]"},{"click":"role:button:Comment on B · desktop"},{"fill":"label:Comment 1 on B · desktop","value":"TEST-the total is too loud"},{"click":{"role":"button","name":"Comment","exact":true}},{"expect":{"role":"list","name":"Comments on B · desktop"},"text":"TEST-the total is too loud"},{"expect":"css:.design-frame .design-pin","count":1},{"shot":"review-pinned"},{"click":{"role":"button","name":"iPhone","exact":true}},{"expect":"css:.design-review .design-frame iframe","count":2},{"click":{"role":"button","name":"Both","exact":true}},{"fill":"label:Revision request","value":"TEST-go with B, quieter"},{"expect":"css:.design-revise","text":"1 comment on R1 go with it"},{"click":"role:button:Ask for a revision"},{"expect":"css:.thread","text":"Revision request for round 1:"},{"expect":{"role":"button","name":"R2","exact":true},"timeout":15000},{"expect":"css:.design-frame .design-pin","count":0},{"click":{"role":"button","name":"R1","exact":true}},{"expect":{"role":"list","name":"Comments on B · desktop"},"text":"sent"},{"shot":"review-round-2"}]'
+yv drive 'session:{{sid_review}}' --viewport mobile --steps '[{"click":"role:button:Open TEST-review the billing page: design"},{"expect":"css:.artifact-sheet .design-frame iframe","count":4,"timeout":10000},{"expect":{"role":"button","name":"R2","exact":true}},{"shot":"review-mobile"}]'
+yv api '{"op":"artifact.get","sessionId":"{{sid_review}}","id":"design"}' --wait '{"op":"artifact.data"}' --expect '{"artifact":{"summary":"R2 · 4 frames","data":{"rounds":[{"round":1},{"round":2}],"comments":[{"round":1,"frame":"B-desktop.html","text":"TEST-the total is too loud","sent":true}]}}}'
+```
+
 ### not-in-design-sessions
 A design session's reply box has no New design with Claude.
 
@@ -132,6 +154,9 @@ yv drive 'session:TEST-a calmer greeting screen: design' --viewport desktop --st
 ## Gotchas
 
 - Not built yet: "Always do this for design" on the card, a mate's own design
-  account, review in Crew (D4) and hand back (D5); continuing out of usage
-  does not carry review comments yet (there are none before D4). Review so far opens the design session for now.
+  account, picking a direction and hand back (D5); continuing out of usage
+  does not carry review comments over. Review so far opens the design
+  session, which opens its design on a wide screen.
+- Pins are numbered per frame in the view and per round in the revision
+  message; each line names its frame, so the two need not match.
 - The card has no elapsed time: yardd does not keep when a turn started.
