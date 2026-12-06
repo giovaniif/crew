@@ -1,0 +1,4 @@
+Old PID: 2170
+Reopened PID: 2299
+47,0.0,25.0,1024.0,684.0
+yardd 0.33.4 32df868PASS Crew restarted its local service, then kept one process and a visible window after a competing LaunchServices open.

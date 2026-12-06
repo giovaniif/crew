@@ -1,0 +1,209 @@
+{
+  "v": 1,
+  "claim": "Give the native Mac controls space above and around them. Keep one Crew window for a local service when macOS launches a second copy after the updater reopens Crew.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mac-window-padding-relaunch",
+  "base": "68f521503eb3f96284c6beb6917835316fe46262",
+  "head": "32df868ae2924795a0e1222da08dd95358d34bfa",
+  "changed": [
+    {
+      "status": "A",
+      "path": "app/src-tauri/src/instance.rs"
+    },
+    {
+      "status": "M",
+      "path": "app/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T15:20:22.123Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "68f521503eb3f96284c6beb6917835316fe46262",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-base-drive.json",
+          "sha256": "d43d915aa23e186fb968f2170ab4dad8df0b3561ed4eeb9514170bedac0e02ab"
+        },
+        {
+          "path": "p1-base-expanded-desktop.png",
+          "sha256": "fc3570ae7ce07436e3bdfc31f76ddad4643f29a8eff9a932b54e780513a52f10"
+        },
+        {
+          "path": "p1-base-collapsed-desktop.png",
+          "sha256": "8c9b4cd9f8e662e3f907515e6030362974b2a613cdd959975c43c3f4e28962cb"
+        }
+      ],
+      "addedAt": "2026-12-06T15:20:38.588Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "2416a853dfd0cff55608ddbfc553e09ddfdf9e0a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "3f9b69f70697628263c738a43122e70f588dae906e91d1ef340c3672ebea2269"
+        }
+      ],
+      "addedAt": "2026-12-06T15:21:04.298Z",
+      "cmd": "verify/yv map run layout --recipe mac-overlay-titlebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "68f521503eb3f96284c6beb6917835316fe46262",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-expanded.png",
+          "sha256": "5eaca2a61eede502a07dd083b97712b06883fbdb299a0e72f34d148a73d615c6"
+        },
+        {
+          "path": "p3-spacing.log",
+          "sha256": "d4848fb7de6dcff6ae4a25c3ecd5061c55de6fa2ad77e6b5099ca519aa8aedbf"
+        },
+        {
+          "path": "p3-instance.log",
+          "sha256": "1a6c0b1ec49a1b8c360733381a7e0d20628002c9f8c452a2eaa492a54273aeda"
+        }
+      ],
+      "addedAt": "2026-12-06T15:21:40.752Z",
+      "text": "Signed 0.33.4 on macOS had a 4-point top inset and allowed a second process to open a second main window."
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "32df868ae2924795a0e1222da08dd95358d34bfa",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-2-head-drive.json",
+          "sha256": "c223814899b839a616383871c4a01adb2683e56d48af256299eadc576bfbad60"
+        },
+        {
+          "path": "p4-2-window-spacing-mobile.png",
+          "sha256": "3d7e684ecd16f9cdda5cb7cc5bbe2a3c7233f94ddaa3d532bdd27c0d27b526b0"
+        },
+        {
+          "path": "p4-2-window-spacing-collapsed-mobile.png",
+          "sha256": "3d7e684ecd16f9cdda5cb7cc5bbe2a3c7233f94ddaa3d532bdd27c0d27b526b0"
+        },
+        {
+          "path": "p4-2-window-spacing-desktop.png",
+          "sha256": "2c327314dfbc89c6a8be9386627000cd178a36ef124900c4325afe6d45788a02"
+        },
+        {
+          "path": "p4-2-window-spacing-collapsed-desktop.png",
+          "sha256": "3dd977d7581ea81203769829c93201b6ddf13311c8ca1174b94f4971b6ebde70"
+        }
+      ],
+      "addedAt": "2026-12-06T15:23:36.319Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "32df868ae2924795a0e1222da08dd95358d34bfa",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "f3720f055caddb35f0a32608c5f23f2c47b434ce681a199eaa328ce4ba945f51"
+        }
+      ],
+      "addedAt": "2026-12-06T15:23:36.363Z",
+      "cmd": "verify/yv design-check --base 68f521503eb3",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "32df868ae2924795a0e1222da08dd95358d34bfa",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "e550995d349b1a777f3301a2108527ea2fc571ff5404383ca0dcc4781f63a9c1"
+        }
+      ],
+      "addedAt": "2026-12-06T15:23:36.447Z",
+      "cmd": "rustc --edition 2021 --test app/src-tauri/src/instance.rs -o .verify/test-instance && .verify/test-instance && rustc --edition 2021 --test app/src-tauri/src/relaunch.rs -o .verify/test-relaunch && .verify/test-relaunch && verify/yv map run layout --recipe mac-overlay-titlebar",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "32df868ae2924795a0e1222da08dd95358d34bfa",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-expanded.png",
+          "sha256": "b0b517a42de551bb2a4f01ec3cfc3dc16ad17e06abece636c248d854c99cf525"
+        },
+        {
+          "path": "p7-collapsed.png",
+          "sha256": "fb268b96098a76c63b4cbfe8617b822e8d2e892f05fa2bbf3e331a172f80f0ae"
+        },
+        {
+          "path": "p7-spacing.log",
+          "sha256": "1e0e94712443dc36baa922aca62376821f0723c062986c817ed7ca3651b6b81e"
+        },
+        {
+          "path": "p7-collapsed-spacing.log",
+          "sha256": "1e0e94712443dc36baa922aca62376821f0723c062986c817ed7ca3651b6b81e"
+        },
+        {
+          "path": "p7-instance.log",
+          "sha256": "e45f08633d747cef36b2031bc5b8781cce09795392f8637a032072b075198129"
+        },
+        {
+          "path": "p7-reopen-check.log",
+          "sha256": "38da47cb532035e96b4ccd3bb466a4da06866c8c7159eb693383767381449143"
+        },
+        {
+          "path": "p7-restart-alert.png",
+          "sha256": "7889761d6fe32d377a11d737a9c0209158629288c693ddc7c94cce5307fdd0bb"
+        }
+      ],
+      "addedAt": "2026-12-06T15:40:12.315Z",
+      "text": "On the signed exact head, both sidebar states had 16 points of top inset. The native restart prompt transitioned from the released service to the updated service and a single visible Crew window. Forced and direct competing launches could not create another window."
+    }
+  ]
+}

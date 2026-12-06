@@ -1,0 +1,4 @@
+traffic-light pixels in top left 81×38 points: red 112, yellow 112, green 112
+PASS visible red, yellow and green native controls in the reserved area
+Red control top inset: 16.0 pt
+PASS at least 14 pt above the controls
