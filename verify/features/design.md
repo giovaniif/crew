@@ -103,6 +103,23 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":{"role":"g
 yv state --expect '{"sessions":[{"title":"TEST-a slower redesign [design-slow]: design","design":{"directions":2,"sizes":["desktop","iphone"],"ready":[]}}]}'
 ```
 
+### out-of-usage
+When the design's account runs out of usage, the card says which limit and
+when it resets, how far it got, and offers to continue on the account with the
+most left, or to wait. Continuing starts a new design session from the same
+brief; the old card points to it. Its own isolated yardd, where every account
+can design.
+
+```sh
+yv iso up --name usage --env YARD_FAKE_DESIGN_EVERY_ACCOUNT=1
+yv iso seed --name usage
+yv api '{"op":"account.add","engine":"claude","name":"TEST-Work"}' --iso usage --wait '{"op":"accounts"}'
+yv drive 'session:{{sid_echo}}' --iso usage --viewport desktop --steps '[{"click":"role:button:New design with Claude"},{"fill":"label:Goal","value":"TEST-out of usage [design-limit]"},{"click":{"role":"radio","name":"Default"}},{"click":"role:button:Start design"},{"expect":"role:alert","text":"Default hit its 5-hour limit (resets "},{"expect":"role:alert","text":"Paused at 1 of 4 frames. A iPhone, B desktop, B iPhone were not started."},{"expect":"role:button:Continue on TEST-Work"},{"expect":"role:button:Wait for reset"},{"expect":{"css":".session-row","hasText":"TEST-out of usage"},"text":"Out of usage"},{"shot":"out-of-usage"},{"click":"role:button:Continue on TEST-Work"},{"expect":"css:.thread","text":"Continued on TEST-Work in a new design session."},{"expect":"role:alert","count":0},{"wait":2500},{"shot":"continued"}]'
+yv drive 'session:{{sid_echo}}' --iso usage --viewport mobile --steps '[{"expect":"css:.thread","text":"Continued on TEST-Work in a new design session."},{"shot":"continued-mobile"}]'
+yv state --iso usage --expect '{"sessions":[{"title":"TEST-out of usage [design-limit]: design","design":{"continuedIn":"~s"}},{"title":"TEST-out of usage [design-limit]: design","design":{"continues":"~s","rounds":[{"round":1}]}}]}'
+yv iso down --name usage
+```
+
 ### not-in-design-sessions
 A design session's reply box has no New design with Claude.
 
@@ -113,6 +130,6 @@ yv drive 'session:TEST-a calmer greeting screen: design' --viewport desktop --st
 ## Gotchas
 
 - Not built yet: "Always do this for design" on the card, a mate's own design
-  account, out of usage (D3b), review in Crew (D4)
-  and hand back (D5). Review so far opens the design session for now.
+  account, review in Crew (D4) and hand back (D5); continuing out of usage
+  does not carry review comments yet (there are none before D4). Review so far opens the design session for now.
 - The card has no elapsed time: yardd does not keep when a turn started.
