@@ -139,7 +139,7 @@ export function AttachmentPreview({ name, image, load, onClose }: {
         {file && <button className="btn" onClick={() => saveFile(file.name, file.data)}>Download</button>}
         <button className="btn-text" onClick={onClose} autoFocus>Close</button>
       </header>
-      {image ? <ImageGallery initial={image} /> : file ? (
+      {image && imageUrl ? <ImageGallery initial={image} /> : file ? (
         <FileLinks.Provider value={null}>
           <FileBody file={file} kind={previewKind(file.name, file.data)} line={null} onOpen={async () => "This attachment does not include linked files."} />
         </FileLinks.Provider>
