@@ -1,0 +1,205 @@
+{
+  "v": 1,
+  "claim": "An imported Slack channel muted in Crew reappears unread on a new device after restart. Save the mute on the inbox host, hide ordinary catch-up activity and keep mention badges.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-sidebar-sync",
+  "base": "b9bf97e65eb6b0be652e9aed3ef01812f8c03efb",
+  "head": "30258648a290696ef3ac982f0f74744e4f5406ea",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/inbox.rs"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Slack.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Yard+Slack.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SlackConversationView.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackMute.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T16:21:06.855Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "d11aef3ed372ad9c4e5284e9cdb8ae39569af729",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "9e11a39ef0dda61720e62296b8bb24e9cc442e6fe3addeddcb9c939ed6299784"
+        },
+        {
+          "path": "p1-after-restart-desktop.png",
+          "sha256": "22ac64125cb089d774a4af10fc1bf457609bbfe707e6be455f5c313cd4efc458"
+        },
+        {
+          "path": "p1-fail-desktop-step1.png",
+          "sha256": "b93eb4edeb227ab4430696b44e4a5b5e5d153ab32d57aec228021232751179b5"
+        }
+      ],
+      "addedAt": "2026-12-06T16:21:06.896Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "d11aef3ed372ad9c4e5284e9cdb8ae39569af729",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "5029ce9b53149237a199689ea4f0a6b0141a19c637dd8e31524a478866f02c5e"
+        }
+      ],
+      "addedAt": "2026-12-06T16:21:06.966Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe mute-a-channel-across-devices-and-restarts",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "30258648a290696ef3ac982f0f74744e4f5406ea",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-9-drive.json",
+          "sha256": "fb93e1833cc13e273730904d8e0b5f1e6795cbafc2b4dd5c47a5c5f109354e73"
+        },
+        {
+          "path": "p3-3-after-restart-desktop.png",
+          "sha256": "a855dce85022374f0d62d29edf9bb5f35137b57ce8e2a2c2b390834d88bcaf00"
+        },
+        {
+          "path": "p3-10-drive.json",
+          "sha256": "82ed51d6ae13627222cf877c2961175d1652a6bd6d9a78e44a2cd8d1233049b6"
+        },
+        {
+          "path": "p3-3-after-restart-mobile.png",
+          "sha256": "463dda39bb3f0705d0f5ee66059c28e47dd06b4b1c0f2786af4b2927319bc4bc"
+        },
+        {
+          "path": "p3-11-drive.json",
+          "sha256": "56413c1f52cb823f09a7baf6dace62730e6ea5e7eacaff4ed537b4160e340bc9"
+        },
+        {
+          "path": "p3-3-mention-after-restart-desktop.png",
+          "sha256": "21409ddcc680cc947242b5133df47afc9dda1e5c9d24625894219b0194cd92aa"
+        },
+        {
+          "path": "p3-12-drive.json",
+          "sha256": "bd9f1c946cb71c1b40e9f1850d52917d42710aa05ebcdcaaa993681924a1160b"
+        },
+        {
+          "path": "p3-3-mention-after-restart-mobile.png",
+          "sha256": "a95a8ec2cd366da788628218f6f72af321d1ead6e3cd440bed96b9150065be91"
+        }
+      ],
+      "addedAt": "2026-12-06T16:49:42.556Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "30258648a290696ef3ac982f0f74744e4f5406ea",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "0faddeafd8cebec580c4506f7612c50e193ca58ce3e76f725850401830e85c16"
+        }
+      ],
+      "addedAt": "2026-12-06T16:49:42.598Z",
+      "cmd": "verify/yv design-check --base b9bf97e65eb6",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "30258648a290696ef3ac982f0f74744e4f5406ea",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "5c13c9931c61ed6dcfdc65713956b990d500d2ed20f67b1799e9080b4bcb2dfc"
+        }
+      ],
+      "addedAt": "2026-12-06T16:49:42.685Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe mute-a-channel-in-crew && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "30258648a290696ef3ac982f0f74744e4f5406ea",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-3-crew-mute-head-final.json",
+          "sha256": "d9cf01b1f66feb0fe1053cbe98cfd81e1729c410de4250967cf6e7b91f077bc1"
+        }
+      ],
+      "addedAt": "2026-12-06T16:50:24.046Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "slack/mute-a-channel-across-devices-and-restarts"
+      ]
+    }
+  ]
+}

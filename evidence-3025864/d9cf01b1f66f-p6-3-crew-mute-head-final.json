@@ -1,0 +1,22 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-06T16:49:42.416Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mute-a-channel-across-devices-and-restarts",
+          "status": "pass",
+          "ms": 26578
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
