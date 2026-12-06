@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { Artifact, ArtifactKind, ArtifactPatch } from "./protocol";
 import type { Actions } from "./store";
+import { BoardCard, BoardView } from "./board/BoardArtifact";
 
 export interface ArtifactViewProps {
   artifact: Artifact;
@@ -18,7 +19,7 @@ interface ArtifactRenderer {
 
 /** Kind-specific views register here. The thread and workspace only know this interface. */
 export const artifactKinds: Record<ArtifactKind, ArtifactRenderer> = {
-  board: { label: "Board", icon: "M3 4h7v6H3zM14 14h7v6h-7zM10 7h7v7" },
+  board: { label: "Board", icon: "M3 4h7v6H3zM14 14h7v6h-7zM10 7h7v7", Card: BoardCard, View: BoardView },
   mermaid: { label: "Mermaid", icon: "M5 3v18M19 3v18M5 8h14m0 8H5m10-12 4 4-4 4m-6 0-4 4 4 4" },
   images: { label: "Images", icon: "M3 5h18v14H3zM3 17l5-5 4 4 4-5 5 6M9 9h.01" },
   todo: { label: "Todo", icon: "m3 6 2 2 4-4m-6 10 2 2 4-4m3-5h9m-9 8h9" },

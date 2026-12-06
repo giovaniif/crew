@@ -125,6 +125,13 @@ A board carries a semantic graph of nodes, edges and groups plus optional user
 pins. `crates/yardd/src/board.rs` validates ids, references and payload sizes.
 Edges can name resources that sit alongside their service, and a bidirectional
 edge can show an arrow at each end without adding a second relationship.
+The session's `crew` MCP server exposes `board_create`, `board_update` and
+`board_read`. Calls run on the session's host with the same session key as
+the connector tool. Semantic updates validate all changes together against
+the latest saved revision under the session lock, carrying user pins through
+to the next revision. Removing a node removes its incident edges and pin.
+Board artifacts use the same history, edit context and session scope as the
+other Canvas kinds.
 
 `ui/src/board/layout.ts` orders the main flow in ranks, places peripheral
 integrations and resources beside their service, and reserves pinned boxes
@@ -132,7 +139,9 @@ before placing automatic ones. On an incremental update it keeps room for
 existing boxes that still fit, then routes orthogonal edges against the
 occupied geometry. Computed coordinates stay in the renderer. The same SVG
 drawing supports sketch and clean styles using the same geometry. Board text is
-rendered as React elements, and the board bundles its Kalam font.
+rendered as React elements, and the board bundles its Kalam font. The board
+kind registers a thumbnail and scrollable workspace view in the artifact
+registry. The workspace retains its layout between updates to the same board.
 
 The C1 graph in `verify/fixtures/crew-board.json` is shared by the Rust and UI
 tests and the isolated browser preview. After starting an isolated yardd,

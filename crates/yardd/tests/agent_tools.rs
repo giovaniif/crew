@@ -3,8 +3,8 @@
 //! engines in `tests/fake-codex` call it for real over stdio when a prompt
 //! carries a `[[tool NAME {json}]]` marker (see agent-tools.mjs). Covers
 //! reaching the owner, messaging another agent and getting its answer back,
-//! the hop limit, refusals, failure replies, memory edits, plain sessions
-//! without tools, and the loopback endpoint's key check.
+//! the hop limit, refusals, failure replies, memory edits, session tools for
+//! plain conversations, and the loopback endpoint's key check.
 mod common;
 
 use std::{
@@ -146,7 +146,7 @@ async fn a_message_to_another_agent_comes_back_as_its_answer() {
     assert!(sent["text"].as_str().unwrap().starts_with("Sent to @Bea (hop 1 of 3)."), "{sent}");
     // The tool's description names the agents there are.
     let listed = calls(&sb).into_iter().find(|r| r["listed"].is_array()).unwrap();
-    assert_eq!(listed["listed"], json!(["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", "request_connector"]));
+    assert_eq!(listed["listed"], json!(["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", "request_connector", "board_create", "board_update", "board_read"]));
     assert!(listed["messageAgent"].as_str().unwrap().contains("Agents: @Bea."), "{listed}");
     assert_eq!(c.events(&ada_chat).iter().find(|e| e["type"] == "tool_started").unwrap()["title"], "Messaged @bea");
 
@@ -351,18 +351,18 @@ async fn an_opencode_agent_calls_its_tools_without_asking() {
 }
 
 #[tokio::test]
-async fn the_owners_own_sessions_get_only_the_connector_tool() {
+async fn the_owners_own_sessions_get_session_tools() {
     let sb = Sandbox::new("tools-none");
     let daemon = start(&sb);
     let mut c = daemon.client().await;
     ready(&mut c).await;
     let note = marker("notify_owner", json!({ "message": "hello" }));
-    // A plain Codex session has the server, with one tool: an agent's tool is not there to call.
+    // A plain Codex session can call session tools but cannot call a mate's tools.
     let plain = c.create(&sb.folder("proj"), &note, json!({})).await;
     c.wait_turn_done(&plain, 0).await;
     assert!(thread_starts(&sb)[0]["config"]["mcp_servers.crew"].is_object(), "{:?}", thread_starts(&sb));
     let listed = calls(&sb).into_iter().find(|r| r["listed"].is_array()).unwrap();
-    assert_eq!(listed["listed"], json!(["request_connector"]));
+    assert_eq!(listed["listed"], json!(["request_connector", "board_create", "board_update", "board_read"]));
     let refused = &results(&sb, "notify_owner")[0];
     assert!(refused["missing"] == true || refused["isError"] == true, "{refused}");
     assert!(!c.log.iter().any(|m| m["op"] == "notify"));
