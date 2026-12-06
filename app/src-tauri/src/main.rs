@@ -808,7 +808,7 @@ fn main() {
                         .hidden_title(true)
                         // Give the controls an inset at the rounded corner.
                         // The page reserves 38 points in .titlebar-drag.
-                        .traffic_light_position(tauri::LogicalPosition::new(16.0, 16.0))
+                        .traffic_light_position(tauri::LogicalPosition::new(16.0, 20.0))
                         .initialization_script("window.__CREW_MAC_OVERLAY__ = true;")
                 } else {
                     builder
