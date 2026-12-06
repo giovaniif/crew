@@ -146,7 +146,7 @@ async fn a_message_to_another_agent_comes_back_as_its_answer() {
     assert!(sent["text"].as_str().unwrap().starts_with("Sent to @Bea (hop 1 of 3)."), "{sent}");
     // The tool's description names the agents there are.
     let listed = calls(&sb).into_iter().find(|r| r["listed"].is_array()).unwrap();
-    assert_eq!(listed["listed"], json!(["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", "request_connector"]));
+    assert_eq!(listed["listed"], json!(["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", "request_connector", "design_with_claude"]));
     assert!(listed["messageAgent"].as_str().unwrap().contains("Agents: @Bea."), "{listed}");
     assert_eq!(c.events(&ada_chat).iter().find(|e| e["type"] == "tool_started").unwrap()["title"], "Messaged @bea");
 
@@ -362,7 +362,8 @@ async fn the_owners_own_sessions_get_only_the_connector_tool() {
     c.wait_turn_done(&plain, 0).await;
     assert!(thread_starts(&sb)[0]["config"]["mcp_servers.crew"].is_object(), "{:?}", thread_starts(&sb));
     let listed = calls(&sb).into_iter().find(|r| r["listed"].is_array()).unwrap();
-    assert_eq!(listed["listed"], json!(["request_connector"]));
+    // And, not being Claude, the offer of a Claude design sub-session.
+    assert_eq!(listed["listed"], json!(["request_connector", "design_with_claude"]));
     let refused = &results(&sb, "notify_owner")[0];
     assert!(refused["missing"] == true || refused["isError"] == true, "{refused}");
     assert!(!c.log.iter().any(|m| m["op"] == "notify"));

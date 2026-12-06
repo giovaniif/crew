@@ -10,9 +10,18 @@
 //! numbered round, so a later round never overwrites what was reviewed.
 //!
 //! `Meta::design` holds what the windows show:
-//! `{ url?, title?, updatedAt?, version?, expected?, rounds: [{ round, at, version?, frames: [{ name, bytes }] }] }`.
+//! `{ url?, title?, updatedAt?, version?, expected?, directions?, sizes?, ready?, rounds: [{ round, at, version?, frames: [{ name, bytes }] }] }`.
+//! `ready` is the frames written since the last round (after each tool call
+//! the session makes), so a window can follow a round as it is drawn.
 //! Whether an account can design at all is read with its models, without a
 //! turn (`claude::refresh_models`), and kept with them.
+//!
+//! A session on another engine is offered `design_with_claude` (through the
+//! `crew` tools server, see `agent_tools`). It starts nothing: it posts a
+//! `design_request` card with the brief the agent drafted. The owner starts
+//! the design from it (`design.start` with its `requestId`) or keeps the
+//! work in the session (`design.decline`), and the card ends with
+//! `design_resolved`. A declined card tells the agent as its next message.
 
 use std::{
     path::{Path, PathBuf},
@@ -109,7 +118,108 @@ fn expected_frames(msg: &Value) -> Option<u64> {
     Some(directions * sizes)
 }
 
-/// `design.start { sessionId?, cwd?, brief, account?, model?, effort?, title?, screens?, sizes?, directions?, files? }`:
+pub const TOOL: &str = "design_with_claude";
+
+/// Who is offered the tool: sessions on another engine (a Claude session has
+/// the artifact tools itself, given an account that can design).
+pub fn offered(meta: &Meta) -> bool {
+    meta.engine != "claude" && !is_design(meta) && meta.automation.is_none()
+}
+
+pub fn definition() -> Value {
+    let text = |d: &str| json!({ "type": "string", "description": d });
+    let list = |d: &str| json!({ "type": "array", "items": { "type": "string" }, "description": d });
+    json!({
+        "name": TOOL,
+        "description": "Offer the user a Claude design sub-session for UI or visual design work: a new screen, a redesign, a layout, a look, mockups or design directions. Claude does the visual design in Claude Design while you keep the rest of the work. Call it when the user asks for design, or when the task needs a visual design before you can build it, instead of designing it yourself. It starts nothing: the user sees a card with your brief and decides. After calling it, say in one line that the design is with the user, then go on with work that does not depend on it, or end your turn. A message tells you if they keep the design with you; the chosen design comes back as a message.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "brief": text("What to design, for whom, and what good looks like, in a few sentences. Name the constraints: keep the app's tokens and components, what must not change."),
+                "screens": list("The screens or states to design, one per item: \"Billing overview\", \"Invoices, empty state\"."),
+                "sizes": list("Which sizes: \"desktop\" (1440x900), \"iphone\" (390x844). Both when unsure."),
+                "directions": { "type": "integer", "minimum": 1, "maximum": 4, "description": "How many distinct design directions to explore (A, B, C). 3 for something new, 1 for a small change." },
+                "files": list("Repository files the designer should read first: the current screen, its components, the design tokens."),
+            },
+            "required": ["brief"],
+        },
+        "annotations": { "title": "Offer a Claude design sub-session", "readOnlyHint": false, "destructiveHint": false, "openWorldHint": false },
+    })
+}
+
+const BRIEF_CHARS: usize = 2000;
+
+/// The card's fields from the agent's arguments: each list short, each item one line.
+fn request_fields(args: &Value) -> Value {
+    let one = crate::agent_tools::one_line;
+    let list = |key: &str, items: usize, chars: usize| -> Vec<String> {
+        args[key].as_array().map(|l| l.iter().filter_map(Value::as_str).map(|s| one(s, chars)).filter(|s| !s.is_empty()).take(items).collect()).unwrap_or_default()
+    };
+    let brief: String = args["brief"].as_str().unwrap_or("").trim().chars().filter(|c| *c == '\n' || !c.is_control()).take(BRIEF_CHARS).collect();
+    let mut sizes = list("sizes", 4, 40);
+    if sizes.is_empty() {
+        sizes = vec!["desktop".into(), "iphone".into()];
+    }
+    json!({
+        "brief": brief.trim(),
+        "screens": list("screens", 8, 80),
+        "sizes": sizes,
+        "directions": args["directions"].as_u64().unwrap_or(2).clamp(1, 4),
+        "files": list("files", 12, 200),
+    })
+}
+
+/// `design_with_claude`: the card for the owner, and what the engine reads.
+pub fn request(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) {
+    let Some(meta) = app.meta(sid) else { return ("This conversation is gone.".into(), true) };
+    if meta.answering.iter().any(crate::origins::slack_guest) {
+        return ("Slack guest turns have no tools.".into(), true);
+    }
+    let fields = request_fields(args);
+    if fields["brief"].as_str().unwrap_or("").is_empty() {
+        return ("Write the brief: what to design.".into(), true);
+    }
+    let waiting = "Do not design it yourself meanwhile. Say in one line that the design is with the user, then go on with work that does not depend on it, or end your turn.";
+    if meta.needs_design.is_some() {
+        return (format!("The user already has a design card from you to answer. {waiting}"), false);
+    }
+    let id = crate::agent_tools::new_request_id();
+    let mut card = fields;
+    card["requestId"] = json!(id);
+    card["at"] = json!(crate::state::now_ms());
+    let mut event = card.clone();
+    event["type"] = json!("design_request");
+    app.emit(sid, event);
+    app.update_meta(sid, |m| m.needs_design = Some(card));
+    (format!("The user now sees a card offering a Claude design sub-session with your brief. {waiting} A message tells you if they keep the design with you."), false)
+}
+
+/// The open card a `requestId` names, if it is still open.
+fn open_request(meta: &Meta, id: &str) -> Option<Value> {
+    meta.needs_design.clone().filter(|r| r["requestId"] == id)
+}
+
+/// `design.decline { sessionId, requestId }`: the owner keeps the design in the session.
+async fn decline(app: &Arc<App>, msg: &Value) -> Result<()> {
+    let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
+    let id = msg["requestId"].as_str().filter(|s| !s.is_empty()).context("missing `requestId`")?;
+    let meta = app.meta(sid).context("no such session")?;
+    // Answered already, in another window.
+    if open_request(&meta, id).is_none() {
+        return Ok(());
+    }
+    app.emit(sid, json!({ "type": "design_resolved", "requestId": id, "outcome": "declined", "at": crate::state::now_ms() }));
+    app.update_meta(sid, |m| m.needs_design = None);
+    let text = "The user chose to keep the design with you: do the design work yourself, in this session.";
+    let next = crate::sessions::take_message(app, sid, text, &[], Some(&json!({ "kind": "design" })))?;
+    if !matches!(next, crate::sessions::Taken::Done) {
+        let (app, sid) = (app.clone(), sid.to_string());
+        tokio::spawn(async move { crate::sessions::follow_up(&app, &sid, next).await });
+    }
+    Ok(())
+}
+
+/// `design.start { sessionId?, cwd?, requestId?, brief, account?, model?, effort?, title?, screens?, sizes?, directions?, files? }`:
 /// a design session for `sessionId` (in its folder and branch), or on its
 /// own in `cwd`. Answers `created` like `session.create`.
 pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>>, msg: &Value) -> Result<String> {
@@ -117,6 +227,13 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         Some(id) => Some(app.meta(id).context("no such session")?),
         None => None,
     };
+    // Started from the agent's card: that card is answered by this.
+    let request = msg["requestId"].as_str().filter(|s| !s.is_empty());
+    if let (Some(id), Some(p)) = (request, &parent) {
+        if open_request(p, id).is_none() {
+            bail!("this design card was already answered");
+        }
+    }
     let cwd = match &parent {
         Some(p) => p.cwd.clone(),
         None => msg["cwd"].as_str().filter(|s| !s.is_empty()).context("missing `cwd`")?.to_string(),
@@ -148,6 +265,8 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
     // writes only under `.crew/`.
     let sid = app.insert_session("claude", model, effort, &cwd, &title, worktree, false, account, None, None)?;
     let expected = expected_frames(msg);
+    let directions = msg["directions"].as_u64().filter(|n| *n > 0);
+    let sizes: Vec<&str> = msg["sizes"].as_array().map(|l| l.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
     app.update_meta(&sid, |m| {
         m.kind = Some(KIND.into());
         m.parent = parent.as_ref().map(|p| p.id.clone());
@@ -157,12 +276,16 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         if let Some(p) = &parent {
             m.group = p.group.clone();
         }
-        m.design = Some(json!({ "rounds": [], "expected": expected }));
+        m.design = Some(json!({ "rounds": [], "expected": expected, "directions": directions, "sizes": sizes }));
     });
     if let Some(meta) = app.meta(&sid) {
         if let Err(e) = prepare_frames_dir(&frames_dir(&meta)) {
             app.emit(&sid, json!({ "type": "note", "text": format!("{e:#}") }));
         }
+    }
+    if let (Some(id), Some(p)) = (request, &parent) {
+        app.emit(&p.id, json!({ "type": "design_resolved", "requestId": id, "outcome": "started", "session": sid, "at": crate::state::now_ms() }));
+        app.update_meta(&p.id, |m| m.needs_design = None);
     }
     if let Some(p) = &parent {
         app.emit(&p.id, json!({ "type": "note", "text": "Started a Claude design sub-session.", "session": sid }));
@@ -223,6 +346,70 @@ pub fn turn_ended(app: &Arc<App>, sid: &str) {
     }
 }
 
+/// A design session finished a tool call: it may have written a frame.
+pub fn tool_done(app: &Arc<App>, sid: &str) {
+    if !app.meta(sid).is_some_and(|m| is_design(&m)) {
+        return;
+    }
+    let (app, sid) = (app.clone(), sid.to_string());
+    tokio::task::spawn_blocking(move || {
+        if let Err(e) = note_ready(&app, &sid) {
+            eprintln!("yardd: design frames for {sid}: {e:#}");
+        }
+    });
+}
+
+/// `ready`: the frames that are new or changed since the last round.
+fn note_ready(app: &Arc<App>, sid: &str) -> Result<()> {
+    let _one = CAPTURING.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(()) };
+    let frames = read_frames(&frames_dir(&meta));
+    let design = meta.design.clone().unwrap_or_else(|| json!({ "rounds": [] }));
+    let before = last_round(sid, &design);
+    let ready: Vec<&str> = frames.iter().filter(|(name, bytes)| before.iter().all(|(n, b)| n != name || b != bytes)).map(|(name, _)| name.as_str()).collect();
+    if design["ready"] != json!(ready) {
+        app.update_meta(sid, |m| {
+            let d = m.design.get_or_insert_with(|| json!({ "rounds": [] }));
+            d["ready"] = json!(ready);
+        });
+    }
+    Ok(())
+}
+
+/// The frames in a folder, by name: regular `.html` files only (a link could
+/// lead out of it), 2 MB each and 40 at most.
+fn read_frames(dir: &Path) -> Vec<(String, Vec<u8>)> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut frames: Vec<(String, Vec<u8>)> = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !frame_name_ok(&name) {
+            continue;
+        }
+        let Ok(kind) = entry.file_type() else { continue };
+        if !kind.is_file() || entry.metadata().map(|m| m.len() > MAX_FRAME_BYTES).unwrap_or(true) {
+            continue;
+        }
+        if let Ok(bytes) = std::fs::read(entry.path()) {
+            frames.push((name, bytes));
+        }
+    }
+    frames.sort_by(|a, b| a.0.cmp(&b.0));
+    frames.truncate(MAX_FRAMES);
+    frames
+}
+
+/// The last saved round's frames, by name.
+fn last_round(sid: &str, design: &Value) -> Vec<(String, Vec<u8>)> {
+    let Some(last) = design["rounds"].as_array().and_then(|r| r.last()) else { return Vec::new() };
+    let Some(n) = last["round"].as_u64() else { return Vec::new() };
+    let dir = rounds_dir(sid).join(format!("r{n}"));
+    last["frames"]
+        .as_array()
+        .map(|l| l.iter().filter_map(|f| f["name"].as_str()).filter_map(|name| Some((name.to_string(), std::fs::read(dir.join(name)).ok()?))).collect())
+        .unwrap_or_default()
+}
+
 fn capture_later(app: &Arc<App>, sid: &str) {
     let (app, sid) = (app.clone(), sid.to_string());
     tokio::task::spawn_blocking(move || {
@@ -240,39 +427,22 @@ static CAPTURING: Mutex<()> = Mutex::new(());
 pub fn capture(app: &Arc<App>, sid: &str) -> Result<Option<u64>> {
     let _one = CAPTURING.lock().unwrap_or_else(|e| e.into_inner());
     let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(None) };
-    let dir = frames_dir(&meta);
-    let Ok(entries) = std::fs::read_dir(&dir) else { return Ok(None) };
-    let mut frames: Vec<(String, Vec<u8>)> = Vec::new();
-    for entry in entries.flatten() {
-        let name = entry.file_name().to_string_lossy().to_string();
-        if !frame_name_ok(&name) {
-            continue;
-        }
-        // Not a link out of the folder.
-        let Ok(kind) = entry.file_type() else { continue };
-        if !kind.is_file() || entry.metadata().map(|m| m.len() > MAX_FRAME_BYTES).unwrap_or(true) {
-            continue;
-        }
-        if let Ok(bytes) = std::fs::read(entry.path()) {
-            frames.push((name, bytes));
-        }
-    }
-    frames.sort_by(|a, b| a.0.cmp(&b.0));
-    frames.truncate(MAX_FRAMES);
+    let frames = read_frames(&frames_dir(&meta));
     if frames.is_empty() {
         return Ok(None);
     }
     let design = meta.design.clone().unwrap_or_else(|| json!({ "rounds": [] }));
     let rounds = design["rounds"].as_array().cloned().unwrap_or_default();
     let last = rounds.last().and_then(|r| r["round"].as_u64()).unwrap_or(0);
-    if last > 0 {
-        let before = rounds_dir(sid).join(format!("r{last}"));
-        let names: Vec<&str> = rounds.last().and_then(|r| r["frames"].as_array()).map(|l| l.iter().filter_map(|f| f["name"].as_str()).collect()).unwrap_or_default();
-        let same = names.len() == frames.len()
-            && frames.iter().all(|(name, bytes)| names.contains(&name.as_str()) && std::fs::read(before.join(name)).is_ok_and(|b| &b == bytes));
-        if same {
-            return Ok(None);
+    if last > 0 && last_round(sid, &design) == frames {
+        if design["ready"].as_array().is_some_and(|l| !l.is_empty()) {
+            app.update_meta(sid, |m| {
+                if let Some(d) = m.design.as_mut() {
+                    d["ready"] = json!([]);
+                }
+            });
         }
+        return Ok(None);
     }
     let round = last + 1;
     let into = rounds_dir(sid).join(format!("r{round}"));
@@ -294,6 +464,7 @@ pub fn capture(app: &Arc<App>, sid: &str) -> Result<Option<u64>> {
         if let Some(list) = d["rounds"].as_array_mut() {
             list.push(entry);
         }
+        d["ready"] = json!([]);
     });
     Ok(Some(round))
 }
@@ -306,12 +477,22 @@ fn frame_name_ok(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ' '))
 }
 
-/// `design.frame { sessionId, round, name }`: one captured frame's HTML.
-fn frame(sid: &str, round: u64, name: &str) -> Result<String> {
-    if !frame_name_ok(name) || round == 0 {
+/// `design.frame { sessionId, round, name }`: one captured frame's HTML;
+/// round 0 is the frame as drafted now, in the session's frames folder.
+fn frame(meta: &Meta, round: u64, name: &str) -> Result<String> {
+    if !frame_name_ok(name) {
         bail!("no such frame");
     }
-    let path = rounds_dir(sid).join(format!("r{round}")).join(name);
+    if round == 0 {
+        let path = frames_dir(meta).join(name);
+        // Not a link out of the folder.
+        let ok = std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_FRAME_BYTES);
+        if !ok {
+            bail!("no such frame");
+        }
+        return std::fs::read_to_string(&path).map_err(|_| anyhow::anyhow!("no such frame"));
+    }
+    let path = rounds_dir(&meta.id).join(format!("r{round}")).join(name);
     std::fs::read_to_string(&path).map_err(|_| anyhow::anyhow!("no such frame"))
 }
 
@@ -419,14 +600,13 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             start(app, Some(direct), msg).await?;
         }
         "design.accounts" => reply(accounts(app, msg)),
+        "design.decline" => decline(app, msg).await?,
         "design.frame" => {
             let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
             let round = msg["round"].as_u64().context("missing `round`")?;
             let name = msg["name"].as_str().context("missing `name`")?;
-            if !app.meta(sid).is_some_and(|m| is_design(&m)) {
-                bail!("not a design session");
-            }
-            let html = frame(sid, round, name)?;
+            let Some(meta) = app.meta(sid).filter(is_design) else { bail!("not a design session") };
+            let html = frame(&meta, round, name)?;
             reply(json!({ "op": "design.frame", "sessionId": sid, "round": round, "name": name, "html": html }));
         }
         other => bail!("unknown op {other}"),
@@ -466,6 +646,17 @@ mod tests {
         );
         assert_eq!(expected_frames(&msg), Some(6));
         assert_eq!(expected_frames(&json!({ "brief": "x" })), None);
+    }
+
+    #[test]
+    fn a_card_keeps_the_agents_words_short() {
+        let long = "x".repeat(3000);
+        let f = request_fields(&json!({ "brief": format!(" {long}\u{7}"), "screens": ["a\nb", "", "c"], "directions": 9, "files": (0..20).map(|i| format!("f{i}")).collect::<Vec<_>>() }));
+        assert_eq!(f["brief"].as_str().unwrap().chars().count(), BRIEF_CHARS);
+        assert_eq!(f["screens"], json!(["a b", "c"]));
+        assert_eq!(f["sizes"], json!(["desktop", "iphone"]), "both sizes unless named");
+        assert_eq!(f["directions"], 4);
+        assert_eq!(f["files"].as_array().unwrap().len(), 12);
     }
 
     #[test]
