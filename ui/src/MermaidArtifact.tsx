@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { artifactKinds, type ArtifactViewProps } from "./artifactKinds";
-import { loadRenderer, renderMermaid } from "./MermaidDiagram";
+import { diagramLimits, loadRenderer, MermaidRenderError, renderMermaid } from "./MermaidDiagram";
 import type { Artifact } from "./protocol";
 
 const sourceOf = (artifact: Artifact) => typeof artifact.data.source === "string" ? artifact.data.source : "";
@@ -9,13 +9,10 @@ type Point = { x: number; y: number };
 
 function parseError(error: unknown) {
   const detail = error instanceof Error ? error.message : String(error);
-  const hash = (error as { hash?: { loc?: { first_line?: number } } } | null)?.hash;
-  const named = detail.match(/(?:parse error (?:at|on) line|line)\s+(\d+)/i)?.[1];
-  return { detail: detail.split("\n")[0], line: named ? Number(named) : hash?.loc?.first_line };
+  return { detail: detail.split("\n")[0], line: error instanceof MermaidRenderError && error.line > 0 ? error.line : undefined };
 }
 
 function usePreview(source: string) {
-  const id = `artifact-mermaid-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [last, setLast] = useState<Preview>();
   const [state, setState] = useState<{ source: string; error?: ReturnType<typeof parseError> }>();
   const activeUrl = useRef<string>();
@@ -24,7 +21,7 @@ function usePreview(source: string) {
     if (!source.trim()) return;
     let current = true;
     const timer = setTimeout(() => {
-      void renderMermaid(id, source).then((preview) => {
+      void renderMermaid(source).then((preview) => {
         if (!current) {
           URL.revokeObjectURL(preview.url);
           return;
@@ -41,7 +38,7 @@ function usePreview(source: string) {
       current = false;
       clearTimeout(timer);
     };
-  }, [source, id]);
+  }, [source]);
   return { preview: last, error: state?.source === source ? state.error : undefined, pending: !!source.trim() && state?.source !== source };
 }
 
@@ -53,35 +50,41 @@ export function MermaidCard({ artifact }: { artifact: Artifact }) {
 }
 
 async function boardGraph(source: string) {
-  const mermaid = await loadRenderer();
-  const parsed = await mermaid.parse(source);
-  const definition = await mermaid.mermaidAPI.getDiagramFromText(source);
+  const { parse } = await loadRenderer();
+  const diagram = parse(source, diagramLimits);
   type Node = { id: string; label: string };
-  type Edge = { from: string; to: string; label?: string; style: "solid" | "dashed" };
+  type Edge = { from: string; to: string; label?: string; style?: "dashed" };
   const nodes: Node[] = [];
   const edges: Edge[] = [];
-  const label = (value: unknown, fallback: string) => typeof value === "string" && value.trim() ? Array.from(value.trim()).slice(0, 160).join("") : fallback;
-  if (parsed.diagramType === "sequence") {
-    const db = definition.db as {
-      getActors(): Map<string, { description?: string }>;
-      getMessages(): Array<{ from?: string; to?: string; message?: string; type?: number }>;
-      LINETYPE: { DOTTED?: number; DOTTED_OPEN?: number; NOTE?: number };
-    };
-    for (const [id, actor] of db.getActors()) nodes.push({ id, label: label(actor.description, id) });
-    for (const { from, to, message, type } of db.getMessages()) {
-      if (from && to && type !== db.LINETYPE.NOTE) {
-        edges.push({ from, to, label: label(message, ""), style: type === db.LINETYPE.DOTTED || type === db.LINETYPE.DOTTED_OPEN ? "dashed" : "solid" });
+  const label = (value: string | undefined, fallback: string) =>
+    Array.from(value?.trim() || fallback).slice(0, 160).join("");
+
+  switch (diagram.type) {
+    case "flowchart":
+      for (const [id, node] of diagram.nodes) nodes.push({ id, label: label(node.text, id) });
+      for (const edge of diagram.edges) {
+        edges.push({ from: edge.start, to: edge.end, label: label(edge.text, ""),
+          style: edge.stroke === "dotted" ? "dashed" : undefined });
       }
-    }
-  } else if (parsed.diagramType.startsWith("flowchart")) {
-    const db = definition.db as {
-      getVertices(): Map<string, { text?: string }>;
-      getEdges(): Array<{ start: string; end: string; text?: string; stroke?: string }>;
-    };
-    for (const [id, vertex] of db.getVertices()) nodes.push({ id, label: label(vertex.text, id) });
-    for (const edge of db.getEdges()) edges.push({ from: edge.start, to: edge.end, label: label(edge.text, ""), style: edge.stroke === "dotted" ? "dashed" : "solid" });
-  } else {
-    throw new Error("Open as board supports flowcharts and sequence diagrams.");
+      break;
+    case "sequence":
+      for (const [id, actor] of diagram.actors) nodes.push({ id, label: label(actor.description, id) });
+      for (const message of diagram.messages) {
+        if (message.from && message.to && typeof message.message === "string") {
+          edges.push({ from: message.from, to: message.to, label: label(message.message, "") });
+        }
+      }
+      break;
+    case "state":
+      for (const [id, state] of diagram.states) {
+        nodes.push({ id, label: label(state.descriptions?.join(" ") || [state.description].flat().join(" "), id) });
+      }
+      for (const relation of diagram.relations) {
+        edges.push({ from: relation.id1, to: relation.id2, label: label(relation.relationTitle, "") });
+      }
+      break;
+    default:
+      throw new Error("Open as board supports flowcharts, sequence diagrams and state diagrams.");
   }
   const ids = new Map(nodes.map((node, index) => [node.id, `node-${index + 1}`]));
   return {
@@ -98,10 +101,26 @@ function DiagramStage({ preview, dimmed }: { preview?: Preview; dimmed: boolean 
   const [pan, setPan] = useState<Point>({ x: 0, y: 0 });
   const pointers = useRef(new Map<number, Point>());
   const stage = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const fit = preview && size.width > 24 && size.height > 36
+    ? Math.min(1, (size.width - 24) / preview.width, (size.height - 36) / preview.height)
+    : 1;
+  const maxZoom = Math.max(6, 1 / fit);
 
   function zoomBy(factor: number) {
-    setZoom((current) => Math.max(0.25, Math.min(6, current * factor)));
+    setZoom((current) => Math.max(0.25, Math.min(maxZoom, current * factor)));
   }
+
+  useEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      setSize({ width, height });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const element = stage.current;
@@ -112,7 +131,7 @@ function DiagramStage({ preview, dimmed }: { preview?: Preview; dimmed: boolean 
     };
     element?.addEventListener("wheel", wheel, { passive: false });
     return () => element?.removeEventListener("wheel", wheel);
-  }, []);
+  }, [maxZoom]);
 
   function move(event: PointerEvent<HTMLDivElement>) {
     const old = pointers.current.get(event.pointerId);
@@ -138,7 +157,7 @@ function DiagramStage({ preview, dimmed }: { preview?: Preview; dimmed: boolean 
         onPointerUp={(event) => pointers.current.delete(event.pointerId)}
         onPointerCancel={(event) => pointers.current.delete(event.pointerId)}
       >
-        {preview && <img src={preview.url} alt="Mermaid diagram" width={preview.width} height={preview.height} draggable={false}
+        {preview && <img src={preview.url} alt="Mermaid diagram" width={preview.width * fit} height={preview.height * fit} draggable={false}
           className={dimmed ? "mermaid-last-good" : undefined}
           style={{ "--mermaid-x": `${pan.x}px`, "--mermaid-y": `${pan.y}px`, "--mermaid-zoom": zoom } as CSSProperties} />}
       </div>
@@ -163,7 +182,7 @@ export function MermaidView({ artifact, actions, edit, openArtifact }: ArtifactV
   const { preview, error, pending } = usePreview(source);
   const lines = source.split("\n");
   const selectedError = error?.line;
-  const canConvert = !!artifactKinds.board.View && !error && !pending && !!preview && !!source.trim();
+  const canConvert = !!artifactKinds.board.View && !error && !pending && !!preview && ["flowchart", "sequence", "state"].includes(preview.diagramType);
 
   useEffect(() => { if (draft === saved) setDraft(undefined); }, [draft, saved]);
 
