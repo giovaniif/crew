@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.33.5 (2026-12-06)
+
+- The Mac window controls have more padding above them, with the sidebar expanded or collapsed.
+- Crew keeps one Mac window open for the same local service, even if macOS launches a second copy after an update.
+
 ## 0.33.4 (2026-12-05)
 
 - On macOS, the window controls sit above the sidebar navigation and the conversation reaches the top edge of the window. You can drag the window from the space beside the controls.
