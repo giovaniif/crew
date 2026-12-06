@@ -441,8 +441,10 @@ fn run(
             match msg["type"].as_str() {
                 Some("event") => {
                     reader_app.emit(&reader_sid, msg["event"].clone());
-                    if msg["event"]["type"] == "turn_completed" {
-                        crate::design::turn_ended(&reader_app, &reader_sid);
+                    match msg["event"]["type"].as_str() {
+                        Some("turn_completed") => crate::design::turn_ended(&reader_app, &reader_sid),
+                        Some("tool_completed") => crate::design::tool_done(&reader_app, &reader_sid),
+                        _ => {}
                     }
                 }
                 Some("design") => crate::design::line(&reader_app, &reader_sid, &msg),
@@ -451,6 +453,7 @@ fn run(
                         // A turn names only the windows it touched.
                         reader_app.update_usage("claude", &account, |kept| crate::usage::merge_claude_turn(kept, &msg["usage"]));
                     }
+                    crate::design::usage_line(&reader_app, &reader_sid, &msg["usage"]);
                 }
                 Some("reply") => reader_app.mcp.reply(&msg),
                 Some("session") => {

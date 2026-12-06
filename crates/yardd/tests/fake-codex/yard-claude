@@ -41,10 +41,15 @@
 //   other   replies "Echo: <prompt>"
 // A design session (`start` carries `design: { frames }`) answers every turn
 // as a designer would, with no marker: an Artifact call, the project's link
-// (`{ type: "design", link }`), A-desktop.html and A-iphone.html written to
-// the frames folder (their text names the turn, so each turn is a new
-// round), a publish (`{ type: "design", published }`), then "Designed:
-// <link>". `[design-quiet]` writes the frames but never publishes.
+// (`{ type: "design", link }`), one frame per direction and size the brief
+// names (A-desktop.html and A-iphone.html when it names none) written to the
+// frames folder, each a Write tool call (their text names the turn, so each
+// turn is a new round), a publish (`{ type: "design", published }`), then
+// "Designed: <link>". `[design-quiet]` writes the frames but never publishes;
+// `[design-slow]` waits 1.5 s after each frame. `[design-limit]`: the Default
+// account is out of usage, so a turn there writes the first frame, reports
+// its 5-hour window as refused (a `usage` line with status "rejected") and
+// fails; on another account it designs as usual.
 // A widget's calls (`mcp_call`) go to mcp-chart: a read-only tool runs, any
 // other is refused as Claude Code's permission check would without an answer.
 // `mcp_reconnect` is logged (`reconnect <server>`).
@@ -80,7 +85,8 @@
 // 5.5 (the default), Fable 5.2, Sonnet 5.5 and Haiku 5.5, or the same without
 // Fable when CLAUDE_CONFIG_DIR names an extra account. Logged as
 // `models config=…`. It also says whether the account can make Claude Design
-// projects (`design`): Default can, an extra account cannot.
+// projects (`design`): Default can, an extra account cannot (unless
+// YARD_FAKE_DESIGN_EVERY_ACCOUNT=1: then every account can).
 //
 // One-shot modes, like the real sidecar's, for importing Claude Code sessions:
 //   sessions        three TEST- sessions: two in FAKE_CLAUDE_CWD (else HOME),
@@ -167,7 +173,7 @@ if (mode === "models") {
     { id: "claude-haiku-5-5", name: "Haiku 5.5", efforts, defaultEffort: "medium" },
   ];
   const extra = !!process.env.CLAUDE_CONFIG_DIR;
-  out({ models: extra ? models.filter((m) => !m.id.includes("fable")) : models, design: !extra });
+  out({ models: extra ? models.filter((m) => !m.id.includes("fable")) : models, design: !extra || process.env.YARD_FAKE_DESIGN_EVERY_ACCOUNT === "1" });
   process.exit(0);
 }
 if (mode === "sessions" || mode === "messages") {
@@ -469,6 +475,10 @@ async function runSubagent(text) {
 }
 // A design session's turns so far, so each one's frames differ.
 let designTurns = 0;
+let designSizes = ["desktop", "iphone"];
+let designDirections = 1;
+let designSlow = false;
+let designLimited = false;
 async function runDesign(text) {
   const turn = ++designTurns;
   const url = "https://claude.ai/artifact/TESTdesign1";
@@ -479,8 +489,34 @@ async function runDesign(text) {
   const frames = start.design.frames;
   mkdirSync(frames, { recursive: true });
   const frame = (label, w, h) => `<!doctype html><html><body style="margin:0"><div style="width:${w}px;height:${h}px;display:flex;align-items:center;justify-content:center;font:600 32px system-ui">${label} · round ${turn}</div></body></html>`;
-  writeFileSync(`${frames}/A-desktop.html`, frame("A · desktop", 1440, 900));
-  writeFileSync(`${frames}/A-iphone.html`, frame("A · iPhone", 390, 844));
+  // The first turn is the brief: "Sizes: desktop, iphone", "Directions: 3, as A, B, C…".
+  if (turn === 1) {
+    const sizes = /^Sizes: (.+)$/m.exec(text)?.[1].split(", ").filter((s) => s === "desktop" || s === "iphone");
+    const count = Number(/^Directions: (\d+)/m.exec(text)?.[1] ?? 1);
+    designSizes = sizes?.length ? sizes : ["desktop", "iphone"];
+    designDirections = Math.min(4, Math.max(1, count));
+  }
+  const slow = text.includes("[design-slow]") || designSlow;
+  if (turn === 1) designSlow = slow;
+  const SIZE = { desktop: ["desktop", 1440, 900], iphone: ["iPhone", 390, 844] };
+  if (text.includes("[design-limit]") && !process.env.CLAUDE_CONFIG_DIR) designLimited = true;
+  for (const letter of "ABCD".slice(0, designDirections)) {
+    for (const size of designSizes) {
+      const [name, w, h] = SIZE[size];
+      const path = `${frames}/${letter}-${size}.html`;
+      const write = `tool-${process.pid}-${++n}`;
+      emit({ type: "tool_started", itemId: write, kind: "edit", title: "Write", detail: path });
+      writeFileSync(path, frame(`${letter} · ${name}`, w, h));
+      emit({ type: "tool_completed", itemId: write, ok: true, output: `Wrote ${path}` });
+      if (slow) await new Promise((r) => setTimeout(r, 1500));
+      if (designLimited) {
+        out({ type: "usage", usage: { status: "rejected", windows: { five_hour: { utilization: 1, resetsAt: Math.floor(Date.now() / 1000) + 3600 } } } });
+        emit({ type: "error", message: "Claude AI usage limit reached" });
+        emit({ type: "turn_completed", status: "failed" });
+        return;
+      }
+    }
+  }
   await new Promise((r) => setTimeout(r, 100));
   if (!text.includes("[design-quiet]")) out({ type: "design", published: { url, version: `v${turn}` } });
   emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: `Designed: ${url}` });

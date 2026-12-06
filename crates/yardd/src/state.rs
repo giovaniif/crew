@@ -52,6 +52,10 @@ pub struct Meta {
     /// A design session's Claude Design project and captured frames (see `design`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub design: Option<Value>,
+    /// The design card this session's agent posted (`design_with_claude`),
+    /// until the owner starts the design or keeps it here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub needs_design: Option<Value>,
     /// How much the engine may do unasked: `ask`, `acceptEdits`, `plan` or
     /// `full`. Rows saved before modes existed ran as `ask`.
     #[serde(default = "default_permission")]
@@ -593,6 +597,7 @@ impl App {
             parent: None,
             kind: None,
             design: None,
+            needs_design: None,
             permission: default_permission(),
             account: account.to_string(),
             pinned: false,
