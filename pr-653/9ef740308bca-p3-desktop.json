@@ -1,0 +1,52 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24c67c0756",
+  "build": {
+    "sha": "7fd1a29dee3e1a7119ae03110b7be7e2d46799e5",
+    "short": "7fd1a29",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T17:29:57.241Z"
+  },
+  "dir": ".verify/evidence/w1-design-live-head",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 10471,
+      "steps": 12,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-live-head/live-drafting-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-live-head/live-ready-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "/Drafting 2 directions…[\\s\\S]*[123] of 4 frames/.test(document.querySelector(\"[aria-label=\\\"Design: TEST-a slower redesign [design-slow]: design\\\"]\").innerText)",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

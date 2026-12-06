@@ -1,0 +1,213 @@
+{
+  "command": "state",
+  "ok": true,
+  "sessions": [
+    {
+      "id": "s1a24c67cfeee",
+      "title": "TEST-a slower redesign [design-slow]: design",
+      "status": "idle",
+      "engine": "claude",
+      "model": "claude-opus-5-5",
+      "permission": "acceptEdits",
+      "branch": "yard/test-say-hello-0625",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-default-3359239-mxc49szd/data/wt/TEST-demo-app/yard-test-say-hello-0625",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": "s1a24c67c0756",
+      "kind": "design",
+      "design": {
+        "directions": 2,
+        "expected": 4,
+        "ready": [],
+        "rounds": [
+          {
+            "at": 1796578207730,
+            "frames": [
+              {
+                "bytes": 205,
+                "name": "A-desktop.html"
+              },
+              {
+                "bytes": 203,
+                "name": "A-iphone.html"
+              },
+              {
+                "bytes": 205,
+                "name": "B-desktop.html"
+              },
+              {
+                "bytes": 203,
+                "name": "B-iphone.html"
+              }
+            ],
+            "round": 1,
+            "version": "v1"
+          }
+        ],
+        "sizes": [
+          "desktop",
+          "iphone"
+        ],
+        "title": "TEST-design",
+        "updatedAt": "2026-12-06T17:30:01.616Z",
+        "url": "https://claude.ai/artifact/TESTdesign1",
+        "version": "v1"
+      },
+      "updatedAt": 1796578207730
+    },
+    {
+      "id": "s1a24c67c15cc",
+      "title": "[cmd] TEST-run the migration",
+      "status": "needs_approval",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/cmd-test-run-the-migration-146b",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-default-3359239-mxc49szd/data/wt/TEST-demo-app/yard-cmd-test-run-the-migration-146b",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796578202324
+    },
+    {
+      "id": "s1a24c67c112a",
+      "title": "TEST-hello from Claude",
+      "status": "idle",
+      "engine": "claude",
+      "model": "claude-haiku-5-5",
+      "permission": "ask",
+      "branch": "yard/test-hello-from-claude-0fa9",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-default-3359239-mxc49szd/data/wt/TEST-demo-app/yard-test-hello-from-claude-0fa9",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796578197813
+    },
+    {
+      "id": "s1a24c67c0c58",
+      "title": "[edit] TEST-fix the greeting",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/edit-test-fix-the-greeting-0af7",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-default-3359239-mxc49szd/data/wt/TEST-demo-app/yard-edit-test-fix-the-greeting-0af7",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796578197707
+    },
+    {
+      "id": "s1a24c67c0756",
+      "title": "TEST-say hello",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/test-say-hello-0625",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-default-3359239-mxc49szd/data/wt/TEST-demo-app/yard-test-say-hello-0625",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796578201583
+    },
+    {
+      "id": "s1a24c67c01f4",
+      "title": "[think] TEST-plan the refactor",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/think-test-plan-the-refactor-0043",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-default-3359239-mxc49szd/data/wt/TEST-demo-app/yard-think-test-plan-the-refactor-0043",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796578197540
+    },
+    {
+      "id": "s1a24c67bfc52",
+      "title": "[fail] TEST-failing turn",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/fail-test-failing-turn-fb11",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-default-3359239-mxc49szd/data/wt/TEST-demo-app/yard-fail-test-failing-turn-fb11",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796578197453
+    }
+  ],
+  "host": {
+    "name": "iso-host",
+    "pressure": null
+  },
+  "vars": {
+    "port": "38259",
+    "url": "http://127.0.0.1:38259",
+    "work": "/tmp/yv-default-3359239-mxc49szd/work",
+    "home": "/tmp/yv-default-3359239-mxc49szd/home",
+    "fake": "/tmp/yv-default-3359239-mxc49szd/fake",
+    "data": "/tmp/yv-default-3359239-mxc49szd/data",
+    "readings": "/tmp/yv-default-3359239-mxc49szd/readings.json",
+    "repo": "/tmp/yv-default-3359239-mxc49szd/work/TEST-demo-app",
+    "plain": "/tmp/yv-default-3359239-mxc49szd/work/TEST-plain-folder",
+    "sid_fail": "s1a24c67bfc52",
+    "sid_think": "s1a24c67c01f4",
+    "sid_echo": "s1a24c67c0756",
+    "sid_edit": "s1a24c67c0c58",
+    "sid_claude": "s1a24c67c112a",
+    "sid_cmd": "s1a24c67c15cc",
+    "edit_branch": "yard/edit-test-fix-the-greeting-0af7"
+  },
+  "problems": []
+}

@@ -1,0 +1,38 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24c6705926",
+  "build": {
+    "sha": "3f7597a5c45a754bb25ea44a9ea4f5ee5300104b",
+    "short": "3f7597a",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T17:29:09.414Z"
+  },
+  "dir": ".verify/evidence/w1-design-live-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 10335,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-live-base/base-no-progress-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

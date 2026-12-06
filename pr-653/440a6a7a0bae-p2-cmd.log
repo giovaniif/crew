@@ -1,0 +1,39 @@
+$ cargo test -p yardd --test design frames_count_as_they_are_written && (cd ui && bun test src/DesignCard.test.ts)
+# exit 101 after 21437 ms at 3f7597a5c45a754bb25ea44a9ea4f5ee5300104b
+
+
+running 1 test
+test frames_count_as_they_are_written ... FAILED
+
+failures:
+
+---- frames_count_as_they_are_written stdout ----
+
+thread 'frames_count_as_they_are_written' (3357734) panicked at crates/yardd/tests/common/mod.rs:501:27:
+timed out after 20s waiting for one frame ready; last messages:
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"event":{"detail":"/tmp/yardd-test-3357733-design-live-0/work/TEST-app/.crew/design/s1a24c6737241/A-iphone.html","itemId":"tool-3357762-3","kind":"edit","title":"Write","type":"tool_started"},"op":"event","seq":6,"sessionId":"s1a24c6737241"}
+{"event":{"itemId":"tool-3357762-3","ok":true,"output":"Wrote /tmp/yardd-test-3357733-design-live-0/work/TEST-app/.crew/design/s1a24c6737241/A-iphone.html","type":"tool_completed"},"op":"event","seq":7,"sessionId":"s1a24c6737241"}
+{"event":{"detail":"/tmp/yardd-test-3357733-design-live-0/work/TEST-app/.crew/design/s1a24c6737241/B-desktop.html","itemId":"tool-3357762-4","kind":"edit","title":"Write","type":"tool_started"},"op":"event","seq":8,"sessionId":"s1a24c6737241"}
+{"event":{"itemId":"tool-3357762-4","ok":true,"output":"Wrote /tmp/yardd-test-3357733-design-live-0/work/TEST-app/.crew/design/s1a24c6737241/B-desktop.html","type":"tool_completed"},"op":"event","seq":9,"sessionId":"s1a24c6737241"}
+{"event":{"detail":"/tmp/yardd-test-3357733-design-live-0/work/TEST-app/.crew/design/s1a24c6737241/B-iphone.html","itemId":"tool-3357762-5","kind":"edit","title":"Write","type":"tool_started"},"op":"event","seq":10,"sessionId":"s1a24c6737241"}
+{"event":{"itemId":"tool-3357762-5","ok":true,"output":"Wrote /tmp/yardd-test-3357733-design-live-0/work/TEST-app/.crew/design/s1a24c6737241/B-iphone.html","type":"tool_completed"},"op":"event","seq":11,"sessionId":"s1a24c6737241"}
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796578162468,"cwd":"/tmp/yardd-test-3357733-design-live-0/work/TEST-app","design":{"expected":4,"rounds":[],"title":"TEST-design","updatedAt":"2026-12-06T17:29:22.503Z","url":"https://claude.
+{"event":{"at":1796578168613,"itemId":"text-3357762-6","text":"Designed: https://claude.ai/artifact/TESTdesign1","type":"assistant_message"},"op":"event","seq":12,"sessionId":"s1a24c6737241"}
+{"event":{"at":1796578168613,"status":"completed","type":"turn_completed"},"op":"event","seq":13,"sessionId":"s1a24c6737241"}
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796578162468,"cwd":"/tmp/yardd-test-3357733-design-live-0/work/TEST-app","design":{"expected":4,"rounds":[],"title":"TEST-design","updatedAt":"2026-12-06T17:29:22.503Z","url":"https://claude.
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796578162468,"cwd":"/tmp/yardd-test-3357733-design-live-0/work/TEST-app","design":{"expected":4,"rounds":[{"at":1796578168613,"frames":[{"bytes":205,"name":"A-desktop.html"},{"bytes":203,"nam
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-3357733-design-live-0 for inspection
+
+
+failures:
+    frames_count_as_they_are_written
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 20.24s
+
+
+   Compiling yardd v0.33.5 (/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-live/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 1.13s
+     Running tests/design.rs (target/debug/build/yardd/4772570c2b496a3c/out/design-4772570c2b496a3c)
+error: test failed, to rerun pass `-p yardd --test design`
