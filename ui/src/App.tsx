@@ -3583,6 +3583,11 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   const artifactOpener = useRef<HTMLButtonElement>(null);
   const selectedArtifact = items.find((item) => item.kind === "artifact" && item.artifact.id === artifactTab?.id);
   const artifact = selectedArtifact?.kind === "artifact" ? selectedArtifact.artifact : undefined;
+  const artifactPrevious = selectedArtifact?.kind === "artifact" ? selectedArtifact.previous : undefined;
+  const boardActivity = artifact?.kind === "board" && running && items.slice(items.findLastIndex(item => item.kind === "turn")).some(item =>
+    item.kind === "tool" && item.state === "running" &&
+    (item.title === "Created architecture board" || item.title === "Updated architecture board"))
+    ? `${ENGINE_NAME[meta.engine]} is updating a board` : undefined;
   const expanded = wide && canvas && !!artifact;
   const collapseCanvas = () => {
     setCanvas(false);
@@ -3890,11 +3895,11 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       {(!noPane || (wide && artifact)) && <WorkPane
         key={meta.id} shown={workspaceShown || expanded} connected={online} actions={actions} meta={meta} state={state} items={items}
         closeButton={workspaceCloseButton} onClose={closeWorkspace} file={openedFile} onOpenFile={openFile} onCloseFile={() => setOpenedFile(null)}
-        artifact={wide ? artifact : undefined} artifactNonce={artifactTab?.nonce} artifactOnly={noPane}
+        artifact={wide ? artifact : undefined} artifactPrevious={artifactPrevious} boardActivity={boardActivity} artifactNonce={artifactTab?.nonce} artifactOnly={noPane}
         onCloseArtifact={closeArtifact} onOpenArtifact={openArtifact} expanded={expanded} chatOpen={canvasChat}
         onExpand={() => expanded ? collapseCanvas() : setCanvas(true)} onChat={() => setCanvasChat(!canvasChat)}
       />}
-      {!wide && artifact && <ArtifactSheet reference={artifact} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
+      {!wide && artifact && <ArtifactSheet key={artifact.id} reference={artifact} previous={artifactPrevious} activity={boardActivity} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
     </div>
     </FileLinks.Provider>
   );
@@ -4669,7 +4674,7 @@ function FileDiff({ file }: { file: ChangedFile }) {
 
 function WorkPane({
   shown, connected, actions, meta, state, items, closeButton, onClose, file, onOpenFile, onCloseFile,
-  artifact, artifactNonce, artifactOnly, onCloseArtifact, onOpenArtifact, expanded, chatOpen, onExpand, onChat,
+  artifact, artifactPrevious, boardActivity, artifactNonce, artifactOnly, onCloseArtifact, onOpenArtifact, expanded, chatOpen, onExpand, onChat,
 }: {
   shown: boolean;
   connected: boolean;
@@ -4684,6 +4689,8 @@ function WorkPane({
   onOpenFile(path: string): Promise<string | null>;
   onCloseFile(): void;
   artifact?: ArtifactRef;
+  artifactPrevious?: ArtifactRef[];
+  boardActivity?: string;
   artifactNonce?: number;
   artifactOnly: boolean;
   onCloseArtifact(): void;
@@ -4763,7 +4770,7 @@ function WorkPane({
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
       {file && tab === "file" && <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />}
       {shown && artifact && tab === "artifact" && <ArtifactView
-        key={artifact.id} reference={artifact} actions={actions} openArtifact={onOpenArtifact} onClose={onCloseArtifact}
+        key={artifact.id} reference={artifact} previous={artifactPrevious} activity={boardActivity} actions={actions} openArtifact={onOpenArtifact} onClose={onCloseArtifact}
         mode={expanded ? "canvas" : "workspace"} onExpand={onExpand} onChat={onChat} chatOpen={chatOpen}
       />}
     </section>

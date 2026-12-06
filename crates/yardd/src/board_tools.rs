@@ -33,6 +33,7 @@ impl Create {
                 edges: self.edges,
                 groups: self.groups,
                 positions: vec![],
+                strokes: vec![],
             },
         )
     }
