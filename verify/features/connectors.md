@@ -81,15 +81,27 @@ server"; GitHub, a ChatGPT app, links to ChatGPT.
 yv drive connectors --steps '[{"expect": "role:heading:Connectors"}, {"expect": "css:.cx-card", "count": 2}, {"expect": {"css": "section[aria-label=\"Needs you\"] .cx-card", "hasText": "Gmail"}, "text": "No URL configured for this server"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "text": "Not working"}, {"expect": {"css": "section[aria-label=\"Connected\"] .cx-card", "hasText": "chart"}, "text": "widgets"}, {"expect": {"css": ".cx-card", "hasText": "chart"}, "text": "2 of 3 accounts"}, {"expect": "role:button:Connect Datadog"}, {"expect": "role:button:Connect Sentry"}, {"expect": "role:button:Connect Linear"}, {"expect": "role:button:Connect fake-oauth"}, {"expect": "role:link:Connect GitHub on ChatGPT"}, {"expect": {"css": ".cx-avail", "hasText": "Your own server"}}, {"eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth", "equals": true}, {"shot": "page"}]'
 ```
 
+### all-accounts-render-together
+Viewports: both
+The all-accounts catalog stays in a loading state while a slow login is
+still checking. It appears as one list when the last account answers. On
+refresh, the completed list stays available while the accounts are checked.
+
+```sh
+yv iso up --name map-connectors-batch --env YARD_TEST_CLAUDE_CONNECTORS_MS=6000
+trap 'yv iso down --name map-connectors-batch >/dev/null' EXIT
+yv drive connectors --iso map-connectors-batch --out .verify/connectors-account-batch --steps '[{"expect":"role:button:Checking…"},{"wait":1000},{"shot":"while-checking"},{"expect":"role:link:Connect GitHub on ChatGPT","count":0},{"expect":"css:.cx-grid","count":0},{"expect":"text:Checking connectors…"},{"expect":"role:link:Connect GitHub on ChatGPT"},{"expect":{"css":".cx-card","hasText":"Gmail"}},{"expect":"role:button:Check again","enabled":true},{"shot":"all-accounts-ready"},{"click":"role:button:Check again"},{"expect":"role:button:Checking…"},{"expect":{"css":".cx-card","hasText":"Gmail"}},{"expect":"role:link:Connect GitHub on ChatGPT"},{"expect":"role:button:Check again","enabled":true}]'
+```
+
 ### slow-engine-does-not-block-connectors
 Viewports: both
-Codex and Crew-held connectors become available while the first
-Claude list is still checking. Search and account filtering still work.
+Codex and Crew-held connectors are usable in their own account views
+while Claude is still checking. Search still works within those views.
 
 ```sh
 yv iso up --name map-connectors-slow --env YARD_TEST_CLAUDE_CONNECTORS_MS=6000
 trap 'yv iso down --name map-connectors-slow >/dev/null' EXIT
-yv drive connectors --iso map-connectors-slow --steps '[{"expect":"role:link:Connect GitHub on ChatGPT"},{"expect":"role:button:Checking…"},{"click":{"role":"button","name":"Codex","exact":true}},{"fill":"label:Search connectors","value":"GitHub"},{"expect":"role:link:Connect GitHub on ChatGPT"},{"expect":"role:button:Checking…"},{"shot":"codex-ready-while-claude-checks"}]'
+yv drive connectors --iso map-connectors-slow --steps '[{"expect":"role:button:Checking…"},{"click":{"role":"button","name":"OpenCode · Grok · Gemini","exact":true}},{"expect":"role:button:Connect Linear"},{"click":{"role":"button","name":"Codex","exact":true}},{"fill":"label:Search connectors","value":"GitHub"},{"expect":"role:link:Connect GitHub on ChatGPT"},{"expect":"role:button:Checking…"},{"shot":"codex-ready-while-claude-checks"}]'
 ```
 
 ### one-account-at-a-time
