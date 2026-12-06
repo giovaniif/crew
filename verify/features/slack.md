@@ -62,6 +62,26 @@ rm -rf "$D"
 
 ## Recipes
 
+### personal-inbox-stays-out-of-the-sidebar
+Viewports: both
+With personal Slack connected and its inbox populated, the sidebar shows
+mates and Threads. Personal DMs and channels have no section or rows there.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true}' --wait '{"op":"slack.inbox.imported"}'
+for i in $(seq 100); do
+  yv state --full | jq -e '([.snapshot.slackInbox[].id] | contains(["D0ANA","C0GENERAL"]))' >/dev/null && break
+  sleep 0.2
+done
+yv state --full | jq -e '([.snapshot.slackInbox[].id] | contains(["D0ANA","C0GENERAL"]))'
+STEPS='[{"expect":{"css":".agent-row","hasText":"TEST-Reviewer"}},{"expect":"role:button:Threads"},{"shot":"sidebar"},{"expect":"css:.slack-dms","count":0},{"expect":"css:.slack-row","count":0}]'
+yv drive new --viewport desktop --steps "$STEPS" --out .verify/personal-inbox-desktop
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')" --out .verify/personal-inbox-mobile
+```
+
 ### not-connected
 Viewports: both
 Not connected, the card says what it is for, numbers three steps (Token
