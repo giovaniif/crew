@@ -1,10 +1,12 @@
 import type { ComponentType } from "react";
-import type { Artifact, ArtifactKind, ArtifactPatch } from "./protocol";
+import type { Artifact, ArtifactKind, ArtifactPatch, ArtifactRef } from "./protocol";
 import type { Actions } from "./store";
 import { BoardCard, BoardView } from "./board/BoardArtifact";
 
 export interface ArtifactViewProps {
   artifact: Artifact;
+  previous?: ArtifactRef[];
+  activity?: string;
   actions: Actions;
   edit(patch: ArtifactPatch, options?: { change?: string; sendNow?: boolean }): Promise<{ error?: string }>;
   openArtifact(id: string): void;

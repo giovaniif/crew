@@ -173,7 +173,8 @@
 
 .board-tools {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 4px;
   padding: 8px;
   border-bottom: 1px solid var(--line);
@@ -184,12 +185,64 @@
   background: var(--side);
 }
 
-.board-scroll {
+.board-surface {
+  position: relative;
   flex: 1;
-  overflow: auto;
-  padding: 12px;
+  min-height: 160px;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  background: radial-gradient(var(--line-strong) 1px, transparent 1px) 0 0 / 20px 20px;
 }
 
-.board-scroll .board-drawing {
-  margin-inline: auto;
+.board-surface[data-tool="pan"] { cursor: grab; }
+.board-surface[data-tool="pan"]:active { cursor: grabbing; }
+.board-surface[data-tool="draw"], .board-surface[data-tool="note"] { cursor: crosshair; }
+.board-surface[data-tool="select"] .board-node { cursor: move; }
+
+.board-surface .board-empty {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
+
+.board-mode { text-transform: capitalize; }
+.board-stroke { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+.board-node[data-change="added"] .board-node-shape { stroke: var(--ok); stroke-width: 3; }
+.board-node[data-change="changed"] .board-node-shape { stroke: var(--warn); stroke-width: 3; }
+.board-node[data-selected="true"] .board-node-shape,
+.board-node:focus-visible .board-node-shape { stroke: var(--info); stroke-width: 3; }
+
+.board-selection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.board-selection form { display: flex; align-items: center; gap: 8px; flex: 1 0 100%; }
+.board-selection .field { flex: 1; min-width: 0; }
+.board-selection strong { overflow-wrap: anywhere; }
+
+.board-activity {
+  padding: 6px 12px;
+  color: var(--ok-ink);
+  font-size: 12px;
+}
+
+.board-versions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.board-versions input { flex: 1; min-width: 3em; accent-color: var(--ink); }
+.board-added { color: var(--ok-ink); }
+.board-changed { color: var(--warn-ink); }

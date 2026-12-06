@@ -26,5 +26,6 @@ export type Board = {
   nodes: BoardNode[];
   edges: BoardEdge[];
   groups?: BoardGroup[];
+  strokes?: { points: BoardPoint[] }[];
   positions?: (BoardPoint & { id: string })[];
 };

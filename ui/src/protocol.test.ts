@@ -21,6 +21,15 @@ describe("applyEvent", () => {
     ]);
   });
 
+  test("a board keeps the last revision of each earlier turn", () => {
+    const first: ArtifactRef = { id: "map", sessionId: "s1", kind: "board", title: "Map",
+      updatedAt: 1, revision: 1, turn: 1 };
+    const endOfFirstTurn = { ...first, updatedAt: 2, revision: 2 };
+    const nextTurn = { ...first, updatedAt: 3, revision: 3, turn: 2 };
+    const items = fold([first, endOfFirstTurn, nextTurn].map(artifact => ({ type: "artifact", artifact })));
+    expect(items).toEqual([{ kind: "artifact", key: "e0", artifact: nextTurn, previous: [endOfFirstTurn] }]);
+  });
+
   test("a command that started before a steered message still completes after it", () => {
     // Steering happens at a step's start, so the completion arrives after the steered message.
     const items = fold([

@@ -142,6 +142,15 @@ drawing supports sketch and clean styles using the same geometry. Board text is
 rendered as React elements, and the board bundles its Kalam font. The board
 kind registers a thumbnail and scrollable workspace view in the artifact
 registry. The workspace retains its layout between updates to the same board.
+The editor pans an SVG viewBox in board coordinates and keeps the point under
+the pinch in place while zooming. Dragging pins a node; sticky notes are
+positioned semantic nodes and freehand strokes are bounded board annotations.
+These edits use the artifact revision as a write precondition and queue a
+short description for the next agent turn. Asking about a selected node sends
+the board and node IDs alongside the user's question. The board card retains
+the last reference per turn for the scrubber. The editor reads the chosen
+and previous graphs via normal artifact reads, marks new and changed nodes,
+and makes earlier graphs read-only.
 
 The C1 graph in `verify/fixtures/crew-board.json` is shared by the Rust and UI
 tests and the isolated browser preview. After starting an isolated yardd,

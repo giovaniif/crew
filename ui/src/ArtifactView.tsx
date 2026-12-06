@@ -61,6 +61,8 @@ export function ArtifactCard({ reference, actions, selected, onOpen }: {
 
 interface ViewProps {
   reference: ArtifactRef;
+  previous?: ArtifactRef[];
+  activity?: string;
   actions: Actions;
   openArtifact(id: string): void;
   onClose(): void;
@@ -70,7 +72,7 @@ interface ViewProps {
   chatOpen?: boolean;
 }
 
-export function ArtifactView({ reference, actions, openArtifact, onClose, mode, onExpand, onChat, chatOpen }: ViewProps) {
+export function ArtifactView({ reference, previous, activity, actions, openArtifact, onClose, mode, onExpand, onChat, chatOpen }: ViewProps) {
   const [retry, setRetry] = useState(0);
   const { artifact, error } = useArtifact(reference, actions, retry);
   const renderer = artifactKinds[reference.kind];
@@ -108,7 +110,7 @@ export function ArtifactView({ reference, actions, openArtifact, onClose, mode, 
         ) : !artifact ? (
           <p className="artifact-state muted" role="status">Loading artifact…</p>
         ) : View ? (
-          <View artifact={artifact} actions={actions} edit={save} openArtifact={openArtifact} />
+          <View artifact={artifact} previous={previous} activity={activity} actions={actions} edit={save} openArtifact={openArtifact} />
         ) : text ? (
           <p className="artifact-preview-text">{text}</p>
         ) : (

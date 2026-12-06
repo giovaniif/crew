@@ -11,6 +11,8 @@ pub struct Board {
     pub groups: Vec<Group>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub positions: Vec<Position>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub strokes: Vec<Stroke>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
@@ -89,6 +91,23 @@ pub struct Position {
     pub y: f64,
 }
 
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Stroke {
+    pub points: Vec<Point>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+fn valid_point(x: f64, y: f64) -> bool {
+    x.abs() <= 1_000_000. && y.abs() <= 1_000_000.
+}
+
 fn ids<'a>(
     kind: &str,
     values: impl Iterator<Item = &'a String>,
@@ -163,12 +182,22 @@ impl Board {
             if !nodes.contains(position.id.as_str()) {
                 return Err(format!("Position refers to missing node {}.", position.id));
             }
-            if ![position.x, position.y]
-                .iter()
-                .all(|value| value.abs() <= 1_000_000.)
-            {
+            if !valid_point(position.x, position.y) {
                 return Err("Board positions must be finite and within ±1,000,000.".into());
             }
+        }
+        if self.strokes.len() > 100
+            || self.strokes.iter().any(|stroke| {
+                !(2..=200).contains(&stroke.points.len())
+                    || stroke
+                        .points
+                        .iter()
+                        .any(|point| !valid_point(point.x, point.y))
+            })
+        {
+            return Err(
+                "A board supports up to 100 strokes of 2 to 200 points within ±1,000,000.".into(),
+            );
         }
         Ok(())
     }
@@ -310,6 +339,22 @@ mod patch_tests {
 
     fn patch(value: serde_json::Value) -> BoardPatch {
         serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn an_agent_edit_preserves_a_valid_user_stroke() {
+        let mut current = graph();
+        let stroke = serde_json::from_value(serde_json::json!({
+            "points": [{ "x": -40, "y": 30 }, { "x": 0, "y": 40 }]
+        }))
+        .unwrap();
+        current.strokes.push(stroke);
+        let next = current
+            .apply(patch(serde_json::json!({ "removeNodes": ["db"] })))
+            .unwrap();
+        assert_eq!(next.strokes, current.strokes);
+        current.strokes[0].points[0].x = 1_000_001.;
+        assert!(current.validate().unwrap_err().contains("strokes"));
     }
 
     #[test]
