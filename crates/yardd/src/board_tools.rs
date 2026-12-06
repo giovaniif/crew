@@ -1,8 +1,13 @@
 //! MCP descriptions and argument types for the session's architecture boards.
+use anyhow::{Context, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use crate::board::{Board, BoardPatch, Edge, Group, Node};
+use crate::{
+    artifacts,
+    board::{Board, BoardPatch, Edge, Group, Node},
+    state::App,
+};
 
 pub const CREATE: &str = "board_create";
 pub const UPDATE: &str = "board_update";
@@ -125,4 +130,35 @@ pub fn definitions() -> [Value; 3] {
             "annotations": { "title": label(READ), "readOnlyHint": true, "openWorldHint": false },
         }),
     ]
+}
+
+pub fn call(app: &App, sid: &str, tool: &str, args: &Value) -> Result<Value> {
+    match tool {
+        CREATE => {
+            let create: Create =
+                serde_json::from_value(args.clone()).context("invalid board_create arguments")?;
+            let (title, board) = create.into_board();
+            let id = format!("board-{}", crate::agent_tools::random_key());
+            artifacts::publish(
+                app,
+                sid,
+                json!({
+                    "id": id, "kind": "board", "title": title, "data": board,
+                }),
+            )?;
+            Ok(json!({ "id": id, "title": title }))
+        }
+        UPDATE => {
+            let Update { id, patch } =
+                serde_json::from_value(args.clone()).context("invalid board_update arguments")?;
+            artifacts::update_board(app, sid, &id, patch)?;
+            Ok(json!({ "id": id }))
+        }
+        READ => {
+            let Read { id } =
+                serde_json::from_value(args.clone()).context("invalid board_read arguments")?;
+            artifacts::read_board(app, sid, &id)
+        }
+        _ => anyhow::bail!("unknown board tool"),
+    }
 }

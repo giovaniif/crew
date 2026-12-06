@@ -3,8 +3,8 @@
 
 mod accounts;
 mod agent_tools;
-#[cfg(test)]
 mod board;
+mod board_tools;
 mod agents;
 mod approvals;
 mod artifacts;

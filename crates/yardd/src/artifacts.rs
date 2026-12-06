@@ -12,6 +12,7 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc::UnboundedSender;
 
 use crate::{
+    board::{Board, BoardPatch},
     sessions,
     state::{now_ms, App, Session},
 };
@@ -31,7 +32,7 @@ enum Kind {
 
 /// Producers emit { type: "artifact", artifact: Draft }. The host assigns
 /// the owning session, revision, turn and time.
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Draft {
     id: String,
@@ -109,7 +110,7 @@ fn save(
     session: &mut Session,
     file: &Path,
     mut versions: Vec<Artifact>,
-    draft: Draft,
+    mut draft: Draft,
     edit: Option<String>,
 ) -> Result<()> {
     anyhow::ensure!(
@@ -117,6 +118,14 @@ fn save(
         "invalid artifact title"
     );
     anyhow::ensure!(draft.data.is_object(), "artifact data must be an object");
+    if draft.kind == Kind::Board {
+        let board = decode_board(&draft.data)?;
+        let count = board.nodes.len();
+        draft.summary = Some(format!(
+            "{count} {}",
+            if count == 1 { "node" } else { "nodes" }
+        ));
+    }
     let sid = &session.meta.id;
     let turn = session
         .events
@@ -184,6 +193,45 @@ fn read(
         .into_iter()
         .find(|a| a.revision as u64 == revision && a.session_id == sid && a.draft.id == id)
         .context("The artifact revision is missing.")
+}
+
+fn decode_board(value: &Value) -> Result<Board> {
+    let board: Board = serde_json::from_value(value.clone()).context("invalid board data")?;
+    board.validate().map_err(anyhow::Error::msg)?;
+    Ok(board)
+}
+
+pub fn read_board(app: &App, sid: &str, id: &str) -> Result<Value> {
+    let artifact = read(app, sid, id, None, None)?;
+    anyhow::ensure!(
+        artifact.draft.kind == Kind::Board,
+        "This artifact is not a board."
+    );
+    Ok(serde_json::to_value(artifact)?)
+}
+
+pub fn update_board(app: &App, sid: &str, id: &str, patch: BoardPatch) -> Result<()> {
+    let file = path(sid, id)?;
+    let mut map = app.sessions.lock().unwrap();
+    let session = map.get_mut(sid).context("no such session")?;
+    let revision = known_revision(session, id, None, None)?;
+    let versions = load(&file)?;
+    let original = versions
+        .iter()
+        .find(|a| a.revision as u64 == revision && a.session_id == sid && a.draft.id == id)
+        .context("The artifact revision is missing.")?;
+    anyhow::ensure!(
+        original.draft.kind == Kind::Board,
+        "This artifact is not a board."
+    );
+    let board = decode_board(&original.draft.data)?;
+    let updated = board.apply(patch).map_err(anyhow::Error::msg)?;
+    if updated == board {
+        return Ok(());
+    }
+    let mut draft = original.draft.clone();
+    draft.data = serde_json::to_value(updated)?;
+    save(app, session, &file, versions, draft, None)
 }
 
 fn merge(target: &mut Value, patch: &Value) {

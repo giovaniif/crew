@@ -905,7 +905,7 @@ async fn thread_config(app: &App, c: &Client, sid: &str, cwd: &str) -> Result<Op
     Ok((!config.is_empty()).then_some(Value::Object(config)))
 }
 
-/// A session gets Crew's tools (an agent's, or `request_connector` alone): a thread-local
+/// A session gets Crew's tools (session tools and, for mates, agent tools): a thread-local
 /// `mcp_servers.crew` override, never written to the user's config.
 fn tools_config(app: &App, sid: &str) -> Option<Value> {
     let launch = crate::agent_tools::launch(app, sid)?;
