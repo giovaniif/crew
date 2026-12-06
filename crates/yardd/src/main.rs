@@ -10,6 +10,7 @@ mod acp;
 mod attachments;
 mod automations;
 mod claude;
+mod design;
 mod codex;
 mod engines;
 mod files;

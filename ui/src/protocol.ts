@@ -46,6 +46,10 @@ export interface SessionMeta {
   /** `default`, or the id of an added account (see accounts.ts). Missing on sessions from an older yardd. */
   account?: string;
   parent?: string | null;
+  /** `design`: a Claude design sub-session of `parent` (yardd's design.rs). Absent on every other session. */
+  kind?: "design";
+  /** A design session's Claude Design project and captured frames. */
+  design?: DesignState | null;
   /** Kept at the top of the sidebar. */
   pinned?: boolean;
   /** Moved into the sidebar's Archived section. */
@@ -84,6 +88,29 @@ export interface SessionMeta {
   waiting?: WaitingRequest[];
   createdAt: number;
   updatedAt: number;
+}
+
+/** A design session's project (`url` is always a claude.ai artifact link) and
+ *  its frames, captured as numbered rounds: `design.frame { sessionId, round,
+ *  name }` answers one frame's HTML, which is the agent's and renders only
+ *  sandboxed. `expected`: how many frames the brief asked for. */
+export interface DesignState {
+  url?: string;
+  title?: string;
+  updatedAt?: string;
+  version?: string;
+  expected?: number | null;
+  rounds: { round: number; at: number; version?: string | null; frames: { name: string; bytes: number }[] }[];
+}
+
+/** One row of `design.accounts`: a Claude account, whether it can make Claude
+ *  Design projects (`null` until yardd has read it, without a turn) and how
+ *  much of its plan is used (0 to 1, its tighter window). */
+export interface DesignAccount {
+  account: string;
+  name: string;
+  available: boolean | null;
+  used: number | null;
 }
 
 export interface PendingMessage {
