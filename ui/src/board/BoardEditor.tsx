@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { ArtifactViewProps } from "../artifactKinds";
+import { saveFile } from "../filePreview";
+import { excalidrawScene } from "./excalidraw";
 import { BoardDrawing } from "./BoardDrawing";
 import type { BoardLayout } from "./layout";
 import type { Board, BoardPoint } from "./model";
@@ -199,6 +201,11 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
       <button className="btn btn-small" type="button" aria-label="Zoom out" onClick={() => changeZoom(.8)}>−</button>
       <button className="btn btn-small" type="button" aria-label="Reset zoom" onClick={() => setCamera(undefined)}>{Math.round(view.scale * 100)}%</button>
       <button className="btn btn-small" type="button" aria-label="Zoom in" onClick={() => changeZoom(1.25)}>+</button>
+      <button className="btn btn-small" type="button" onClick={() => {
+        const name = artifact.title.replace(/[\\/:*?"<>|]/g, "-").trim() || "Board";
+        const data = new TextEncoder().encode(JSON.stringify(excalidrawScene(board, layout, style), null, 2));
+        saveFile(`${name}.excalidraw`, data);
+      }}>Export Excalidraw</button>
     </div>
     <div ref={surface} className="board-surface" data-tool={tool} role="region" aria-label="Architecture diagram"
       onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>

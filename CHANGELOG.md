@@ -5,6 +5,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - Crew can run a Claude design session for another session: it shares that session's folder and branch, appears under it in the sidebar, uses Claude Design, and saves each round of frames for review in Crew. The cards and picker that start it come next.
+- Download an architecture board as an editable Excalidraw drawing.
 - Pan and zoom architecture boards, drag nodes, add sticky notes and sketches, ask the agent about a selected node, and review changes by turn.
 - Agents can draw and update architecture boards that open from the session thread into Canvas.
 - Architecture boards gain automatic layout and a hand-drawn renderer, starting with a standalone preview of Crew’s architecture.
