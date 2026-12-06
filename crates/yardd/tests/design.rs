@@ -171,6 +171,13 @@ async fn design_accounts_say_which_can_design_and_remember_the_choice() {
     assert_eq!(out["op"], "created", "{out}");
     let got = ask(&mut c, json!({ "op": "design.accounts", "cwd": repo }), "design.accounts").await;
     assert_eq!(got["last"], "default", "{got}");
+
+    // Unticked Remember: the choice is used once and not kept.
+    let other = sb.folder("TEST-other");
+    let out = ask(&mut c, json!({ "op": "design.start", "cwd": other, "brief": "TEST-y", "account": "default", "remember": false }), "created").await;
+    assert_eq!(out["op"], "created", "{out}");
+    let got = ask(&mut c, json!({ "op": "design.accounts", "cwd": other }), "design.accounts").await;
+    assert!(got["last"].is_null(), "{got}");
 }
 
 fn marker(tool: &str, args: Value) -> String {

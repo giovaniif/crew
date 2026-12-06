@@ -1799,6 +1799,8 @@ async fn engines_log_in_from_the_app() {
     c.wait_after(mark, "claude login done", |m| m["op"] == "login" && m["engine"] == "claude" && m["state"] == "done").await;
     let after = c.wait_after(mark, "claude logged in", |m| m["op"] == "engines" && m["engines"]["claude"]["loggedIn"] == true).await;
     assert_eq!(after["engines"]["claude"]["account"], "me@example.com");
+    // The plan, for the design account picker.
+    assert_eq!(after["engines"]["claude"]["plan"], "max", "{after}");
 }
 
 // A closed tab never sends `login.cancel`, so a Claude login nobody finishes
