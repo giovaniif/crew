@@ -1,0 +1,9 @@
+$ cargo test -p yardd --test design design_accounts_say_which_can_design_and_remember_the_choice --test daemon engines_log_in && (cd ui && bun test src/DesignCard.test.ts)
+# exit 1 after 16 ms at 8f1e9b0a1f0982b3e336a2dd4915778277ddcadb
+
+
+error: unexpected argument 'engines_log_in' found
+
+Usage: cargo test [OPTIONS] [TESTNAME] [-- [ARGS]...]
+
+For more information, try '--help'.

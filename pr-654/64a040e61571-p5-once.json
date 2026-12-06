@@ -1,0 +1,18 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "design.start",
+    "sessionId": "s1a24c568b88e",
+    "brief": "TEST-once",
+    "account": "default",
+    "remember": false
+  },
+  "reply": {
+    "op": "created",
+    "sessionId": "s1a24c56cee711"
+  },
+  "saved": {},
+  "received": 16,
+  "problems": []
+}

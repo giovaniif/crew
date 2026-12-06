@@ -1,0 +1,52 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24c568b88e",
+  "build": {
+    "sha": "f012c30cc85f7358af3b9950f445113df15b9941",
+    "short": "f012c30",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T17:11:09.219Z"
+  },
+  "dir": ".verify/evidence/w1-design-accounts-head",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 7430,
+      "steps": 13,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-accounts-head/picker-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-accounts-head/brief-accounts-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "document.querySelector(\".design-pop .design-remember input\").checked",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

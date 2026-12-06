@@ -1,0 +1,31 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "design.accounts",
+    "sessionId": "s1a24c568b88e"
+  },
+  "reply": {
+    "accounts": [
+      {
+        "account": "default",
+        "available": true,
+        "name": "Default",
+        "used": 0.47
+      },
+      {
+        "account": "a1a24c568bf8f",
+        "available": false,
+        "name": "TEST-Old client",
+        "used": 0.91
+      }
+    ],
+    "last": null,
+    "op": "design.accounts",
+    "ref": null,
+    "suggested": "default"
+  },
+  "saved": {},
+  "received": 1,
+  "problems": []
+}

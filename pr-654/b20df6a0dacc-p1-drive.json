@@ -1,0 +1,38 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a24c564584e",
+  "build": {
+    "sha": "8f1e9b0a1f0982b3e336a2dd4915778277ddcadb",
+    "short": "8f1e9b0",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T17:10:51.303Z"
+  },
+  "dir": ".verify/evidence/w1-design-accounts-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4479,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-accounts-base/base-picker-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
