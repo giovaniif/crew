@@ -46,7 +46,7 @@ import { ConnectCard } from "./ConnectCard";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
 import { artifactKinds } from "./artifactKinds";
 import type { ArtifactRef } from "./protocol";
-import { DesignBriefDialog, DesignCard } from "./DesignCard";
+import { DesignBriefDialog, DesignCard, DesignLive, designProgress } from "./DesignCard";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
@@ -803,6 +803,8 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
     };
   }, [menu]);
   const rowAccount = accountLabel(accountsOn(state, host), s);
+  // A design session's frames, as its card counts them.
+  const rowFrames = s.kind === "design" && s.design ? designProgress(s.design, s.status === "running") : null;
   const rowAgent = agentOf(state.agents, s);
   const rowModel = modelName(modelsOn(state, host), s.engine, s.model);
   // The row shows only the title; the rest is a hover away.
@@ -850,10 +852,13 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
           {/* The badge is colour and motion; screen readers get the words. */}
           <span className="sr-only">
             {" · "}
+            {s.kind === "design" && "design · "}
             {rowAgent ? rowAgent.name : rowModel} · <span className={`row-status row-status-${mark}`}>{ROW_LABEL[mark]}</span>
             {rowAccount && <span className="row-account"> · {rowAccount}</span>}
+            {rowFrames && rowFrames.total > 0 && ` · ${rowFrames.done} of ${rowFrames.total} frames`}
           </span>
         </span>
+        {rowFrames && rowFrames.total > 0 && <span className="row-frames" aria-hidden="true">{rowFrames.done}/{rowFrames.total}</span>}
       </button>
       {/* Shown on hover: archive in one click, the rest under ⋯. */}
       <button className="btn-icon row-archive" aria-label={`${s.archived ? "Restore" : "Archive"} ${s.title}`} title={s.archived ? "Restore" : "Archive"} disabled={!online} onClick={() => actions.setArchived(s.id, !s.archived)}>
@@ -3683,6 +3688,12 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       <ConnectCard item={item} meta={meta} state={state} actions={actions} />
     ) : item.kind === "design" ? (
       <DesignCard item={item} meta={meta} state={state} actions={actions} />
+    ) : item.kind === "note" && item.session && state.sessions[item.session]?.kind === "design" && state.sessions[item.session]?.parent === meta.id ? (
+      // The design this session started, live: its note becomes its card.
+      <>
+        <div className="note design-started"><EngineIcon engine="claude" size={13} /> You started a Claude design sub-session.</div>
+        <DesignLive child={state.sessions[item.session]!} state={state} actions={actions} />
+      </>
     ) : item.kind === "user" && (item.origin?.kind === "connector" || item.origin?.kind === "design") ? null : (
     // ^ yardd's own word to the agent that the card was answered: the card says it.
     <ItemView

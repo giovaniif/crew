@@ -102,6 +102,11 @@ export interface DesignState {
   updatedAt?: string;
   version?: string;
   expected?: number | null;
+  /** What the brief asked for: frames are `<A..D>-<size>.html`. */
+  directions?: number | null;
+  sizes?: string[];
+  /** Frames written since the last round, as the session draws them. */
+  ready?: string[];
   rounds: { round: number; at: number; version?: string | null; frames: { name: string; bytes: number }[] }[];
 }
 
