@@ -837,6 +837,42 @@ for vp in desktop mobile; do
 done
 ```
 
+### mute-a-channel-across-devices-and-restarts
+
+Mute an imported channel in one browser. After yardd restarts and catches
+up, a fresh browser and the phone-sized drawer both keep ordinary activity
+out of the sidebar. A mention still brings the channel back.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true}' --wait '{"op":"slack.inbox.imported"}'
+yv drive 'slack:#general' --viewport desktop --steps '[{"click":"role:button:Mute #general in Crew"},{"expect":"css:.slack-mute[aria-pressed=true]"}]'
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0GENERAL","user":"UANA","text":"TEST-quiet after restart","silent":true}'
+yv iso restart
+wait_for_preview() {
+  for i in $(seq 80); do
+    yv state --full | jq -e --arg text "$1" 'any(.snapshot.slackInbox[]; .id == "C0GENERAL" and (.preview | contains($text)))' >/dev/null && return
+    sleep 0.2
+  done
+  return 1
+}
+wait_for_preview 'TEST-quiet after restart'
+for vp in desktop mobile; do
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  yv drive new --viewport "$vp" --out ".verify/slack-mute-quiet-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{shot:"after-restart"},{expect:{css:".slack-row",hasText:"general"},count:0}]')"
+done
+curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"you","channel":"C0GENERAL","user":"UANA","text":"<@UOWNER> TEST-mention after restart"}'
+wait_for_preview 'TEST-mention after restart'
+for vp in desktop mobile; do
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  yv drive new --viewport "$vp" --out ".verify/slack-mute-mention-$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [{expect:"css:.slack-row[title*=TEST-mention] .slack-unread",text:"1"},{shot:"mention-after-restart"}]')"
+done
+```
+
 ### unread-channel-and-selected-row-look-different
 
 An unread Slack channel without mentions shows a dot beside its title. The open
