@@ -1,0 +1,22 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "connectors",
+      "at": "2026-12-06T17:59:18.466Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "all-accounts-render-together",
+          "status": "pass",
+          "ms": 30311
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

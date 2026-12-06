@@ -1,0 +1,88 @@
+{
+  "ok": false,
+  "route": "connectors",
+  "build": {
+    "sha": "1ffa33d37d2a2f3b989f9d5c28929a373a0b674c",
+    "short": "1ffa33d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T17:57:20.507Z"
+  },
+  "dir": ".verify/connectors-account-batch",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 14051,
+      "steps": 10,
+      "failed": {
+        "step": 3,
+        "action": {
+          "expect": "role:link:Connect GitHub on ChatGPT",
+          "count": 0
+        },
+        "reason": "expected \"role:link:Connect GitHub on ChatGPT\" to be absent or hidden",
+        "screenshot": ".verify/connectors-account-batch/fail-mobile-step3.png",
+        "aria": "- banner:\n  - button \"Open sessions\"\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - heading \"Connectors\" [level=1]\n  - button \"Check again\"\n- group \"Connectors by account\":\n  - button \"All accounts\" [pressed]\n  - button \"Claude\"\n  - button \"Codex\"\n  - button \"OpenCode · Grok · Gemini\"\n- searchbox \"Search connectors\"\n- region \"Needs you\":\n  - heading \"Needs you\" [level=2]\n  - text: \"1\"\n  - article \"Gmail\":\n    - text: Not working\n    - heading \"Gmail\" [level=3]:\n      - button \"Gmail\"\n    - paragraph: No URL configured for this server\n    - text: \"Claude: not working Codex: not added OpenCode · Grok · Gemini: not added engineering plugin\"\n    - button \"Retry\"\n- region \"Connected\":\n  - heading \"Connected\" [level=2]\n  - text: \"1\"\n  - article \"chart\":\n    - text: Connected\n    - heading \"chart widgets\" [level=3]:\n      - button \"chart\"\n      - text: widgets\n    - paragraph: Your config\n    - text: \"Claude: connected Codex: connected OpenCode · Grok · Gemini: not added 2 of 3 accounts\"\n- region \"Available\":\n  - heading \"Available\" [level=2]\n  - group \"Datadog\":\n    - strong:\n      - button \"Datadog\"\n    - text: Logs, metrics, monitors and traces · US1 site\n    - button \"Connect Datadog\": Connect\n  - group \"fake-oauth\":\n    - strong:\n      - button \"fake-oauth\"\n    - text: config.toml\n    - button \"Connect fake-oauth\": Connect\n  - group \"GitHub\":\n    - strong:\n      - button \"GitHub\"\n    - text: Repositories, issues and pull requests\n    - link \"Connect GitHub on ChatGPT\":\n      - /url: https://chatgpt.com/apps/github\n      - text: Open\n  - group \"Sentry\":\n    - strong:\n      - button \"Sentry\"\n    - text: Errors, releases and performance\n    - button \"Connect Sentry\": Connect\n  - group \"Linear\":\n    - strong:\n      - button \"Linear\"\n    - text: Issues, projects and cycles\n    - button \"Connect Linear\": Connect\n  - group \"PostHog\":\n    - strong:\n      - button \"PostHog\"\n    - text: Product analytics and flags\n    - button \"Connect PostHog\": Connect\n  - group \"Notion\":\n    - strong:\n      - button \"Notion\"\n    - text: Pages, databases and comments\n    - button \"Connect Notion\": Connect\n  - group \"Atlassian\":\n    - strong:\n      - button \"Atlassian\"\n    - text: Jira and Confluence\n    - button \"Connect Atlassian\": Connect\n  - group \"Vercel\":\n    - strong:\n      - button \"Vercel\"\n    - text: Deployments and logs\n    - button \"Connect Vercel\": Connect\n  - strong: Your own server\n  - text: Any https MCP address\n  - button \"Add\"\n- region \"Messaging\":\n  - heading \"Messaging\" [level=2]\n  - region \"Slack\":\n    - strong: Slack\n    - text: Your direct messages and the channels you choose\n    - status: Not connected\n    - list \"Steps\":\n      - listitem: Token\n      - listitem: Approve\n      - listitem: Connect\n    - paragraph: \"Crew reads your direct messages and the channels you choose, as you, through a Slack app of your own. Slack makes it from a configuration token:\"\n    - link \"Get config token\":\n      - /url: https://api.slack.com/apps\n    - list:\n      - listitem: In Slack app settings, find “Your App Configuration Tokens” and choose Generate Token.\n      - listitem: Select your workspace.\n      - listitem: Copy the Refresh Token (it starts with xoxe-) and paste it below.\n    - text: Configuration refresh token\n    - textbox \"Configuration refresh token\":\n      - /placeholder: xoxe-…\n    - button \"Create my Slack app\" [disabled]\n    - paragraph: Tokens stay on this host, readable by you alone.\n    - list:\n      - listitem:\n        - text: Who can request tool use\n        - paragraph: Whoever approves an agent's app can request tool use. Other people need approval in the place session.\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 54%\": iso-host 0% · 54%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/connectors-account-batch/while-checking-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 16235,
+      "steps": 10,
+      "failed": {
+        "step": 3,
+        "action": {
+          "expect": "role:link:Connect GitHub on ChatGPT",
+          "count": 0
+        },
+        "reason": "expected \"role:link:Connect GitHub on ChatGPT\" to be absent or hidden",
+        "screenshot": ".verify/connectors-account-batch/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - text: No sessions yet.\n- separator \"Resize the sessions sidebar\"\n- heading \"Connectors\" [level=1]\n- paragraph: The services your sessions and mates can use. Connect one once per account and every session on that account has it.\n- button \"Check again\"\n- group \"Connectors by account\":\n  - button \"All accounts\" [pressed]\n  - button \"Claude\"\n  - button \"Codex\"\n  - button \"OpenCode · Grok · Gemini\"\n- searchbox \"Search connectors\"\n- region \"Needs you\":\n  - heading \"Needs you\" [level=2]\n  - text: \"1\"\n  - article \"Gmail\":\n    - text: Not working\n    - heading \"Gmail\" [level=3]:\n      - button \"Gmail\"\n    - paragraph: No URL configured for this server\n    - text: \"Claude: not working Codex: not added OpenCode · Grok · Gemini: not added engineering plugin\"\n    - button \"Retry\"\n- region \"Connected\":\n  - heading \"Connected\" [level=2]\n  - text: \"1\"\n  - article \"chart\":\n    - text: Connected\n    - heading \"chart widgets\" [level=3]:\n      - button \"chart\"\n      - text: widgets\n    - paragraph: Your config\n    - text: \"Claude: connected Codex: connected OpenCode · Grok · Gemini: not added 2 of 3 accounts\"\n- region \"Available\":\n  - heading \"Available\" [level=2]\n  - paragraph: Each signs in on the service’s own page.\n  - group \"Datadog\":\n    - strong:\n      - button \"Datadog\"\n    - text: Logs, metrics, monitors and traces · US1 site\n    - button \"Connect Datadog\": Connect\n  - group \"fake-oauth\":\n    - strong:\n      - button \"fake-oauth\"\n    - text: config.toml\n    - button \"Connect fake-oauth\": Connect\n  - group \"GitHub\":\n    - strong:\n      - button \"GitHub\"\n    - text: Repositories, issues and pull requests\n    - link \"Connect GitHub on ChatGPT\":\n      - /url: https://chatgpt.com/apps/github\n      - text: Open\n  - group \"Sentry\":\n    - strong:\n      - button \"Sentry\"\n    - text: Errors, releases and performance\n    - button \"Connect Sentry\": Connect\n  - group \"Linear\":\n    - strong:\n      - button \"Linear\"\n    - text: Issues, projects and cycles\n    - button \"Connect Linear\": Connect\n  - group \"PostHog\":\n    - strong:\n      - button \"PostHog\"\n    - text: Product analytics and flags\n    - button \"Connect PostHog\": Connect\n  - group \"Notion\":\n    - strong:\n      - button \"Notion\"\n    - text: Pages, databases and comments\n    - button \"Connect Notion\": Connect\n  - group \"Atlassian\":\n    - strong:\n      - button \"Atlassian\"\n    - text: Jira and Confluence\n    - button \"Connect Atlassian\": Connect\n  - group \"Vercel\":\n    - strong:\n      - button \"Vercel\"\n    - text: Deployments and logs\n    - button \"Connect Vercel\": Connect\n  - strong: Your own server\n  - text: Any https MCP address\n  - button \"Add\"\n- region \"Messaging\":\n  - heading \"Messaging\" [level=2]\n  - paragraph: Your own Slack, and who can talk to your mates there.\n  - region \"Slack\":\n    - strong: Slack\n    - text: Your direct messages and the channels you choose\n    - status: Not connected\n    - list \"Steps\":\n      - listitem: Token\n      - listitem: Approve\n      - listitem: Connect\n    - paragraph: \"Crew reads your direct messages and the channels you choose, as you, through a Slack app of your own. Slack makes it from a configuration token:\"\n    - link \"Get config token\":\n      - /url: https://api.slack.com/apps\n    - list:\n      - listitem: In Slack app settings, find “Your App Configuration Tokens” and choose Generate Token.\n      - listitem: Select your workspace.\n      - listitem: Copy the Refresh Token (it starts with xoxe-) and paste it below.\n    - text: Configuration refresh token\n    - textbox \"Configuration refresh token\":\n      - /placeholder: xoxe-…\n    - button \"Create my Slack app\" [disabled]\n    - paragraph: Tokens stay on this host, readable by you alone.\n    - list:\n      - listitem:\n        - text: Who can request tool use\n        - paragraph: Whoever approves an agent's app can request tool use. Other people need approval in the place session.\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 61%\": iso-host 0% · 61%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-account-batch/while-checking-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 3 {\"expect\":\"role:link:Connect GitHub on ChatGPT\",\"count\":0}: expected \"role:link:Connect GitHub on ChatGPT\" to be absent or hidden",
+      "hint": "see .verify/connectors-account-batch/fail-mobile-step3.png and the aria snapshot"
+    },
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"expect\":\"role:link:Connect GitHub on ChatGPT\",\"count\":0}: expected \"role:link:Connect GitHub on ChatGPT\" to be absent or hidden",
+      "hint": "see .verify/connectors-account-batch/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "adf8ce5276e07fc58cc1703c692a7c0b67b3dd13",
+    "short": "adf8ce5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-06T17:58:46.893Z"
+  },
+  "dir": ".verify/connectors-account-batch",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 14786,
+      "steps": 15,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/connectors-account-batch/while-checking-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/connectors-account-batch/all-accounts-ready-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 14454,
+      "steps": 15,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-account-batch/while-checking-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/connectors-account-batch/all-accounts-ready-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

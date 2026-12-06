@@ -1,0 +1,162 @@
+{
+  "v": 1,
+  "claim": "Connectors inserts cards and shifts Messaging as individual account probes finish. Show a single completed list for the selected scope and keep it during refresh.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-connectors-stable-scroll",
+  "base": "acc6b8f8997544a8d4b0011765ebf9de5e3ec693",
+  "head": "adf8ce5276e07fc58cc1703c692a7c0b67b3dd13",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/connectors.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T17:58:00.924Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "1ffa33d37d2a2f3b989f9d5c28929a373a0b674c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "b7be50621653aa415d78cf50c92ed75fb58965e365620e0be919b9050238cd6e"
+        },
+        {
+          "path": "p1-while-checking-mobile.png",
+          "sha256": "090362072c356b2a88eb8e56fedf076558d43387df22f721dda5bec73c3f939f"
+        },
+        {
+          "path": "p1-fail-mobile-step3.png",
+          "sha256": "19e30ec5be8b8b57cea8364054646a955e55f3974a27d2813c3f293790f5a150"
+        },
+        {
+          "path": "p1-while-checking-desktop.png",
+          "sha256": "2b69b94317161166d65910f9a8ad8d0e47285488e2a164eaa46144381485fa6e"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "c3dcf3ebab44d5b1ae9fe3ad88ed781ea0975c6ee6cc14d92a2c43bdb574cd8c"
+        }
+      ],
+      "addedAt": "2026-12-06T17:58:00.966Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "1ffa33d37d2a2f3b989f9d5c28929a373a0b674c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "fd44dce18c64400ea9e5caa75b63bc0d292e27c4c5ce61ee9ef69ab6676bba1b"
+        }
+      ],
+      "addedAt": "2026-12-06T17:58:01.030Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run connectors --recipe all-accounts-render-together",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "adf8ce5276e07fc58cc1703c692a7c0b67b3dd13",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "7641ae3cc4496ba42d96000897f3e163e5fd57831b6c99de965f56f56850ded8"
+        },
+        {
+          "path": "p3-while-checking-mobile.png",
+          "sha256": "4fd8ed8cf648a8eea4ab2d613c151bf7af6b34900475a7da027bb87f0d6f6702"
+        },
+        {
+          "path": "p3-all-accounts-ready-mobile.png",
+          "sha256": "2d295318f9ffb7f2de14d6fdbdc7b8f471f378dd4cf157bdd7a50195e1538cc8"
+        },
+        {
+          "path": "p3-while-checking-desktop.png",
+          "sha256": "29e449905bf550c7a931dbbf34b2f4bf1c7460a7b7da8374bcff4954ebbd21aa"
+        },
+        {
+          "path": "p3-all-accounts-ready-desktop.png",
+          "sha256": "4d94c086a556e9a9390c7f6cb70f63f11d5bb2159b01125ffa560e981f6478ec"
+        }
+      ],
+      "addedAt": "2026-12-06T17:59:20.378Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "adf8ce5276e07fc58cc1703c692a7c0b67b3dd13",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "200ffefebc3f6b6d386aaec0340a0c9b65501604be1f0b469a0ca3e5fd3b76e9"
+        }
+      ],
+      "addedAt": "2026-12-06T17:59:20.430Z",
+      "cmd": "verify/yv design-check --base acc6b8f89975",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "adf8ce5276e07fc58cc1703c692a7c0b67b3dd13",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "eba7ad02fe9d5c20ea2792b93ccaedfef929abdb661167ea89c7b7196e3ecb66"
+        }
+      ],
+      "addedAt": "2026-12-06T17:59:20.512Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run connectors --recipe slow-engine-does-not-block-connectors && (cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "adf8ce5276e07fc58cc1703c692a7c0b67b3dd13",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-crew-connectors-head.json",
+          "sha256": "113d62104bc453b11c492217dde14cb1aa77124556cf969b2080767e9897e4a9"
+        }
+      ],
+      "addedAt": "2026-12-06T17:59:29.902Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "connectors/all-accounts-render-together"
+      ]
+    }
+  ]
+}
