@@ -1,0 +1,209 @@
+{
+  "v": 1,
+  "claim": "Connected personal Slack shows a DM and channel inbox in Crew home. Remove that section while keeping mates and Slack thread work reachable.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-hide-personal-slack",
+  "base": "acc6b8f8997544a8d4b0011765ebf9de5e3ec693",
+  "head": "cf3e58c91e0ed6299a0e452d2711b6583ea996c2",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/HomeFeed.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Yard+Slack.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/RootView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SlackListView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/scripts/screenshots.sh"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackCard.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/slackInbox.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-06T17:52:54.676Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "aa5d27abdf9362898459d5fd601265982b737720",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "66ab6dcf9c819d055d55f626e7a7db63723b6dc60f306096e3e9a4f79a9ad346"
+        },
+        {
+          "path": "p1-sidebar-desktop.png",
+          "sha256": "37c72706f026d876d3762017107c95e32986d90dc5d1dc58ebeac73ba2a2d5a8"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "b778cce399b25e16bcde63bfb26c13b7766e3db15408f9fe0cd5eaeefb8d4a0d"
+        }
+      ],
+      "addedAt": "2026-12-06T17:52:54.719Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "aa5d27abdf9362898459d5fd601265982b737720",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "6f90f302394e1a59a42cdec2efd679e878dfe02f3080df3b0506666e8fd6fce5"
+        }
+      ],
+      "addedAt": "2026-12-06T17:52:54.791Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe personal-inbox-stays-out-of-the-sidebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "cf3e58c91e0ed6299a0e452d2711b6583ea996c2",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "b0ab330f623fbede0136a878dc2ee1fd7dc1f58f0d17201c4b00ae2d604540f8"
+        },
+        {
+          "path": "p3-sidebar-desktop.png",
+          "sha256": "048c97c7d6ec351e18667f99085110c2326658d7d2a0c6f3793d14c884ed2433"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "2aafdbdf50c6bd8478cfc1e3cbb35472581b274779c1dd1095c0267925f666d4"
+        },
+        {
+          "path": "p3-sidebar-mobile.png",
+          "sha256": "2be3d6d43d837d7c5a413434528153ca1783116019302f00c4866789315311cd"
+        }
+      ],
+      "addedAt": "2026-12-06T17:53:35.287Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "cf3e58c91e0ed6299a0e452d2711b6583ea996c2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "3be637e7329d25cd57889b433dbcb05f8283d6346f7ae2e8a2b4c6bb864ae72c"
+        }
+      ],
+      "addedAt": "2026-12-06T17:53:35.332Z",
+      "cmd": "verify/yv design-check --base acc6b8f89975",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "cf3e58c91e0ed6299a0e452d2711b6583ea996c2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "359a65cbedd4293987c35ba78ba3b4b87fdd814f7f0e1eae01bfb2938a3882cf"
+        }
+      ],
+      "addedAt": "2026-12-06T17:53:35.425Z",
+      "cmd": "(cd ui && bun test) && (cd sidecar/yard-claude && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "cf3e58c91e0ed6299a0e452d2711b6583ea996c2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-crew-no-inbox-head.json",
+          "sha256": "515cad52b8215ef6d0fceca906d9239eeadc61c1383dfd6c861638137feda239"
+        }
+      ],
+      "addedAt": "2026-12-06T17:53:36.560Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "slack/personal-inbox-stays-out-of-the-sidebar"
+      ]
+    }
+  ]
+}
