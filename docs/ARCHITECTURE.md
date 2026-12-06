@@ -119,6 +119,27 @@ engine turn, including across restart. Send now interrupts a running turn
 and starts the next one with the context. The daemon marks which edit
 events it handed to the engine.
 
+## Architecture boards
+
+A board carries a semantic graph of nodes, edges and groups plus optional user
+pins. `crates/yardd/src/board.rs` validates ids, references and payload sizes.
+Edges can name resources that sit alongside their service, and a bidirectional
+edge can show an arrow at each end without adding a second relationship.
+
+`ui/src/board/layout.ts` orders the main flow in ranks, places peripheral
+integrations and resources beside their service, and reserves pinned boxes
+before placing automatic ones. On an incremental update it keeps room for
+existing boxes that still fit, then routes orthogonal edges against the
+occupied geometry. Computed coordinates stay in the renderer. The same SVG
+drawing supports sketch and clean styles using the same geometry. Board text is
+rendered as React elements, and the board bundles its Kalam font.
+
+The C1 graph in `verify/fixtures/crew-board.json` is shared by the Rust and UI
+tests and the isolated browser preview. After starting an isolated yardd,
+run `heavy bunx vite build --config test/board-preview.config.ts` from `ui/`.
+The preview is served at `/verify-board/test/board-preview.html` and lets
+verification exercise the standalone drawing at desktop and phone widths.
+
 ## Persistence
 
 yardd saves every session in SQLite: `yard.db` in `$YARD_DATA_DIR`, or `~/.yard` when that is unset.
