@@ -39,7 +39,7 @@ import { oneShot } from "./oneshot";
 import { ASK_TOOL, answeredInput, questionRequest } from "./questions";
 import { createApps } from "./apps";
 import { connectors } from "./connectors";
-import { mergeUsage, type ClaudeUsage } from "./usage";
+import { fiveHourResumeAt, mergeUsage, type ClaudeUsage } from "./usage";
 import { modeFor, PERMISSION_MODE } from "./permission";
 import { createDesign, DESIGN_ENV, DESIGN_TOOLS, designPrompt } from "./design";
 
@@ -184,6 +184,7 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
   // text land on the same item.
   let openText: string | null = null;
   let openThinking: string | null = null;
+  let resumeAt: number | null = null;
   const todos = new Map<string, unknown[]>();
 
   for await (const m of q as AsyncIterable<any>) {
@@ -271,7 +272,11 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
     }
 
     if (m.type === "rate_limit_event") {
-      usage = mergeUsage(usage, m.rate_limit_info);
+      const limit = m.rate_limit_info;
+      usage = mergeUsage(usage, limit);
+      if (limit?.status === "rejected" || limit?.rateLimitType === "five_hour") {
+        resumeAt = fiveHourResumeAt(limit);
+      }
       out({ type: "usage", usage });
       continue;
     }
@@ -280,9 +285,11 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
       todos.clear();
       openText = null;
       openThinking = null;
-      const ok = m.subtype === "success";
+      const ok = m.subtype === "success" && m.is_error !== true;
       if (!ok) emit({ type: "error", message: typeof m.result === "string" && m.result ? m.result : String(m.subtype) });
-      emit({ type: "turn_completed", status: ok ? "completed" : "failed" });
+      const retry = !ok && resumeAt !== null ? { claudeResumeAt: resumeAt } : {};
+      resumeAt = null;
+      emit({ type: "turn_completed", status: ok ? "completed" : "failed", ...retry });
     }
   }
 }

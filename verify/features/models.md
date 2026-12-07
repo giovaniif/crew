@@ -56,6 +56,38 @@ yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson
 yv state --iso map-opencode-v2 --full --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","status":"idle"}]}' | jq -e '[.snapshot.sessions[] | select(.engine == "opencode" and .model == "opencode-go/fake-go" and .effort == "high")] | length == 2'
 ```
 
+### a-long-opencode-name-keeps-the-model-picker-open
+Viewports: both
+A long OpenCode model name fits beside the separate permission control on
+desktop. The full name is available to assistive technology and the picker
+opens directly. On a phone the controls stay in session setup and the
+full label can wrap in the mate editor.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-OpenCode mate","engine":"opencode","model":"opencode-go/deepseek-v4.1-flash-1017-extended-context-preview","effort":"high","permission":"full"}}' --wait '{"op":"agent.saved"}'
+OPEN='{"click":"css:.agent-card[aria-label=\"TEST-OpenCode mate\"] .agent-message"}'
+yv drive agents --viewport desktop --out .verify/opencode-picker-desktop --steps "[$OPEN,
+  {\"eval\":\"document.querySelector('.composer').style.width = '560px'\"},
+  {\"shot\":\"composer\"},
+  {\"expect\":{\"role\":\"button\",\"name\":\"Model DeepSeek V4.1 Flash 1017 Extended Context Preview (OpenCode Go)\"}},
+  {\"expect\":\"role:button:Full access\"},
+  {\"expect\":\"css:.composer-setup\",\"count\":0},
+  {\"click\":\"css:.model-trigger\"},
+  {\"expect\":\"role:dialog:Model\"},
+  {\"shot\":\"model-picker\"}]"
+yv drive agents --viewport mobile --out .verify/opencode-picker-mobile --steps "[$OPEN,
+  {\"click\":\"role:button:Mate setup\"},
+  {\"expect\":\"role:dialog:Mate setup\"},
+  {\"expect\":\"role:button:Full access\"},
+  {\"eval\":\"(() => { const b = document.querySelector('.setup-options .model-trigger'); const chevron = b.lastElementChild.getBoundingClientRect(); return chevron.right <= b.getBoundingClientRect().right && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()\",\"equals\":true},
+  {\"shot\":\"mate-setup\"}]"
+yv drive agents --viewport mobile --steps '[
+  {"click":"role:button:Edit: TEST-OpenCode mate"},
+  {"expect":"css:.automation-pickers .model-trigger"},
+  {"eval":"(() => { const b = document.querySelector(\".automation-pickers .model-trigger\"); return b.getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()","equals":true},
+  {"shot":"mate-editor"}]'
+```
+
 ### model-list-scrolls-under-the-header
 Viewports: both
 A ten-model Codex catalog scrolls inside the picker. The speed control stays in

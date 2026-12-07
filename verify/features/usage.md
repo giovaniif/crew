@@ -192,6 +192,32 @@ yv drive 'new' --viewport mobile --steps '[{"click":"role:button:Codex · Defaul
 grep -q 'reset RateLimitResetCredit_fake1' "$(v fake)/codex.log"
 ```
 
+### claude-resumes-after-the-five-hour-limit
+Viewports: both
+The interrupted conversation shows the five-hour reset time. Crew continues
+that conversation when the reset arrives, unless the user cancels.
+
+```sh
+export YV_ISO=map-usage-quota-test
+trap 'yv iso down' EXIT
+yv iso up --env "YARD_SIDECAR=$PWD/crates/yardd/tests/fixtures/claude-quota"
+yv iso seed --profile empty
+for vp in desktop mobile; do
+  text="TEST-finish the checklist $vp [limit-delay=9000]"
+  yv api "$(jq -nc --arg text "$text" '{op:"session.create",engine:"claude",model:"claude-haiku-5-5",effort:"low",cwd:"{{plain}}",text:$text}')" --wait '{"op":"created"}' --save quota_chat=sessionId
+  yv drive 'session:{{quota_chat}}' --viewport "$vp" --out ".verify/claude-quota-$vp" --steps '[
+    {"expect":"css:.thread","text":"This session resumes at"},
+    {"expect":{"role":"button","name":"Cancel resume","exact":true}},
+    {"shot":"waiting"},
+    {"expect":"css:.thread","text":"Resuming this session.","timeout":14000},
+    {"expect":"css:.thread","text":"TEST-automatic continuation"},
+    {"expect":{"role":"button","name":"Cancel resume","exact":true},"count":0},
+    {"shot":"resumed"}]'
+done
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-cancel resume [limit-delay=25000]"}' --wait '{"op":"created"}' --save cancel_chat=sessionId
+yv drive 'session:{{cancel_chat}}' --viewport desktop --out .verify/claude-quota-cancel --steps '[{"expect":{"role":"button","name":"Cancel resume","exact":true}},{"wait":400},{"click":{"role":"button","name":"Cancel resume","exact":true}},{"expect":{"role":"button","name":"Cancel resume","exact":true},"count":0},{"shot":"cancelled"}]'
+```
+
 ## Gotchas
 - Claude's resets are read from the claude.ai usage endpoint with the account's own login (Keychain on macOS, `.credentials.json` elsewhere) and only for Claude Code's terminal User-Agent (`claude-cli/<v> (external, cli)`); any other answers "ineligible: surface". The endpoint is rate limited (429 after a burst of probes), so yardd reads the resets at most every 30 minutes per account, plus on Refresh, a new login and right after a reset. Not read through a real Mac Keychain yet: only the Linux file path was exercised against a real account.
 - Grok's allowance comes from its agent's `_x.ai/billing` (no turn), read at
