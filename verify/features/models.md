@@ -78,6 +78,7 @@ yv drive agents --viewport mobile --out .verify/opencode-picker-mobile --steps "
   {\"click\":\"role:button:Mate setup\"},
   {\"expect\":\"role:dialog:Mate setup\"},
   {\"expect\":\"role:button:Full access\"},
+  {\"eval\":\"(() => { const b = document.querySelector('.setup-options .model-trigger'); const chevron = b.lastElementChild.getBoundingClientRect(); return chevron.right <= b.getBoundingClientRect().right && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()\",\"equals\":true},
   {\"shot\":\"mate-setup\"}]"
 ```
 
