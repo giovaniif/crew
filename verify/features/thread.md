@@ -465,7 +465,7 @@ yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-l
 ### file-viewer-diagrams
 Viewports: both
 HTML artifacts render in an isolated, offline frame with host zoom controls and
-a source view. Standalone Mermaid files use the chat's safe renderer, and SVG
+a source view. Standalone Mermaid files open editable copies in Canvas using the chat's safe renderer, and SVG
 loads through a blob-backed image in the gallery; neither kind can run against the host page.
 
 ```sh
@@ -501,12 +501,12 @@ yv drive 'session:{{diagrams_sid}}' --viewport desktop --steps '[
 ]'
 yv drive 'session:{{diagrams_sid}}' --steps '[
   {"click":{"css":".prose button.file-link","hasText":"TEST Mermaid flow"}},
-  {"expect":{"css":".file-view .file-meta","hasText":"Mermaid · 2 lines"}},
-  {"expect":"css:.file-diagram .mermaid img"},
-  {"eval":"document.querySelector(\".file-diagram .mermaid img\").decode().then(() => true)","equals":true},
+  {"expect":"css:.artifact-view","text":"TEST-flow.mmd"},
+  {"expect":"css:.mermaid-stage img"},
+  {"eval":"(async () => { const img = document.querySelector(\".mermaid-stage img\"); await img.decode(); return img.src.startsWith(\"blob:\") && document.querySelectorAll(\".mermaid-stage svg, .mermaid-stage script\").length === 0; })()","equals":true},
   {"shot":"mermaid-file"},
-  {"click":"role:button:Show source"},
-  {"expect":{"css":".file-diagram .mermaid pre","hasText":"A[Cement] --> B[Trigger.dev]"}}
+  {"click":{"css":".mermaid-artifact-tools button","hasText":"Source","exact":true}},
+  {"expect":"label:Mermaid source","value":"flowchart LR\nA[Cement] --> B[Trigger.dev]\n"}
 ]'
 yv drive 'session:{{diagrams_sid}}' --steps '[
   {"click":{"css":".prose button.file-link","hasText":"TEST SVG flow"}},
