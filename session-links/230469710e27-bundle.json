@@ -1,0 +1,193 @@
+{
+  "v": 1,
+  "claim": "Manage linked sessions in their row context menu, link by dropping into a conversation, and show active continuations under pinned ancestors.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-session-link-menu-drop",
+  "base": "c2c0919351ca0f914b0972593db985221fb3411c",
+  "head": "cb9a5f8f47c8ab35f752bca14e7e452e2acfb413",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SessionLinks.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:50:36.299Z",
+  "proofs": [
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "repro",
+      "at": "5e1335a744f2e2706040af5209cea1699605a53d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "36bb60f4181b270d3e28ee23e96071f8cbab0469af8cad68268e7f7cadef29d9"
+        },
+        {
+          "path": "p6-open-session-desktop.png",
+          "sha256": "d75c924865cff6e173f6d807bb902d94eace13d89a4735f244bf82afc6029900"
+        },
+        {
+          "path": "p6-fail-desktop-step2.png",
+          "sha256": "f98f89967ea7be6b893f6d26b0f237ca798c0ad4328cb5df6a73d2bcc945feef"
+        }
+      ],
+      "addedAt": "2026-12-07T19:50:38.120Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "test",
+      "at": "5e1335a744f2e2706040af5209cea1699605a53d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "e0ccd4fd0113d7b79de1eb609731ea731d6a61d5301043a3e3b7e56710a59e34"
+        }
+      ],
+      "addedAt": "2026-12-07T19:50:38.230Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run sidebar --recipe link-from-the-row-menu-and-thread",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "cb9a5f8f47c8ab35f752bca14e7e452e2acfb413",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-8-drive.json",
+          "sha256": "bd41d7e0e717dc4eb16ef1bc4ceb0cd04a2181b79c460655fb0473e139b0fa9d"
+        },
+        {
+          "path": "p3-4-open-session-desktop.png",
+          "sha256": "1605b7be64253682997bb8968614c04a4773e9b719554663a78e266c2970182f"
+        },
+        {
+          "path": "p3-4-drag-to-session-desktop.png",
+          "sha256": "8af8f2596c7efbbf1cce388e63af5e90e106cc971b749485e796f298ed19b10a"
+        },
+        {
+          "path": "p3-4-linked-menu-desktop.png",
+          "sha256": "9b35485f088071ad8309ca73c12136a92f0d3bee263d110688242b3d5f71c97d"
+        },
+        {
+          "path": "p3-9-drive.json",
+          "sha256": "fe184c511cb7773ad923b6957efbfb09c15d5b34dbd108853d3c155b7d075b1e"
+        },
+        {
+          "path": "p3-4-linked-menu-mobile.png",
+          "sha256": "4d216eae182a155f81bf7fb11236a469db139b32af764dfd21dcd4f76f40e5bb"
+        }
+      ],
+      "addedAt": "2026-12-07T23:12:20.709Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "cb9a5f8f47c8ab35f752bca14e7e452e2acfb413",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "ea4ebc1f1474f8117b625ed419493a3442f12e027f1e88beb03aac882ad00901"
+        }
+      ],
+      "addedAt": "2026-12-07T23:12:20.755Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "cb9a5f8f47c8ab35f752bca14e7e452e2acfb413",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "c24217afc70c2a6dcb2785c33aa7cbe80c2dcc96083ebd631ad903168e4160ec"
+        }
+      ],
+      "addedAt": "2026-12-07T23:12:21.302Z",
+      "cmd": "verify/yv design-check --base c2c0919351ca",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "cb9a5f8f47c8ab35f752bca14e7e452e2acfb413",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-3-drive.json",
+          "sha256": "550f87f100a114c29213f44db2fe3632ea6e19ec203b3f879393e678b48c65bf"
+        },
+        {
+          "path": "p6-2-linked-work-desktop.png",
+          "sha256": "999ab3ebba04408796b1f33c5c48c71ec3ac8f74bc23b83198c6d68c509117ba"
+        }
+      ],
+      "addedAt": "2026-12-07T23:13:15.813Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "cb9a5f8f47c8ab35f752bca14e7e452e2acfb413",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-2-drive.json",
+          "sha256": "012b332ee2dbb6e5776d5633058293b2d0eeae2f7af1424068e3d3ca9695b6ea"
+        },
+        {
+          "path": "p7-2-linked-work-mobile.png",
+          "sha256": "b0de7aee2048e5ec7859be9246d5ffbb196f77c1f63f6866c9e971508767e51b"
+        }
+      ],
+      "addedAt": "2026-12-07T23:13:15.861Z",
+      "failedApi": []
+    }
+  ]
+}
