@@ -634,7 +634,7 @@ async fn run(app: &Arc<App>, a: &Automation, force: bool, over: &RunOverride) ->
     if let Some(base) = base {
         create["base"] = json!(base);
     }
-    let sid = crate::ws::create_session(app, None, &create, Some(&title), Some(&a.id), None, None).await?;
+    let sid = crate::ws::create_session(app, None, &create, Some(&title), Some(&a.id), None, None, None).await?;
     Ok(Ok(sid))
 }
 

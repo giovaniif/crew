@@ -44,6 +44,11 @@ pub struct Meta {
     /// The session this one was started, handed off or linked from.
     #[serde(default)]
     pub parent: Option<String>,
+    /// Stable endpoints for a handover between two yardd instances.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub handoff_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub handoff_from: Option<String>,
     /// Design sub-sessions and ordinary sessions linked for parallel work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
@@ -597,6 +602,8 @@ impl App {
             branch,
             repo,
             parent: None,
+            handoff_key: None,
+            handoff_from: None,
             kind: None,
             design: None,
             needs_design: None,
@@ -789,6 +796,9 @@ impl App {
         let turn_completed = event["type"] == "turn_completed";
         let completed = turn_completed && event["status"] == "completed";
         let turn_end = turn_completed.then(|| event["status"].as_str().map(str::to_string)).flatten();
+        let mermaid = (event["type"] == "assistant_message")
+            .then(|| event["text"].as_str().filter(|text| text.to_ascii_lowercase().contains("mermaid")).map(str::to_owned))
+            .flatten();
         let next = {
             let mut map = self.sessions.lock().unwrap();
             let Some(s) = map.get_mut(sid) else { return };
@@ -904,6 +914,9 @@ impl App {
                 None
             }
         };
+        if let Some(text) = mermaid {
+            crate::mermaid::publish(self, sid, &text);
+        }
         if let Some(when) = next {
             let _ = self.next_turns.send((sid.to_string(), when));
         }

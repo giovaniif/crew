@@ -2,6 +2,7 @@ import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FILE, Icon, IMPORT, Markdown, REFRESH } from "./App";
 import { humanSize } from "./attach";
+import { MarkdownEditor } from "./MarkdownEditor";
 import { ImageGallery } from "./ImageGallery";
 import { linkedImage, type SessionImage } from "./sessionImages";
 import { MermaidDiagram } from "./MermaidDiagram";
@@ -97,7 +98,7 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
       ) : !file ? (
         <p className="file-loading muted shimmer">Opening {name}…</p>
       ) : (
-        <FileBody key={file.path} file={file} imagePath={path} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
+        <FileBody key={file.path} file={file} imagePath={path} markdownPath={file.path} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
       )}
     </section>
   );
@@ -178,9 +179,10 @@ function FileMeta({ file, kind }: { file: { name: string; data: Uint8Array }; ki
   );
 }
 
-function FileBody({ file, imagePath, kind, line, onOpen }: { imagePath?: string; file: { name: string; data: Uint8Array }; kind: PreviewKind; line: number | null; onOpen(path: string): Promise<string | null> }) {
+function FileBody({ file, imagePath, markdownPath, kind, line, onOpen }: { markdownPath?: string; imagePath?: string; file: { name: string; data: Uint8Array }; kind: PreviewKind; line: number | null; onOpen(path: string): Promise<string | null> }) {
   const text = useMemo(() => (kind === "markdown" || kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? decodeText(file.data) ?? "" : ""), [file, kind]);
   if (kind === "markdown") {
+    if (markdownPath) return <MarkdownEditor path={markdownPath} fallback={text} />;
     return (
       <div className="file-doc">
         {/* Links inside the document resolve from its own folder. */}
