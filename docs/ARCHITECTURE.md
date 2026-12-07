@@ -279,6 +279,8 @@ Claude switches at once with `setPermissionMode` (the sidecar always passes `all
 
 **Switching engine** cannot share a thread, so it is a hand-off. Picking a model of another engine in a session asks for confirmation, then starts a new session on that engine in the same folder, with the same branch, title and sidebar group and a `parent` pointing back.
 
+The sidebar's **Handover** menu can also continue an ordinary session on another connected host. Pick the destination project, base branch if the project uses Git, and destination engine and account. The hub asks the source for a brief and starts a session on the destination using its ordinary worktree flow. Files, attachments and local edits stay on the source. Linked sessions uses the source daemon's stable handover key even when a different hub views the two hosts.
+
 - yardd builds the first message from the source session's event log, with no model call, because the source is usually out of quota.
 - The brief holds the original task, each later prompt, each turn's final answer, the uncommitted changed files and any unresolved state. It is capped at 12,000 characters, keeping the task and the most recent turns.
 - Agent text is quoted in `<earlier-work>` blocks marked as a record, not instructions.

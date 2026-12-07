@@ -879,7 +879,9 @@ export interface Actions {
   setPermission(sessionId: string, permission: Permission): void;
   /** Child session in the same folder, seeded with a brief. */
   handoff(sessionId: string, engine: Engine, model: string, effort: string, account?: string): void;
+  handoffToHost(input: { sessionId: string; host: string; cwd: string; engine: Engine; model: string; effort: string; account: string; base?: string }): Promise<{ error?: string }>;
   linkSession(sessionId: string, parent: string | null): void;
+  unlinkHandover(sessionId: string): void;
   interrupt(sessionId: string): void;
   /** Ask for a host's overload episodes older than `before` (the host message
    *  carries only the latest few). */
@@ -1373,7 +1375,17 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       setServiceTier: (sessionId, serviceTier) => post({ op: "session.setServiceTier", sessionId, serviceTier }),
       setPermission: (sessionId, permission) => post({ op: "session.setPermission", sessionId, permission }),
       handoff: (sessionId, engine, model, effort, account) => post({ op: "session.handoff", sessionId, engine, model, effort, account }),
+      handoffToHost: async ({ sessionId, host, cwd, base, ...model }) => {
+        const reply = await ask({ op: "session.handoff", sourceSessionId: sessionId, destination: { host, cwd, base }, ...model }, 6 * 60_000);
+        if (reply.op !== "created" || typeof reply.sessionId !== "string") {
+          const error = reply.error ?? "Could not confirm the handover. Check the destination before trying again.";
+          return { error: /unknown op|missing `engine`|missing `sessionId`/.test(error) ? "Update Crew on both hosts to hand over between them." : error };
+        }
+        dispatch({ t: "server", msg: reply });
+        return {};
+      },
       linkSession: (sessionId, parent) => post({ op: "session.link", sessionId, parent }),
+      unlinkHandover: (sessionId) => post({ op: "session.link", sessionId, parent: null, unlinkHandover: true }),
       interrupt: (sessionId) => post({ op: "session.interrupt", sessionId }),
       loadPressure: (host, before) => {
         dispatch({ t: "pressureLoading", host });
