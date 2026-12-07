@@ -113,3 +113,33 @@ async fn cross_host_handover_only_cancels_the_resume_after_creating_a_continuati
     assert_eq!(reply["op"], "created", "{reply}");
     box_client.wait_for("the remote scheduled resume was cleared", |m| m["op"] == "session" && m["session"]["id"] == hosted && m["session"]["handoffKey"].is_string() && m["session"]["claudeResumeAt"].is_null()).await;
 }
+
+#[tokio::test]
+async fn an_in_flight_handover_can_settle_after_the_source_restarts() {
+    let sb = Sandbox::new("claude-quota-handover-restart");
+    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let env = [("YARD_SIDECAR", fixture.to_str().unwrap())];
+    let first = sb.start_with(&env);
+    let mut client = first.client().await;
+    let id = client.create(
+        &sb.folder("project"),
+        "TEST-restart while handing over [limit-delay=5000]",
+        json!({ "engine": "claude", "model": "claude-haiku-5-5" }),
+    ).await;
+    client.wait_for("the scheduled resume", |m| m["op"] == "session" && m["session"]["id"] == id && m["session"]["claudeResumeAt"].is_number()).await;
+    client.send(json!({ "op": "session.handoff", "handoffPhase": "prepare", "sessionId": id, "holdResume": true })).await;
+    let prepared = client.wait_for("the handover hold", |m| m["op"] == "session.handoff.prepared").await;
+    let token = prepared["brief"]["resume_hold"].as_str().unwrap();
+    drop(client);
+    first.stop_yardd();
+
+    let second = sb.start_with(&env);
+    let mut client = second.client().await;
+    tokio::time::sleep(std::time::Duration::from_secs(7)).await;
+    client.send(json!({ "op": "session.open", "sessionId": id })).await;
+    let history = client.wait_for("the source transcript after the reset", |m| m["op"] == "history" && m["sessionId"] == id).await;
+    assert_eq!(history["events"].as_array().unwrap().iter().filter(|e| e["type"] == "turn_started").count(), 1);
+
+    client.send(json!({ "op": "session.handoff", "handoffPhase": "finish", "sessionId": id, "resumeHold": token, "transferred": true })).await;
+    client.wait_for("the source settled the handover", |m| m["op"] == "session" && m["session"]["id"] == id && m["session"]["claudeResumeAt"].is_null() && m["session"]["claudeResumeHold"].is_null()).await;
+}

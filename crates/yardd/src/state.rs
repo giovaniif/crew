@@ -138,6 +138,9 @@ pub struct Meta {
     /// A failed five-hour Claude turn that may resume on its current account.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub claude_resume_at: Option<u64>,
+    /// An in-flight handover can outlive the source daemon. A lost reply expires this hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claude_resume_hold: Option<ClaudeResumeHold>,
     /// Subagents (Agent calls) still at work, by item id: they can outlive
     /// the turn that started them (Claude runs them in the background), and
     /// the row says the session is working until they report.
@@ -211,10 +214,14 @@ pub enum Backend {
     },
 }
 
+#[derive(Clone, Serialize, Deserialize)]
+pub struct ClaudeResumeHold {
+    token: String,
+    until: u64,
+}
+
 pub struct Session {
     pub stop_requested: bool,
-    /// A handover is preparing another session. Let a lost reply expire so the saved retry can run.
-    pub claude_resume_hold: Option<(String, u64)>,
     pub meta: Meta,
     pub events: Vec<Value>,
     pub backend: Backend,
@@ -630,6 +637,7 @@ impl App {
             turn_ended_at: None,
             last_turn: None,
             claude_resume_at: None,
+            claude_resume_hold: None,
             background: Vec::new(),
             pending: Vec::new(),
             waiting: Vec::new(),
@@ -664,7 +672,6 @@ impl App {
                 id.clone(),
                 Session {
                     stop_requested: false,
-                    claude_resume_hold: None,
                     meta,
                     events: Vec::new(),
                     backend: Backend::Pending,
@@ -694,8 +701,8 @@ impl App {
         let mut map = self.sessions.lock().unwrap();
         let Some(s) = map.get_mut(sid) else { return };
         s.stop_requested |= stop_requested;
-        s.claude_resume_hold = None;
-        if s.meta.claude_resume_at.take().is_some() {
+        let held = s.meta.claude_resume_hold.take().is_some();
+        if s.meta.claude_resume_at.take().is_some() || held {
             self.publish_meta(&mut s.meta);
         }
     }
@@ -708,22 +715,25 @@ impl App {
             return Ok(None);
         }
         let now = now_ms();
-        anyhow::ensure!(!s.claude_resume_hold.as_ref().is_some_and(|(_, until)| *until > now), "the session is already handing over");
+        anyhow::ensure!(!s.meta.claude_resume_hold.as_ref().is_some_and(|hold| hold.until > now), "the session is already handing over");
         let token = self.id("resume-hold-");
-        s.claude_resume_hold = Some((token.clone(), now + 6 * 60 * 1000));
+        // The destination has up to 330 seconds to set up its checkout and answer.
+        s.meta.claude_resume_hold = Some(ClaudeResumeHold { token: token.clone(), until: now + 6 * 60 * 1000 });
+        self.publish_meta(&mut s.meta);
         Ok(Some(token))
     }
 
     pub fn finish_claude_resume_hold(&self, sid: &str, token: &str, transferred: bool) {
         let mut map = self.sessions.lock().unwrap();
         let Some(s) = map.get_mut(sid) else { return };
-        if s.claude_resume_hold.as_ref().is_none_or(|(id, _)| id != token) {
+        if s.meta.claude_resume_hold.as_ref().is_none_or(|hold| hold.token != token) {
             return;
         }
-        s.claude_resume_hold = None;
-        if transferred && s.meta.claude_resume_at.take().is_some() {
-            self.publish_meta(&mut s.meta);
+        s.meta.claude_resume_hold = None;
+        if transferred {
+            s.meta.claude_resume_at = None;
         }
+        self.publish_meta(&mut s.meta);
     }
 
     pub fn take_due_claude_resumes(&self) -> Vec<(String, Value)> {
@@ -733,7 +743,7 @@ impl App {
             s.meta.claude_resume_at.is_some_and(|at| at <= now)
                 && s.meta.status == "idle"
                 && !s.meta.archived
-                && s.claude_resume_hold.as_ref().is_none_or(|(_, until)| *until <= now)
+                && s.meta.claude_resume_hold.as_ref().is_none_or(|hold| hold.until <= now)
         };
         if !map.values().any(is_due) {
             return Vec::new();
@@ -749,7 +759,7 @@ impl App {
                 continue;
             }
             s.meta.claude_resume_at = None;
-            s.claude_resume_hold = None;
+            s.meta.claude_resume_hold = None;
             if let Some(last) = s.events.iter().rev().find(|e| e["type"] == "user_message") {
                 s.meta.status = "running".into();
                 due.push((s.meta.id.clone(), last.clone()));
@@ -870,7 +880,7 @@ impl App {
             if status == Some("running") && s.events.last().is_some_and(|e| e["type"] == "turn_started") {
                 s.stop_requested = false;
                 s.meta.claude_resume_at = None;
-                s.claude_resume_hold = None;
+                s.meta.claude_resume_hold = None;
             }
             if turn_completed {
                 let before_reset = s.events.last().and_then(|e| e["claudeResumeAt"].as_u64())
@@ -1012,7 +1022,6 @@ impl App {
                     l.meta.id.clone(),
                     Session {
                         stop_requested: false,
-                        claude_resume_hold: None,
                         meta: l.meta,
                         events: l.events,
                         backend: Backend::Pending,
