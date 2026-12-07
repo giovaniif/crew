@@ -17,12 +17,22 @@ function ancestors(session: SessionMeta, sessions: Record<string, SessionMeta>):
 }
 
 function family(session: SessionMeta, sessions: Record<string, SessionMeta>): SessionMeta[] {
-  const children = new Map<string, SessionMeta[]>();
-  for (const candidate of Object.values(sessions).sort((a, b) => a.createdAt - b.createdAt)) {
-    if (!candidate.parent) continue;
-    const siblings = children.get(candidate.parent) ?? [];
-    siblings.push(candidate);
-    children.set(candidate.parent, siblings);
+  const ordered = Object.values(sessions).sort((a, b) => a.createdAt - b.createdAt);
+  const byKey = new Map(ordered.flatMap((s) => s.handoffKey ? [[s.handoffKey, s]] as const : []));
+  const links = new Map<string, SessionMeta[]>();
+  const add = (from: string, to: SessionMeta) => {
+    const matches = links.get(from);
+    if (matches) matches.push(to);
+    else links.set(from, [to]);
+  };
+  for (const candidate of ordered) {
+    if (candidate.parent) add(candidate.parent, candidate);
+    const source = candidate.handoffFrom && byKey.get(candidate.handoffFrom);
+    if (source) {
+      // Handover links are independent of the manually edited parent tree.
+      add(source.id, candidate);
+      add(candidate.id, source);
+    }
   }
   const seen = new Set<string>();
   const result: SessionMeta[] = [];
@@ -30,11 +40,23 @@ function family(session: SessionMeta, sessions: Record<string, SessionMeta>): Se
     if (seen.has(current.id)) return;
     seen.add(current.id);
     result.push(current);
-    for (const child of children.get(current.id) ?? []) visit(child);
+    for (const next of links.get(current.id) ?? []) {
+      const root = ancestors(next, sessions).at(-1);
+      if (root) visit(sessions[root]);
+      visit(next);
+    }
   };
   const root = ancestors(session, sessions).at(-1);
   visit(root ? sessions[root] : session);
   return result;
+}
+
+function relationship(session: SessionMeta, linked: SessionMeta) {
+  if (session.id === linked.id) return "Current";
+  if (session.handoffFrom && session.handoffFrom === linked.handoffKey) return "Handover source";
+  if (session.handoffKey && session.handoffKey === linked.handoffFrom) return "Handover continuation";
+  if (session.parent === linked.id) return "Parent";
+  if (linked.parent === session.id) return "Child";
 }
 
 /** The row menu and the conversation drop target use the same link rules. */
@@ -43,8 +65,8 @@ export function canLinkSession(child: SessionMeta, parent: SessionMeta, sessions
     !child.agent && !parent.agent && hostOf(child) === hostOf(parent) && !ancestors(parent, sessions).includes(child.id);
 }
 
-function SessionLink({ session, detail, onClick }: { session: SessionMeta; detail?: string; onClick(): void }) {
-  const labels = [ENGINE_NAME[session.engine], detail, session.archived ? "Archived" : undefined].filter(Boolean).join(" · ");
+function SessionLink({ session, detail, host, onClick }: { session: SessionMeta; detail?: string; host?: string; onClick(): void }) {
+  const labels = [ENGINE_NAME[session.engine], detail, host, session.archived ? "Archived" : undefined].filter(Boolean).join(" · ");
   return (
     <button className="picker-item menu-item session-link" role="menuitem" onClick={onClick}>
       <EngineIcon engine={session.engine} />
@@ -56,17 +78,19 @@ function SessionLink({ session, detail, onClick }: { session: SessionMeta; detai
   );
 }
 
-export function SessionLinkMenu({ session, sessions, actions, online, close, back }: {
+export function SessionLinkMenu({ session, sessions, actions, online, close, back, hostName }: {
   session: SessionMeta;
   sessions: Record<string, SessionMeta>;
   actions: Actions;
   online: boolean;
   close(): void;
   back(): void;
+  hostName(id: string): string;
 }) {
   const [choosingParent, setChoosingParent] = useState(false);
   const [query, setQuery] = useState("");
   const linked = choosingParent ? [] : family(session, sessions).filter((s) => s.id !== session.id);
+  const showHosts = linked.some((s) => hostOf(s) !== hostOf(session));
   const candidates = choosingParent ? Object.values(sessions)
     .filter((s) => canLinkSession(session, s, sessions) &&
       (s.title + " " + ENGINE_NAME[s.engine]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
@@ -86,7 +110,7 @@ export function SessionLinkMenu({ session, sessions, actions, online, close, bac
     <>
       <div className="row-menu-note">Linked sessions</div>
       {linked.map((s) => (
-        <SessionLink key={s.id} session={s} detail={s.id === session.parent ? "Parent" : s.parent === session.id ? "Child" : undefined}
+        <SessionLink key={s.id} session={s} detail={relationship(session, s)} host={showHosts ? hostName(hostOf(s)) : undefined}
           onClick={() => { close(); actions.go({ page: "session", id: s.id }); }} />
       ))}
       {linked.length > 0 && <div className="menu-divider" />}
@@ -95,6 +119,7 @@ export function SessionLinkMenu({ session, sessions, actions, online, close, bac
         <>
           <button className="picker-item menu-item" role="menuitem" onClick={() => { setQuery(""); setChoosingParent(true); }}>{session.parent ? "Change parent session…" : "Link to a parent session…"}</button>
           {session.parent && <button className="picker-item menu-item" role="menuitem" onClick={() => { actions.linkSession(session.id, null); close(); }}>Unlink from parent</button>}
+          {session.handoffFrom && <button className="picker-item menu-item" role="menuitem" onClick={() => { actions.unlinkHandover(session.id); close(); }}>Unlink handover</button>}
         </>
       )}
       <button className="picker-item menu-item" role="menuitem" onClick={back}>Back</button>

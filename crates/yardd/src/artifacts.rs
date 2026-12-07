@@ -265,6 +265,15 @@ pub fn update_board(app: &App, sid: &str, id: &str, patch: BoardPatch) -> Result
     save(app, session, &file, versions, draft, None)
 }
 
+pub fn title_for(app: &App, sid: &str, id: &str, expected_kind: &str) -> Result<String> {
+    let artifact = read(app, sid, id, None, None)?;
+    anyhow::ensure!(
+        serde_json::to_value(artifact.draft.kind)? == expected_kind,
+        "unexpected artifact kind"
+    );
+    Ok(artifact.draft.title)
+}
+
 fn merge(target: &mut Value, patch: &Value) {
     let Some(fields) = patch.as_object() else {
         *target = patch.clone();
