@@ -1,0 +1,56 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/App.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/MermaidArtifact.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/MermaidDiagram.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/artifactKinds.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/store.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/styles.css"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "raw-svg",
+      "severity": "warn",
+      "file": "ui/src/MermaidDiagram.tsx",
+      "line": 43,
+      "text": "const themed = svg.replace(/^<svg\\b[^>]*>/, (root) =>",
+      "hint": "use <Icon d={PATH} /> like the rest of the UI"
+    }
+  ],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

@@ -1,0 +1,309 @@
+{
+  "v": 1,
+  "claim": "Chat and linked Mermaid diagrams render in Canvas with zoom, pan, and editable source on desktop and phone.",
+  "repo": "/tmp/crew-w2-canvas-mermaid",
+  "base": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+  "head": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/mermaid.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/bun.lock"
+    },
+    {
+      "status": "M",
+      "path": "ui/package.json"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/MermaidArtifact.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/MermaidDiagram.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/thread.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T14:24:50.574Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:24:50.621Z",
+      "text": "no-repro: These Canvas controls are introduced by this PR."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:24:50.660Z",
+      "text": "no-failing-test: The new workflow is covered by targeted tests and a browser walkthrough."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "51a5c08f6943b3423b32689cd0f5f80a92a630c1a868ba6019c39b37b038ffb3"
+        }
+      ],
+      "addedAt": "2026-12-07T14:24:50.696Z",
+      "cmd": "verify/yv design-check --base 3999a32116fd",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-3-C2-mermaid.png",
+          "sha256": "b607edd583328e325c38f6f52716416c0c4bf8a886b10c570b7dc85204b11c15"
+        },
+        {
+          "path": "p4-3-C2-iphone.png",
+          "sha256": "55ab47b7e1e164c7bc33920cedff8b6ca121e8301216552062e3006d37480280"
+        }
+      ],
+      "addedAt": "2026-12-07T14:24:50.790Z",
+      "text": "Approved desktop and native phone reference frames. The web phone workspace is full-screen."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "note",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-3-TEST-chart.mmd",
+          "sha256": "42d23dfc3ff21679351cfb692d0e9fa6770739c117fbde6041bf2e32471d1aba"
+        },
+        {
+          "path": "p5-3-TEST-pstack.mmd",
+          "sha256": "2c6dbf8922a53b3fe1a85d9db582338ea7291f1f37d654bc5d0e8d3060c51da8"
+        }
+      ],
+      "addedAt": "2026-12-07T14:24:52.413Z",
+      "text": "The synthetic stress fixture contains 300 leaf states. Pstack output was recovered from the original chart.mmd contents recorded before the host restart."
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-2-drive.json",
+          "sha256": "7045420c9d011cd37ab402ee0f4bd5f1cbec30eaa8f0b702cbefa33d7471da2c"
+        },
+        {
+          "path": "p6-2-chat-and-card-desktop.png",
+          "sha256": "9cfc34578f6b93afe863fd921e1fd414528fa2ac1f1ab797b9587871e8d33ec3"
+        },
+        {
+          "path": "p6-2-preview-desktop.png",
+          "sha256": "613f75d629a480e3e4ed651c3f4dc7efa63d853a7549de6a798196988b59fe30"
+        },
+        {
+          "path": "p6-2-error-desktop.png",
+          "sha256": "5dacf0748d3598459673c85f165f92667e1afe834c2add7da72d95cebfce0560"
+        },
+        {
+          "path": "p6-2-saved-desktop.png",
+          "sha256": "51c0f263a28ab8bb20312a84bc4e42f43ebd94ed68152fe2ad5a3117024673e1"
+        },
+        {
+          "path": "p6-2-statechart-fit-desktop.png",
+          "sha256": "9d7070e09f10140bc82bef7b62b09235854b632c163f955a2bbd811828ea456b"
+        },
+        {
+          "path": "p6-2-statechart-panned-desktop.png",
+          "sha256": "76325e99da63d01af14b282bba44462328e7afcff4ae5f66573d51ebcbc09563"
+        },
+        {
+          "path": "p6-2-pstack-chart-desktop.png",
+          "sha256": "5d502e8f95276660ef1dc7d4d0984a1bbaf35c3406881e994119e067c09d66d6"
+        }
+      ],
+      "addedAt": "2026-12-07T14:25:09.373Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "c57d661a89b380126b380623868665484ebfbca9ca179edaec9ed9ad5bcaaf51"
+        },
+        {
+          "path": "p7-chat-and-card-mobile.png",
+          "sha256": "05b8e540b82e59526dc2d630a50cde7490440dfe3ff9fef5eb97948f52a4c19d"
+        },
+        {
+          "path": "p7-preview-mobile.png",
+          "sha256": "b5a7348b09f9b7a21fde8bcc464ae47a9c8057244001e1f7f732d3fdfc0bc918"
+        },
+        {
+          "path": "p7-error-mobile.png",
+          "sha256": "afa0b45cc32e38503e6506fc221f1bb2be242abb414591d5c4a2bb7503ed3c4a"
+        },
+        {
+          "path": "p7-saved-mobile.png",
+          "sha256": "0115395718b75d7de383cf47a66062c48e47283aa7ea1c9a317d4e702bf934cb"
+        },
+        {
+          "path": "p7-statechart-fit-mobile.png",
+          "sha256": "42e0ea42c56647cb1b04e9d1801103a9a4bb5ba7e05b7a70d0b5fc41b4c713f4"
+        },
+        {
+          "path": "p7-statechart-panned-mobile.png",
+          "sha256": "dc9a8a0e40d6624b9169ba722f807aa497f0f45f67236e24bdfbb5a451b962c2"
+        },
+        {
+          "path": "p7-pstack-chart-mobile.png",
+          "sha256": "e90da6aa322bd6295e3ba7e50eab066cfa8a88632f87b30b5616bf385c996feb"
+        }
+      ],
+      "addedAt": "2026-12-07T14:25:21.684Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "test",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-cmd.log",
+          "sha256": "f4bb4563986d5c2fcd7de841628ca3aa7e0c231762b48f159a2696abeb1c3772"
+        }
+      ],
+      "addedAt": "2026-12-07T14:25:21.989Z",
+      "cmd": "cargo test -p yardd --bin yardd mermaid::tests && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "regression",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-file-viewer-diagrams.json",
+          "sha256": "908d3fa4fb951516a3fc388a2d840a30f581764948f3cec6197c41b0c5fa7b31"
+        }
+      ],
+      "addedAt": "2026-12-07T14:26:37.523Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "thread/file-viewer-diagrams"
+      ]
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "regression",
+      "at": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-map-mermaid.json",
+          "sha256": "53dce73f75e14ca172145e20335754e855fe041f5adb2670582a00f83c5a2f93"
+        }
+      ],
+      "addedAt": "2026-12-07T14:26:37.571Z",
+      "cmd": "verify/yv map run mermaid",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "mermaid/automatic-diagrams",
+        "mermaid/diagram-fallbacks",
+        "mermaid/safe-long-diagram-and-loading",
+        "mermaid/opens-at-latest-reply"
+      ]
+    }
+  ]
+}
