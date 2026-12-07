@@ -2,9 +2,8 @@ import type { BoardLayout, Rect } from "./layout";
 import type { Board, BoardPoint } from "./model";
 
 // Excalidraw's v2 scene contains absolute element origins and local path points.
-export function excalidrawScene(board: Board, layout: BoardLayout, style: "sketch" | "clean") {
-  const ink = "#1a1a1a";
-  const paper = "#ffffff";
+export function excalidrawScene(board: Board, layout: BoardLayout, style: "sketch" | "clean",
+  { ink, paper, noteFill }: { ink: string; paper: string; noteFill: string }) {
   const fontFamily = style === "sketch" ? 1 : 2;
   let nextSeed = 1;
 
@@ -58,7 +57,7 @@ export function excalidrawScene(board: Board, layout: BoardLayout, style: "sketc
     const height = lines * fontSize * 1.25;
     return [
       { ...element(`node:${node.id}`, "rectangle", rect, group),
-        backgroundColor: note ? "#fff1bc" : paper },
+        backgroundColor: note ? noteFill : paper },
       label(`node-label:${node.id}`, text, { x: rect.x + padding,
         y: rect.y + Math.max(padding, (rect.height - height) / 2), width, height }, fontSize, group),
     ];

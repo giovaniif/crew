@@ -34,6 +34,10 @@
   /* A QR code stays dark on light, whatever the theme, for cameras to read. */
   --qr-ink: #111111;
   --qr-paper: #ffffff;
+  /* Exported boards keep a light palette in the receiving app. */
+  --board-export-ink: #1a1a1a;
+  --board-export-paper: #ffffff;
+  --board-export-note: #fff1bc;
   --mono: "JetBrains Mono", ui-monospace, monospace;
   /* The harnesses' own brand colours, for their marks (EngineIcon.tsx). */
   --brand-claude: #d97757;
