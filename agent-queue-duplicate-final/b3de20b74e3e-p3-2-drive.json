@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "ea0f2b5f9a416da5340517df69a250227c2b8218",
+    "short": "ea0f2b5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T17:53:01.998Z"
+  },
+  "dir": ".verify/slack-echo-final-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3214,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/slack-echo-final-mobile/while-working-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
