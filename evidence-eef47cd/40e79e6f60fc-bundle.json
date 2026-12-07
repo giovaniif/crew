@@ -1,0 +1,201 @@
+{
+  "v": 1,
+  "claim": "Open a board from the thread, inspect an earlier turn, and add a sticky note on desktop and phone.",
+  "repo": "/home/giovani/.cache/crew-w3-proof/editing",
+  "base": "dd575ddaeb7bda2f3c04d921fdefc1d7b52781bd",
+  "head": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/board.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/board_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ArtifactView.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/board/BoardArtifact.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/board/BoardDrawing.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/BoardEditor.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/board/board.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/board/model.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T14:18:24.402Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:18:24.443Z",
+      "text": "no-repro: new board editing functionality"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:18:24.491Z",
+      "text": "no-failing-test: new board editing functionality"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "9e3f63420ff9672b4141f70c8d0c97af510ef617ad6e05791e923dbe4d65e63e"
+        }
+      ],
+      "addedAt": "2026-12-07T14:18:24.531Z",
+      "cmd": "verify/yv design-check --base dd575ddaeb7b",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-2-p4-C1-board-A.png",
+          "sha256": "d67fde40efd514657549da92ba1e9efb6d25de74816f552d5df1e6043613cdb6"
+        },
+        {
+          "path": "p4-2-p4-C1-board-B.png",
+          "sha256": "d8cf74b26c8000f6514470cde10c4a2321f4e2e0fbdceb2ac7d4d5230637e3d7"
+        },
+        {
+          "path": "p4-2-p4-C1-iphone.png",
+          "sha256": "ed891bf8782554cd6f13d23227d8cd561e1391616155801bf6f7fa757ea994c3"
+        }
+      ],
+      "addedAt": "2026-12-07T14:18:24.639Z",
+      "text": "Approved C1 reference drawings."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "dd6b777cb79fd2631cfe07bc32f92a8e3c76847794ffad25b66a6126748d5509"
+        },
+        {
+          "path": "p5-earlier-turn-desktop.png",
+          "sha256": "e15d5abafff3d91d86e83b55dd753d26b30ab7addfac2cca7b10c5e103baec74"
+        },
+        {
+          "path": "p5-edited-board-desktop.png",
+          "sha256": "c3596ff3e7d5266deac2ff559ffddf5ab994c8410e3d2ef83c33ee6fec5d35f2"
+        }
+      ],
+      "addedAt": "2026-12-07T14:18:38.413Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "3ced274ed4419234953f92fb2933617c6e8c17027c06a7f31cb81d03b9cd6b83"
+        },
+        {
+          "path": "p6-earlier-turn-mobile.png",
+          "sha256": "9eed06c1d7e5c1fe07a273ae375ea643275afa1f5ff9202d1bfa9f90eb3a8b06"
+        },
+        {
+          "path": "p6-edited-board-mobile.png",
+          "sha256": "9ef15904c4c09055f73605442facad93ec9f362b09338671babe46404bb54926"
+        }
+      ],
+      "addedAt": "2026-12-07T14:18:51.729Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "197ab3877a50db19b4f5aec077628bc26b00fd7b4e543c5f86f3a66c53fec9f3"
+        }
+      ],
+      "addedAt": "2026-12-07T14:18:51.770Z",
+      "cmd": "cargo test -p yardd --bin yardd board:: && (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}

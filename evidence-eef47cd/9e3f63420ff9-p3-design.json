@@ -1,0 +1,71 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "dd575ddaeb7bda2f3c04d921fdefc1d7b52781bd",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/App.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/ArtifactView.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/artifactKinds.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/board/BoardArtifact.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/board/BoardDrawing.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/BoardEditor.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/board/board.css"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/board/model.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/protocol.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/protocol.ts"
+      ]
+    }
+  ],
+  "findings": [],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

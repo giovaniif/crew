@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "session:s1a250def41610",
+  "build": {
+    "sha": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+    "short": "eef47cd",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T14:17:27.944Z"
+  },
+  "dir": ".verify/evidence/w3-board-editing-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 8564,
+      "steps": 20,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w3-board-editing-mobile/earlier-turn-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w3-board-editing-mobile/edited-board-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "document.querySelector('.board-surface .board-node[data-change=added]').textContent.includes('Build cache')",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
