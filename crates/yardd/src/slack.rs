@@ -229,6 +229,10 @@ struct AgentApp {
     /// in Slack.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     hand_over: bool,
+    /// Slack can send the DM event before returning the timestamp of a mirror.
+    /// Only this app's owner DM needs to wait for that timestamp.
+    #[serde(skip)]
+    dm_mirror: Arc<tokio::sync::Mutex<()>>,
     /// Fields this build does not know (from a newer yardd, say), kept as
     /// they are so the record travels whole when its agent moves to another
     /// host (`export_app`, `adopt_app`).
@@ -337,8 +341,6 @@ pub struct Slack {
     changed: watch::Sender<u64>,
     /// Answers are posted one at a time, so a thread reads them in order.
     posting: tokio::sync::Mutex<()>,
-    /// Slack can send the DM event before returning the timestamp of a mirror.
-    dm_mirror: tokio::sync::Mutex<()>,
     pub place_creation: tokio::sync::Mutex<()>,
     deciding: tokio::sync::Mutex<()>,
     guest_transition: Mutex<()>,
@@ -416,7 +418,6 @@ impl Slack {
             status: Mutex::new(Status { state: state.into(), ..Default::default() }),
             changed: watch::channel(0).0,
             posting: tokio::sync::Mutex::new(()),
-            dm_mirror: Default::default(),
             place_creation: Default::default(),
             deciding: Default::default(),
             guest_transition: Default::default(),
@@ -2539,7 +2540,7 @@ pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
             if let Some((token, shared)) = slack.owner_token(&record) {
                 let mut sent = Ok(());
                 for part in split(&to_mrkdwn(text), PART) {
-                    let _mirror = slack.dm_mirror.lock().await;
+                    let _mirror = record.dm_mirror.lock().await;
                     match slack.post(&token, channel, "", &part).await {
                         Ok(posted) => {
                             if let Some(ts) = posted["ts"].as_str() {
@@ -2640,7 +2641,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     let fresh = {
         // Let an in-flight mirror save its Slack timestamp before checking
         // the echo. A new message with the same text has its own timestamp.
-        let _mirror = if is_owner_dm { Some(slack.dm_mirror.lock().await) } else { None };
+        let _mirror = if is_owner_dm { Some(rec.dm_mirror.lock().await) } else { None };
         slack.first_agent_message(&agent, team, channel, ts)
     };
     if !fresh {
