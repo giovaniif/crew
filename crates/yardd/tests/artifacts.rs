@@ -164,6 +164,7 @@ async fn board_tools_publish_revisions_and_keep_user_positions_in_their_session(
     client.wait_turn_done(&sid, 0).await;
     let id = event["artifact"]["id"].as_str().unwrap();
     assert_eq!(event["artifact"]["summary"], "16 nodes");
+    let before_edit = client.next_seq(&sid);
     let edit = request(
         &mut client,
         json!({
@@ -174,6 +175,9 @@ async fn board_tools_publish_revisions_and_keep_user_positions_in_their_session(
     )
     .await;
     assert_eq!(edit["op"], "artifact.edited");
+    let edited = client.wait_event(&sid, "artifact", before_edit).await;
+    assert_eq!(edited["artifact"]["id"], id);
+    assert_eq!(edited["artifact"]["revision"], 2);
 
     let seq = client.next_seq(&sid);
     let update = json!({
