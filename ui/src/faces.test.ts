@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentColor } from "./protocol";
 import { AGENT_COLORS } from "./agents";
-import { AGENT_FACES, AGENT_RGB, avatarSvg, detailFor, faceTree, type SvgNode } from "./faces";
+import { AGENT_FACES, AGENT_RGB, avatarSvg, detailFor, faceTree, matePaint, type SvgNode } from "./faces";
 
 const ids = (svg: string) => [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 const refs = (svg: string) => [...svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
@@ -70,11 +70,31 @@ test("faces: the moving parts are there for every face, detail drops at small si
   expect(avatarSvg({ id: "g", color: "rose", face: "glasses" }, 14).length).toBeLessThan(avatarSvg({ id: "g", color: "rose", face: "glasses" }, 88).length);
 });
 
-test("the face palette matches the --agent-* colour tokens in styles.css", () => {
-  const css = readFileSync(join(import.meta.dir, "styles.css"), "utf8");
-  for (const c of Object.keys(AGENT_RGB) as AgentColor[]) {
-    const token = css.match(new RegExp(`--agent-${c}:\\s*(#[0-9a-fA-F]{6})`))?.[1];
-    expect(token?.toLowerCase()).toBe(hex(AGENT_RGB[c]));
+test("the named face and bubble colours match the native palette", () => {
+  const swift = readFileSync(join(import.meta.dir, "../../mobile/Crew/UI/Theme.swift"), "utf8");
+  for (const c of AGENT_COLORS) {
+    const token = swift.match(new RegExp(`"${c}": 0x([0-9a-f]{6})`))?.[1];
+    expect("#" + token).toBe(matePaint(c).fill);
   }
   expect(Object.keys(AGENT_RGB).sort()).toEqual([...AGENT_COLORS].sort());
+});
+
+test("custom colour keeps its hex and selects readable text at the contrast crossover", () => {
+  const luminance = (rgb: string) => {
+    const channels = rgb.slice(1).match(/../g)!.map((hex) => Number.parseInt(hex, 16) / 255);
+    return channels.reduce((sum, value, i) => {
+      return sum + [0.2126, 0.7152, 0.0722][i] * (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  };
+  const gray = Array.from({ length: 256 }, (_, n) => hex([n, n, n]) as AgentColor);
+  const saturated: number[][] = [[170, 0, 255], [164, 192, 44], [0, 103, 105]];
+  for (const color of [...gray, ...saturated.map(hex)] as AgentColor[]) {
+    const { ink, fill } = matePaint(color);
+    expect(fill).toBe(color);
+    const a = luminance(fill);
+    const b = luminance(ink);
+    expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  }
+  const custom = hex([81, 62, 112]);
+  expect(avatarSvg({ color: custom.toUpperCase() as AgentColor, face: "bot" }, 88)).toContain(`stop-color="${custom}"`);
 });

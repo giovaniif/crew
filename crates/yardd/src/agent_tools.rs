@@ -423,7 +423,11 @@ fn described(names: &str) -> Value {
                     "instructions": text("Who you are and how you work, written to yourself. Replaces the old text."),
                     "memory": text("Facts to keep in mind. Replaces the old text (remember adds a line)."),
                     "face": { "type": "string", "enum": crate::agents::FACES },
-                    "color": { "type": "string", "enum": crate::agents::COLORS },
+                    "color": {
+                        "type": "string",
+                        "description": "A named colour or a custom #RRGGBB hex colour.",
+                        "anyOf": [{ "enum": crate::agents::COLORS }, { "pattern": "^#[0-9a-fA-F]{6}$" }]
+                    },
                     "engine": { "type": "string", "enum": crate::engines::ALL },
                     "model": text("A model id this host lists for your engine; empty for the host's default."),
                     "effort": text("Reasoning effort, such as low, medium or high."),

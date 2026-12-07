@@ -126,15 +126,28 @@ struct FlowChips: View {
 struct AssistantText: View {
     let text: String
     let streaming: Bool
+    var matePaint: MatePaint?
 
     var body: some View {
+        if let matePaint {
+            content
+                .foregroundStyle(matePaint.ink)
+                .tint(matePaint.ink)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(matePaint.fill, in: .rect(cornerRadius: 16))
+        } else {
+            content.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MarkdownView(text: text)
+            MarkdownView(text: text, ink: matePaint?.ink)
             if streaming {
                 StreamingCaret().padding(.top, 4)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
