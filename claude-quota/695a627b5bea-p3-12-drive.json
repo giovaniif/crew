@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a252e3a3264",
+  "build": {
+    "sha": "3354b707b304e99af6e967300b355f6b2739242d",
+    "short": "3354b70",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:42:35.874Z"
+  },
+  "dir": ".verify/claude-quota-cancel",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 5286,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/claude-quota-cancel/cancelled-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
