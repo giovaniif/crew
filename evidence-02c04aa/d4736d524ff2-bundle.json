@@ -1,0 +1,161 @@
+{
+  "v": 1,
+  "claim": "Download the open Crew architecture board as an Excalidraw drawing on desktop and phone.",
+  "repo": "/home/giovani/.cache/crew-w3-proof/export",
+  "base": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+  "head": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/board/BoardEditor.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/excalidraw.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/excalidraw.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T14:36:00.902Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:36:00.951Z",
+      "text": "no-repro: new board export functionality"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:36:00.994Z",
+      "text": "no-failing-test: new board export functionality"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "4bf736685f83f59a759f1964e3a42040414f5a3332cda9edccb89f2e552818f5"
+        }
+      ],
+      "addedAt": "2026-12-07T14:36:01.035Z",
+      "cmd": "verify/yv design-check --base eef47cd14c4d",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-4-p4-C1-board-A.png",
+          "sha256": "d67fde40efd514657549da92ba1e9efb6d25de74816f552d5df1e6043613cdb6"
+        },
+        {
+          "path": "p4-4-p4-C1-board-B.png",
+          "sha256": "d8cf74b26c8000f6514470cde10c4a2321f4e2e0fbdceb2ac7d4d5230637e3d7"
+        },
+        {
+          "path": "p4-4-p4-C1-iphone.png",
+          "sha256": "ed891bf8782554cd6f13d23227d8cd561e1391616155801bf6f7fa757ea994c3"
+        }
+      ],
+      "addedAt": "2026-12-07T14:36:01.127Z",
+      "text": "Approved C1 reference drawings."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "3e647b7811d10a41eb003b84708c146802a07508b9617017acfdd35a782ef69c"
+        },
+        {
+          "path": "p5-2-export-control-desktop.png",
+          "sha256": "593415bbd90bb570d844853cc098dffa1e048d4d30d482302ba07261e82a6642"
+        }
+      ],
+      "addedAt": "2026-12-07T14:36:07.677Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-2-drive.json",
+          "sha256": "5aac777e9866f44155b70fb2bfc00bf4e8ab04ab43a39c7cc688cb63f8e3a717"
+        },
+        {
+          "path": "p6-2-export-control-mobile.png",
+          "sha256": "6ef310a66a90987d7d509baeee0953de6f25b6bb7e649cfe5a1917ab9dcaf0de"
+        }
+      ],
+      "addedAt": "2026-12-07T14:36:12.985Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "6cf88d7e57a5d2d1b563e99764e6df9485795b1ea9d1223fc908e4b75dc6dad2"
+        }
+      ],
+      "addedAt": "2026-12-07T14:36:13.024Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    }
+  ]
+}

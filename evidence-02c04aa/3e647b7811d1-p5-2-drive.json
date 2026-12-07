@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "route": "session:s1a250eee051d",
+  "build": {
+    "sha": "02c04aa80cc2e2799d91b897fc09a374dc43d9e0",
+    "short": "02c04aa",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T14:34:06.701Z"
+  },
+  "dir": ".verify/evidence/w3-board-export-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4700,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w3-board-export-desktop/export-control-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const create = URL.createObjectURL; URL.createObjectURL = blob => { window.boardDownload = blob; return create(blob); }; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download.endsWith('.excalidraw')) window.boardFilename = this.download; click.call(this); }; return true; })()",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(async () => { const scene = JSON.parse(await window.boardDownload.text()); return { name: window.boardFilename, type: scene.type, version: scene.version, whitePaper: ['#fff', '#ffffff'].includes(scene.appState.viewBackgroundColor), note: scene.elements.find(e => e.id === 'node:restart')?.backgroundColor, arrows: scene.elements.filter(e => e.type === 'arrow').length, hasYardd: scene.elements.some(e => e.type === 'text' && e.text.includes('Rust daemon')) }; })()",
+          "value": {
+            "name": "Crew architecture.excalidraw",
+            "type": "excalidraw",
+            "version": 2,
+            "whitePaper": true,
+            "note": "#fff1bc",
+            "arrows": 13,
+            "hasYardd": true
+          }
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

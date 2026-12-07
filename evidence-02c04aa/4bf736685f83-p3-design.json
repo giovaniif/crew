@@ -1,0 +1,35 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "eef47cd14c4d1d08496a9ee1d15e4fdffde2426f",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/board/BoardEditor.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/excalidraw.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/excalidraw.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/styles.css"
+      ]
+    }
+  ],
+  "findings": [],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

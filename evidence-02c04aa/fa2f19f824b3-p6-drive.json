@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "route": "session:s1a250e74cd4f",
+  "build": {
+    "sha": "2f3334c53dfa74d1e8de404df662ec6c4b37b677",
+    "short": "2f3334c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T14:27:37.310Z"
+  },
+  "dir": ".verify/evidence/w3-board-export-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4630,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w3-board-export-mobile/export-control-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "(() => { const create = URL.createObjectURL; URL.createObjectURL = blob => { window.boardDownload = blob; return create(blob); }; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download.endsWith('.excalidraw')) window.boardFilename = this.download; click.call(this); }; return true; })()",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(async () => { const scene = JSON.parse(await window.boardDownload.text()); return { name: window.boardFilename, type: scene.type, version: scene.version, arrows: scene.elements.filter(e => e.type === 'arrow').length, hasYardd: scene.elements.some(e => e.type === 'text' && e.text.includes('Rust daemon')) }; })()",
+          "value": {
+            "name": "Crew architecture.excalidraw",
+            "type": "excalidraw",
+            "version": 2,
+            "arrows": 13,
+            "hasYardd": true
+          }
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
