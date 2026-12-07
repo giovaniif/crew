@@ -27,7 +27,7 @@ import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, h
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
-import { SessionLinks } from "./SessionLinks";
+import { canLinkSession, SessionLinkMenu } from "./SessionLinks";
 import { SessionRename } from "./SessionRename";
 import { SessionHandover } from "./SessionHandover";
 import { PeekScope, PrLink } from "./PrHoverCard";
@@ -396,6 +396,7 @@ export function App() {
     }),
     [actions],
   );
+  const draggedSession = useRef<string | null>(null);
   // A file dropped beside the composer would otherwise make the page (or
   // the app's webview) navigate to it.
   useEffect(() => {
@@ -418,6 +419,7 @@ export function App() {
           seen={seen}
           actions={sidebarActions}
           sessions={sidebarSessions}
+          dragRef={draggedSession}
           layout={sessionLayout}
           open={drawer}
           hidden={sidebarHidden}
@@ -534,7 +536,7 @@ export function App() {
             ))}
           {route.page === "session" && state.sessions[route.id] && (
             <PeekScope sessionId={route.id} peek={actions.peekPr}>
-              <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} />
+              <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} draggedSession={draggedSession} />
             </PeekScope>
           )}
           <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
@@ -767,7 +769,7 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
   // The menu's group pages: the list of groups, then the name field for a new one.
-  const [groupPage, setGroupPage] = useState<"list" | "new" | null>(null);
+  const [groupPage, setGroupPage] = useState<"list" | "new" | "links" | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
   const [newGroup, setNewGroup] = useState("");
@@ -789,15 +791,22 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   // flips above when there is no room below, and stays inside the window.
   useLayoutEffect(() => {
     if (!menu || !more.current || !pop.current) return;
-    const at = more.current.getBoundingClientRect();
-    const { width, height } = pop.current.getBoundingClientRect();
-    const gap = 4;
-    const edge = 8;
-    const left = Math.max(edge, Math.min(at.right - width, window.innerWidth - width - edge));
-    const below = at.bottom + gap;
-    const above = at.top - gap - height;
-    const top = below + height <= window.innerHeight - edge || above < edge ? below : above;
-    setPos({ left, top: Math.max(edge, Math.min(top, window.innerHeight - height - edge)) });
+    const placeMenu = () => {
+      if (!more.current || !pop.current) return;
+      const at = more.current.getBoundingClientRect();
+      const { width, height } = pop.current.getBoundingClientRect();
+      const gap = 4;
+      const edge = 8;
+      const left = Math.max(edge, Math.min(at.right - width, window.innerWidth - width - edge));
+      const below = at.bottom + gap;
+      const above = at.top - gap - height;
+      const top = below + height <= window.innerHeight - edge || above < edge ? below : above;
+      setPos({ left, top: Math.max(edge, Math.min(top, window.innerHeight - height - edge)) });
+    };
+    placeMenu();
+    const observer = new ResizeObserver(placeMenu);
+    observer.observe(pop.current);
+    return () => observer.disconnect();
   }, [menu, confirm, groupPage]);
   useEffect(() => {
     if (!menu) return;
@@ -896,7 +905,9 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
       {menu &&
         createPortal(
           <div ref={pop} className="row-menu" role="menu" style={pos ?? { left: 0, top: 0, visibility: "hidden" }}>
-            {groupPage === "list" ? (
+            {groupPage === "links" ? (
+              <SessionLinkMenu session={s} sessions={state.sessions} actions={actions} online={online} close={close} back={() => setGroupPage(null)} />
+            ) : groupPage === "list" ? (
               <>
                 <div className="row-menu-note">Move to group</div>
                 {groups
@@ -940,6 +951,10 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
                 <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setHandingOver(true); }}>
                   <Icon d="M5 5v8a3 3 0 0 0 3 3h11m-5-5 5 5-5 5" />
                   Handover…
+                </button>
+                <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("links")}>
+                  <Icon d={BRANCH} size={14} />
+                  <span className="menu-label">Linked sessions…</span>
                 </button>
                 <button className="picker-item menu-item" role="menuitem" onClick={() => { unread || mark === "answered" ? onRead() : onUnread(); close(); }}>
                   <Icon d={unread || mark === "answered" ? CHECK : "M4 6h16v12H4ZM4 6l8 6 8-6"} size={14} />
@@ -1318,7 +1333,7 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
   return { roots: (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id)), tree };
 }
 
-function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, dragRef, onImport, onNavigate, collapseControl }: {
   state: State;
   seen: ReturnType<typeof useSeen>;
   actions: Actions;
@@ -1327,6 +1342,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   open: boolean;
   hidden: boolean;
   nativeMenu: boolean;
+  dragRef: RefObject<string | null>;
   onImport(): void;
   onNavigate(): void;
   collapseControl: ReactNode;
@@ -1365,7 +1381,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   // The row being dragged. The ref answers dragover at once; the state (the
   // dimmed row, the empty Sessions slot) renders a tick later, because
   // changing the page inside dragstart can cancel the drag or tint its image.
-  const dragRef = useRef<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const endDrag = () => {
@@ -3488,7 +3503,21 @@ function useSlackNames(items: Item[], agentId: string | undefined, actions: Acti
   return names;
 }
 
-function SessionView({ meta, state, actions, before, embedded }: { meta: SessionMeta; state: State; actions: Actions; before?: React.ReactNode; embedded?: boolean }) {
+function SessionView({ meta, state, actions, before, embedded, draggedSession }: {
+  meta: SessionMeta;
+  state: State;
+  actions: Actions;
+  before?: React.ReactNode;
+  embedded?: boolean;
+  draggedSession?: RefObject<string | null>;
+}) {
+  const [linkDrop, setLinkDrop] = useState(false);
+  useEffect(() => {
+    if (!draggedSession) return;
+    const clear = () => setLinkDrop(false);
+    window.addEventListener("dragend", clear);
+    return () => window.removeEventListener("dragend", clear);
+  }, [draggedSession]);
   const [workspace, setWorkspace] = useState(false);
   const [workspaceCollapsed, setWorkspaceCollapsed] = usePanelCollapsed("yard.workspaceCollapsed");
   const wide = !useMedia(WORKSPACE_NARROW);
@@ -3751,7 +3780,30 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
     <FileLinks.Provider value={openFile}>
     <SessionImages.Provider value={imageSession}>
     <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
-      <main className="thread" inert={expanded && !canvasChat}>
+      <main
+        className={`thread${linkDrop ? " session-link-drop" : ""}`}
+        inert={expanded && !canvasChat}
+        onDragOver={(event) => {
+          const id = draggedSession?.current;
+          const child = id ? state.sessions[id] : undefined;
+          if (!online || !child || !dragHasSession(event.dataTransfer) || !canLinkSession(child, meta, state.sessions)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          setLinkDrop(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setLinkDrop(false);
+        }}
+        onDrop={(event) => {
+          setLinkDrop(false);
+          const id = event.dataTransfer.getData(SESSION_DRAG_TYPE);
+          const child = state.sessions[id];
+          if (!online || !child || id !== draggedSession?.current || !canLinkSession(child, meta, state.sessions)) return;
+          event.preventDefault();
+          actions.linkSession(child.id, meta.id);
+        }}
+      >
+        {linkDrop && <div className="session-link-drop-note" role="status">Drop to link to this session</div>}
         {agent ? (
           <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
             {busy && online && !meta.slackAccess && (
@@ -3788,7 +3840,6 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           )}
           <span className="spacer" />
           <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
-          <SessionLinks key={`links:${meta.id}`} session={meta} sessions={state.sessions} actions={actions} online={online} icon={<Icon d={BRANCH} size={16} />} />
           {wide ? (
             <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
               <Icon d={RIGHT_PANEL} size={18} />
