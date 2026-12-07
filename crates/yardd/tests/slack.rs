@@ -265,7 +265,7 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-from the agent page" })).await;
     c.wait_turn_done(&sid, seq).await;
     let posts = |s: &Value| s["posts"].as_array().unwrap().iter().filter(|p| p["channel"] == "D0OWNER").cloned().collect::<Vec<_>>();
-    let state = fake.wait("the mirrored prompt and answer", |s| posts(s).len() == 2).await;
+    let state = fake.wait("the mirrored prompt and answer", |s| posts(s).len() >= 2).await;
     let dm = posts(&state);
     // The prompt went in as him, through his own Slack, with no "You, from
     // Crew" line: Slack shows his name and face.
@@ -278,14 +278,18 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     assert!(dm.iter().all(|p| p["thread_ts"].is_null()));
     assert!(!state["posts"].to_string().contains("TEST-old private message"));
 
-    // Slack can deliver the bot's own mirror back as an event.
+    // Slack echoes the mirror back as the owner, and a fresh message with
+    // the same text has a different timestamp.
+    let mirrored_ts = dm[0]["ts"].as_str().unwrap();
+    fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UOWNER", "text": dm[0]["text"], "ts": mirrored_ts }));
     fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UAGENT", "bot_id": "BAGENT", "text": dm[0]["text"], "ts": dm[0]["ts"] }));
     let seq = c.next_seq(&sid);
-    let ts = fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UOWNER", "text": "TEST-from Slack" }));
+    let ts = fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UOWNER", "text": "TEST-from the agent page" }));
     c.wait_turn_done(&sid, seq).await;
-    let state = fake.wait("the answer in the main DM", |s| posts(s).len() == 3).await;
+    let state = fake.wait("the answer in the main DM", |s| posts(s).len() >= 3).await;
     let dm = posts(&state);
-    assert_eq!(dm[2]["text"], "Echo: TEST-from Slack");
+    assert_eq!(dm[2]["text"], "Echo: TEST-from the agent page");
+    assert!(state["reactions"][mirrored_ts].is_null(), "{state:#}");
     assert!(dm[2]["thread_ts"].is_null());
 
     let seq = c.next_seq(&sid);
@@ -294,9 +298,10 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     fake.wait("the answer inside an explicit thread", |s| FakeSlack::posts(s, &ts).len() == 1).await;
     let messages = user_messages(&c, &sid);
     assert_eq!(messages.iter().map(|m| m["text"].as_str().unwrap()).collect::<Vec<_>>(), [
-        "TEST-old private message", "TEST-from the agent page", "TEST-from Slack", "TEST-reply in a thread",
+        "TEST-old private message", "TEST-from the agent page", "TEST-from the agent page", "TEST-reply in a thread",
     ]);
     assert_eq!(messages[2]["origin"]["sharedDm"], true);
+    assert_eq!(messages[2]["origin"]["ts"], ts);
     assert_eq!(chat_of(&mut c, &id).await, sid);
 }
 
