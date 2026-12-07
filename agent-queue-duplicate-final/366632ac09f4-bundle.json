@@ -1,0 +1,116 @@
+{
+  "v": 1,
+  "claim": "A prompt sent in Crew appears once in the mate conversation and never queues a second copy when Slack sends its DM echo.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-agent-queue-duplicate",
+  "base": "bf4e7cb6377186125f57087aad1ace70084b2524",
+  "head": "a21eace21558fbc4fbdc4082929232f8f0e1605c",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-07T17:42:56.463Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "ae14ff17252918f3736537cf6b70820246f6d2e5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "7c8f9a29b984879741dd5c8d371efc009ff88166751fddd84b64c4d5bc0fa15e"
+        }
+      ],
+      "addedAt": "2026-12-07T17:44:42.163Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe a-mirrored-prompt-stays-out-of-the-queue",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ae14ff17252918f3736537cf6b70820246f6d2e5",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "6837f50097236106bd2932b96402a4fbeb5901608da2f6cdd89f095f8060ad50"
+        },
+        {
+          "path": "p2-while-working-desktop.png",
+          "sha256": "6db6ceec604fbae8f1548a91f07c07e4fcb34612a38f03025eebe01a8fdb5368"
+        },
+        {
+          "path": "p2-fail-desktop-step4.png",
+          "sha256": "7235a51ddeb0098ec00ab745266c714232cadcf8f2faa04d952c1f02e4478d1d"
+        }
+      ],
+      "addedAt": "2026-12-07T17:45:07.778Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a21eace21558fbc4fbdc4082929232f8f0e1605c",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "f75b3b102ed15439d86494fadbc87fd0dbeab414f0b4916dc97bccbf0cd8780b"
+        },
+        {
+          "path": "p3-2-while-working-desktop.png",
+          "sha256": "cdb09327523c236865a2fd0df122120456453a26e9472c7a2db8dfb7a5d400a7"
+        },
+        {
+          "path": "p3-4-drive.json",
+          "sha256": "9d38ad8fdc455eaad7ec52df4ea0fe41a5ec06bf8569f7990a8f088deb059f5f"
+        },
+        {
+          "path": "p3-2-while-working-mobile.png",
+          "sha256": "e4a977039cbc19e8330898420a8e77475685a3979708594c61d2c65ae7227a78"
+        }
+      ],
+      "addedAt": "2026-12-07T17:58:45.061Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "a21eace21558fbc4fbdc4082929232f8f0e1605c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "2cbda62a59aa78862360e9f059ce9b2c18e38614d43596958cf501c68dd10bf4"
+        }
+      ],
+      "addedAt": "2026-12-07T17:58:45.106Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack",
+      "exit": 0
+    }
+  ]
+}
