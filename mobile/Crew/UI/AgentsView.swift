@@ -35,7 +35,7 @@ struct AgentAvatar: View {
         guard let atlas = raster else { return [] }
         let columns = AgentRules.faces.count
         let width = atlas.width / columns
-        let rows = AgentRules.colors.count + 1
+        let rows = AgentRules.colors.count
         let height = atlas.height / rows
         return (0..<(columns * rows)).compactMap { index in
             atlas.cropping(to: CGRect(x: index % columns * width, y: index / columns * height, width: width, height: height))
@@ -46,14 +46,15 @@ struct AgentAvatar: View {
     var body: some View {
         let hash = id.utf16.reduce(UInt32(0)) { $0 &* 31 &+ UInt32($1) }
         let faceIndex = AgentRules.faces.firstIndex(of: face) ?? Int(hash % UInt32(AgentRules.faces.count))
-        let custom = color.hasPrefix("#")
-        let colorIndex = custom ? AgentRules.colors.count : AgentRules.colors.firstIndex(of: color) ?? AgentRules.colors.count - 1
-        let index = colorIndex * AgentRules.faces.count + faceIndex
+        // Use the neutral row of the existing artwork as a shaded base.
+        let index = (AgentRules.colors.count - 1) * AgentRules.faces.count + faceIndex
         let paint = MatePaint(color)
         Group {
             if Self.faces.indices.contains(index) {
                 Image(uiImage: Self.faces[index]).resizable().scaledToFit()
-                    .colorMultiply(custom ? paint.avatarTint : .white)
+                    .saturation(0)
+                    .brightness(0.39)
+                    .colorMultiply(paint.avatarTint)
             } else {
                 Image(systemName: "face.smiling.fill").resizable().scaledToFit()
                     .foregroundStyle(paint.fill)
