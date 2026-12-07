@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run sidebar --recipe link-from-the-row-menu-and-thread
+# exit 1 after 19552 ms at 5e1335a744f2e2706040af5209cea1699605a53d
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "sidebar",
+      "at": "2026-12-07T19:50:57.770Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "link-from-the-row-menu-and-thread",
+          "status": "fail",
+          "ms": 17682,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"expect\":\"role:menuitem:Linked sessions…\"}: for: Timeout 10000ms exceeded.",
+              "hint": "see .verify/link-menu-desktop/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": "\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- main:\\n  - heading \\\"TEST-hello from Claude\\\" [level=1]\\n  - code: yard/test-hello-from-claude-8e11\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Linked sessions\\\"\\n  - button \\\"Collapse workspace\\\" [expanded]\\n  - button \\\"Delete\\\"\\n  - text: TEST-hello from Claude 4:50 PM 4:50 PM\\n  - paragraph: \\\"Echo: TEST-hello from Claude\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Haiku 5.5\\\": Haiku 5.5\\n  - 'button \\\"Account: Claude, Default\\\"'\\n  - button \\\"Effort Medium\\\": Medium\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\" [pressed]\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\"\\n  - tablist \\\"Terminals\\\":\\n    - tab \\\"1\\\" [selected]\\n    - button \\\"Close terminal\\\"\\n    - button \\\"New terminal\\\"\\n    - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 73%\\\": iso-host 0% · 73%\\n- button \\\"Report a bug\\\"\\n- menu:\\n  - menuitem \\\"Rename…\\\"\\n  - menuitem \\\"Handover…\\\"\\n  - menuitem \\\"Mark as unread\\\"\\n  - menuitem \\\"Pin\\\"\\n  - menuitem \\\"Move to group…\\\"\\n  - menuitem \\\"Archive\\\"\\n  - menuitem \\\"Delete…\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \".verify/link-menu-desktop/open-session-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"expect\\\":\\\"role:menuitem:Linked sessions…\\\"}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see .verify/link-menu-desktop/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "sidebar/link-from-the-row-menu-and-thread",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

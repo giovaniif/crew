@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "route": "session:s1a2520d63b321",
+  "build": {
+    "sha": "cbd0ad86a2ded46522c599683ba657c373ee5808",
+    "short": "cbd0ad8",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:48:57.544Z"
+  },
+  "dir": ".verify/link-menu-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6303,
+      "steps": 11,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/link-menu-desktop/open-session-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/link-menu-desktop/drag-to-session-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/link-menu-desktop/linked-menu-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
