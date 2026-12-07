@@ -147,7 +147,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                     // hosted-copy ops speak for a hub: only another yardd (no
                     // Origin) sends them. Checked before routing, so no id in
                     // the op can send one on to a host either.
-                    if browser && !msg["op"].as_str().is_none_or(crate::agents::window_may_send) {
+                    if browser && !msg["op"].as_str().is_none_or(|op| crate::agents::window_may_send(op) && !handoff::internal(op)) {
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
                         continue;
                     }
@@ -392,6 +392,7 @@ pub async fn create_session(
     automation: Option<&str>,
     agent: Option<&str>,
     origin: Option<&Value>,
+    handoff: Option<&handoff::BetweenHosts>,
 ) -> Result<String> {
     let engine = str_field(msg, "engine")?;
     let model = str_field(msg, "model")?;
@@ -469,6 +470,10 @@ pub async fn create_session(
         m.slack_place = place.map(str::to_string);
         if place.is_some() { m.title_source = Some("user".into()); }
         m.service_tier = service_tier.map(str::to_string);
+        if let Some(source) = handoff {
+            m.handoff_from = Some(source.key.clone());
+            m.group = source.group.clone();
+        }
     });
     if let Some(direct) = direct {
         let mut created = json!({ "op": "created", "sessionId": sid });
@@ -516,7 +521,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
     }
     match msg["op"].as_str().unwrap_or("") {
         "session.create" => {
-            create_session(app, Some(direct), msg, None, None, None, None).await?;
+            create_session(app, Some(direct), msg, None, None, None, None, None).await?;
         }
         "skills.list" => {
             let cwd = msg["cwd"].as_str().unwrap_or("").to_string();

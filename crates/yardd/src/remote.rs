@@ -1134,6 +1134,9 @@ async fn url_for(conn: &mut watch::Receiver<Conn>, pending: &mut Pending) -> Opt
 
 /// Which host an op is for, when it is not for this yardd.
 pub fn route(msg: &Value) -> Option<String> {
+    if msg["op"] == "session.handoff.toHost" {
+        return None;
+    }
     // A Slack approval goes where the agent's app keeps it
     // (`slack::approval_host`).
     if crate::slack::is_access_approval(msg) {
@@ -2015,14 +2018,18 @@ fn request_timeout() -> Duration {
 /// agent keeps collecting if the user closes its tab, and a remote agent's
 /// message reaches its host whoever sent it. Answered by the first reply with
 /// its `ref`. Never accepts arbitrary URLs.
-pub async fn request(app: &Arc<App>, host: &str, mut msg: Value) -> Result<Value> {
+pub async fn request(app: &Arc<App>, host: &str, msg: Value) -> Result<Value> {
+    request_for(app, host, msg, request_timeout()).await
+}
+
+pub async fn request_for(app: &Arc<App>, host: &str, mut msg: Value, timeout: Duration) -> Result<Value> {
     let (conn, _, _) = app.remotes.lookup(host).context("unknown host")?;
     let connection = conn.borrow().clone();
     anyhow::ensure!(connection.status == "connected", "host is offline");
     let url = connection.url.context("host has no connection")?;
     let reference = app.id("context-read-");
     msg["ref"] = json!(reference);
-    tokio::time::timeout(request_timeout(), async {
+    tokio::time::timeout(timeout, async {
         let (mut socket, _) = tokio_tungstenite::connect_async(url).await?;
         socket.send(Message::Text(msg.to_string())).await?;
         while let Some(frame) = socket.next().await {

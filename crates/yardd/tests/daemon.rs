@@ -1400,6 +1400,49 @@ async fn a_hub_runs_sessions_on_a_direct_host() {
 }
 
 #[tokio::test]
+async fn handover_between_hosts_keeps_a_linked_continuation() {
+    let remote_sb = Sandbox::new("handoff-destination");
+    let remote = remote_sb.start();
+    let hub_sb = Sandbox::new("handoff-source");
+    let hub = hub_sb.start();
+    let mut c = hub.client().await;
+    c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
+    let hosts = c.wait_for("the handover destination", |m| m["op"] == "hosts" && m["hosts"][0]["status"] == "connected").await;
+    let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
+    let source = c.create(&hub_sb.folder("project"), "TEST-prepare a release checklist", json!({ "permission": "plan" })).await;
+    c.wait_turn_done(&source, 0).await;
+    let launch = |sid: &str, host: &str, cwd: String| json!({
+        "op": "session.handoff.toHost", "sessionId": sid, "host": host, "cwd": cwd,
+        "engine": "codex", "model": "fake-fast", "effort": "low", "ref": "handover",
+    });
+    let mark = c.mark();
+    c.send(launch(&source, &host, remote_sb.folder("project"))).await;
+    let reply = c.wait_after(mark, "remote continuation created", |m| m["ref"] == "handover").await;
+    assert_eq!(reply["op"], "created", "{reply}");
+    let child = reply["sessionId"].as_str().unwrap();
+    assert!(child.starts_with(&format!("{host}~")));
+    c.wait_turn_done(child, 0).await;
+    let meta = c.wait_for("linked remote metadata", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["handoffFrom"].is_string()).await;
+    let original = c.wait_for("the source's link key", |m| m["op"] == "session" && m["session"]["id"] == source && m["session"]["handoffKey"].is_string()).await;
+    assert_eq!(meta["session"]["handoffFrom"], original["session"]["handoffKey"]);
+    assert_eq!(meta["session"]["permission"], "plan");
+    let prompt = c.wait_event(child, "user_message", 0).await;
+    assert!(prompt["text"].as_str().unwrap().contains("TEST-prepare a release checklist"));
+    assert!(prompt["text"].as_str().unwrap().contains("on another host"));
+
+    let mark = c.mark();
+    c.send(launch(child, "local", hub_sb.folder("return"))).await;
+    let reply = c.wait_after(mark, "local continuation created", |m| m["ref"] == "handover").await;
+    assert_eq!(reply["op"], "created", "{reply}");
+    let returned = reply["sessionId"].as_str().unwrap();
+    assert!(!returned.contains('~'));
+    c.wait_turn_done(returned, 0).await;
+    let returned_meta = c.wait_for("linked local metadata", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["handoffFrom"].is_string()).await;
+    let hosted = c.wait_for("the remote continuation's link key", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["handoffKey"].is_string()).await;
+    assert_eq!(returned_meta["session"]["handoffFrom"], hosted["session"]["handoffKey"]);
+}
+
+#[tokio::test]
 async fn a_page_s_first_op_reaches_a_connected_host_while_its_own_connection_opens() {
     // Every page gets its own connection from the hub to each host, opened
     // when the page connects. A page that asks right away (a reload, a phone
