@@ -6,6 +6,7 @@ struct HomeFeedView: View {
     @Environment(\.horizontalSizeClass) private var size
     @State private var query = ""
     @State private var deleting: AgentInfo?
+    private let feedInset: CGFloat = 16
 
     var body: some View {
         @Bindable var app = app
@@ -26,8 +27,11 @@ struct HomeFeedView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HostStatsPill(yard: yard)
                     .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, feedInset)
                 filters(feed)
             }
+            // The filter scroller owns its margins so its edge reaches the list edge.
+            .listRowInsets(.horizontal, 0)
             .listRowSeparator(.hidden)
             if case .offline(let problem) = yard.link {
                 OfflineRow(reason: problem) { yard.resume() }.listRowSeparator(.hidden)
@@ -134,13 +138,13 @@ struct HomeFeedView: View {
                 .padding(.vertical, 8)
             }
         }
-        .contentMargins(.horizontal, 10, for: .scrollContent)
+        .contentMargins(.horizontal, feedInset, for: .scrollContent)
         .scrollIndicators(.hidden)
     }
 
     private func feedRow(_ item: FeedItem) -> some View {
         row(item)
-            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+            .listRowInsets(EdgeInsets(top: 6, leading: feedInset, bottom: 6, trailing: feedInset))
     }
 
     @ViewBuilder private func row(_ item: FeedItem) -> some View {
