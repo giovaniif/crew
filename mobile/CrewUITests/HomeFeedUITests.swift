@@ -2,6 +2,36 @@ import XCTest
 
 final class HomeFeedUITests: XCTestCase {
     @MainActor
+    func testMateReplyAndFinishedStepsCanBeExpanded() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:a1"]
+        app.launch()
+
+        func textContaining(_ text: String) -> XCUIElement {
+            app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        }
+        XCTAssertTrue(textContaining("PR #418 looks good").waitForExistence(timeout: 15))
+        let preview = XCTAttachment(screenshot: app.screenshot())
+        preview.name = "Mate thread before expanding"
+        preview.lifetime = .keepAlways
+        add(preview)
+
+        let steps = app.buttons["2 steps"]
+        XCTAssertTrue(steps.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
+        steps.tap()
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
+        steps.tap()
+
+        let expand = app.buttons["Show full reply"]
+        XCTAssertTrue(expand.exists)
+        XCTAssertFalse(textContaining("The retry delay is the last follow-up.").exists)
+        expand.tap()
+        XCTAssertTrue(textContaining("The retry delay is the last follow-up.").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
     func testAllPillHasRoomAtTheStartOfTheScroller() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "home"]
