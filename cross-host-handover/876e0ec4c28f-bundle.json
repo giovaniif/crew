@@ -1,0 +1,197 @@
+{
+  "v": 1,
+  "claim": "Continue a session with its conversation brief and linked history on another connected Crew host.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-cross-host-handover",
+  "base": "399b67178dea194ba05663fcb867175fb1b1587d",
+  "head": "f446c224f5629956fd214ce7a8ce5c6e22b3640c",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/automations.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/handoff.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/naming.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SessionHandover.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SessionLinks.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/hosts.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:30:39.076Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "617b3343cc940446cdfd555c7c97f60307c18de0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "df48e4334d93e4e27dfcdab65ddbbf4a068bfc0e34438a2287d982ca2ac52260"
+        }
+      ],
+      "addedAt": "2026-12-07T19:30:39.200Z",
+      "cmd": "bash /tmp/crew-cross-host-repro.sh",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "617b3343cc940446cdfd555c7c97f60307c18de0",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "e72d4dc0b8780e80ededee5ec771f7df30a6e77ca2ae2635c0fc05dd4801c912"
+        },
+        {
+          "path": "p2-handover-desktop.png",
+          "sha256": "2359a9f6356d6e8191b5d3204432f90a7e20aaf06ad2ddb24459543e7c9a3794"
+        },
+        {
+          "path": "p2-fail-desktop-step3.png",
+          "sha256": "41f2cad87cbeb03fb3df919c9a54c1cb6bd6484990f756a2990bbdc89c022349"
+        }
+      ],
+      "addedAt": "2026-12-07T19:31:29.618Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f446c224f5629956fd214ce7a8ce5c6e22b3640c",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-7-drive.json",
+          "sha256": "c1a9bb0e3d43d7e8452ec033fa1de80afb72e709b0dad82708cc90ba3082cdce"
+        },
+        {
+          "path": "p3-4-handover-desktop.png",
+          "sha256": "daffaf322358cb753a5d693b84ee322513eaf14467e9b403f3a41c2ae4962215"
+        },
+        {
+          "path": "p3-4-destination-desktop.png",
+          "sha256": "48575f96b7ed6b1ad42d413b9620fb64786045b208f3e29b850d5de17346ac3d"
+        },
+        {
+          "path": "p3-4-linked-desktop.png",
+          "sha256": "e4806f80d4f0106e80b63db82c2b7eda30cd67dd122fe91d2dd2db6b0081a9b2"
+        },
+        {
+          "path": "p3-8-drive.json",
+          "sha256": "6e689f149d5c6f906c783055944045510c136e81b32b72837be92de628f83d2b"
+        },
+        {
+          "path": "p3-4-handover-mobile.png",
+          "sha256": "c85da1b11475480e71e25a9d7f53d3e0807eb0dfc95abd4e99dac2897bf67ee2"
+        },
+        {
+          "path": "p3-4-destination-mobile.png",
+          "sha256": "b5cf5278b013929c6d1c1eb18b3851b25d341398924ed709e4fb584afedc4d11"
+        },
+        {
+          "path": "p3-4-linked-mobile.png",
+          "sha256": "2b4e5e812a0eb9b6c4819c2f3f9d4ea4b45c490234277314f2f768e7e1d97230"
+        }
+      ],
+      "addedAt": "2026-12-07T19:57:14.906Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "f446c224f5629956fd214ce7a8ce5c6e22b3640c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "95b03ad208734e8a3f461c2026c8293b3e286a908a9023a520043e269ce59579"
+        }
+      ],
+      "addedAt": "2026-12-07T19:57:15.085Z",
+      "cmd": "verify/yv design-check --base 399b67178dea",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "f446c224f5629956fd214ce7a8ce5c6e22b3640c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "d49c226d081b098fd3ff626adc36b23c95e1349a1f441e8897bfa4119f84a9f4"
+        }
+      ],
+      "addedAt": "2026-12-07T19:57:15.375Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon handover_between_hosts_keeps_a_linked_continuation && (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}
