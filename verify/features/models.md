@@ -68,7 +68,7 @@ OPEN='{"click":"css:.agent-card[aria-label=\"TEST-OpenCode mate\"] .agent-messag
 yv drive agents --viewport desktop --out .verify/opencode-picker-desktop --steps "[$OPEN,
   {\"eval\":\"document.querySelector('.composer').style.width = '560px'\"},
   {\"shot\":\"composer\"},
-  {\"expect\":{\"role\":\"button\",\"name\":\"Model Deepseek V4.1 Flash 1017 Extended Context Preview (OpenCode Go)\"}},
+  {\"expect\":{\"role\":\"button\",\"name\":\"Model DeepSeek V4.1 Flash 1017 Extended Context Preview (OpenCode Go)\"}},
   {\"expect\":\"role:button:Full access\"},
   {\"expect\":\"css:.composer-setup\",\"count\":0},
   {\"click\":\"css:.model-trigger\"},
