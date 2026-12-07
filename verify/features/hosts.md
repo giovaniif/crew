@@ -296,7 +296,7 @@ for vp in desktop mobile; do
   STEPS=$(jq -nc --arg prompt "$prompt" --arg vp "$vp" '
   (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) +
   [{click:("role:button:Actions for " + $prompt)},{click:"role:menuitem:Handover…"},
-   {shot:"handover"},{click:"role:button:Host"},{click:"role:menuitemradio:TEST-handover"},
+   {shot:"handover"},{click:{role:"button",name:"Host",exact:true}},{click:"role:menuitemradio:TEST-handover"},
    {click:"role:button:Choose folder"},{fill:"label:Folder",value:"{{handover_repo}}/"},{press:"Enter"},
    {expect:{role:"button",name:"Handover",exact:true},enabled:true},{shot:"destination"},
    {click:{role:"button",name:"Handover",exact:true}},{expect:"css:.thread",text:"on another host"},
