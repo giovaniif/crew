@@ -60,7 +60,8 @@ yv state --iso map-opencode-v2 --full --expect '{"sessions":[{"engine":"opencode
 Viewports: both
 A long OpenCode model name fits beside the separate permission control on
 desktop. The full name is available to assistive technology and the picker
-opens directly. On a phone the controls stay in session setup.
+opens directly. On a phone the controls stay in session setup and the
+full label can wrap in the mate editor.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-OpenCode mate","engine":"opencode","model":"opencode-go/deepseek-v4.1-flash-1017-extended-context-preview","effort":"high","permission":"full"}}' --wait '{"op":"agent.saved"}'
@@ -80,6 +81,11 @@ yv drive agents --viewport mobile --out .verify/opencode-picker-mobile --steps "
   {\"expect\":\"role:button:Full access\"},
   {\"eval\":\"(() => { const b = document.querySelector('.setup-options .model-trigger'); const chevron = b.lastElementChild.getBoundingClientRect(); return chevron.right <= b.getBoundingClientRect().right && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()\",\"equals\":true},
   {\"shot\":\"mate-setup\"}]"
+yv drive agents --viewport mobile --steps '[
+  {"click":"role:button:Edit: TEST-OpenCode mate"},
+  {"expect":"css:.automation-pickers .model-trigger"},
+  {"eval":"(() => { const b = document.querySelector(\".automation-pickers .model-trigger\"); return b.getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; })()","equals":true},
+  {"shot":"mate-editor"}]'
 ```
 
 ### model-list-scrolls-under-the-header
