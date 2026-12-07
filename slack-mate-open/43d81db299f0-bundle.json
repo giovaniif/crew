@@ -1,0 +1,142 @@
+{
+  "v": 1,
+  "claim": "Opening a Slack-connected mate goes directly to the conversation. Slack thread sessions stay available from the header.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-slack-mate-history",
+  "base": "617b3343cc940446cdfd555c7c97f60307c18de0",
+  "head": "4857f5c492f65d0819a7be2fc8b7cf55968a11d6",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:27:27.319Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "892424d31634df8dd8085ae4da8c7560c54ee5b4",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "dc6193d3bbd477e0db42046eafef4fa42ad52e618e1444a4c5c3b90de6c608c4"
+        },
+        {
+          "path": "p1-conversation-mobile.png",
+          "sha256": "81ca522308243c153acc411c64eea18f375230c9f990f73e281857a408866de5"
+        },
+        {
+          "path": "p1-fail-mobile-step3.png",
+          "sha256": "a8fe64d1a71b234b801f8e104f38c0886a094f5b14d95e562e8c2b31a12f21dd"
+        },
+        {
+          "path": "p1-conversation-desktop.png",
+          "sha256": "892d52e51b3f425b3c6ab3747af88b0e9581b8c6b1e151d05b0e4cb5aa7182e8"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "f82ce41f75d52c8b1bd0e2697505a2baf45738f7aec53f1dfbc60ec68df33638"
+        }
+      ],
+      "addedAt": "2026-12-07T19:27:27.366Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "892424d31634df8dd8085ae4da8c7560c54ee5b4",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "6252b6a2c25054434cb2cd422bdac94529b7f13e413f1d415cb674bf3c5ccd60"
+        }
+      ],
+      "addedAt": "2026-12-07T19:27:27.435Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe opening-a-mate-shows-its-conversation",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4857f5c492f65d0819a7be2fc8b7cf55968a11d6",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "f221ada89bb6f8b81476d702bcb49f7e97abdab35031c73a744a5feb6ba15986"
+        },
+        {
+          "path": "p3-while-host-loads-mobile.png",
+          "sha256": "02e745af29dc0f0af42b3b2054c13782fb8c6bf599dd85bbfd6e60784c0612c6"
+        },
+        {
+          "path": "p3-2-conversation-mobile.png",
+          "sha256": "c15a00177139a4bcb31418a64f57ada08f08b735d0387a648f7f130263ce4cf7"
+        },
+        {
+          "path": "p3-while-host-loads-desktop.png",
+          "sha256": "efa412404f7ea39d854662aee051a57337dc8ae13cc4dbd8af1a03619d2d0486"
+        },
+        {
+          "path": "p3-2-conversation-desktop.png",
+          "sha256": "d4fc9794bfb1a4cdf7982860b05ee44843f1d00d3c241bdd522cfcabf3e563a4"
+        }
+      ],
+      "addedAt": "2026-12-07T19:46:48.008Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "4857f5c492f65d0819a7be2fc8b7cf55968a11d6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "5332a92bf804d511106be4edded90f51c111531bdad4e92aad38e7510629acb1"
+        }
+      ],
+      "addedAt": "2026-12-07T19:46:48.058Z",
+      "cmd": "verify/yv design-check --base 617b3343cc94",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "4857f5c492f65d0819a7be2fc8b7cf55968a11d6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "42de409543dc192ee0f2bef3bd64bbd1811a3886bd2158c918b469f66283df77"
+        }
+      ],
+      "addedAt": "2026-12-07T19:46:48.194Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    }
+  ]
+}

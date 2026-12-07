@@ -1,0 +1,97 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "4857f5c492f65d0819a7be2fc8b7cf55968a11d6",
+    "short": "4857f5c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:45:24.542Z"
+  },
+  "dir": ".verify/independent-669/remote/check",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 8662,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/independent-669/remote/check/while-host-loads-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/independent-669/remote/check/conversation-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { window.verifierPlaces = false; const observer = new MutationObserver(() => { if (document.querySelector('.agent-start .agent-places')) window.verifierPlaces = true; }); observer.observe(document.body, {childList:true,subtree:true}); return true; })()",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "window.verifierPlaces",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 9715,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/independent-669/remote/check/while-host-loads-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/independent-669/remote/check/conversation-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { window.verifierPlaces = false; const observer = new MutationObserver(() => { if (document.querySelector('.agent-start .agent-places')) window.verifierPlaces = true; }); observer.observe(document.body, {childList:true,subtree:true}); return true; })()",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "window.verifierPlaces",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
