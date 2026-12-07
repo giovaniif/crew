@@ -1372,7 +1372,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       handoffToHost: async (input) => {
         const reply = await ask({ op: "session.handoff.toHost", ...input }, 6 * 60_000);
         if (reply.op !== "created" || typeof reply.sessionId !== "string") {
-          return { error: reply.error ?? "Could not confirm the handover. Check the destination before trying again." };
+          const error = reply.error ?? "Could not confirm the handover. Check the destination before trying again.";
+          return { error: error.startsWith("unknown op") ? "Update Crew on both hosts to hand over between them." : error };
         }
         dispatch({ t: "server", msg: reply });
         return {};

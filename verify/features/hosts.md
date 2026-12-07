@@ -287,7 +287,6 @@ brief reaches the new session and Linked sessions opens the original.
 PORT=$(yv iso up --name map-hosts-handover --host-name TEST-handover | jq -er .iso.port)
 trap 'yv iso down --name map-hosts-handover' EXIT
 yv iso seed --name map-hosts-handover --profile empty
-yv var set handover_repo "$(yv var get repo --iso map-hosts-handover | jq -er .value)"
 yv api '{"op":"host.add","name":"TEST-handover","kind":"direct","url":"ws://127.0.0.1:'"$PORT"'/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-handover","status":"connected"}]}' --save handover_host='hosts[name=TEST-handover].id'
 for vp in desktop mobile; do
   prompt="TEST-Cross-host handover $vp"
@@ -297,7 +296,7 @@ for vp in desktop mobile; do
   (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) +
   [{click:("role:button:Actions for " + $prompt)},{click:"role:menuitem:Handover…"},
    {shot:"handover"},{click:{role:"button",name:"Host",exact:true}},{click:"role:menuitemradio:TEST-handover"},
-   {click:"role:button:Choose folder"},{fill:"label:Folder",value:"{{handover_repo}}/"},{press:"Enter"},
+   {click:"role:button:Choose folder"},{click:"role:option:TEST-demo-app"},
    {expect:{role:"button",name:"Handover",exact:true},enabled:true},{shot:"destination"},
    {click:{role:"button",name:"Handover",exact:true}},{expect:"css:.thread",text:"on another host"},
    {click:"role:button:Linked sessions"},{expect:{css:".session-link",hasText:"Parent"}},

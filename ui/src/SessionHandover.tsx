@@ -17,6 +17,8 @@ export function SessionHandover({ anchor, session, state, actions, onClose }: {
   const from = hostOf(session);
   const [host, setHost] = useState(from);
   const acrossHosts = host !== from;
+  const sourceOnline = hostOnline(state, from);
+  const destinationOnline = hostOnline(state, host);
   const catalog = modelsOn(state, host);
   const [engine, setEngine] = useState<Engine>(session.engine);
   const [account, setAccount] = useState(accountOf(session));
@@ -51,8 +53,8 @@ export function SessionHandover({ anchor, session, state, actions, onClose }: {
     setError("");
   };
   useEffect(() => {
-    if (acrossHosts && cwd && hostOnline(state, host)) actions.loadBranches(cwd, host);
-  }, [acrossHosts, cwd, host, hostOnline(state, host)]);
+    if (acrossHosts && cwd && destinationOnline) actions.loadBranches(cwd, host);
+  }, [acrossHosts, cwd, host, destinationOnline]);
   const branches = state.branches[branchKey(host, cwd)];
   const sourceBranch = session.branch && branches?.branches?.includes(session.branch) ? session.branch : "";
   const startBase = base ?? sourceBranch;
@@ -99,10 +101,11 @@ export function SessionHandover({ anchor, session, state, actions, onClose }: {
         </>}
       </div>
       {busy && <p className="muted">Stop the current turn or wait for it to finish before handing over.</p>}
+      {acrossHosts && !destinationOnline && <p className="muted" role="status">{hostName(state, host)} is offline.</p>}
       {error && <p className="bad small" role="alert">{error}</p>}
       <div className="popover-footer">
-        <button className="btn-text" onClick={onClose}>Cancel</button>
-        <button className="btn-primary" disabled={pending || busy || !changed || !valid || !hostOnline(state, from) || !hostOnline(state, host) || (acrossHosts && (!cwd || !!branches?.missing))} onClick={submit}>
+        <button className="btn-text" disabled={pending} onClick={onClose}>Cancel</button>
+        <button className="btn-primary" disabled={pending || busy || !changed || !valid || !sourceOnline || !destinationOnline || (acrossHosts && (!cwd || !!branches?.missing))} onClick={submit}>
           {pending ? "Handing over…" : "Handover"}
         </button>
       </div>
