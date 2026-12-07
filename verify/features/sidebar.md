@@ -436,7 +436,7 @@ for vp in desktop mobile; do
   fi
   yv drive 'session:{{linked_child}}' --viewport "$vp" --out ".verify/linked-sessions-$vp" --steps "$STEPS"
 done
-yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/sessions/archived\""},{"expect":"role:heading:Archived sessions"},{"click":"role:button:Actions for TEST-Linked PR review"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"Codex"}},{"click":{"css":".session-link","hasText":"Codex"}},{"eval":"location.hash","equals":"#/s/{{linked_child}}"}]'
+yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/sessions/archived\""},{"expect":"role:heading:Archived sessions"},{"click":"css:.archived-session-list button[aria-label=\"Actions for TEST-Linked PR review\"]"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"Codex"}},{"click":{"css":".session-link","hasText":"Codex"}},{"eval":"location.hash","equals":"#/s/{{linked_child}}"}]'
 ```
 
 ### start-and-manage-a-linked-session
