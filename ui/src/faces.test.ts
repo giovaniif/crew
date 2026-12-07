@@ -87,12 +87,14 @@ test("custom colour keeps its hex and selects readable text at the contrast cros
     }, 0);
   };
   const gray = Array.from({ length: 256 }, (_, n) => hex([n, n, n]) as AgentColor);
-  for (const color of [...gray, "#aa00ff", "#a4c02c", "#006769"] as AgentColor[]) {
+  const saturated: number[][] = [[170, 0, 255], [164, 192, 44], [0, 103, 105]];
+  for (const color of [...gray, ...saturated.map(hex)] as AgentColor[]) {
     const { ink, fill } = matePaint(color);
     expect(fill).toBe(color);
     const a = luminance(fill);
     const b = luminance(ink);
     expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
   }
-  expect(avatarSvg({ color: "#513E70", face: "bot" }, 88)).toContain('stop-color="#513e70"');
+  const custom = hex([81, 62, 112]);
+  expect(avatarSvg({ color: custom.toUpperCase() as AgentColor, face: "bot" }, 88)).toContain(`stop-color="${custom}"`);
 });

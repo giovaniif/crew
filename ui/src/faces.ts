@@ -39,7 +39,7 @@ export function matePaint(color: AgentColor) {
   const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
   const onBlack = (luminance + 0.05) / 0.05;
   const onWhite = 1.05 / (luminance + 0.05);
-  return { fill: hex(rgb), ink: onBlack >= onWhite ? "#000000" : "#ffffff" };
+  return { fill: hex(rgb), ink: hex(onBlack >= onWhite ? BLACK : WHITE) };
 }
 
 const WHITE: RGB = [255, 255, 255];
