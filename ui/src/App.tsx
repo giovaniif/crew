@@ -44,6 +44,7 @@ import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
 import { ConnectCard } from "./ConnectCard";
+import { MarkdownSession } from "./MarkdownEditor";
 import { SessionImages } from "./ImageGallery";
 import { attachedImage, sessionImages } from "./sessionImages";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
@@ -189,12 +190,29 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
     };
   }, [asked, id]);
   if (!agent) return <AgentsPage state={state} actions={actions} />;
+  // A mate's record can reach the window before its host sends the session.
+  // A known conversation must not show the first-message layout in between.
+  const host = agentHost(agent);
+  if (!chat && agent.chat && host !== "local" && !Object.hasOwn(state.home, host)) {
+    return (
+      <div className="session">
+        <main className="thread">
+          <AgentBar state={state} agent={agent} actions={actions} host={host} />
+          <div className="scroll">
+            <div className="column">
+              <div className="note" role="status">{hostOnline(state, host) ? "Loading conversation…" : `Waiting for ${hostName(state, host)} to reconnect.`}</div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
   // What it said on a host it moved away from stays there, a click away.
-  const earlier = <>
+  const earlier = <EarlierConversations state={state} actions={actions} agent={agent} />;
+  if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={<>
     <AgentPlaces state={state} actions={actions} agent={agent} />
-    <EarlierConversations state={state} actions={actions} agent={agent} />
-  </>;
-  if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={earlier} />;
+    {earlier}
+  </>} />;
   return (
     <PeekScope sessionId={chat.id} peek={actions.peekPr}>
       <SessionView key={chat.id} meta={chat} state={state} actions={actions} before={earlier} />
@@ -3515,7 +3533,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const lastTop = useRef(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scroller.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [items]);
@@ -3644,6 +3662,21 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       saveFile(read.name, read.data);
       return null;
     }
+    if (/\.(?:mmd|mermaid)$/i.test(fileLabel(path))) {
+      const result = await actions.openMermaid(meta.id, path);
+      if (result.id) {
+        openArtifact(result.id);
+        return null;
+      }
+      return result.error ?? "The diagram could not be opened.";
+    }
+    if (/\.(?:md|markdown)$/i.test(fileLabel(path))) {
+      const id = await actions.openMarkdown(meta.id, path);
+      if (id) {
+        openArtifact(id);
+        return null;
+      }
+    }
     setOpenedFile((f) => ({ path, nonce: (f?.nonce ?? 0) + 1 }));
     collapseCanvas();
     if (wide) setWorkspaceCollapsed(false);
@@ -3744,6 +3777,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   return (
     <FileLinks.Provider value={openFile}>
     <SessionImages.Provider value={imageSession}>
+    <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
     <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
       <main className="thread" inert={expanded && !canvasChat}>
         {agent ? (
@@ -3782,7 +3816,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           )}
           <span className="spacer" />
           <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
-          <SessionLinks key={`links:${meta.id}`} session={meta} sessions={state.sessions} actions={actions} online={online} icon={<Icon d={BRANCH} size={16} />} />
+          <SessionLinks key={`links:${meta.id}`} session={meta} sessions={state.sessions} actions={actions} online={online} hostName={(id) => hostName(state, id)} icon={<Icon d={BRANCH} size={16} />} />
           {wide ? (
             <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
               <Icon d={RIGHT_PANEL} size={18} />
@@ -3947,6 +3981,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       />}
       {!wide && artifact && <ArtifactSheet key={artifact.id} reference={artifact} previous={artifactPrevious} activity={boardActivity} editPending={editPending} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
     </div>
+    </MarkdownSession.Provider>
     </SessionImages.Provider>
     </FileLinks.Provider>
   );
