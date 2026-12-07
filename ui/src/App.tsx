@@ -3778,7 +3778,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           )}
           <span className="spacer" />
           <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
-          <SessionLinks key={meta.id} session={meta} sessions={state.sessions} actions={actions} online={online} icon={<Icon d={BRANCH} size={16} />} />
+          <SessionLinks key={`links:${meta.id}`} session={meta} sessions={state.sessions} actions={actions} online={online} icon={<Icon d={BRANCH} size={16} />} />
           {wide ? (
             <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
               <Icon d={RIGHT_PANEL} size={18} />

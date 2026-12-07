@@ -214,7 +214,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
 
 /// Ops that run one after another per client (see `client`), in `in_order`,
 /// which cannot wait on anything: the next one waits for each.
-const IN_ORDER: [&str; 11] = [
+const IN_ORDER: [&str; 12] = [
     "session.send",
     "artifact.get",
     "artifact.edit",
@@ -226,6 +226,7 @@ const IN_ORDER: [&str; 11] = [
     "session.setServiceTier",
     "session.setPermission",
     "session.rename",
+    "session.link",
     "session.update",
 ];
 
@@ -398,7 +399,8 @@ pub async fn create_session(
     let cwd = str_field(msg, "cwd")?;
     let parent = match &msg["parent"] {
         Value::Null => None,
-        Value::String(id) => Some(app.meta(id).context("no such parent session on this host")?),
+        Value::String(id) if !crate::private::internal(id) => Some(app.meta(id).context("no such parent session on this host")?),
+        Value::String(_) => bail!("no such parent session on this host"),
         _ => bail!("parent must be a session id"),
     };
     let service_tier = msg["serviceTier"].as_str();
@@ -949,7 +951,8 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
             let sid = str_field(msg, "sessionId")?;
             let parent = match msg.get("parent") {
                 Some(Value::Null) => None,
-                Some(Value::String(id)) => Some(id.as_str()),
+                Some(Value::String(id)) if !crate::private::internal(id) => Some(id.as_str()),
+                Some(Value::String(_)) => bail!("no such parent session on this host"),
                 _ => bail!("parent must be a session id or null"),
             };
             app.link_session(sid, parent)?;
