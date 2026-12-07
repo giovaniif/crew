@@ -44,14 +44,14 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:butt
 Viewports: desktop
 
 ```sh
-yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Review pull request #4242"},{"expect":{"css":".rv-ch-title","hasText":"Add the greeting function"},"timeout":20000},{"press":"t"},{"expect":"css:.rv-chapters.rv-build"},{"expect":{"css":".rv-steps","hasText":"TEST-fix"}},{"shot":"review-build-order"},{"press":"t"},{"expect":"css:.rv-chapters.rv-story"}]'
+yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Review pull request #4242"},{"expect":{"css":".rv-ch-title","hasText":"Add the greeting function"},"timeout":20000},{"press":"t"},{"expect":"css:.rv-chapters.order-build"},{"expect":{"css":".rv-steps","hasText":"TEST-fix"}},{"shot":"review-build-order"},{"press":"t"},{"expect":"css:.rv-chapters.order-story"}]'
 ```
 
 ### ask-why-goes-to-the-session-and-the-answer-shows-in-place
 Viewports: desktop
 
 ```sh
-yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Review pull request #4242"},{"hover":{"css":".rv-ch-row","hasText":"Add the greeting function"},"timeout":20000},{"click":{"css":".rv-ch-row:has(.rv-ch-title:text(\"Add the greeting function\")) .rv-actions button","hasText":"Ask why"}},{"fill":"css:.rv-composer textarea","value":"Why a second function?"},{"click":"role:button:Ask"},{"expect":{"css":".rv-thread .agent","hasText":"Echo"},"timeout":15000},{"shot":"review-ask"}]'
+yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"click":"role:button:Review pull request #4242"},{"hover":{"css":".rv-ch-row","hasText":"Add the greeting function"},"timeout":20000},{"click":{"css":".rv-ch-row:has(.rv-ch-title:text(\"Add the greeting function\")) .rv-actions button","hasText":"Ask why"}},{"fill":"css:.rv-composer textarea","value":"Why a second function?"},{"click":{"css":".rv-composer .btn-primary","hasText":"Ask"}},{"expect":{"css":".rv-thread .agent","hasText":"Echo"},"timeout":15000},{"shot":"review-ask"}]'
 ```
 
 ### comments-queue-then-go-together

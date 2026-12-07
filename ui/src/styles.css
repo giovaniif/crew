@@ -2591,7 +2591,8 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .session-review { flex: none; height: 24px; padding: 0 6px; font-size: 12px; }
 .rv { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; height: 100%; }
 .rv-bar { gap: 8px; }
-.rv-back { padding: 0 6px; }
+.rv-back { padding: 0 6px; white-space: nowrap; }
+.rv-bar > * { flex-shrink: 0; }
 .rv-num { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .rv-spacer { flex: 1; }
 .rv-order { flex: none; }
@@ -2711,7 +2712,7 @@ button.rv-st:hover { background: var(--side); }
 @media (max-width: 900px) {
   .rv-cols { display: flex; flex-direction: column; overflow-y: auto; }
   .rv-timeline { display: none; }
-  .rv-sheet-btn { display: inline-flex; }
+  .rv-sheet-btn { display: inline-flex; align-items: center; }
   .rv-story { overflow: visible; padding: 16px 12px 40px; order: 1; }
   .rv-rail { order: 2; overflow: visible; border-left: 0; border-top: 1px solid var(--line); padding: 12px; }
   .rv-actions { opacity: 1; }
@@ -2719,6 +2720,11 @@ button.rv-st:hover { background: var(--side); }
   .rv-ch-body { padding-left: 8px; }
   .rv-order button { padding: 0 8px; }
   .rv-tl-time { opacity: 1; }
+}
+/* A phone's bar already has the menu and Back; the order switch and History stay. */
+@media (max-width: 700px) {
+  .rv-back, .rv-num { display: none; }
+  .rv-bar { gap: 4px; }
 }
 @media (hover: none) { .rv-actions { opacity: 1; } .ln-actions { display: inline-flex; opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .rv-ch, .rv-hunk, .rv-tl-row-wrap { transition: none; } }

@@ -247,7 +247,7 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
               </p>
             )}
           </div>
-          <div className={`rv-chapters rv-${order}`}>
+          <div className={`rv-chapters order-${order}`}>
             {ordered.map((c) => (
               <Fragment key={c.key}>
                 {order === "build" && <BuildSteps chapter={c} moments={data.moments} groups={groups} cited={cited} onMoment={(m) => showMoment(m.id)} />}
