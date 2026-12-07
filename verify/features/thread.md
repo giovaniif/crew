@@ -432,16 +432,19 @@ yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"lo
 yv drive 'session:{{kinds_sid}}' --steps '[
   {"expect":"css:.workspace-tabs .file-tab","visible":false},
   {"click":{"css":".prose button.file-link","hasText":"TEST doc"}},
-  {"expect":{"css":".file-doc h3[data-level=\"1\"]","hasText":"TEST doc"}},
-  {"expect":{"css":".file-doc h3[data-level=\"2\"]","hasText":"TEST part"}},
-  {"expect":{"css":".file-doc blockquote","hasText":"TEST quoted note"}},
-  {"expect":{"css":".file-view .file-meta","hasText":"Markdown"}},
+  {"click":"role:button:Preview"},
+  {"expect":{"css":".markdown-editor-preview h3[data-level=\"1\"]","hasText":"TEST doc"}},
+  {"expect":{"css":".markdown-editor-preview h3[data-level=\"2\"]","hasText":"TEST part"}},
+  {"expect":{"css":".markdown-editor-preview blockquote","hasText":"TEST quoted note"}},
+  {"expect":{"css":".artifact-view","hasText":"TEST-doc.md"}},
   {"shot":"markdown"},
-  {"click":{"css":".file-doc button.file-link","hasText":"TEST nested"}},
-  {"expect":{"css":".file-doc h3","hasText":"TEST nested doc"}},
-  {"expect":{"css":".file-view .file-path","hasText":"notes/TEST-nested.md"}},
-  {"click":"role:button:Close TEST-nested.md"},
-  {"expect":"css:.workspace-tabs .file-tab","visible":false}
+  {"click":{"css":".markdown-editor-preview button.file-link","hasText":"TEST nested"}},
+  {"expect":{"css":".artifact-view","hasText":"TEST-nested.md"}},
+  {"click":"role:button:Preview"},
+  {"expect":{"css":".markdown-editor-preview h3","hasText":"TEST nested doc"}},
+  {"expect":{"css":".markdown-editor-path","hasText":"notes/TEST-nested.md"}},
+  {"click":"css:button[aria-label=\"Close artifact\"], button[aria-label=\"Close artifact tab\"]"},
+  {"expect":"css:.artifact-view","visible":false}
 ]'
 yv drive 'session:{{kinds_sid}}' --steps '[
   {"click":{"css":".prose button.file-link","hasText":"TEST grid"}},
