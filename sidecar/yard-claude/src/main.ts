@@ -184,6 +184,7 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
   // text land on the same item.
   let openText: string | null = null;
   let openThinking: string | null = null;
+  const todos = new Map<string, unknown[]>();
 
   for await (const m of q as AsyncIterable<any>) {
     if (design) for (const line of design.message(m)) out(line);
@@ -221,6 +222,9 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
           const d = describeTool(block.name, block.input, cwd);
           emit(toolStarted(block, cwd));
           apps?.started(block);
+          if (block.name === "TodoWrite" && Array.isArray(block.input?.todos)) {
+            todos.set(block.id, block.input.todos);
+          }
           const patch = patchFor(block.name, block.input);
           if (patch) {
             emit({
@@ -241,6 +245,9 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
         if (block?.type !== "tool_result") continue;
         // An Agent call ends with its task's notification, not with this.
         if (subagents.holds(block.tool_use_id)) continue;
+        const plan = todos.get(block.tool_use_id);
+        if (plan && !block.is_error) out({ type: "todo_plan", todos: plan });
+        todos.delete(block.tool_use_id);
         const app = await apps?.completed(block, m.tool_use_result).catch(() => null);
         emit({
           type: "tool_completed",
@@ -270,6 +277,7 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
     }
 
     if (m.type === "result") {
+      todos.clear();
       openText = null;
       openThinking = null;
       const ok = m.subtype === "success";

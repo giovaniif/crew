@@ -448,6 +448,9 @@ fn run(
                     }
                 }
                 Some("design") => crate::design::line(&reader_app, &reader_sid, &msg),
+                Some("todo_plan") if !crate::private::internal(&reader_sid) => {
+                    crate::todo::publish(&reader_app, &reader_sid, "Claude TodoWrite", &msg["todos"]);
+                }
                 Some("usage") => {
                     if let Some(account) = reader_app.meta(&reader_sid).map(|m| m.account) {
                         // A turn names only the windows it touched.

@@ -10,7 +10,7 @@ const close = "m6 6 12 12M18 6 6 18";
 
 type ArtifactLoad = { artifact?: Artifact; error?: string };
 
-function useArtifact(reference: ArtifactRef, actions: Actions, retry = 0): ArtifactLoad {
+export function useArtifact(reference: ArtifactRef, actions: Actions, retry = 0): ArtifactLoad {
   const { sessionId, id, revision } = reference;
   const identity = JSON.stringify([sessionId, id]);
   const key = JSON.stringify([identity, revision, retry]);
@@ -68,9 +68,10 @@ interface ViewProps {
   onExpand?(): void;
   onChat?(): void;
   chatOpen?: boolean;
+  editPending?: boolean;
 }
 
-export function ArtifactView({ reference, actions, openArtifact, onClose, mode, onExpand, onChat, chatOpen }: ViewProps) {
+export function ArtifactView({ reference, actions, openArtifact, onClose, mode, onExpand, onChat, chatOpen, editPending }: ViewProps) {
   const [retry, setRetry] = useState(0);
   const { artifact, error } = useArtifact(reference, actions, retry);
   const renderer = artifactKinds[reference.kind];
@@ -108,7 +109,7 @@ export function ArtifactView({ reference, actions, openArtifact, onClose, mode, 
         ) : !artifact ? (
           <p className="artifact-state muted" role="status">Loading artifact…</p>
         ) : View ? (
-          <View artifact={artifact} actions={actions} edit={save} openArtifact={openArtifact} />
+          <View artifact={artifact} actions={actions} edit={save} editPending={!!editPending} openArtifact={openArtifact} />
         ) : text ? (
           <p className="artifact-preview-text">{text}</p>
         ) : (
