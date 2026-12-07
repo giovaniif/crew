@@ -367,6 +367,26 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".group-head","hasTex
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":{"css":".group-head","hasText":"TEST-pinned"},"text":"1"},{"expect":{"css":".group-zone .session-row","hasText":"Fake Deep"}},{"eval":"[...document.querySelectorAll(\".session-list .drop-zone\")].find(z => z.querySelector(\".list-head\")?.textContent === \"Pinned\").textContent.includes(\"Fake Deep\")","equals":false},{"shot":"pinned-handover"}]'
 ```
 
+### open-linked-sessions-across-providers
+Viewports: both
+A Codex hand-off can open its archived Claude parent, and the parent can
+open the continuation. The links work even when the two rows have different
+sidebar placements.
+
+```sh
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Linked PR review"}' --wait '{"op":"created"}' --save linked_parent=sessionId
+yv api '{"op":"session.open","sessionId":"{{linked_parent}}"}' --wait '{"op":"history"}'
+for i in $(seq 60); do
+  yv state --expect '{"sessions":[{"id":"{{linked_parent}}","status":"idle"}]}' >/dev/null && break
+  sleep 0.2
+done
+yv api '{"op":"session.handoff","sessionId":"{{linked_parent}}","engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save linked_child=sessionId
+yv api '{"op":"session.update","sessionId":"{{linked_parent}}","archived":true}' --wait '{"op":"session","session":{"id":"{{linked_parent}}","archived":true}}'
+for vp in desktop mobile; do
+  yv drive 'session:{{linked_child}}' --viewport "$vp" --out ".verify/linked-sessions-$vp" --steps '[{"expect":"role:heading:TEST-Linked PR review"},{"shot":"session"},{"click":"role:button:Linked sessions"},{"expect":"role:dialog:Linked sessions"},{"expect":{"css":".session-link","hasText":"Claude"},"text":"Archived"},{"shot":"links"},{"click":{"css":".session-link","hasText":"Claude"}},{"eval":"location.hash","equals":"#/s/{{linked_parent}}"},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"Codex"}},{"click":{"css":".session-link","hasText":"Codex"}},{"eval":"location.hash","equals":"#/s/{{linked_child}}"}]'
+done
+```
+
 ### menu-on-a-row-below-the-fold
 With more sessions than the list shows, scrolling down to an older row and
 opening its … menu works at both viewports: the menu opens on screen next to
