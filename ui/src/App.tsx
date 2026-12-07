@@ -189,6 +189,23 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
     };
   }, [asked, id]);
   if (!agent) return <AgentsPage state={state} actions={actions} />;
+  // A mate's record can reach the window before its host sends the session.
+  // A known conversation must not show the first-message layout in between.
+  if (!chat && agent.chat) {
+    const host = agentHost(agent);
+    return (
+      <div className="session">
+        <main className="thread">
+          <AgentBar state={state} agent={agent} actions={actions} host={host} />
+          <div className="scroll">
+            <div className="column">
+              <div className="note" role="status">{hostOnline(state, host) ? "Loading conversation…" : `Waiting for ${hostName(state, host)} to reconnect.`}</div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
   // What it said on a host it moved away from stays there, a click away.
   const earlier = <EarlierConversations state={state} actions={actions} agent={agent} />;
   if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={<>
