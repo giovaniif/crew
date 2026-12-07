@@ -1,0 +1,179 @@
+{
+  "v": 1,
+  "claim": "Remove the personal Slack Threads view from the Crew sidebar and command palette, and open a new session from old bookmarks.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-remove-personal-threads",
+  "base": "20385ecae1dd4e920db589851021b89ff4229524",
+  "head": "0fe9114aa120771bf0f44a59a731aee00f10be0c",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackMarkup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:36:49.624Z",
+  "proofs": [
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ed33e2367082f493df48da22e0b995d0a15b9858",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "5ca81a41a3232b8c2533afaf708a0396e335f922e9adffeead98eceb1aee1dff"
+        },
+        {
+          "path": "p4-sidebar-desktop.png",
+          "sha256": "01b0e5cff4b81efa113297616f7f1683c80ab34b19d928436d856cd2e206caae"
+        },
+        {
+          "path": "p4-fail-desktop-step2.png",
+          "sha256": "9c38ef3536d46322843c5c2f2e0b689b283311c2641cd410fbc0f1427da9ee51"
+        }
+      ],
+      "addedAt": "2026-12-07T19:37:22.650Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "ed33e2367082f493df48da22e0b995d0a15b9858",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "bd90a095b3b3f6aab64823ce221f9d9e4704398da086fa1a8bdd4fdbc8f1e57a"
+        }
+      ],
+      "addedAt": "2026-12-07T19:38:54.743Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe personal-threads-stay-out-of-the-app",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "0fe9114aa120771bf0f44a59a731aee00f10be0c",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "b78687dcbda47bca90822f19de29a8683423d115e2961f5bbe1f0ae1ea39d734"
+        },
+        {
+          "path": "p3-2-sidebar-desktop.png",
+          "sha256": "616110324fa005169b6e1875ce838906717246718c146753832e88474b8b52f8"
+        },
+        {
+          "path": "p3-4-drive.json",
+          "sha256": "48217b9adade2ecb5e64d7254a3ad60074826255c1165ce3f924573abfa0d34d"
+        },
+        {
+          "path": "p3-2-sidebar-mobile.png",
+          "sha256": "27448b6fa32234a91bebc9767a8fc8ee9335fc20127d00c4d79621c71faa05f0"
+        }
+      ],
+      "addedAt": "2026-12-07T20:15:18.428Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "0fe9114aa120771bf0f44a59a731aee00f10be0c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "1a30a1ee77d254593748a656cb5566e7f4d7612cec92569c7ad4ee397cafbe96"
+        }
+      ],
+      "addedAt": "2026-12-07T20:15:18.511Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "0fe9114aa120771bf0f44a59a731aee00f10be0c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "eafbe702cc5c38d4fd2655533a9054213228fa6c98cc983bad800c3449d223a8"
+        }
+      ],
+      "addedAt": "2026-12-07T20:15:19.899Z",
+      "cmd": "verify/yv design-check --base 20385ecae1dd",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "0fe9114aa120771bf0f44a59a731aee00f10be0c",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-2-drive.json",
+          "sha256": "a682c96a7a72937a19257c87f43b03c8113248a7bbea5e4e3eb1e052211447c8"
+        },
+        {
+          "path": "p6-2-navigation-desktop.png",
+          "sha256": "e15a8c4d506075246cf8bd80b94b144d1aa878ef5a67b154ffcac5e971df88b8"
+        }
+      ],
+      "addedAt": "2026-12-07T20:15:20.079Z",
+      "failedApi": []
+    }
+  ]
+}

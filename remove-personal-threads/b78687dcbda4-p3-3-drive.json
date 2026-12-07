@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "0fe9114aa120771bf0f44a59a731aee00f10be0c",
+    "short": "0fe9114",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T20:15:06.737Z"
+  },
+  "dir": ".verify/personal-inbox-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2531,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/personal-inbox-desktop/sidebar-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
