@@ -1,0 +1,247 @@
+$ bash /tmp/crew-cross-host-repro.sh
+# exit 1 after 50361 ms at 617b3343cc940446cdfd555c7c97f60307c18de0
+
+{
+  "command": "iso up",
+  "ok": true,
+  "iso": {
+    "name": "handover-base",
+    "port": 40485,
+    "pid": 2243306,
+    "root": "/tmp/yv-handover-base-2237372-mxdo1gms",
+    "data": "/tmp/yv-handover-base-2237372-mxdo1gms/data",
+    "home": "/tmp/yv-handover-base-2237372-mxdo1gms/home",
+    "fake": "/tmp/yv-handover-base-2237372-mxdo1gms/fake",
+    "work": "/tmp/yv-handover-base-2237372-mxdo1gms/work",
+    "engines": "fake",
+    "build": {
+      "sha": "617b3343cc940446cdfd555c7c97f60307c18de0",
+      "short": "617b334",
+      "dirty": false,
+      "diffHash": null,
+      "at": "2026-12-07T19:31:06.482Z"
+    },
+    "startedAt": "2026-12-07T19:31:06.597Z",
+    "url": "http://127.0.0.1:40485"
+  },
+  "health": "yardd 0.33.7 617b3343",
+  "build": {
+    "ok": true,
+    "built": true,
+    "stamp": {
+      "sha": "617b3343cc940446cdfd555c7c97f60307c18de0",
+      "short": "617b334",
+      "dirty": false,
+      "diffHash": null,
+      "at": "2026-12-07T19:31:06.482Z"
+    },
+    "steps": [
+      {
+        "step": "ui",
+        "ok": true,
+        "ms": 2939
+      },
+      {
+        "step": "yardd",
+        "ok": true,
+        "ms": 24244
+      }
+    ]
+  },
+  "hint": "seed it with: verify/yv iso seed --name handover-base",
+  "problems": []
+}
+{
+  "command": "iso seed",
+  "ok": true,
+  "profile": "basic",
+  "vars": {
+    "port": "40485",
+    "url": "http://127.0.0.1:40485",
+    "work": "/tmp/yv-handover-base-2237372-mxdo1gms/work",
+    "home": "/tmp/yv-handover-base-2237372-mxdo1gms/home",
+    "fake": "/tmp/yv-handover-base-2237372-mxdo1gms/fake",
+    "data": "/tmp/yv-handover-base-2237372-mxdo1gms/data",
+    "readings": "/tmp/yv-handover-base-2237372-mxdo1gms/readings.json",
+    "repo": "/tmp/yv-handover-base-2237372-mxdo1gms/work/TEST-demo-app",
+    "plain": "/tmp/yv-handover-base-2237372-mxdo1gms/work/TEST-plain-folder",
+    "sid_fail": "s1a251fd07562",
+    "sid_think": "s1a251fd07a44",
+    "sid_echo": "s1a251fd07f46",
+    "sid_edit": "s1a251fd083c8",
+    "sid_claude": "s1a251fd088aa",
+    "sid_cmd": "s1a251fd08d5c",
+    "edit_branch": "yard/edit-test-fix-the-greeting-8267"
+  },
+  "problems": []
+}
+{
+  "command": "var set",
+  "ok": true,
+  "set": {
+    "remote_port": "41209"
+  },
+  "problems": []
+}
+{
+  "command": "var set",
+  "ok": true,
+  "set": {
+    "remote_work": "/tmp/yv-map-hosts-remote-2243856-mxdo1h6e/work"
+  },
+  "problems": []
+}
+{
+  "command": "iso seed",
+  "ok": true,
+  "profile": "empty",
+  "vars": {
+    "port": "45483",
+    "url": "http://127.0.0.1:45483",
+    "work": "/tmp/yv-map-hosts-handover-2244188-mxdo1hdi/work",
+    "home": "/tmp/yv-map-hosts-handover-2244188-mxdo1hdi/home",
+    "fake": "/tmp/yv-map-hosts-handover-2244188-mxdo1hdi/fake",
+    "data": "/tmp/yv-map-hosts-handover-2244188-mxdo1hdi/data",
+    "readings": "/tmp/yv-map-hosts-handover-2244188-mxdo1hdi/readings.json",
+    "repo": "/tmp/yv-map-hosts-handover-2244188-mxdo1hdi/work/TEST-demo-app",
+    "plain": "/tmp/yv-map-hosts-handover-2244188-mxdo1hdi/work/TEST-plain-folder"
+  },
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "host.add",
+    "name": "TEST-handover",
+    "kind": "direct",
+    "url": "ws://127.0.0.1:45483/ws"
+  },
+  "reply": {
+    "hosts": [
+      {
+        "id": "h1a251fd0b08d",
+        "kind": "direct",
+        "name": "TEST-handover",
+        "ownAgents": true,
+        "status": "connected",
+        "url": "ws://127.0.0.1:45483/ws"
+      }
+    ],
+    "op": "hosts"
+  },
+  "saved": {
+    "handover_host": "h1a251fd0b08d"
+  },
+  "received": 5,
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "session.create",
+    "engine": "codex",
+    "model": "fake-fast",
+    "effort": "low",
+    "cwd": "/tmp/yv-handover-base-2237372-mxdo1gms/work/TEST-demo-app",
+    "worktree": true,
+    "text": "TEST-Cross-host handover desktop"
+  },
+  "reply": {
+    "op": "created",
+    "sessionId": "s1a251fd0ba6f"
+  },
+  "saved": {
+    "handover_source": "s1a251fd0ba6f"
+  },
+  "received": 11,
+  "problems": []
+}
+{
+  "command": "drive",
+  "ok": false,
+  "route": "session:s1a251fd0ba6f",
+  "build": {
+    "sha": "617b3343cc940446cdfd555c7c97f60307c18de0",
+    "short": "617b334",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:31:06.482Z"
+  },
+  "dir": ".verify/host-handover-base-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 19852,
+      "steps": 16,
+      "failed": {
+        "step": 3,
+        "action": {
+          "click": {
+            "role": "button",
+            "name": "Host",
+            "exact": true
+          }
+        },
+        "reason": "click: Timeout 10000ms exceeded.",
+        "screenshot": ".verify/host-handover-base-desktop/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - button \"Sessions\" [expanded]\n  - button \"TEST-Cross-host handover desktop · Fake Fast · Idle\"\n  - button \"Archive TEST-Cross-host handover desktop\"\n  - button \"Actions for TEST-Cross-host handover desktop\"\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - heading \"TEST-Cross-host handover desktop\" [level=1]\n  - code: yard/test-cross-host-handover-desktop-b91e\n  - button \"Set up iPhone app\"\n  - button \"Linked sessions\"\n  - button \"Collapse workspace\" [expanded]\n  - button \"Delete\"\n  - text: TEST-Cross-host handover desktop 4:31 PM 4:31 PM\n  - paragraph: \"Echo: TEST-Cross-host handover desktop\"\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"Model Fake Fast\": Fake Fast\n  - 'button \"Account: Codex, Default\"'\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- region \"Workspace\":\n  - separator \"Resize the workspace pane\"\n  - button \"Terminal\" [pressed]\n  - button \"Subagents\"\n  - button \"Processes\"\n  - tablist \"Terminals\":\n    - tab \"1\" [selected]\n    - button \"Close terminal\"\n    - button \"New terminal\"\n    - button \"Attach\"\n  - textbox \"Terminal input\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 57%\": iso-host 0% · 57%\n  - button \"TEST-handover status · Healthy · CPU 0% · Memory 56%\": TEST-handover 0% · 56%\n- button \"Report a bug\"\n- dialog \"Handover session\":\n  - strong: Handover session\n  - paragraph: Continue in the same folder. The new session will appear under this one.\n  - text: Agent\n  - button \"Engine\": Codex\n  - text: Account\n  - button \"Account\": Default\n  - text: Model\n  - button \"Model\": Fake Fast\n  - button \"Cancel\"\n  - button \"Handover\" [disabled]"
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/host-handover-base-desktop/handover-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"click\":{\"role\":\"button\",\"name\":\"Host\",\"exact\":true}}: click: Timeout 10000ms exceeded.",
+      "hint": "see .verify/host-handover-base-desktop/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}
+{
+  "command": "iso down",
+  "ok": true,
+  "stopped": [
+    "map-hosts-handover"
+  ],
+  "problems": []
+}
+{
+  "command": "iso down",
+  "ok": true,
+  "stopped": [
+    "map-hosts-remote"
+  ],
+  "problems": []
+}
+{
+  "command": "iso down",
+  "ok": true,
+  "stopped": [],
+  "problems": []
+}
+{
+  "command": "iso down",
+  "ok": true,
+  "stopped": [
+    "handover-base"
+  ],
+  "problems": []
+}
+
