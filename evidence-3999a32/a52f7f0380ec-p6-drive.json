@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "route": "session:s1a250d838ed6",
+  "build": {
+    "sha": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+    "short": "3999a32",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T14:11:16.979Z"
+  },
+  "dir": ".verify/evidence/canvas-images-3999a321-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 11554,
+      "steps": 37,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-images-3999a321-mobile/filmstrip-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-images-3999a321-mobile/compare-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-images-3999a321-mobile/markup-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/canvas-images-3999a321-mobile/sent-attachment-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 28,
+          "eval": "[...document.querySelectorAll('.image-bar .btn, .image-tile, .image-markup input, .image-send input')].every(control => {\n          const style = getComputedStyle(control); return style.color !== style.backgroundColor;\n        })",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,237 @@
+{
+  "v": 1,
+  "claim": "The session image gallery compares linked images and attaches marked-up PNGs on desktop and phone.",
+  "repo": "/tmp/crew-w2-canvas-images",
+  "base": "bf4e7cb6377186125f57087aad1ace70084b2524",
+  "head": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/FileView.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/ImageGallery.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/sessionImages.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/sessionImages.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/thread.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T14:09:51.004Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:09:51.093Z",
+      "text": "no-repro: These Canvas controls are introduced by this PR."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:09:51.137Z",
+      "text": "no-failing-test: The new workflow is covered by targeted tests and a browser walkthrough."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "35b4b1c29415f613cdba41696542b9fc05054ef8865c450e80a94d6185a257d4"
+        }
+      ],
+      "addedAt": "2026-12-07T14:09:51.176Z",
+      "cmd": "verify/yv design-check --base bf4e7cb63771",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-C3-images.png",
+          "sha256": "57970592a4bc0e1b0b4b947e75ad145b7565d6b5f21345abfb207114a0b7d3db"
+        },
+        {
+          "path": "p4-C3-iphone.png",
+          "sha256": "960f5459c91c2fa8980185d4c40837b5265cf898106c459c17fb4987eb36a095"
+        }
+      ],
+      "addedAt": "2026-12-07T14:09:51.273Z",
+      "text": "Approved desktop and native phone reference frames. The web phone workspace is full-screen."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "4a8b7cdcf0a689a4a79f4de2fc8d1ae1e87afd74f66bb409bff11300d83b73cd"
+        },
+        {
+          "path": "p5-filmstrip-desktop.png",
+          "sha256": "0f0493127510bb45e69c872a563148a894d430e706ae2102bbd6aec38e09d750"
+        },
+        {
+          "path": "p5-compare-desktop.png",
+          "sha256": "e3def58e80a06786ff112bc6430de9bc6ce4296f430ed6700cc89d7ace8be339"
+        },
+        {
+          "path": "p5-markup-desktop.png",
+          "sha256": "4ceeccfe070eeffe789af619b7cedc14c686aa2455c2423096d9d7a9e7c45499"
+        },
+        {
+          "path": "p5-sent-attachment-desktop.png",
+          "sha256": "7594e8afd6a50a92ae62acfdc9065fe38f7a8c47806ca1dd9967b51566402286"
+        }
+      ],
+      "addedAt": "2026-12-07T14:11:31.809Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "a52f7f0380ec83181308bd861a2f916b9f37a9518feba7cc9a7160e587b08b07"
+        },
+        {
+          "path": "p6-filmstrip-mobile.png",
+          "sha256": "f00c17812c0e9f5f57d225683b31030feb7afb5b3f604b4ba2ebc289db81309b"
+        },
+        {
+          "path": "p6-compare-mobile.png",
+          "sha256": "0ef3df2b24afdda31fc78339469842bd5e60b2d63ba0989e2634bb63207e6ee0"
+        },
+        {
+          "path": "p6-markup-mobile.png",
+          "sha256": "1f0fe474897e884657097c27606be2bc0d26aa60442f71e76fbbb5a6f787fb54"
+        },
+        {
+          "path": "p6-sent-attachment-mobile.png",
+          "sha256": "7c39b805a1d4ff0c76c89e5dd77ed2d3a9826d8037f36242ab5db929207fb663"
+        }
+      ],
+      "addedAt": "2026-12-07T14:11:43.910Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "a71d17c1da6bf8b8a2bdc2f447b441aa47af3caf2b1d23d5c9969efc920938b2"
+        }
+      ],
+      "addedAt": "2026-12-07T14:11:44.214Z",
+      "cmd": "(cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-file-viewer-kinds.json",
+          "sha256": "f9a229bc25587f18add4a387060fb394aa6d482b45dacd0a0c7be06ecf8187a5"
+        }
+      ],
+      "addedAt": "2026-12-07T14:12:33.740Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "thread/file-viewer-kinds"
+      ]
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "regression",
+      "at": "3999a32116fdf2ea98d6cfd5e0b809ae6e59245c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-file-viewer-diagrams.json",
+          "sha256": "f7c80f3e1f9aea685217669dc7a3c80efdf9e8cdb17fe3a378630d2fb8930cb5"
+        }
+      ],
+      "addedAt": "2026-12-07T14:13:10.179Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "thread/file-viewer-diagrams"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "thread",
+      "at": "2026-12-07T14:13:10.129Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "file-viewer-diagrams",
+          "status": "pass",
+          "ms": 35426
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
