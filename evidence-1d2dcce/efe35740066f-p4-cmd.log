@@ -1,0 +1,56 @@
+$ python3 '/home/giovani/scratch/crew-w2/board-smoke.py' 's1a252c22fa31' '/home/giovani/scratch/crew-w2/runtime/yv-default-416162-mxdvqei8/work/TEST-mermaid' '/home/giovani/scratch/crew-w2/failing' prepared state desktop
+# exit 1 after 15185 ms at 0aad707d78598a094a4c62faa7811fc4e6bd8a12
+
+{
+  "command": "drive",
+  "ok": false,
+  "route": "session:s1a252c22fa31",
+  "build": {
+    "sha": "0aad707d78598a094a4c62faa7811fc4e6bd8a12",
+    "short": "0aad707",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:06:27.440Z"
+  },
+  "dir": "/home/giovani/scratch/crew-w2/failing-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 14467,
+      "steps": 12,
+      "failed": {
+        "step": 5,
+        "action": {
+          "expect": "css:.board-artifact .board-node-label",
+          "count": 4
+        },
+        "reason": "expected 4 visible \"css:.board-artifact .board-node-label\", found 1",
+        "screenshot": "/home/giovani/scratch/crew-w2/failing-desktop/fail-desktop-step5.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - button \"Sessions\" [expanded]\n  - button \"TEST Mermaid boards · Fake Fast · Idle\"\n  - button \"Archive TEST Mermaid boards\"\n  - button \"Actions for TEST Mermaid boards\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - heading \"TEST Mermaid boards\" [level=1]\n  - code: /home/giovani/scratch/crew-w2/runtime/yv-default-416162-mxdvqei8/work/TEST-mermaid\n  - button \"Set up iPhone app\"\n  - button \"Linked sessions\"\n  - button \"Collapse workspace\" [expanded]\n  - button \"Delete\"\n  - text: TEST Mermaid boards [Flow chart](./TEST-flow.mmd) [Sequence chart](./TEST-sequence.mmd) [State chart](./TEST-state.mmd) 8:06 PM 8:06 PM\n  - paragraph: \"Echo: TEST Mermaid boards\"\n  - paragraph:\n    - button \"Flow chart\"\n    - button \"Sequence chart\"\n    - button \"State chart\"\n  - article:\n    - img \"Mermaid diagram\"\n    - text: TEST-state.mmd Mermaid\n    - button \"Open TEST-state.mmd\": Open\n  - article:\n    - text: TEST-state.mmd Board · 1 node\n    - button \"Open TEST-state.mmd\": Open\n  - article:\n    - text: TEST-state.mmd Board · 1 node\n    - button \"Open TEST-state.mmd\": Open\n  - article:\n    - text: TEST-state.mmd Board · 1 node\n    - button \"Open TEST-state.mmd\": Open\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - 'button \"Session setup: Fake Fast, Default, Low, Ask first\"': Fake Fast · Low\n  - button \"Send\" [disabled]\n- region \"Workspace\":\n  - separator \"Resize the workspace pane\"\n  - button \"Terminal\"\n  - button \"Subagents\"\n  - button \"Processes\"\n  - button \"TEST-state.mmd\" [pressed]\n  - button \"Close artifact tab\"\n  - region \"TEST-state.mmd\":\n    - heading \"TEST-state.mmd\" [level=2]\n    - text: Board · 1 node\n    - button \"Expand to canvas\"\n    - toolbar \"Board tools\":\n      - button \"Sketch\" [pressed]\n      - button \"Clean\"\n      - button \"select\" [pressed]\n      - button \"pan\"\n      - button \"draw\"\n      - button \"Sticky note\"\n      - button \"Zoom out\": −\n      - button \"Reset zoom\": 100%\n      - button \"Zoom in\": +\n      - button \"Export Excalidraw\"\n    - region \"Architecture diagram\":\n      - group \"TEST-state.mmd\":\n        - button \"Checkout\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 26%\": iso-host 0% · 26%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 5 {\"expect\":\"css:.board-artifact .board-node-label\",\"count\":4}: expected 4 visible \"css:.board-artifact .board-node-label\", found 1",
+      "hint": "see /home/giovani/scratch/crew-w2/failing-desktop/fail-desktop-step5.png and the aria snapshot"
+    }
+  ]
+}
+
+Traceback (most recent call last):
+  File "/home/giovani/scratch/crew-w2/board-smoke.py", line 56, in <module>
+    yv("drive", f"session:{sid}", "--viewport", view, "--out", f"{out}-{view}", "--steps", json.dumps(steps))
+  File "/home/giovani/scratch/crew-w2/board-smoke.py", line 10, in yv
+    subprocess.run(["verify/yv", *args], check=True)
+  File "/usr/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['verify/yv', 'drive', 'session:s1a252c22fa31', '--viewport', 'desktop', '--out', '/home/giovani/scratch/crew-w2/failing-desktop', '--steps', '[{"click": {"role": "button", "name": "State chart", "exact": true}}, {"expect": "css:.mermaid-stage img"}, {"expect": "role:button:Open as board", "enabled": true}, {"click": "role:button:Open as board"}, {"expect": "role:region:Architecture diagram"}, {"expect": "css:.board-artifact .board-node-label", "count": 4}, {"expect": {"css": ".board-artifact .board-node-label", "hasText": "Checkout"}}, {"expect": {"css": ".board-artifact .board-node-label", "hasText": "Start"}}, {"expect": {"css": ".board-artifact .board-node-label", "hasText": "Waiting"}}, {"expect": {"css": ".board-artifact .board-node-label", "hasText": "Paid"}}, {"expect": {"css": ".board-artifact .board-edge-label", "hasText": "Pay"}}, {"shot": "state-board"}]']' returned non-zero exit status 1.

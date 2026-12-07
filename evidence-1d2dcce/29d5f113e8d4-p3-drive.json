@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a252c22fa31",
+  "build": {
+    "sha": "0aad707d78598a094a4c62faa7811fc4e6bd8a12",
+    "short": "0aad707",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:06:27.440Z"
+  },
+  "dir": "/home/giovani/scratch/crew-w2/base-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4453,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/scratch/crew-w2/base-mobile/state-board-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

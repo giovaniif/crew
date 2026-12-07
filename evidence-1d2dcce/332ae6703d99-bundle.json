@@ -1,0 +1,180 @@
+{
+  "v": 1,
+  "claim": "Open as board preserves the nodes and transitions inside composite Mermaid states.",
+  "repo": "/home/giovani/scratch/crew-w2/open-as-board",
+  "base": "0aad707d78598a094a4c62faa7811fc4e6bd8a12",
+  "head": "1d2dcce1e5b1e6a43f1f1d0b1bd77b67b6996489",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/MermaidArtifact.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/mermaid.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T23:05:51.774Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "design",
+      "at": "1d2dcce1e5b1e6a43f1f1d0b1bd77b67b6996489",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-design.json",
+          "sha256": "a83624c8c293bb1a5ede25022a3ad4558400c84f0de271567eec7152844683cc"
+        }
+      ],
+      "addedAt": "2026-12-07T23:05:51.830Z",
+      "cmd": "verify/yv design-check --base 0aad707d7859",
+      "exit": 0
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "0aad707d78598a094a4c62faa7811fc4e6bd8a12",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "4cf8d8892dcafbaf88d7dc1651a99d665ed115fa18e6d6c42240f29e18c20684"
+        },
+        {
+          "path": "p2-state-board-desktop.png",
+          "sha256": "b9ec934d50ba768f8c15862d350528802c24d0e18313e4996a271af51f433571"
+        }
+      ],
+      "addedAt": "2026-12-07T23:06:37.939Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "0aad707d78598a094a4c62faa7811fc4e6bd8a12",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "29d5f113e8d4f35fced04b03f7cca818cb93b765bad9134f50aef0660f50a9b1"
+        },
+        {
+          "path": "p3-state-board-mobile.png",
+          "sha256": "fd00cba95638f3975dffc04715ab82ca2eed43453d0db671dc2d18b021db47eb"
+        }
+      ],
+      "addedAt": "2026-12-07T23:06:37.987Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "test",
+      "at": "0aad707d78598a094a4c62faa7811fc4e6bd8a12",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "efe35740066fcbdb15ba5966737c2365eb0743f8b09d935649e8250ef9b2f2e3"
+        }
+      ],
+      "addedAt": "2026-12-07T23:06:38.032Z",
+      "cmd": "python3 '/home/giovani/scratch/crew-w2/board-smoke.py' 's1a252c22fa31' '/home/giovani/scratch/crew-w2/runtime/yv-default-416162-mxdvqei8/work/TEST-mermaid' '/home/giovani/scratch/crew-w2/failing' prepared state desktop",
+      "exit": 1
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "1d2dcce1e5b1e6a43f1f1d0b1bd77b67b6996489",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "9bf3b1eab06f08366b100bffa9a3d021b82e0d6bda49bfe7a310750ed1ee7a4a"
+        },
+        {
+          "path": "p5-flow-board-desktop.png",
+          "sha256": "a4f56112ab8acbf74545fc5986badcc13d7248af96c09095b325f9115fafb492"
+        },
+        {
+          "path": "p5-sequence-board-desktop.png",
+          "sha256": "dd3cf2e0b2fef8aa79933cfa9cd9599b185a95ebfe7a9de869a7ddac4690fb2a"
+        },
+        {
+          "path": "p5-state-board-desktop.png",
+          "sha256": "53bf320d180aae627fbf9229596e70343d7ae54819e2d912eda10316150f6b27"
+        }
+      ],
+      "addedAt": "2026-12-07T23:07:23.336Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "1d2dcce1e5b1e6a43f1f1d0b1bd77b67b6996489",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "50e0f89e7a04c6ee8c659b7ca1aa6fe6d46a54caa6379e3878bd608dc275667c"
+        },
+        {
+          "path": "p6-flow-board-mobile.png",
+          "sha256": "c684ebc37ee739066439ff95077f89b6975aa95a47ce42e96b52dcde92facb48"
+        },
+        {
+          "path": "p6-sequence-board-mobile.png",
+          "sha256": "f1161a5b0184e3dc9a3466674f74edce75860b63801533b4dbef05afc45a2945"
+        },
+        {
+          "path": "p6-state-board-mobile.png",
+          "sha256": "a0ecb8515c6c3f6cedcb45ae6cde9ff24024ab6f4dd3ec89d6680478e58bb032"
+        }
+      ],
+      "addedAt": "2026-12-07T23:07:23.383Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "1d2dcce1e5b1e6a43f1f1d0b1bd77b67b6996489",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "933cf1acd6cb1c3a5e964eb3224bfecca22a14b567ac16923e45992bbda04a15"
+        }
+      ],
+      "addedAt": "2026-12-07T23:07:23.666Z",
+      "cmd": "cargo test -p yardd --bin yardd mermaid::tests && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    }
+  ]
+}

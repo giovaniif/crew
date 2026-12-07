@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "route": "session:s1a252c2ab241",
+  "build": {
+    "sha": "1d2dcce1e5b1e6a43f1f1d0b1bd77b67b6996489",
+    "short": "1d2dcce",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:06:59.048Z"
+  },
+  "dir": "/home/giovani/scratch/crew-w2/fixed-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 11514,
+      "steps": 41,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/scratch/crew-w2/fixed-mobile/flow-board-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/scratch/crew-w2/fixed-mobile/sequence-board-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/scratch/crew-w2/fixed-mobile/state-board-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
