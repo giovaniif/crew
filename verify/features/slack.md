@@ -97,7 +97,7 @@ yv state --full | jq -e '([.snapshot.slackInbox[].id] | contains(["D0ANA","C0GEN
 STEPS='[{"expect":{"css":".agent-row","hasText":"TEST-Reviewer"}},{"shot":"sidebar"},{"expect":{"role":"button","name":"Threads","exact":true},"count":0},{"expect":"css:.slack-dms","count":0},{"expect":"css:.slack-row","count":0}]'
 yv drive new --viewport desktop --steps "$STEPS" --out .verify/personal-inbox-desktop
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')" --out .verify/personal-inbox-mobile
-yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/slack/threads\""},{"expect":"label:Message"},{"expect":"role:heading:Threads","count":0},{"press":"Meta+k"},{"expect":"css:.navigation-option","text":"Mates"},{"expect":{"css":".navigation-option","hasText":"Slack replies and mentions"},"count":0},{"shot":"navigation"}]'
+yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/slack/threads\""},{"expect":"label:Message"},{"expect":"role:heading:Threads","count":0},{"press":"Meta+k"},{"expect":{"css":".navigation-option","hasText":"Mates"}},{"expect":{"css":".navigation-option","hasText":"Slack replies and mentions"},"count":0},{"shot":"navigation"}]'
 ```
 
 ### not-connected
