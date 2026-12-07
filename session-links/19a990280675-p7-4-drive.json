@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "automations",
+  "build": {
+    "sha": "dbee941aeb1fac39ea836fe470131b51e877228d",
+    "short": "dbee941",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:20:53.048Z"
+  },
+  "dir": ".verify/linked-run-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3316,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/linked-run-mobile/linked-run-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 5,
+          "eval": "location.hash",
+          "value": "#/s/s1a252d0bc31a"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

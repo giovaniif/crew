@@ -1,0 +1,42 @@
+{
+  "ok": false,
+  "route": "automations",
+  "build": {
+    "sha": "1fc54d9a0041bf467b758f792bdb71aeac542c13",
+    "short": "1fc54d9",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:19:50.436Z"
+  },
+  "dir": ".verify/linked-run-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 11574,
+      "steps": 6,
+      "failed": {
+        "step": 1,
+        "action": {
+          "click": "css:.automation-run-item .automation-run-actions"
+        },
+        "reason": "click: Timeout 10000ms exceeded.",
+        "screenshot": ".verify/linked-run-desktop/fail-desktop-step1.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - heading \"Automations\" [level=1]\n  - button \"New automation\"\n- region \"TEST-Patrol\":\n  - strong: TEST-Patrol\n  - 'switch \"Enabled: TEST-Patrol\" [checked]'\n  - text: Daily at 09:30 · next tomorrow 09:30 No runs yet\n  - group \"Recent runs of TEST-Patrol, newest last\"\n  - 'button \"Run now: TEST-Patrol\"'\n  - 'button \"Edit: TEST-Patrol\"'\n- region \"TEST-Run links\":\n  - strong: TEST-Run links\n  - 'switch \"Enabled: TEST-Run links\" [checked]'\n  - text: Manual · runs when started\n  - 'button \"Last: 0s · just now\"'\n  - group \"Recent runs of TEST-Run links, newest last\":\n    - button \"Open run 20:19 · 0s · Done\"\n  - 'button \"Runs: TEST-Run links\" [expanded]'\n  - 'button \"Run now: TEST-Run links\"'\n  - 'button \"Edit: TEST-Run links\"'\n  - list \"Runs, newest first\":\n    - listitem:\n      - button \"20:19 Done 0s\"\n      - button \"Pin run 20:19\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 34%\": iso-host 0% · 34%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 1 {\"click\":\"css:.automation-run-item .automation-run-actions\"}: click: Timeout 10000ms exceeded.",
+      "hint": "see .verify/linked-run-desktop/fail-desktop-step1.png and the aria snapshot"
+    }
+  ]
+}

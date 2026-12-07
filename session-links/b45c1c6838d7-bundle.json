@@ -1,0 +1,254 @@
+{
+  "v": 1,
+  "claim": "Manage linked sessions in their row context menu, link by dropping into a conversation, and show active continuations under pinned ancestors.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-session-link-menu-drop",
+  "base": "c2c0919351ca0f914b0972593db985221fb3411c",
+  "head": "dbee941aeb1fac39ea836fe470131b51e877228d",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AutomationsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SessionLinks.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/automations.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:50:36.299Z",
+  "proofs": [
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "repro",
+      "at": "5e1335a744f2e2706040af5209cea1699605a53d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "36bb60f4181b270d3e28ee23e96071f8cbab0469af8cad68268e7f7cadef29d9"
+        },
+        {
+          "path": "p6-open-session-desktop.png",
+          "sha256": "d75c924865cff6e173f6d807bb902d94eace13d89a4735f244bf82afc6029900"
+        },
+        {
+          "path": "p6-fail-desktop-step2.png",
+          "sha256": "f98f89967ea7be6b893f6d26b0f237ca798c0ad4328cb5df6a73d2bcc945feef"
+        }
+      ],
+      "addedAt": "2026-12-07T19:50:38.120Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "test",
+      "at": "5e1335a744f2e2706040af5209cea1699605a53d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "e0ccd4fd0113d7b79de1eb609731ea731d6a61d5301043a3e3b7e56710a59e34"
+        }
+      ],
+      "addedAt": "2026-12-07T19:50:38.230Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run sidebar --recipe link-from-the-row-menu-and-thread",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "1fc54d9a0041bf467b758f792bdb71aeac542c13",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-run-links-before-drive.json",
+          "sha256": "e38e7627100ab4f7eadf14f554aaff545198aea9de64e3c998e6e109bff55b62"
+        },
+        {
+          "path": "p3-fail-desktop-step1.png",
+          "sha256": "16f33bf6ea01adf443ad13e2e8a6abafbc612d9f33db9fa0b8c518d5fdac0055"
+        }
+      ],
+      "addedAt": "2026-12-07T23:21:53.010Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbee941aeb1fac39ea836fe470131b51e877228d",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "7f5e987d39ff9d8c93ffa28e75bae3f377b78d63ca58b36c4844ebb4a3d60838"
+        },
+        {
+          "path": "p4-open-session-desktop.png",
+          "sha256": "6e3390af693360ebf8ebb164bc5cf262a8ec60450ea99757ec378a7b8366db36"
+        },
+        {
+          "path": "p4-drag-to-session-desktop.png",
+          "sha256": "86760a6c4470de2033c01d129dccd1189fa87e9fc8e89e1579a724c5618e4607"
+        },
+        {
+          "path": "p4-linked-menu-desktop.png",
+          "sha256": "fd90c21b75197fbf94dd5b56f4744ea0d228b6df2b9d30271999aa7c786ff494"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "e40a00923af1794a7b49d75c0b3f47e2fcc3f477fe2651e688d4cadd3f7782b8"
+        },
+        {
+          "path": "p4-linked-menu-mobile.png",
+          "sha256": "8df3eb55bf7937961d6765d7f19f2f2611762119793e5ccb6ab385a117b101eb"
+        }
+      ],
+      "addedAt": "2026-12-07T23:22:13.312Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "dbee941aeb1fac39ea836fe470131b51e877228d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "44d44b012c4b32007b8804c61a1b5e68e02b72f40047f345cf7ae1cc968e0ec4"
+        }
+      ],
+      "addedAt": "2026-12-07T23:22:13.361Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "dbee941aeb1fac39ea836fe470131b51e877228d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "28222a97555d5420240ba92364454de68545c12da6f47ecca5a3c0a9ec7bcb45"
+        }
+      ],
+      "addedAt": "2026-12-07T23:22:13.972Z",
+      "cmd": "verify/yv design-check --base c2c0919351ca",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbee941aeb1fac39ea836fe470131b51e877228d",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-3-drive.json",
+          "sha256": "05600dedbb80f53769dbaad8286f34467d01f346bfb71d20a3b596d1e2f01c1f"
+        },
+        {
+          "path": "p7-linked-run-desktop.png",
+          "sha256": "4881ea3973c5bd8d8c197e3049788c5f00debd43bc0f37bdbf9c204304d95ded"
+        },
+        {
+          "path": "p7-4-drive.json",
+          "sha256": "19a99028067594932847323c578bdef2f1af24afbf661e9ba34f4594a08e653d"
+        },
+        {
+          "path": "p7-linked-run-mobile.png",
+          "sha256": "8c285045cf6a7d36e6477500c34193c712596fc9bd90af891ddd7113f25f5395"
+        }
+      ],
+      "addedAt": "2026-12-07T23:22:35.336Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbee941aeb1fac39ea836fe470131b51e877228d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "390cd5e61618b92410ae8a079d5911ca9f9b819779bfb9f5938688307248ba43"
+        },
+        {
+          "path": "p8-linked-work-desktop.png",
+          "sha256": "999ab3ebba04408796b1f33c5c48c71ec3ac8f74bc23b83198c6d68c509117ba"
+        }
+      ],
+      "addedAt": "2026-12-07T23:23:33.228Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "dbee941aeb1fac39ea836fe470131b51e877228d",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p9-drive.json",
+          "sha256": "166d81984a36a9809b7c58f599a0bc81cecff70c6ffcedd4a0f8f24008183c20"
+        },
+        {
+          "path": "p9-linked-work-mobile.png",
+          "sha256": "5f8c8df152edbdca6ca9df3571c4dc6dc5ea8b31a51bed9fc3ce27a5a5dba666"
+        }
+      ],
+      "addedAt": "2026-12-07T23:23:33.273Z",
+      "failedApi": []
+    }
+  ]
+}

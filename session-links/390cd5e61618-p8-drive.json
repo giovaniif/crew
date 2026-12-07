@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "dbee941aeb1fac39ea836fe470131b51e877228d",
+    "short": "dbee941",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:20:53.048Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-session-link-menu-drop/.verify/drives/2026-12-07T23-22-15-795Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 1519,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-session-link-menu-drop/.verify/drives/2026-12-07T23-22-15-795Z/linked-work-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
