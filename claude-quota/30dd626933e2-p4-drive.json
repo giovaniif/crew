@@ -1,0 +1,52 @@
+{
+  "ok": false,
+  "route": "session:s1a2520b79531",
+  "build": {
+    "sha": "12a9c0f94f6238962073149b58c74c7de2888ebf",
+    "short": "12a9c0f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:46:53.070Z"
+  },
+  "dir": ".verify/claude-quota-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 13256,
+      "steps": 8,
+      "failed": {
+        "step": 1,
+        "action": {
+          "expect": "css:.thread",
+          "text": "This session resumes at"
+        },
+        "reason": "expected \"css:.thread\" to contain \"This session resumes at\", got \"TEST-finish the checklist desktop [limit-delay=9000]",
+        "screenshot": ".verify/claude-quota-desktop/fail-desktop-step1.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - button \"Sessions\" [expanded]\n  - button \"TEST-finish the checklist desktop [limit-delay=9000] · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-finish the checklist desktop [limit-delay=9000]\"\n  - button \"Actions for TEST-finish the checklist desktop [limit-delay=9000]\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - heading \"TEST-finish the checklist desktop [limit-delay=9000]\" [level=1]\n  - code: /tmp/yv-map-usage-quota-test-2682301-mxdolr0v/work/TEST-plain-folder\n  - button \"Set up iPhone app\"\n  - button \"Linked sessions\"\n  - button \"Collapse workspace\" [expanded]\n  - button \"Delete\"\n  - text: TEST-finish the checklist desktop [limit-delay=9000] 4:46 PM TEST-Claude five-hour limit reached.\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"Model Haiku 5.5\": Haiku 5.5\n  - 'button \"Account: Claude, Default\"'\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- region \"Workspace\":\n  - separator \"Resize the workspace pane\"\n  - button \"Terminal\" [pressed]\n  - button \"Subagents\"\n  - button \"Processes\"\n  - tablist \"Terminals\":\n    - tab \"1\" [selected]\n    - button \"Close terminal\"\n    - button \"New terminal\"\n    - button \"Attach\"\n  - textbox \"Terminal input\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"Claude · Default usage\": Claude Default –\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 72%\": iso-host 0% · 72%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/claude-quota-desktop/interrupted-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 1 {\"expect\":\"css:.thread\",\"text\":\"This session resumes at\"}: expected \"css:.thread\" to contain \"This session resumes at\", got \"TEST-finish the checklist desktop [limit-delay=9000]",
+      "hint": "see .verify/claude-quota-desktop/fail-desktop-step1.png and the aria snapshot"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test claude_resume
+# exit 101 after 20982 ms at 12a9c0f94f6238962073149b58c74c7de2888ebf
+
+
+running 1 test
+test claude_five_hour_quota_resumes_only_when_requested_work_is_still_waiting ... FAILED
+
+failures:
+
+---- claude_five_hour_quota_resumes_only_when_requested_work_is_still_waiting stdout ----
+
+thread 'claude_five_hour_quota_resumes_only_when_requested_work_is_still_waiting' (2901521) panicked at crates/yardd/tests/common/mod.rs:501:27:
+timed out after 20s waiting for the scheduled resume; last messages:
+{"event":{"message":"TEST-Claude five-hour limit reached.","type":"error"},"op":"event","seq":2,"sessionId":"s1a25210290b1"}
+{"event":{"at":1796673120562,"claudeResumeAt":1796673123562,"status":"failed","type":"turn_completed"},"op":"event","seq":3,"sessionId":"s1a25210290b1"}
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796673120523,"cwd":"/tmp/yardd-test-2901520-claude-quota-0/work/resume","effort":"low","engine":"claude","host":"local","id":"s1a25210290b1","lastTurn":"failed","model":"claude-haiku-5-5","pa
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796673120568,"cwd":"/tmp/yardd-test-2901520-claude-quota-0/work/cancel","effort":"low","engine":"claude","host":"local","id":"s1a2521029382","model":"claude-haiku-5-5","parent":null,"pending"
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796673120568,"cwd":"/tmp/yardd-test-2901520-claude-quota-0/work/cancel","effort":"low","engine":"claude","host":"local","id":"s1a2521029382","model":"claude-haiku-5-5","parent":null,"pending"
+{"op":"created","sessionId":"s1a2521029382"}
+{"event":{"at":1796673120573,"text":"TEST-should stay stopped","type":"user_message"},"op":"event","seq":0,"sessionId":"s1a2521029382"}
+{"event":{"at":1796673120573,"type":"turn_started"},"op":"event","seq":1,"sessionId":"s1a2521029382"}
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"event":{"message":"TEST-Claude five-hour limit reached.","type":"error"},"op":"event","seq":2,"sessionId":"s1a2521029382"}
+{"event":{"at":1796673120609,"claudeResumeAt":1796673123608,"status":"failed","type":"turn_completed"},"op":"event","seq":3,"sessionId":"s1a2521029382"}
+{"op":"session","session":{"account":"default","archived":false,"automation":null,"branch":null,"createdAt":1796673120568,"cwd":"/tmp/yardd-test-2901520-claude-quota-0/work/cancel","effort":"low","engine":"claude","host":"local","id":"s1a2521029382","lastTurn":"failed","model":"claude-haiku-5-5","pa
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-2901520-claude-quota-0 for inspection
+
+
+failures:
+    claude_five_hour_quota_resumes_only_when_requested_work_is_still_waiting
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.43s
+
+
+    Finished `test` profile [unoptimized] target(s) in 0.49s
+     Running tests/claude_resume.rs (target/debug/build/yardd/94b7b111f26b40ba/out/claude_resume-94b7b111f26b40ba)
+error: test failed, to rerun pass `-p yardd --test claude_resume`

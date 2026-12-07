@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "session:s1a2520f21911",
+  "build": {
+    "sha": "ffff6548c703af935f16662136c258c1881a53d4",
+    "short": "ffff654",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:50:51.907Z"
+  },
+  "dir": ".verify/claude-quota-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 10432,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/claude-quota-desktop/waiting-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/claude-quota-desktop/resumed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
