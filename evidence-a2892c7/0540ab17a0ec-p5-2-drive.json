@@ -1,0 +1,103 @@
+{
+  "ok": true,
+  "route": "session:s1a250c1d8ff6",
+  "build": {
+    "sha": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+    "short": "a2892c7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T13:46:50.621Z"
+  },
+  "dir": ".verify/evidence/w3-board-tools-drive",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5645,
+      "steps": 11,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w3-board-tools-drive/architecture-card-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w3-board-tools-drive/architecture-sketch-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w3-board-tools-drive/architecture-clean-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "(async () => { await document.fonts.ready; return [...document.fonts].some(font => font.family === 'Kalam' && font.status === 'loaded'); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 5299,
+      "steps": 11,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w3-board-tools-drive/architecture-card-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w3-board-tools-drive/architecture-sketch-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w3-board-tools-drive/architecture-clean-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 6,
+          "eval": "(async () => { await document.fonts.ready; return [...document.fonts].some(font => font.family === 'Kalam' && font.status === 'loaded'); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

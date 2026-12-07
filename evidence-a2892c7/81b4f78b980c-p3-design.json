@@ -1,0 +1,29 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "4cdd9098affdc8c3634de886b5bd9ccbd57786e2",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/artifactKinds.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/board/BoardArtifact.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/board/board.css"
+      ]
+    }
+  ],
+  "findings": [],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

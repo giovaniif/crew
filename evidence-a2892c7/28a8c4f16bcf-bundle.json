@@ -1,0 +1,200 @@
+{
+  "v": 1,
+  "claim": "A scripted agent draws Crew architecture, updates the same board, and users open it from the thread at both viewport sizes.",
+  "repo": "/tmp/crew-w3.959BHH/tools-worktree",
+  "base": "4cdd9098affdc8c3634de886b5bd9ccbd57786e2",
+  "head": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/board.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/board_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/codex.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/agentTools.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/board/BoardArtifact.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/board/board.css"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T13:46:15.353Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T13:46:15.403Z",
+      "text": "no-repro: new session tools and board artifact renderer"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T13:46:15.446Z",
+      "text": "no-failing-test: new functionality without a pre-existing regression"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "81b4f78b980cb2eae394ee0e2024e3c799dd7bf76b8393914231294cc3dd97fc"
+        }
+      ],
+      "addedAt": "2026-12-07T13:46:15.491Z",
+      "cmd": "verify/yv design-check --base 4cdd9098affd",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-2-C1-board-A.png",
+          "sha256": "d67fde40efd514657549da92ba1e9efb6d25de74816f552d5df1e6043613cdb6"
+        },
+        {
+          "path": "p4-2-C1-board-B.png",
+          "sha256": "d8cf74b26c8000f6514470cde10c4a2321f4e2e0fbdceb2ac7d4d5230637e3d7"
+        },
+        {
+          "path": "p4-2-C1-iphone.png",
+          "sha256": "19b7e457a52187c5ce6e5d3fc76807dfb2c9826b6f90851c3dbe63baa7258390"
+        }
+      ],
+      "addedAt": "2026-12-07T13:46:15.587Z",
+      "text": "Approved C1 reference drawings."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "0540ab17a0ec73ccf7bc7cab09a4817efd11140a7ea06b5963fb0d71d42bce1d"
+        },
+        {
+          "path": "p5-2-architecture-card-mobile.png",
+          "sha256": "ee823bbb4510639918199cf67e5ba8c69121561b572aa5d29bcc5dc68eed7628"
+        },
+        {
+          "path": "p5-2-architecture-sketch-mobile.png",
+          "sha256": "7a5f38561d2a9a57c148b4416b57b282fb6be5eb3a883fb520faf416fc98563e"
+        },
+        {
+          "path": "p5-2-architecture-clean-mobile.png",
+          "sha256": "7c0fbbf5c7ab1ab3c52273a725aa32bef0cc7522d7c9b482e371809099303855"
+        },
+        {
+          "path": "p5-2-architecture-card-desktop.png",
+          "sha256": "5a202a90c0a0a0b32f66262b16d04a5eac91929b0a8b7811afcdd350bf712b73"
+        },
+        {
+          "path": "p5-2-architecture-sketch-desktop.png",
+          "sha256": "ae8390104603a1091d040c443b128222463a3dc78c7f2c5dd9df07ffc5d77da8"
+        },
+        {
+          "path": "p5-2-architecture-clean-desktop.png",
+          "sha256": "90f86e9f827afc32b5dda1024d4573b662608ef091ecb404ae6601405a6ac0bb"
+        }
+      ],
+      "addedAt": "2026-12-07T13:47:03.713Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "a2892c75ccabfe05bdf72e0859c2be282ed31c57",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "93d7168364ffaaabb3ecf3f494ffd2fd2a42bdb6fe85856d30be3a6f838da9fb"
+        }
+      ],
+      "addedAt": "2026-12-07T13:47:03.766Z",
+      "cmd": "cargo test -p yardd --test artifacts --test agent_tools && (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}
