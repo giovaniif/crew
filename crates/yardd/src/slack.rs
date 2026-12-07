@@ -337,6 +337,8 @@ pub struct Slack {
     changed: watch::Sender<u64>,
     /// Answers are posted one at a time, so a thread reads them in order.
     posting: tokio::sync::Mutex<()>,
+    /// Slack can send the DM event before returning the timestamp of a mirror.
+    dm_mirror: tokio::sync::Mutex<()>,
     pub place_creation: tokio::sync::Mutex<()>,
     deciding: tokio::sync::Mutex<()>,
     guest_transition: Mutex<()>,
@@ -414,6 +416,7 @@ impl Slack {
             status: Mutex::new(Status { state: state.into(), ..Default::default() }),
             changed: watch::channel(0).0,
             posting: tokio::sync::Mutex::new(()),
+            dm_mirror: Default::default(),
             place_creation: Default::default(),
             deciding: Default::default(),
             guest_transition: Default::default(),
@@ -679,12 +682,12 @@ impl Slack {
         unreachable!()
     }
 
-    async fn post(&self, token: &str, channel: &str, thread: &str, text: &str) -> Result<()> {
+    async fn post(&self, token: &str, channel: &str, thread: &str, text: &str) -> Result<Value> {
         let mut form = vec![("channel", channel), ("text", text), ("unfurl_links", "false")];
         if !thread.is_empty() {
             form.push(("thread_ts", thread));
         }
-        self.api(token, "chat.postMessage", &form).await.map(|_| ())
+        self.api(token, "chat.postMessage", &form).await
     }
 
     async fn react(&self, token: &str, channel: &str, ts: &str, name: &str, add: bool) {
@@ -757,6 +760,10 @@ impl Slack {
             seen.pop_front();
         }
         true
+    }
+
+    fn first_agent_message(&self, agent: &str, team: &str, channel: &str, ts: &str) -> bool {
+        self.first_time(format!("{agent}/{team}/{channel}/{ts}"))
     }
 }
 
@@ -2532,9 +2539,17 @@ pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
             if let Some((token, shared)) = slack.owner_token(&record) {
                 let mut sent = Ok(());
                 for part in split(&to_mrkdwn(text), PART) {
-                    sent = slack.post(&token, channel, "", &part).await;
-                    if sent.is_err() {
-                        break;
+                    let _mirror = slack.dm_mirror.lock().await;
+                    match slack.post(&token, channel, "", &part).await {
+                        Ok(posted) => {
+                            if let Some(ts) = posted["ts"].as_str() {
+                                slack.first_agent_message(&record.agent, &record.team_id, channel, ts);
+                            }
+                        }
+                        Err(e) => {
+                            sent = Err(e);
+                            break;
+                        }
                     }
                 }
                 match sent {
@@ -2620,14 +2635,18 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
             return Ok(());
         }
     }
-    // Slack can deliver a tag as a message, an app_mention, or both.
-    if !slack.first_time(format!("{agent}/{team}/{channel}/{ts}")) {
+    let Some(rec) = slack.app_of(&agent).filter(|r| r.bot_token == me.token && r.team_id == team && !r.bot_token.is_empty()) else { return Ok(()) };
+    let is_owner_dm = im && channel.starts_with('D') && rec.owner == user;
+    let fresh = {
+        // Let an in-flight mirror save its Slack timestamp before checking
+        // the echo. A new message with the same text has its own timestamp.
+        let _mirror = if is_owner_dm { Some(slack.dm_mirror.lock().await) } else { None };
+        slack.first_agent_message(&agent, team, channel, ts)
+    };
+    if !fresh {
         return Ok(());
     }
     let token = me.token.clone();
-    if token.is_empty() {
-        return Ok(());
-    }
     let place = slack.channel_name(&token, channel, im).await;
     let text = from_slack(&strip_mention(raw, &me.bot_user));
     // An agent's own app is only ever that agent; one deleted meanwhile is gone.
@@ -2637,7 +2656,6 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         slack.post(&token, channel, thread, &note).await?;
         return Ok(());
     }
-    let Some(rec) = slack.app_of(&agent).filter(|r| r.bot_token == token && r.team_id == team) else { return Ok(()) };
     let trusted = rec.owner == user || slack.cfg.lock().unwrap().allowed.iter().any(|p| p.id == user);
     slack.change(|c| {
         c.threads.retain(|l| l.key != key || l.agent != agent);
@@ -2647,7 +2665,7 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         }
     });
     let user_name = slack.user_name(&token, user).await;
-    if im && channel.starts_with('D') && rec.owner == user {
+    if is_owner_dm {
         let origin = json!({
             "kind": "slack", "sharedDm": true, "app": agent, "appId": rec.app_id,
             "team": team, "channel": channel, "channelName": place,
