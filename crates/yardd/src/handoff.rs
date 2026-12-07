@@ -70,6 +70,7 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     };
     app.accounts.check(engine, account)?;
     let new_sid = app.insert_session(engine, model, effort, &source.cwd, &source.title, worktree, true, account, None, None)?;
+    app.cancel_claude_resume(sid, false);
     app.update_meta(&new_sid, |m| {
         m.parent = Some(sid.to_string());
         m.permission = source.permission.clone();

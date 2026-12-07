@@ -692,9 +692,22 @@ impl App {
     pub fn take_due_claude_resumes(&self) -> Vec<(String, Value)> {
         let now = now_ms();
         let mut map = self.sessions.lock().unwrap();
+        let is_due = |s: &Session| {
+            s.meta.claude_resume_at.is_some_and(|at| at <= now)
+                && s.meta.status == "idle"
+                && !s.meta.archived
+        };
+        if !map.values().any(is_due) {
+            return Vec::new();
+        }
+        // The user may have continued the work in another session while Claude waited.
+        let mut busy_folders: HashSet<_> = map.values()
+            .filter(|s| matches!(s.meta.status.as_str(), "running" | "needs_approval" | "queued") && !crate::design::is_design(&s.meta))
+            .map(|s| same_folder_key(&s.meta.cwd))
+            .collect();
         let mut due = Vec::new();
         for s in map.values_mut() {
-            if !s.meta.claude_resume_at.is_some_and(|at| at <= now) || s.meta.status != "idle" || s.meta.archived {
+            if !is_due(s) || !busy_folders.insert(same_folder_key(&s.meta.cwd)) {
                 continue;
             }
             s.meta.claude_resume_at = None;

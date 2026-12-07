@@ -48,3 +48,21 @@ async fn a_waiting_claude_session_resumes_after_restarting_yardd() {
         m["event"]["type"] == "assistant_message" &&
         m["event"]["text"].as_str().is_some_and(|text| text.contains("TEST-restart before resuming"))).await;
 }
+
+#[tokio::test]
+async fn handing_over_the_work_to_a_different_engine_cancels_the_resume() {
+    let sb = Sandbox::new("claude-quota-handover");
+    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let d = sb.start_with(&[("YARD_SIDECAR", fixture.to_str().unwrap())]);
+    let mut c = d.client().await;
+    let id = c.create(
+        &sb.folder("project"),
+        "TEST-continue in Codex [limit-delay=5000]",
+        json!({ "engine": "claude", "model": "claude-haiku-5-5" }),
+    ).await;
+    c.wait_for("the saved reset time", |m| m["op"] == "session" && m["session"]["id"] == id && m["session"]["claudeResumeAt"].is_number()).await;
+    c.send(json!({ "op": "session.handoff", "sessionId": id, "engine": "codex", "model": "fake-fast", "effort": "low" })).await;
+    c.wait_for("the cancelled resume", |m| m["op"] == "session" && m["session"]["id"] == id && m["session"]["claudeResumeAt"].is_null()).await;
+    let child = c.wait_for("the handover", |m| m["op"] == "created" && m["sessionId"] != id).await;
+    c.wait_turn_done(child["sessionId"].as_str().unwrap(), 0).await;
+}
