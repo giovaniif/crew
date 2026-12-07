@@ -405,6 +405,7 @@ async fn a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_
     let host = host_sb.start_with(&env);
     let mut h = host.client().await;
     ready(&mut h).await;
+    slack_state(&mut h, "the agent's Slack reconnected", |s| s["agentApps"][&id]["state"] == "connected").await;
     let seq = h.next_seq(&sid);
     h.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-typed on the phone" })).await;
     h.wait_turn_done(&sid, seq).await;
@@ -412,7 +413,8 @@ async fn a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_
     let dm = posts(&state);
     assert_eq!(dm[2]["text"], "TEST-typed on the phone", "{state:#}");
     assert!(as_him(&state, "TEST-typed on the phone"), "{state:#}");
-    assert_eq!(user_messages(&h, &sid).len(), 3);
+    assert_eq!(user_messages(&h, &sid).len(), 1);
+    assert!(state["reactions"][dm[2]["ts"].as_str().unwrap()].is_null(), "{state:#}");
     // Kept where the agents' bot tokens are, and nowhere else: not in the
     // conversations, the database or the log.
     assert!(std::fs::read_to_string(host_sb.data().join("slack.json")).unwrap().contains("xoxp-you-TEST"));

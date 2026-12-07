@@ -41,7 +41,7 @@ UOWNER (TEST-Owner) and USTRANGER; channel C0GENERAL (#general); a token with
 
 ```sh
 D=$(mktemp -d /tmp/yv-fake-slack-XXXXXX)
-YARD_TEST_SLACK_DM_ECHO=1 bun verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
+bun verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
 echo $! > "$D/pid"
 for i in $(seq 100); do [ -s "$D/port" ] && break; sleep 0.1; done
 yv iso up --env "YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000,YARD_SLACK_READ_MS=500"
@@ -132,6 +132,33 @@ yv drive agents --viewport mobile --steps '[{"expect":{"css":".agent-card[aria-l
 for vp in desktop mobile; do
   yv drive agents --viewport "$vp" --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"role:heading:Slack places"},{"expect":"css:.agent-bar button[aria-label=\"Slack sessions\"]"},{"shot":"shortcut"},{"click":"role:button:Slack sessions"},{"expect":"role:heading:Slack sessions"},{"expect":"role:heading:TEST-Reviewer"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"sessions"},{"click":{"css":".agent-session-row strong a","hasText":"#general · thread"}},{"expect":"css:.thread","text":"TEST-from its own app"}]'
 done
+```
+
+### a-mirrored-prompt-stays-out-of-the-queue
+Viewports: both
+A Crew prompt appears once while the mate is working. The fake delivers its
+Slack echo before answering the send, and the echo never enters the queue.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant-echo"}' --wait '{"op":"slack","ref":"grant-echo"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot-echo"}' --wait '{"op":"slack","ref":"bot-echo"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app-echo"}' --wait '{"op":"slack","ref":"app-echo"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-echo-owner"}' --wait '{"op":"slack","ref":"grant-echo-owner"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-echo-owner"}' --wait '{"op":"slack","ref":"user-echo-owner"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-echo-owner"}' --wait '{"op":"slack","ref":"app-echo-owner"}'
+for i in $(seq 100); do
+  yv state --full | jq -e --arg id "$(v reviewer)" '.snapshot.slack.agentApps[$id].state == "connected"' >/dev/null && break
+  sleep 0.1
+done
+set_dm_echo() { curl -sf -XPOST "$(v slack)/_fake/dm-echo" -d "{\"on\":$1}" >/dev/null; }
+trap 'set_dm_echo false' EXIT
+set_dm_echo true
+yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-check the queue [slow]"}' --wait '{"op":"created"}' --save echo_sid=sessionId
+STEPS='[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Working"},{"expect":{"css":".thread .bubble","hasText":"TEST-check the queue [slow]"},"count":1},{"shot":"while-working"},{"expect":"css:.pending-row","count":0}]'
+for vp in desktop mobile; do
+  yv drive agents --viewport "$vp" --steps "$STEPS" --out ".verify/slack-echo-$vp"
+done
+yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 ```
 
 ### allow-from-an-agents-app
@@ -1033,30 +1060,6 @@ for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS"
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
 curl -sf "$(v slack)/_fake/state" | jq -e 'any(.posts[]; .channel == "D0OWNER" and .thread_ts == null and .text == "Added a public beta check to the checklist.")'
 yv drive new --steps '[{"eval":"window.__CREW_APP_MENU__ = true; true","equals":true},{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"click":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"expect":"css:.thread .origin-slack","text":"Via Slack"},{"expect":"css:.thread","text":"Add a step to verify the public beta."},{"expect":"css:.thread","text":"Added a public beta check to the checklist."},{"expect":"text:Text messages sync with your Slack DM."},{"shot":"shared-owner-dm"}]'
-```
-
-### a-mirrored-prompt-stays-out-of-the-queue
-Viewports: both
-A Crew prompt appears once while the mate is working. The fake delivers its
-Slack echo before answering the send, and the echo never enters the queue.
-
-```sh
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant-echo"}' --wait '{"op":"slack","ref":"grant-echo"}'
-yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot-echo"}' --wait '{"op":"slack","ref":"bot-echo"}'
-yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app-echo"}' --wait '{"op":"slack","ref":"app-echo"}'
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-echo-owner"}' --wait '{"op":"slack","ref":"grant-echo-owner"}'
-yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-echo-owner"}' --wait '{"op":"slack","ref":"user-echo-owner"}'
-yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-echo-owner"}' --wait '{"op":"slack","ref":"app-echo-owner"}'
-for i in $(seq 100); do
-  yv state --full | jq -e --arg id "$(v reviewer)" '.snapshot.slack.agentApps[$id].state == "connected"' >/dev/null && break
-  sleep 0.1
-done
-yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-check the queue [slow]"}' --wait '{"op":"created"}' --save echo_sid=sessionId
-STEPS='[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Working"},{"expect":{"css":".thread .bubble","hasText":"TEST-check the queue [slow]"},"count":1},{"shot":"while-working"},{"expect":"css:.pending-row","count":0}]'
-for vp in desktop mobile; do
-  yv drive agents --viewport "$vp" --steps "$STEPS" --out ".verify/slack-echo-$vp"
-done
-yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 ```
 
 ### prompts-to-a-mate-on-a-host-post-as-you
