@@ -32,9 +32,8 @@ final class HomeFeedUITests: XCTestCase {
         let scroller = app.scrollViews["home-feed-filters"]
         XCTAssertTrue(scroller.exists)
         XCTAssertGreaterThanOrEqual(all.frame.minX - scroller.frame.minX, 8)
-        let section = app.staticTexts["Pinned, then latest"]
-        XCTAssertTrue(section.waitForExistence(timeout: 5))
-        XCTAssertEqual(all.frame.minX, section.frame.minX, accuracy: 2)
+        XCTAssertEqual(scroller.frame.minX, app.frame.minX, accuracy: 2)
+        XCTAssertEqual(scroller.frame.maxX, app.frame.maxX, accuracy: 2)
         all.tap()
         XCTAssertFalse(app.buttons["Slack"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["slack-row-C01"].firstMatch.exists)
