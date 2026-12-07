@@ -167,7 +167,10 @@ short description for the next agent turn. Asking about a selected node sends
 the board and node IDs alongside the user's question. The board card retains
 the last reference per turn for the scrubber. The editor reads the chosen
 and previous graphs via normal artifact reads, marks new and changed nodes,
-and makes earlier graphs read-only.
+and makes earlier graphs read-only. Excalidraw export converts the visible
+revision's layout into a v2 scene of editable shapes, labels, paths and
+strokes at download time. The persisted graph is the source for later agent
+and user edits.
 
 The C1 graph in `verify/fixtures/crew-board.json` is shared by the Rust and UI
 tests and the isolated browser preview. After starting an isolated yardd,
