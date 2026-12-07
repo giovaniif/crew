@@ -25,3 +25,26 @@ async fn claude_five_hour_quota_resumes_only_when_requested_work_is_still_waitin
     let history = c.wait_for("cancelled session history", |m| m["op"] == "history" && m["sessionId"] == cancel).await;
     assert_eq!(history["events"].as_array().unwrap().iter().filter(|e| e["type"] == "turn_started").count(), 1);
 }
+
+#[tokio::test]
+async fn a_waiting_claude_session_resumes_after_restarting_yardd() {
+    let sb = Sandbox::new("claude-quota-restart");
+    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let env = [("YARD_SIDECAR", fixture.to_str().unwrap())];
+    let first = sb.start_with(&env);
+    let mut c = first.client().await;
+    let id = c.create(
+        &sb.folder("project"),
+        "TEST-restart before resuming [limit-delay=5000]",
+        json!({ "engine": "claude", "model": "claude-haiku-5-5" }),
+    ).await;
+    c.wait_for("the saved reset time", |m| m["op"] == "session" && m["session"]["id"] == id && m["session"]["claudeResumeAt"].is_number()).await;
+    drop(c);
+    first.stop_yardd();
+
+    let second = sb.start_with(&env);
+    let mut c = second.client().await;
+    c.wait_for("the resumed answer", |m| m["op"] == "event" && m["sessionId"] == id &&
+        m["event"]["type"] == "assistant_message" &&
+        m["event"]["text"].as_str().is_some_and(|text| text.contains("TEST-restart before resuming"))).await;
+}
