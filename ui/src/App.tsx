@@ -1292,7 +1292,7 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
   const byId = new Map(sessions.map((session) => [session.id, session]));
   const children = new Map<string, SessionMeta[]>();
   const nestedIds = new Set<string>();
-  // A hand-off stays in its own section so the group's count matches its rows.
+  // Keep each session in its chosen section so counts match the visible rows.
   for (const session of sessions) {
     const parent = session.parent ? byId.get(session.parent) : undefined;
     if (!parent || parent.id === session.id ||
@@ -1309,7 +1309,7 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
       <Fragment key={session.id}>
         {row(session)}
         <div className="session-children" role="group"
-          aria-label={subsessions.every((child) => child.kind === "design") ? `Designs for ${session.title}` : `Handovers from ${session.title}`}>
+          aria-label={subsessions.every((child) => child.kind === "design") ? `Designs for ${session.title}` : `Linked sessions for ${session.title}`}>
           {subsessions.map(tree)}
         </div>
       </Fragment>
