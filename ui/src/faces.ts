@@ -20,7 +20,7 @@ export const AGENT_RGB: Record<AgentPresetColor, RGB> = {
 };
 
 export function isCustomColor(value: string): value is `#${string}` {
-  return /^#[0-9a-f]{6}$/i.test(value);
+  return value.length === 7 && /^#[0-9a-f]{6}$/i.test(value);
 }
 
 function agentRgb(color: AgentColor): RGB {

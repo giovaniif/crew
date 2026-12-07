@@ -509,7 +509,7 @@ for color in green blue amber rose violet teal orange slate; do
   name="TEST-Contrast-$color"
   yv api "$(jq -nc --arg name "$name" --arg color "$color" '{op:"agent.save",agent:{name:$name,engine:"codex",model:"fake-fast",effort:"low",color:$color}}')" --wait '{"op":"agent.saved"}' --save palette_mate=agent.id
   yv api '{"op":"agent.ask","agentId":"{{palette_mate}}","text":"TEST-contrast: Read `crew status` and https://example.com/TEST"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-  steps=$(jq -nc --arg name "$name" --arg check "$check" '[{click:("css:.agent-card[aria-label=\"" + $name + "\"] .agent-message")},{expect:"css:.mate-bubble",text:"Echo: TEST-contrast",inViewport:true},{shot:$color},{eval:$check}]')
+  steps=$(jq -nc --arg name "$name" --arg check "$check" --arg color "$color" '[{click:("css:.agent-card[aria-label=\"" + $name + "\"] .agent-message")},{expect:"css:.mate-bubble",text:"Echo: TEST-contrast",inViewport:true},{shot:$color},{eval:$check}]')
   yv drive agents --steps "$steps"
 done
 ```
