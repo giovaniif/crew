@@ -1,0 +1,32 @@
+{
+  "label": "claude-quota",
+  "commit": "6bcfb25994317a8e671dc89512f025b57dc374ed",
+  "urls": {
+    "p1-3-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/a1b667657335-p1-3-drive.json",
+    "p3-cancelled-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/84d3ab273ca9-p3-cancelled-desktop.png",
+    "p1-resumed-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/a9c2382e6bfa-p1-resumed-mobile.png",
+    "p1-waiting-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/b7cc2b62c552-p1-waiting-mobile.png",
+    "p4-interrupted-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/db6479f398d1-p4-interrupted-desktop.png",
+    "p3-2-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/29c0552c3c14-p3-2-drive.json",
+    "p3-3-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/c9b771cde7d6-p3-3-drive.json",
+    "p1-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/640830664bae-p1-drive.json",
+    "p2-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/0d70dd9ff0d0-p2-cmd.log",
+    "published.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/e89bdeb66fdd-published.json",
+    "p3-waiting-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/b1f2f44882a0-p3-waiting-desktop.png",
+    "p4-fail-desktop-step1.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/595eae231aeb-p4-fail-desktop-step1.png",
+    "p3-resumed-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/9c33c2dbcf0b-p3-resumed-mobile.png",
+    "bundle.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/e33ac8104a16-bundle.json",
+    "p3-design.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/bfb756c4a36e-p3-design.json",
+    "p1-resumed-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/7218acf010a6-p1-resumed-desktop.png",
+    "p3-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/7b39dde69a75-p3-drive.json",
+    "p3-resumed-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/95d2ed631e9a-p3-resumed-desktop.png",
+    "p3-waiting-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/f238739b5b17-p3-waiting-mobile.png",
+    "p1-waiting-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/870d80b066af-p1-waiting-desktop.png",
+    "p5-design.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/5488cab26c5d-p5-design.json",
+    "p5-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/be060de31fcc-p5-cmd.log",
+    "p4-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/30dd626933e2-p4-drive.json",
+    "p1-cancelled-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/6e4228e06a07-p1-cancelled-desktop.png",
+    "p4-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/04e99aefefa5-p4-cmd.log",
+    "p1-2-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/6bcfb25994317a8e671dc89512f025b57dc374ed/claude-quota/aa6128cf206c-p1-2-drive.json"
+  }
+}
