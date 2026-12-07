@@ -75,10 +75,15 @@ struct StatusMark: View {
     let session: SessionMeta
 
     var body: some View {
+        let status = session.rowStatus
         Group {
-            switch session.status {
+            switch status {
             case .running:
-                PulsingDot(color: .yardInfo)
+                HStack(spacing: 6) {
+                    PulsingDot(color: .yardInfo)
+                    Text(status.label)
+                }
+                .fixedSize(horizontal: true, vertical: false)
             case .queued:
                 Image(systemName: "hourglass").foregroundStyle(.secondary)
             case .needsApproval:
@@ -95,7 +100,7 @@ struct StatusMark: View {
             }
         }
         .font(.footnote.weight(.semibold))
-        .accessibilityLabel(session.status.label)
+        .accessibilityLabel(status.label)
     }
 }
 
