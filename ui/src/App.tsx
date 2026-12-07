@@ -3667,6 +3667,14 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       saveFile(read.name, read.data);
       return null;
     }
+    if (/\.(?:mmd|mermaid)$/i.test(fileLabel(path))) {
+      const result = await actions.openMermaid(meta.id, path);
+      if (result.id) {
+        openArtifact(result.id);
+        return null;
+      }
+      return result.error ?? "The diagram could not be opened.";
+    }
     setOpenedFile((f) => ({ path, nonce: (f?.nonce ?? 0) + 1 }));
     collapseCanvas();
     if (wide) setWorkspaceCollapsed(false);
