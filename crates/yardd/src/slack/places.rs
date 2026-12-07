@@ -300,6 +300,7 @@ async fn claude_answer(app: &Arc<App>, parent: &Meta, text: &str, origin: &Value
     app.sessions.lock().unwrap().insert(
         id.clone(),
         Session {
+            stop_requested: false,
             meta,
             events: vec![],
             backend: Backend::Pending,

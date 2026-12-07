@@ -3939,6 +3939,12 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
             ) : (
               <RowView key={row.key} row={row} render={renderItem} widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />} />
             ))}
+            {meta.claudeResumeAt && (
+              <div className="note" role="status">
+                Claude reached its five-hour limit. This session resumes at {hourOf(meta.claudeResumeAt)}.
+                {online && <button className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>Cancel resume</button>}
+              </div>
+            )}
             {working && <Working since={turnStart} />}
             {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
             {/* The turn is over but subagents it started still work (yardd's

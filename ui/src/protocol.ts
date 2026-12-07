@@ -86,6 +86,8 @@ export interface SessionMeta {
   /** When the latest turn ended (yardd's clock), and how. Missing before the first, and from an older yardd. */
   turnEndedAt?: number | null;
   lastTurn?: "completed" | "failed" | "interrupted" | null;
+  claudeResumeAt?: number;
+  claudeResumeHold?: { token: string; until: number };
   /** Messages sent while a turn ran, oldest first. The next one starts when a turn completes; Stop or a failure holds them. */
   pending?: PendingMessage[];
   /** What the session waits on the owner for (each open approval request, oldest first), and what its host did to tell him. */
