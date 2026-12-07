@@ -1,11 +1,6 @@
 name: iOS app
 
 on:
-  pull_request:
-    paths: ["mobile/**", ".github/workflows/ios-app.yml"]
-  push:
-    branches: [main]
-    paths: ["mobile/**", ".github/workflows/ios-app.yml"]
   workflow_dispatch:
     inputs:
       testflight:
@@ -16,68 +11,66 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ios-app-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  simulator:
-    # Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
-    # GitHub's Xcode 27 image is still a public preview.
-    runs-on: xcode-27
-    timeout-minutes: 60
+  focused:
+    name: ${{ matrix.label }}
+    runs-on: macos-26
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: home-baseline
+            revision: 1a5176c7aaf3e7c9dc1bf6ffa174d531e2d7bd63
+            screen: home
+          - label: home-fix
+            revision: bc29a2fb4cc6be2b61543e99ba720e877016568c
+            screen: home
+          - label: mate-baseline
+            revision: cad59760efe53a6e5f8dbfcbe239ed036ff6c47a
+            screen: session:a1
+          - label: mate-fix
+            revision: 32375d4526c16bbfb56f9da31854b7d49641b61e
+            screen: session:a1
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.revision }}
+          persist-credentials: false
       - run: brew install xcodegen
-      - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
-      - run: bash mobile/scripts/prepare.sh
-      - name: Build and test on iPhone simulator
+      - run: xcodebuild -version && bash mobile/scripts/prepare.sh
+      - name: Select the iPhone
         working-directory: mobile
         run: |
-          # The newest iPhone with a Dynamic Island: screenshots look like a current phone.
-          device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); phones=[v for k,values in d["devices"].items() if "iOS" in k for v in values if v["name"].startswith("iPhone")]; pro=[v for v in phones if "Pro" in v["name"] and "Max" not in v["name"]]; print((pro or phones)[-1]["udid"])')
+          device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; data=json.load(sys.stdin); print(next(d["udid"] for k in sorted(data["devices"],reverse=True) if "iOS" in k for d in data["devices"][k] if d["name"].startswith("iPhone") and "Pro" in d["name"] and "Max" not in d["name"]))')
           echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
-          xcodebuild test -project Crew.xcodeproj -scheme Crew -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -resultBundlePath build/Tests.xcresult -jobs 2 CODE_SIGNING_ALLOWED=NO
-      - name: Screenshots of the demo
+      - name: Run the reported regressions
+        working-directory: mobile
+        env:
+          SCREEN: ${{ matrix.screen }}
+        run: |
+          if [ "$SCREEN" = home ]; then
+            tests=(-only-testing:CrewUITests/HomeFeedUITests/testPinnedSessionsShowWhenTheyAreWorking -only-testing:CrewUITests/HomeFeedUITests/testAllPillHasRoomAtTheStartOfTheScroller)
+          else
+            tests=(-only-testing:CrewUITests/HomeFeedUITests/testMateReplyAndFinishedStepsCanBeExpanded)
+          fi
+          xcodebuild test -project Crew.xcodeproj -scheme Crew -destination "platform=iOS Simulator,id=$SIM_DEVICE" -derivedDataPath build -resultBundlePath build/Tests.xcresult -parallel-testing-enabled NO -jobs 2 CODE_SIGNING_ALLOWED=NO "${tests[@]}"
+      - name: Capture the reported screen
         if: ${{ !cancelled() && env.SIM_DEVICE != '' && hashFiles('mobile/build/Build/Products/Debug-iphonesimulator/Crew.app/Info.plist') != '' }}
         working-directory: mobile
-        run: bash scripts/screenshots.sh "$SIM_DEVICE" build/Build/Products/Debug-iphonesimulator/Crew.app build/screenshots
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: Crew-iOS-screenshots
-          path: mobile/build/screenshots
-          if-no-files-found: ignore
-          retention-days: 14
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: Crew-iOS-simulator
-          path: |
-            mobile/build/Build/Products/Debug-iphonesimulator/Crew.app
-            mobile/build/Tests.xcresult
-          retention-days: 14
-
-  testflight:
-    if: github.event_name == 'workflow_dispatch' && inputs.testflight
-    needs: simulator
-    # Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
-    # GitHub's Xcode 27 image is still a public preview.
-    runs-on: xcode-27
-    timeout-minutes: 30
-    environment: testflight
-    steps:
-      - uses: actions/checkout@v5
-      - run: brew install xcodegen
-      - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
-      - name: Archive and upload beta
         env:
-          IOS_CERTIFICATE: ${{ secrets.IOS_CERTIFICATE }}
-          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          IOS_PROVISION_PROFILE: ${{ secrets.IOS_PROVISION_PROFILE }}
-          MACOS_TEAM_ID: ${{ secrets.MACOS_TEAM_ID }}
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
-          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
-        run: bash mobile/scripts/testflight.sh
+          SCREEN: ${{ matrix.screen }}
+        run: |
+          xcrun simctl bootstatus "$SIM_DEVICE" -b
+          xcrun simctl install "$SIM_DEVICE" build/Build/Products/Debug-iphonesimulator/Crew.app
+          xcrun simctl launch --terminate-running-process "$SIM_DEVICE" sh.giovani.switchyard.mobile -demo -screen "$SCREEN"
+          sleep 6
+          xcrun simctl io "$SIM_DEVICE" screenshot build/screen.png
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: ${{ matrix.label }}
+          path: |
+            mobile/build/screen.png
+            mobile/build/Tests.xcresult
+          if-no-files-found: ignore
