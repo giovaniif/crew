@@ -190,11 +190,11 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
   }, [asked, id]);
   if (!agent) return <AgentsPage state={state} actions={actions} />;
   // What it said on a host it moved away from stays there, a click away.
-  const earlier = <>
+  const earlier = <EarlierConversations state={state} actions={actions} agent={agent} />;
+  if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={<>
     <AgentPlaces state={state} actions={actions} agent={agent} />
-    <EarlierConversations state={state} actions={actions} agent={agent} />
-  </>;
-  if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={earlier} />;
+    {earlier}
+  </>} />;
   return (
     <PeekScope sessionId={chat.id} peek={actions.peekPr}>
       <SessionView key={chat.id} meta={chat} state={state} actions={actions} before={earlier} />
@@ -3521,7 +3521,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const lastTop = useRef(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scroller.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [items]);
