@@ -377,6 +377,7 @@ yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","eff
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Link menu child"}' --wait '{"op":"created"}' --save link_menu_child=sessionId
 yv drive 'session:{{link_menu_parent}}' --viewport desktop --out .verify/link-menu-desktop --steps '[
   {"shot":"open-session"},
+  {"expect":"role:button:Actions for TEST-Link menu parent"},
   {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu parent\\\"]\").scrollIntoView({block:\"center\"})"},
   {"wait":400},
   {"click":"role:button:Actions for TEST-Link menu parent"},
@@ -437,7 +438,15 @@ done
 yv api '{"op":"session.handoff","sessionId":"{{linked_parent}}","engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save linked_child=sessionId
 yv api '{"op":"session.update","sessionId":"{{linked_parent}}","archived":true}' --wait '{"op":"session","session":{"id":"{{linked_parent}}","archived":true}}'
 for vp in desktop mobile; do
-  STEPS='[{"expect":"role:heading:TEST-Linked PR review"},{"shot":"session"},{"click":"role:button:Actions for TEST-Linked PR review"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"Claude"},"text":"Archived"},{"shot":"links"},{"click":{"css":".session-link","hasText":"Claude"}},{"eval":"location.hash","equals":"#/s/{{linked_parent}}"}]'
+  STEPS='[{"expect":"role:heading:TEST-Linked PR review"},{"shot":"session"},
+    {"expect":"role:button:Actions for TEST-Linked PR review"},
+    {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Linked PR review\\\"]\").scrollIntoView({block:\"center\"})"},
+    {"wait":400},
+    {"click":"role:button:Actions for TEST-Linked PR review"},
+    {"click":"role:menuitem:Linked sessions…"},
+    {"expect":{"css":".session-link","hasText":"Claude"},"text":"Archived"},
+    {"shot":"links"},{"click":{"css":".session-link","hasText":"Claude"}},
+    {"eval":"location.hash","equals":"#/s/{{linked_parent}}"}]'
   if test "$vp" = mobile; then
     STEPS=$(jq -nc --argjson steps "$STEPS" '$steps[:2] + [{click:"role:button:Open sessions"}] + $steps[2:]')
   fi
