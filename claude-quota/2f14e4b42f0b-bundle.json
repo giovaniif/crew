@@ -1,0 +1,197 @@
+{
+  "v": 1,
+  "claim": "Resume the same Claude session after its natural five-hour reset, or cancel the scheduled continuation.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-claude-five-hour-resume",
+  "base": "02a3c09f831fa25b647b8b18f874ffdea60ee466",
+  "head": "53bf069d8bec6232222cb9b610859013305a2d56",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/handoff.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/naming.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/slack/places.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/claude_resume.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/fixtures/claude-quota"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/usage.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/usage.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/usage.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:51:48.019Z",
+  "proofs": [
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "12a9c0f94f6238962073149b58c74c7de2888ebf",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "30dd626933e2ef7a8b8605a77811c1e6e93f5b10094b2d0c07dcae789b1a9156"
+        },
+        {
+          "path": "p4-interrupted-desktop.png",
+          "sha256": "db6479f398d14ef86b1c450da76daef5f636e2de567d0db2e89cb1628f9f4fd2"
+        },
+        {
+          "path": "p4-fail-desktop-step1.png",
+          "sha256": "595eae231aebeb0c65a47dde73b865817711b2d509fbecea9bf901b14a9b8981"
+        }
+      ],
+      "addedAt": "2026-12-07T19:51:59.748Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "12a9c0f94f6238962073149b58c74c7de2888ebf",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "be060de31fcce852fcc33a2b6fcd94ff9d45199f945f58de60411ef5aeb0cbe7"
+        }
+      ],
+      "addedAt": "2026-12-07T19:51:59.830Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test claude_resume",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "53bf069d8bec6232222cb9b610859013305a2d56",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-7-drive.json",
+          "sha256": "677a14237973ed415b44a7f3d3d52b6505dbd2bab862ec8c36813b3cbb3da572"
+        },
+        {
+          "path": "p3-3-waiting-desktop.png",
+          "sha256": "afb401bd2b30ea8dbab8e262cfa8680dd4715a2bdc53cfed13a8b2884a522a1b"
+        },
+        {
+          "path": "p3-3-resumed-desktop.png",
+          "sha256": "1bbd4c6e246754f41ea324c5da9f9106d736c152998c26f39bd084493af72fd9"
+        },
+        {
+          "path": "p3-8-drive.json",
+          "sha256": "3b7d26029b27b1db90c06fb0c9d6d171323eacc1bdb37d11e5ed1e4f175febb7"
+        },
+        {
+          "path": "p3-3-waiting-mobile.png",
+          "sha256": "5e1bc45c2d1536cd2717a17c16dd027f67cf354c5a8e377544f3489aa2b37c8e"
+        },
+        {
+          "path": "p3-3-resumed-mobile.png",
+          "sha256": "68a4f5efee08c566531f1b69a4ec65007f014baa0e2621ff7a3150b1b26a614e"
+        },
+        {
+          "path": "p3-9-drive.json",
+          "sha256": "66ac5149b0327e0679fb9d46700f91a234af83775a33d9e5dff61dfe80b449dd"
+        },
+        {
+          "path": "p3-3-cancelled-desktop.png",
+          "sha256": "0369f434b2ad7f139cb3edc8c275f4b97d353210a1d254e8ce246ec1f0c8a24a"
+        }
+      ],
+      "addedAt": "2026-12-07T23:39:26.111Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "53bf069d8bec6232222cb9b610859013305a2d56",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "b848a7df5c73d38868d6a64c122e4e0adff22ff897dc529740e659d4651ecd79"
+        }
+      ],
+      "addedAt": "2026-12-07T23:39:26.158Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test claude_resume && (cd sidecar/yard-claude && bun test) && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "53bf069d8bec6232222cb9b610859013305a2d56",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "0982b5e7dd5455b947cc4adc592f9056f1662afc544050fe625dcc577812e640"
+        }
+      ],
+      "addedAt": "2026-12-07T23:39:33.433Z",
+      "cmd": "verify/yv design-check --base 02a3c09f831f",
+      "exit": 0
+    }
+  ]
+}
