@@ -136,6 +136,7 @@ struct HomeFeedView: View {
         }
         .contentMargins(.horizontal, 10, for: .scrollContent)
         .scrollIndicators(.hidden)
+        .accessibilityIdentifier("home-feed-filters")
     }
 
     private func feedRow(_ item: FeedItem) -> some View {

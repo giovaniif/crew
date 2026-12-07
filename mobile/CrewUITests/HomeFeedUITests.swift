@@ -29,7 +29,7 @@ final class HomeFeedUITests: XCTestCase {
 
         let all = app.buttons["All"]
         XCTAssertTrue(all.waitForExistence(timeout: 15))
-        let scroller = app.scrollViews.containing(.button, identifier: "All").firstMatch
+        let scroller = app.scrollViews["home-feed-filters"]
         XCTAssertTrue(scroller.exists)
         XCTAssertGreaterThanOrEqual(all.frame.minX - scroller.frame.minX, 8)
         let section = app.staticTexts["Pinned, then latest"]
