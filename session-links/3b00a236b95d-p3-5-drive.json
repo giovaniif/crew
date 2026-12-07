@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "route": "session:s1a25234f04722",
+  "build": {
+    "sha": "a58a5bb6d4a68fc0dc5d3c7a969a3589d77bd1f2",
+    "short": "a58a5bb",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T20:29:23.514Z"
+  },
+  "dir": ".verify/link-menu-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4762,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/link-menu-mobile/linked-menu-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu child\\\"]\").scrollIntoView({block:\"center\"})"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
