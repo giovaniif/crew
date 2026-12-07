@@ -439,6 +439,77 @@ function Thumb({ child, slot, actions }: { child: SessionMeta; slot: Slot; actio
   );
 }
 
+const WINDOW_NAME: Record<string, string> = { five_hour: "5-hour", seven_day: "weekly" };
+
+/** "Personal hit its 5-hour limit (resets 7:40 PM)". */
+export function limitTitle(account: string, limit: { window: string | null; resetsAt: number | null }): string {
+  const name = (limit.window && WINDOW_NAME[limit.window]) ?? "usage";
+  const at = typeof limit.resetsAt === "number" ? ` (resets ${timeOfDay.format(limit.resetsAt > 1e12 ? limit.resetsAt : limit.resetsAt * 1000)})` : "";
+  return `${account} hit its ${name} limit${at}`;
+}
+
+/** Where a design out of usage could go on: the account, other than the one
+ *  it ran on, that can design and has the most left. */
+export function continueOn(rows: DesignAccount[], current: string): DesignAccount | null {
+  const left = (a: DesignAccount) => (typeof a.used === "number" ? a.used : 0.5);
+  return rows.filter((a) => a.account !== current && a.available !== false).sort((a, b) => left(a) - left(b))[0] ?? null;
+}
+
+/** D3b: the account ran out; go on elsewhere, or wait for the reset. */
+function OutOfUsage({ child, account, progress, state, actions }: { child: SessionMeta; account: string; progress: ReturnType<typeof designProgress>; state: State; actions: Actions }) {
+  const limit = child.design!.limit!;
+  const accounts = useDesignAccounts(child.id, actions);
+  const [waiting, setWaiting] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const to = accounts.rows ? continueOn(accounts.rows, accountOf(child)) : null;
+  const facts = to ? accountFacts(to.account, state.engines[hostOf(child)], state.usage[hostOf(child)] ?? {}, Date.now()) : null;
+  const go = async () => {
+    if (!to) return;
+    setBusy(true);
+    setError(null);
+    const r = await actions.continueDesign(child.id, to.account);
+    setBusy(false);
+    if ("error" in r) setError(r.error);
+  };
+  const missing = progress.slots.filter((s) => s.state !== "ready").map((s) => s.label.replace(" · ", " "));
+  return (
+    <div className="design-limit" role="alert">
+      <strong>{limitTitle(account, limit)}</strong>
+      {progress.total > 0 && (
+        <span className="small">
+          Paused at {progress.done} of {progress.total} frames.{missing.length > 0 && ` ${missing.join(", ")} ${missing.length === 1 ? "was" : "were"} not started.`}
+        </span>
+      )}
+      {waiting ? (
+        <span className="small">Waiting for the reset. Message Claude after it to go on here.</span>
+      ) : (
+        <div className="design-limit-actions">
+          {to && (
+            <button className="btn-primary btn-claude" disabled={busy} onClick={() => void go()}>
+              {busy ? "Starting…" : `Continue on ${to.name}`}
+            </button>
+          )}
+          {to && facts && (
+            <span className="muted small">
+              {[to.name, facts.plan, ...facts.meters.filter((m) => m.label === "5h").map((m) => `5h ${m.left}% left`)].filter(Boolean).join(" · ")}
+            </span>
+          )}
+          <span className="spacer" />
+          <button className="btn" onClick={() => setWaiting(true)}>Wait for reset</button>
+        </div>
+      )}
+      {to && !waiting && (
+        <span className="muted small">
+          Starts a new design sub-session on {to.name} with the brief and the frames so far. Claude Design starts a new project in {to.name}'s claude.ai; {account}'s stays where it is.
+        </span>
+      )}
+      {accounts.rows && !to && !waiting && <span className="muted small">No other Claude account here can design. Wait for the reset.</span>}
+      {error && <span className="small error-line">{error}</span>}
+    </div>
+  );
+}
+
 export function DesignLive({ child, state, actions }: { child: SessionMeta; state: State; actions: Actions }) {
   const d: DesignState = child.design ?? { rounds: [] };
   const running = child.status === "running";
@@ -447,9 +518,9 @@ export function DesignLive({ child, state, actions }: { child: SessionMeta; stat
   const open = () => actions.go({ page: "session", id: child.id });
   const headline = running
     ? p.round ? `Revising, round ${p.round + 1}…` : d.directions ? `Drafting ${d.directions === 1 ? "1 direction" : `${d.directions} directions`}…` : "Designing…"
-    : child.status === "error" ? "Stopped" : p.round ? `Round ${p.round} ready` : "No frames yet";
+    : d.limit ? "Out of usage" : child.status === "error" ? "Stopped" : p.round ? `Round ${p.round} ready` : "No frames yet";
   return (
-    <div className="connect design-live" role="group" aria-label={`Design: ${child.title}`}>
+    <div className={`connect design-live ${d.limit && !running && !d.continuedIn ? "limited" : ""}`} role="group" aria-label={`Design: ${child.title}`}>
       <div className="design-live-head">
         <EngineIcon engine="claude" size={16} />
         <strong className="design-live-title">{child.title}</strong>
@@ -471,6 +542,14 @@ export function DesignLive({ child, state, actions }: { child: SessionMeta; stat
           </span>
         )}
       </div>
+      {d.continuedIn ? (
+        <div className="design-continued small">
+          <span>Continued on {accountName(state.accounts[hostOf(child)], "claude", accountOf(state.sessions[d.continuedIn]))} in a new design session.</span>
+          <button className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: d.continuedIn! })}>Open it</button>
+        </div>
+      ) : d.limit && !running ? (
+        <OutOfUsage child={child} account={account} progress={p} state={state} actions={actions} />
+      ) : null}
       {p.total > 0 && (
         <div className="design-steps" aria-hidden="true">
           {Array.from({ length: p.total }, (_, i) => <span key={i} className={i < p.done ? "done" : ""} />)}

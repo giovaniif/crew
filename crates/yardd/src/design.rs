@@ -10,9 +10,12 @@
 //! numbered round, so a later round never overwrites what was reviewed.
 //!
 //! `Meta::design` holds what the windows show:
-//! `{ url?, title?, updatedAt?, version?, expected?, directions?, sizes?, ready?, rounds: [{ round, at, version?, frames: [{ name, bytes }] }] }`.
+//! `{ url?, title?, updatedAt?, version?, expected?, directions?, sizes?, ready?, brief?, limit?, continues?, continuedIn?, rounds: [{ round, at, version?, frames: [{ name, bytes }] }] }`.
 //! `ready` is the frames written since the last round (after each tool call
 //! the session makes), so a window can follow a round as it is drawn.
+//! `limit` (`{ window, resetsAt, at }`) says the account ran out of usage;
+//! `design.continue` then starts a new design session from the same `brief`
+//! on another account (`continues` / `continuedIn` link the two).
 //! Whether an account can design at all is read with its models, without a
 //! turn (`claude::refresh_models`), and kept with them.
 //!
@@ -260,7 +263,24 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         (Some(branch), Some(repo)) => Some(crate::state::Worktree { branch, repo }),
         _ => None,
     });
-    let text = first_message(parent.as_ref(), msg);
+    let mut text = first_message(parent.as_ref(), msg);
+    // Continuing a design that ran out of usage: its frames so far go along.
+    let before = match msg["continues"].as_str() {
+        Some(id) => {
+            let old = app.meta(id).filter(is_design).context("no such design session")?;
+            Some((old.id.clone(), read_frames(&frames_dir(&old))))
+        }
+        None => None,
+    };
+    if let Some((_, frames)) = &before {
+        let names: Vec<&str> = frames.iter().map(|(n, _)| n.as_str()).collect();
+        text.push_str("\n\nThis continues a design whose Claude account ran out of usage, so the Claude Design project starts again in this account.");
+        if names.is_empty() {
+            text.push_str(" It had no frames yet.");
+        } else {
+            text.push_str(&format!(" Its frames so far are already in your frames folder: {}. Start from them and keep what works.", names.join(", ")));
+        }
+    }
     // Not exclusive: the parent keeps working in the folder, and this one
     // writes only under `.crew/`.
     let sid = app.insert_session("claude", model, effort, &cwd, &title, worktree, false, account, None, None)?;
@@ -276,11 +296,30 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         if let Some(p) = &parent {
             m.group = p.group.clone();
         }
-        m.design = Some(json!({ "rounds": [], "expected": expected, "directions": directions, "sizes": sizes }));
+        let strings = |k: &str| msg[k].as_array().map(|l| l.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>()).unwrap_or_default();
+        // What `design.continue` starts again from.
+        let brief = json!({ "brief": brief, "screens": strings("screens"), "sizes": sizes, "directions": directions, "files": strings("files") });
+        let mut d = json!({ "rounds": [], "expected": expected, "directions": directions, "sizes": sizes, "brief": brief });
+        if let Some((id, _)) = &before {
+            d["continues"] = json!(id);
+        }
+        m.design = Some(d);
     });
     if let Some(meta) = app.meta(&sid) {
-        if let Err(e) = prepare_frames_dir(&frames_dir(&meta)) {
+        let dir = frames_dir(&meta);
+        if let Err(e) = prepare_frames_dir(&dir) {
             app.emit(&sid, json!({ "type": "note", "text": format!("{e:#}") }));
+        }
+        if let Some((id, frames)) = &before {
+            for (name, bytes) in frames {
+                let _ = std::fs::write(dir.join(name), bytes);
+            }
+            app.update_meta(id, |m| {
+                if let Some(d) = m.design.as_mut() {
+                    d["continuedIn"] = json!(sid);
+                }
+            });
+            app.emit(id, json!({ "type": "note", "text": format!("Continued on {} in a new design session.", account_name(app, account)), "session": sid }));
         }
     }
     if let (Some(id), Some(p)) = (request, &parent) {
@@ -347,6 +386,65 @@ pub fn turn_ended(app: &Arc<App>, sid: &str) {
     if app.meta(sid).is_some_and(|m| is_design(&m)) {
         capture_later(app, sid);
     }
+}
+
+/// A usage line from a design session's turn: a refused one means its
+/// account is out of usage, and says which window and when it resets.
+pub fn usage_line(app: &Arc<App>, sid: &str, usage: &Value) {
+    let Some(meta) = app.meta(sid).filter(is_design) else { return };
+    let had = meta.design.as_ref().is_some_and(|d| d["limit"].is_object());
+    if usage["status"] == "rejected" {
+        let full = usage["windows"].as_object().and_then(|w| {
+            w.iter().max_by(|a, b| {
+                let (x, y) = (a.1["utilization"].as_f64().unwrap_or(0.0), b.1["utilization"].as_f64().unwrap_or(0.0));
+                x.partial_cmp(&y).unwrap_or(std::cmp::Ordering::Equal)
+            })
+        });
+        let limit = json!({
+            "window": full.map(|(name, _)| name.as_str()),
+            "resetsAt": full.map(|(_, w)| w["resetsAt"].clone()).unwrap_or(Value::Null),
+            "at": crate::state::now_ms(),
+        });
+        app.update_meta(sid, |m| {
+            let d = m.design.get_or_insert_with(|| json!({ "rounds": [] }));
+            d["limit"] = limit;
+        });
+    } else if had && usage["status"].is_string() {
+        app.update_meta(sid, |m| {
+            if let Some(d) = m.design.as_mut().and_then(Value::as_object_mut) {
+                d.remove("limit");
+            }
+        });
+    }
+}
+
+/// `design.continue { sessionId, account }`: a design out of usage goes on
+/// as a new design session on another account, from the same brief.
+async fn continue_on(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
+    let id = msg["sessionId"].as_str().context("missing `sessionId`")?;
+    let old = app.meta(id).filter(is_design).context("not a design session")?;
+    let d = old.design.clone().unwrap_or(Value::Null);
+    if d["continuedIn"].is_string() {
+        bail!("this design was already continued");
+    }
+    let account = msg["account"].as_str().filter(|s| !s.is_empty()).context("missing `account`")?;
+    if account == old.account {
+        bail!("pick another account to continue on");
+    }
+    let b = &d["brief"];
+    if !b["brief"].is_string() {
+        bail!("this design has no brief to continue from");
+    }
+    let mut next = json!({
+        "brief": b["brief"], "screens": b["screens"], "sizes": b["sizes"], "directions": b["directions"], "files": b["files"],
+        "account": account, "title": old.title, "remember": false, "continues": id, "ref": msg["ref"],
+    });
+    match &old.parent {
+        Some(p) => next["sessionId"] = json!(p),
+        None => next["cwd"] = json!(old.cwd),
+    }
+    start(app, Some(direct), &next).await?;
+    Ok(())
 }
 
 /// A design session finished a tool call: it may have written a frame.
@@ -604,6 +702,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         }
         "design.accounts" => reply(accounts(app, msg)),
         "design.decline" => decline(app, msg).await?,
+        "design.continue" => continue_on(app, direct, msg).await?,
         "design.frame" => {
             let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
             let round = msg["round"].as_u64().context("missing `round`")?;

@@ -334,3 +334,57 @@ async fn frames_count_as_they_are_written() {
     assert_eq!(names, ["A-desktop.html", "A-iphone.html", "B-desktop.html", "B-iphone.html"]);
     assert_eq!(done["session"]["design"]["ready"], json!([]), "{done}");
 }
+
+/// Out of usage (D3b): a refused turn marks the design with the window that
+/// ran out and when it resets. Continuing on another account is a new design
+/// session from the same brief, under the same parent, starting from the
+/// frames drawn so far; each side links the other, and it happens once.
+#[tokio::test]
+async fn a_design_out_of_usage_continues_on_another_account() {
+    let sb = Sandbox::new("design-usage");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap()), ("YARD_FAKE_DESIGN_EVERY_ACCOUNT", "1"), ("YARD_CLAUDE_MODELS_EVERY_MS", "600000")]);
+    let mut c = d.client().await;
+    let repo = sb.folder("TEST-app");
+
+    let from = c.mark();
+    c.send(json!({ "op": "account.add", "engine": "claude", "name": "TEST-Work" })).await;
+    let accounts = c.wait_after(from, "the accounts list", |m| m["op"] == "accounts" && m["accounts"].as_array().is_some_and(|l| !l.is_empty())).await;
+    let work = accounts["accounts"][0]["id"].as_str().unwrap().to_string();
+
+    let parent = c.create(&repo, "TEST-billing", json!({})).await;
+    let brief = json!({ "op": "design.start", "sessionId": parent, "brief": "TEST-billing page [design-limit]", "screens": ["Overview"], "sizes": ["desktop", "iphone"], "directions": 1, "files": ["src/Billing.tsx"], "account": "default" });
+    let created = ask(&mut c, brief, "created").await;
+    let sid = created["sessionId"].as_str().unwrap_or_else(|| panic!("{created}")).to_string();
+    let limited = c.wait_for("out of usage", |m| design_of(m, &sid).is_some_and(|s| s["design"]["limit"].is_object())).await;
+    let design = &limited["session"]["design"];
+    assert_eq!(design["limit"]["window"], "five_hour", "{design}");
+    assert!(design["limit"]["resetsAt"].as_f64().is_some(), "{design}");
+    assert_eq!(design["brief"]["brief"], "TEST-billing page [design-limit]");
+    assert_eq!(design["brief"]["files"], json!(["src/Billing.tsx"]));
+    c.wait_turn_done(&sid, 0).await;
+
+    let created = ask(&mut c, json!({ "op": "design.continue", "sessionId": sid, "account": work }), "created").await;
+    let next = created["sessionId"].as_str().unwrap_or_else(|| panic!("{created}")).to_string();
+    c.wait_turn_done(&next, 0).await;
+    let meta = last_meta(&c, &next);
+    assert_eq!(meta["kind"], "design");
+    assert_eq!(meta["parent"], parent.as_str());
+    assert_eq!(meta["account"], work.as_str());
+    assert_eq!(meta["title"], last_meta(&c, &sid)["title"], "the same design, by name");
+    assert_eq!(meta["design"]["continues"], sid.as_str());
+    assert_eq!(meta["design"]["brief"]["screens"], json!(["Overview"]));
+    assert_eq!(last_meta(&c, &sid)["design"]["continuedIn"], next.as_str());
+
+    let first = c.events(&next).into_iter().find(|e| e["type"] == "user_message").unwrap();
+    let text = first["text"].as_str().unwrap();
+    assert!(text.contains("ran out of usage"), "{text}");
+    assert!(text.contains("A-desktop.html"), "it is told which frames it starts from: {text}");
+    assert!(text.contains("Read first: src/Billing.tsx"), "{text}");
+    // It designs on the other account.
+    c.wait_for("its round", |m| design_of(m, &next).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1))).await;
+
+    let again = ask(&mut c, json!({ "op": "design.continue", "sessionId": sid, "account": work }), "design.continue").await;
+    assert_eq!(again["op"], "error", "{again}");
+    assert!(again["message"].as_str().unwrap().contains("already continued"), "{again}");
+}

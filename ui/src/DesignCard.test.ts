@@ -90,3 +90,24 @@ test("a logged-out account says so; one never read says nothing", () => {
   expect(out).toMatchObject({ loggedOut: true, plan: null, login: null, meters: [] });
   expect(accountFacts("x", undefined, {}, 0)).toMatchObject({ loggedOut: false, plan: null, meters: [] });
 });
+
+import { continueOn, limitTitle } from "./DesignCard";
+
+test("out of usage names the window and when it resets", () => {
+  const at = new Date(2026, 11, 6, 19, 40).getTime();
+  expect(limitTitle("Personal", { window: "five_hour", resetsAt: at / 1000 })).toMatch(/^Personal hit its 5-hour limit \(resets 7:40/);
+  expect(limitTitle("Work", { window: "seven_day", resetsAt: null })).toBe("Work hit its weekly limit");
+  expect(limitTitle("Work", { window: "other", resetsAt: null })).toBe("Work hit its usage limit");
+});
+
+test("it offers to continue on the account with the most left that can design", () => {
+  const rows = [
+    { account: "default", name: "Personal", available: true, used: 1 },
+    { account: "w", name: "Work", available: true, used: 0.3 },
+    { account: "t", name: "Team 2", available: true, used: 0.1 },
+    { account: "o", name: "Old", available: false, used: 0 },
+  ];
+  expect(continueOn(rows, "default")?.account).toBe("t");
+  expect(continueOn(rows, "t")?.account).toBe("w");
+  expect(continueOn(rows.slice(0, 1), "default")).toBeNull();
+});

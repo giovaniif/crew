@@ -812,6 +812,7 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const rowAccount = accountLabel(accountsOn(state, host), s);
   // A design session's frames, as its card counts them.
   const rowFrames = s.kind === "design" && s.design ? designProgress(s.design, s.status === "running") : null;
+  const rowLimited = s.kind === "design" && !!s.design?.limit && !s.design.continuedIn && s.status !== "running";
   const rowAgent = agentOf(state.agents, s);
   const rowModel = modelName(modelsOn(state, host), s.engine, s.model);
   // The row shows only the title; the rest is a hover away.
@@ -863,9 +864,12 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
             {rowAgent ? rowAgent.name : rowModel} · <span className={`row-status row-status-${mark}`}>{ROW_LABEL[mark]}</span>
             {rowAccount && <span className="row-account"> · {rowAccount}</span>}
             {rowFrames && rowFrames.total > 0 && ` · ${rowFrames.done} of ${rowFrames.total} frames`}
+            {rowLimited && " · out of usage"}
           </span>
         </span>
-        {rowFrames && rowFrames.total > 0 && <span className="row-frames" aria-hidden="true">{rowFrames.done}/{rowFrames.total}</span>}
+        {rowLimited ? (
+          <span className="row-frames warn" aria-hidden="true">Out of usage</span>
+        ) : rowFrames && rowFrames.total > 0 && <span className="row-frames" aria-hidden="true">{rowFrames.done}/{rowFrames.total}</span>}
       </button>
       {/* Shown on hover: archive in one click, the rest under ⋯. */}
       <button className="btn-icon row-archive" aria-label={`${s.archived ? "Restore" : "Archive"} ${s.title}`} title={s.archived ? "Restore" : "Archive"} disabled={!online} onClick={() => actions.setArchived(s.id, !s.archived)}>

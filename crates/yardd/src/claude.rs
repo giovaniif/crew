@@ -453,6 +453,7 @@ fn run(
                         // A turn names only the windows it touched.
                         reader_app.update_usage("claude", &account, |kept| crate::usage::merge_claude_turn(kept, &msg["usage"]));
                     }
+                    crate::design::usage_line(&reader_app, &reader_sid, &msg["usage"]);
                 }
                 Some("reply") => reader_app.mcp.reply(&msg),
                 Some("session") => {
