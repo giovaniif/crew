@@ -1,0 +1,27 @@
+$ cargo test -p yardd --test design picking_a_direction_hands_its_spec_and_frames_back_to_the_parent && (cd ui && bun test src/DesignHandback.test.ts src/DesignReview.test.ts)
+# exit 101 after 2591 ms at 6b47d279c5abf286b1f53403c353f66a40459afb
+
+
+running 1 test
+test picking_a_direction_hands_its_spec_and_frames_back_to_the_parent ... FAILED
+
+failures:
+
+---- picking_a_direction_hands_its_spec_and_frames_back_to_the_parent stdout ----
+
+thread 'picking_a_direction_hands_its_spec_and_frames_back_to_the_parent' (579905) panicked at crates/yardd/tests/design.rs:468:5:
+{"for":"design.pick","message":"unknown op design.pick","op":"error"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-579904-design-handback-0 for inspection
+
+
+failures:
+    picking_a_direction_hands_its_spec_and_frames_back_to_the_parent
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.40s
+
+
+   Compiling yardd v0.33.5 (/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-review/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 2.13s
+     Running tests/design.rs (target/debug/build/yardd/4772570c2b496a3c/out/design-4772570c2b496a3c)
+error: test failed, to rerun pass `-p yardd --test design`

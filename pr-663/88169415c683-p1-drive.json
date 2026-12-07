@@ -1,0 +1,38 @@
+{
+  "command": "drive",
+  "ok": true,
+  "route": "session:s1a2509c51bdd",
+  "build": {
+    "sha": "6b47d279c5abf286b1f53403c353f66a40459afb",
+    "short": "6b47d27",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T13:05:50.850Z"
+  },
+  "dir": ".verify/evidence/w1-design-handback-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2638,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w1-design-handback-base/base-no-pick-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

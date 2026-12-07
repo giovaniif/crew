@@ -1,0 +1,230 @@
+{
+  "command": "state",
+  "ok": true,
+  "sessions": [
+    {
+      "id": "s1a2509cb47cd",
+      "title": "TEST-pick a direction: design",
+      "status": "idle",
+      "engine": "claude",
+      "model": "claude-opus-5-5",
+      "permission": "acceptEdits",
+      "branch": "yard/test-say-hello-3125",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-ev-580041-mxdaajzd/data/wt/TEST-demo-app/yard-test-say-hello-3125",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": "s1a2509cb3296",
+      "kind": "design",
+      "design": {
+        "brief": {
+          "brief": "TEST-pick a direction",
+          "directions": 2,
+          "files": [],
+          "screens": [],
+          "sizes": [
+            "desktop",
+            "iphone"
+          ]
+        },
+        "directions": 2,
+        "expected": 4,
+        "picked": {
+          "at": 1796648780826,
+          "direction": "B",
+          "round": 1,
+          "status": "done"
+        },
+        "ready": [],
+        "rounds": [
+          {
+            "at": 1796648776967,
+            "frames": [
+              {
+                "bytes": 205,
+                "name": "A-desktop.html"
+              },
+              {
+                "bytes": 203,
+                "name": "A-iphone.html"
+              },
+              {
+                "bytes": 205,
+                "name": "B-desktop.html"
+              },
+              {
+                "bytes": 203,
+                "name": "B-iphone.html"
+              }
+            ],
+            "round": 1,
+            "version": "v1"
+          }
+        ],
+        "sizes": [
+          "desktop",
+          "iphone"
+        ],
+        "title": "TEST-design",
+        "updatedAt": "2026-12-07T13:06:16.864Z",
+        "url": "https://claude.ai/artifact/TESTdesign1",
+        "version": "v1"
+      },
+      "updatedAt": 1796648780833
+    },
+    {
+      "id": "s1a2509cb40ac",
+      "title": "[cmd] TEST-run the migration",
+      "status": "needs_approval",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/cmd-test-run-the-migration-3f4b",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-ev-580041-mxdaajzd/data/wt/TEST-demo-app/yard-cmd-test-run-the-migration-3f4b",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796648781183
+    },
+    {
+      "id": "s1a2509cb3bca",
+      "title": "TEST-hello from Claude",
+      "status": "idle",
+      "engine": "claude",
+      "model": "claude-haiku-5-5",
+      "permission": "ask",
+      "branch": "yard/test-hello-from-claude-3a89",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-ev-580041-mxdaajzd/data/wt/TEST-demo-app/yard-test-hello-from-claude-3a89",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796648776671
+    },
+    {
+      "id": "s1a2509cb3758",
+      "title": "[edit] TEST-fix the greeting",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/edit-test-fix-the-greeting-35d7",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-ev-580041-mxdaajzd/data/wt/TEST-demo-app/yard-edit-test-fix-the-greeting-35d7",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796648776569
+    },
+    {
+      "id": "s1a2509cb3296",
+      "title": "TEST-say hello",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/test-say-hello-3125",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-ev-580041-mxdaajzd/data/wt/TEST-demo-app/yard-test-say-hello-3125",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796648780838
+    },
+    {
+      "id": "s1a2509cb2dd4",
+      "title": "[think] TEST-plan the refactor",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/think-test-plan-the-refactor-2c73",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-ev-580041-mxdaajzd/data/wt/TEST-demo-app/yard-think-test-plan-the-refactor-2c73",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796648776420
+    },
+    {
+      "id": "s1a2509cb2802",
+      "title": "[fail] TEST-failing turn",
+      "status": "idle",
+      "engine": "codex",
+      "model": "fake-fast",
+      "permission": "ask",
+      "branch": "yard/fail-test-failing-turn-2611",
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-ev-580041-mxdaajzd/data/wt/TEST-demo-app/yard-fail-test-failing-turn-2611",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": null,
+      "design": null,
+      "updatedAt": 1796648776327
+    }
+  ],
+  "host": {
+    "name": "iso-host",
+    "pressure": null
+  },
+  "vars": {
+    "port": "38697",
+    "url": "http://127.0.0.1:38697",
+    "work": "/tmp/yv-ev-580041-mxdaajzd/work",
+    "home": "/tmp/yv-ev-580041-mxdaajzd/home",
+    "fake": "/tmp/yv-ev-580041-mxdaajzd/fake",
+    "data": "/tmp/yv-ev-580041-mxdaajzd/data",
+    "readings": "/tmp/yv-ev-580041-mxdaajzd/readings.json",
+    "repo": "/tmp/yv-ev-580041-mxdaajzd/work/TEST-demo-app",
+    "plain": "/tmp/yv-ev-580041-mxdaajzd/work/TEST-plain-folder",
+    "sid_fail": "s1a2509cb2802",
+    "sid_think": "s1a2509cb2dd4",
+    "sid_echo": "s1a2509cb3296",
+    "sid_edit": "s1a2509cb3758",
+    "sid_claude": "s1a2509cb3bca",
+    "sid_cmd": "s1a2509cb40ac",
+    "edit_branch": "yard/edit-test-fix-the-greeting-35d7",
+    "sid_pick": "s1a2509cb47cd"
+  },
+  "problems": []
+}

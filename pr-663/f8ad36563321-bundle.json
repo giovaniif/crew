@@ -1,0 +1,312 @@
+{
+  "v": 1,
+  "claim": "Once the owner likes a direction of a Claude design, nothing hands it back: the session that asked never gets the chosen frames, a spec to build from, or his comments, and the design's row never says it is done",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-w1-design-review",
+  "base": "b8af4312d093c91e3054f86561b99e547a252468",
+  "head": "480fccbff2190301bd3841bd61e3c5828237b839",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/login.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/design.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/claude"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/DesignCard.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/DesignCard.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignHandback.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignHandback.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignReview.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/DesignReview.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/design.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T13:04:23.956Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6b47d279c5abf286b1f53403c353f66a40459afb",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "88169415c683d3347b9cae96f69fa1ba0527c113728b6f7870107f2258eb4f32"
+        },
+        {
+          "path": "p1-base-no-pick-desktop.png",
+          "sha256": "2fa5f03ace51764e9a1f28e6bdc7eb8ebd96eeef5973cff9e554c2c128df6f88"
+        }
+      ],
+      "addedAt": "2026-12-07T13:05:58.814Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "6b47d279c5abf286b1f53403c353f66a40459afb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "08136e1063716200be5b60be2a50b3bbc264e4ea57697ab07f0cbe854cf4dbde"
+        }
+      ],
+      "addedAt": "2026-12-07T13:05:58.861Z",
+      "cmd": "cargo test -p yardd --test design picking_a_direction_hands_its_spec_and_frames_back_to_the_parent && (cd ui && bun test src/DesignHandback.test.ts src/DesignReview.test.ts)",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-pick.json",
+          "sha256": "d46898239dbfb0f904e477077ced325b887548563f27a78c285528dc7c149be0"
+        },
+        {
+          "path": "p3-before-pick-desktop.png",
+          "sha256": "337a42c7d200ea6d38a915cf4f69876e5ae4084098cfd47e108f62ca9d3fa8c2"
+        },
+        {
+          "path": "p3-picked-desktop.png",
+          "sha256": "47a7f8afaf68f0e3c25ecf59e61a3ecb6b5f7a175ecd55e57ccd100e211c2250"
+        }
+      ],
+      "addedAt": "2026-12-07T13:06:34.392Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-desktop.json",
+          "sha256": "5fe8dba294e82631344c73f6d451bad1580349909a9246dbb0a6f578f4e2e1d6"
+        },
+        {
+          "path": "p4-handback-desktop.png",
+          "sha256": "c27d14e6edb87e2375f44e11d544a3b5c26758bbd19de9ee906f804e3b5c417b"
+        }
+      ],
+      "addedAt": "2026-12-07T13:06:34.438Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-mobile.json",
+          "sha256": "2c4544ca7d1face5c6ea1587dcfcbd20963302f6562cb9847f04c9263277fe75"
+        },
+        {
+          "path": "p5-handback-mobile-mobile.png",
+          "sha256": "7a9125f810f15a076ff00cd44f674a534e8cb159cab218890e60f89b2a4561ce"
+        }
+      ],
+      "addedAt": "2026-12-07T13:06:34.487Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-pick-mobile.json",
+          "sha256": "cae5a2799cfa954921f06489fabcf7c8e233ff3da9ef2515d2d6d049dff9685a"
+        },
+        {
+          "path": "p6-picked-mobile-mobile.png",
+          "sha256": "d0edd4c41a9c909ca813b33c0613421620d846d7e3dcc483aca2a699999dfd96"
+        }
+      ],
+      "addedAt": "2026-12-07T13:06:34.538Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-state.json",
+          "sha256": "8a1853928addd7785434999236bd1a713c10585a7f68865b37bd0268ddacb3a7"
+        }
+      ],
+      "addedAt": "2026-12-07T13:06:34.578Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map.json",
+          "sha256": "6f653195c238d97be67c6db85d0bacac25a2a107c22404c75f5b551c05435931"
+        }
+      ],
+      "addedAt": "2026-12-07T13:08:29.413Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "design/offer-card",
+        "design/account-picker",
+        "design/edit-brief",
+        "design/start-from-card",
+        "design/keep-in-codex",
+        "design/new-design-from-composer",
+        "design/live-card",
+        "design/out-of-usage",
+        "design/review",
+        "design/handback",
+        "design/not-in-design-sessions"
+      ]
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "test",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-cmd.log",
+          "sha256": "49eb84c1f89bea4b856953bcdcfcaf3cbc0902cf058a375aa6e71ec41aa03641"
+        }
+      ],
+      "addedAt": "2026-12-07T13:08:29.453Z",
+      "cmd": "cargo test -p yardd && (cd sidecar/yard-claude && bun test) && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "design",
+      "at": "480fccbff2190301bd3841bd61e3c5828237b839",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-design.json",
+          "sha256": "00d083fb962a58e540134815ecc9c009c507c2a55c52ede0ad2f4ef352053ca4"
+        }
+      ],
+      "addedAt": "2026-12-07T13:13:52.868Z",
+      "cmd": "verify/yv design-check --base b8af4312d093",
+      "exit": 0
+    }
+  ]
+}

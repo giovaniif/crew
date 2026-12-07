@@ -1,0 +1,110 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "b8af4312d093c91e3054f86561b99e547a252468",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/App.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/DesignCard.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/DesignCard.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/DesignHandback.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/DesignHandback.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/DesignReview.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/DesignReview.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/artifactKinds.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/protocol.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/store.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/styles.css"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/DesignCard.tsx",
+      "line": 124,
+      "text": "<span className=\"bad small\">Not logged in · <button type=\"button\" className=\"btn-text btn-small design-relogin\" onClick={() => actions.go({ page: \"hosts\", tab: \"engines\" })}>Log in</button></span>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/DesignReview.tsx",
+      "line": 184,
+      "text": "<button type=\"button\" className=\"design-frame-hit\" aria-label={`Comment on ${label}`} onClick={pin} />",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/DesignReview.tsx",
+      "line": 336,
+      "text": "<button key={r.round} type=\"button\" aria-pressed={r.round === round.round} onClick={() => { setDraft(null); setPicked(r.round); }}>R{r.round}</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/DesignReview.tsx",
+      "line": 342,
+      "text": "<button key={f.id} type=\"button\" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    }
+  ],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}
