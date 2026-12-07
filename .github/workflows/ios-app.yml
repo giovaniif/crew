@@ -21,10 +21,10 @@ jobs:
       matrix:
         include:
           - label: home-baseline
-            revision: 42ecd85f8e9d8e1b2c9e31033b191919a0424d77
+            revision: 49e2b8bfbe0f12caea895e82490f9ee36233d663
             screen: home
           - label: home-fix
-            revision: 14c32e9b2ad01205628082626bb37cea1453f706
+            revision: 4c6df6744f1cc060ac66696fef8aba1f83d59cf7
             screen: home
     steps:
       - uses: actions/checkout@v5
