@@ -1941,6 +1941,7 @@ export function ModelPicker(props: {
   const popover = useRef<HTMLDivElement>(null);
   const selectedRow = useRef<HTMLButtonElement>(null);
   const current = models[value.engine]?.find((m) => m.id === value.model);
+  const label = modelName(models, value.engine, value.model);
   const currentProvider = value.engine === "opencode" ? modelProvider({ id: value.model }) : "";
   const speedOptions = value.engine === "codex" && props.speed && current?.serviceTiers?.length
     ? [STANDARD_SPEED, ...current.serviceTiers.filter((tier) => tier.id !== STANDARD_SPEED.id)] : [];
@@ -1971,13 +1972,14 @@ export function ModelPicker(props: {
         className="btn-quiet model-trigger"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`Model ${modelName(models, value.engine, value.model)}`}
+        aria-label={`Model ${label}`}
+        title={label}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <span className="model-provider" aria-hidden="true">
           <EngineIcon engine={value.engine} size={14} />
         </span>
-        <span>{modelName(models, value.engine, value.model)}</span>
+        <span className="model-trigger-label">{label}</span>
         <span className="muted">
           <Icon d={CHEVRON_DOWN} size={12} />
         </span>
