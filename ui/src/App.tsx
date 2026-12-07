@@ -3784,7 +3784,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
               <Icon d={RIGHT_PANEL} size={18} />
             </button>
           ) : (
-            <button className="btn-text workspace-toggle" ref={workspaceOpenButton} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={openWorkspace}>Workspace</button>
+            <button className="btn-icon workspace-toggle" ref={workspaceOpenButton} aria-label="Workspace" title="Workspace" aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={openWorkspace}><Icon d={RIGHT_PANEL} size={18} /></button>
           )}
           {busy && online && (
             <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
