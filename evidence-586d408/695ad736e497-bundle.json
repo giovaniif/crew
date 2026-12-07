@@ -1,0 +1,217 @@
+{
+  "v": 1,
+  "claim": "Canvas plans show live progress, support editing and reordering, and deliver queued changes on desktop and phone.",
+  "repo": "/tmp/crew-w2-canvas-todo",
+  "base": "4cdd9098affdc8c3634de886b5bd9ccbd57786e2",
+  "head": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/artifacts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/claude.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/codex.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/todo.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/todo.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/main.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ArtifactView.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/TodoArtifact.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T13:45:15.888Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T13:45:15.931Z",
+      "text": "no-repro: The Canvas view and its controls are a new feature."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T13:45:15.968Z",
+      "text": "no-failing-test: The new feature is covered by its own tests and a browser walkthrough."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "a847e8badf979551c8131d79c07b6447726b50f4dd711d659fff5855e35f469a"
+        }
+      ],
+      "addedAt": "2026-12-07T13:45:16.011Z",
+      "cmd": "verify/yv design-check --base 4cdd9098affd",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-C4-todo.png",
+          "sha256": "fcbb46944af365ec45da318e2574e89a6ca984f171d8dffe48cdb2b6d2d670a8"
+        },
+        {
+          "path": "p4-C4-iphone.png",
+          "sha256": "890414170ed09149a136f85998e40a49db85a0ab8137bd335119aef4a1da43f6"
+        }
+      ],
+      "addedAt": "2026-12-07T13:45:16.109Z",
+      "text": "Approved desktop frame and native phone reference. The web phone Canvas uses full-screen layout."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "8a7638c1997967723dba96578a881639125ef491b11e995f039482fc5cddc8c0"
+        },
+        {
+          "path": "p5-pinned-desktop.png",
+          "sha256": "10865a58bd8c3e857f6b9e9dcc697ff5d878e05ffa5836796ff2880b79fa721e"
+        },
+        {
+          "path": "p5-edit-queued-desktop.png",
+          "sha256": "d46bacd7912c8e201aafe5331c87a6931ab2060faac919f9295bebd8d69e2028"
+        },
+        {
+          "path": "p5-edit-delivered-desktop.png",
+          "sha256": "9ba223fb9fac4a19a277deabfe67c2724ef85ab3ffa8e9cb92c3544f0a4761e1"
+        }
+      ],
+      "addedAt": "2026-12-07T13:46:00.629Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "2f51ac88080e56697314a962a701644dda8d95f2cb82468ea260a690059e11bc"
+        },
+        {
+          "path": "p6-pinned-mobile.png",
+          "sha256": "5ffdaece15ccfd155b1e9a48403c8039c4ac13a505f63afa530a9ef88414e715"
+        },
+        {
+          "path": "p6-edit-queued-mobile.png",
+          "sha256": "ed3dff6798623d56cc9c0681dd6f7fa455a51b97e4f66198b694e93a3488dd95"
+        },
+        {
+          "path": "p6-edit-delivered-mobile.png",
+          "sha256": "f653c1719874e918824d08a409887aefbff49cd27b2fc3a864cf8c4f99bc26da"
+        }
+      ],
+      "addedAt": "2026-12-07T13:46:11.763Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "ba01775df0111c1f8bb91c3e46a66279f7cb88cbb990d82e739bf328b38e4234"
+        }
+      ],
+      "addedAt": "2026-12-07T13:46:12.053Z",
+      "cmd": "cargo test -p yardd --test todo && (cd sidecar/yard-claude && bun test) && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    }
+  ]
+}

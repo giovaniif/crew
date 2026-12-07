@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "route": "session:s1a250c0eafa6",
+  "build": {
+    "sha": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+    "short": "586d408",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T13:45:49.693Z"
+  },
+  "dir": ".verify/evidence/w2-canvas-todo-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 10440,
+      "steps": 19,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w2-canvas-todo-mobile/pinned-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w2-canvas-todo-mobile/edit-queued-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/w2-canvas-todo-mobile/edit-delivered-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 12,
+          "eval": "(() => {\nconst rows = [...document.querySelectorAll('.todo-step')];\nconst grip = rows.at(-1).querySelector('.todo-grip'), target = rows[1].getBoundingClientRect();\nconst started = grip.getBoundingClientRect(), original = grip.setPointerCapture;\ngrip.setPointerCapture = () => undefined;\nconst pointer = (name, x, y) => grip.dispatchEvent(new PointerEvent(name, { bubbles: true, pointerId: 41, pointerType: 'touch', clientX: x, clientY: y }));\npointer('pointerdown', started.x + 4, started.y + 4);\npointer('pointermove', target.x + 90, target.y + target.height / 2);\npointer('pointerup', target.x + 90, target.y + target.height / 2);\ngrip.setPointerCapture = original;\nreturn true;\n})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

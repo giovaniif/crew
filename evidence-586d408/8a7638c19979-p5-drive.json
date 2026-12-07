@@ -1,0 +1,53 @@
+{
+  "ok": true,
+  "route": "session:s1a250c0eafa6",
+  "build": {
+    "sha": "586d408d72e0d8615e7d1c6753947b9cdc878f7b",
+    "short": "586d408",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T13:45:49.693Z"
+  },
+  "dir": ".verify/evidence/w2-canvas-todo-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 8946,
+      "steps": 19,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w2-canvas-todo-desktop/pinned-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w2-canvas-todo-desktop/edit-queued-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/w2-canvas-todo-desktop/edit-delivered-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
