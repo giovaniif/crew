@@ -162,6 +162,7 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(hosts::run(app.clone(), restored_priority));
     tokio::spawn(automations::run_scheduler(app.clone()));
     tokio::spawn(claude::run_usage_refresh(app.clone()));
+    tokio::spawn(sessions::resume_claude_after_quota(app.clone()));
     tokio::spawn(claude::run_models_refresh(app.clone()));
     tokio::spawn(grok::run_usage_refresh(app.clone()));
     tokio::spawn(opencode::run_usage_refresh(app.clone()));

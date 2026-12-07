@@ -367,6 +367,61 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".group-head","hasTex
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":{"css":".group-head","hasText":"TEST-pinned"},"text":"1"},{"expect":{"css":".group-zone .session-row","hasText":"Fake Deep"}},{"eval":"[...document.querySelectorAll(\".session-list .drop-zone\")].find(z => z.querySelector(\".list-head\")?.textContent === \"Pinned\").textContent.includes(\"Fake Deep\")","equals":false},{"shot":"pinned-handover"}]'
 ```
 
+### link-from-the-row-menu-and-thread
+Viewports: both
+The session row's context menu handles links. Drag a Codex session from
+the sidebar into an open Claude conversation to link it to that session.
+
+```sh
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Link menu parent"}' --wait '{"op":"created"}' --save link_menu_parent=sessionId
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Link menu child"}' --wait '{"op":"created"}' --save link_menu_child=sessionId
+yv drive 'session:{{link_menu_parent}}' --viewport desktop --out .verify/link-menu-desktop --steps '[
+  {"shot":"open-session"},
+  {"expect":"role:button:Actions for TEST-Link menu parent"},
+  {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu parent\\\"]\").scrollIntoView({block:\"center\"})"},
+  {"wait":400},
+  {"click":"role:button:Actions for TEST-Link menu parent"},
+  {"expect":"role:menuitem:Linked sessions…"},
+  {"press":"Escape"},
+  {"expect":"role:button:Linked sessions","count":0},
+  {"drag":{"css":".session-item","hasText":"TEST-Link menu child"},"to":"css:.thread .scroll","during":"drag-to-session"},
+  {"expect":{"css":".session-children .session-row","hasText":"TEST-Link menu child"}},
+  {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu child\\\"]\").scrollIntoView({block:\"center\"})"},
+  {"wait":400},
+  {"click":"role:button:Actions for TEST-Link menu child"},
+  {"click":"role:menuitem:Linked sessions…"},
+  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-Link menu parent"},"text":"Parent"},
+  {"shot":"linked-menu"}]'
+yv state --expect '{"sessions":[{"id":"{{link_menu_child}}","parent":"{{link_menu_parent}}"}]}'
+yv drive 'session:{{link_menu_parent}}' --viewport mobile --out .verify/link-menu-mobile --steps '[
+  {"expect":"role:button:Linked sessions","count":0},
+  {"click":"role:button:Open sessions"},
+  {"expect":"role:button:Actions for TEST-Link menu child"},
+  {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu child\\\"]\").scrollIntoView({block:\"center\"})"},
+  {"wait":400},
+  {"click":"role:button:Actions for TEST-Link menu child"},
+  {"click":"role:menuitem:Linked sessions…"},
+  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-Link menu parent"},"text":"Parent"},
+  {"shot":"linked-menu"}]'
+```
+
+### linked-work-under-a-pinned-ancestor
+Viewports: both
+Ungrouped active work is visible beneath its pinned ancestor, including
+when the branch continues through an archived session.
+
+```sh
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Pinned review"}' --wait '{"op":"created"}' --save link_pinned=sessionId
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Active continuation"}' --wait '{"op":"created"}' --save link_active=sessionId
+yv api '{"op":"session.update","sessionId":"{{link_pinned}}","pinned":true}' --wait '{"op":"session","session":{"id":"{{link_pinned}}","pinned":true}}'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Intermediate reviewer","parent":"{{link_pinned}}"}' --wait '{"op":"created"}' --save intermediate=sessionId
+yv api '{"op":"session.link","sessionId":"{{link_active}}","parent":"{{intermediate}}"}' --wait '{"op":"session","session":{"id":"{{link_active}}","parent":"{{intermediate}}"}}'
+yv api '{"op":"session.update","sessionId":"{{intermediate}}","archived":true}' --wait '{"op":"session","session":{"id":"{{intermediate}}","archived":true}}'
+STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-Pinned review"},"text":"TEST-Active continuation"},{"expect":{"css":".session-row","hasText":"TEST-Intermediate reviewer"},"count":0},{"expect":"role:img:Linked to TEST-Intermediate reviewer"},{"shot":"linked-work"}]'
+yv drive new --viewport desktop --steps "$STEPS"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')"
+```
+
 ### open-linked-sessions-across-providers
 Viewports: both
 A Codex hand-off can open its archived Claude parent, and the parent can
@@ -383,8 +438,21 @@ done
 yv api '{"op":"session.handoff","sessionId":"{{linked_parent}}","engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save linked_child=sessionId
 yv api '{"op":"session.update","sessionId":"{{linked_parent}}","archived":true}' --wait '{"op":"session","session":{"id":"{{linked_parent}}","archived":true}}'
 for vp in desktop mobile; do
-  yv drive 'session:{{linked_child}}' --viewport "$vp" --out ".verify/linked-sessions-$vp" --steps '[{"expect":"role:heading:TEST-Linked PR review"},{"shot":"session"},{"click":"role:button:Linked sessions"},{"expect":"role:dialog:Linked sessions"},{"expect":{"css":".session-link","hasText":"Claude"},"text":"Archived"},{"shot":"links"},{"click":{"css":".session-link","hasText":"Claude"}},{"eval":"location.hash","equals":"#/s/{{linked_parent}}"},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"Codex"}},{"click":{"css":".session-link","hasText":"Codex"}},{"eval":"location.hash","equals":"#/s/{{linked_child}}"}]'
+  STEPS='[{"expect":"role:heading:TEST-Linked PR review"},{"shot":"session"},
+    {"expect":"role:button:Actions for TEST-Linked PR review"},
+    {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Linked PR review\\\"]\").scrollIntoView({block:\"center\"})"},
+    {"wait":400},
+    {"click":"role:button:Actions for TEST-Linked PR review"},
+    {"click":"role:menuitem:Linked sessions…"},
+    {"expect":{"css":".session-link","hasText":"Claude"},"text":"Archived"},
+    {"shot":"links"},{"click":{"css":".session-link","hasText":"Claude"}},
+    {"eval":"location.hash","equals":"#/s/{{linked_parent}}"}]'
+  if test "$vp" = mobile; then
+    STEPS=$(jq -nc --argjson steps "$STEPS" '$steps[:2] + [{click:"role:button:Open sessions"}] + $steps[2:]')
+  fi
+  yv drive 'session:{{linked_child}}' --viewport "$vp" --out ".verify/linked-sessions-$vp" --steps "$STEPS"
 done
+yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/sessions/archived\""},{"expect":"role:heading:Archived sessions"},{"click":"css:.archived-session-list button[aria-label=\"Actions for TEST-Linked PR review\"]"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"Codex"}},{"click":{"css":".session-link","hasText":"Codex"}},{"eval":"location.hash","equals":"#/s/{{linked_child}}"}]'
 ```
 
 ### start-and-manage-a-linked-session
@@ -394,7 +462,7 @@ removing the link preserves both conversations.
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Alternate reviewer"}' --wait '{"op":"created"}'
-yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"role:button:Linked sessions"},{"click":"role:button:New linked session"},{"expect":"role:heading:New linked session"},{"expect":"role:button:Open parent TEST-hello from Claude"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Codex · Default"}},{"press":"Escape"},{"fill":"label:Message","value":"TEST-separate PR checks"},{"click":{"role":"button","name":"Send","exact":true}},{"expect":"css:.thread","text":"Echo: TEST-separate PR checks"},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"Claude"},"text":"Parent"},{"shot":"new-linked-chat"},{"click":"role:button:Change parent session"},{"fill":"label:Find a parent session","value":"TEST-Alternate reviewer"},{"click":{"css":".session-link","hasText":"TEST-Alternate reviewer"}},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"TEST-Alternate reviewer"},"text":"Parent"},{"click":"role:button:Unlink from parent"},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"TEST-Alternate reviewer"},"count":0},{"expect":"role:button:Link to a parent session"}]'
+yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-hello from Claude"},{"click":"role:menuitem:Linked sessions…"},{"click":"role:menuitem:New linked session"},{"expect":"role:heading:New linked session"},{"expect":"role:button:Open parent TEST-hello from Claude"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Codex · Default"}},{"press":"Escape"},{"fill":"label:Message","value":"TEST-separate PR checks"},{"click":{"role":"button","name":"Send","exact":true}},{"expect":"css:.thread","text":"Echo: TEST-separate PR checks"},{"click":"role:button:Actions for TEST-separate PR checks"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"Claude"},"text":"Parent"},{"shot":"new-linked-chat"},{"click":"role:menuitem:Change parent session…"},{"fill":"label:Find a parent session","value":"TEST-Alternate reviewer"},{"click":{"css":".session-link","hasText":"TEST-Alternate reviewer"}},{"click":"role:button:Actions for TEST-separate PR checks"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"TEST-Alternate reviewer"},"text":"Parent"},{"click":"role:menuitem:Unlink from parent"},{"click":"role:button:Actions for TEST-separate PR checks"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"TEST-Alternate reviewer"},"count":0},{"expect":"role:menuitem:Link to a parent session…"}]'
 ```
 
 ### menu-on-a-row-below-the-fold

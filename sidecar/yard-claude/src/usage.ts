@@ -34,6 +34,13 @@ function seconds(v: unknown): number | null {
   return null;
 }
 
+/** Automatic continuation only follows a rejected five-hour window. */
+export function fiveHourResumeAt(info: any): number | null {
+  if (info?.status !== "rejected" || info.rateLimitType !== "five_hour") return null;
+  const reset = seconds(info.resetsAt ?? info.resets_at);
+  return reset === null ? null : Math.ceil(reset * 1000);
+}
+
 function windowOf(raw: any): UsageWindow | null {
   const utilization = raw?.utilization;
   if (typeof utilization !== "number" || !Number.isFinite(utilization)) return null;
