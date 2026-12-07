@@ -983,6 +983,7 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
                 }
                 if let Some(a) = archived {
                     m.archived = a;
+                    if a { m.claude_resume_at = None; }
                     // An archived session leaves the pinned list too.
                     if a {
                         m.pinned = false;

@@ -13,7 +13,8 @@ createInterface({ input: process.stdin }).on("line", (line) => {
       emit({ type: "turn_completed", status: "completed" });
     } else {
       emit({ type: "error", message: "TEST-Claude five-hour limit reached." });
-      emit({ type: "turn_completed", status: "failed", claudeResumeAt: Date.now() + 3000 });
+      const delay = Number(input.text.match(/\[limit-delay=(\d+)\]/)?.[1] ?? 3000);
+      emit({ type: "turn_completed", status: "failed", claudeResumeAt: Date.now() + delay });
     }
   }
 });

@@ -130,6 +130,9 @@ pub struct Meta {
     pub turn_ended_at: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_turn: Option<String>,
+    /// A failed five-hour Claude turn that may resume on its current account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claude_resume_at: Option<u64>,
     /// Subagents (Agent calls) still at work, by item id: they can outlive
     /// the turn that started them (Claude runs them in the background), and
     /// the row says the session is working until they report.
@@ -204,6 +207,7 @@ pub enum Backend {
 }
 
 pub struct Session {
+    pub stop_requested: bool,
     pub meta: Meta,
     pub events: Vec<Value>,
     pub backend: Backend,
@@ -616,6 +620,7 @@ impl App {
             finished_at: None,
             turn_ended_at: None,
             last_turn: None,
+            claude_resume_at: None,
             background: Vec::new(),
             pending: Vec::new(),
             waiting: Vec::new(),
@@ -649,6 +654,7 @@ impl App {
             map.insert(
                 id.clone(),
                 Session {
+                    stop_requested: false,
                     meta,
                     events: Vec::new(),
                     backend: Backend::Pending,
@@ -672,6 +678,33 @@ impl App {
         f(&mut s.meta);
         self.publish_meta(&mut s.meta);
         true
+    }
+
+    pub fn cancel_claude_resume(&self, sid: &str, stop_requested: bool) {
+        let mut map = self.sessions.lock().unwrap();
+        let Some(s) = map.get_mut(sid) else { return };
+        s.stop_requested |= stop_requested;
+        if s.meta.claude_resume_at.take().is_some() {
+            self.publish_meta(&mut s.meta);
+        }
+    }
+
+    pub fn take_due_claude_resumes(&self) -> Vec<(String, Value)> {
+        let now = now_ms();
+        let mut map = self.sessions.lock().unwrap();
+        let mut due = Vec::new();
+        for s in map.values_mut() {
+            if !s.meta.claude_resume_at.is_some_and(|at| at <= now) || s.meta.status != "idle" || s.meta.archived {
+                continue;
+            }
+            s.meta.claude_resume_at = None;
+            if let Some(last) = s.events.iter().rev().find(|e| e["type"] == "user_message") {
+                s.meta.status = "running".into();
+                due.push((s.meta.id.clone(), last.clone()));
+            }
+            self.publish_meta(&mut s.meta);
+        }
+        due
     }
 
     pub fn link_session(&self, sid: &str, parent: Option<&str>) -> anyhow::Result<()> {
@@ -779,7 +812,19 @@ impl App {
             s.meta.updated_at = now_ms();
             s.active_at = s.meta.updated_at;
             s.event_at = s.meta.updated_at;
+            if status == Some("running") && s.events.last().is_some_and(|e| e["type"] == "turn_started") {
+                s.stop_requested = false;
+                s.meta.claude_resume_at = None;
+            }
             if turn_completed {
+                let before_reset = s.events.last().and_then(|e| e["claudeResumeAt"].as_u64())
+                    .filter(|at| *at > s.meta.updated_at && *at - s.meta.updated_at <= 6 * 60 * 60 * 1000);
+                if s.meta.engine == "claude" && s.meta.status == "running" && !s.meta.archived &&
+                    !s.stop_requested && s.meta.automation.is_none() && s.meta.slack_place.is_none() &&
+                    s.meta.kind.as_deref() != Some("design") && s.meta.answering.is_empty() &&
+                    turn_end.as_deref() == Some("failed") {
+                    s.meta.claude_resume_at = before_reset;
+                }
                 s.meta.turn_ended_at = Some(s.meta.updated_at);
                 s.meta.last_turn = turn_end.clone();
                 // Whoever sent the messages this turn answered gets its answer.
@@ -907,6 +952,7 @@ impl App {
                 map.insert(
                     l.meta.id.clone(),
                     Session {
+                        stop_requested: false,
                         meta: l.meta,
                         events: l.events,
                         backend: Backend::Pending,
