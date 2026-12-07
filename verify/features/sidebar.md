@@ -367,6 +367,34 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".group-head","hasTex
 yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"expect":{"css":".group-head","hasText":"TEST-pinned"},"text":"1"},{"expect":{"css":".group-zone .session-row","hasText":"Fake Deep"}},{"eval":"[...document.querySelectorAll(\".session-list .drop-zone\")].find(z => z.querySelector(\".list-head\")?.textContent === \"Pinned\").textContent.includes(\"Fake Deep\")","equals":false},{"shot":"pinned-handover"}]'
 ```
 
+### link-from-the-row-menu-and-thread
+Viewports: both
+The session row's context menu handles links. Drag a Codex session from
+the sidebar into an open Claude conversation to link it to that session.
+
+```sh
+yv drive 'session:{{sid_claude}}' --viewport desktop --out .verify/link-menu-desktop --steps '[
+  {"shot":"open-session"},
+  {"click":"role:button:Actions for TEST-hello from Claude"},
+  {"expect":"role:menuitem:Linked sessions…"},
+  {"press":"Escape"},
+  {"expect":"role:button:Linked sessions","count":0},
+  {"drag":{"css":".session-item","hasText":"TEST-say hello"},"to":"css:.thread .scroll","during":"drag-to-session"},
+  {"expect":{"css":".session-children .session-row","hasText":"TEST-say hello"}},
+  {"click":"role:button:Actions for TEST-say hello"},
+  {"click":"role:menuitem:Linked sessions…"},
+  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-hello from Claude"},"text":"Parent"},
+  {"shot":"linked-menu"}]'
+yv state --expect '{"sessions":[{"id":"{{sid_echo}}","parent":"{{sid_claude}}"}]}'
+yv drive 'session:{{sid_claude}}' --viewport mobile --out .verify/link-menu-mobile --steps '[
+  {"expect":"role:button:Linked sessions","count":0},
+  {"click":"role:button:Open sessions"},
+  {"click":"role:button:Actions for TEST-say hello"},
+  {"click":"role:menuitem:Linked sessions…"},
+  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-hello from Claude"},"text":"Parent"},
+  {"shot":"linked-menu"}]'
+```
+
 ### open-linked-sessions-across-providers
 Viewports: both
 A Codex hand-off can open its archived Claude parent, and the parent can
