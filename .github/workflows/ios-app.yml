@@ -21,17 +21,11 @@ jobs:
       matrix:
         include:
           - label: home-baseline
-            revision: 1a5176c7aaf3e7c9dc1bf6ffa174d531e2d7bd63
+            revision: 42ecd85f8e9d8e1b2c9e31033b191919a0424d77
             screen: home
           - label: home-fix
-            revision: bc29a2fb4cc6be2b61543e99ba720e877016568c
+            revision: 14c32e9b2ad01205628082626bb37cea1453f706
             screen: home
-          - label: mate-baseline
-            revision: cad59760efe53a6e5f8dbfcbe239ed036ff6c47a
-            screen: session:a1
-          - label: mate-fix
-            revision: 32375d4526c16bbfb56f9da31854b7d49641b61e
-            screen: session:a1
     steps:
       - uses: actions/checkout@v5
         with:
