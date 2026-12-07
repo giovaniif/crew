@@ -1,0 +1,233 @@
+{
+  "v": 1,
+  "claim": "Canvas reviews selected Markdown rewrites and saves accepted edits to disk on desktop and phone.",
+  "repo": "/tmp/crew-w2-canvas-markdown",
+  "base": "9bbf6ce745878e28d82447c3b1507ee72f4eb668",
+  "head": "1e0a220e44edf285765f763da4c3895560772ed1",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/markdown_file.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/yard-claude"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/markdown_file.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/FileView.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/MarkdownEditor.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/artifactKinds.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/markdownChanges.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/markdownChanges.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/thread.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T14:30:33.383Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:30:33.544Z",
+      "text": "no-repro: These Canvas controls are introduced by this PR."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T14:30:33.590Z",
+      "text": "no-failing-test: The new workflow is covered by targeted tests and a browser walkthrough."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "209e1436d622e891b455255fd7f4e2dc60f7b94a84206f62620aba508d393f13"
+        }
+      ],
+      "addedAt": "2026-12-07T14:30:33.635Z",
+      "cmd": "verify/yv design-check --base 9bbf6ce74587",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "note",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-C5-markdown.png",
+          "sha256": "3d825615ba61b21ef8ddb7dba240971b9a30471d45bac502beaccb3f47a8d9f2"
+        },
+        {
+          "path": "p4-C5-iphone.png",
+          "sha256": "3212ebfa63648eac8091f69a36ea56adcd79a9c473e3aa265d26eab9baced99b"
+        }
+      ],
+      "addedAt": "2026-12-07T14:30:33.753Z",
+      "text": "Approved desktop and native phone reference frames. The web phone workspace is full-screen."
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "708b0bf98dbaa6511405e49d38afdb70ced84ce63d49ccc48203cd5f6711d8ae"
+        },
+        {
+          "path": "p5-split-desktop.png",
+          "sha256": "96add8cea68549621d29c07c25522ec6a95c3f64cd1148558397cec5def8c9dc"
+        },
+        {
+          "path": "p5-review-desktop.png",
+          "sha256": "72be0f917a7381bbbba7a7ce001fd472034a15bfd64f9009d9cfcae78b89b1fa"
+        },
+        {
+          "path": "p5-saved-desktop.png",
+          "sha256": "4d0fbb1b0bbc967e2500672c42d8a7305459a24b8a35567b68f52d3c6c5e8d73"
+        }
+      ],
+      "addedAt": "2026-12-07T14:31:23.824Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "6e41fc80551e5c62d74d4bf0c3e9a2db8a2f4b350bf16915b3aaa3bf19455bda"
+        },
+        {
+          "path": "p6-split-mobile.png",
+          "sha256": "bf545ccee0f258d79e537682d057b9f78322fa3d345ed46bb2d17315cc925481"
+        },
+        {
+          "path": "p6-review-mobile.png",
+          "sha256": "1fc4c197593bfe38fadad61b75b80022896da6ffaddc83e08a0ceb17741bb5c8"
+        },
+        {
+          "path": "p6-saved-mobile.png",
+          "sha256": "12b5d67e3cdcaac2a486130b7ea825cf3efbc64b207d82a43ec650935db7ae6e"
+        }
+      ],
+      "addedAt": "2026-12-07T14:31:35.038Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "275be57aad391c732bd739b24cd02d07c011683fa82f5936bd3e3af984378624"
+        }
+      ],
+      "addedAt": "2026-12-07T14:31:35.334Z",
+      "cmd": "cargo test -p yardd --test markdown_file && (cd ui && bun test) && verify/yv selftest",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "1e0a220e44edf285765f763da4c3895560772ed1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-file-viewer-kinds.json",
+          "sha256": "4d10b6a65e659ad0cb5cfa465c3b7ab573e3211e3901d83e7422198247d7a56e"
+        }
+      ],
+      "addedAt": "2026-12-07T14:32:32.302Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "thread/file-viewer-kinds"
+      ]
+    }
+  ]
+}
