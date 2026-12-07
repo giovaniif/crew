@@ -191,8 +191,8 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
   if (!agent) return <AgentsPage state={state} actions={actions} />;
   // A mate's record can reach the window before its host sends the session.
   // A known conversation must not show the first-message layout in between.
-  if (!chat && agent.chat) {
-    const host = agentHost(agent);
+  const host = agentHost(agent);
+  if (!chat && agent.chat && host !== "local" && !Object.hasOwn(state.home, host)) {
     return (
       <div className="session">
         <main className="thread">
