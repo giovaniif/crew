@@ -91,6 +91,8 @@
 //   GET  /_fake/state                  {connections, opens, acks, calls, posts, ephemerals, reactions, manifests, updates, icons, deleted, marks}
 // The owner's posts (his user token: chat.postMessage, reactions, conversations.mark)
 // are recorded too, posts with `app: "you"`.
+// YARD_TEST_SLACK_DM_ECHO=1 returns user-token posts in the owner's DM to
+// the agent's app before the Web API responds.
 
 const args = process.argv.slice(2);
 const arg = (name) => {
@@ -544,7 +546,13 @@ const server = Bun.serve({
       if (method === "conversations.history" && delay > 0) await Bun.sleep(delay);
       const slow = SLOW[`${method}:${p.channel ?? ""}`] ?? SLOW[method] ?? 0;
       if (slow > 0) await Bun.sleep(slow);
-      return json(api(method, p, auth, server.port));
+      const result = api(method, p, auth, server.port);
+      if (process.env.YARD_TEST_SLACK_DM_ECHO === "1" && method === "chat.postMessage" &&
+          tokenKind(auth) === "user" && p.channel === "D0OWNER" && result.ok) {
+        events({ ...result.message, app: "agent", channel: p.channel });
+        await Bun.sleep(300);
+      }
+      return json(result);
     }
     // A person's picture: a plain green square.
     if (url.pathname.startsWith("/_fake/face/")) {

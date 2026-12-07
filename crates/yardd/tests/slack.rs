@@ -247,7 +247,7 @@ async fn slack_places_are_distinct_and_history_is_framed_as_data() {
 
 #[tokio::test]
 async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
-    let fake = FakeSlack::start();
+    let fake = FakeSlack::start_with(&[("YARD_TEST_SLACK_DM_ECHO", "1")]);
     let sb = Sandbox::new("slack-shared-dm");
     let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
     let mut c = d.client().await;
@@ -265,7 +265,7 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-from the agent page" })).await;
     c.wait_turn_done(&sid, seq).await;
     let posts = |s: &Value| s["posts"].as_array().unwrap().iter().filter(|p| p["channel"] == "D0OWNER").cloned().collect::<Vec<_>>();
-    let state = fake.wait("the mirrored prompt and answer", |s| posts(s).len() == 2).await;
+    let state = fake.wait("the mirrored prompt and answer", |s| posts(s).len() >= 2).await;
     let dm = posts(&state);
     // The prompt went in as him, through his own Slack, with no "You, from
     // Crew" line: Slack shows his name and face.
@@ -278,14 +278,15 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     assert!(dm.iter().all(|p| p["thread_ts"].is_null()));
     assert!(!state["posts"].to_string().contains("TEST-old private message"));
 
-    // Slack can deliver the bot's own mirror back as an event.
+    // A bot's post can come back too. The same text typed in Slack with a
+    // different timestamp must still reach the agent.
     fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UAGENT", "bot_id": "BAGENT", "text": dm[0]["text"], "ts": dm[0]["ts"] }));
     let seq = c.next_seq(&sid);
-    let ts = fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UOWNER", "text": "TEST-from Slack" }));
+    let ts = fake.say(json!({ "app": "agent", "channel": "D0OWNER", "user": "UOWNER", "text": "TEST-from the agent page" }));
     c.wait_turn_done(&sid, seq).await;
-    let state = fake.wait("the answer in the main DM", |s| posts(s).len() == 3).await;
+    let state = fake.wait("the answer in the main DM", |s| posts(s).len() >= 3).await;
     let dm = posts(&state);
-    assert_eq!(dm[2]["text"], "Echo: TEST-from Slack");
+    assert_eq!(dm[2]["text"], "Echo: TEST-from the agent page");
     assert!(dm[2]["thread_ts"].is_null());
 
     let seq = c.next_seq(&sid);
@@ -294,9 +295,10 @@ async fn the_owner_and_agent_share_one_dm_in_slack_and_crew() {
     fake.wait("the answer inside an explicit thread", |s| FakeSlack::posts(s, &ts).len() == 1).await;
     let messages = user_messages(&c, &sid);
     assert_eq!(messages.iter().map(|m| m["text"].as_str().unwrap()).collect::<Vec<_>>(), [
-        "TEST-old private message", "TEST-from the agent page", "TEST-from Slack", "TEST-reply in a thread",
+        "TEST-old private message", "TEST-from the agent page", "TEST-from the agent page", "TEST-reply in a thread",
     ]);
     assert_eq!(messages[2]["origin"]["sharedDm"], true);
+    assert_eq!(messages[2]["origin"]["ts"], ts);
     assert_eq!(chat_of(&mut c, &id).await, sid);
 }
 
@@ -344,7 +346,7 @@ fn files_text(dir: &std::path::Path, skip: &str) -> String {
 
 #[tokio::test]
 async fn a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_is_on_his_mac() {
-    let fake = FakeSlack::start();
+    let fake = FakeSlack::start_with(&[("YARD_TEST_SLACK_DM_ECHO", "1")]);
     let env = [("YARD_SLACK_API", fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN.to_string())];
     let env: Vec<(&str, &str)> = env.iter().map(|(k, v)| (*k, v.as_str())).collect();
     // The box runs the agent and its own Slack app; his own Slack is not
@@ -391,6 +393,7 @@ async fn a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_
     assert_eq!(dm[0]["text"], "TEST-typed on the Mac", "{state:#}");
     assert!(as_him(&state, "TEST-typed on the Mac"), "posted with his user token: {state:#}");
     assert_eq!(dm[1]["text"], "Echo: TEST-typed on the Mac");
+    assert_eq!(user_messages(&h, &sid).len(), 2);
 
     // His Mac goes away and the box restarts: a prompt from his phone or a
     // browser, straight to the box, still goes in as him.
@@ -409,6 +412,7 @@ async fn a_prompt_to_an_agent_on_a_host_reads_in_slack_as_the_owner_whose_slack_
     let dm = posts(&state);
     assert_eq!(dm[2]["text"], "TEST-typed on the phone", "{state:#}");
     assert!(as_him(&state, "TEST-typed on the phone"), "{state:#}");
+    assert_eq!(user_messages(&h, &sid).len(), 3);
     // Kept where the agents' bot tokens are, and nowhere else: not in the
     // conversations, the database or the log.
     assert!(std::fs::read_to_string(host_sb.data().join("slack.json")).unwrap().contains("xoxp-you-TEST"));
