@@ -62,17 +62,24 @@ function Edge({ route, sketch, names }: { route: RoutedEdge; sketch: boolean; na
   </g>;
 }
 
-export function BoardDrawing({ layout, title, style = "sketch" }: {
+export function BoardDrawing({ layout, title, style = "sketch", viewport, selection, offset, strokes, draftStroke, onSelect, changes }: {
   layout: BoardLayout;
   title: string;
   style?: "sketch" | "clean";
+  viewport?: Rect;
+  selection?: string;
+  offset?: BoardPoint;
+  strokes?: { points: BoardPoint[] }[];
+  draftStroke?: BoardPoint[];
+  onSelect?(id: string): void;
+  changes?: ReadonlyMap<string, "added" | "changed">;
 }) {
-  if (!layout.nodes.length) return <p className="board-empty">This board is empty.</p>;
-  const { x, y, width, height } = layout.bounds;
+  if (!viewport && !layout.nodes.length) return <p className="board-empty">This board is empty.</p>;
+  const { x, y, width, height } = viewport ?? layout.bounds;
   const sketch = style === "sketch";
   const names = new Map(layout.nodes.map(({ node }) => [node.id, node.label]));
   return <svg className="board-drawing" data-style={style} viewBox={`${x} ${y} ${width} ${height}`}
-    width={width} height={height} role="group" aria-label={title}>
+    width={viewport ? "100%" : width} height={viewport ? "100%" : height} role="group" aria-label={title}>
     {layout.groups.map(group => <g className="board-group" key={group.id}>
       <title>{group.label}</title>
       {sketch ? <path d={sketchBox(group, group.id)}/> : <rect x={group.x} y={group.y} width={group.width} height={group.height} rx={8}/>}
@@ -83,7 +90,17 @@ export function BoardDrawing({ layout, title, style = "sketch" }: {
     {layout.edges.map(route => <Edge key={route.edge.id} route={route} sketch={sketch} names={names}/>)}
     {layout.nodes.map(item => {
       const { x, y, width, height, node, isolated, prominent } = item;
-      return <g className="board-node" data-kind={node.kind ?? "service"} data-isolated={isolated} data-prominent={prominent} key={node.id}>
+      const selected = node.id === selection;
+      return <g className="board-node" data-kind={node.kind ?? "service"} data-isolated={isolated} data-prominent={prominent}
+        key={node.id} data-node-id={node.id} data-change={changes?.get(node.id)} data-selected={selected}
+        transform={selected && offset ? `translate(${offset.x} ${offset.y})` : undefined}
+        role={onSelect ? "button" : undefined} tabIndex={onSelect ? 0 : undefined}
+        aria-label={onSelect ? node.label : undefined} aria-pressed={onSelect ? selected : undefined}
+        onKeyDown={event => {
+          if (!onSelect || !["Enter", " "].includes(event.key)) return;
+          event.preventDefault();
+          onSelect(node.id);
+        }}>
         <title>{node.label}{node.note ? ` · ${node.note}` : ""}</title>
         {sketch ? <path className="board-node-shape" d={sketchBox(item, node.id)}/> :
           <rect className="board-node-shape" x={x} y={y} width={width} height={height} rx={5}/>}
@@ -95,6 +112,9 @@ export function BoardDrawing({ layout, title, style = "sketch" }: {
         </foreignObject>
       </g>;
     })}
+    {strokes?.map(({ points }, index) => <polyline key={index} className="board-stroke"
+      points={points.map(point => `${point.x},${point.y}`).join(" ")} />)}
+    {draftStroke && <polyline className="board-stroke" points={draftStroke.map(point => `${point.x},${point.y}`).join(" ")} />}
     {layout.edges.map(({ edge, label }) => label && <foreignObject key={edge.id}
       x={label.x} y={label.y} width={label.width} height={label.height}>
       <span className="board-edge-label" title={edge.label}>{edge.label}</span>

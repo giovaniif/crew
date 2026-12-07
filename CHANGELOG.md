@@ -21,6 +21,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - When a design's Claude account runs out of usage, its card says which limit ran out, when it resets and how far the design got. Continue on another account starts a new design session from the same brief and the frames so far; Wait for reset keeps it where it is.
 - Review a Claude design in Crew: each round is a design card in the design session, which opens beside it on a wide screen. Switch rounds, show Desktop, iPhone or both, and click a frame to pin a comment; Ask for a revision sends your words and the round's pins to Claude.
 - Pick a direction to hand a design back: Claude writes a short spec (tokens, components, states, what to build), and the session that asked gets the frames, the spec and your comments, as a card and in its agent's context. The design's sidebar row says "done · picked B".
+- Pan and zoom architecture boards, drag nodes, add sticky notes and sketches, ask the agent about a selected node, and review changes by turn.
 - Agents can draw and update architecture boards that open from the session thread into Canvas.
 
 ## 0.33.6 (2026-12-07)
