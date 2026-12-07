@@ -2024,8 +2024,6 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .file-line::before { counter-increment: line; content: counter(line); display: inline-block; width: 40px; margin-right: 14px; padding-right: 10px; border-right: 1px solid var(--line); color: var(--off); text-align: right; user-select: none; }
 
 /* Images, including SVG documents, on a checkerboard so transparency reads. */
-.file-image { flex: 1 1 0; min-height: 0; overflow: auto; padding: 16px; background: repeating-conic-gradient(var(--fill) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px; }
-.file-image img { display: block; width: var(--image-zoom, 100%); max-width: none; height: var(--image-zoom, 100%); object-fit: contain; margin-inline: auto; border-radius: 6px; box-shadow: 0 0 0 1px var(--line); }
 
 /* HTML artifacts stay in an opaque frame; zoom belongs to the host, so it also
    works when the artifact has no controls of its own. */
@@ -2499,4 +2497,60 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
   .todo-view { padding: 12px; }
   .todo-step { gap: 4px; padding: 6px; }
   .todo-grip, .todo-check, .todo-status { min-height: 40px; }
+}
+
+/* Image review uses the file pane, Canvas or an attachment sheet. */
+.image-gallery { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: column; overflow: auto; }
+.image-bar, .image-compare, .image-markup, .image-send { display: flex; flex: none; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.image-bar strong { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.image-zoom { flex: none; display: flex; align-items: center; gap: 2px; }
+.image-zoom button { height: 28px; padding-inline: 6px; }
+.image-zoom [aria-pressed="true"], .image-markup [aria-pressed="true"] { background: var(--fill); color: var(--ink); }
+.image-compare select { max-width: 48%; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; padding: 4px; font: inherit; }
+.image-compare input { flex: 1 1 0; min-width: 0; accent-color: var(--ink); }
+.image-stage { position: relative; flex: 1 1 320px; min-height: 180px; overflow: hidden; background: repeating-conic-gradient(var(--fill) 0 25%, var(--bg) 0 50%) 0 0 / 16px 16px; }
+.image-stage canvas { display: block; width: 100%; height: 100%; position: absolute; inset: 0; touch-action: none; cursor: crosshair; }
+.image-tool-hand canvas { cursor: grab; }
+.image-tool-hand canvas:active { cursor: grabbing; }
+.image-stage-state { position: absolute; inset: 12px; align-content: start; pointer-events: none; }
+.image-stage-state button { pointer-events: auto; margin-top: 8px; }
+.image-filmstrip { display: flex; flex: none; overflow: auto; gap: 8px; padding: 10px 12px; border-block: 1px solid var(--line); }
+.btn.image-tile { flex: 0 0 108px; display: grid; min-width: 0; height: auto; text-align: start; gap: 2px; padding: 4px; }
+.image-tile[aria-pressed="true"] { border-color: var(--ink); }
+.image-thumb { display: grid; place-items: center; height: 48px; min-width: 0; border-radius: 4px; background: var(--fill); overflow: hidden; }
+.image-thumb img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.image-tile span, .image-tile small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.image-tile small { color: var(--muted); }
+.image-markup { flex-wrap: wrap; gap: 4px; }
+.image-markup input, .image-send input { flex: 1 1 90px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.image-markup .image-swatch { width: 22px; height: 22px; border-radius: 50%; border: 4px solid var(--bg); }
+.image-markup .image-swatch[aria-pressed="true"] { outline: 1px solid var(--ink); }
+.image-markup .image-swatch-red { background: var(--bad-ink); }
+.image-markup .image-swatch-amber { background: var(--warn-ink); }
+.image-markup .image-swatch-blue { background: var(--info); }
+.image-send { border-bottom: 0; flex-wrap: wrap; }
+.image-feedback { padding: 4px 12px 8px; }
+.image-card-strip { display: flex; height: 100%; gap: 6px; padding: 10px; }
+.image-card-strip .image-thumb { flex: 1 1 0; height: 100%; }
+.modal.image-attachment-preview { width: min(780px, calc(100% - 32px)); }
+
+@media (max-width: 700px) {
+  .file-view.image-attachment-preview { inset: 0; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); width: 100%; height: 100%; max-width: none; max-height: none; border: 0; border-radius: 0; }
+  .image-attachment-preview .modal-head { padding: 8px 12px; }
+  .image-gallery, .image-attachment-preview {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .image-gallery .muted, .image-gallery button.btn-text, .image-gallery button.btn-icon, .image-attachment-preview .modal-head .btn-text {
+    color: color-mix(in srgb, var(--bg) 82%, var(--ink));
+  }
+  .image-gallery .image-markup [aria-pressed="true"], .image-gallery .image-zoom [aria-pressed="true"] { color: var(--ink); }
+  .image-gallery .btn:not(:disabled), .image-markup input, .image-send input { color: var(--ink); }
+  .image-gallery .image-compare input { accent-color: var(--bg); }
+  .image-gallery .btn-primary { background: var(--bg); color: var(--ink); }
+  .image-gallery .image-stage { background: var(--ink); }
+  .image-markup .btn-icon, .image-markup .btn-text { min-height: 36px; }
+  .image-markup .image-swatch { min-height: 22px; }
+  .image-send .btn-primary { flex: 1 1 auto; min-height: 40px; }
+  .btn.image-tile { flex-basis: 84px; }
 }

@@ -451,7 +451,14 @@ yv drive 'session:{{kinds_sid}}' --steps '[
   {"shot":"csv"}
 ]'
 yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST code"}},{"expect":{"css":".file-view .file-meta","hasText":"4 lines"}},{"expect":{"css":".file-line-hit","hasText":"three"}},{"expect":"css:.file-line","count":4},{"shot":"code"}]'
-yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST dot"}},{"expect":"css:.file-image img"},{"eval":"new Promise((done) => { const img = document.querySelector(\".file-image img\"); const check = () => img.complete ? done([img.naturalWidth, img.src.startsWith(\"blob:\")]) : setTimeout(check, 50); check(); })","equals":[1,true]}]'
+yv drive 'session:{{kinds_sid}}' --steps '[
+  {"click":{"css":".prose button.file-link","hasText":"TEST dot"}},
+  {"expect":"css:.image-stage canvas"},
+  {"expect":"css:.image-stage-state","visible":false},
+  {"expect":"role:button:View TEST-dot.png"},
+  {"expect":"css:.image-filmstrip img"},
+  {"eval":"(async () => { const img = document.querySelector(\".image-filmstrip img\"); await img.decode(); return [img.naturalWidth, img.src.startsWith(\"blob:\")]; })()","equals":[1,true]}
+]'
 yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-link","hasText":"TEST bundle"}},{"expect":{"css":".file-view .file-empty","hasText":"No preview for this file"}},{"expect":{"css":".file-view button.file-download"},"enabled":true},{"shot":"no-preview"}]'
 ```
 
@@ -459,7 +466,7 @@ yv drive 'session:{{kinds_sid}}' --steps '[{"click":{"css":".prose button.file-l
 Viewports: both
 HTML artifacts render in an isolated, offline frame with host zoom controls and
 a source view. Standalone Mermaid files use the chat's safe renderer, and SVG
-shows as a blob-backed image; neither kind can run against the host page.
+loads through a blob-backed image in the gallery; neither kind can run against the host page.
 
 ```sh
 printf '%s' '<!doctype html><style>body{font:24px system-ui;padding:24px}div{padding:20px;border:1px solid #aaa}</style><h1>TEST payment flow</h1><div>Cement → Trigger.dev → LangGraph</div><script>try { window.top.__pwned=1 } catch {}</script>' > "$(v plain)/TEST-flow.html"
@@ -503,8 +510,11 @@ yv drive 'session:{{diagrams_sid}}' --steps '[
 ]'
 yv drive 'session:{{diagrams_sid}}' --steps '[
   {"click":{"css":".prose button.file-link","hasText":"TEST SVG flow"}},
-  {"expect":"css:.file-image img"},
-  {"eval":"new Promise((done) => { const img = document.querySelector(\".file-image img\"); const check = () => img.complete ? done([img.naturalWidth, img.src.startsWith(\"blob:\"), window.__pwned === undefined, document.querySelectorAll(\".file-image svg, .file-image script\").length]) : setTimeout(check, 50); check(); })","equals":[320,true,true,0]},
+  {"expect":"css:.image-stage canvas"},
+  {"expect":"css:.image-stage-state","visible":false},
+  {"expect":"role:button:View TEST-flow.svg"},
+  {"expect":"css:.image-filmstrip img"},
+  {"eval":"(async () => { const img = document.querySelector(\".image-filmstrip img\"); await img.decode(); return [img.naturalWidth, img.src.startsWith(\"blob:\"), window.__pwned === undefined, document.querySelectorAll(\".image-gallery script\").length]; })()","equals":[320,true,true,0]},
   {"shot":"svg-diagram"}
 ]'
 ```
