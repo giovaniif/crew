@@ -395,6 +395,21 @@ yv drive 'session:{{sid_claude}}' --viewport mobile --out .verify/link-menu-mobi
   {"shot":"linked-menu"}]'
 ```
 
+### linked-work-under-a-pinned-ancestor
+Viewports: both
+Ungrouped active work is visible beneath its pinned ancestor, including
+when the branch continues through an archived session.
+
+```sh
+yv api '{"op":"session.update","sessionId":"{{sid_claude}}","pinned":true}' --wait '{"op":"session","session":{"id":"{{sid_claude}}","pinned":true}}'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Intermediate reviewer","parent":"{{sid_claude}}"}' --wait '{"op":"created"}' --save intermediate=sessionId
+yv api '{"op":"session.link","sessionId":"{{sid_echo}}","parent":"{{intermediate}}"}' --wait '{"op":"session","session":{"id":"{{sid_echo}}","parent":"{{intermediate}}"}}'
+yv api '{"op":"session.update","sessionId":"{{intermediate}}","archived":true}' --wait '{"op":"session","session":{"id":"{{intermediate}}","archived":true}}'
+STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-hello from Claude"},"text":"TEST-say hello"},{"expect":{"css":".session-row","hasText":"TEST-Intermediate reviewer"},"count":0},{"shot":"linked-work"}]'
+yv drive new --viewport desktop --steps "$STEPS"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')"
+```
+
 ### open-linked-sessions-across-providers
 Viewports: both
 A Codex hand-off can open its archived Claude parent, and the parent can

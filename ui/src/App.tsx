@@ -1303,16 +1303,27 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
   );
 }
 
-function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode) {
+function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode, all?: Record<string, SessionMeta>) {
   const byId = new Map(sessions.map((session) => [session.id, session]));
   const children = new Map<string, SessionMeta[]>();
   const nestedIds = new Set<string>();
-  // Keep each session in its chosen section so counts match the visible rows.
   for (const session of sessions) {
-    const parent = session.parent ? byId.get(session.parent) : undefined;
+    const followsParent = !!all && !session.archived && !session.pinned && !session.group;
+    let parentId = session.parent;
+    if (followsParent) {
+      const seen = new Set([session.id]);
+      // Keep active work visible under its active ancestor when an intermediate
+      // continuation has been archived.
+      while (parentId && !byId.has(parentId) && all[parentId]?.archived && !seen.has(parentId)) {
+        seen.add(parentId);
+        parentId = all[parentId].parent;
+      }
+    }
+    const parent = parentId ? byId.get(parentId) : undefined;
     if (!parent || parent.id === session.id ||
-        !!parent.archived !== !!session.archived || !!parent.pinned !== !!session.pinned ||
-        (parent.group ?? "") !== (session.group ?? "")) continue;
+        !!parent.archived !== !!session.archived ||
+        (!(followsParent && parent.pinned) &&
+          (!!parent.pinned !== !!session.pinned || (parent.group ?? "") !== (session.group ?? "")))) continue;
     const siblings = children.get(parent.id) ?? [];
     siblings.push(session);
     children.set(parent.id, siblings);
@@ -1330,7 +1341,9 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
       </Fragment>
     ) : row(session);
   };
-  return { roots: (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id)), tree };
+  const roots = (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id));
+  const members = (section: SessionMeta[]): SessionMeta[] => section.flatMap((session) => [session, ...members(children.get(session.id) ?? [])]);
+  return { roots, tree, members };
 }
 
 function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, dragRef, onImport, onNavigate, collapseControl }: {
@@ -1476,9 +1489,12 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     const chat = extraSessions.get(key);
     return chat ? [chat] : [];
   });
-  const { roots, tree } = sessionTrees([...pinned, ...active, ...groups.flatMap((group) => group.sessions)], row);
+  const { roots, tree, members } = sessionTrees([...pinned, ...active, ...groups.flatMap((group) => group.sessions)], row, state.sessions);
+  const pinnedRoots = roots(pinned);
+  const activeRoots = roots(active);
+  const pinnedMembers = members(pinnedRoots);
   // With no ungrouped rows there is nothing to drop on to leave a group, so a slot stands in.
-  const ungroupSlot = active.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
+  const ungroupSlot = activeRoots.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
   return (
     <nav ref={nav} id="sidebar" className="sidebar" aria-label="Sessions" hidden={hidden}>
       <div className="titlebar-drag" data-tauri-drag-region="" aria-hidden="true" />
@@ -1543,19 +1559,19 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
         {(pinned.length > 0 || extraPinned.length > 0) && (
           <div {...dropZone("pinned", { kind: "pinned" })}>
             <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
-              {folded.has("pinned") && <FoldedMark sessions={[...pinned, ...placedChats(extraPinned)]} count={pinned.length + extraPinned.length} />}
+              {folded.has("pinned") && <FoldedMark sessions={[...pinnedMembers, ...placedChats(extraPinned)]} count={pinnedMembers.length + extraPinned.length} />}
             </SectionToggle>
-            {!folded.has("pinned") && <>{roots(pinned).map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
+            {!folded.has("pinned") && <>{pinnedRoots.map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
           </div>
         )}
-        {(active.length > 0 || ungroupSlot) && (
+        {(activeRoots.length > 0 || ungroupSlot) && (
           <div {...dropZone("ungrouped", { kind: "ungrouped" })}>
-            {active.length > 0 && (
+            {activeRoots.length > 0 && (
               <SectionToggle label="Sessions" open={!folded.has("sessions")} onToggle={() => toggleSection("sessions")}>
-                {folded.has("sessions") && <FoldedMark sessions={active} />}
+                {folded.has("sessions") && <FoldedMark sessions={members(activeRoots)} />}
               </SectionToggle>
             )}
-            {!folded.has("sessions") && roots(active).map(tree)}
+            {!folded.has("sessions") && activeRoots.map(tree)}
             {ungroupSlot && <div className="drop-slot">{dragged?.group ? "Drop here to remove from group" : "Drop here to unpin"}</div>}
           </div>
         )}
