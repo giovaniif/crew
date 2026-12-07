@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe personal-threads-stay-out-of-the-app
+# exit 1 after 15729 ms at ed33e2367082f493df48da22e0b995d0a15b9858
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-07T19:39:10.469Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "personal-threads-stay-out-of-the-app",
+          "status": "fail",
+          "ms": 14641,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"expect\":{\"role\":\"button\",\"name\":\"Threads\",\"exact\":true},\"count\":0}: expected {\"role\":\"button\",\"name\":\"Threads\",\"exact\":true} to be absent or hidden",
+              "hint": "see .verify/personal-inbox-desktop/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "     \"step\": 1,\n        \"action\": {\n          \"expect\": {\n            \"role\": \"button\",\n            \"name\": \"Threads\",\n            \"exact\": true\n          },\n          \"count\": 0\n        },\n        \"reason\": \"expected {\\\"role\\\":\\\"button\\\",\\\"name\\\":\\\"Threads\\\",\\\"exact\\\":true} to be absent or hidden\",\n        \"screenshot\": \".verify/personal-inbox-desktop/fail-desktop-step1.png\",\n        \"aria\": \"- navigation \\\"Sessions\\\":\\n  - navigation \\\"Navigation history\\\":\\n    - button \\\"Go back\\\" [disabled]\\n    - button \\\"Go forward\\\" [disabled]\\n  - text: Crew\\n  - button \\\"Collapse sessions sidebar\\\" [expanded]\\n  - button \\\"Go to session or page\\\": Search or jump to Ctrl K\\n  - button \\\"New session\\\"\\n  - button \\\"New conversation options\\\"\\n  - button \\\"Automations\\\"\\n  - button \\\"Threads\\\"\\n  - button \\\"Connectors\\\"\\n  - button \\\"Import\\\"\\n  - button \\\"Settings\\\"\\n  - group \\\"Mates\\\":\\n    - button \\\"Mates\\\" [expanded]\\n    - button \\\"TEST-Reviewer · Idle\\\"\\n    - button \\\"Actions for TEST-Reviewer\\\"\\n  - text: No sessions yet.\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 73%\\\": iso-host 0% · 73%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"expect\\\":{\\\"role\\\":\\\"button\\\",\\\"name\\\":\\\"Threads\\\",\\\"exact\\\":true},\\\"count\\\":0}: expected {\\\"role\\\":\\\"button\\\",\\\"name\\\":\\\"Threads\\\",\\\"exact\\\":true} to be absent or hidden\",\n      \"hint\": \"see .verify/personal-inbox-desktop/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/personal-threads-stay-out-of-the-app",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

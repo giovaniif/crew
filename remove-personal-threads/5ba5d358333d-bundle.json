@@ -1,0 +1,157 @@
+{
+  "v": 1,
+  "claim": "Remove the personal Slack Threads view from the Crew sidebar and command palette, and open a new session from old bookmarks.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-remove-personal-threads",
+  "base": "617b3343cc940446cdfd555c7c97f60307c18de0",
+  "head": "03d883e03c8de56e9086dcc4b17d62eec1e12ecd",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackMarkup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SlackPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/navigation.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:36:49.624Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "fix",
+      "at": "03d883e03c8de56e9086dcc4b17d62eec1e12ecd",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "b4eb926f6de8cc69425793d09b46f32a08aacbec6d7afbb0bc2fe2625cd223c9"
+        },
+        {
+          "path": "p1-sidebar-desktop.png",
+          "sha256": "dab761d5b8daec82ec3faf778cc9edaeed69b782cae9318668c947a67ef7654b"
+        },
+        {
+          "path": "p1-2-drive.json",
+          "sha256": "5593f3feca429151bdff5f4d3f6c6cc37c2178c100f1a44edb39e6835c057098"
+        },
+        {
+          "path": "p1-sidebar-mobile.png",
+          "sha256": "b51ff8d1f4c6cbbc7af2247129a565b675de80485c94c1789e32d728c5668df9"
+        }
+      ],
+      "addedAt": "2026-12-07T19:36:49.672Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "head",
+      "kind": "test",
+      "at": "03d883e03c8de56e9086dcc4b17d62eec1e12ecd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "db22a5af925c5858627de1159617bbdd89f35f594989c2e0ca5b55db2c620469"
+        }
+      ],
+      "addedAt": "2026-12-07T19:36:49.724Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "03d883e03c8de56e9086dcc4b17d62eec1e12ecd",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "4decae45f47f2c18aafe84857ecba17ecb60b9e3186b891072e0a741197c9d9d"
+        }
+      ],
+      "addedAt": "2026-12-07T19:36:50.390Z",
+      "cmd": "verify/yv design-check --base 617b3343cc94",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "ed33e2367082f493df48da22e0b995d0a15b9858",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "5ca81a41a3232b8c2533afaf708a0396e335f922e9adffeead98eceb1aee1dff"
+        },
+        {
+          "path": "p4-sidebar-desktop.png",
+          "sha256": "01b0e5cff4b81efa113297616f7f1683c80ab34b19d928436d856cd2e206caae"
+        },
+        {
+          "path": "p4-fail-desktop-step2.png",
+          "sha256": "9c38ef3536d46322843c5c2f2e0b689b283311c2641cd410fbc0f1427da9ee51"
+        }
+      ],
+      "addedAt": "2026-12-07T19:37:22.650Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "ed33e2367082f493df48da22e0b995d0a15b9858",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "bd90a095b3b3f6aab64823ce221f9d9e4704398da086fa1a8bdd4fdbc8f1e57a"
+        }
+      ],
+      "addedAt": "2026-12-07T19:38:54.743Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run slack --recipe personal-threads-stay-out-of-the-app",
+      "exit": 1
+    }
+  ]
+}
