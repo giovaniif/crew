@@ -3602,6 +3602,15 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
     setArtifactTab((tab) => ({ id, nonce: (tab?.nonce ?? 0) + 1 }));
     if (wide) setWorkspaceCollapsed(false);
   };
+  // A design session is for its frames: on a wide screen it opens on them,
+  // once. On a phone the card in the thread opens them.
+  const designOpened = useRef<string | null>(null);
+  const hasDesign = meta.kind === "design" && items.some((item) => item.kind === "artifact" && item.artifact.id === "design");
+  useEffect(() => {
+    if (!hasDesign || !wide || designOpened.current === meta.id) return;
+    designOpened.current = meta.id;
+    openArtifact("design");
+  }, [hasDesign, wide, meta.id]);
   // A file link opens the file in the workspace; where there is none (an
   // agent with no folder), it downloads.
   const [openedFile, setOpenedFile] = useState<{ path: string; nonce: number } | null>(null);

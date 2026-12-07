@@ -169,6 +169,12 @@ pub fn publish(app: &App, sid: &str, artifact: Value) -> Result<()> {
     save(app, session, &file, versions, draft, None)
 }
 
+/// The data of an artifact's latest revision, for a producer that keeps
+/// what the owner added (the design artifact keeps its comments).
+pub fn latest_data(app: &App, sid: &str, id: &str) -> Option<Value> {
+    read(app, sid, id, None, None).ok().map(|a| a.draft.data)
+}
+
 fn read(
     app: &App,
     sid: &str,

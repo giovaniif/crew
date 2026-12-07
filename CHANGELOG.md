@@ -7,6 +7,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - A design in progress shows in the thread of the session it is for: which account it runs on, a link to the project in Claude Design, how many frames are drawn, and a small preview of each as it lands. Its sidebar row counts the frames too.
 - Picking the Claude account for a design shows each account's plan, login, what is left of its 5-hour and week usage, and whether it can make Claude Design projects. An account running low says when it resets. Remember for the repo can be unticked.
 - When a design's Claude account runs out of usage, its card says which limit ran out, when it resets and how far the design got. Continue on another account starts a new design session from the same brief and the frames so far; Wait for reset keeps it where it is.
+- Review a Claude design in Crew: each round is a design card in the design session, which opens beside it on a wide screen. Switch rounds, show Desktop, iPhone or both, and click a frame to pin a comment; Ask for a revision sends your words and the round's pins to Claude.
 
 ## 0.33.6 (2026-12-07)
 
