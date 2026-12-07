@@ -8,6 +8,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - Picking the Claude account for a design shows each account's plan, login, what is left of its 5-hour and week usage, and whether it can make Claude Design projects. An account running low says when it resets. Remember for the repo can be unticked.
 - When a design's Claude account runs out of usage, its card says which limit ran out, when it resets and how far the design got. Continue on another account starts a new design session from the same brief and the frames so far; Wait for reset keeps it where it is.
 - Review a Claude design in Crew: each round is a design card in the design session, which opens beside it on a wide screen. Switch rounds, show Desktop, iPhone or both, and click a frame to pin a comment; Ask for a revision sends your words and the round's pins to Claude.
+- Pick a direction to hand a design back: Claude writes a short spec (tokens, components, states, what to build), and the session that asked gets the frames, the spec and your comments, as a card and in its agent's context. The design's sidebar row says "done · picked B".
 
 ## 0.33.6 (2026-12-07)
 

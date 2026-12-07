@@ -35,6 +35,15 @@ later rounds. **Ask for a revision** sends the request with the round's
 unsent pins (where each sits, in % across and down) as a normal message and
 marks them sent.
 
+**Pick B** (on each direction's column) hands the design back: the design
+session is asked for a short spec next to its frames (`spec-B.md`: Tokens,
+Components, States, What to build; the fake writes one). When that turn
+ends, the picked round's frames are copied to `.crew/design/<id>/picked/`,
+and the session that asked gets a "Design handed back" card (picked B · R1,
+the frames small, the spec's four sections, what went into its agent's
+context, Open design) and a turn with the link, frame paths, spec and the
+owner's comments on B. The design's sidebar row says "done · picked B".
+
 ## Setup
 
 ```sh
@@ -144,6 +153,18 @@ yv drive 'session:{{sid_review}}' --viewport mobile --steps '[{"click":"role:but
 yv api '{"op":"artifact.get","sessionId":"{{sid_review}}","id":"design"}' --wait '{"op":"artifact.data"}' --expect '{"artifact":{"summary":"R2 · 4 frames","data":{"rounds":[{"round":1},{"round":2}],"comments":[{"round":1,"frame":"B-desktop.html","text":"TEST-the total is too loud","sent":true}]}}}'
 ```
 
+### handback
+Picking a direction hands its frames and spec back: the review marks it, the
+design's row says "done · picked B", and the asking session shows the card.
+
+```sh
+yv api '{"op":"design.start","sessionId":"{{sid_echo}}","brief":"TEST-pick a direction","sizes":["desktop","iphone"],"directions":2}' --wait '{"op":"created"}' --save sid_pick=sessionId
+yv drive 'session:{{sid_pick}}' --viewport desktop --steps '[{"expect":"css:.design-review .design-frame iframe","count":4,"timeout":15000},{"click":"role:button:Pick B"},{"expect":{"role":"region","name":"Direction B"},"text":"Picked · handed back","timeout":15000},{"expect":"role:button:Pick A","enabled":true},{"expect":{"css":".session-row","hasText":"TEST-pick a direction"},"text":"done · picked B"},{"shot":"picked"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":{"role":"region","name":"Design handed back: TEST-pick a direction: design"},"text":"picked B · R1"},{"expect":{"role":"region","name":"Design handed back: TEST-pick a direction: design"},"text":"TEST-build the PlanCard"},{"expect":{"role":"region","name":"Design handed back: TEST-pick a direction: design"},"text":"Added to Codex\u0027s context · 2 frames, 1 spec"},{"expect":"css:[aria-label=\"Design handed back: TEST-pick a direction: design\"] .design-thumb iframe","count":2},{"shot":"handback"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":{"role":"region","name":"Design handed back: TEST-pick a direction: design"},"text":"picked B · R1"},{"shot":"handback-mobile"}]'
+yv state --expect '{"sessions":[{"title":"TEST-pick a direction: design","design":{"picked":{"direction":"B","round":1,"status":"done"}}}]}'
+```
+
 ### not-in-design-sessions
 A design session's reply box has no New design with Claude.
 
@@ -153,9 +174,9 @@ yv drive 'session:TEST-a calmer greeting screen: design' --viewport desktop --st
 
 ## Gotchas
 
-- Not built yet: "Always do this for design" on the card, a mate's own design
-  account, picking a direction and hand back (D5); continuing out of usage
-  does not carry review comments over. Review so far opens the design
+- Not built yet: "Always do this for design" on the card and a mate's own
+  design account; continuing out of usage does not carry review comments
+  over. Review so far opens the design
   session, which opens its design on a wide screen.
 - Pins are numbered per frame in the view and per round in the revision
   message; each line names its frame, so the two need not match.

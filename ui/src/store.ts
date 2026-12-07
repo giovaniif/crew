@@ -889,6 +889,8 @@ export interface Actions {
   declineDesign(sessionId: string, requestId: string): void;
   /** Continue a design out of usage as a new design session on `account`. */
   continueDesign(sessionId: string, account: string): Promise<{ sessionId: string } | { error: string }>;
+  /** Pick a design's direction: its session writes the spec, then hands it back. */
+  pickDesign(sessionId: string, direction: string, round: number): Promise<{ error?: string }>;
   /** One frame's HTML from a design session: a saved round, or 0 for the frame as drafted now. Agent output: show it only in a sandboxed frame. */
   designFrame(sessionId: string, round: number, name: string): Promise<{ html: string } | { error: string }>;
   loadChanges(sessionId: string): void;
@@ -1379,6 +1381,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       continueDesign: async (sessionId, account) => {
         const reply = await ask({ op: "design.continue", sessionId, account }, 120_000);
         return reply.op === "created" && typeof reply.sessionId === "string" ? { sessionId: reply.sessionId } : { error: reply.error ?? "The design did not continue." };
+      },
+      pickDesign: async (sessionId, direction, round) => {
+        const reply = await ask({ op: "design.pick", sessionId, direction, round }, 30_000);
+        return reply.op === "design.picked" ? {} : { error: reply.error ?? "The pick did not go through." };
       },
       designFrame: async (sessionId, round, name) => {
         const reply = await ask({ op: "design.frame", sessionId, round, name }, 30_000);

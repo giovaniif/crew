@@ -56,3 +56,9 @@ test("a revision request carries the owner's words and the unsent pins of the ro
   ].join("\n"));
   expect(revisionMessage("Just this.", [], 2)).toBe("Revision request for round 2:\n\nJust this.\n\nMake the next round from this; keep what was not mentioned.");
 });
+
+test("the picked direction reads back with its state, and junk is dropped", () => {
+  expect(designData({ picked: { direction: "B", round: 1, status: "writing" } }).picked).toEqual({ direction: "B", round: 1, status: "writing" });
+  expect(designData({ picked: { direction: "Z", round: 1, status: "done" } }).picked).toBeNull();
+  expect(designData({ picked: "B" }).picked).toBeNull();
+});

@@ -47,6 +47,7 @@ import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
 import { artifactKinds } from "./artifactKinds";
 import type { ArtifactRef } from "./protocol";
 import { DesignBriefDialog, DesignCard, DesignLive, designProgress } from "./DesignCard";
+import { HandbackCard, pickedLabel } from "./DesignHandback";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
@@ -813,6 +814,7 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   // A design session's frames, as its card counts them.
   const rowFrames = s.kind === "design" && s.design ? designProgress(s.design, s.status === "running") : null;
   const rowLimited = s.kind === "design" && !!s.design?.limit && !s.design.continuedIn && s.status !== "running";
+  const rowPicked = s.kind === "design" && s.design ? pickedLabel(s.design) : null;
   const rowAgent = agentOf(state.agents, s);
   const rowModel = modelName(modelsOn(state, host), s.engine, s.model);
   // The row shows only the title; the rest is a hover away.
@@ -865,10 +867,13 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
             {rowAccount && <span className="row-account"> · {rowAccount}</span>}
             {rowFrames && rowFrames.total > 0 && ` · ${rowFrames.done} of ${rowFrames.total} frames`}
             {rowLimited && " · out of usage"}
+            {rowPicked && ` · ${rowPicked}`}
           </span>
         </span>
         {rowLimited ? (
           <span className="row-frames warn" aria-hidden="true">Out of usage</span>
+        ) : rowPicked ? (
+          <span className={`row-frames ${s.design?.picked?.status === "done" ? "ok" : ""}`} aria-hidden="true">{rowPicked}</span>
         ) : rowFrames && rowFrames.total > 0 && <span className="row-frames" aria-hidden="true">{rowFrames.done}/{rowFrames.total}</span>}
       </button>
       {/* Shown on hover: archive in one click, the rest under ⋯. */}
@@ -3688,6 +3693,8 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       <ConnectCard item={item} meta={meta} state={state} actions={actions} />
     ) : item.kind === "design" ? (
       <DesignCard item={item} meta={meta} state={state} actions={actions} />
+    ) : item.kind === "design_handback" ? (
+      <HandbackCard h={item.handback} meta={meta} actions={actions} />
     ) : item.kind === "note" && item.session && state.sessions[item.session]?.kind === "design" && state.sessions[item.session]?.parent === meta.id ? (
       // The design this session started, live: its note becomes its card.
       <>

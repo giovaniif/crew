@@ -383,9 +383,189 @@ fn is_artifact_url(url: &str) -> bool {
 
 /// A design session's turn ended: frames it wrote without publishing count too.
 pub fn turn_ended(app: &Arc<App>, sid: &str) {
-    if app.meta(sid).is_some_and(|m| is_design(&m)) {
-        capture_later(app, sid);
+    let Some(meta) = app.meta(sid).filter(is_design) else { return };
+    capture_later(app, sid);
+    // The turn that writes a picked direction's spec ends in its hand-back.
+    if meta.design.as_ref().is_some_and(|d| d["picked"]["status"] == "writing") {
+        let (app, sid) = (app.clone(), sid.to_string());
+        tokio::spawn(async move {
+            if let Err(e) = hand_back(&app, &sid).await {
+                eprintln!("yardd: design hand-back for {sid}: {e:#}");
+            }
+        });
     }
+}
+
+/// `design.pick { sessionId, direction, round? }` (D5): the owner picked a
+/// direction. The design session writes a short spec for it next to its
+/// frames; when that turn ends, the session that asked gets it all.
+async fn pick(app: &Arc<App>, msg: &Value) -> Result<()> {
+    let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
+    let meta = app.meta(sid).filter(is_design).context("not a design session")?;
+    let letter = msg["direction"].as_str().filter(|l| l.len() == 1 && "ABCD".contains(*l)).context("pick a direction, A to D")?;
+    let d = meta.design.clone().unwrap_or(Value::Null);
+    let rounds = d["rounds"].as_array().cloned().unwrap_or_default();
+    let round = msg["round"].as_u64().or_else(|| rounds.last().and_then(|r| r["round"].as_u64())).context("this design has no round yet")?;
+    let entry = rounds.iter().find(|r| r["round"].as_u64() == Some(round)).with_context(|| format!("this design has no round {round}"))?;
+    let prefix = format!("{letter}-");
+    if !entry["frames"].as_array().is_some_and(|f| f.iter().any(|x| x["name"].as_str().is_some_and(|n| n.starts_with(&prefix)))) {
+        bail!("round {round} has no direction {letter}");
+    }
+    if meta.status == "running" {
+        bail!("Claude is still designing: pick when this turn is done");
+    }
+    if d["picked"]["status"] == "writing" {
+        bail!("Claude is already writing the spec for direction {}", d["picked"]["direction"].as_str().unwrap_or("?"));
+    }
+    let spec = frames_dir(&meta).join(format!("spec-{letter}.md"));
+    // An older spec must not pass for this one.
+    let _ = std::fs::remove_file(&spec);
+    app.update_meta(sid, |m| {
+        let d = m.design.get_or_insert_with(|| json!({ "rounds": [] }));
+        d["picked"] = json!({ "direction": letter, "round": round, "status": "writing", "at": crate::state::now_ms() });
+    });
+    publish_artifact(app, sid);
+    let text = format!(
+        "The owner picked direction {letter} (round {round}) to build. Write a short hand-back spec for it to {}, in Markdown, with four sections: \
+## Tokens (the colours, type and spacing it uses; prefer the project's own), ## Components (what to build or reuse), \
+## States (empty, loading, error and the like) and ## What to build (numbered steps). Keep it under 60 lines and change nothing else.",
+        spec.display()
+    );
+    let next = crate::sessions::take_message(app, sid, &text, &[], Some(&json!({ "kind": "design" })))?;
+    if !matches!(next, crate::sessions::Taken::Done) {
+        let (app, sid) = (app.clone(), sid.to_string());
+        tokio::spawn(async move { crate::sessions::follow_up(&app, &sid, next).await });
+    }
+    Ok(())
+}
+
+const MAX_SPEC_BYTES: u64 = 64 * 1024;
+
+/// "B-iphone.html" reads "B · iPhone", as in the UI.
+fn frame_label(name: &str) -> String {
+    let base = name.trim_end_matches(".html");
+    match base.split_once('-') {
+        Some((letter, "iphone")) => format!("{letter} · iPhone"),
+        Some((letter, size)) => format!("{letter} · {size}"),
+        None => base.to_string(),
+    }
+}
+
+/// The spec's four sections, by heading, each cut short for the card.
+fn spec_sections(spec: &str) -> Value {
+    let mut out = json!({ "tokens": "", "components": "", "states": "", "build": "" });
+    let mut key: Option<&str> = None;
+    let mut body: Vec<&str> = Vec::new();
+    let mut flush = |key: Option<&str>, body: &mut Vec<&str>| {
+        if let Some(k) = key {
+            let text: String = body.join("\n").trim().chars().take(600).collect();
+            if out[k].as_str().is_some_and(str::is_empty) {
+                out[k] = json!(text);
+            }
+        }
+        body.clear();
+    };
+    for line in spec.lines() {
+        if let Some(heading) = line.strip_prefix('#').map(|h| h.trim_start_matches('#').trim().to_lowercase()) {
+            flush(key, &mut body);
+            key = [("token", "tokens"), ("component", "components"), ("state", "states"), ("build", "build")]
+                .iter()
+                .find(|(word, _)| heading.contains(word))
+                .map(|(_, k)| *k);
+        } else {
+            body.push(line);
+        }
+    }
+    flush(key, &mut body);
+    out
+}
+
+/// The spec turn ended: copy the picked round's frames where the asking
+/// session can read them, then give it the link, the frames, the spec and
+/// the owner's comments, as a card and as its next turn.
+async fn hand_back(app: &Arc<App>, sid: &str) -> Result<()> {
+    let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(()) };
+    let d = meta.design.clone().unwrap_or(Value::Null);
+    let p = &d["picked"];
+    if p["status"] != "writing" {
+        return Ok(());
+    }
+    let letter = p["direction"].as_str().unwrap_or("A").to_string();
+    let round = p["round"].as_u64().unwrap_or(1);
+    let dir = frames_dir(&meta);
+    let spec_file = dir.join(format!("spec-{letter}.md"));
+    let spec = std::fs::symlink_metadata(&spec_file)
+        .ok()
+        .filter(|m| m.is_file() && m.len() <= MAX_SPEC_BYTES)
+        .and_then(|_| std::fs::read_to_string(&spec_file).ok())
+        .filter(|s| !s.trim().is_empty());
+    let set = |status: &str| {
+        app.update_meta(sid, |m| {
+            if let Some(d) = m.design.as_mut() {
+                d["picked"]["status"] = json!(status);
+            }
+        })
+    };
+    let Some(spec) = spec else {
+        set("failed");
+        publish_artifact(app, sid);
+        app.emit(sid, json!({ "type": "note", "text": format!("No spec for direction {letter} was written, so nothing was handed back. Pick it again to retry.") }));
+        return Ok(());
+    };
+    let prefix = format!("{letter}-");
+    let frames: Vec<(String, Vec<u8>)> = read_frames(&rounds_dir(sid).join(format!("r{round}"))).into_iter().filter(|(n, _)| n.starts_with(&prefix)).collect();
+    let picked = dir.join("picked");
+    let _ = std::fs::remove_dir_all(&picked);
+    std::fs::create_dir_all(&picked).with_context(|| format!("could not make {}", picked.display()))?;
+    for (name, bytes) in &frames {
+        std::fs::write(picked.join(name), bytes)?;
+    }
+    let rel = |path: &Path| path.strip_prefix(&meta.cwd).unwrap_or(path).display().to_string();
+    let comments: Vec<Value> = crate::artifacts::latest_data(app, sid, "design")
+        .and_then(|data| data["comments"].as_array().cloned())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|c| c["frame"].as_str().is_some_and(|f| f.starts_with(&prefix)) && c["text"].is_string())
+        .collect();
+    let names: Vec<&str> = frames.iter().map(|(n, _)| n.as_str()).collect();
+    let mut text = format!("The Claude design session \"{}\" handed back direction {letter}, round {round}.", meta.title);
+    if let Some(url) = d["url"].as_str() {
+        text.push_str(&format!("\nClaude Design: {url}"));
+    }
+    text.push_str("\n\nFrames (self-contained HTML, in this folder):");
+    for name in &names {
+        text.push_str(&format!("\n- {}", rel(&picked.join(name))));
+    }
+    let spec_text: String = spec.trim().chars().take(8000).collect();
+    text.push_str(&format!("\n\nSpec ({}):\n\n{spec_text}", rel(&spec_file)));
+    if !comments.is_empty() {
+        text.push_str(&format!("\n\nThe owner's comments on direction {letter}:"));
+        for c in &comments {
+            let line: String = c["text"].as_str().unwrap_or("").chars().take(400).collect();
+            text.push_str(&format!("\n- {} (R{}): {line}", frame_label(c["frame"].as_str().unwrap_or("")), c["round"]));
+        }
+    }
+    text.push_str(&format!("\n\nBuild direction {letter} from this."));
+    set("done");
+    publish_artifact(app, sid);
+    let Some(parent) = meta.parent.clone().filter(|p| app.meta(p).is_some()) else { return Ok(()) };
+    app.emit(sid, json!({ "type": "note", "text": format!("Handed back direction {letter}."), "session": parent }));
+    app.emit(&parent, json!({
+        "type": "design_handback",
+        "session": sid,
+        "title": meta.title,
+        "direction": letter,
+        "round": round,
+        "url": d["url"],
+        "frames": names,
+        "spec": spec_sections(&spec),
+        "specPath": rel(&spec_file),
+        "comments": comments.len(),
+        "at": crate::state::now_ms(),
+    }));
+    let next = crate::sessions::take_message(app, &parent, &text, &[], Some(&json!({ "kind": "design" })))?;
+    crate::sessions::follow_up(app, &parent, next).await;
+    Ok(())
 }
 
 /// A usage line from a design session's turn: a refused one means its
@@ -598,7 +778,7 @@ fn publish_artifact(app: &Arc<App>, sid: &str) {
         "kind": "design",
         "title": meta.title,
         "summary": summary,
-        "data": { "url": d["url"], "directions": d["directions"], "sizes": d["sizes"], "rounds": rounds, "comments": comments },
+        "data": { "url": d["url"], "directions": d["directions"], "sizes": d["sizes"], "rounds": rounds, "comments": comments, "picked": d["picked"] },
     });
     if let Err(e) = crate::artifacts::publish(app, sid, artifact) {
         eprintln!("yardd: design artifact for {sid}: {e:#}");
@@ -738,6 +918,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "design.accounts" => reply(accounts(app, msg)),
         "design.decline" => decline(app, msg).await?,
         "design.continue" => continue_on(app, direct, msg).await?,
+        "design.pick" => {
+            pick(app, msg).await?;
+            reply(json!({ "op": "design.picked", "sessionId": msg["sessionId"], "direction": msg["direction"] }));
+        }
         "design.frame" => {
             let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
             let round = msg["round"].as_u64().context("missing `round`")?;
@@ -762,6 +946,19 @@ mod tests {
         assert!(!is_artifact_url("https://claude.ai/artifact/abc?x=1"));
         assert!(!is_artifact_url("https://evil.example/artifact/abc"));
         assert!(!is_artifact_url("javascript:alert(1)"));
+    }
+
+    #[test]
+    fn a_spec_reads_as_its_four_sections() {
+        let spec = "# Billing B\n\nIntro.\n\n## Tokens\n--bg, --ink\n\n### Components to build\nPlanCard\n\n## States\nempty\n\n## What to build\n1. PlanCard\n2. Filters\n";
+        let s = spec_sections(spec);
+        assert_eq!(s["tokens"], "--bg, --ink");
+        assert_eq!(s["components"], "PlanCard");
+        assert_eq!(s["states"], "empty");
+        assert_eq!(s["build"], "1. PlanCard\n2. Filters");
+        assert_eq!(spec_sections("no headings")["tokens"], "");
+        assert_eq!(frame_label("B-iphone.html"), "B · iPhone");
+        assert_eq!(frame_label("A-desktop.html"), "A · desktop");
     }
 
     #[test]

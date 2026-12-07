@@ -444,3 +444,66 @@ async fn each_round_is_a_design_artifact_and_comments_carry_over() {
     let turn = c.events(&sid).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
     assert!(turn["text"].as_str().unwrap().contains("TEST-quieter total"), "{turn}");
 }
+
+#[tokio::test]
+async fn picking_a_direction_hands_its_spec_and_frames_back_to_the_parent() {
+    let sb = Sandbox::new("design-handback");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    let repo = sb.folder("TEST-app");
+    let parent = c.create(&repo, "TEST-billing", json!({})).await;
+    c.wait_turn_done(&parent, 0).await;
+
+    let created = ask(&mut c, json!({ "op": "design.start", "sessionId": parent, "brief": "TEST-billing", "sizes": ["desktop", "iphone"], "directions": 2 }), "created").await;
+    let sid = created["sessionId"].as_str().unwrap_or_else(|| panic!("{created}")).to_string();
+    c.wait_turn_done(&sid, 0).await;
+    c.wait_for("the first round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1))).await;
+    let comment = json!({ "id": "c1", "round": 1, "frame": "B-desktop.html", "x": 0.5, "y": 0.5, "text": "TEST-quieter total" });
+    ask(&mut c, json!({ "op": "artifact.edit", "sessionId": sid, "id": "design", "patch": { "data": { "comments": [comment] } }, "change": "Comment on B · desktop (R1): TEST-quieter total" }), "artifact.edited").await;
+
+    // A direction the design does not have is refused.
+    c.send(json!({ "op": "design.pick", "sessionId": sid, "direction": "D", "round": 1 })).await;
+    let refused = c.wait_for("the refusal", |m| m["op"] == "error" && m["for"] == "design.pick").await;
+    assert!(refused["message"].as_str().unwrap().contains("no direction D"), "{refused}");
+
+    let seq = c.next_seq(&sid);
+    c.send(json!({ "op": "design.pick", "sessionId": sid, "direction": "B", "round": 1 })).await;
+    c.wait_turn_done(&sid, seq).await;
+    // The designer was asked for the spec, in its folder.
+    let spec = format!("{repo}/.crew/design/{sid}/spec-B.md");
+    let asked = c.events(&sid).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
+    assert!(asked["text"].as_str().unwrap().contains(&spec), "{asked}");
+
+    let handback = c.wait_for("the hand-back", |m| m["op"] == "event" && m["sessionId"] == parent.as_str() && m["event"]["type"] == "design_handback").await;
+    let h = &handback["event"];
+    assert_eq!(h["session"], sid.as_str());
+    assert_eq!(h["direction"], "B");
+    assert_eq!(h["round"], 1);
+    assert_eq!(h["url"], "https://claude.ai/artifact/TESTdesign1");
+    assert_eq!(h["frames"], json!(["B-desktop.html", "B-iphone.html"]));
+    assert_eq!(h["comments"], 1);
+    assert!(h["spec"]["tokens"].as_str().unwrap().contains("TEST-tokens"), "{h}");
+    assert!(h["spec"]["build"].as_str().unwrap().contains("TEST-build"), "{h}");
+    // The picked round's frames are copied where the parent can read them.
+    let picked = format!("{repo}/.crew/design/{sid}/picked");
+    assert!(fs::read_to_string(format!("{picked}/B-desktop.html")).unwrap().contains("B · desktop · round 1"));
+    assert!(!std::path::Path::new(&format!("{picked}/A-desktop.html")).exists());
+
+    // The parent's agent gets it all as a turn.
+    let from = handback["seq"].as_u64().unwrap();
+    c.wait_turn_done(&parent, from).await;
+    let told = c.events(&parent).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
+    let text = told["text"].as_str().unwrap();
+    assert_eq!(told["origin"]["kind"], "design", "{told}");
+    for part in ["handed back direction B", "https://claude.ai/artifact/TESTdesign1", &format!(".crew/design/{sid}/picked/B-desktop.html"), "TEST-build", "B · desktop (R1): TEST-quieter total"] {
+        assert!(text.contains(part), "{part} in {text}");
+    }
+    let meta = last_meta(&c, &sid);
+    assert_eq!(meta["design"]["picked"]["direction"], "B");
+    assert_eq!(meta["design"]["picked"]["status"], "done");
+
+    // The artifact says so too, for the review view.
+    let got = ask(&mut c, json!({ "op": "artifact.get", "sessionId": sid, "id": "design" }), "artifact.data").await;
+    assert_eq!(got["artifact"]["data"]["picked"]["status"], "done", "{got}");
+}
