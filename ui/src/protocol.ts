@@ -1455,7 +1455,8 @@ export interface Automation {
 export type { MobileStatus } from "./mobile";
 
 /** An avatar colour; styles.css has a token for each. */
-export type AgentColor = "blue" | "green" | "amber" | "rose" | "violet" | "teal" | "orange" | "slate";
+export type AgentPresetColor = "blue" | "green" | "amber" | "rose" | "violet" | "teal" | "orange" | "slate";
+export type AgentColor = AgentPresetColor | `#${string}`;
 /** An avatar face; agents.ts draws each. */
 export type AgentFace = "smile" | "grin" | "wink" | "calm" | "glasses" | "bot" | "happy" | "curious";
 

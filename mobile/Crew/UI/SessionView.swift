@@ -171,7 +171,7 @@ struct SessionView: View {
             case .user(_, let text, let attachments, let steered):
                 UserBubble(text: text, attachments: attachments, steered: steered, openAttachment: openAttachment)
             case .assistant(_, _, let text, let streaming):
-                AssistantText(text: text, streaming: streaming)
+                AssistantText(text: text, streaming: streaming, matePaint: session.flatMap { yard.agentOf($0) }.map { MatePaint($0.color) })
             case .reasoning(_, _, let text, let streaming):
                 ReasoningView(text: text, streaming: streaming)
             case .turn(_, let start, let end, let status):

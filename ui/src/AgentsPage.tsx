@@ -7,6 +7,7 @@ import { createElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useS
 import type { Agent, AgentColor, AgentFace, AgentRequest, Attachment, Engine, Permission } from "./protocol";
 import { accountsOn, hostName, hostOf, hostOnline, homeOn, modelsOn, type Actions, type State, type UploadTarget } from "./store";
 import { AGENT_COLORS, AGENT_NAME_MAX, agentChoice, agentHost, agentStatus, agentWhere, cleanName, conversationOf, handleFor, handleOf, hostChange, keptNote, leadingMention, moveNote, nameProblem, onHost, runsOn, type AgentTone } from "./agents";
+import { isCustomColor, matePaint } from "./faces";
 import { AGENT_FACES, blinkDelay, detailFor, faceOf, faceTree, type SvgNode } from "./faces";
 import { DEFAULT_ACCOUNT, accountChoices, accountLabel, accountName, choiceOnEngine } from "./accounts";
 import { pickerEngines, shownEffort } from "./engines";
@@ -266,11 +267,15 @@ export function AgentFaceButton({ actions, agent, size, busy = false, className 
 function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agent: Agent; anchor: React.RefObject<HTMLButtonElement | null>; onClose(): void }) {
   const [look, setLook] = useState<{ face: AgentFace; color: AgentColor }>(() => ({ face: faceOf(agent), color: agent.color }));
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [custom, setCustom] = useState(() => matePaint(agent.color).fill);
   const pick = async (next: { face: AgentFace; color: AgentColor }) => {
     const before = look;
+    setSaving(true);
     setLook(next);
     setError(null);
     const r = await actions.saveAgent({ id: agent.id, face: next.face, color: next.color });
+    setSaving(false);
     if (r.error) {
       setLook(before);
       setError(r.error);
@@ -282,22 +287,28 @@ function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agen
         <AgentAvatar agent={{ id: agent.id, ...look }} size="lg" />
         <span className="agent-look-title">
           <strong>{agent.name}</strong>
-          <span className="muted small">Its face and colour, saved as you pick.</span>
         </span>
       </div>
       <div className="agent-look-grid" role="group" aria-label="Face">
         {AGENT_FACES.map((f) => (
-          <button key={f} type="button" className="btn-icon agent-face-option agent-look-option" aria-label={`Face: ${f}`} aria-pressed={look.face === f} title={f} onClick={() => void pick({ ...look, face: f })}>
+          <button key={f} type="button" className="btn-icon agent-face-option agent-look-option" aria-label={`Face: ${f}`} aria-pressed={look.face === f} title={f} disabled={saving} onClick={() => void pick({ ...look, face: f })}>
             <AgentAvatar agent={{ id: `${agent.id}-${f}`, color: look.color, face: f }} size="md" still={look.face !== f} />
           </button>
         ))}
       </div>
       <div className="agent-look-grid" role="group" aria-label="Colour">
         {AGENT_COLORS.map((c) => (
-          <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={look.color === c} title={c} onClick={() => void pick({ ...look, color: c })}>
-            <span className={`agent-swatch-dot agent-${c}`} />
+          <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={look.color === c} title={c} disabled={saving} onClick={() => { setCustom(matePaint(c).fill); void pick({ ...look, color: c }); }}>
+            <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).fill }} />
           </button>
         ))}
+      </div>
+      <div className="agent-custom-colour">
+        <CustomColour value={custom} disabled={saving} onChange={setCustom} />
+        <button type="button" className="btn btn-quiet" disabled={saving || !isCustomColor(custom) || custom === look.color}
+          onClick={() => { if (isCustomColor(custom)) void pick({ ...look, color: custom }); }}>
+          Apply custom colour
+        </button>
       </div>
       {error && (
         <div className="small error-line" role="alert">
@@ -305,6 +316,24 @@ function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agen
         </div>
       )}
     </AnchoredPopover>
+  );
+}
+
+function CustomColour({ value, disabled, onChange }: {
+  value: string;
+  disabled?: boolean;
+  onChange(color: `#${string}`): void;
+}) {
+  return (
+    <label className="btn btn-quiet">
+      <input
+        type="color"
+        value={value}
+        disabled={disabled}
+        onChange={(event) => { if (isCustomColor(event.target.value)) onChange(event.target.value); }}
+      />
+      Custom colour
+    </label>
   );
 }
 
@@ -1063,9 +1092,12 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <div className="agent-colors" role="group" aria-label="Colour">
                 {AGENT_COLORS.map((c) => (
                   <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={color === c} title={c} onClick={() => setColor(c)}>
-                    <span className={`agent-swatch-dot agent-${c}`} />
+                    <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).fill }} />
                   </button>
                 ))}
+              </div>
+              <div className="agent-custom-colour">
+                <CustomColour value={matePaint(color).fill} onChange={setColor} />
               </div>
             </div>
           </section>

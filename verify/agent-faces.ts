@@ -3,10 +3,11 @@ import { AGENT_FACES, AGENT_RGB, avatarSvg } from "../ui/src/faces";
 import type { AgentColor } from "../ui/src/protocol";
 
 // Regenerate after changing the web face art. Rows follow AgentRules.colors
-// and columns follow AgentRules.faces in the native app.
+// and columns follow AgentRules.faces in the native app. The last row is
+// the neutral face art native tints for custom colours.
 const output = new URL("../mobile/Crew/Assets.xcassets/AgentFaces.imageset/agent-faces.pdf", import.meta.url).pathname;
 const size = 192;
-const colors = Object.keys(AGENT_RGB) as AgentColor[];
+const colors = [...Object.keys(AGENT_RGB), "#ffffff"] as AgentColor[];
 const browser = await chromium.launch({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: size * AGENT_FACES.length, height: size * colors.length } });

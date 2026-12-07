@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     /// The web UI's tokens (ui/src/styles.css), so both feel like one product.
@@ -39,16 +40,41 @@ extension Engine {
     }
 }
 
-func agentColor(_ name: String) -> Color {
-    switch name {
-    case "green": Color(red: 0.122, green: 0.541, blue: 0.298)
-    case "amber": Color(red: 0.718, green: 0.475, blue: 0.122)
-    case "rose": Color(red: 0.761, green: 0.255, blue: 0.42)
-    case "violet": .yardMerged
-    case "teal": Color(red: 0.059, green: 0.545, blue: 0.553)
-    case "orange": Color(red: 0.761, green: 0.337, blue: 0.047)
-    case "slate": Color(red: 0.333, green: 0.376, blue: 0.439)
-    default: .yardInfo
+struct MatePaint {
+    // The eight named base colours in ui/src/faces.ts.
+    private static let palette: [String: UInt32] = [
+        "blue": 0xb5d3ff, "green": 0xb6e6c0, "amber": 0xffe1a4, "rose": 0xfec0d3,
+        "violet": 0xdac8f9, "teal": 0xa8e5db, "orange": 0xffccb0, "slate": 0xd3dce8
+    ]
+    let fill: Color
+    let ink: Color
+    let avatarTint: Color
+
+    init(_ name: String) {
+        let raw = name.dropFirst()
+        let custom = name.hasPrefix("#") && raw.count == 6 ? UInt32(raw, radix: 16) : nil
+        let rgb = custom ?? Self.palette[name] ?? 0xd3dce8
+        let red = Double((rgb >> 16) & 255) / 255
+        let green = Double((rgb >> 8) & 255) / 255
+        let blue = Double(rgb & 255) / 255
+        fill = Color(red: red, green: green, blue: blue)
+        // On very dark custom colours, leave some light in the face's shading.
+        avatarTint = Color(red: max(red, 0.16), green: max(green, 0.16), blue: max(blue, 0.16))
+        func linear(_ value: Double) -> Double {
+            value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let lum = 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        ink = (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? .black : .white
+    }
+
+    static func hex(_ color: Color) -> String? {
+        var red: CGFloat = 0
+        var green: CGFloat = 0
+        var blue: CGFloat = 0
+        var alpha: CGFloat = 0
+        guard UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return nil }
+        func byte(_ channel: CGFloat) -> Int { Int((min(1, max(0, channel)) * 255).rounded()) }
+        return String(format: "#%02x%02x%02x", byte(red), byte(green), byte(blue))
     }
 }
 

@@ -49,7 +49,7 @@ use crate::state::{now_ms, App, PERMISSIONS};
 /// The host agent that came built in until 2026-11-24 (Scout). Its record
 /// and its conversation are deleted when yardd starts (`retire`).
 const RETIRED: &str = "scout";
-/// Avatar colours, named; the UI maps each to a token in styles.css.
+/// Named mate colours. A custom colour is also accepted as #RRGGBB.
 pub const COLORS: [&str; 8] = ["blue", "green", "amber", "rose", "violet", "teal", "orange", "slate"];
 /// Avatar faces, named; the UI draws each (agents.ts). Empty: one picked from the id.
 pub const FACES: [&str; 8] = ["smile", "grin", "wink", "calm", "glasses", "bot", "happy", "curious"];
@@ -189,6 +189,10 @@ pub const LOCAL: &str = "local";
 fn default_host() -> String {
     LOCAL.into()
 }
+fn custom_color(color: &str) -> bool {
+    color.strip_prefix('#').is_some_and(|hex| hex.len() == 6 && hex.bytes().all(|byte| byte.is_ascii_hexdigit()))
+}
+
 fn default_color() -> String {
     "blue".into()
 }
@@ -865,7 +869,9 @@ fn check_fields(a: &mut Agent) -> Result<()> {
     if a.instructions.len() > NOTES_MAX || a.memory.len() > NOTES_MAX {
         bail!("Instructions and memory are at most 20,000 characters each.");
     }
-    if !COLORS.contains(&a.color.as_str()) {
+    if custom_color(&a.color) {
+        a.color.make_ascii_lowercase();
+    } else if !COLORS.contains(&a.color.as_str()) {
         a.color = default_color();
     }
     if !FACES.contains(&a.face.as_str()) {
@@ -1778,6 +1784,7 @@ pub async fn apply_setup(app: &Arc<App>, id: &str, sid: &str, change: &Value) ->
                 }
             }
             "connect" => ignored.push(key.to_string()),
+            "color" if !COLORS.contains(&text) && !custom_color(text) => ignored.push(key.to_string()),
             _ => {
                 now.insert(key.into(), json!(text));
                 changed.push(match key {
@@ -2989,6 +2996,24 @@ mod tests {
 
     fn agent() -> Agent {
         serde_json::from_value(json!({ "id": "g1", "name": "Reviewer", "engine": "codex", "createdAt": 1, "updatedAt": 1 })).unwrap()
+    }
+
+    #[test]
+    fn custom_mate_colours_require_six_hex_digits() {
+        let mut mate = agent();
+        mate.color = "#A1b2C3".into();
+        check_fields(&mut mate).unwrap();
+        assert_eq!(mate.color, "#a1b2c3");
+
+        for invalid in ["#abc", "#aabbccdd", "#1g2b3c", "red", "#aaaaaa;"] {
+            mate.color = invalid.into();
+            check_fields(&mut mate).unwrap();
+            assert_eq!(mate.color, default_color());
+        }
+
+        mate.color = "teal".into();
+        check_fields(&mut mate).unwrap();
+        assert_eq!(mate.color, "teal");
     }
 
     #[test]

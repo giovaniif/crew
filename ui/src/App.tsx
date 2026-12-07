@@ -3,7 +3,7 @@ import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect,
 import { createPortal } from "react-dom";
 import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
-import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
+import type { AccountEntry, Agent, AgentColor, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
 import { NewSlackDm, SlackConversationPage, SlackThreadsPage, THREAD_ICON } from "./SlackPage";
@@ -13,6 +13,7 @@ import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
+import { matePaint } from "./faces";
 import { SlackIcons } from "./SlackIcon";
 import { mateOfDm, slackPlaceRoute } from "./slackInbox";
 import { AgentSessionsPage } from "./AgentSessionsPage";
@@ -3741,7 +3742,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
       asker={ENGINE_NAME[meta.engine]}
       agents={state.agents}
       names={slackNames}
-      bubble={agent && `mate-bubble agent-${agent.color}`}
+      bubble={agent?.color}
     />
     )}
     </Fragment>
@@ -4615,8 +4616,8 @@ function ItemView(props: {
   agents: Agent[];
   /** Slack members by id: a mention in an answer or a notice reads as the person. */
   names?: Record<string, string>;
-  /** A mate's conversation: its answers are chat bubbles with these classes (its colour and ink). */
-  bubble?: string;
+  /** A mate's conversation: its answers are chat bubbles in its colour. */
+  bubble?: AgentColor;
 }) {
   const { item, onDecide } = props;
   switch (item.kind) {
@@ -4663,12 +4664,14 @@ function ItemView(props: {
         </div>
       );
     case "assistant":
-      if (props.bubble)
+      if (props.bubble) {
+        const { fill, ink } = matePaint(props.bubble);
         return (
-          <div className={props.bubble}>
+          <div className="mate-bubble" style={{ "--mate-bubble-fill": fill, "--mate-bubble-ink": ink } as CSSProperties}>
             <Markdown text={item.text} quotable names={props.names} />
           </div>
         );
+      }
       return <Markdown text={item.text} quotable names={props.names} />;
     case "tool":
     case "reasoning":
