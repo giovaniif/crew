@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "route": "session:s1a251cc56cf1",
+  "build": {
+    "sha": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+    "short": "7960d67",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T18:34:52.273Z"
+  },
+  "dir": "/home/giovani/scratch/w1/shots/live",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3403,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/scratch/w1/shots/live/live-card-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "pr",
+          "message": "no GitHub remote"
+        }
+      ],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3394,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/scratch/w1/shots/live/live-card-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "pr",
+          "message": "no GitHub remote"
+        }
+      ],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

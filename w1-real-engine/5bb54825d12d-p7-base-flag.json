@@ -1,0 +1,11 @@
+{
+  "command": "iso up",
+  "ok": false,
+  "problems": [
+    {
+      "code": "usage",
+      "msg": "--scripted-claude needs a value",
+      "hint": "verify/yv help"
+    }
+  ]
+}

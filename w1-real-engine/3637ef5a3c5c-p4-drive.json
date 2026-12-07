@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "route": "session:s1a251cd243c5",
+  "build": {
+    "sha": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+    "short": "7960d67",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T18:34:52.273Z"
+  },
+  "dir": "/home/giovani/scratch/w1/shots/picked",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4850,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/scratch/w1/shots/picked/picked-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [
+        {
+          "op": "pr",
+          "message": "no GitHub remote"
+        }
+      ],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

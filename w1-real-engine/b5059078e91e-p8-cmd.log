@@ -1,0 +1,10 @@
+$ cd verify && bun test src
+# exit 0 after 643 ms at 2ab7908ac324d16557242e0fc063173e7714c938
+
+bun test v1.4.4 (38afee6c8)
+
+
+ 57 pass
+ 0 fail
+ 165 expect() calls
+Ran 57 tests across 4 files. [632.00ms]

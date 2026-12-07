@@ -1,0 +1,25 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "design.start",
+    "cwd": "/tmp/yv-w1sc-384120-mxdvobr5/work/TEST-demo-app",
+    "brief": "TEST-a settings screen for the real-engine check",
+    "screens": [
+      "Settings"
+    ],
+    "sizes": [
+      "iphone"
+    ],
+    "directions": 1
+  },
+  "reply": {
+    "op": "created",
+    "sessionId": "s1a252c0baf41"
+  },
+  "saved": {
+    "sc_sid": "s1a252c0baf41"
+  },
+  "received": 12,
+  "problems": []
+}

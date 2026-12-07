@@ -1,0 +1,76 @@
+{
+  "command": "state",
+  "ok": true,
+  "sessions": [
+    {
+      "id": "s1a252c0baf41",
+      "title": "TEST-a settings screen for the real-engine check: design",
+      "status": "idle",
+      "engine": "claude",
+      "model": "claude-opus-5-5",
+      "permission": "acceptEdits",
+      "branch": null,
+      "pinned": false,
+      "archived": false,
+      "group": null,
+      "cwd": "/tmp/yv-w1sc-384120-mxdvobr5/work/TEST-demo-app",
+      "automation": null,
+      "agent": null,
+      "needsYou": null,
+      "needsConnector": null,
+      "parent": null,
+      "kind": "design",
+      "design": {
+        "brief": {
+          "brief": "TEST-a settings screen for the real-engine check",
+          "directions": 1,
+          "files": [],
+          "screens": [
+            "Settings"
+          ],
+          "sizes": [
+            "iphone"
+          ]
+        },
+        "directions": 1,
+        "expected": 1,
+        "ready": [],
+        "rounds": [
+          {
+            "at": 1796684692352,
+            "frames": [
+              {
+                "bytes": 203,
+                "name": "A-iphone.html"
+              }
+            ],
+            "round": 1,
+            "version": "v1"
+          }
+        ],
+        "sizes": [
+          "iphone"
+        ],
+        "title": "TEST-design",
+        "updatedAt": "2026-12-07T23:04:52.249Z",
+        "url": "https://claude.ai/artifact/TESTdesign1",
+        "version": "v1"
+      },
+      "updatedAt": 1796684692352
+    }
+  ],
+  "host": null,
+  "vars": {
+    "port": "37555",
+    "url": "http://127.0.0.1:37555",
+    "work": "/tmp/yv-w1sc-384120-mxdvobr5/work",
+    "home": "/tmp/yv-w1sc-384120-mxdvobr5/home",
+    "fake": "/tmp/yv-w1sc-384120-mxdvobr5/fake",
+    "data": "/tmp/yv-w1sc-384120-mxdvobr5/data",
+    "readings": "/tmp/yv-w1sc-384120-mxdvobr5/readings.json",
+    "repo": "/tmp/yv-w1sc-384120-mxdvobr5/work/TEST-demo-app",
+    "plain": "/tmp/yv-w1sc-384120-mxdvobr5/work/TEST-plain-folder",
+    "sc_sid": "s1a252c0baf41"
+  },
+  "problems": []
+}

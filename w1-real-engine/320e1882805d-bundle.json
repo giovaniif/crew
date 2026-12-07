@@ -1,0 +1,338 @@
+{
+  "v": 1,
+  "claim": "A real Codex session offers a Claude design sub-session, the design comes back as a picked direction with its spec, and the check is repeatable: a real-engine iso starts the real Claude sidecar, so it could only be run by wiring the iso by hand.",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-w1-e2e-check",
+  "base": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+  "head": "2ab7908ac324d16557242e0fc063173e7714c938",
+  "changed": [
+    {
+      "status": "M",
+      "path": ".claude/skills/verify/SKILL.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/VISUAL_TOOLS.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/design.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/cli.ts"
+    },
+    {
+      "status": "A",
+      "path": "verify/src/iso.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/iso.ts"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-07T19:28:10.671Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "7474c59874e0fae803caf80455495a2f6c5f4da90b7120ff0f82723b544330b8"
+        },
+        {
+          "path": "p1-picker-desktop.png",
+          "sha256": "c69fb8681eeef7a5d5af755b91fd7dac25ec6ad1e8cbaef0075e3eb51c9c15fa"
+        },
+        {
+          "path": "p1-started-desktop.png",
+          "sha256": "bef9307c95fbbe41bfe8148295f58062992460445d9056e28950eeef90f9456c"
+        }
+      ],
+      "addedAt": "2026-12-07T19:28:45.241Z",
+      "text": "Real Codex (gpt-5.6-luna, effort low) called design_with_claude: the D1 card with the drafted brief and the account, after opening the account picker.",
+      "failedApi": [
+        "pr: no GitHub remote"
+      ]
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "3598473e34e5f395e5ecdb2c854f6de0a759556364c52aae7744233642389203"
+        },
+        {
+          "path": "p2-live-card-mobile.png",
+          "sha256": "e19d512b35fa025cd9a8f31fe24b63ea7b8973f4af1ce12017902a7c8af5ddd6"
+        },
+        {
+          "path": "p2-live-card-desktop.png",
+          "sha256": "0b8394adda31497eb8d55782690d49289566bb6442cd57460fe8d370d58a824a"
+        }
+      ],
+      "addedAt": "2026-12-07T19:28:50.922Z",
+      "text": "D3: the design card in the asking session, both viewports: the Claude Design link, Round 1 ready, 1 of 1 frames, the frame preview.",
+      "failedApi": [
+        "pr: no GitHub remote",
+        "pr: no GitHub remote"
+      ]
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "9484f94b80668402d7143b9862820389c22cff590350a92801ec3f8f86ab093a"
+        },
+        {
+          "path": "p3-review-mobile-mobile.png",
+          "sha256": "ef5967b26f2e61dd05a9e89a0815f5d3c89599e76d3f012140080051aefcb03d"
+        }
+      ],
+      "addedAt": "2026-12-07T19:28:50.972Z",
+      "text": "D4 on a phone: the design opens from its artifact card, one frame, the review's link and Pick A.",
+      "failedApi": [
+        "pr: no GitHub remote"
+      ]
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "3637ef5a3c5cf81e78047cab9b14866f416b53616a32b3b71773e48988709b1c"
+        },
+        {
+          "path": "p4-picked-desktop.png",
+          "sha256": "498b8dd318ddd92f8547b4eea42ac08a64db8dabc8ceedd244332bfa2b8b5248"
+        }
+      ],
+      "addedAt": "2026-12-07T19:28:51.017Z",
+      "text": "Pick A: the review says Picked - handed back and the design row says done - picked A.",
+      "failedApi": [
+        "pr: no GitHub remote"
+      ]
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "011c560d98e986cbb11463345037bf635f6cc4fd2800ec707a7843b705b75ac1"
+        },
+        {
+          "path": "p5-handback-mobile.png",
+          "sha256": "393bc34774b43ed26a5f9e55001be7118d9a4f4934ee91273edc82ff8ccc9167"
+        },
+        {
+          "path": "p5-handback-desktop.png",
+          "sha256": "c6b7caba7a4eada98a09eb154e37fb9ff65b94def13e6ca5aa62c26b3d5a96d5"
+        }
+      ],
+      "addedAt": "2026-12-07T19:28:51.069Z",
+      "text": "D5: the hand-back card in the Codex session, both viewports: picked A - R1, the frame, the spec's four sections, Added to Codex's context - 1 frame, 1 spec.",
+      "failedApi": [
+        "pr: no GitHub remote",
+        "pr: no GitHub remote"
+      ]
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "test",
+      "at": "865afad8aa7745e031329698048075657c91822a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "200a20d4539f7616dd63b7d326e177c75b30976416658825346eb414d70114cb"
+        }
+      ],
+      "addedAt": "2026-12-07T19:32:55.249Z",
+      "cmd": "cd verify && bun test src/iso.test.ts",
+      "exit": 1
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "repro",
+      "at": "7960d67acc94c1de59f5ab908b1f7b05ab6ea9d9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-base-flag.json",
+          "sha256": "5bb54825d12d2f4966559955c3fa292b66c975f9a32bd49dc310cc56c5d33217"
+        }
+      ],
+      "addedAt": "2026-12-07T19:48:58.748Z",
+      "text": "At base there is no supported way to run the design chain on a real-engine iso with Claude scripted: --scripted-claude is not a flag (exit 2); the iso starts the real Claude sidecar, so the chain can only be run by spending a Claude turn or by wiring PATH, YARD_SIDECAR and the readers by hand.",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "test",
+      "at": "2ab7908ac324d16557242e0fc063173e7714c938",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-cmd.log",
+          "sha256": "b5059078e91eb5b2c6d10d9f36d37d5578507ee2bf56e27893f0adc392b7d5ea"
+        }
+      ],
+      "addedAt": "2026-12-07T19:49:27.358Z",
+      "cmd": "cd verify && bun test src",
+      "exit": 0
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2ab7908ac324d16557242e0fc063173e7714c938",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-head-flag-engines.json",
+          "sha256": "f5cdf2fd9f86277bff9379d5efc74eb67feeb5947cc1c86b5a9b601951c3ba69"
+        }
+      ],
+      "addedAt": "2026-12-07T23:05:21.412Z",
+      "text": "iso up --engines real --scripted-claude: the engines reply has Claude logged in as the scripted me@example.com (plan max) beside the real Codex login.",
+      "failedApi": []
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2ab7908ac324d16557242e0fc063173e7714c938",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-head-flag-start.json",
+          "sha256": "71a698e9e7cb50c50d59b0b8d607c43f870e1274e9bea2c979f92993320039e5"
+        },
+        {
+          "path": "p10-head-flag-state.json",
+          "sha256": "5dc329ee3ca1347370ffdf178b05ad043da57f42a87086d0a65c69b5f641450c"
+        }
+      ],
+      "addedAt": "2026-12-07T23:05:21.451Z",
+      "text": "A design started on that iso (no Claude turn): the scripted sidecar designed one frame with the project link, and yardd's state has the design session at 1 round.",
+      "failedApi": []
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2ab7908ac324d16557242e0fc063173e7714c938",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p11-head-flag-drive.json",
+          "sha256": "e6e1dd18571bb5eade9464e8a82b8e927fd65fc0caa86ca65215bb88a4961dfc"
+        },
+        {
+          "path": "p11-design-desktop.png",
+          "sha256": "ac4180c5ba9cf9ce7bb9e6972bf4c4928d677c55faba1d64281c1935d8b923fe"
+        }
+      ],
+      "addedAt": "2026-12-07T23:05:21.491Z",
+      "text": "The design's review on that iso: one frame, the Claude Design link, Direction A, at desktop width.",
+      "failedApi": [
+        "pr: no GitHub remote"
+      ]
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2ab7908ac324d16557242e0fc063173e7714c938",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p12-head-flag-drive.json",
+          "sha256": "e6e1dd18571bb5eade9464e8a82b8e927fd65fc0caa86ca65215bb88a4961dfc"
+        },
+        {
+          "path": "p12-design-desktop.png",
+          "sha256": "ac4180c5ba9cf9ce7bb9e6972bf4c4928d677c55faba1d64281c1935d8b923fe"
+        }
+      ],
+      "addedAt": "2026-12-07T23:05:26.425Z",
+      "text": "The flag at head: a real-engine iso (Codex real, Claude scripted) renders a scripted design's one frame in the review at the design session.",
+      "failedApi": [
+        "pr: no GitHub remote"
+      ]
+    },
+    {
+      "id": 13,
+      "ref": "head",
+      "kind": "fix",
+      "at": "2ab7908ac324d16557242e0fc063173e7714c938",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p13-head-flag-engines.json",
+          "sha256": "f5cdf2fd9f86277bff9379d5efc74eb67feeb5947cc1c86b5a9b601951c3ba69"
+        },
+        {
+          "path": "p13-head-flag-state.json",
+          "sha256": "5dc329ee3ca1347370ffdf178b05ad043da57f42a87086d0a65c69b5f641450c"
+        }
+      ],
+      "addedAt": "2026-12-07T23:05:26.490Z",
+      "text": "The same iso's engines reply: Claude installed, logged in as me@example.com, plan max (the fake claude on PATH), and the design session's state: one round, the design link. No Claude account, no claude process with real credentials.",
+      "failedApi": []
+    }
+  ]
+}

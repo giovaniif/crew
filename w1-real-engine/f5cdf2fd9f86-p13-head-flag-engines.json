@@ -1,0 +1,43 @@
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "engines.status"
+  },
+  "reply": {
+    "accounts": {},
+    "engines": {
+      "claude": {
+        "account": "me@example.com",
+        "installed": true,
+        "loggedIn": true,
+        "plan": "max"
+      },
+      "codex": {
+        "account": "giovani@handoff.ai",
+        "installed": true,
+        "loggedIn": true
+      },
+      "gemini": {
+        "installed": false,
+        "loggedIn": false
+      },
+      "grok": {
+        "installed": false,
+        "loggedIn": false
+      },
+      "opencode": {
+        "installed": true,
+        "loggedIn": true,
+        "providers": [
+          "opencode-go",
+          "opencode"
+        ]
+      }
+    },
+    "op": "engines"
+  },
+  "saved": {},
+  "received": 3,
+  "problems": []
+}

@@ -1,0 +1,18 @@
+$ cd verify && bun test src/iso.test.ts
+# exit 1 after 26 ms at 865afad8aa7745e031329698048075657c91822a
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/iso.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+SyntaxError: Export named 'scriptedClaude' not found in module '/home/giovani/.yard/wt/better-than-claude-code/yard-w1-e2e-check/verify/src/iso.ts'.
+-------------------------------
+
+
+ 0 pass
+ 1 fail
+ 1 error
+Ran 1 test across 1 file. [21.00ms]
