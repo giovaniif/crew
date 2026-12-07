@@ -2,7 +2,19 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
-## Unreleased
+## 0.33.7 (2026-12-07)
+
+- Crew no longer queues a second copy when Slack echoes a message you sent to a mate.
+- Open **Linked sessions** from the branch icon in a session header to follow handoffs, including archived sessions. Start a linked session with another provider on the same project, or link an existing session.
+- Check off, edit, and reorder Claude and Codex plans in Canvas. Edits reach the agent on its next turn.
+- Open a session image to browse its gallery, compare images, and send a marked-up copy to the agent.
+
+- A design in progress shows in the thread of the session it is for: which account it runs on, a link to the project in Claude Design, how many frames are drawn, and a small preview of each as it lands. Its sidebar row counts the frames too.
+- Picking the Claude account for a design shows each account's plan, login, what is left of its 5-hour and week usage, and whether it can make Claude Design projects. An account running low says when it resets. Remember for the repo can be unticked.
+- When a design's Claude account runs out of usage, its card says which limit ran out, when it resets and how far the design got. Continue on another account starts a new design session from the same brief and the frames so far; Wait for reset keeps it where it is.
+- Review a Claude design in Crew: each round is a design card in the design session, which opens beside it on a wide screen. Switch rounds, show Desktop, iPhone or both, and click a frame to pin a comment; Ask for a revision sends your words and the round's pins to Claude.
+- Pick a direction to hand a design back: Claude writes a short spec (tokens, components, states, what to build), and the session that asked gets the frames, the spec and your comments, as a card and in its agent's context. The design's sidebar row says "done · picked B".
+- Agents can draw and update architecture boards that open from the session thread into Canvas.
 
 - A design in progress shows in the thread of the session it is for: which account it runs on, a link to the project in Claude Design, how many frames are drawn, and a small preview of each as it lands. Its sidebar row counts the frames too.
 - Picking the Claude account for a design shows each account's plan, login, what is left of its 5-hour and week usage, and whether it can make Claude Design projects. An account running low says when it resets. Remember for the repo can be unticked.
