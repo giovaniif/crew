@@ -535,6 +535,18 @@ yv drive agents --viewport "$vp" --out ".verify/mate-colour-$vp" --steps "[$OPEN
 done
 ```
 
+### edit-a-mates-custom-colour
+Viewports: both
+The mate edit form can pick a custom colour and can still switch back to a
+named preset. The same choice is available in its conversation.
+
+```sh
+for vp in desktop mobile; do
+  STEPS='[{"click":"role:button:Edit: TEST-Reviewer"},{"fill":"label:Custom colour","value":"#526955"},{"click":"role:button:Save mate"},{"click":"role:button:Face and colour of TEST-Reviewer"},{"expect":"label:Custom colour","value":"#526955"},{"click":"role:button:Colour: teal"},{"expect":"label:Custom colour","value":"#a8e5db"},{"shot":"edit-colour"}]'
+  yv drive agents --viewport "$vp" --steps "$STEPS"
+done
+```
+
 ## Gotchas
 
 - Real engines are not exercised here: the scripted Codex echoes what the user
