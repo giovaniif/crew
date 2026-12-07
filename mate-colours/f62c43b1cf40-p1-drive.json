@@ -1,0 +1,58 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "8541db780a7e749a7a382801add568e3500b766b",
+    "short": "8541db7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:34:28.052Z"
+  },
+  "dir": ".verify/mate-colour-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6561,
+      "steps": 17,
+      "failed": {
+        "step": 3,
+        "action": {
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()",
+          "equals": true
+        },
+        "reason": "eval returned false, expected true",
+        "screenshot": ".verify/mate-colour-desktop/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - button \"Face and colour of TEST-Reviewer\"\n  - heading \"TEST-Reviewer\" [level=1]:\n    - button \"TEST-Reviewer\"\n  - button \"TEST-reviews pull requests\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"TEST-check `main` and [the docs](https://example.com) 4:43 PM\"\n  - strong: TEST-Reviewer\n  - text: 4:43 PM\n  - paragraph:\n    - text: \"Echo: TEST-check\"\n    - code: main\n    - text: and\n    - link \"the docs\":\n      - /url: https://example.com/\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Reviewer\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"iso-host\"\n  - button \"Model Fake Fast\": Fake Fast\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 70%\": iso-host 0% · 70%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 70%\": TEST-agents-box 0% · 70%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-colour-desktop/preset-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"eval\":\"(() => { const b = document.querySelector(\\\".mate-bubble\\\"); const s = b && getComputedStyle(b); const base = document.querySelector(\\\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\\\")?.getAttribute(\\\"stop-color\\\"); const rgb = (c) => c.startsWith(\\\"#\\\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\\\"p\\\"), b.querySelector(\\\"a\\\"), b.querySelector(\\\"code\\\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()\",\"equals\":true}: eval returned false, expected true",
+      "hint": "see .verify/mate-colour-desktop/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}

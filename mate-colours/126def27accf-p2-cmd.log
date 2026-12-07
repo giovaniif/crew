@@ -1,0 +1,154 @@
+$ CARGO_BUILD_JOBS=2 YV_ISO=mate-proof-before-edited bash /tmp/crew-mate-colours-repro.sh
+# exit 1 after 1280 ms at 8541db780a7e749a7a382801add568e3500b766b
+
+{
+  "command": "iso up",
+  "ok": true,
+  "iso": {
+    "name": "mate-proof-before-edited",
+    "port": 35641,
+    "pid": 3018652,
+    "root": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily",
+    "data": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/data",
+    "home": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/home",
+    "fake": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/fake",
+    "work": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/work",
+    "engines": "fake",
+    "build": {
+      "sha": "8541db780a7e749a7a382801add568e3500b766b",
+      "short": "8541db7",
+      "dirty": false,
+      "diffHash": null,
+      "at": "2026-12-07T19:34:28.052Z"
+    },
+    "startedAt": "2026-12-07T19:55:15.592Z",
+    "url": "http://127.0.0.1:35641"
+  },
+  "health": "yardd 0.33.7 8541db78",
+  "build": null,
+  "hint": "seed it with: verify/yv iso seed --name mate-proof-before-edited",
+  "problems": []
+}
+{
+  "command": "iso seed",
+  "ok": true,
+  "profile": "basic",
+  "vars": {
+    "port": "35641",
+    "url": "http://127.0.0.1:35641",
+    "work": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/work",
+    "home": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/home",
+    "fake": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/fake",
+    "data": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/data",
+    "readings": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/readings.json",
+    "repo": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/work/TEST-demo-app",
+    "plain": "/tmp/yv-mate-proof-before-edited-3018641-mxdowily/work/TEST-plain-folder",
+    "sid_fail": "s1a2521323962",
+    "sid_think": "s1a2521324134",
+    "sid_echo": "s1a2521324556",
+    "sid_edit": "s1a2521324a58",
+    "sid_claude": "s1a2521324eca",
+    "sid_cmd": "s1a252132547c",
+    "edit_branch": "yard/edit-test-fix-the-greeting-48f7"
+  },
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "agent.save",
+    "agent": {
+      "name": "TEST-Reviewer",
+      "engine": "codex",
+      "model": "fake-fast",
+      "effort": "low",
+      "color": "violet",
+      "about": "TEST-reviews pull requests",
+      "instructions": "TEST-be terse",
+      "memory": "TEST-main is trunk"
+    }
+  },
+  "reply": {
+    "agent": {
+      "about": "TEST-reviews pull requests",
+      "account": "default",
+      "chat": null,
+      "color": "violet",
+      "createdAt": 1796673316294,
+      "cwd": "",
+      "effort": "low",
+      "engine": "codex",
+      "face": "",
+      "handle": "TEST-Reviewer",
+      "host": "local",
+      "id": "g1a2521325c6d",
+      "instructions": "TEST-be terse",
+      "mcp": [],
+      "memory": "TEST-main is trunk",
+      "model": "fake-fast",
+      "name": "TEST-Reviewer",
+      "permission": "ask",
+      "updatedAt": 1796673316302
+    },
+    "op": "agent.saved"
+  },
+  "saved": {
+    "reviewer": "g1a2521325c6d"
+  },
+  "received": 1,
+  "problems": []
+}
+{
+  "command": "var set",
+  "ok": true,
+  "set": {
+    "remote_port": "46361"
+  },
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "host.add",
+    "name": "TEST-agents-box",
+    "kind": "direct",
+    "url": "ws://127.0.0.1:46361/ws"
+  },
+  "reply": {
+    "hosts": [
+      {
+        "id": "h1a252132671e",
+        "kind": "direct",
+        "name": "TEST-agents-box",
+        "ownAgents": true,
+        "status": "connected",
+        "url": "ws://127.0.0.1:46361/ws"
+      }
+    ],
+    "op": "hosts"
+  },
+  "saved": {
+    "box": "h1a252132671e"
+  },
+  "received": 5,
+  "problems": []
+}
+{
+  "command": "api {\"op\":\"account.add\",\"engine\":\"codex\",\"name\":\"TEST-Work\",\"host\":\"{{box}}\"}",
+  "ok": false,
+  "reply": {
+    "for": "account.add",
+    "hostId": "h1a252132671e",
+    "message": "a codex account named TEST-Work already exists",
+    "op": "error"
+  },
+  "problems": [
+    {
+      "code": "api-error",
+      "msg": "account.add failed: a codex account named TEST-Work already exists"
+    }
+  ]
+}
+
