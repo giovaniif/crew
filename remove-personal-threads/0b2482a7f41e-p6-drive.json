@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "d41b0838cacd653863e7501d732afcf241dcc088",
+    "short": "d41b083",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:48:57.495Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/fix-remove-personal-threads/.verify/drives/2026-12-07T19-49-09-016Z",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2925,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/switchyard/fix-remove-personal-threads/.verify/drives/2026-12-07T19-49-09-016Z/navigation-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "location.hash = \"#/slack/threads\"",
+          "value": "#/slack/threads"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
