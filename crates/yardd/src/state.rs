@@ -213,6 +213,8 @@ pub enum Backend {
 
 pub struct Session {
     pub stop_requested: bool,
+    /// A handover is preparing another session. Let a lost reply expire so the saved retry can run.
+    pub claude_resume_hold: Option<(String, u64)>,
     pub meta: Meta,
     pub events: Vec<Value>,
     pub backend: Backend,
@@ -662,6 +664,7 @@ impl App {
                 id.clone(),
                 Session {
                     stop_requested: false,
+                    claude_resume_hold: None,
                     meta,
                     events: Vec::new(),
                     backend: Backend::Pending,
@@ -691,7 +694,34 @@ impl App {
         let mut map = self.sessions.lock().unwrap();
         let Some(s) = map.get_mut(sid) else { return };
         s.stop_requested |= stop_requested;
+        s.claude_resume_hold = None;
         if s.meta.claude_resume_at.take().is_some() {
+            self.publish_meta(&mut s.meta);
+        }
+    }
+
+    pub fn hold_claude_resume(&self, sid: &str) -> anyhow::Result<Option<String>> {
+        let mut map = self.sessions.lock().unwrap();
+        let s = map.get_mut(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
+        anyhow::ensure!(!matches!(s.meta.status.as_str(), "running" | "needs_approval" | "queued"), "stop the running turn before handing off");
+        if s.meta.claude_resume_at.is_none() {
+            return Ok(None);
+        }
+        let now = now_ms();
+        anyhow::ensure!(!s.claude_resume_hold.as_ref().is_some_and(|(_, until)| *until > now), "the session is already handing over");
+        let token = self.id("resume-hold-");
+        s.claude_resume_hold = Some((token.clone(), now + 6 * 60 * 1000));
+        Ok(Some(token))
+    }
+
+    pub fn finish_claude_resume_hold(&self, sid: &str, token: &str, transferred: bool) {
+        let mut map = self.sessions.lock().unwrap();
+        let Some(s) = map.get_mut(sid) else { return };
+        if s.claude_resume_hold.as_ref().is_none_or(|(id, _)| id != token) {
+            return;
+        }
+        s.claude_resume_hold = None;
+        if transferred && s.meta.claude_resume_at.take().is_some() {
             self.publish_meta(&mut s.meta);
         }
     }
@@ -703,6 +733,7 @@ impl App {
             s.meta.claude_resume_at.is_some_and(|at| at <= now)
                 && s.meta.status == "idle"
                 && !s.meta.archived
+                && s.claude_resume_hold.as_ref().is_none_or(|(_, until)| *until <= now)
         };
         if !map.values().any(is_due) {
             return Vec::new();
@@ -718,6 +749,7 @@ impl App {
                 continue;
             }
             s.meta.claude_resume_at = None;
+            s.claude_resume_hold = None;
             if let Some(last) = s.events.iter().rev().find(|e| e["type"] == "user_message") {
                 s.meta.status = "running".into();
                 due.push((s.meta.id.clone(), last.clone()));
@@ -838,6 +870,7 @@ impl App {
             if status == Some("running") && s.events.last().is_some_and(|e| e["type"] == "turn_started") {
                 s.stop_requested = false;
                 s.meta.claude_resume_at = None;
+                s.claude_resume_hold = None;
             }
             if turn_completed {
                 let before_reset = s.events.last().and_then(|e| e["claudeResumeAt"].as_u64())
@@ -979,6 +1012,7 @@ impl App {
                     l.meta.id.clone(),
                     Session {
                         stop_requested: false,
+                        claude_resume_hold: None,
                         meta: l.meta,
                         events: l.events,
                         backend: Backend::Pending,

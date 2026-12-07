@@ -80,20 +80,24 @@ async fn cross_host_handover_only_cancels_the_resume_after_creating_a_continuati
     let hosts = client.wait_for("the handover destination", |m| m["op"] == "hosts" && m["hosts"][0]["status"] == "connected").await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap();
     let setup = json!({ "engine": "claude", "model": "claude-haiku-5-5" });
-    let source = client.create(&hub_sb.folder("project"), "TEST-handoff to the box [limit-delay=60000]", setup.clone()).await;
-    let wait = client.wait_for("the local reset time", |m| m["op"] == "session" && m["session"]["id"] == source && m["session"]["claudeResumeAt"].is_number()).await;
+    let retry = client.create(&hub_sb.folder("retry"), "TEST-continue after a refused handover", setup.clone()).await;
+    let wait = client.wait_for("the local reset time", |m| m["op"] == "session" && m["session"]["id"] == retry && m["session"]["claudeResumeAt"].is_number()).await;
     let reset = wait["session"]["claudeResumeAt"].clone();
     let transfer = |id: &str, host: &str, cwd: String, reference: &str| json!({
         "op": "session.handoff", "sourceSessionId": id, "ref": reference,
         "destination": { "host": host, "cwd": cwd }, "engine": "codex", "model": "fake-fast", "effort": "low",
     });
     let mark = client.mark();
-    client.send(transfer(&source, host, format!("{}/absent", remote_sb.folder("project")), "refused")).await;
+    client.send(transfer(&retry, host, format!("{}/absent", remote_sb.folder("project")), "refused")).await;
     let refused = client.wait_after(mark, "the refused handover", |m| m["ref"] == "refused").await;
     assert_eq!(refused["op"], "error", "{refused}");
-    let prepared = client.wait_after(mark, "the source metadata", |m| m["op"] == "session" && m["session"]["id"] == source && m["session"]["handoffKey"].is_string()).await;
+    let prepared = client.wait_after(mark, "the source metadata", |m| m["op"] == "session" && m["session"]["id"] == retry && m["session"]["handoffKey"].is_string()).await;
     assert_eq!(prepared["session"]["claudeResumeAt"], reset);
+    let retried = client.wait_event(&retry, "assistant_message", 0).await;
+    assert!(retried["text"].as_str().unwrap().contains("TEST-continue after a refused handover"));
 
+    let source = client.create(&hub_sb.folder("project"), "TEST-handoff to the box [limit-delay=60000]", setup.clone()).await;
+    client.wait_for("the local scheduled resume", |m| m["op"] == "session" && m["session"]["id"] == source && m["session"]["claudeResumeAt"].is_number()).await;
     let mark = client.mark();
     client.send(transfer(&source, host, remote_sb.folder("project"), "transferred")).await;
     let reply = client.wait_after(mark, "the remote continuation", |m| m["ref"] == "transferred").await;
