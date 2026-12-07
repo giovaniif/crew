@@ -1,5 +1,5 @@
 /** Crew's own tools (see yardd's agent_tools.rs): an agent's
- * conversation gets them all, every other session `request_connector` alone.
+ * conversation gets them all. Other sessions get connector and board tools.
  * yardd's `start` carries `tools`: the stdio MCP server to launch (`yardd
  * agent-tools` with a key that names this one conversation). Never given to
  * a restricted session. */
@@ -37,6 +37,12 @@ export function ownToolLabel(name: string, input: any): { title: string; detail:
       return { title: "Posted in Slack", detail: s(input?.text) };
     case "request_connector":
       return { title: `Asked to connect ${s(input?.service)}`, detail: s(input?.reason) };
+    case "board_create":
+      return { title: "Created architecture board", detail: s(input?.title) };
+    case "board_update":
+      return { title: "Updated architecture board", detail: "" };
+    case "board_read":
+      return { title: "Read architecture board", detail: "" };
     default:
       return null;
   }

@@ -342,7 +342,7 @@ async fn spawn(app: &Arc<App>, sid: &str, resume: Option<String>) -> Result<()> 
         s.active_at = crate::state::now_ms();
     }
     let restricted = crate::private::restricted(app, sid);
-    // A session gets Crew's tools as an MCP server: an agent's, or `request_connector` alone.
+    // A session gets Crew's tools as an MCP server: session tools and, for mates, agent tools.
     let tools = crate::agent_tools::launch(app, sid).filter(|_| !restricted).map(|l| l.claude());
     // An agent's or automation's session gets only its connectors (see `scope`).
     let mcp = crate::scope::of_session(app, sid).filter(|_| !restricted).map(|s| s.to_json());

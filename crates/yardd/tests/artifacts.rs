@@ -142,3 +142,94 @@ async fn artifacts_are_versioned_and_edits_reach_only_the_next_turn() {
     assert!(text.contains("reopened the review"));
     assert!(!text.contains("marked the hub notes reviewed"));
 }
+
+#[tokio::test]
+async fn board_tools_publish_revisions_and_keep_user_positions_in_their_session() {
+    let sandbox = Sandbox::new("board-tools");
+    let daemon = sandbox.start();
+    let mut client = daemon.client().await;
+    let graph: Value =
+        serde_json::from_str(include_str!("../../../verify/fixtures/crew-board.json")).unwrap();
+    let create = json!({
+        "title": "Crew architecture", "nodes": graph["nodes"], "edges": graph["edges"], "groups": graph["groups"]
+    });
+    let sid = client
+        .create(
+            &sandbox.folder("owner"),
+            &format!("[[tool board_create {create}]]"),
+            json!({}),
+        )
+        .await;
+    let event = client.wait_event(&sid, "artifact", 0).await;
+    client.wait_turn_done(&sid, 0).await;
+    let id = event["artifact"]["id"].as_str().unwrap();
+    assert_eq!(event["artifact"]["summary"], "16 nodes");
+    let before_edit = client.next_seq(&sid);
+    let edit = request(
+        &mut client,
+        json!({
+            "op": "artifact.edit", "sessionId": sid, "id": id, "revision": 1,
+            "patch": { "data": { "positions": [{ "id": "yardd", "x": 30, "y": 50 }] } },
+            "change": "moved yardd",
+        }),
+    )
+    .await;
+    assert_eq!(edit["op"], "artifact.edited");
+    let edited = client.wait_event(&sid, "artifact", before_edit).await;
+    assert_eq!(edited["artifact"]["id"], id);
+    assert_eq!(edited["artifact"]["revision"], 2);
+
+    let seq = client.next_seq(&sid);
+    let update = json!({
+        "id": id, "patch": { "nodes": [{ "id": "new", "label": "New service" }] }
+    });
+    let read = json!({ "id": id });
+    client
+        .send(json!({
+            "op": "session.send", "sessionId": sid,
+            "text": format!("[[tool board_update {update}]] [[tool board_read {read}]]"),
+        }))
+        .await;
+    let updated = client.wait_event(&sid, "artifact", seq).await;
+    assert_eq!(updated["artifact"]["id"], id);
+    assert_eq!(updated["artifact"]["revision"], 3);
+    assert_eq!(updated["artifact"]["summary"], "17 nodes");
+    client.wait_turn_done(&sid, seq).await;
+    let answer = client.wait_event(&sid, "assistant_message", seq).await;
+    let answer = answer["text"].as_str().unwrap();
+    assert!(answer.contains("Called board_read:"));
+    assert!(answer.contains("New service"));
+    let latest = request(
+        &mut client,
+        json!({
+            "op": "artifact.get", "sessionId": sid, "id": id
+        }),
+    )
+    .await;
+    assert_eq!(
+        latest["artifact"]["data"]["positions"],
+        json!([{ "id": "yardd", "x": 30.0, "y": 50.0 }])
+    );
+    let first = request(
+        &mut client,
+        json!({
+            "op": "artifact.get", "sessionId": sid, "id": id, "revision": 1
+        }),
+    )
+    .await;
+    assert_eq!(first["artifact"]["data"], graph);
+
+    let other = client
+        .create(
+            &sandbox.folder("other"),
+            &format!("[[tool board_read {read}]]"),
+            json!({}),
+        )
+        .await;
+    client.wait_turn_done(&other, 0).await;
+    let answer = client.wait_event(&other, "assistant_message", 0).await;
+    assert!(answer["text"]
+        .as_str()
+        .unwrap()
+        .contains("board_read (refused)"));
+}

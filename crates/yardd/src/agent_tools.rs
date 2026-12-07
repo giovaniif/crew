@@ -14,7 +14,7 @@
 //! daemon's state and the key decides who is calling. Private threads are
 //! never given the server.
 //!
-//! Every other session gets it too, with one tool: `request_connector`, which
+//! Every other session gets the board tools and `request_connector`, which
 //! puts a card in the thread for the owner to sign a service in (Linear,
 //! Sentry, ...). It gives the session nothing by itself: the owner connects,
 //! or does not, and the session hears which as its next message. The agents'
@@ -276,7 +276,7 @@ pub fn offered(app: &App, sid: &str) -> bool {
 }
 
 /// Whether the session's engine gets the server at all: any session of the
-/// owner's or an agent's, for `request_connector` at least.
+/// owner's or an agent's.
 pub fn served(app: &App, sid: &str) -> bool {
     app.tools.url.lock().unwrap().is_some() && !crate::private::internal(sid) && app.meta(sid).is_some()
 }
@@ -336,7 +336,6 @@ pub fn launch(app: &App, sid: &str) -> Option<Launch> {
 }
 
 pub const TOOLS: [&str; 9] = ["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", CONNECTOR_TOOL, crate::design::TOOL];
-/// The one tool every session has.
 pub const CONNECTOR_TOOL: &str = "request_connector";
 
 /// One of our tools, from the name an engine shows for an MCP call: Claude's
@@ -347,7 +346,7 @@ pub fn own_tool(shown: &str) -> Option<&'static str> {
     if !shown.contains(SERVER) {
         return None;
     }
-    TOOLS.into_iter().find(|t| shown.ends_with(t) && !shown[..shown.len() - t.len()].ends_with(|c: char| c.is_ascii_alphanumeric()))
+    TOOLS.into_iter().chain(crate::board_tools::NAMES).find(|t| shown.ends_with(t) && !shown[..shown.len() - t.len()].ends_with(|c: char| c.is_ascii_alphanumeric()))
 }
 
 /// How a call reads in the thread: a title and one line of detail.
@@ -363,7 +362,7 @@ pub fn label(tool: &str, args: &Value) -> Option<(String, String)> {
         "slack_reply" => ("Posted in Slack".into(), s("text")),
         CONNECTOR_TOOL => (format!("Asked to connect {}", s("service")), s("reason")),
         crate::design::TOOL => ("Suggested a Claude design".into(), s("brief")),
-        _ => return None,
+        _ => (crate::board_tools::label(tool)?.into(), s("title")),
     })
 }
 
@@ -662,18 +661,30 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
         let (text, error) = if design { crate::design::request(&app, &sid, &req["params"]["arguments"]) } else { ("This conversation has no such tool.".to_string(), true) };
         return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": error })).into_response();
     }
-    let with_connector = |mut tools: Value| {
+    if req["method"] == "tools/call" {
+        let params = &req["params"];
+        let tool = params["name"].as_str().unwrap_or("");
+        if crate::board_tools::NAMES.contains(&tool) {
+            let (text, error) = match crate::board_tools::call(&app, &sid, tool, &params["arguments"]) {
+                Ok(value) => (value.to_string(), false),
+                Err(error) => (format!("{error:#}"), true),
+            };
+            return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": error })).into_response();
+        }
+    }
+    let with_session_tools = |mut tools: Value| {
         if let Some(list) = tools.as_array_mut() {
             list.push(connector_definition());
             if design {
                 list.push(crate::design::definition());
             }
+            list.extend(crate::board_tools::definitions());
         }
         tools
     };
     let Some(me) = tool_agent(&app, &sid) else {
         return match req["method"].as_str() {
-            Some("tools/list") => Json(json!({ "tools": with_connector(json!([])) })).into_response(),
+            Some("tools/list") => Json(json!({ "tools": with_session_tools(json!([])) })).into_response(),
             Some("tools/call") => Json(json!({ "content": [{ "type": "text", "text": "This conversation has no such tool." }], "isError": true })).into_response(),
             _ => refuse(StatusCode::BAD_REQUEST, "unknown method"),
         };
@@ -684,7 +695,7 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
                 let mut answer = to_hub(&app, &me, &sid, &req).await;
                 // An answer that is not a list (the hub is away) passes as it is.
                 if answer["tools"].is_array() {
-                    answer["tools"] = with_connector(answer["tools"].take());
+                    answer["tools"] = with_session_tools(answer["tools"].take());
                 }
                 Json(answer).into_response()
             }
@@ -693,7 +704,7 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
         };
     }
     match req["method"].as_str() {
-        Some("tools/list") => Json(json!({ "tools": with_connector(definitions(&app, &me)) })).into_response(),
+        Some("tools/list") => Json(json!({ "tools": with_session_tools(definitions(&app, &me)) })).into_response(),
         Some("tools/call") => {
             let p = &req["params"];
             let tool = p["name"].as_str().unwrap_or("");

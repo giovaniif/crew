@@ -174,6 +174,82 @@ impl Board {
     }
 }
 
+/// An agent can replace a semantic record by id. User positions travel
+/// with the board but only the owner can edit them.
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+pub struct BoardPatch {
+    pub nodes: Vec<Node>,
+    pub edges: Vec<Edge>,
+    pub groups: Vec<Group>,
+    pub remove_nodes: Vec<String>,
+    pub remove_edges: Vec<String>,
+    pub remove_groups: Vec<String>,
+}
+
+fn patch_records<T: Clone>(
+    previous: &[T],
+    replacements: Vec<T>,
+    remove: HashSet<&str>,
+    id: fn(&T) -> &String,
+) -> Vec<T> {
+    let mut replacements: std::collections::BTreeMap<_, _> = replacements
+        .into_iter()
+        .map(|item| (id(&item).clone(), item))
+        .collect();
+    let mut result: Vec<_> = previous
+        .iter()
+        .filter(|item| !remove.contains(id(item).as_str()))
+        .map(|item| {
+            replacements
+                .remove(id(item))
+                .unwrap_or_else(|| item.clone())
+        })
+        .collect();
+    result.extend(replacements.into_values());
+    result
+}
+
+impl Board {
+    pub fn apply(&self, patch: BoardPatch) -> Result<Self, String> {
+        let remove_nodes = ids("removed node", patch.remove_nodes.iter())?;
+        let remove_edges = ids("removed edge", patch.remove_edges.iter())?;
+        let remove_groups = ids("removed group", patch.remove_groups.iter())?;
+        let replace_nodes = ids("node", patch.nodes.iter().map(|node| &node.id))?;
+        let replace_edges = ids("edge", patch.edges.iter().map(|edge| &edge.id))?;
+        let replace_groups = ids("group", patch.groups.iter().map(|group| &group.id))?;
+        if !remove_nodes.is_disjoint(&replace_nodes)
+            || !remove_edges.is_disjoint(&replace_edges)
+            || !remove_groups.is_disjoint(&replace_groups)
+        {
+            return Err("A patch cannot replace and remove the same id.".into());
+        }
+
+        let mut next = self.clone();
+        // Cascade through existing records before adding replacements, so a
+        // new record with a bad reference returns an error you can correct.
+        next.edges.retain(|edge| {
+            !remove_nodes.contains(edge.from.as_str()) && !remove_nodes.contains(edge.to.as_str())
+        });
+        next.positions
+            .retain(|pin| !remove_nodes.contains(pin.id.as_str()));
+        for node in &mut next.nodes {
+            if node
+                .group
+                .as_ref()
+                .is_some_and(|group| remove_groups.contains(group.as_str()))
+            {
+                node.group = None;
+            }
+        }
+        next.nodes = patch_records(&next.nodes, patch.nodes, remove_nodes, |node| &node.id);
+        next.edges = patch_records(&next.edges, patch.edges, remove_edges, |edge| &edge.id);
+        next.groups = patch_records(&next.groups, patch.groups, remove_groups, |group| &group.id);
+        next.validate()?;
+        Ok(next)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -212,5 +288,81 @@ mod tests {
             y: 0.,
         });
         assert!(board.validate().unwrap_err().contains("finite"));
+    }
+}
+
+#[cfg(test)]
+mod patch_tests {
+    use super::*;
+
+    fn graph() -> Board {
+        serde_json::from_value(serde_json::json!({
+            "nodes": [
+                { "id": "api", "label": "API", "group": "apps" },
+                { "id": "db", "label": "Database" }
+            ],
+            "groups": [{ "id": "apps", "label": "Apps" }],
+            "edges": [{ "id": "query", "from": "api", "to": "db" }],
+            "positions": [{ "id": "api", "x": 30, "y": 50 }, { "id": "db", "x": -30, "y": 50 }]
+        }))
+        .unwrap()
+    }
+
+    fn patch(value: serde_json::Value) -> BoardPatch {
+        serde_json::from_value(value).unwrap()
+    }
+
+    #[test]
+    fn a_patch_preserves_pins_detaches_groups_and_removes_incident_edges() {
+        let current = graph();
+        let next = current
+            .apply(patch(serde_json::json!({
+                "removeGroups": ["apps"],
+                "removeNodes": ["db"],
+                "nodes": [{ "id": "cache", "label": "Cache" }],
+                "edges": [{ "id": "cached", "from": "api", "to": "cache" }]
+            })))
+            .unwrap();
+        assert_eq!(next.groups.len(), 0);
+        assert_eq!(next.nodes[0].group, None);
+        assert_eq!(next.edges.len(), 1);
+        assert_eq!(next.edges[0].id, "cached");
+        assert_eq!(next.positions, current.positions[..1]);
+    }
+
+    #[test]
+    fn retrying_a_semantic_edit_is_idempotent() {
+        let edits = serde_json::json!({
+            "nodes": [{ "id": "api", "label": "Public API", "group": "apps" }],
+            "edges": [{ "id": "query", "from": "api", "to": "db", "label": "SQL" }],
+            "groups": [{ "id": "apps", "label": "Applications" }]
+        });
+        let current = graph();
+        let edited = current.apply(patch(edits.clone())).unwrap();
+        assert_eq!(edited.apply(patch(edits)).unwrap(), edited);
+        assert_eq!(edited.nodes[0].label, "Public API");
+        assert_eq!(edited.groups[0].label, "Applications");
+        assert_eq!(edited.positions, current.positions);
+    }
+
+    #[test]
+    fn invalid_references_and_conflicts_refuse_the_entire_patch() {
+        let current = graph();
+        let before = current.clone();
+        assert!(current
+            .apply(patch(serde_json::json!({
+                "nodes": [{ "id": "db", "label": "Database" }],
+                "removeNodes": ["db"],
+            })))
+            .unwrap_err()
+            .contains("same id"));
+        assert!(current
+            .apply(patch(serde_json::json!({
+                "removeNodes": ["db"],
+                "edges": [{ "id": "replacement", "from": "api", "to": "db" }]
+            })))
+            .unwrap_err()
+            .contains("missing node"));
+        assert_eq!(current, before);
     }
 }

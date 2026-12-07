@@ -610,14 +610,18 @@ for await (const line of console) {
     if (behaviorText.includes("[artifact]")) {
       emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: "Here are the Canvas artifacts." });
       for (const [id, kind, title, summary, preview] of [
-        ["architecture", "board", "Crew architecture", "14 nodes", "web UI → yardd → event log"],
+        ["architecture", "board", "Crew architecture", "", ""],
         ["reconnect", "mermaid", "Reconnect and replay", "Sequence · 7 steps", "Remote host → hub: replay since cursor"],
         ["hub-screens", "images", "Hub status screens", "4 images", ""],
         ["hub-plan", "todo", "Hub work plan", "3 of 7", ""],
         ["hub-doc", "markdown", "ARCHITECTURE.md", "docs/ARCHITECTURE.md", "## Hub\nyardd keeps one outbound connection to the hub."],
         ["design", "design", "Hub status design with a deliberately long title for narrow workspaces", "2 frames", ""],
       ]) {
-        emit({ type: "artifact", artifact: { id, kind, title, summary, data: preview ? { preview } : {} } });
+        const data = kind === "board" ? {
+          nodes: [{ id: "web", label: "Web UI" }, { id: "yardd", label: "yardd" }],
+          edges: [{ id: "connect", from: "web", to: "yardd" }],
+        } : preview ? { preview } : {};
+        emit({ type: "artifact", artifact: { id, kind, title, summary, data } });
       }
       emit({ type: "turn_completed", status: "completed" });
       continue;
