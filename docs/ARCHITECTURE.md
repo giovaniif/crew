@@ -373,7 +373,6 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 - The New session dropdown contains Archived sessions. Its button carries the same indicator as a collapsed group when an archived session needs approval or is working.
 - A session's Linked sessions menu follows its saved lineage through hand-offs, parallel work and design sessions. It includes archived relatives without moving them in the sidebar. A new linked session uses the same host and starts with the parent's project and branch when available, with its own provider and worktree. `session.create { parent? }` records the link. `session.link { sessionId, parent }` changes it on the same host, or clears it with null. It rejects cycles and leaves design sessions attached to their original parent for design handback.
 - The sessions sidebar and the workspace pane are resizable; widths are per browser.
-- Slack’s **Threads** page (`slack.inbox.threads`) lists cached threads and mentions across the connected inbox, including live channels not imported into the sidebar. Each flat reading row has the author’s face, channel and time, a formatted preview and reply count. Entries open the existing thread pane and highlight the latest cached mention; standalone mentions open there too.
 - The New session button’s dropdown opens a new Slack DM, creates an agent, or takes you to Manage agents. Slack DMs use the owner’s connected workspace and open the conversation through `conversations.open` without posting a message. Other pages are also available from the navigation palette. **Settings** (`#/settings`, `ui/src/SettingsPage.tsx`) holds what the browser keeps for itself: the Notifications switch and, under Sidebar, a "Show in sidebar" switch per host, This Mac included. The bottom block lists a row per shown host (CPU · memory, opens Hosts) (the usage bar along the bottom of the main column reads only the shown hosts). Hidden hosts are per browser (`yard.sidebar.hiddenHosts`, host ids; `ui/src/sidebarHosts.ts`); the Hosts page, the pickers and the session list still show every host, and Settings links to Hosts for when every row is hidden.
 - Below 700 px (phones on the web version) the sidebar is a drawer over the page, so the page keeps the full width: a menu button first in each page's bar opens it; picking anything in it, any route change, the backdrop or Escape closes it. The workspace pane is already hidden below 1100 px.
 
@@ -1368,8 +1367,8 @@ the composer and session view in `App.tsx`.
 Two things: the owner's own Slack (his direct messages and the channels he
 picks, read and answered as him) and his agents in Slack, each with an app of
 its own. Crew's home shows sessions and mates. The owner's personal
-Slack conversations can still be reached through search or compose, and the
-Threads page opens Slack replies and mentions. `crates/yardd/src/slack.rs`; UI `ui/src/SlackCard.tsx` (the
+Slack conversations can still be reached through search or compose. The
+daemon code lives in `crates/yardd/src/slack.rs`. The UI uses `ui/src/SlackCard.tsx` (the
 Connectors card: his own Slack and who may request agent tool use),
 `ui/src/SlackSetup.tsx` (an agent's app), `ui/src/slack.ts` (status words,
 steps, the badge's words). Agents' messages and answers ride the shared

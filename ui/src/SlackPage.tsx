@@ -6,7 +6,7 @@ import { setSlackChannelMuted, slackChannelMuted, useMutedSlackChannels } from "
 // them; Slack's text is untrusted and drawn as React elements only
 // (slackText.ts).
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import type { SlackAttachment, SlackConversation, SlackFile, SlackMessage, SessionMeta, SlackPage as Page, SlackPerson, SlackThread } from "./protocol";
+import type { SlackAttachment, SlackConversation, SlackFile, SlackMessage, SessionMeta, SlackPage as Page, SlackPerson } from "./protocol";
 import { dragHasFiles, humanSize, pastedFiles, tooLarge } from "./attach";
 import { slackMe, type Actions, type Route, type State } from "./store";
 import { Icon, MenuButton, RowMark, Resizer, useWidth } from "./App";
@@ -15,7 +15,7 @@ import { AttachmentPreview } from "./FileView";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { SLACK_MARK } from "./SlackSetup";
 import { parseSlack, emojiChar } from "./slackText";
-import { SlackPreview, render } from "./SlackMarkup";
+import { render } from "./SlackMarkup";
 import {
   applyFormat, applyLink, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, startsGroup, suggestMentions, topLevel, type CallableAgent, type SlackFormat,
 } from "./slackInbox";
@@ -37,7 +37,6 @@ const STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1
 const QUICK = ["thumbsup", "white_check_mark", "eyes"];
 const MORE = ["joy", "pray", "tada", "heart", "fire", "raised_hands"];
 const THREAD_W = 400;
-const THREADS_PAGE = 50;
 export const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
 
 /** A picture's address the page may load: what yardd lets through, checked again. */
@@ -115,110 +114,6 @@ export function SyncBar({ done, total }: { done: number; total: number }) {
     <span className={`slack-sync-bar ${total ? "" : "unknown"}`} role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={total || undefined} aria-valuenow={total ? done : undefined}>
       <span style={{ width: total ? `${Math.round((done / total) * 100)}%` : undefined }} />
     </span>
-  );
-}
-
-export function SlackThreadsPage({ state, actions }: { state: State; actions: Actions }) {
-  const connected = slackMe(state)?.step === "ready";
-  const [offset, setOffset] = useState(0);
-  const [result, setResult] = useState<{ threads: SlackThread[]; more: boolean }>();
-  const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
-  const [opening, setOpening] = useState<string | null>(null);
-  useEffect(() => {
-    if (!connected || !state.connected) return;
-    let current = true;
-    void actions.slackThreads(offset).then((reply) => {
-      if (!current) return;
-      if ("error" in reply) setError(reply.error);
-      else {
-        setError("");
-        setResult(reply);
-      }
-    });
-    return () => { current = false; };
-  }, [connected, state.connected, state.slackInbox, offset, retry]);
-  const changePage = (next: number) => {
-    setResult(undefined);
-    setOffset(next);
-  };
-  const threadKey = (entry: SlackThread) => `${entry.team}/${entry.channel}/${entry.thread}`;
-  const openThread = async (entry: SlackThread) => {
-    setOpening(threadKey(entry));
-    // A listed conversation (every entry an older yardd returns) needs no
-    // opening op: those yardds predate it.
-    const known = state.slackInbox.some((c) => c.team === entry.team && c.id === entry.channel);
-    const reply: { error?: string } = known ? {} : await actions.slackOpenThread(entry.team, entry.channel);
-    setOpening(null);
-    if (reply.error) setError(reply.error);
-    else actions.go({ page: "slack", team: entry.team, channel: entry.channel, thread: entry.thread, focus: entry.mention ?? undefined });
-  };
-  return (
-    <div className="hosts slack-page">
-      <div className="slack-main">
-        <header className="bar slack-conversation-head">
-          <MenuButton />
-          <div className="slack-title">
-            <div className="slack-title-line"><h1>Threads</h1></div>
-            <span className="muted small slack-kind">Replies and mentions across your Slack</span>
-          </div>
-        </header>
-        <div className="scroll">
-          <div className="hosts-inner slack-threads">
-            {!connected ? (
-              <div className="slack-threads-status">
-                <Icon d={THREAD_ICON} size={24} />
-                <strong>Your Slack threads live here</strong>
-                <p className="muted">Connect Slack to catch up on replies and mentions.</p>
-              </div>
-            ) : error ? (
-              <div className="slack-threads-status" role="alert">
-                <p className="bad">{error}</p>
-                <button className="btn" onClick={() => { setError(""); setRetry((n) => n + 1); }}>Try again</button>
-              </div>
-            ) : !result ? (
-              <div className="slack-threads-status" role="status"><span className="working">Loading threads…</span></div>
-            ) : !result.threads.length ? (
-              <div className="slack-threads-status">
-                <Icon d={THREAD_ICON} size={24} />
-                <strong>You're all caught up</strong>
-                <p className="muted">New replies and mentions will appear here as Slack sends them.</p>
-              </div>
-            ) : null}
-            {connected && result?.threads.map((entry) => <SlackThreadEntry key={threadKey(entry)} entry={entry} opening={opening === threadKey(entry)} onOpen={() => void openThread(entry)} />)}
-            {connected && result && (offset > 0 || result.more) && (
-              <div className="slack-threads-pages">
-                <button className="btn-text" disabled={offset === 0} onClick={() => changePage(offset - THREADS_PAGE)}>Newer threads</button>
-                <span className="muted small">Page {offset / THREADS_PAGE + 1}</span>
-                <button className="btn-text" disabled={!result.more} onClick={() => changePage(offset + THREADS_PAGE)}>Older threads</button>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SlackThreadEntry({ entry, opening, onOpen }: { entry: SlackThread; opening: boolean; onOpen(): void }) {
-  const author = entry.author || "Slack message";
-  return (
-    <button className="btn-quiet slack-thread-entry" disabled={opening} aria-busy={opening} onClick={onOpen}>
-      <SlackFace name={author} src={entry.face} className="slack-thread-entry-face" />
-      <span className="slack-thread-entry-main">
-        <span className="slack-thread-entry-channel">
-          <strong>{entry.conversation}</strong>
-          {entry.mention && <span className="slack-unread">Mention</span>}
-          <time className="muted small" dateTime={new Date(Number(entry.latest) * 1000).toISOString()}>{threadTime(entry.latest)}</time>
-        </span>
-        <span className="slack-thread-entry-author">{author}</span>
-        <span className="slack-thread-preview slack-text">{<SlackPreview text={entry.previewRaw || entry.preview || "Slack message"} names={entry.users ?? {}} />}</span>
-        <span className="slack-thread-entry-foot">
-          <span className="slack-thread-entry-replies">{entry.replies > 0 ? (entry.replies === 1 ? "1 reply" : `${entry.replies} replies`) : "Open in context"}</span>
-          <span className="slack-thread-entry-open muted small">{opening ? "Opening…" : "View thread"}</span>
-        </span>
-      </span>
-    </button>
   );
 }
 
@@ -1016,15 +911,8 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
   );
 }
 
-/** A thread-card preview is inline and has no nested link: its whole card is
- *  already the button that opens the thread. */
 function clock(ts: string): string {
   return new Date(Number(ts) * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-function threadTime(ts: string): string {
-  const day = dayLabel(ts);
-  return day === "Today" ? clock(ts) : day;
 }
 
 function dayLabel(ts: string): string {

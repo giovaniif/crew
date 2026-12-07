@@ -12,33 +12,26 @@ export function SlackBody({ text, names, flat }: { text: string; names: Record<s
   return <>{render(flat ? unflattenMentions(nodes) : nodes, names)}</>;
 }
 
-/** One line, for previews: code and quotes stay inline. */
-export function SlackPreview({ text, names }: { text: string; names: Record<string, string> }) {
-  return <>{render(parseSlack(text), names, true)}</>;
-}
-
 /** The parsed text as React elements: never HTML. */
-export function render(nodes: SlackNode[], names: Record<string, string>, inline = false): ReactNode[] {
+export function render(nodes: SlackNode[], names: Record<string, string>): ReactNode[] {
   return nodes.map((n, i) => {
     switch (n.t) {
       case "text":
         return <Fragment key={i}>{n.text}</Fragment>;
       case "bold":
-        return <strong key={i}>{render(n.children, names, inline)}</strong>;
+        return <strong key={i}>{render(n.children, names)}</strong>;
       case "italic":
-        return <em key={i}>{render(n.children, names, inline)}</em>;
+        return <em key={i}>{render(n.children, names)}</em>;
       case "strike":
-        return <s key={i}>{render(n.children, names, inline)}</s>;
+        return <s key={i}>{render(n.children, names)}</s>;
       case "code":
         return <code key={i}>{n.text}</code>;
       case "pre":
-        return inline ? <span key={i} className="slack-pre">{n.text}</span> : <pre key={i} className="slack-pre">{n.text}</pre>;
+        return <pre key={i} className="slack-pre">{n.text}</pre>;
       case "quote":
-        return inline ? <span key={i} className="slack-quote">{render(n.children, names, true)}</span> : <blockquote key={i} className="slack-quote">{render(n.children, names)}</blockquote>;
+        return <blockquote key={i} className="slack-quote">{render(n.children, names)}</blockquote>;
       case "link":
-        return inline ? (
-          <span key={i} className="slack-preview-link">{render(n.children, names, true)}</span>
-        ) : (
+        return (
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
             {render(n.children, names)}
           </a>

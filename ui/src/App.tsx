@@ -6,7 +6,7 @@ import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
 import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
-import { NewSlackDm, SlackConversationPage, SlackThreadsPage, THREAD_ICON } from "./SlackPage";
+import { NewSlackDm, SlackConversationPage } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
@@ -538,7 +538,6 @@ export function App() {
           {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={sessionLayout.archived} />}
           {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
-          {route.page === "slackThreads" && <SlackThreadsPage key={state.slackFrom ?? "local"} state={state} actions={actions} />}
           {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
           {route.page === "slack" && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
@@ -1510,11 +1509,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
           Automations
           {runsMark && <span className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={RUNS_MARK[runsMark]} title={RUNS_MARK[runsMark]} />}
         </button>
-        {(slackMe(state)?.step === "ready" || route.page === "slackThreads") && (
-          <button className={`nav-row ${route.page === "slackThreads" ? "active" : ""}`} aria-current={route.page === "slackThreads" ? "page" : undefined} onClick={() => actions.go({ page: "slackThreads" })}>
-            <Icon d={THREAD_ICON} size={15} />Threads
-          </button>
-        )}
         <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
           <Icon d={PLUG} />
           Connectors
