@@ -46,6 +46,8 @@ export interface SessionMeta {
   account?: string;
   /** The session this one was started, handed off or linked from. */
   parent?: string | null;
+  handoffKey?: string;
+  handoffFrom?: string;
   /** Design sub-sessions and ordinary sessions linked for parallel work. */
   kind?: "design" | "linked";
   /** A design session's Claude Design project and captured frames. */

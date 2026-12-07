@@ -27,7 +27,6 @@ const PAGES: NavigationEntry[] = [
   { id: "agents", title: "Mates", detail: "Your named mates: @mention them anywhere, or in Slack", search: "agents agent bots switchy assistant ask", group: "Pages", route: { page: "agents" } },
   { id: "approvals", title: "Approvals", detail: "What sessions and mates wait on you for", search: "approve allow deny questions waiting needs approval permission", group: "Pages", route: { page: "approvals" } },
   { id: "automations", title: "Automations", detail: "Scheduled work and runs", group: "Pages", route: { page: "automations" } },
-  { id: "slackThreads", title: "Threads", detail: "Slack replies and mentions", group: "Pages", route: { page: "slackThreads" } },
   { id: "connectors", title: "Connectors", detail: "MCP servers and connections", group: "Pages", route: { page: "connectors" } },
   { id: "settings", title: "Settings", detail: "Notifications and sidebar", group: "Pages", route: { page: "settings" } },
   { id: "hosts", title: "Hosts", detail: "Local and remote machines", group: "Pages", route: { page: "hosts" } },

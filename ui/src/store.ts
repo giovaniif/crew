@@ -38,7 +38,6 @@ import {
   type SlackConversation,
   type SlackPerson,
   type SlackSearchHit,
-  type SlackThread,
   type SlackSync,
   type SlackMessage,
   type SlackPage,
@@ -88,7 +87,6 @@ export type Route =
   | { page: "connectors" }
   /** One of the owner's own Slack conversations. */
   | { page: "slack"; team: string; channel: string; thread?: string; focus?: string; work?: string }
-  | { page: "slackThreads" }
   /** Everything waiting on the owner's answer, across sessions, mates and hosts. */
   | { page: "approvals" }
   /** The create/edit form; `id` is `new` for a new automation. */
@@ -127,8 +125,6 @@ export function routeHash(route: Route): string {
       return "#/automations";
     case "connectors":
       return "#/connectors";
-    case "slackThreads":
-      return "#/slack/threads";
     case "approvals":
       return "#/approvals";
     case "slack": {
@@ -176,7 +172,6 @@ export function parseHash(hash: string): Route {
     const tab = query.get("tab");
     return { page: "hosts", ...(host ? { host } : {}), ...(tab === "sessions" || tab === "engines" || tab === "system" ? { tab } : {}) };
   }
-  if (hash === "#/slack/threads") return { page: "slackThreads" };
   if (hash === "#/approvals") return { page: "approvals" };
   if (hash === "#/subscriptions") return { page: "subscriptions" };
   if (hash === "#/sessions") return { page: "sessions" };
@@ -879,7 +874,9 @@ export interface Actions {
   setPermission(sessionId: string, permission: Permission): void;
   /** Child session in the same folder, seeded with a brief. */
   handoff(sessionId: string, engine: Engine, model: string, effort: string, account?: string): void;
+  handoffToHost(input: { sessionId: string; host: string; cwd: string; engine: Engine; model: string; effort: string; account: string; base?: string }): Promise<{ error?: string }>;
   linkSession(sessionId: string, parent: string | null): void;
+  unlinkHandover(sessionId: string): void;
   interrupt(sessionId: string): void;
   /** Ask for a host's overload episodes older than `before` (the host message
    *  carries only the latest few). */
@@ -997,7 +994,6 @@ export interface Actions {
    *  name. Unknown ids are left out (never answered with an id). */
   slackNames(ids: string[], agentId?: string): Promise<Record<string, string>>;
   slackSearch(query: string): Promise<SlackSearchHit[]>;
-  slackThreads(offset: number): Promise<{ threads: SlackThread[]; more: boolean } | { error: string }>;
   slackOpenThread(team: string, channel: string): Promise<{ error?: string }>;
   slackOpenDm(user: string): Promise<{ team: string; channel: string } | { error: string }>;
   /** The first import's dialog was closed (in every window). */
@@ -1012,6 +1008,11 @@ export interface Actions {
   slackImport(channel: string, on: boolean): Promise<{ error?: string }>;
   /** Channels he joins from now on: imported by themselves, or not. */
   slackAutoImport(on: boolean): Promise<{ error?: string }>;
+  openMermaid(sessionId: string, path: string): Promise<{ id?: string; error?: string }>;
+  openMarkdown(sessionId: string, path: string): Promise<string | undefined>;
+  readMarkdown(sessionId: string, path: string): Promise<{ text: string } | { error: string }>;
+  saveMarkdown(sessionId: string, path: string, base: string, text: string): Promise<{ error?: string }>;
+  mermaidBoard(reference: ArtifactRef, graph: { nodes: { id: string; label: string }[]; edges: { id: string; from: string; to: string; label?: string; style?: "solid" | "dashed" }[] }): Promise<{ id?: string; error?: string }>;
   loadArtifact(sessionId: string, id: string, version?: { revision?: number; turn?: number }): Promise<{ artifact?: Artifact; error?: string }>;
   editArtifact(reference: ArtifactRef, patch: ArtifactPatch, options?: { change?: string; sendNow?: boolean }): Promise<{ error?: string }>;
   /** A tool call's widget: its HTML, CSP, input and result. */
@@ -1368,7 +1369,17 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       setServiceTier: (sessionId, serviceTier) => post({ op: "session.setServiceTier", sessionId, serviceTier }),
       setPermission: (sessionId, permission) => post({ op: "session.setPermission", sessionId, permission }),
       handoff: (sessionId, engine, model, effort, account) => post({ op: "session.handoff", sessionId, engine, model, effort, account }),
+      handoffToHost: async ({ sessionId, host, cwd, base, ...model }) => {
+        const reply = await ask({ op: "session.handoff", sourceSessionId: sessionId, destination: { host, cwd, base }, ...model }, 6 * 60_000);
+        if (reply.op !== "created" || typeof reply.sessionId !== "string") {
+          const error = reply.error ?? "Could not confirm the handover. Check the destination before trying again.";
+          return { error: /unknown op|missing `engine`|missing `sessionId`/.test(error) ? "Update Crew on both hosts to hand over between them." : error };
+        }
+        dispatch({ t: "server", msg: reply });
+        return {};
+      },
       linkSession: (sessionId, parent) => post({ op: "session.link", sessionId, parent }),
+      unlinkHandover: (sessionId) => post({ op: "session.link", sessionId, parent: null, unlinkHandover: true }),
       interrupt: (sessionId) => post({ op: "session.interrupt", sessionId }),
       loadPressure: (host, before) => {
         dispatch({ t: "pressureLoading", host });
@@ -1531,10 +1542,6 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         const reply = await ask(inboxOp({ op: "slack.inbox.search", query }), 10_000);
         return Array.isArray(reply.matches) ? reply.matches as SlackSearchHit[] : [];
       },
-      slackThreads: async (offset) => {
-        const reply = await ask(inboxOp({ op: "slack.inbox.threads", offset }), 30_000);
-        return reply.error ? { error: reply.error as string } : { threads: reply.threads as SlackThread[], more: !!reply.more };
-      },
       slackOpenThread: async (team, channel) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.openThread", team, channel }), 120_000);
         return reply.error ? { error: reply.error as string } : {};
@@ -1560,6 +1567,26 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       slackReact: async (team, channel, ts, name, add) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.react", team, channel, ts, name, add }), 30_000);
         return reply.error ? { error: reply.error as string } : {};
+      },
+      openMermaid: async (sessionId, path) => {
+        const reply = await ask({ op: "mermaid.openFile", sessionId, path }, 15_000);
+        return reply.id ? { id: String(reply.id) } : { error: reply.error ?? "The diagram could not be opened." };
+      },
+      openMarkdown: async (sessionId, path) => {
+        const reply = await ask({ op: "markdown.open", sessionId, path }, 15_000);
+        return typeof reply.id === "string" ? reply.id : undefined;
+      },
+      readMarkdown: async (sessionId, path) => {
+        const reply = await ask({ op: "markdown.get", sessionId, path }, 15_000);
+        return typeof reply.text === "string" ? { text: reply.text } : { error: reply.error ?? "The Markdown file could not be read." };
+      },
+      saveMarkdown: async (sessionId, path, base, text) => {
+        const reply = await ask({ op: "markdown.save", sessionId, path, base, text }, 15_000);
+        return reply.op === "markdown.saved" ? {} : { error: reply.error ?? "The Markdown file could not be saved." };
+      },
+      mermaidBoard: async ({ sessionId, id }, graph) => {
+        const reply = await ask({ op: "mermaid.toBoard", sessionId, id, graph }, 15_000);
+        return reply.id ? { id: String(reply.id) } : { error: reply.error ?? "The board could not be created." };
       },
       loadArtifact: async (sessionId, id, version) => {
         const reply = await ask({ op: "artifact.get", sessionId, id, ...version }, 15_000);

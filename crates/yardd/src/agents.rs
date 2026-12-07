@@ -1609,7 +1609,7 @@ async fn start_chat(
         "ref": reference,
     });
     let title = origin.and_then(|o| o["placeLabel"].as_str());
-    crate::ws::create_session(app, direct, &create, title, None, Some(&a.id), origin).await
+    crate::ws::create_session(app, direct, &create, title, None, Some(&a.id), origin, None).await
 }
 
 /// New agent: one with a placeholder name, set up in its conversation. An

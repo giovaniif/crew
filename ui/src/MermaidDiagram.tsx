@@ -1,39 +1,56 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 
-// Importing Mermaid only for diagrams keeps ordinary chat startup small.
-let renderer: Promise<typeof import("mermaid")["default"]> | undefined;
-function loadRenderer() {
-  return (renderer ??= import("mermaid").then(({ default: mermaid }) => {
-    const style = getComputedStyle(document.documentElement);
-    const token = (name: string) => style.getPropertyValue(name).trim();
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      suppressErrorRendering: true,
-      htmlLabels: false,
-      // Diagram directives cannot enable HTML labels, inject CSS or weaken sanitization.
-      secure: ["secure", "securityLevel", "startOnLoad", "maxTextSize", "maxEdges", "suppressErrorRendering", "htmlLabels", "dompurifyConfig", "themeCSS", "themeVariables", "fontFamily", "altFontFamily"],
-      theme: "base",
-      themeVariables: {
-        fontFamily: getComputedStyle(document.body).fontFamily,
-        fontSize: "14px",
-        primaryColor: token("--fill"),
-        primaryTextColor: token("--ink"),
-        primaryBorderColor: token("--line-strong"),
-        lineColor: token("--muted"),
-        secondaryColor: token("--side"),
-        tertiaryColor: token("--bg"),
-      },
-    });
-    return mermaid;
-  }).catch((error) => {
+export const diagramLimits = { limit: 1_000_000, outputLimit: 8_000_000, maxEdges: 10_000 };
+
+let renderer: Promise<typeof import("pele")> | undefined;
+export function loadRenderer() {
+  return (renderer ??= import("pele").catch((error) => {
     renderer = undefined;
     throw error;
   }));
 }
 
+export class MermaidRenderError extends Error {
+  constructor(message: string, readonly line: number) {
+    super(message);
+  }
+}
+
+const theme = {
+  bg: "--bg",
+  fg: "--ink",
+  muted: "--muted",
+  line: "--muted",
+  surface: "--fill",
+  "surface-alt": "--side",
+  border: "--line-strong",
+  accent: "--info",
+};
+
+export async function renderMermaid(source: string) {
+  const pele = await loadRenderer();
+  const computed = getComputedStyle(document.documentElement);
+  const variables = Object.entries(theme).map(([name, token]) =>
+    `--pele-${name}:${computed.getPropertyValue(token).trim()}`).join(";");
+  try {
+    const { svg, width, height, type } = pele.render(source, {
+      ...diagramLimits,
+      fontFamily: getComputedStyle(document.body).fontFamily,
+      fontSize: 14,
+      links: false,
+      images: false,
+    });
+    const themed = svg.replace(/^<svg\b[^>]*>/, (root) =>
+      `${root}<style>:root{${variables}}</style>`);
+    // Keep agent output inside an image document, outside the application DOM.
+    return { url: URL.createObjectURL(new Blob([themed], { type: "image/svg+xml" })), width, height, diagramType: type };
+  } catch (error) {
+    if (error instanceof pele.PeleError) throw new MermaidRenderError(error.message, error.line);
+    throw error;
+  }
+}
+
 export function MermaidDiagram({ source, complete }: { source: string; complete: boolean }) {
-  const id = `mermaid-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [showSource, setShowSource] = useState(false);
   const [result, setResult] = useState<{ source: string; url?: string; width?: number; error?: boolean } | null>(null);
   const current = complete && result?.source === source ? result : null;
@@ -43,18 +60,10 @@ export function MermaidDiagram({ source, complete }: { source: string; complete:
     if (!complete || empty) return;
     let live = true;
     let url: string | undefined;
-    loadRenderer().then(async (mermaid) => {
-      if (!live) return;
-      const { svg } = await mermaid.render(id, source);
-      if (!live) return;
-      // SVG images have no script, navigation or access to the host document.
-      // Never insert the renderer's markup into the React tree.
-      url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      // Mermaid's percentage width otherwise stretches small diagrams and text
-      // to fill the thread. Measure the SVG without mounting it in the document.
-      const root = new DOMParser().parseFromString(svg, "image/svg+xml").documentElement;
-      const width = Number(root.getAttribute("viewBox")?.trim().split(/[\s,]+/)[2]);
-      setResult({ source, url, width: Number.isFinite(width) && width > 0 ? width : undefined });
+    renderMermaid(source).then((rendered) => {
+      url = rendered.url;
+      if (live) setResult({ source, ...rendered });
+      else URL.revokeObjectURL(url);
     }).catch(() => {
       if (live) setResult({ source, error: true });
     });
@@ -62,7 +71,7 @@ export function MermaidDiagram({ source, complete }: { source: string; complete:
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [source, complete, empty, id]);
+  }, [source, complete, empty]);
 
   const status = !complete ? "Waiting for the diagram to finish…" : empty ? "Empty Mermaid diagram." : current?.error ? "Could not render diagram. Source is shown below." : !current?.url ? "Drawing diagram…" : null;
   return (
