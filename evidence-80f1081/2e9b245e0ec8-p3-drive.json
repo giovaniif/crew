@@ -1,0 +1,88 @@
+{
+  "ok": false,
+  "route": "session:s1a252cdc93b1",
+  "build": {
+    "sha": "a805b1ec1fe50023ba4635cc2d6f61d00a49a43c",
+    "short": "a805b1e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:19:07.630Z"
+  },
+  "dir": ".verify/evidence/board-calls",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 13491,
+      "steps": 13,
+      "failed": {
+        "step": 1,
+        "action": {
+          "expect": "css:.fold-row",
+          "text": "Drew Crew architecture · 16 nodes"
+        },
+        "reason": "expected \"css:.fold-row\" to contain \"Drew Crew architecture · 16 nodes\", got \"Worked for 0s",
+        "screenshot": ".verify/evidence/board-calls/fail-mobile-step1.png",
+        "aria": "- main:\n  - button \"Open sessions\"\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - heading \"Draw Crew architecture [draw-crew-board]\" [level=1]\n  - code: /tmp/yv-map-board-571481-mxdw6p2n/work/TEST-board\n  - button \"Set up iPhone app\"\n  - button \"Linked sessions\"\n  - button \"Workspace\"\n  - button \"Delete\"\n  - text: Draw Crew architecture [draw-crew-board] 8:19 PM\n  - button \"Worked for 0s · 1 other step\"\n  - text: 8:19 PM\n  - paragraph: Here is the architecture board.\n  - article:\n    - text: Crew architecture Board · 17 nodes\n    - button \"Open Crew architecture\": Open\n  - text: Add the build cache [update-crew-board board-2f3e53658d95a4ce8559bd6d9800e2a1342dcaab6231ad938e22cb2cb84be515] 8:19 PM\n  - button \"Worked for 0s · 1 other step\"\n  - text: 8:19 PM\n  - paragraph: I added the build cache.\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - 'button \"Session setup: Fake Fast, Default, Low, Ask first\"': Fake Fast · Low\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 38%\": iso-host 0% · 38%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/board-calls/board-thread-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 12646,
+      "steps": 13,
+      "failed": {
+        "step": 1,
+        "action": {
+          "expect": "css:.fold-row",
+          "text": "Drew Crew architecture · 16 nodes"
+        },
+        "reason": "expected \"css:.fold-row\" to contain \"Drew Crew architecture · 16 nodes\", got \"Worked for 0s",
+        "screenshot": ".verify/evidence/board-calls/fail-desktop-step1.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - button \"Sessions\" [expanded]\n  - button \"Draw Crew architecture [draw-crew-board] · Fake Fast · Idle\"\n  - button \"Archive Draw Crew architecture [draw-crew-board]\"\n  - button \"Actions for Draw Crew architecture [draw-crew-board]\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - heading \"Draw Crew architecture [draw-crew-board]\" [level=1]\n  - code: /tmp/yv-map-board-571481-mxdw6p2n/work/TEST-board\n  - button \"Set up iPhone app\"\n  - button \"Linked sessions\"\n  - button \"Collapse workspace\" [expanded]\n  - button \"Delete\"\n  - text: Draw Crew architecture [draw-crew-board] 8:19 PM\n  - button \"Worked for 0s · 1 other step\"\n  - text: 8:19 PM\n  - paragraph: Here is the architecture board.\n  - article:\n    - text: Crew architecture Board · 17 nodes\n    - button \"Open Crew architecture\": Open\n  - text: Add the build cache [update-crew-board board-2f3e53658d95a4ce8559bd6d9800e2a1342dcaab6231ad938e22cb2cb84be515] 8:19 PM\n  - button \"Worked for 0s · 1 other step\"\n  - text: 8:19 PM\n  - paragraph: I added the build cache.\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"Model Fake Fast\": Fake Fast\n  - 'button \"Account: Codex, Default\"'\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- region \"Workspace\":\n  - separator \"Resize the workspace pane\"\n  - button \"Terminal\" [pressed]\n  - button \"Subagents\"\n  - button \"Processes\"\n  - tablist \"Terminals\":\n    - tab \"1\" [selected]\n    - button \"Close terminal\"\n    - button \"New terminal\"\n    - button \"Attach\"\n  - textbox \"Terminal input\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 44%\": iso-host 0% · 44%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/board-calls/board-thread-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 1 {\"expect\":\"css:.fold-row\",\"text\":\"Drew Crew architecture · 16 nodes\"}: expected \"css:.fold-row\" to contain \"Drew Crew architecture · 16 nodes\", got \"Worked for 0s",
+      "hint": "see .verify/evidence/board-calls/fail-mobile-step1.png and the aria snapshot"
+    },
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 1 {\"expect\":\"css:.fold-row\",\"text\":\"Drew Crew architecture · 16 nodes\"}: expected \"css:.fold-row\" to contain \"Drew Crew architecture · 16 nodes\", got \"Worked for 0s",
+      "hint": "see .verify/evidence/board-calls/fail-desktop-step1.png and the aria snapshot"
+    }
+  ]
+}

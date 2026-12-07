@@ -1,0 +1,31 @@
+$ verify/yv map run board --timeout 360000
+# exit 0 after 32259 ms at 80f10813966f9d0e7a94e8dd188a3b1db42c4066
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "board",
+      "at": "2026-12-07T23:20:18.145Z",
+      "counts": {
+        "pass": 2
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "fit-group-frame",
+          "status": "pass",
+          "ms": 10373
+        },
+        {
+          "label": "compact-tool-calls",
+          "status": "pass",
+          "ms": 10201
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+

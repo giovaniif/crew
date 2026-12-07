@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "route": "session:s1a252ce8a5f1",
+  "build": {
+    "sha": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+    "short": "80f1081",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:19:57.074Z"
+  },
+  "dir": ".verify/evidence/board-calls",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4295,
+      "steps": 13,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/board-calls/board-thread-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/board-calls/board-call-input-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 5186,
+      "steps": 13,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/board-calls/board-thread-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/board-calls/board-call-input-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

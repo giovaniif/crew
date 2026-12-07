@@ -1,0 +1,99 @@
+{
+  "ok": false,
+  "route": "session:s1a252cdc93b1",
+  "build": {
+    "sha": "a805b1ec1fe50023ba4635cc2d6f61d00a49a43c",
+    "short": "a805b1e",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:19:07.630Z"
+  },
+  "dir": ".verify/evidence/board-fit",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3567,
+      "steps": 9,
+      "failed": {
+        "step": 3,
+        "action": {
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group path\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "equals": true
+        },
+        "reason": "eval returned false, expected true",
+        "screenshot": ".verify/evidence/board-fit/fail-mobile-step3.png",
+        "aria": "- main:\n  - button \"Open sessions\"\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - heading \"Draw Crew architecture [draw-crew-board]\" [level=1]\n  - code: /tmp/yv-map-board-571481-mxdw6p2n/work/TEST-board\n  - button \"Set up iPhone app\"\n  - button \"Linked sessions\"\n  - button \"Workspace\"\n  - button \"Delete\"\n  - text: Draw Crew architecture [draw-crew-board] 8:19 PM\n  - button \"Worked for 0s · 1 other step\"\n  - text: 8:19 PM\n  - paragraph: Here is the architecture board.\n  - article:\n    - text: Crew architecture Board · 16 nodes\n    - button \"Open Crew architecture\": Open\n  - textbox \"Message\":\n    - /placeholder: Reply\n  - button \"Attach files\"\n  - button \"New design with Claude\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - 'button \"Session setup: Fake Fast, Default, Low, Ask first\"': Fake Fast · Low\n  - button \"Send\" [disabled]\n- dialog \"Crew architecture\":\n  - region \"Crew architecture\":\n    - button \"Close artifact\"\n    - heading \"Crew architecture\" [level=2]\n    - text: Board · 16 nodes\n    - toolbar \"Board tools\":\n      - button \"Sketch\" [pressed]\n      - button \"Clean\"\n      - button \"select\" [pressed]\n      - button \"pan\"\n      - button \"draw\"\n      - button \"Sticky note\"\n      - button \"Zoom out\": −\n      - button \"Reset zoom\": 100%\n      - button \"Zoom in\": +\n      - button \"Export Excalidraw\"\n    - region \"Architecture diagram\":\n      - group \"Crew architecture\":\n        - text: Harnesses\n        - button \"iPhone app\"\n        - button \"Mac app (Tauri)\"\n        - button \"web UI (React)\"\n        - button \"yardd\": yardd Rust daemon\n        - button \"yard-claude (Bun)\"\n        - button \"codex app-server\"\n        - button \"gemini\"\n        - button \"grok\"\n        - button \"opencode\"\n        - button \"Claude Agent SDK\"\n        - button \"event log (SQLite)\"\n        - button \"remote hosts (hub)\"\n        - button \"Slack apps of mates\"\n        - button \"terminals (PTY)\"\n        - button \"build-box (host)\"\n        - button \"Hub must survive a yardd restart. Check?\"\n        - text: WebSocket\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 38%\": iso-host 0% · 38%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/board-fit/fitted-sketch-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group path\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 6344,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/board-fit/fitted-sketch-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/board-fit/fitted-clean-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group path\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group rect\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 3 {\"eval\":\"(() => { const surface = document.querySelector(\\\".board-surface\\\").getBoundingClientRect(); const frame = document.querySelector(\\\".board-surface .board-group path\\\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()\",\"equals\":true}: eval returned false, expected true",
+      "hint": "see .verify/evidence/board-fit/fail-mobile-step3.png and the aria snapshot"
+    }
+  ]
+}

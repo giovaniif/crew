@@ -1,0 +1,97 @@
+{
+  "ok": true,
+  "route": "session:s1a252ce8a5f1",
+  "build": {
+    "sha": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+    "short": "80f1081",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:19:57.074Z"
+  },
+  "dir": ".verify/evidence/board-fit",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4477,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/board-fit/fitted-sketch-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/board-fit/fitted-clean-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group path\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group rect\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 5339,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/board-fit/fitted-sketch-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/board-fit/fitted-clean-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group path\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "value": true
+        },
+        {
+          "step": 8,
+          "eval": "(() => { const surface = document.querySelector(\".board-surface\").getBoundingClientRect(); const frame = document.querySelector(\".board-surface .board-group rect\").getBoundingClientRect(); return frame.left >= surface.left + 4 && frame.right <= surface.right - 4 && frame.top >= surface.top + 4 && frame.bottom <= surface.bottom - 4; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

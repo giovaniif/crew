@@ -1,0 +1,292 @@
+{
+  "v": 1,
+  "claim": "The board fits the padded group frames, and board tool calls show a compact summary with expandable JSON.",
+  "repo": "/home/giovani/.cache/crew-w3-proof/polish",
+  "base": "0aad707d78598a094a4c62faa7811fc4e6bd8a12",
+  "head": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/board_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/codex.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/agentTools.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/history.ts"
+    },
+    {
+      "status": "M",
+      "path": "sidecar/yard-claude/src/tools.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/board/BoardEditor.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/README.md"
+    },
+    {
+      "status": "A",
+      "path": "verify/features/board.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T23:18:34.149Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "a805b1ec1fe50023ba4635cc2d6f61d00a49a43c",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "30e2e014fca830726c071e07d75818092db3cdec3bf3645fae8c5c929d9aff58"
+        }
+      ],
+      "addedAt": "2026-12-07T23:18:34.225Z",
+      "cmd": "verify/yv map run board --timeout 360000",
+      "exit": 1
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a805b1ec1fe50023ba4635cc2d6f61d00a49a43c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "9a4dd0273c4a147008e71efd00c5a62b04b6345bcb2a6748159f2bb3dc958549"
+        },
+        {
+          "path": "p2-fitted-sketch-mobile.png",
+          "sha256": "6ef310a66a90987d7d509baeee0953de6f25b6bb7e649cfe5a1917ab9dcaf0de"
+        },
+        {
+          "path": "p2-fail-mobile-step3.png",
+          "sha256": "6ef310a66a90987d7d509baeee0953de6f25b6bb7e649cfe5a1917ab9dcaf0de"
+        },
+        {
+          "path": "p2-fitted-sketch-desktop.png",
+          "sha256": "fa891bd983dbfa33464685c9e7812ad382374e7e44942964d230300fe7fa9772"
+        },
+        {
+          "path": "p2-fitted-clean-desktop.png",
+          "sha256": "2a8426317ac9488377b94f8f19b8959598ca14e62cf4f5171622ceac9c121da7"
+        }
+      ],
+      "addedAt": "2026-12-07T23:19:45.602Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a805b1ec1fe50023ba4635cc2d6f61d00a49a43c",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "2e9b245e0ec86cc28485e391bdca16c05469d7f2afa0c4e562663c15d0de743a"
+        },
+        {
+          "path": "p3-board-thread-mobile.png",
+          "sha256": "4aa5339cd9b46d8b61bc1afc38b273523506881fa6314e0940d879345fbba452"
+        },
+        {
+          "path": "p3-fail-mobile-step1.png",
+          "sha256": "4aa5339cd9b46d8b61bc1afc38b273523506881fa6314e0940d879345fbba452"
+        },
+        {
+          "path": "p3-board-thread-desktop.png",
+          "sha256": "d7760e0d825acc439ff1e8a4671426c8f05a4f39e068a81ddd91c8be21b89af8"
+        },
+        {
+          "path": "p3-fail-desktop-step1.png",
+          "sha256": "e9bef6808e1899b53f2939ca15a89668b392f12ede199f9c1a1aa63f8b433586"
+        }
+      ],
+      "addedAt": "2026-12-07T23:19:45.650Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "a170466079a7a9df2e7746b98dea4379fca53647a43f51993617c2752ed7db06"
+        }
+      ],
+      "addedAt": "2026-12-07T23:19:45.744Z",
+      "cmd": "verify/yv design-check --base 0aad707d7859",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "note",
+      "at": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-p4-C1-board-A.png",
+          "sha256": "d67fde40efd514657549da92ba1e9efb6d25de74816f552d5df1e6043613cdb6"
+        },
+        {
+          "path": "p5-p4-C1-board-B.png",
+          "sha256": "d8cf74b26c8000f6514470cde10c4a2321f4e2e0fbdceb2ac7d4d5230637e3d7"
+        },
+        {
+          "path": "p5-p4-C1-iphone.png",
+          "sha256": "ed891bf8782554cd6f13d23227d8cd561e1391616155801bf6f7fa757ea994c3"
+        }
+      ],
+      "addedAt": "2026-12-07T23:19:45.834Z",
+      "text": "Approved C1 reference drawings."
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "e2eb5bdd54c6ad09ffa38b79cfecce222573429708d45b60dd382101e4de2556"
+        }
+      ],
+      "addedAt": "2026-12-07T23:19:45.888Z",
+      "cmd": "verify/yv map run board --timeout 360000",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "a0b680a379f765c493c6f6495084db2aee4a420c4ad3327cfa0e905b709350b5"
+        },
+        {
+          "path": "p7-fitted-sketch-mobile.png",
+          "sha256": "d670dce7a5f96112b0c83664d59486f5a01cad9e85fa9f9a9f9e5b7b86edc869"
+        },
+        {
+          "path": "p7-fitted-clean-mobile.png",
+          "sha256": "e2b6c91b503660d297e8704f5a66a6ca294f2798e7249c0fae57e07f5ef6304b"
+        },
+        {
+          "path": "p7-fitted-sketch-desktop.png",
+          "sha256": "90d7761f455763ad0863164815961357c6ffca2e89c37f050579b4c7dd73967c"
+        },
+        {
+          "path": "p7-fitted-clean-desktop.png",
+          "sha256": "c493a2af68804829d76efcd18d5d99291b40076123f29510bd6590e02fb7de39"
+        }
+      ],
+      "addedAt": "2026-12-07T23:20:18.195Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "80f10813966f9d0e7a94e8dd188a3b1db42c4066",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "95d2de8dbe3f0b17e13a894089e23e751a0f2737a56a71afa20c55e8480fd7de"
+        },
+        {
+          "path": "p8-board-thread-mobile.png",
+          "sha256": "1940126a0a88ccc6c14e3c4a37b02ae136921f5ca10a1794b16a6cfdd2dc84a8"
+        },
+        {
+          "path": "p8-board-call-input-mobile.png",
+          "sha256": "ebc9808ffce62bb4c1cb673640d29d9fb03ff86a3205bcf73b3f2f8f76182488"
+        },
+        {
+          "path": "p8-board-thread-desktop.png",
+          "sha256": "0fbdcfa2ac02ae39e0f0a67bc0fb8373dfd00f34ce449a9c7f62be6050d063c9"
+        },
+        {
+          "path": "p8-board-call-input-desktop.png",
+          "sha256": "e9c7de70562483f4861030f3486fe7920ecddafd02c75810c46e2f52844c5d20"
+        }
+      ],
+      "addedAt": "2026-12-07T23:20:18.245Z",
+      "failedApi": []
+    }
+  ]
+}
