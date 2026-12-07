@@ -1181,11 +1181,29 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .design-field textarea.field { height: auto; padding: 8px 12px; font-family: inherit; line-height: 1.45; resize: vertical; }
 .design-field textarea.field.mono { font-family: var(--mono); }
 .design-accounts { display: grid; border: 1px solid var(--line-strong); border-radius: 10px; }
-.design-account { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 12px; flex-wrap: wrap; }
+.design-account { display: flex; align-items: flex-start; gap: 10px; min-height: 40px; padding: 10px 12px; }
+.design-account input { margin-top: 3px; }
+.design-account-main { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.design-account-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.design-login { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.design-plan { flex: none; margin-left: auto; padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 999px; white-space: nowrap; }
+.design-meters { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.design-meter { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.design-bar { display: inline-block; width: 48px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--fill); }
+.design-bar > span { display: block; height: 100%; background: var(--ok); }
+.design-bar.warn > span { background: var(--warn); }
+.design-bar.high > span { background: var(--bad-ink); }
+.design-low { justify-self: start; padding: 2px 8px; border-radius: 6px; color: var(--warn-ink); background: var(--warn-fill); }
+.design-relogin { height: auto; padding: 0; color: inherit; text-decoration: underline; }
+.design-remember { display: flex; align-items: center; gap: 8px; }
+.design-pick { gap: 6px; }
+.anchored-popover.design-pop { width: min(400px, calc(100vw - 24px)); display: grid; gap: 10px; }
+.design-pop-head { display: grid; gap: 1px; }
+.design-pop-note { margin: 0; }
 .design-account + .design-account { border-top: 1px solid var(--line); }
 .design-account.off { color: var(--muted); }
 .design-account-name { font-weight: 500; }
-.design-ok { margin-left: auto; color: var(--ok-ink); }
+.design-ok { color: var(--ok-ink); }
 .design-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .design-sizes { display: grid; gap: 6px; }
 .design-size { display: flex; align-items: center; gap: 8px; }
