@@ -519,6 +519,18 @@ marks the place as needing approval. The Slack map exercises the list and its
 approval card at both viewports in `allow-from-an-agents-app` and follows the
 Slack-origin badge in `answer-in-the-slack-thread`.
 
+### matching-custom-colours
+A mate's preset is light and its bubble uses the face's base colour. A custom
+colour picked from the conversation survives reload. Text, inline code and
+links meet 4.5:1 contrast against both backgrounds.
+
+```sh
+yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-check `main` and [the docs](https://example.com)"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+OPEN='{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"}'
+MATCH='{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()","equals":true}'
+yv drive agents --viewport "$vp" --steps "[$OPEN,{\"expect\":\"css:.mate-bubble\"},{\"shot\":\"preset\"},$MATCH,{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor.match(/\\\\d+/g).every(n => Number(n) > 145)\",\"equals\":true},{\"click\":\"role:button:Face and colour of TEST-Reviewer\"},{\"fill\":\"label:Custom colour\",\"value\":\"#513e70\"},{\"click\":\"role:button:Apply custom colour\"},{\"expect\":\"css:.mate-bubble\"},$MATCH,{\"shot\":\"custom-picker\"},{\"press\":\"Escape\"},{\"reload\":true},{\"expect\":\"css:.mate-bubble\"},{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor\",\"equals\":\"rgb(81, 62, 112)\"},$MATCH,{\"shot\":\"custom\"}]"
+```
+
 ## Gotchas
 
 - Real engines are not exercised here: the scripted Codex echoes what the user
