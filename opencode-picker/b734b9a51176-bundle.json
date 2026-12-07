@@ -1,0 +1,137 @@
+{
+  "v": 1,
+  "claim": "Keep Model and Permission separate for a long OpenCode model label at desktop widths and fit them in mobile setup.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-opencode-model-picker-width",
+  "base": "617b3343cc940446cdfd555c7c97f60307c18de0",
+  "head": "af1bb0901ae6c74c1aa47e1c4b6ce6aa19d58475",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/models.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:53:52.564Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "fix",
+      "at": "af1bb0901ae6c74c1aa47e1c4b6ce6aa19d58475",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "6a35ff81cd7feeba38c1d18357da3272a8840c7bbdbe60709cd273ce7d53c573"
+        },
+        {
+          "path": "p1-composer-desktop.png",
+          "sha256": "dc5db60f33e4e1a73d840c5aea6c8a6e1088fd7d7f03ff005b6009b5529019ee"
+        },
+        {
+          "path": "p1-model-picker-desktop.png",
+          "sha256": "90006bcf42cf648d237d98a51fe9e4c774be8aeeeb3caffdf20caa86cb376470"
+        },
+        {
+          "path": "p1-2-drive.json",
+          "sha256": "1d40a8c7f90c1647f02533a9e9de07f8bd3e8750d5b6aa79b1e59544c9098fe1"
+        },
+        {
+          "path": "p1-mate-setup-mobile.png",
+          "sha256": "98bccc1fe022bd9f41ed6a18ee1d3858ad8c146857f5e5612204a4e5fe853d52"
+        }
+      ],
+      "addedAt": "2026-12-07T19:53:52.612Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "head",
+      "kind": "design",
+      "at": "af1bb0901ae6c74c1aa47e1c4b6ce6aa19d58475",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-design.json",
+          "sha256": "0f39b6a61615ded56822cb4f09839a205c7d91301ae88b495edc3426290c4626"
+        }
+      ],
+      "addedAt": "2026-12-07T19:53:52.656Z",
+      "cmd": "verify/yv design-check --base 617b3343cc94",
+      "exit": 0
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "test",
+      "at": "af1bb0901ae6c74c1aa47e1c4b6ce6aa19d58475",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "be53ed5ec84a3974aed768f845cefb62f8aac7354e086a279f25acc680360817"
+        }
+      ],
+      "addedAt": "2026-12-07T19:53:52.743Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "527423482132815835371f2c0637cdacbffb239e",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "9018cbbe3c9e92f4b096f7d7f86c4f30f069f3c0c7df395dd1e89e908f932b43"
+        },
+        {
+          "path": "p4-composer-desktop.png",
+          "sha256": "ff475186441e241e99f91aeea0698e8c6062b4956026bcc491d86b646318e3a5"
+        },
+        {
+          "path": "p4-fail-desktop-step3.png",
+          "sha256": "cd069eb92de6d40677b5e103fb3e69af66377f97131227ced7a972bcc0f7942f"
+        }
+      ],
+      "addedAt": "2026-12-07T19:53:53.620Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "527423482132815835371f2c0637cdacbffb239e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "6212fc097e96d26ffd6fb048ac587f5e5f03afdb020f249eb0f50f3a24a1a87e"
+        }
+      ],
+      "addedAt": "2026-12-07T19:53:53.665Z",
+      "cmd": "CARGO_BUILD_JOBS=2 YV_ISO=opencode-verify-base bash /tmp/crew-opencode-before.sh",
+      "exit": 1
+    }
+  ]
+}

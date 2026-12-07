@@ -1,0 +1,60 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "527423482132815835371f2c0637cdacbffb239e",
+    "short": "5274234",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:52:31.386Z"
+  },
+  "dir": ".verify/opencode-picker-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 13953,
+      "steps": 9,
+      "failed": {
+        "step": 3,
+        "action": {
+          "expect": {
+            "role": "button",
+            "name": "Model DeepSeek V4.1 Flash 1017 Extended Context Preview (OpenCode Go)"
+          }
+        },
+        "reason": "for: Timeout 10000ms exceeded.",
+        "screenshot": ".verify/opencode-picker-desktop/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-OpenCode mate · Idle\"\n    - button \"Actions for TEST-OpenCode mate\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - button \"Face and colour of TEST-OpenCode mate\"\n  - heading \"TEST-OpenCode mate\" [level=1]:\n    - button \"TEST-OpenCode mate\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n- button \"Face and colour of TEST-OpenCode mate\"\n- heading \"Message TEST-OpenCode mate\" [level=1]\n- paragraph:\n  - button \"Add what it is for\"\n- textbox \"Message\":\n  - /placeholder: Message TEST-OpenCode mate\n- button \"Attach files\"\n- button \"Dictate\"\n- 'button \"Mate setup: DeepSeek V4.1 Flash 1017 Extended Context Preview (OpenCode Go), Full access\"': DeepSeek V4.1 Flash 1017 Extended Context Preview (OpenCode Go)\n- button \"Send\" [disabled]\n- button \"iso-host\"\n- text: Works in its own folder\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 70%\": iso-host 0% · 70%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/opencode-picker-desktop/composer-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelector('.composer').style.width = '560px'",
+          "value": "560px"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"expect\":{\"role\":\"button\",\"name\":\"Model DeepSeek V4.1 Flash 1017 Extended Context Preview (OpenCode Go)\"}}: for: Timeout 10000ms exceeded.",
+      "hint": "see .verify/opencode-picker-desktop/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}
