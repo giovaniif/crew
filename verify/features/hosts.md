@@ -278,5 +278,35 @@ yv api '{"op":"host.remove","hostId":"{{signin_id}}"}' --wait '{"op":"hosts"}'
 yv iso down --name map-hosts-signin
 ```
 
+### handover-to-another-host
+Viewports: both
+Handover can continue on another host using a destination project. The
+brief reaches the new session and Linked sessions opens the original.
+
+```sh
+PORT=$(yv iso up --name map-hosts-handover --host-name TEST-handover | jq -er .iso.port)
+trap 'yv iso down --name map-hosts-handover' EXIT
+yv iso seed --name map-hosts-handover --profile empty
+yv var set handover_repo "$(yv var get repo --iso map-hosts-handover | jq -er .value)"
+yv api '{"op":"host.add","name":"TEST-handover","kind":"direct","url":"ws://127.0.0.1:'"$PORT"'/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-handover","status":"connected"}]}' --save handover_host='hosts[name=TEST-handover].id'
+for vp in desktop mobile; do
+  prompt="TEST-Cross-host handover $vp"
+  yv api "$(jq -nc --arg text "$prompt" '{op:"session.create",engine:"codex",model:"fake-fast",effort:"low",cwd:"{{repo}}",worktree:true,text:$text}')" --wait '{"op":"created"}' --save handover_source=sessionId
+  for i in $(seq 50); do yv state --expect '{"sessions":[{"id":"{{handover_source}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
+  STEPS=$(jq -nc --arg prompt "$prompt" --arg vp "$vp" '
+  (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) +
+  [{click:("role:button:Actions for " + $prompt)},{click:"role:menuitem:Handover…"},
+   {shot:"handover"},{click:"role:button:Host"},{click:"role:menuitemradio:TEST-handover"},
+   {click:"role:button:Choose folder"},{fill:"label:Folder",value:"{{handover_repo}}/"},{press:"Enter"},
+   {expect:{role:"button",name:"Handover",exact:true},enabled:true},{shot:"destination"},
+   {click:{role:"button",name:"Handover",exact:true}},{expect:"css:.thread",text:"on another host"},
+   {click:"role:button:Linked sessions"},{expect:{css:".session-link",hasText:"Parent"}},
+   {shot:"linked"},{click:{css:".session-link",hasText:"Parent"}},
+   {eval:"location.hash",equals:"#/s/{{handover_source}}"}]')
+  yv drive 'session:{{handover_source}}' --viewport "$vp" --out ".verify/host-handover-$vp" --steps "$STEPS"
+done
+yv api '{"op":"host.remove","hostId":"{{handover_host}}"}' --wait '{"op":"hosts"}'
+```
+
 ## Gotchas
 - Isolated environments replace `ssh` with `verify/fakes/ssh`, which always fails like an unreachable host.
