@@ -1,0 +1,207 @@
+{
+  "v": 1,
+  "claim": "New: a Review page reads a session's PR as a story next to how it was built; Ask why and comments go to the session; Merge and Approve via gh",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-want-you-to-help-cb27",
+  "base": "3b0acd5766efdb5e39de12b65bd37876995f3d9e",
+  "head": "0da0060bf546994f915e591e001837bb5035e078",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/naming.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/pr.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/private.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/review.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/codex"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/review.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/ReviewPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/SessionPullRequest.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/review.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/review.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/fakes/gh"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/README.md"
+    },
+    {
+      "status": "A",
+      "path": "verify/features/review.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/iso.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T18:32:45.296Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "0da0060bf546994f915e591e001837bb5035e078",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T18:32:47.930Z",
+      "text": "no-repro: new feature; the base has no Review page"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "0da0060bf546994f915e591e001837bb5035e078",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-07T18:32:47.972Z",
+      "text": "no-failing-test: new feature; crates/yardd/tests/review.rs and ui/src/review.test.ts test code that does not exist on base"
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "0da0060bf546994f915e591e001837bb5035e078",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "22e39a534740b6aabd70ce6a550bcd3084be9085ddf0bee9d052c9ac95608980"
+        },
+        {
+          "path": "p3-review-default-mobile.png",
+          "sha256": "3333bbdd9319a19db8223ce64446e02845e432a3fe99b76fba4e33208b15859c"
+        },
+        {
+          "path": "p3-review-default-desktop.png",
+          "sha256": "79c08e9ad3aec46ffe67dd897bdb546240900b2ea4fa8c886ba2ccb6915d995d"
+        }
+      ],
+      "addedAt": "2026-12-07T18:33:11.652Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "0da0060bf546994f915e591e001837bb5035e078",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "14f900016052d057821b8e35f713b3e413614467de583c07f6eefb62b2e19ca9"
+        }
+      ],
+      "addedAt": "2026-12-07T18:33:20.826Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test review && (cd ui && bun test src/review.test.ts)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "0da0060bf546994f915e591e001837bb5035e078",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "9f1f98b7e9f51a86da790554662b3fa6fa95133ce6d2c8ca6fbde1b7d16febd1"
+        }
+      ],
+      "addedAt": "2026-12-07T18:33:24.572Z",
+      "cmd": "verify/yv design-check --base 3b0acd5766ef",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "0da0060bf546994f915e591e001837bb5035e078",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-map-review.json",
+          "sha256": "1d3492baa7c6e0d7513243d1d994cbfc78b3bd9559510456a43f0d42c391c377"
+        }
+      ],
+      "addedAt": "2026-12-07T18:36:17.856Z",
+      "cmd": "verify/yv map run review",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "review/review-opens-from-the-session-header",
+        "review/a-chapter-opens-to-its-why-and-code",
+        "review/build-order-and-keys",
+        "review/ask-why-goes-to-the-session-and-the-answer-shows-in-place",
+        "review/comments-queue-then-go-together",
+        "review/the-history-sheet-on-a-phone",
+        "review/merge-asks-first-then-merges"
+      ]
+    }
+  ]
+}

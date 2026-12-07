@@ -1,0 +1,52 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "review",
+      "at": "2026-12-07T18:37:00.460Z",
+      "counts": {
+        "pass": 7
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "review-opens-from-the-session-header",
+          "status": "pass",
+          "ms": 8826
+        },
+        {
+          "label": "a-chapter-opens-to-its-why-and-code",
+          "status": "pass",
+          "ms": 4247
+        },
+        {
+          "label": "build-order-and-keys",
+          "status": "pass",
+          "ms": 4034
+        },
+        {
+          "label": "ask-why-goes-to-the-session-and-the-answer-shows-in-place",
+          "status": "pass",
+          "ms": 5064
+        },
+        {
+          "label": "comments-queue-then-go-together",
+          "status": "pass",
+          "ms": 10227
+        },
+        {
+          "label": "the-history-sheet-on-a-phone",
+          "status": "pass",
+          "ms": 4094
+        },
+        {
+          "label": "merge-asks-first-then-merges",
+          "status": "pass",
+          "ms": 5058
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

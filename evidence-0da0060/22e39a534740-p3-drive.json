@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "route": "session:s1a251ad70cc8",
+  "build": {
+    "sha": "0da0060bf546994f915e591e001837bb5035e078",
+    "short": "0da0060",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T18:24:55.785Z"
+  },
+  "dir": ".verify/evidence/review-page-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3777,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/review-page-head/review-default-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "[...document.querySelectorAll(\".rv-ch-title\")].map(e => e.textContent)",
+          "value": [
+            "Add the greeting function",
+            "Greeting tests"
+          ]
+        },
+        {
+          "step": 5,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 3196,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/review-page-head/review-default-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "[...document.querySelectorAll(\".rv-ch-title\")].map(e => e.textContent)",
+          "value": [
+            "Add the greeting function",
+            "Greeting tests"
+          ]
+        },
+        {
+          "step": 5,
+          "eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

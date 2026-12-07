@@ -1,0 +1,20 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test review && (cd ui && bun test src/review.test.ts)
+# exit 0 after 1465 ms at 0da0060bf546994f915e591e001837bb5035e078
+
+
+running 2 tests
+test a_branch_without_a_pull_request_says_so ... ok
+test the_review_links_code_to_the_session_and_a_story_is_written_once_per_head ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+
+bun test v1.4.4 (38afee6c8)
+
+   Compiling yardd v0.33.3 (/home/giovani/.yard/wt/better-than-claude-code/yard-i-want-you-to-help-cb27/crates/yardd)
+    Finished `test` profile [unoptimized] target(s) in 0.90s
+     Running tests/review.rs (target/debug/build/yardd/3da33f9d1a98468b/out/review-3da33f9d1a98468b)
+
+ 10 pass
+ 0 fail
+ 33 expect() calls
+Ran 10 tests across 1 file. [12.00ms]

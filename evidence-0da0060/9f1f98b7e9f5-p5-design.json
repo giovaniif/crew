@@ -1,0 +1,180 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "3b0acd5766efdb5e39de12b65bd37876995f3d9e",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/App.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/ReviewPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/SessionPullRequest.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/protocol.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/review.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "ui/src/review.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/store.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/styles.css"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 191,
+      "text": "<div className=\"rv-empty\">{error ? <><p>{error}</p><button className=\"btn\" onClick={load}>Try again</button></> : <p className=\"muted\">Reading the pull request…</p>}</div>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 227,
+      "text": "<button aria-pressed={order === \"story\"} onClick={() => setOrder(\"story\")}>Story</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 228,
+      "text": "<button aria-pressed={order === \"build\"} onClick={() => setOrder(\"build\")}>Build order</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 239,
+      "text": "<button className=\"rv-link\" aria-expanded={askOpen} onClick={() => setAskOpen(!askOpen)}>Your ask {askOpen ? \"▾\" : \"›\"}</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 246,
+      "text": "{!writing && !data.writing && <button className=\"rv-link\" onClick={write}>{storyError || stale ? \"Write it\" : \"\"}</button>}",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 319,
+      "text": "<button className=\"rv-tl-title\" onClick={() => chapters.some((c) => c.key === s.key) && onChapter(s.key)}>{s.title}</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 322,
+      "text": "<button className={`rv-tl-row k-${m.kind} ${open === m.id ? \"open\" : \"\"}`} title={m.text ?? m.label} onClick={() => onMoment(m)}>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 349,
+      "text": "<button className=\"rv-link\" onClick={onSession}>Open in session ↗</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 360,
+      "text": "<button key={m.id} className={`rv-step k-${m.kind}`} onClick={() => onMoment(m)}>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 383,
+      "text": "<button className=\"rv-ch-toggle\" aria-expanded={open} onClick={onToggle}>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 398,
+      "text": "{cite && <button className=\"rv-chip\" onClick={() => onCite(cite.id)} title={cite.text ?? cite.label}>{clock(cite.at) || \"moment\"}</button>}",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 431,
+      "text": "<button aria-label=\"Comment on this line\" onClick={() => onComment(target)}>+</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 432,
+      "text": "<button aria-label=\"Ask why about this line\" onClick={() => onAsk(target)}>?</button>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 498,
+      "text": "<button className={`rv-st ${checks[0]}`} aria-expanded={detail === \"checks\"} onClick={() => setDetail(detail === \"checks\" ? null : \"checks\")}>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "ui/src/ReviewPage.tsx",
+      "line": 507,
+      "text": "<button className={`rv-st ${roll.open ? \"warn\" : \"\"}`} aria-expanded={detail === \"threads\"} onClick={() => setDetail(detail === \"threads\" ? null : \"threads\")}>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    }
+  ],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}
