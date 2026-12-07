@@ -136,8 +136,8 @@ done
 
 ### a-mirrored-prompt-stays-out-of-the-queue
 Viewports: both
-A Crew prompt appears once while the mate is working. The fake delivers its
-Slack echo before answering the send, and the echo never enters the queue.
+A Crew prompt appears once while the mate is working. Slack echoes the
+mirrored DM with its original timestamp, and the echo stays out of the queue.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant-echo"}' --wait '{"op":"slack","ref":"grant-echo"}'
@@ -150,10 +150,14 @@ for i in $(seq 100); do
   yv state --full | jq -e --arg id "$(v reviewer)" '.snapshot.slack.agentApps[$id].state == "connected"' >/dev/null && break
   sleep 0.1
 done
-set_dm_echo() { curl -sf -XPOST "$(v slack)/_fake/dm-echo" -d "{\"on\":$1}" >/dev/null; }
-trap 'set_dm_echo false' EXIT
-set_dm_echo true
 yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-check the queue [slow]"}' --wait '{"op":"created"}' --save echo_sid=sessionId
+mirror() { curl -sf "$(v slack)/_fake/state" | jq -ec '.posts[] | select(.channel == "D0OWNER" and .app == "you" and .text == "TEST-check the queue [slow]") | {app:"agent", channel, user:"UOWNER", ts, text}'; }
+for i in $(seq 100); do mirror >/dev/null && break; sleep 0.1; done
+ACK=$(curl -sf -XPOST "$(v slack)/_fake/message" -d "$(mirror)" | jq -er '.envelopes[0]')
+for i in $(seq 100); do
+  curl -sf "$(v slack)/_fake/state" | jq -e --arg ack "$ACK" '.acks | index($ack)' >/dev/null && break
+  sleep 0.1
+done
 STEPS='[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Working"},{"expect":{"css":".thread .bubble","hasText":"TEST-check the queue [slow]"},"count":1},{"shot":"while-working"},{"expect":"css:.pending-row","count":0}]'
 for vp in desktop mobile; do
   yv drive agents --viewport "$vp" --steps "$STEPS" --out ".verify/slack-echo-$vp"

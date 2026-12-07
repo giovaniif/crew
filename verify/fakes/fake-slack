@@ -91,8 +91,6 @@
 //   GET  /_fake/state                  {connections, opens, acks, calls, posts, ephemerals, reactions, manifests, updates, icons, deleted, marks}
 // The owner's posts (his user token: chat.postMessage, reactions, conversations.mark)
 // are recorded too, posts with `app: "you"`.
-// YARD_TEST_SLACK_DM_ECHO=1 (or POST /_fake/dm-echo {on: true}) returns
-// user-token posts in the owner's DM to the agent's app before the Web API responds.
 
 const args = process.argv.slice(2);
 const arg = (name) => {
@@ -163,7 +161,6 @@ const DAY = 86400;
 // YARD_TEST_SLACK_SLOW: JSON of "method" or "method:channel" to a delay in ms,
 // a Web API call Slack is slow to answer.
 const SLOW = JSON.parse(process.env.YARD_TEST_SLACK_SLOW || "{}");
-let dmEcho = process.env.YARD_TEST_SLACK_DM_ECHO === "1";
 
 const inbox = {
   D0ANA: { kind: "im", user: "UANA", members: ["UOWNER", "UANA"], messages: [] },
@@ -547,23 +544,13 @@ const server = Bun.serve({
       if (method === "conversations.history" && delay > 0) await Bun.sleep(delay);
       const slow = SLOW[`${method}:${p.channel ?? ""}`] ?? SLOW[method] ?? 0;
       if (slow > 0) await Bun.sleep(slow);
-      const result = api(method, p, auth, server.port);
-      if (dmEcho && method === "chat.postMessage" &&
-          tokenKind(auth) === "user" && p.channel === "D0OWNER" && result.ok) {
-        events({ ...result.message, app: "agent", channel: p.channel });
-        await Bun.sleep(300);
-      }
-      return json(result);
+      return json(api(method, p, auth, server.port));
     }
     // A person's picture: a plain green square.
     if (url.pathname.startsWith("/_fake/face/")) {
       return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#2eb67d"/></svg>', { headers: { "content-type": "image/svg+xml" } });
     }
     if (url.pathname === "/_fake/message" && req.method === "POST") return json(events(await req.json()));
-    if (url.pathname === "/_fake/dm-echo" && req.method === "POST") {
-      dmEcho = (await req.json()).on === true;
-      return json({ ok: true });
-    }
     if (url.pathname === "/_fake/channel" && req.method === "POST") {
       const p = await req.json();
       inbox[p.id] = { kind: p.private ? "group" : "channel", name: p.name, members: ["UOWNER", "UANA"], messages: [] };
