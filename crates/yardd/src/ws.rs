@@ -463,6 +463,7 @@ pub async fn create_session(
         m.permission = permission.to_string();
         if let Some(parent) = &parent {
             m.parent = Some(parent.id.clone());
+            m.kind = Some("linked".into());
             m.group = parent.group.clone();
         }
         m.slack_place = place.map(str::to_string);

@@ -44,8 +44,7 @@ pub struct Meta {
     /// The session this one was started, handed off or linked from.
     #[serde(default)]
     pub parent: Option<String>,
-    /// `design`: a design sub-session of `parent` (see `design`). Absent on
-    /// every other session.
+    /// Design sub-sessions and ordinary sessions linked for parallel work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     /// A design session's Claude Design project and captured frames (see `design`).
@@ -689,6 +688,9 @@ impl App {
             }
         }
         let session = map.get_mut(sid).unwrap();
+        if session.meta.kind.as_deref() == Some("linked") || (session.meta.kind.is_none() && session.meta.parent.is_none()) {
+            session.meta.kind = parent.map(|_| "linked".to_string());
+        }
         session.meta.parent = parent.map(str::to_string);
         self.publish_meta(&mut session.meta);
         Ok(())

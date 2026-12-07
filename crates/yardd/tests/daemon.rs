@@ -1092,7 +1092,8 @@ async fn linked_sessions_reject_cycles_and_keep_the_link_after_restart() {
         "engine": "claude", "model": "claude-haiku-5-5", "parent": parent,
     })).await;
     c.wait_turn_done(&child, 0).await;
-    c.wait_for("the child's link", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["parent"] == parent).await;
+    let linked = c.wait_for("the child's link", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["parent"] == parent).await;
+    assert_eq!(linked["session"]["kind"], "linked");
     let from = c.mark();
     c.send(json!({ "op": "session.link", "sessionId": parent, "parent": child })).await;
     assert_eq!(c.wait_error(from, "session.link").await, "these sessions would form a loop");
