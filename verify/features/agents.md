@@ -526,12 +526,13 @@ colour picked from the conversation survives reload. Text, inline code and
 links meet 4.5:1 contrast against both backgrounds.
 
 ```sh
-yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-check `main` and [the docs](https://example.com)"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-OPEN='{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"}'
+yv api '{"op":"agent.save","agent":{"name":"TEST-Colour chat","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save colour_chat=agent.id
+yv api '{"op":"agent.ask","agentId":"{{colour_chat}}","text":"TEST-check `main` and [the docs](https://example.com)"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+OPEN='{"click":"css:.agent-card[aria-label=\"TEST-Colour chat\"] .agent-message"}'
 MATCH='{"eval":"(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()","equals":true}'
 for vp in desktop mobile; do
-yv api '{"op":"agent.save","agent":{"id":"{{reviewer}}","color":"violet"}}' --wait '{"op":"agent.saved"}'
-yv drive agents --viewport "$vp" --out ".verify/mate-colour-$vp" --steps "[$OPEN,{\"expect\":\"css:.mate-bubble\"},{\"shot\":\"preset\"},$MATCH,{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor.match(/\\\\d+/g).every(n => Number(n) > 145)\",\"equals\":true},{\"click\":\"role:button:Face and colour of TEST-Reviewer\"},{\"fill\":\"label:Custom colour\",\"value\":\"#513e70\"},{\"click\":\"role:button:Apply custom colour\"},{\"expect\":\"css:.mate-bubble\"},$MATCH,{\"shot\":\"custom-picker\"},{\"press\":\"Escape\"},{\"reload\":true},{\"expect\":\"css:.mate-bubble\"},{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor\",\"equals\":\"rgb(81, 62, 112)\"},$MATCH,{\"shot\":\"custom\"}]"
+yv api '{"op":"agent.save","agent":{"id":"{{colour_chat}}","color":"violet"}}' --wait '{"op":"agent.saved"}'
+yv drive agents --viewport "$vp" --out ".verify/mate-colour-$vp" --steps "[$OPEN,{\"expect\":\"css:.mate-bubble\"},{\"shot\":\"preset\"},$MATCH,{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor.match(/\\\\d+/g).every(n => Number(n) > 145)\",\"equals\":true},{\"click\":\"role:button:Face and colour of TEST-Colour chat\"},{\"fill\":\"label:Custom colour\",\"value\":\"#513e70\"},{\"click\":\"role:button:Apply custom colour\"},{\"expect\":\"css:.mate-bubble\"},$MATCH,{\"shot\":\"custom-picker\"},{\"press\":\"Escape\"},{\"reload\":true},{\"expect\":\"css:.mate-bubble\"},{\"eval\":\"getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor\",\"equals\":\"rgb(81, 62, 112)\"},$MATCH,{\"shot\":\"custom\"}]"
 done
 ```
 
@@ -541,8 +542,9 @@ The mate edit form can pick a custom colour and can still switch back to a
 named preset. The same choice is available in its conversation.
 
 ```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Colour form","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}'
 for vp in desktop mobile; do
-  STEPS='[{"click":"role:button:Edit: TEST-Reviewer"},{"fill":"label:Custom colour","value":"#526955"},{"click":"role:button:Save mate"},{"click":"role:button:Face and colour of TEST-Reviewer"},{"expect":"label:Custom colour","value":"#526955"},{"click":"role:button:Colour: teal"},{"expect":"label:Custom colour","value":"#a8e5db"},{"shot":"edit-colour"}]'
+  STEPS='[{"click":"role:button:Edit: TEST-Colour form"},{"fill":"label:Custom colour","value":"#526955"},{"click":"role:button:Save mate"},{"click":"role:button:Face and colour of TEST-Colour form"},{"expect":"label:Custom colour","value":"#526955"},{"click":"role:button:Colour: teal"},{"expect":"label:Custom colour","value":"#a8e5db"},{"shot":"edit-colour"}]'
   yv drive agents --viewport "$vp" --steps "$STEPS"
 done
 ```

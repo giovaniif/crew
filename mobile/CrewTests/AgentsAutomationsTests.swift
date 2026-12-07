@@ -44,6 +44,20 @@ final class AgentsAutomationsTests: XCTestCase {
         XCTAssertEqual(Schedule(["kind": "manual"]), .manual)
     }
 
+    func testMatePaintKeepsTheFillAndSelectsReadableInk() {
+        let amber = MatePaint("amber")
+        XCTAssertEqual(MatePaint.hex(amber.fill), "#ffe1a4")
+        XCTAssertEqual(MatePaint.hex(amber.ink), "#000000")
+
+        let darker = MatePaint("#757575")
+        XCTAssertEqual(MatePaint.hex(darker.fill), "#757575")
+        XCTAssertEqual(MatePaint.hex(darker.ink), "#ffffff")
+
+        let lighter = MatePaint("#767676")
+        XCTAssertEqual(MatePaint.hex(lighter.fill), "#767676")
+        XCTAssertEqual(MatePaint.hex(lighter.ink), "#000000")
+    }
+
     func testAgentDecodesWhatTheFormEdits() throws {
         let a = try XCTUnwrap(AgentInfo(["id": "h~a", "name": "Docs", "color": "amber", "face": "bot", "engine": "codex", "model": "gpt-5.6",
                                          "effort": "low", "permission": "plan", "instructions": "Be brief", "memory": "Uses Bun", "host": "h",
