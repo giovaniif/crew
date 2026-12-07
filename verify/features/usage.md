@@ -214,8 +214,8 @@ for vp in desktop mobile; do
     {"expect":"role:button:Cancel resume","count":0},
     {"shot":"resumed"}]'
 done
-yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-cancel resume [limit-delay=14000]"}' --wait '{"op":"created"}' --save cancel_chat=sessionId
-yv drive 'session:{{cancel_chat}}' --viewport desktop --steps '[{"click":"role:button:Cancel resume"},{"expect":"role:button:Cancel resume","count":0},{"shot":"cancelled"}]'
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-cancel resume [limit-delay=25000]"}' --wait '{"op":"created"}' --save cancel_chat=sessionId
+yv drive 'session:{{cancel_chat}}' --viewport desktop --out .verify/claude-quota-cancel --steps '[{"expect":"role:button:Cancel resume"},{"wait":400},{"click":"role:button:Cancel resume"},{"expect":"role:button:Cancel resume","count":0},{"shot":"cancelled"}]'
 ```
 
 ## Gotchas
