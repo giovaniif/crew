@@ -1,0 +1,79 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "fdc36a988d1df870640c785b010fbbd788a776db",
+    "short": "fdc36a9",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T23:52:45.307Z"
+  },
+  "dir": ".verify/mate-colour-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 8257,
+      "steps": 17,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/mate-colour-mobile/preset-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/mate-colour-mobile/custom-picker-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/mate-colour-mobile/custom-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor.match(/\\d+/g).every(n => Number(n) > 145)",
+          "value": true
+        },
+        {
+          "step": 9,
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()",
+          "value": true
+        },
+        {
+          "step": 14,
+          "eval": "getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor",
+          "value": "rgb(81, 62, 112)"
+        },
+        {
+          "step": 15,
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
