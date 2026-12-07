@@ -16,9 +16,14 @@ brief, empty: account, goal, screens, sizes (Desktop 1440 × 900, iPhone
 
 A design session is a Claude session with `kind: "design"` under the session
 that asked (`parent`): in its folder and branch, nested under it in the
-sidebar ("Designs for …"). The asking session keeps working. The fake Claude
-sidecar designs on every turn: a link (`https://claude.ai/artifact/TESTdesign1`),
-two frames and a publish, then "Designed: <link>".
+sidebar ("Designs for …", with its frames so far, "2/4"). The asking session
+keeps working. Its thread shows the design live: "You started a Claude design
+sub-session", then a card with the account, Open in Claude Design, how many
+frames are drawn, a small sandboxed preview of each, Review so far and Message
+Claude. The fake Claude sidecar designs on every turn: a link
+(`https://claude.ai/artifact/TESTdesign1`), one frame per direction and size
+in the brief, a publish, then "Designed: <link>". `[design-slow]` in the brief
+waits 1.5 s after each frame.
 
 ## Setup
 
@@ -57,7 +62,7 @@ Design with Claude starts the design under the session: the card says so, the
 design session is nested under it, and its first turn designs.
 
 ```sh
-yv drive 'session:{{offer_sid}}' --viewport desktop --steps '[{"click":{"role":"button","name":"Design with Claude","exact":true}},{"expect":"css:.thread","text":"Claude design sub-session started."},{"expect":{"role":"group","name":"Designs for TEST-redesign billing"},"text":"TEST-billing page"},{"wait":2000},{"shot":"started"}]'
+yv drive 'session:{{offer_sid}}' --viewport desktop --steps '[{"click":{"role":"button","name":"Design with Claude","exact":true}},{"expect":"css:.thread","text":"You started a Claude design sub-session."},{"expect":"css:.design-live","text":"Round 1 ready"},{"expect":"css:.design-live","text":"6 of 6 frames"},{"expect":{"role":"group","name":"Designs for TEST-redesign billing"},"text":"TEST-billing page"},{"wait":2000},{"shot":"started"}]'
 yv state --expect '{"sessions":[{"kind":"design","parent":"{{offer_sid}}","engine":"claude","design":{"url":"https://claude.ai/artifact/TESTdesign1","expected":6}}]}'
 ```
 
@@ -74,8 +79,20 @@ New design with Claude in the reply box opens an empty brief; Start design
 starts the design under the session.
 
 ```sh
-yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:New design with Claude"},{"expect":"role:dialog:Brief for Claude"},{"expect":{"role":"button","name":"Start design"},"enabled":false},{"fill":"label:Goal","value":"TEST-a calmer greeting screen"},{"click":{"role":"button","name":"3","exact":true,"within":"role:dialog:Brief for Claude"}},{"shot":"composer-brief"},{"click":"role:button:Start design"},{"expect":"role:dialog:Brief for Claude","visible":false},{"expect":"css:.thread","text":"Started a Claude design sub-session."},{"wait":1500}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"click":"role:button:New design with Claude"},{"expect":"role:dialog:Brief for Claude"},{"expect":{"role":"button","name":"Start design"},"enabled":false},{"fill":"label:Goal","value":"TEST-a calmer greeting screen"},{"click":{"role":"button","name":"3","exact":true,"within":"role:dialog:Brief for Claude"}},{"shot":"composer-brief"},{"click":"role:button:Start design"},{"expect":"role:dialog:Brief for Claude","visible":false},{"expect":"css:.thread","text":"You started a Claude design sub-session."},{"wait":1500}]'
 yv state --expect '{"sessions":[{"kind":"design","parent":"{{sid_echo}}","title":"TEST-a calmer greeting screen: design"}]}'
+```
+
+### live-card
+While the design session draws, the asking session's card counts the frames
+and shows each one as it lands (some, not all, of 4 while it is still
+drafting: the fake draws one every 1.5 s, so the exact count depends on when
+the check runs); when the turn ends, the round is ready.
+
+```sh
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:New design with Claude"},{"fill":"label:Goal","value":"TEST-a slower redesign [design-slow]"},{"click":{"role":"button","name":"2","exact":true,"within":"role:dialog:Brief for Claude"}},{"click":"role:button:Start design"},{"expect":{"role":"group","name":"Design: TEST-a slower redesign [design-slow]: design"},"text":"Drafting 2 directions…"},{"eval":"/Drafting 2 directions…[\\s\\S]*[123] of 4 frames/.test(document.querySelector(\"[aria-label=\\\"Design: TEST-a slower redesign [design-slow]: design\\\"]\").innerText)","equals":true},{"expect":{"role":"group","name":"Design: TEST-a slower redesign [design-slow]: design"},"text":"Review so far"},{"shot":"live-drafting"},{"expect":{"role":"group","name":"Design: TEST-a slower redesign [design-slow]: design"},"text":"Round 1 ready","timeout":15000},{"expect":{"role":"group","name":"Design: TEST-a slower redesign [design-slow]: design"},"text":"4 of 4 frames"},{"expect":"css:[aria-label=\"Design: TEST-a slower redesign [design-slow]: design\"] .design-thumb iframe","count":4},{"expect":{"role":"group","name":"Designs for TEST-say hello"},"text":"4 of 4 frames"},{"shot":"live-ready"}]'
+yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":{"role":"group","name":"Design: TEST-a slower redesign [design-slow]: design"},"text":"Round 1 ready"},{"expect":"css:[aria-label=\"Design: TEST-a slower redesign [design-slow]: design\"] a.design-out[href=\"https://claude.ai/artifact/TESTdesign1\"]"},{"shot":"live-mobile"}]'
+yv state --expect '{"sessions":[{"title":"TEST-a slower redesign [design-slow]: design","design":{"directions":2,"sizes":["desktop","iphone"],"ready":[]}}]}'
 ```
 
 ### not-in-design-sessions
@@ -88,5 +105,6 @@ yv drive 'session:TEST-a calmer greeting screen: design' --viewport desktop --st
 ## Gotchas
 
 - Not built yet: "Always do this for design" on the card, the full account
-  picker with plan and login (D1b), the live design card (D3), review in Crew
-  (D4) and hand back (D5).
+  picker with plan and login (D1b), out of usage (D3b), review in Crew (D4)
+  and hand back (D5). Review so far opens the design session for now.
+- The card has no elapsed time: yardd does not keep when a turn started.

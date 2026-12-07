@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- A design in progress shows in the thread of the session it is for: which account it runs on, a link to the project in Claude Design, how many frames are drawn, and a small preview of each as it lands. Its sidebar row counts the frames too.
+
 ## 0.33.6 (2026-12-07)
 
 - Crew home focuses on mates and sessions. Personal Slack DMs and channels are out of the desktop sidebar and iPhone home. Mate DMs, Slack thread sessions, and approvals are still available.

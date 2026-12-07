@@ -5,10 +5,11 @@
 import { useEffect, useState } from "react";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
-import type { DesignAccount, DesignBrief, Item, SessionMeta } from "./protocol";
+import type { DesignAccount, DesignBrief, DesignState, Item, SessionMeta } from "./protocol";
+import { accountName, accountOf } from "./accounts";
 import { SelectPicker } from "./SelectPicker";
 import { useEscape } from "./App";
-import type { Actions, State } from "./store";
+import { hostOf, type Actions, type State } from "./store";
 
 type Card = Extract<Item, { kind: "design" }>;
 
@@ -61,6 +62,8 @@ export function DesignCard({ item, meta, state, actions }: { item: Card; meta: S
   const engine = ENGINE_NAME[meta.engine];
   if (item.outcome === "started") {
     const child = item.session ? state.sessions[item.session] : undefined;
+    // Its live card follows, from the note the start leaves.
+    if (child?.kind === "design") return null;
     return (
       <div className="connect-line design-line" role="status">
         <EngineIcon engine="claude" size={16} />
@@ -254,6 +257,130 @@ export function DesignBriefDialog({ session, state, actions, initial, requestId,
           <button className="btn-primary btn-claude" disabled={!ready}>{busy ? "Starting…" : "Start design"}</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+// D3: the design session, live, in the thread of the session it designs for.
+
+export type SlotState = "ready" | "drafting" | "waiting" | "missing";
+export interface Slot {
+  name: string;
+  label: string;
+  state: SlotState;
+  /** Which saved round shows it, 0 for the draft on disk, null for none. */
+  round: number | null;
+}
+
+/** "A-desktop.html" → "A · desktop", "C-iphone.html" → "C · iPhone". */
+export function frameLabel(name: string): string {
+  const base = name.replace(/\.html$/, "");
+  const m = /^([A-Z])-(desktop|iphone)$/.exec(base);
+  return m ? `${m[1]} · ${m[2] === "iphone" ? "iPhone" : "desktop"}` : base;
+}
+
+/** Each frame the brief asked for (direction × size), and where it stands.
+ *  While the session works, `ready` frames are this round's so far and the
+ *  first missing one is being drawn; between turns, the last round shows. */
+export function designProgress(d: DesignState, running: boolean) {
+  const last = d.rounds[d.rounds.length - 1];
+  const saved = new Set(last?.frames.map((f) => f.name) ?? []);
+  const ready = new Set(running ? d.ready ?? [] : []);
+  const grid: string[] = [];
+  if (d.directions && d.sizes?.length)
+    for (const letter of "ABCD".slice(0, d.directions)) for (const size of d.sizes) grid.push(`${letter}-${size}.html`);
+  const extra = [...(last?.frames.map((f) => f.name) ?? []), ...ready].filter((n, i, all) => !grid.includes(n) && all.indexOf(n) === i);
+  const names = [...grid, ...extra];
+  let drafting = false;
+  const slots: Slot[] = names.map((name) => {
+    if (ready.has(name)) return { name, label: frameLabel(name), state: "ready", round: 0 };
+    const round = saved.has(name) ? last!.round : null;
+    if (!running) return { name, label: frameLabel(name), state: round ? "ready" : "missing", round };
+    const state: SlotState = drafting ? "waiting" : "drafting";
+    drafting = true;
+    return { name, label: frameLabel(name), state, round };
+  });
+  const total = grid.length || names.length;
+  const done = slots.filter((s) => s.state === "ready" && (grid.length === 0 || grid.includes(s.name))).length;
+  const next = slots.find((s) => s.state === "drafting")?.label ?? null;
+  return { slots, done, total, next, round: last?.round ?? null };
+}
+
+/** A frame, small: its HTML in an opaque sandbox with no scripts. */
+function Thumb({ child, slot, actions }: { child: SessionMeta; slot: Slot; actions: Actions }) {
+  const [html, setHtml] = useState<string | null>(null);
+  const version = slot.round === 0 ? (child.design?.ready ?? []).join() + child.updatedAt : String(slot.round);
+  useEffect(() => {
+    if (slot.round === null) return setHtml(null);
+    let live = true;
+    void actions.designFrame(child.id, slot.round, slot.name).then((r) => live && setHtml("html" in r ? r.html : null));
+    return () => {
+      live = false;
+    };
+  }, [child.id, slot.name, slot.round, version]);
+  const phone = slot.name.includes("iphone");
+  return (
+    <figure className={`design-thumb ${phone ? "phone" : ""} ${slot.state}`}>
+      <div className="design-thumb-box">
+        {html != null ? (
+          <iframe title={slot.label} sandbox="" referrerPolicy="no-referrer" srcDoc={html} tabIndex={-1} aria-hidden="true" />
+        ) : slot.state === "drafting" ? (
+          <span className="design-spin" aria-hidden="true" />
+        ) : null}
+      </div>
+      <figcaption className="muted small">{slot.label}</figcaption>
+    </figure>
+  );
+}
+
+export function DesignLive({ child, state, actions }: { child: SessionMeta; state: State; actions: Actions }) {
+  const d: DesignState = child.design ?? { rounds: [] };
+  const running = child.status === "running";
+  const p = designProgress(d, running);
+  const account = accountName(state.accounts[hostOf(child)], "claude", accountOf(child));
+  const open = () => actions.go({ page: "session", id: child.id });
+  const headline = running
+    ? p.round ? `Revising, round ${p.round + 1}…` : d.directions ? `Drafting ${d.directions === 1 ? "1 direction" : `${d.directions} directions`}…` : "Designing…"
+    : child.status === "error" ? "Stopped" : p.round ? `Round ${p.round} ready` : "No frames yet";
+  return (
+    <div className="connect design-live" role="group" aria-label={`Design: ${child.title}`}>
+      <div className="design-live-head">
+        <EngineIcon engine="claude" size={16} />
+        <strong className="design-live-title">{child.title}</strong>
+        <span className="design-badge">design</span>
+        <span className="muted small">Claude · Opus 5.5 · {account}</span>
+        <span className="spacer" />
+        {d.url && (
+          <a className="small design-out" href={d.url} target="_blank" rel="noopener noreferrer">Open in Claude Design ↗</a>
+        )}
+      </div>
+      <div className="design-live-status">
+        {running && <span className="design-spin" aria-hidden="true" />}
+        <strong>{headline}</strong>
+        {running && p.next && <span className="muted small">{p.next} next</span>}
+        <span className="spacer" />
+        {p.total > 0 && (
+          <span className="muted small mono" role="status">
+            {p.done} of {p.total} frames
+          </span>
+        )}
+      </div>
+      {p.total > 0 && (
+        <div className="design-steps" aria-hidden="true">
+          {Array.from({ length: p.total }, (_, i) => <span key={i} className={i < p.done ? "done" : ""} />)}
+        </div>
+      )}
+      {p.slots.length > 0 && (
+        <div className="design-thumbs">
+          {p.slots.map((s) => <Thumb key={s.name} child={child} slot={s} actions={actions} />)}
+        </div>
+      )}
+      <div className="design-live-foot">
+        <button className="btn btn-small" onClick={open}>{running ? "Review so far" : "Review"}</button>
+        <button className="btn-text btn-small" onClick={open}>Message Claude</button>
+        <span className="spacer" />
+        {running && p.total > 0 && <span className="muted small">You'll get a card here when all {p.total} are ready</span>}
+      </div>
     </div>
   );
 }
