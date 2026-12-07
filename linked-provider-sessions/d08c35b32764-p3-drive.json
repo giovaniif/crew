@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "route": "session:s1a251b734ed27",
+  "build": {
+    "sha": "f232031fa9d10f1d9b2f41f5e4e3d07350c65f5a",
+    "short": "f232031",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T18:14:49.534Z"
+  },
+  "dir": ".verify/linked-sessions-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 9277,
+      "steps": 12,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/linked-sessions-desktop/session-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/linked-sessions-desktop/links-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "location.hash",
+          "value": "#/s/s1a251b732af22"
+        },
+        {
+          "step": 11,
+          "eval": "location.hash",
+          "value": "#/s/s1a251b734ed27"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
