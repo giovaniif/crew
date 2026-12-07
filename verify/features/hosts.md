@@ -299,8 +299,8 @@ for vp in desktop mobile; do
    {click:"role:button:Choose folder"},{click:"role:option:TEST-demo-app"},
    {expect:{role:"button",name:"Handover",exact:true},enabled:true},{shot:"destination"},
    {click:{role:"button",name:"Handover",exact:true}},{expect:"css:.thread",text:"on another host"},
-   {click:"role:button:Linked sessions"},{expect:{css:".session-link",hasText:"Parent"}},
-   {shot:"linked"},{click:{css:".session-link",hasText:"Parent"}},
+   {click:"role:button:Linked sessions"},{expect:{css:".session-link",hasText:"Handover source"}},
+   {shot:"linked"},{click:{css:".session-link",hasText:"Handover source"}},
    {eval:"location.hash",equals:"#/s/{{handover_source}}"}]')
   yv drive 'session:{{handover_source}}' --viewport "$vp" --out ".verify/host-handover-$vp" --steps "$STEPS"
 done

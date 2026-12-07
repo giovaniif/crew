@@ -1134,7 +1134,7 @@ async fn url_for(conn: &mut watch::Receiver<Conn>, pending: &mut Pending) -> Opt
 
 /// Which host an op is for, when it is not for this yardd.
 pub fn route(msg: &Value) -> Option<String> {
-    if msg["op"] == "session.handoff.toHost" {
+    if crate::handoff::targets_host(msg) {
         return None;
     }
     // A Slack approval goes where the agent's app keeps it

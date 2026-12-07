@@ -147,7 +147,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                     // hosted-copy ops speak for a hub: only another yardd (no
                     // Origin) sends them. Checked before routing, so no id in
                     // the op can send one on to a host either.
-                    if browser && !msg["op"].as_str().is_none_or(|op| crate::agents::window_may_send(op) && !handoff::internal(op)) {
+                    if browser && !msg["op"].as_str().is_none_or(|op| crate::agents::window_may_send(op) && !handoff::internal(&msg)) {
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
                         continue;
                     }
@@ -504,7 +504,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
     if msg["op"].as_str().is_some_and(|op| op.starts_with("pr.")) {
         return pr::handle(app, direct, msg).await;
     }
-    if msg["op"].as_str().is_some_and(|op| op.starts_with("session.handoff")) {
+    if msg["op"] == "session.handoff" {
         return handoff::handle(app, direct, msg).await;
     }
     if msg["op"].as_str().is_some_and(|op| op.starts_with("mcp.")) {
@@ -961,7 +961,12 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
                 Some(Value::String(_)) => bail!("no such parent session on this host"),
                 _ => bail!("parent must be a session id or null"),
             };
-            app.link_session(sid, parent)?;
+            if msg["unlinkHandover"] == true {
+                anyhow::ensure!(parent.is_none(), "unlinking a handover does not take a parent");
+                anyhow::ensure!(app.update_meta(sid, |m| m.handoff_from = None), "no such session");
+            } else {
+                app.link_session(sid, parent)?;
+            }
         }
         // Sidebar housekeeping.
         "session.update" => {

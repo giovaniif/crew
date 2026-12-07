@@ -30,27 +30,32 @@ const OPEN_TAG: &str = "<earlier-work>";
 const CLOSE_TAG: &str = "</earlier-work>";
 
 pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
-    match msg["op"].as_str().unwrap_or("") {
-        "session.handoff" => handoff(app, direct, msg).await,
-        "session.handoff.toHost" => to_host(app, direct, msg).await,
-        "session.handoff.prepare" => {
+    match msg["handoffPhase"].as_str() {
+        Some("prepare") => {
             let sid = msg["sessionId"].as_str().context("missing sessionId")?;
             let brief = prepare(app, sid).await?;
             let _ = direct.send(json!({ "op": "session.handoff.prepared", "brief": brief, "ref": msg["ref"] }).to_string());
             Ok(())
         }
-        "session.handoff.receive" => {
+        Some("receive") => {
             let brief = serde_json::from_value(msg["brief"].clone())?;
             receive(app, direct, msg, &brief).await
         }
-        other => bail!("unknown op `{other}`"),
+        Some(_) => bail!("unknown handover phase"),
+        None if internal(msg) => bail!("invalid handover phase"),
+        None if targets_host(msg) => to_host(app, direct, msg).await,
+        None => handoff(app, direct, msg).await,
     }
 }
 
 use crate::engines::name as engine_name;
 
-pub fn internal(op: &str) -> bool {
-    matches!(op, "session.handoff.prepare" | "session.handoff.receive")
+pub fn internal(msg: &Value) -> bool {
+    msg["op"] == "session.handoff" && msg.get("handoffPhase").is_some()
+}
+
+pub fn targets_host(msg: &Value) -> bool {
+    msg["op"] == "session.handoff" && msg.get("destination").is_some() && !internal(msg)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -93,21 +98,24 @@ async fn receive(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, options
 async fn to_host(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
     let sid = msg["sessionId"].as_str().context("missing sessionId")?;
     let (from, sid) = sid.split_once(remote::SEP).unwrap_or(("local", sid));
-    let to = msg["host"].as_str().context("missing destination host")?;
+    let destination = &msg["destination"];
+    let to = destination["host"].as_str().context("missing destination host")?;
     anyhow::ensure!(from != to, "pick a different host");
     let brief = if from == "local" {
         prepare(app, sid).await?
     } else {
-        let reply = remote::request(app, from, json!({ "op": "session.handoff.prepare", "sessionId": sid })).await?;
+        let reply = remote::request(app, from, json!({ "op": "session.handoff", "handoffPhase": "prepare", "sessionId": sid })).await?;
         serde_json::from_value(reply["brief"].clone()).context("the source host did not supply a handover brief")?
     };
     if to == "local" {
-        return receive(app, direct, msg, &brief).await;
+        let mut options = destination.clone();
+        options["ref"] = msg["ref"].clone();
+        return receive(app, direct, &options, &brief).await;
     }
     // A worktree's setup script can take five minutes on the destination.
     let reply = remote::request_for(app, to, json!({
-        "op": "session.handoff.receive", "brief": brief, "engine": msg["engine"],
-        "model": msg["model"], "effort": msg["effort"], "account": msg["account"], "cwd": msg["cwd"], "base": msg["base"],
+        "op": "session.handoff", "handoffPhase": "receive", "brief": brief, "engine": destination["engine"],
+        "model": destination["model"], "effort": destination["effort"], "account": destination["account"], "cwd": destination["cwd"], "base": destination["base"],
     }), Duration::from_secs(330)).await?;
     let child = reply["sessionId"].as_str().filter(|_| reply["op"] == "created").context("the destination host did not confirm the handover")?;
     let _ = direct.send(json!({ "op": "created", "sessionId": format!("{to}{}{child}", remote::SEP), "ref": msg["ref"] }).to_string());

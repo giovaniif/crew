@@ -699,7 +699,6 @@ impl App {
             session.meta.kind = parent.map(|_| "linked".to_string());
         }
         session.meta.parent = parent.map(str::to_string);
-        session.meta.handoff_from = None;
         self.publish_meta(&mut session.meta);
         Ok(())
     }

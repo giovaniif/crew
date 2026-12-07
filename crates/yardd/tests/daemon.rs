@@ -1412,8 +1412,8 @@ async fn handover_between_hosts_keeps_a_linked_continuation() {
     let source = c.create(&hub_sb.folder("project"), "TEST-prepare a release checklist", json!({ "permission": "plan" })).await;
     c.wait_turn_done(&source, 0).await;
     let launch = |sid: &str, host: &str, cwd: String| json!({
-        "op": "session.handoff.toHost", "sessionId": sid, "host": host, "cwd": cwd,
-        "engine": "codex", "model": "fake-fast", "effort": "low", "ref": "handover",
+        "op": "session.handoff", "sessionId": sid, "ref": "handover",
+        "destination": { "host": host, "cwd": cwd, "engine": "codex", "model": "fake-fast", "effort": "low" },
     });
     let mark = c.mark();
     c.send(launch(&source, &host, remote_sb.folder("project"))).await;
@@ -1440,6 +1440,15 @@ async fn handover_between_hosts_keeps_a_linked_continuation() {
     let returned_meta = c.wait_for("linked local metadata", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["handoffFrom"].is_string()).await;
     let hosted = c.wait_for("the remote continuation's link key", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["handoffKey"].is_string()).await;
     assert_eq!(returned_meta["session"]["handoffFrom"], hosted["session"]["handoffKey"]);
+    let mark = c.mark();
+    c.send(json!({ "op": "session.link", "sessionId": returned, "parent": source })).await;
+    let linked = c.wait_after(mark, "same-host parent and handover source", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["parent"] == source).await;
+    assert_eq!(linked["session"]["handoffFrom"], hosted["session"]["handoffKey"]);
+
+    let mark = c.mark();
+    c.send(json!({ "op": "session.link", "sessionId": returned, "parent": null, "unlinkHandover": true })).await;
+    let unlinked = c.wait_after(mark, "unlinked handover only", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["handoffFrom"].is_null()).await;
+    assert_eq!(unlinked["session"]["parent"], source);
 }
 
 #[tokio::test]
