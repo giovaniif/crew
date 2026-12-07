@@ -1,0 +1,281 @@
+$ CARGO_BUILD_JOBS=2 YV_ISO=mate-proof-before bash /tmp/crew-mate-colours-repro.sh
+# exit 1 after 8995 ms at 8541db780a7e749a7a382801add568e3500b766b
+
+{
+  "command": "iso up",
+  "ok": true,
+  "iso": {
+    "name": "mate-proof-before",
+    "port": 39395,
+    "pid": 2587277,
+    "root": "/tmp/yv-mate-proof-before-2587227-mxdohya7",
+    "data": "/tmp/yv-mate-proof-before-2587227-mxdohya7/data",
+    "home": "/tmp/yv-mate-proof-before-2587227-mxdohya7/home",
+    "fake": "/tmp/yv-mate-proof-before-2587227-mxdohya7/fake",
+    "work": "/tmp/yv-mate-proof-before-2587227-mxdohya7/work",
+    "engines": "fake",
+    "build": {
+      "sha": "8541db780a7e749a7a382801add568e3500b766b",
+      "short": "8541db7",
+      "dirty": false,
+      "diffHash": null,
+      "at": "2026-12-07T19:34:28.052Z"
+    },
+    "startedAt": "2026-12-07T19:43:56.170Z",
+    "url": "http://127.0.0.1:39395"
+  },
+  "health": "yardd 0.33.7 8541db78",
+  "build": null,
+  "hint": "seed it with: verify/yv iso seed --name mate-proof-before",
+  "problems": []
+}
+{
+  "command": "iso seed",
+  "ok": true,
+  "profile": "basic",
+  "vars": {
+    "port": "39395",
+    "url": "http://127.0.0.1:39395",
+    "work": "/tmp/yv-mate-proof-before-2587227-mxdohya7/work",
+    "home": "/tmp/yv-mate-proof-before-2587227-mxdohya7/home",
+    "fake": "/tmp/yv-mate-proof-before-2587227-mxdohya7/fake",
+    "data": "/tmp/yv-mate-proof-before-2587227-mxdohya7/data",
+    "readings": "/tmp/yv-mate-proof-before-2587227-mxdohya7/readings.json",
+    "repo": "/tmp/yv-mate-proof-before-2587227-mxdohya7/work/TEST-demo-app",
+    "plain": "/tmp/yv-mate-proof-before-2587227-mxdohya7/work/TEST-plain-folder",
+    "sid_fail": "s1a25208c5802",
+    "sid_think": "s1a25208c5c94",
+    "sid_echo": "s1a25208c6136",
+    "sid_edit": "s1a25208c6618",
+    "sid_claude": "s1a25208c6b7a",
+    "sid_cmd": "s1a25208c70dc",
+    "edit_branch": "yard/edit-test-fix-the-greeting-64d7"
+  },
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "agent.save",
+    "agent": {
+      "name": "TEST-Reviewer",
+      "engine": "codex",
+      "model": "fake-fast",
+      "effort": "low",
+      "color": "violet",
+      "about": "TEST-reviews pull requests",
+      "instructions": "TEST-be terse",
+      "memory": "TEST-main is trunk"
+    }
+  },
+  "reply": {
+    "agent": {
+      "about": "TEST-reviews pull requests",
+      "account": "default",
+      "chat": null,
+      "color": "violet",
+      "createdAt": 1796672636809,
+      "cwd": "",
+      "effort": "low",
+      "engine": "codex",
+      "face": "",
+      "handle": "TEST-Reviewer",
+      "host": "local",
+      "id": "g1a25208c789d",
+      "instructions": "TEST-be terse",
+      "mcp": [],
+      "memory": "TEST-main is trunk",
+      "model": "fake-fast",
+      "name": "TEST-Reviewer",
+      "permission": "ask",
+      "updatedAt": 1796672636810
+    },
+    "op": "agent.saved"
+  },
+  "saved": {
+    "reviewer": "g1a25208c789d"
+  },
+  "received": 1,
+  "problems": []
+}
+{
+  "command": "var set",
+  "ok": true,
+  "set": {
+    "remote_port": "46361"
+  },
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "host.add",
+    "name": "TEST-agents-box",
+    "kind": "direct",
+    "url": "ws://127.0.0.1:46361/ws"
+  },
+  "reply": {
+    "hosts": [
+      {
+        "id": "h1a25208c90fe",
+        "kind": "direct",
+        "name": "TEST-agents-box",
+        "ownAgents": true,
+        "status": "connected",
+        "url": "ws://127.0.0.1:46361/ws"
+      }
+    ],
+    "op": "hosts"
+  },
+  "saved": {
+    "box": "h1a25208c90fe"
+  },
+  "received": 5,
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "account.add",
+    "engine": "codex",
+    "name": "TEST-Work",
+    "host": "h1a25208c90fe"
+  },
+  "reply": {
+    "accounts": [
+      {
+        "engine": "codex",
+        "id": "a1a25208c9901",
+        "name": "TEST-Work"
+      }
+    ],
+    "hostId": "h1a25208c90fe",
+    "op": "accounts"
+  },
+  "saved": {},
+  "received": 1,
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "agent.ask",
+    "agentId": "g1a25208c789d",
+    "text": "TEST-check `main` and [the docs](https://example.com)"
+  },
+  "reply": {
+    "event": {
+      "at": 1796672637438,
+      "status": "completed",
+      "type": "turn_completed"
+    },
+    "op": "event",
+    "seq": 6,
+    "sessionId": "s1a25208c9f0f"
+  },
+  "saved": {},
+  "received": 13,
+  "problems": []
+}
+{
+  "command": "api",
+  "ok": true,
+  "sent": {
+    "op": "agent.save",
+    "agent": {
+      "id": "g1a25208c789d",
+      "color": "violet"
+    }
+  },
+  "reply": {
+    "agent": {
+      "about": "TEST-reviews pull requests",
+      "account": "default",
+      "chat": "s1a25208c9f0f",
+      "color": "violet",
+      "createdAt": 1796672636809,
+      "cwd": "",
+      "effort": "low",
+      "engine": "codex",
+      "face": "",
+      "handle": "TEST-Reviewer",
+      "host": "local",
+      "id": "g1a25208c789d",
+      "instructions": "TEST-be terse",
+      "mcp": [],
+      "memory": "TEST-main is trunk",
+      "model": "fake-fast",
+      "name": "TEST-Reviewer",
+      "permission": "ask",
+      "updatedAt": 1796672637538
+    },
+    "op": "agent.saved"
+  },
+  "saved": {},
+  "received": 2,
+  "problems": []
+}
+{
+  "command": "drive",
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "8541db780a7e749a7a382801add568e3500b766b",
+    "short": "8541db7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T19:34:28.052Z"
+  },
+  "dir": ".verify/mate-colour-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6561,
+      "steps": 17,
+      "failed": {
+        "step": 3,
+        "action": {
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()",
+          "equals": true
+        },
+        "reason": "eval returned false, expected true",
+        "screenshot": ".verify/mate-colour-desktop/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - button \"Face and colour of TEST-Reviewer\"\n  - heading \"TEST-Reviewer\" [level=1]:\n    - button \"TEST-Reviewer\"\n  - button \"TEST-reviews pull requests\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"TEST-check `main` and [the docs](https://example.com) 4:43 PM\"\n  - strong: TEST-Reviewer\n  - text: 4:43 PM\n  - paragraph:\n    - text: \"Echo: TEST-check\"\n    - code: main\n    - text: and\n    - link \"the docs\":\n      - /url: https://example.com/\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Reviewer\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"iso-host\"\n  - button \"Model Fake Fast\": Fake Fast\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 70%\": iso-host 0% · 70%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 70%\": TEST-agents-box 0% · 70%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-colour-desktop/preset-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => { const b = document.querySelector(\".mate-bubble\"); const s = b && getComputedStyle(b); const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\")?.getAttribute(\"stop-color\"); const rgb = (c) => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\"p\"), b.querySelector(\"a\"), b.querySelector(\"code\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()",
+          "value": false
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"eval\":\"(() => { const b = document.querySelector(\\\".mate-bubble\\\"); const s = b && getComputedStyle(b); const base = document.querySelector(\\\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\\\")?.getAttribute(\\\"stop-color\\\"); const rgb = (c) => c.startsWith(\\\"#\\\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\\\"p\\\"), b.querySelector(\\\"a\\\"), b.querySelector(\\\"code\\\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()\",\"equals\":true}: eval returned false, expected true",
+      "hint": "see .verify/mate-colour-desktop/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}
+
