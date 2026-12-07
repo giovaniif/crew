@@ -134,37 +134,6 @@ for vp in desktop mobile; do
 done
 ```
 
-### a-mirrored-prompt-stays-out-of-the-queue
-Viewports: both
-A Crew prompt appears once while the mate is working. Slack echoes the
-mirrored DM with its original timestamp, and the echo stays out of the queue.
-
-```sh
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant-echo"}' --wait '{"op":"slack","ref":"grant-echo"}'
-yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot-echo"}' --wait '{"op":"slack","ref":"bot-echo"}'
-yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app-echo"}' --wait '{"op":"slack","ref":"app-echo"}'
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-echo-owner"}' --wait '{"op":"slack","ref":"grant-echo-owner"}'
-yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-echo-owner"}' --wait '{"op":"slack","ref":"user-echo-owner"}'
-yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-echo-owner"}' --wait '{"op":"slack","ref":"app-echo-owner"}'
-for i in $(seq 100); do
-  yv state --full | jq -e --arg id "$(v reviewer)" '.snapshot.slack.agentApps[$id].state == "connected"' >/dev/null && break
-  sleep 0.1
-done
-yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-check the queue [slow]"}' --wait '{"op":"created"}' --save echo_sid=sessionId
-mirror() { curl -sf "$(v slack)/_fake/state" | jq -ec '.posts[] | select(.channel == "D0OWNER" and .app == "you" and .text == "TEST-check the queue [slow]") | {app:"agent", channel, user:"UOWNER", ts, text}'; }
-for i in $(seq 100); do mirror >/dev/null && break; sleep 0.1; done
-ACK=$(curl -sf -XPOST "$(v slack)/_fake/message" -d "$(mirror)" | jq -er '.envelopes[0]')
-for i in $(seq 100); do
-  curl -sf "$(v slack)/_fake/state" | jq -e --arg ack "$ACK" '.acks | index($ack)' >/dev/null && break
-  sleep 0.1
-done
-STEPS='[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Working"},{"expect":{"css":".thread .bubble","hasText":"TEST-check the queue [slow]"},"count":1},{"shot":"while-working"},{"expect":"css:.pending-row","count":0}]'
-for vp in desktop mobile; do
-  yv drive agents --viewport "$vp" --steps "$STEPS" --out ".verify/slack-echo-$vp"
-done
-yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-```
-
 ### allow-from-an-agents-app
 Viewports: desktop
 A guest's Codex request waits in its DM place. The app DMs its installer with
@@ -1124,6 +1093,37 @@ yv drive new --viewport desktop --steps "$(jq -nc --argjson one "$ONE" --argjson
 yv drive new --viewport mobile --steps "$(jq -nc --argjson one "$ONE" --argjson open "$OPEN" '[{"click":"role:button:Open sessions"}] + $one + [{"shot":"one-row"}] + $open + [{"shot":"dm-is-the-mate"}]')"
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '.snapshot.slackInbox | any(.id == "D0OWNER" and .unread == 0)' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '.snapshot.slackInbox | any(.id == "D0OWNER" and .unread == 0)'
+```
+
+### a-mirrored-prompt-stays-out-of-the-queue
+Viewports: both
+A Crew prompt appears once while the mate is working. Slack echoes the
+mirrored DM with its original timestamp, and the echo stays out of the queue.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant-echo"}' --wait '{"op":"slack","ref":"grant-echo"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot-echo"}' --wait '{"op":"slack","ref":"bot-echo"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app-echo"}' --wait '{"op":"slack","ref":"app-echo"}'
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant-echo-owner"}' --wait '{"op":"slack","ref":"grant-echo-owner"}'
+yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST","ref":"user-echo-owner"}' --wait '{"op":"slack","ref":"user-echo-owner"}'
+yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST","ref":"app-echo-owner"}' --wait '{"op":"slack","ref":"app-echo-owner"}'
+for i in $(seq 100); do
+  yv state --full | jq -e --arg id "$(v reviewer)" '.snapshot.slack.agentApps[$id].state == "connected"' >/dev/null && break
+  sleep 0.1
+done
+yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-check the queue [slow]"}' --wait '{"op":"created"}' --save echo_sid=sessionId
+mirror() { curl -sf "$(v slack)/_fake/state" | jq -ec '.posts[] | select(.channel == "D0OWNER" and .app == "you" and .text == "TEST-check the queue [slow]") | {app:"agent", channel, user:"UOWNER", ts, text}'; }
+for i in $(seq 100); do mirror >/dev/null && break; sleep 0.1; done
+ACK=$(curl -sf -XPOST "$(v slack)/_fake/message" -d "$(mirror)" | jq -er '.envelopes[0]')
+for i in $(seq 100); do
+  curl -sf "$(v slack)/_fake/state" | jq -e --arg ack "$ACK" '.acks | index($ack)' >/dev/null && break
+  sleep 0.1
+done
+STEPS='[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Working"},{"expect":{"css":".thread .bubble","hasText":"TEST-check the queue [slow]"},"count":1},{"shot":"while-working"},{"expect":"css:.pending-row","count":0}]'
+for vp in desktop mobile; do
+  yv drive agents --viewport "$vp" --steps "$STEPS" --out ".verify/slack-echo-$vp"
+done
+yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 ```
 
 ## Gotchas
