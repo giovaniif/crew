@@ -913,8 +913,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .session-children { margin-inline-start: 10px; padding-inline-start: 6px; border-left: 1px solid var(--line-strong); }
 .row-link-mark { display: inline-flex; flex: none; color: var(--muted); }
 .session-link-label { display: flex; flex-direction: column; min-width: 0; text-align: left; }
-.session-link-drop { position: relative; outline: 1px solid var(--info); outline-offset: -1px; }
-.session-link-drop-note { position: absolute; z-index: 2; left: 50%; top: 14px; transform: translateX(-50%); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
+.session-link-drop { outline: 1px solid var(--info); outline-offset: -1px; }
+.session-link-drop > .bar { position: relative; }
+.session-link-drop-note { position: absolute; z-index: 2; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .group-zone { margin-top: 4px; }
 /* Drag a row onto a section to move it there: the section under the pointer lights up, the row being dragged dims. */
 .drop-zone { display: flex; flex-direction: column; gap: 2px; border-radius: 8px; }

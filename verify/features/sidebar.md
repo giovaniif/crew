@@ -377,12 +377,16 @@ yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","eff
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Link menu child"}' --wait '{"op":"created"}' --save link_menu_child=sessionId
 yv drive 'session:{{link_menu_parent}}' --viewport desktop --out .verify/link-menu-desktop --steps '[
   {"shot":"open-session"},
+  {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu parent\\\"]\").scrollIntoView({block:\"center\"})"},
+  {"wait":400},
   {"click":"role:button:Actions for TEST-Link menu parent"},
   {"expect":"role:menuitem:Linked sessions…"},
   {"press":"Escape"},
   {"expect":"role:button:Linked sessions","count":0},
   {"drag":{"css":".session-item","hasText":"TEST-Link menu child"},"to":"css:.thread .scroll","during":"drag-to-session"},
   {"expect":{"css":".session-children .session-row","hasText":"TEST-Link menu child"}},
+  {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu child\\\"]\").scrollIntoView({block:\"center\"})"},
+  {"wait":400},
   {"click":"role:button:Actions for TEST-Link menu child"},
   {"click":"role:menuitem:Linked sessions…"},
   {"expect":{"css":".row-menu .menu-item","hasText":"TEST-Link menu parent"},"text":"Parent"},
@@ -391,6 +395,9 @@ yv state --expect '{"sessions":[{"id":"{{link_menu_child}}","parent":"{{link_men
 yv drive 'session:{{link_menu_parent}}' --viewport mobile --out .verify/link-menu-mobile --steps '[
   {"expect":"role:button:Linked sessions","count":0},
   {"click":"role:button:Open sessions"},
+  {"expect":"role:button:Actions for TEST-Link menu child"},
+  {"eval":"document.querySelector(\"[aria-label=\\\"Actions for TEST-Link menu child\\\"]\").scrollIntoView({block:\"center\"})"},
+  {"wait":400},
   {"click":"role:button:Actions for TEST-Link menu child"},
   {"click":"role:menuitem:Linked sessions…"},
   {"expect":{"css":".row-menu .menu-item","hasText":"TEST-Link menu parent"},"text":"Parent"},

@@ -3858,7 +3858,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
           actions.linkSession(child.id, meta.id);
         }}
       >
-        {linkDrop && <div className="session-link-drop-note" role="status">Drop to link to this session</div>}
         {agent ? (
           <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
             {busy && online && !meta.slackAccess && (
@@ -3914,6 +3913,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
               onConfirm={(removeWorktree) => actions.remove(meta.id, removeWorktree)}
             />
           )}
+          {linkDrop && <div className="session-link-drop-note" role="status">Drop to link to this session</div>}
         </header>
         )}
         <div
