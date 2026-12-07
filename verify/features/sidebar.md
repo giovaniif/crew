@@ -373,25 +373,27 @@ The session row's context menu handles links. Drag a Codex session from
 the sidebar into an open Claude conversation to link it to that session.
 
 ```sh
-yv drive 'session:{{sid_claude}}' --viewport desktop --out .verify/link-menu-desktop --steps '[
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Link menu parent"}' --wait '{"op":"created"}' --save link_menu_parent=sessionId
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Link menu child"}' --wait '{"op":"created"}' --save link_menu_child=sessionId
+yv drive 'session:{{link_menu_parent}}' --viewport desktop --out .verify/link-menu-desktop --steps '[
   {"shot":"open-session"},
-  {"click":"role:button:Actions for TEST-hello from Claude"},
+  {"click":"role:button:Actions for TEST-Link menu parent"},
   {"expect":"role:menuitem:Linked sessions…"},
   {"press":"Escape"},
   {"expect":"role:button:Linked sessions","count":0},
-  {"drag":{"css":".session-item","hasText":"TEST-say hello"},"to":"css:.thread .scroll","during":"drag-to-session"},
-  {"expect":{"css":".session-children .session-row","hasText":"TEST-say hello"}},
-  {"click":"role:button:Actions for TEST-say hello"},
+  {"drag":{"css":".session-item","hasText":"TEST-Link menu child"},"to":"css:.thread .scroll","during":"drag-to-session"},
+  {"expect":{"css":".session-children .session-row","hasText":"TEST-Link menu child"}},
+  {"click":"role:button:Actions for TEST-Link menu child"},
   {"click":"role:menuitem:Linked sessions…"},
-  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-hello from Claude"},"text":"Parent"},
+  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-Link menu parent"},"text":"Parent"},
   {"shot":"linked-menu"}]'
-yv state --expect '{"sessions":[{"id":"{{sid_echo}}","parent":"{{sid_claude}}"}]}'
-yv drive 'session:{{sid_claude}}' --viewport mobile --out .verify/link-menu-mobile --steps '[
+yv state --expect '{"sessions":[{"id":"{{link_menu_child}}","parent":"{{link_menu_parent}}"}]}'
+yv drive 'session:{{link_menu_parent}}' --viewport mobile --out .verify/link-menu-mobile --steps '[
   {"expect":"role:button:Linked sessions","count":0},
   {"click":"role:button:Open sessions"},
-  {"click":"role:button:Actions for TEST-say hello"},
+  {"click":"role:button:Actions for TEST-Link menu child"},
   {"click":"role:menuitem:Linked sessions…"},
-  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-hello from Claude"},"text":"Parent"},
+  {"expect":{"css":".row-menu .menu-item","hasText":"TEST-Link menu parent"},"text":"Parent"},
   {"shot":"linked-menu"}]'
 ```
 
@@ -401,11 +403,13 @@ Ungrouped active work is visible beneath its pinned ancestor, including
 when the branch continues through an archived session.
 
 ```sh
-yv api '{"op":"session.update","sessionId":"{{sid_claude}}","pinned":true}' --wait '{"op":"session","session":{"id":"{{sid_claude}}","pinned":true}}'
-yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Intermediate reviewer","parent":"{{sid_claude}}"}' --wait '{"op":"created"}' --save intermediate=sessionId
-yv api '{"op":"session.link","sessionId":"{{sid_echo}}","parent":"{{intermediate}}"}' --wait '{"op":"session","session":{"id":"{{sid_echo}}","parent":"{{intermediate}}"}}'
+yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Pinned review"}' --wait '{"op":"created"}' --save link_pinned=sessionId
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Active continuation"}' --wait '{"op":"created"}' --save link_active=sessionId
+yv api '{"op":"session.update","sessionId":"{{link_pinned}}","pinned":true}' --wait '{"op":"session","session":{"id":"{{link_pinned}}","pinned":true}}'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Intermediate reviewer","parent":"{{link_pinned}}"}' --wait '{"op":"created"}' --save intermediate=sessionId
+yv api '{"op":"session.link","sessionId":"{{link_active}}","parent":"{{intermediate}}"}' --wait '{"op":"session","session":{"id":"{{link_active}}","parent":"{{intermediate}}"}}'
 yv api '{"op":"session.update","sessionId":"{{intermediate}}","archived":true}' --wait '{"op":"session","session":{"id":"{{intermediate}}","archived":true}}'
-STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-hello from Claude"},"text":"TEST-say hello"},{"expect":{"css":".session-row","hasText":"TEST-Intermediate reviewer"},"count":0},{"shot":"linked-work"}]'
+STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-Pinned review"},"text":"TEST-Active continuation"},{"expect":{"css":".session-row","hasText":"TEST-Intermediate reviewer"},"count":0},{"shot":"linked-work"}]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')"
 ```
@@ -432,7 +436,7 @@ for vp in desktop mobile; do
   fi
   yv drive 'session:{{linked_child}}' --viewport "$vp" --out ".verify/linked-sessions-$vp" --steps "$STEPS"
 done
-yv drive archived --viewport desktop --steps '[{"click":"role:button:Actions for TEST-Linked PR review"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"Codex"}},{"click":{"css":".session-link","hasText":"Codex"}},{"eval":"location.hash","equals":"#/s/{{linked_child}}"}]'
+yv drive new --viewport desktop --steps '[{"eval":"location.hash = \"#/sessions/archived\""},{"expect":"role:heading:Archived sessions"},{"click":"role:button:Actions for TEST-Linked PR review"},{"click":"role:menuitem:Linked sessions…"},{"expect":{"css":".session-link","hasText":"Codex"}},{"click":{"css":".session-link","hasText":"Codex"}},{"eval":"location.hash","equals":"#/s/{{linked_child}}"}]'
 ```
 
 ### start-and-manage-a-linked-session
