@@ -79,26 +79,6 @@ rm -rf "$D"
 
 ## Recipes
 
-### personal-inbox-stays-out-of-the-sidebar
-Viewports: both
-With personal Slack connected and its inbox populated, the sidebar shows
-mates and Threads. Personal DMs and channels have no section or rows there.
-
-```sh
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.me.userToken","token":"xoxp-you-TEST"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.me.appToken","token":"xapp-1-you-TEST"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":true}' --wait '{"op":"slack.inbox.imported"}'
-for i in $(seq 100); do
-  yv state --full | jq -e '([.snapshot.slackInbox[].id] | contains(["D0ANA","C0GENERAL"]))' >/dev/null && break
-  sleep 0.2
-done
-yv state --full | jq -e '([.snapshot.slackInbox[].id] | contains(["D0ANA","C0GENERAL"]))'
-STEPS='[{"expect":{"css":".agent-row","hasText":"TEST-Reviewer"}},{"expect":"role:button:Threads"},{"shot":"sidebar"},{"expect":"css:.slack-dms","count":0},{"expect":"css:.slack-row","count":0}]'
-yv drive new --viewport desktop --steps "$STEPS" --out .verify/personal-inbox-desktop
-yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')" --out .verify/personal-inbox-mobile
-```
-
 ### personal-threads-stay-out-of-the-app
 Viewports: both
 With personal Slack connected and its inbox populated, the sidebar shows
@@ -986,13 +966,10 @@ yv drive connectors --viewport "$vp" --steps '[{"expect": {"css": ".slack-card"}
 done
 ```
 
-### threads-and-mentions
-Viewports: both
-Threads lists conversations with replies or mentions, including live messages
-from channels that are not imported into the sidebar (the channel still stays
-out of that sidebar). A reply and a standalone mention each open at the
-matching message, and the thread link survives a reload. Previews use Slack's
-formatting rather than showing its raw marks.
+### cached-threads-and-mentions
+Cached replies and mentions remain available to existing clients. A live
+reply from an unimported channel retains its author, preview and focus
+timestamp, as do a DM reply and a standalone mention.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","me":true,"ref":"grant"}' --wait '{"op":"slack"}'
@@ -1006,9 +983,11 @@ yv api '{"op":"slack.inbox.import","channel":"C0GENERAL","on":false,"ref":"threa
 CHANNEL_TS=$(curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d '{"app":"you","channel":"C0GENERAL","user":"UANA","text":"*Urgent* TEST-channel thread","reply_count":1}' | jq -er .ts)
 curl -fsS "$(v slack)/_fake/message" -H 'Content-Type: application/json' -d "$(jq -nc --arg root "$CHANNEL_TS" '{app:"you",channel:"C0GENERAL",user:"UANA",thread_ts:$root,text:"<@UOWNER> TEST-channel reply"}')"
 for i in $(seq 100); do yv api '{"op":"slack.inbox.threads"}' --wait '{"op":"slack.inbox.threads"}' | jq -e '.reply.threads | any(.channel == "C0GENERAL" and .preview == "*Urgent* TEST-channel thread" and .mention != null)' > /dev/null && break; sleep 0.1; done
-STEPS='[{"expect":{"css":".slack-dms .slack-row","hasText":"general"},"count":0},{"eval":"[...document.querySelectorAll(\".sidebar-top .nav-row\")].map(b => b.textContent.trim()).slice(0, 4)","equals":["New session","Automations","Threads","Connectors"]},{"click":{"role":"button","name":"Threads","exact":true}},{"expect":"role:heading:Threads"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"},"text":"@TEST-Owner"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-channel thread"},"text":"Mention"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-channel thread"},"text":"Urgent"},{"expect":{"css":".slack-thread-entry","hasText":"TEST-channel thread"},"text":"TEST-Ana"},{"hover":{"css":".slack-thread-entry","hasText":"TEST-channel thread"}},{"eval":"getComputedStyle([...document.querySelectorAll(\".slack-thread-entry\")].find((e) => e.innerText.includes(\"TEST-channel thread\")).querySelector(\".slack-thread-entry-open\")).visibility === \"visible\"","equals":true},{"eval":"[...document.querySelectorAll(\".slack-thread-entry\")].find((e) => e.innerText.includes(\"TEST-channel thread\")).querySelector(\".slack-thread-preview strong\").textContent === \"Urgent\"","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"threads-and-mentions"},{"click":{"css":".slack-thread-entry","hasText":"TEST-lunch tomorrow?"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"shot":"opened-thread"},{"reload":true},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-thread mention"},{"eval":"history.back()"},{"expect":"role:heading:Threads"},{"click":{"css":".slack-thread-entry","hasText":"TEST-standalone mention"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-standalone mention"},{"eval":"history.back()"},{"expect":"role:heading:Threads"},{"click":{"css":".slack-thread-entry","hasText":"TEST-channel thread"}},{"expect":"css:.slack-thread .slack-message-focused","text":"TEST-channel reply"},{"expect":{"css":".slack-dms .slack-row","hasText":"general"},"count":0},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"opened-unimported-channel-thread"}]'
-yv drive new --viewport desktop --steps "$STEPS"
-yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{"click":"role:button:Open sessions"}] + $steps')"
+yv api '{"op":"slack.inbox.threads"}' --wait '{"op":"slack.inbox.threads"}' | jq -e --arg dm "$TS" --arg channel "$CHANNEL_TS" '
+  .reply.threads as $threads |
+  ($threads | any(.channel == "D0ANA" and .thread == $dm and .mention != null)) and
+  ($threads | any(.channel == "D0ANA" and .mention != null and (.preview | contains("TEST-standalone mention")))) and
+  ($threads | any(.thread == $channel and .author == "TEST-Ana" and .preview == "*Urgent* TEST-channel thread" and .mention != null))'
 ```
 
 ### search-slack-and-open-agent-work
