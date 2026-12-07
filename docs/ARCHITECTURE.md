@@ -1344,8 +1344,8 @@ the composer and session view in `App.tsx`.
 Two things: the owner's own Slack (his direct messages and the channels he
 picks, read and answered as him) and his agents in Slack, each with an app of
 its own. Crew's home shows sessions and mates. The owner's personal
-Slack conversations can still be reached through search or compose, and the
-`crates/yardd/src/slack.rs`; UI `ui/src/SlackCard.tsx` (the
+Slack conversations can still be reached through search or compose. The
+daemon code lives in `crates/yardd/src/slack.rs`. The UI uses `ui/src/SlackCard.tsx` (the
 Connectors card: his own Slack and who may request agent tool use),
 `ui/src/SlackSetup.tsx` (an agent's app), `ui/src/slack.ts` (status words,
 steps, the badge's words). Agents' messages and answers ride the shared
