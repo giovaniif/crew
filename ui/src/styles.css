@@ -900,9 +900,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 .row-menu { position: fixed; z-index: 40; width: 230px; display: flex; flex-direction: column; gap: 2px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12); font-size: 13px; }
 .row-menu { max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain; }
-.row-menu .menu-item { flex: none; height: auto; min-height: 34px; gap: 8px; }
+:is(.row-menu, .run-links-menu) .menu-item { flex: none; height: auto; min-height: 34px; gap: 8px; }
 .row-menu .danger { color: var(--bad-ink); }
-.row-menu .menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.row-menu, .run-links-menu) .menu-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-menu .menu-item svg { flex-shrink: 0; }
 .row-menu-form { padding: 2px; }
 .session-rename-form { display: grid; gap: 8px; }
@@ -911,11 +911,11 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .session-rename-form .popover-footer { justify-content: flex-end; margin-top: 4px; }
 .handover-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; margin: 12px 0; }
 .session-children { margin-inline-start: 10px; padding-inline-start: 6px; border-left: 1px solid var(--line-strong); }
-.session-links-trigger { flex: none; }
-.session-link-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.session-link-title svg { flex: none; }
-.session-link[aria-current="true"] { background: var(--fill); }
-.session-link-search { width: 100%; margin-bottom: 6px; }
+.row-link-mark { display: inline-flex; flex: none; color: var(--muted); }
+.session-link-label { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.session-link-drop { outline: 1px solid var(--info); outline-offset: -1px; }
+.session-link-drop > .bar { position: relative; }
+.session-link-drop-note { position: absolute; z-index: 2; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .group-zone { margin-top: 4px; }
 /* Drag a row onto a section to move it there: the section under the pointer lights up, the row being dragged dims. */
 .drop-zone { display: flex; flex-direction: column; gap: 2px; border-radius: 8px; }
@@ -1016,7 +1016,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .automation-run-outcome.run-approval { color: var(--warn-ink); }
 .automation-run-outcome.run-failed { color: var(--bad-ink); }
 .automation-run-time { min-width: 52px; text-align: right; color: var(--muted); }
-.btn-icon.automation-pin { width: 28px; height: 28px; }
+.btn-icon:is(.automation-pin, .automation-run-actions) { width: 28px; height: 28px; }
 .switch { position: relative; flex: none; width: 34px; height: 20px; padding: 0; border: 0; border-radius: 10px; background: var(--line-strong); transition: background 0.15s; }
 .switch[aria-checked="true"] { background: var(--ok); }
 .switch-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 8px; background: var(--bg); transition: transform 0.15s; }
@@ -1385,14 +1385,13 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
   .label-narrow { display: inline; }
   .label-wide { display: none; }
   .bar { gap: 8px; padding: 8px 16px 8px 12px; }
-  .bar:has(.session-links-trigger) { gap: 4px; }
   /* The title keeps more of the bar than the branch beside it. */
   .bar code { flex-shrink: 4; }
   /* A delete ask (the two worktree choices, or the single "Delete
      session?") needs most of a phone's bar. For the few seconds it is armed,
      the branch, PR link and side controls step aside so it stays on screen
      beside a readable title; the title and Stop remain. */
-  .bar:has(.bar-armed) > :is(code, .session-pr-link, .session-account, .bar-host, .mobile-setup-button, .workspace-toggle, .session-links-trigger) { display: none; }
+  .bar:has(.bar-armed) > :is(code, .session-pr-link, .session-account, .bar-host, .mobile-setup-button, .workspace-toggle) { display: none; }
   .app > .resizer { display: none; }
   .sidebar {
     position: fixed;
@@ -1745,6 +1744,7 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .anchored-scrim { position: fixed; inset: 0; z-index: 60; }
 .anchored-popover { position: fixed; z-index: 61; width: min(360px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: var(--shadow-pop); font-size: 13px; }
 .anchored-popover .picker-item:focus-visible, .anchored-popover .picker-fold:focus-visible { outline-offset: -2px; }
+.anchored-popover.run-links-menu { width: min(230px, calc(100vw - 16px)); padding: 6px; }
 .popover-heading, .popover-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
 .popover-heading strong { font-size: 14px; font-weight: 600; }
 .model-panel { display: flex; flex-direction: column; overflow: hidden; }
@@ -1857,6 +1857,8 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .session-toolbar .account-trigger { min-width: 38px; }
 .session-toolbar .account-avatar, .model-provider { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; font-size: 10px; font-weight: 600; }
 .model-provider { background: var(--fill-strong); color: var(--ink); }
+:is(.session-toolbar, .setup-options) .model-trigger-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-toolbar .model-trigger-label { max-inline-size: 12rem; }
 .session-toolbar .model-trigger::before { content: ""; width: 1px; height: 18px; background: var(--line); margin-inline-end: 4px; flex: none; }
 .composer-setup { display: inline-flex; min-width: 0; max-width: calc(100% - 3px); height: 36px; gap: 5px; margin-left: 3px; padding-inline: 8px; border: 1px solid var(--line); border-radius: 18px; }
 .composer-setup.permission-full { border-color: var(--warn-border); background: var(--warn-fill); }

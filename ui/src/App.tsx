@@ -27,7 +27,7 @@ import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, h
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
-import { SessionLinks } from "./SessionLinks";
+import { canLinkSession, SessionLinkMenu } from "./SessionLinks";
 import { SessionRename } from "./SessionRename";
 import { SessionHandover } from "./SessionHandover";
 import { PeekScope, PrLink } from "./PrHoverCard";
@@ -150,7 +150,7 @@ export const CLOUD = "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z";
 const PAPERCLIP = "M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48";
 export const FILE = "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8ZM14 3v5h5";
 const CLOSE = "M18 6 6 18M6 6l12 12";
-const MORE = "M5 12h.01M12 12h.01M19 12h.01";
+export const MORE = "M5 12h.01M12 12h.01M19 12h.01";
 const REPLY = "M9 17 4 12l5-5M20 18v-2a4 4 0 0 0-4-4H4";
 export const PIN = "M12 17v5M9 3h6l-1 6 4 4H6l4-4-1-6Z";
 const ARCHIVE = "M3 4h18v4H3ZM5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4";
@@ -414,6 +414,7 @@ export function App() {
     }),
     [actions],
   );
+  const draggedSession = useRef<string | null>(null);
   // A file dropped beside the composer would otherwise make the page (or
   // the app's webview) navigate to it.
   useEffect(() => {
@@ -436,6 +437,7 @@ export function App() {
           seen={seen}
           actions={sidebarActions}
           sessions={sidebarSessions}
+          dragRef={draggedSession}
           layout={sessionLayout}
           open={drawer}
           hidden={sidebarHidden}
@@ -551,7 +553,7 @@ export function App() {
             ))}
           {route.page === "session" && state.sessions[route.id] && (
             <PeekScope sessionId={route.id} peek={actions.peekPr}>
-              <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} />
+              <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} draggedSession={draggedSession} />
             </PeekScope>
           )}
           <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
@@ -784,7 +786,7 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
   // The menu's group pages: the list of groups, then the name field for a new one.
-  const [groupPage, setGroupPage] = useState<"list" | "new" | null>(null);
+  const [groupPage, setGroupPage] = useState<"list" | "new" | "links" | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
   const [newGroup, setNewGroup] = useState("");
@@ -806,15 +808,22 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   // flips above when there is no room below, and stays inside the window.
   useLayoutEffect(() => {
     if (!menu || !more.current || !pop.current) return;
-    const at = more.current.getBoundingClientRect();
-    const { width, height } = pop.current.getBoundingClientRect();
-    const gap = 4;
-    const edge = 8;
-    const left = Math.max(edge, Math.min(at.right - width, window.innerWidth - width - edge));
-    const below = at.bottom + gap;
-    const above = at.top - gap - height;
-    const top = below + height <= window.innerHeight - edge || above < edge ? below : above;
-    setPos({ left, top: Math.max(edge, Math.min(top, window.innerHeight - height - edge)) });
+    const placeMenu = () => {
+      if (!more.current || !pop.current) return;
+      const at = more.current.getBoundingClientRect();
+      const { width, height } = pop.current.getBoundingClientRect();
+      const gap = 4;
+      const edge = 8;
+      const left = Math.max(edge, Math.min(at.right - width, window.innerWidth - width - edge));
+      const below = at.bottom + gap;
+      const above = at.top - gap - height;
+      const top = below + height <= window.innerHeight - edge || above < edge ? below : above;
+      setPos({ left, top: Math.max(edge, Math.min(top, window.innerHeight - height - edge)) });
+    };
+    placeMenu();
+    const observer = new ResizeObserver(placeMenu);
+    observer.observe(pop.current);
+    return () => observer.disconnect();
   }, [menu, confirm, groupPage]);
   useEffect(() => {
     if (!menu) return;
@@ -842,8 +851,12 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const rowPicked = s.kind === "design" && s.design ? pickedLabel(s.design) : null;
   const rowAgent = agentOf(state.agents, s);
   const rowModel = modelName(modelsOn(state, host), s.engine, s.model);
-  // The row shows only the title; the rest is a hover away.
-  const rowDetail = [rowAgent ? rowAgent.name : rowModel, ROW_LABEL[mark], rowAccount, host !== "local" ? `Runs on ${hostName(state, host)}` : ""].filter(Boolean).join(" · ");
+  const handoffSource = s.handoffFrom && Object.values(state.sessions).find((candidate) => candidate.handoffKey === s.handoffFrom);
+  const parentTitle = s.parent ? state.sessions[s.parent]?.title : handoffSource ? handoffSource.title : undefined;
+  const isLinked = !!(s.parent || s.handoffFrom);
+  const linkLabel = parentTitle ? `Linked to ${parentTitle}` : "Linked session";
+  // The row shows the title and icons; more detail is a hover away.
+  const rowDetail = [rowAgent ? rowAgent.name : rowModel, ROW_LABEL[mark], rowAccount, isLinked ? linkLabel : "", host !== "local" ? `Runs on ${hostName(state, host)}` : ""].filter(Boolean).join(" · ");
   const worktree = !!(s.branch && s.repo);
   const remove = (removeWorktree: boolean) => {
     close();
@@ -895,6 +908,7 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
             {rowPicked && ` · ${rowPicked}`}
           </span>
         </span>
+        {isLinked && s.kind !== "design" && <span className="row-link-mark" role="img" aria-label={linkLabel}><Icon d={BRANCH} size={13} /></span>}
         {rowLimited ? (
           <span className="row-frames warn" aria-hidden="true">Out of usage</span>
         ) : rowPicked ? (
@@ -913,7 +927,9 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
       {menu &&
         createPortal(
           <div ref={pop} className="row-menu" role="menu" style={pos ?? { left: 0, top: 0, visibility: "hidden" }}>
-            {groupPage === "list" ? (
+            {groupPage === "links" ? (
+              <SessionLinkMenu session={s} sessions={state.sessions} actions={actions} online={online} close={close} back={() => setGroupPage(null)} hostName={(id) => hostName(state, id)} />
+            ) : groupPage === "list" ? (
               <>
                 <div className="row-menu-note">Move to group</div>
                 {groups
@@ -957,6 +973,10 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
                 <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setHandingOver(true); }}>
                   <Icon d="M5 5v8a3 3 0 0 0 3 3h11m-5-5 5 5-5 5" />
                   Handover…
+                </button>
+                <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("links")}>
+                  <Icon d={BRANCH} size={14} />
+                  <span className="menu-label">Linked sessions…</span>
                 </button>
                 <button className="picker-item menu-item" role="menuitem" onClick={() => { unread || mark === "answered" ? onRead() : onUnread(); close(); }}>
                   <Icon d={unread || mark === "answered" ? CHECK : "M4 6h16v12H4ZM4 6l8 6 8-6"} size={14} />
@@ -1305,16 +1325,27 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
   );
 }
 
-function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode) {
+function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode, all?: Record<string, SessionMeta>) {
   const byId = new Map(sessions.map((session) => [session.id, session]));
   const children = new Map<string, SessionMeta[]>();
   const nestedIds = new Set<string>();
-  // Keep each session in its chosen section so counts match the visible rows.
   for (const session of sessions) {
-    const parent = session.parent ? byId.get(session.parent) : undefined;
+    const followsParent = !!all && !session.archived && !session.pinned && !session.group;
+    let parentId = session.parent;
+    if (followsParent) {
+      const seen = new Set([session.id]);
+      // Keep active work visible under its active ancestor when an intermediate
+      // continuation has been archived.
+      while (parentId && !byId.has(parentId) && all[parentId]?.archived && !seen.has(parentId)) {
+        seen.add(parentId);
+        parentId = all[parentId].parent;
+      }
+    }
+    const parent = parentId ? byId.get(parentId) : undefined;
     if (!parent || parent.id === session.id ||
-        !!parent.archived !== !!session.archived || !!parent.pinned !== !!session.pinned ||
-        (parent.group ?? "") !== (session.group ?? "")) continue;
+        !!parent.archived !== !!session.archived ||
+        (!(followsParent && parent.pinned) &&
+          (!!parent.pinned !== !!session.pinned || (parent.group ?? "") !== (session.group ?? "")))) continue;
     const siblings = children.get(parent.id) ?? [];
     siblings.push(session);
     children.set(parent.id, siblings);
@@ -1332,10 +1363,12 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
       </Fragment>
     ) : row(session);
   };
-  return { roots: (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id)), tree };
+  const roots = (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id));
+  const members = (section: SessionMeta[]): SessionMeta[] => section.flatMap((session) => [session, ...members(children.get(session.id) ?? [])]);
+  return { roots, tree, members };
 }
 
-function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, onImport, onNavigate, collapseControl }: {
+function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, dragRef, onImport, onNavigate, collapseControl }: {
   state: State;
   seen: ReturnType<typeof useSeen>;
   actions: Actions;
@@ -1344,6 +1377,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   open: boolean;
   hidden: boolean;
   nativeMenu: boolean;
+  dragRef: RefObject<string | null>;
   onImport(): void;
   onNavigate(): void;
   collapseControl: ReactNode;
@@ -1382,7 +1416,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   // The row being dragged. The ref answers dragover at once; the state (the
   // dimmed row, the empty Sessions slot) renders a tick later, because
   // changing the page inside dragstart can cancel the drag or tint its image.
-  const dragRef = useRef<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const endDrag = () => {
@@ -1478,9 +1511,12 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     const chat = extraSessions.get(key);
     return chat ? [chat] : [];
   });
-  const { roots, tree } = sessionTrees([...pinned, ...active, ...groups.flatMap((group) => group.sessions)], row);
+  const { roots, tree, members } = sessionTrees([...pinned, ...active, ...groups.flatMap((group) => group.sessions)], row, state.sessions);
+  const pinnedRoots = roots(pinned);
+  const activeRoots = roots(active);
+  const pinnedMembers = members(pinnedRoots);
   // With no ungrouped rows there is nothing to drop on to leave a group, so a slot stands in.
-  const ungroupSlot = active.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
+  const ungroupSlot = activeRoots.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
   return (
     <nav ref={nav} id="sidebar" className="sidebar" aria-label="Sessions" hidden={hidden}>
       <div className="titlebar-drag" data-tauri-drag-region="" aria-hidden="true" />
@@ -1540,19 +1576,19 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
         {(pinned.length > 0 || extraPinned.length > 0) && (
           <div {...dropZone("pinned", { kind: "pinned" })}>
             <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
-              {folded.has("pinned") && <FoldedMark sessions={[...pinned, ...placedChats(extraPinned)]} count={pinned.length + extraPinned.length} />}
+              {folded.has("pinned") && <FoldedMark sessions={[...pinnedMembers, ...placedChats(extraPinned)]} count={pinnedMembers.length + extraPinned.length} />}
             </SectionToggle>
-            {!folded.has("pinned") && <>{roots(pinned).map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
+            {!folded.has("pinned") && <>{pinnedRoots.map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
           </div>
         )}
-        {(active.length > 0 || ungroupSlot) && (
+        {(activeRoots.length > 0 || ungroupSlot) && (
           <div {...dropZone("ungrouped", { kind: "ungrouped" })}>
-            {active.length > 0 && (
+            {activeRoots.length > 0 && (
               <SectionToggle label="Sessions" open={!folded.has("sessions")} onToggle={() => toggleSection("sessions")}>
-                {folded.has("sessions") && <FoldedMark sessions={active} />}
+                {folded.has("sessions") && <FoldedMark sessions={members(activeRoots)} />}
               </SectionToggle>
             )}
-            {!folded.has("sessions") && roots(active).map(tree)}
+            {!folded.has("sessions") && activeRoots.map(tree)}
             {ungroupSlot && <div className="drop-slot">{dragged?.group ? "Drop here to remove from group" : "Drop here to unpin"}</div>}
           </div>
         )}
@@ -1905,6 +1941,7 @@ export function ModelPicker(props: {
   const popover = useRef<HTMLDivElement>(null);
   const selectedRow = useRef<HTMLButtonElement>(null);
   const current = models[value.engine]?.find((m) => m.id === value.model);
+  const label = modelName(models, value.engine, value.model);
   const currentProvider = value.engine === "opencode" ? modelProvider({ id: value.model }) : "";
   const speedOptions = value.engine === "codex" && props.speed && current?.serviceTiers?.length
     ? [STANDARD_SPEED, ...current.serviceTiers.filter((tier) => tier.id !== STANDARD_SPEED.id)] : [];
@@ -1935,13 +1972,14 @@ export function ModelPicker(props: {
         className="btn-quiet model-trigger"
         aria-haspopup="true"
         aria-expanded={open}
-        aria-label={`Model ${modelName(models, value.engine, value.model)}`}
+        aria-label={`Model ${label}`}
+        title={label}
         onClick={() => (open ? close() : setOpen(true))}
       >
         <span className="model-provider" aria-hidden="true">
           <EngineIcon engine={value.engine} size={14} />
         </span>
-        <span>{modelName(models, value.engine, value.model)}</span>
+        <span className="model-trigger-label">{label}</span>
         <span className="muted">
           <Icon d={CHEVRON_DOWN} size={12} />
         </span>
@@ -3500,7 +3538,21 @@ function useSlackNames(items: Item[], agentId: string | undefined, actions: Acti
   return names;
 }
 
-function SessionView({ meta, state, actions, before, embedded }: { meta: SessionMeta; state: State; actions: Actions; before?: React.ReactNode; embedded?: boolean }) {
+function SessionView({ meta, state, actions, before, embedded, draggedSession }: {
+  meta: SessionMeta;
+  state: State;
+  actions: Actions;
+  before?: React.ReactNode;
+  embedded?: boolean;
+  draggedSession?: RefObject<string | null>;
+}) {
+  const [linkDrop, setLinkDrop] = useState(false);
+  useEffect(() => {
+    if (!draggedSession) return;
+    const clear = () => setLinkDrop(false);
+    window.addEventListener("dragend", clear);
+    return () => window.removeEventListener("dragend", clear);
+  }, [draggedSession]);
   const [workspace, setWorkspace] = useState(false);
   const [workspaceCollapsed, setWorkspaceCollapsed] = usePanelCollapsed("yard.workspaceCollapsed");
   const wide = !useMedia(WORKSPACE_NARROW);
@@ -3779,7 +3831,29 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
     <SessionImages.Provider value={imageSession}>
     <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
     <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
-      <main className="thread" inert={expanded && !canvasChat}>
+      <main
+        className={`thread${linkDrop ? " session-link-drop" : ""}`}
+        inert={expanded && !canvasChat}
+        onDragOver={(event) => {
+          const id = draggedSession?.current;
+          const child = id ? state.sessions[id] : undefined;
+          if (!online || !child || !dragHasSession(event.dataTransfer) || !canLinkSession(child, meta, state.sessions)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = "move";
+          setLinkDrop(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setLinkDrop(false);
+        }}
+        onDrop={(event) => {
+          setLinkDrop(false);
+          const id = event.dataTransfer.getData(SESSION_DRAG_TYPE);
+          const child = state.sessions[id];
+          if (!online || !child || id !== draggedSession?.current || !canLinkSession(child, meta, state.sessions)) return;
+          event.preventDefault();
+          actions.linkSession(child.id, meta.id);
+        }}
+      >
         {agent ? (
           <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
             {busy && online && !meta.slackAccess && (
@@ -3816,7 +3890,6 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           )}
           <span className="spacer" />
           <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
-          <SessionLinks key={`links:${meta.id}`} session={meta} sessions={state.sessions} actions={actions} online={online} hostName={(id) => hostName(state, id)} icon={<Icon d={BRANCH} size={16} />} />
           {wide ? (
             <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
               <Icon d={RIGHT_PANEL} size={18} />
@@ -3836,6 +3909,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
               onConfirm={(removeWorktree) => actions.remove(meta.id, removeWorktree)}
             />
           )}
+          {linkDrop && <div className="session-link-drop-note" role="status">Drop to link to this session</div>}
         </header>
         )}
         <div
