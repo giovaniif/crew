@@ -56,6 +56,31 @@ yv drive new --iso map-opencode-v2 --viewport mobile --steps "$(jq -nc --argjson
 yv state --iso map-opencode-v2 --full --expect '{"sessions":[{"engine":"opencode","model":"opencode-go/fake-go","status":"idle"}]}' | jq -e '[.snapshot.sessions[] | select(.engine == "opencode" and .model == "opencode-go/fake-go" and .effort == "high")] | length == 2'
 ```
 
+### a-long-opencode-name-keeps-the-model-picker-open
+Viewports: both
+A long OpenCode model name fits beside the separate permission control on
+desktop. The full name is available to assistive technology and the picker
+opens directly. On a phone the controls stay in session setup.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-OpenCode mate","engine":"opencode","model":"opencode-go/deepseek-v4.1-flash-1017-extended-context-preview","effort":"high","permission":"full"}}' --wait '{"op":"agent.saved"}'
+OPEN='{"click":"css:.agent-card[aria-label=\"TEST-OpenCode mate\"] .agent-message"}'
+yv drive agents --viewport desktop --out .verify/opencode-picker-desktop --steps "[$OPEN,
+  {\"eval\":\"document.querySelector('.composer').style.width = '560px'\"},
+  {\"shot\":\"composer\"},
+  {\"expect\":{\"role\":\"button\",\"name\":\"Model Deepseek V4.1 Flash 1017 Extended Context Preview (OpenCode Go)\"}},
+  {\"expect\":\"role:button:Full access\"},
+  {\"expect\":\"css:.composer-setup\",\"count\":0},
+  {\"click\":\"css:.model-trigger\"},
+  {\"expect\":\"role:dialog:Model\"},
+  {\"shot\":\"model-picker\"}]"
+yv drive agents --viewport mobile --out .verify/opencode-picker-mobile --steps "[$OPEN,
+  {\"click\":\"role:button:Mate setup\"},
+  {\"expect\":\"role:dialog:Mate setup\"},
+  {\"expect\":\"role:button:Full access\"},
+  {\"shot\":\"mate-setup\"}]"
+```
+
 ### model-list-scrolls-under-the-header
 Viewports: both
 A ten-model Codex catalog scrolls inside the picker. The speed control stays in
