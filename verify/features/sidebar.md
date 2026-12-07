@@ -387,6 +387,15 @@ for vp in desktop mobile; do
 done
 ```
 
+### start-and-manage-a-linked-session
+Viewports: desktop
+A new session can keep its parent while it works independently. Changing or
+removing the link preserves both conversations.
+
+```sh
+yv drive 'session:{{sid_claude}}' --viewport desktop --steps '[{"click":"role:button:Linked sessions"},{"click":"role:button:New linked session"},{"expect":"role:heading:New linked session"},{"expect":"role:button:Open parent TEST-hello from Claude"},{"fill":"label:Message","value":"TEST-separate PR checks"},{"click":"role:button:Send"},{"expect":"css:.thread","text":"Echo: TEST-separate PR checks"},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"Claude"},"text":"Parent"},{"shot":"new-linked-chat"},{"click":"role:button:Change parent session"},{"fill":"label:Find a parent session","value":"TEST-say hello"},{"click":{"css":".session-link","hasText":"TEST-say hello","nth":0}},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"TEST-say hello"},"text":"Parent"},{"click":"role:button:Unlink from parent"},{"click":"role:button:Linked sessions"},{"expect":{"css":".session-link","hasText":"TEST-say hello"},"count":0},{"expect":"role:button:Link to a parent session"}]'
+```
+
 ### menu-on-a-row-below-the-fold
 With more sessions than the list shows, scrolling down to an older row and
 opening its … menu works at both viewports: the menu opens on screen next to

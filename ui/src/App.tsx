@@ -27,6 +27,7 @@ import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, h
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
+import { SessionLinks } from "./SessionLinks";
 import { SessionRename } from "./SessionRename";
 import { SessionHandover } from "./SessionHandover";
 import { PeekScope, PrLink } from "./PrHoverCard";
@@ -491,7 +492,11 @@ export function App() {
                 <button className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}><Icon d={PLUG} size={17} /></button>
                 <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
               </header>
-              <NewSession state={state} actions={actions} onUsageAccount={setDraftUsageAccount} />
+              {route.parent && !state.sessions[route.parent] ? (
+                <p className="new muted">{state.connected ? "Parent session unavailable." : "Loading parent session…"}</p>
+              ) : (
+                <NewSession key={route.parent ?? "new"} parent={route.parent ? state.sessions[route.parent] : undefined} state={state} actions={actions} onUsageAccount={setDraftUsageAccount} />
+              )}
             </>
           )}
           {route.page === "agents" && <AgentsPage state={state} actions={actions} />}
@@ -1288,7 +1293,7 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
   // A hand-off stays in its own section so the group's count matches its rows.
   for (const session of sessions) {
     const parent = session.parent ? byId.get(session.parent) : undefined;
-    if (!parent || parent.id === session.id || parent.createdAt > session.createdAt ||
+    if (!parent || parent.id === session.id ||
         !!parent.archived !== !!session.archived || !!parent.pinned !== !!session.pinned ||
         (parent.group ?? "") !== (session.group ?? "")) continue;
     const siblings = children.get(parent.id) ?? [];
@@ -1454,7 +1459,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     const chat = extraSessions.get(key);
     return chat ? [chat] : [];
   });
-  const { roots, tree } = sessionTrees([...active, ...groups.flatMap((group) => group.sessions)], row);
+  const { roots, tree } = sessionTrees([...pinned, ...active, ...groups.flatMap((group) => group.sessions)], row);
   // With no ungrouped rows there is nothing to drop on to leave a group, so a slot stands in.
   const ungroupSlot = active.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
   return (
@@ -1523,7 +1528,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
             <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
               {folded.has("pinned") && <FoldedMark sessions={[...pinned, ...placedChats(extraPinned)]} count={pinned.length + extraPinned.length} />}
             </SectionToggle>
-            {!folded.has("pinned") && <>{pinned.map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
+            {!folded.has("pinned") && <>{roots(pinned).map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
           </div>
         )}
         {(active.length > 0 || ungroupSlot) && (
@@ -2901,12 +2906,13 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
 /** The New session box's draft key: it has no session yet (compose.ts). */
 const NEW_TASK_DRAFT = "new";
 
-function NewSession({ state, actions, onUsageAccount }: { state: State; actions: Actions; onUsageAccount(account: UsageAccount): void }) {
+function NewSession({ state, actions, parent, onUsageAccount }: { state: State; actions: Actions; parent?: SessionMeta; onUsageAccount(account: UsageAccount): void }) {
   // Where the session runs. A remote host can be picked only while connected.
-  const [host, setHost] = useState(loadHost);
+  const [host, setHost] = useState(() => parent ? hostOf(parent) : loadHost());
   // A configured host stays selected while reconnecting. Never silently send
   // a remote task to another machine because its connection briefly dropped.
-  const target = host === "local" || !state.connected || state.hosts.some((h) => h.id === host) ? host : "local";
+  const target = parent ? hostOf(parent) : host === "local" || !state.connected || state.hosts.some((h) => h.id === host) ? host : "local";
+  const draftKey = parent ? `new:${parent.id}` : NEW_TASK_DRAFT;
   const online = hostOnline(state, target);
   const models = modelsOn(state, target);
   const home = homeOn(state, target);
@@ -2941,10 +2947,10 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
     const saved = localStorage.getItem("yard.permission");
     return PERMISSIONS.some((p) => p.id === saved) ? (saved as Permission) : "ask";
   });
-  const [cwd, setCwd] = useState(() => loadFolder(target));
+  const [cwd, setCwd] = useState(() => parent?.repo || parent?.cwd || loadFolder(target));
   const previousTarget = useRef(target);
   // What the worktree is cut from; empty means the folder's current branch.
-  const [base, setBase] = useState("");
+  const [base, setBase] = useState<string | null>(null);
   // From send until yardd answers. On success this page is replaced by the
   // session; on failure the task stays in the box so nothing is retyped.
   const [pending, setPending] = useState(false);
@@ -2957,10 +2963,10 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
   useEffect(
     () => () => {
       if (!sent.current) return;
-      draftOf<ComposerDraft>(NEW_TASK_DRAFT)?.files.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
-      keepDraft(NEW_TASK_DRAFT, null);
+      draftOf<ComposerDraft>(draftKey)?.files.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
+      keepDraft(draftKey, null);
     },
-    [],
+    [draftKey],
   );
   // Models and the home folder arrive after the first render, and differ per host.
   useEffect(() => {
@@ -2993,8 +2999,10 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
     if (!cwd || !online) return;
     actions.loadBranches(cwd, target);
   }, [cwd, target, online]);
-  useEffect(() => setBase(""), [cwd, target]);
+  useEffect(() => setBase(null), [cwd, target]);
   const isRepo = !!branchList?.current;
+  const inheritedBase = parent?.repo === cwd && parent?.branch && branchList?.branches?.includes(parent.branch) ? parent.branch : "";
+  const startBase = base ?? inheritedBase;
   // A remembered folder can be deleted since; Send would only be refused.
   const gone = !!branchList?.missing;
 
@@ -3009,7 +3017,7 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
       return;
     }
     // "@Reviewer look at #12" goes to the agent's chat, not a new session.
-    const routed = leadingMention(text, state.agents);
+    const routed = parent ? null : leadingMention(text, state.agents);
     if (routed) {
       if (!routed.rest && !attachments.length) return false;
       setPending(true);
@@ -3019,7 +3027,7 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
         setAgentError(r.error);
         return false;
       }
-      keepDraft(NEW_TASK_DRAFT, null);
+      keepDraft(draftKey, null);
       return;
     }
     setAgentError(null);
@@ -3034,8 +3042,9 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
       cwd,
       text,
       worktree: true,
-      base: base || undefined,
+      base: startBase || undefined,
       host: target === "local" ? undefined : target,
+      parent: parent?.id,
       attachments: attachments.length ? attachments.map((a) => a.id) : undefined,
     });
   };
@@ -3046,21 +3055,22 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
   return (
     <div className="new">
       <div className="new-inner">
-        <h1>What should we work on?</h1>
+        <h1>{parent ? "New linked session" : "What should we work on?"}</h1>
+        {parent && <button className="btn-text" onClick={() => actions.go({ page: "session", id: parent.id })}>Open parent {parent.title}</button>}
         <Composer
           placeholder="Describe the task"
           rows={1}
           large
           keepText
-          draft={NEW_TASK_DRAFT}
+          draft={draftKey}
           target={uploadTarget}
           skills={{ host: target, cwd, load: actions.listSkills }}
           upload={actions.upload}
             transcribe={actions.transcribe}
             voiceReady={actions.voiceReady}
           onSubmit={start}
-          voice={{ scope: NEW_TASK_DRAFT, cue: null, approval: false, carry: true }}
-          mentions={state.agents}
+          voice={{ scope: draftKey, cue: null, approval: false, carry: true }}
+          mentions={parent ? undefined : state.agents}
           mentionHint={toAgent}
           settings={setupSettings(modelName(models, choice.engine, choice.model), accountName(accounts, choice.engine, selectedAccount), shownEffort(models, choice.engine, choice.model, choice.effort), permission)}
           busy={pending || !online || !choice.model || !cwd || gone}
@@ -3071,7 +3081,7 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
           <PermissionPicker engine={choice.engine} value={permission} onChange={setPermission} />
         </Composer>
         <div className="new-chips">
-          <HostPicker state={state} value={target} onChange={setHost} onAddHost={() => actions.go({ page: "hosts" })} />
+          {parent ? <span className="muted small">{hostName(state, target)}</span> : <HostPicker state={state} value={target} onChange={setHost} onAddHost={() => actions.go({ page: "hosts" })} />}
           <FolderPicker
             host={target}
             home={home}
@@ -3083,7 +3093,7 @@ function NewSession({ state, actions, onUsageAccount }: { state: State; actions:
             onChange={setCwd}
           />
           {isRepo && (
-            <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={base} onChange={setBase} />
+            <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={startBase} onChange={setBase} />
           )}
           <span className="spacer" />
           {/* Send is disabled until the host is back; say why rather than leave it grey. */}
@@ -3768,6 +3778,7 @@ function SessionView({ meta, state, actions, before, embedded }: { meta: Session
           )}
           <span className="spacer" />
           <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
+          <SessionLinks key={meta.id} session={meta} sessions={state.sessions} actions={actions} online={online} icon={<Icon d={BRANCH} size={16} />} />
           {wide ? (
             <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
               <Icon d={RIGHT_PANEL} size={18} />

@@ -396,6 +396,11 @@ pub async fn create_session(
     let model = str_field(msg, "model")?;
     let effort = str_field(msg, "effort")?;
     let cwd = str_field(msg, "cwd")?;
+    let parent = match &msg["parent"] {
+        Value::Null => None,
+        Value::String(id) => Some(app.meta(id).context("no such parent session on this host")?),
+        _ => bail!("parent must be a session id"),
+    };
     let service_tier = msg["serviceTier"].as_str();
     if let Some(tier) = service_tier {
         check_service_tier(app, engine, model, tier)?;
@@ -454,6 +459,10 @@ pub async fn create_session(
     }
     app.update_meta(&sid, |m| {
         m.permission = permission.to_string();
+        if let Some(parent) = &parent {
+            m.parent = Some(parent.id.clone());
+            m.group = parent.group.clone();
+        }
         m.slack_place = place.map(str::to_string);
         if place.is_some() { m.title_source = Some("user".into()); }
         m.service_tier = service_tier.map(str::to_string);
@@ -935,6 +944,15 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
             if !msg["ref"].is_null() {
                 let _ = direct.send(json!({ "op": "session.renamed", "ref": msg["ref"] }).to_string());
             }
+        }
+        "session.link" => {
+            let sid = str_field(msg, "sessionId")?;
+            let parent = match msg.get("parent") {
+                Some(Value::Null) => None,
+                Some(Value::String(id)) => Some(id.as_str()),
+                _ => bail!("parent must be a session id or null"),
+            };
+            app.link_session(sid, parent)?;
         }
         // Sidebar housekeeping.
         "session.update" => {

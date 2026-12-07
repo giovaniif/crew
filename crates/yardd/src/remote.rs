@@ -1195,6 +1195,13 @@ fn strip(slot: &mut Value) {
 
 /// Strip the host prefix from ids on an op headed for the host.
 fn outgoing(mut msg: Value) -> Value {
+    if matches!(msg["op"].as_str(), Some("session.create" | "session.link")) {
+        if let Some(host) = route(&msg) {
+            if msg["parent"].as_str().and_then(|id| id.split_once(SEP)).is_some_and(|(prefix, _)| prefix == host) {
+                strip(&mut msg["parent"]);
+            }
+        }
+    }
     // An agent op: the agent's id is the host's own there, and the host is
     // that host itself (`local`).
     match msg["op"].as_str() {
