@@ -11,7 +11,7 @@ describe("navigationEntries", () => {
   test("recent sessions come first, followed by every page and Import", () => {
     const entries = navigationEntries([session("old"), session("new", { updatedAt: 5 })], context, "");
     expect(entries.slice(0, 2).map((e) => e.title)).toEqual(["new", "old"]);
-    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Mates", "Approvals", "Automations", "Threads", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
+    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Mates", "Approvals", "Automations", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
   });
   test("attention and answers precede recent sessions, including an archived approval and an agent answer", () => {
     const agentContext = { ...context, agents: [{ id: "g1", name: "Reviewer", about: "", chat: "chat" }] };
