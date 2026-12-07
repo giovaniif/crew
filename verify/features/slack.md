@@ -1126,6 +1126,23 @@ done
 yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 ```
 
+### opening-a-mate-shows-its-conversation
+Viewports: both
+Opening a mate with an existing conversation keeps its Slack thread list out
+of the conversation. The dedicated Slack sessions button still opens the list.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","ref":"mate-open-grant","origin":"http://127.0.0.1"}' --wait '{"op":"slack","ref":"mate-open-grant"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"mate-open-bot"}' --wait '{"op":"slack","ref":"mate-open-bot"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"mate-open-app"}' --wait '{"op":"slack","ref":"mate-open-app"}'
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' >/dev/null && break; sleep 0.1; done
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-mate open thread"}' | jq -er .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' >/dev/null && break; sleep 0.1; done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
+yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-mate open chat"}' --wait '{"op":"created"}'
+yv drive agents --out .verify/mate-open --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Echo: TEST-mate open chat"},{"shot":"conversation"},{"expect":"css:.thread .agent-places","count":0},{"click":"role:button:Slack sessions"},{"expect":"role:heading:Slack sessions"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"shot":"slack-sessions"}]'
+```
+
 ## Gotchas
 
 - The land gate's secret check (`verify/src/land.ts`, `SECRET_TEXT`) blocks
