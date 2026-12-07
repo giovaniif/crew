@@ -1475,6 +1475,9 @@ mod tests {
         assert_eq!(route(&json!({ "op": "session.send", "sessionId": "h1~s9" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "session.send", "sessionId": "s9" })), None);
         assert_eq!(route(&json!({ "op": "session.create", "host": "local" })), None);
+        assert_eq!(outgoing(json!({ "op": "session.create", "host": "h1", "parent": "h1~s7" }))["parent"], "s7");
+        assert_eq!(outgoing(json!({ "op": "session.link", "sessionId": "h1~s8", "parent": "h1~s7" }))["parent"], "s7");
+        assert_eq!(outgoing(json!({ "op": "session.link", "sessionId": "h1~s8", "parent": "h2~s7" }))["parent"], "h2~s7");
         assert_eq!(route(&json!({ "op": "claude.sessions", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "session.import", "host": "h1", "claudeSessionId": "x" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "git.branches", "cwd": "/x", "host": "h1" })).as_deref(), Some("h1"));

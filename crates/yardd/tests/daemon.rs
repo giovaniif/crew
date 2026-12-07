@@ -1082,6 +1082,33 @@ async fn handoff_keeps_the_sidebar_group() {
 }
 
 #[tokio::test]
+async fn linked_sessions_reject_cycles_and_keep_the_link_after_restart() {
+    let sb = Sandbox::new("session-links");
+    let d = sb.start();
+    let mut c = d.client().await;
+    let parent = c.create(&sb.folder("parent"), "TEST-PR review plan", json!({})).await;
+    c.wait_turn_done(&parent, 0).await;
+    let child = c.create(&sb.folder("child"), "TEST-review the diff", json!({
+        "engine": "claude", "model": "claude-haiku-5-5", "parent": parent,
+    })).await;
+    c.wait_turn_done(&child, 0).await;
+    c.wait_for("the child's link", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["parent"] == parent).await;
+    let from = c.mark();
+    c.send(json!({ "op": "session.link", "sessionId": parent, "parent": child })).await;
+    assert_eq!(c.wait_error(from, "session.link").await, "these sessions would form a loop");
+
+    drop(c);
+    drop(d);
+    let d = sb.start();
+    let mut c = d.client().await;
+    c.wait_for("the saved link", |m| {
+        m["op"] == "snapshot" && m["sessions"].as_array().is_some_and(|ss| ss.iter().any(|s| s["id"] == child && s["parent"] == parent))
+    }).await;
+    c.send(json!({ "op": "session.link", "sessionId": child, "parent": null })).await;
+    c.wait_for("the cleared link", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["parent"].is_null()).await;
+}
+
+#[tokio::test]
 async fn terminal_runs_commands_and_replays_its_scrollback() {
     let sb = Sandbox::new("term");
     let d = sb.start();
