@@ -303,6 +303,8 @@ STEPS='[{"click":"role:button:Runs: TEST-Run links"},{"click":"css:.automation-r
 for vp in desktop mobile; do
   yv drive automations --viewport "$vp" --out ".verify/linked-run-$vp" --steps "$STEPS"
 done
+yv drive automations --viewport mobile --steps '[{"click":"role:button:Runs: TEST-Run links"},{"click":"css:.automation-run-item .automation-run-actions"},{"click":"role:menuitem:Unlink from parent"}]'
+yv state --expect '{"sessions":[{"id":"{{link_run}}","archived":true,"pinned":false,"parent":null}]}'
 ```
 
 ## Gotchas

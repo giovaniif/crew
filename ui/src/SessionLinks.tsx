@@ -84,7 +84,7 @@ export function SessionLinkMenu({ session, sessions, actions, online, close, bac
   actions: Actions;
   online: boolean;
   close(): void;
-  back(): void;
+  back?(): void;
   hostName(id: string): string;
 }) {
   const [choosingParent, setChoosingParent] = useState(false);
@@ -122,7 +122,7 @@ export function SessionLinkMenu({ session, sessions, actions, online, close, bac
           {session.handoffFrom && <button className="picker-item menu-item" role="menuitem" onClick={() => { actions.unlinkHandover(session.id); close(); }}>Unlink handover</button>}
         </>
       )}
-      <button className="picker-item menu-item" role="menuitem" onClick={back}>Back</button>
+      {back && <button className="picker-item menu-item" role="menuitem" onClick={back}>Back</button>}
     </>
   );
 }
