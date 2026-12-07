@@ -834,8 +834,10 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const rowPicked = s.kind === "design" && s.design ? pickedLabel(s.design) : null;
   const rowAgent = agentOf(state.agents, s);
   const rowModel = modelName(modelsOn(state, host), s.engine, s.model);
-  // The row shows only the title; the rest is a hover away.
-  const rowDetail = [rowAgent ? rowAgent.name : rowModel, ROW_LABEL[mark], rowAccount, host !== "local" ? `Runs on ${hostName(state, host)}` : ""].filter(Boolean).join(" · ");
+  const parentTitle = s.parent ? state.sessions[s.parent]?.title : undefined;
+  const linkLabel = parentTitle ? `Linked to ${parentTitle}` : "Linked session";
+  // The row shows the title and icons; more detail is a hover away.
+  const rowDetail = [rowAgent ? rowAgent.name : rowModel, ROW_LABEL[mark], rowAccount, s.parent ? linkLabel : "", host !== "local" ? `Runs on ${hostName(state, host)}` : ""].filter(Boolean).join(" · ");
   const worktree = !!(s.branch && s.repo);
   const remove = (removeWorktree: boolean) => {
     close();
@@ -887,6 +889,7 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
             {rowPicked && ` · ${rowPicked}`}
           </span>
         </span>
+        {s.parent && s.kind !== "design" && <span className="row-link-mark" role="img" aria-label={linkLabel}><Icon d={BRANCH} size={13} /></span>}
         {rowLimited ? (
           <span className="row-frames warn" aria-hidden="true">Out of usage</span>
         ) : rowPicked ? (

@@ -409,7 +409,7 @@ yv api '{"op":"session.update","sessionId":"{{link_pinned}}","pinned":true}' --w
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Intermediate reviewer","parent":"{{link_pinned}}"}' --wait '{"op":"created"}' --save intermediate=sessionId
 yv api '{"op":"session.link","sessionId":"{{link_active}}","parent":"{{intermediate}}"}' --wait '{"op":"session","session":{"id":"{{link_active}}","parent":"{{intermediate}}"}}'
 yv api '{"op":"session.update","sessionId":"{{intermediate}}","archived":true}' --wait '{"op":"session","session":{"id":"{{intermediate}}","archived":true}}'
-STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-Pinned review"},"text":"TEST-Active continuation"},{"expect":{"css":".session-row","hasText":"TEST-Intermediate reviewer"},"count":0},{"shot":"linked-work"}]'
+STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-Pinned review"},"text":"TEST-Active continuation"},{"expect":{"css":".session-row","hasText":"TEST-Intermediate reviewer"},"count":0},{"expect":"role:img:Linked to TEST-Intermediate reviewer"},{"shot":"linked-work"}]'
 yv drive new --viewport desktop --steps "$STEPS"
 yv drive new --viewport mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')"
 ```
