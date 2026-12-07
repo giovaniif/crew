@@ -2,11 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
-## Unreleased
+## 0.33.6 (2026-12-07)
 
-- Crew can run a Claude design session for another session: it shares that session's folder and branch, appears under it in the sidebar, uses Claude Design, and saves each round of frames for review in Crew. The cards and picker that start it come next.
-- Architecture boards gain automatic layout and a hand-drawn renderer, starting with a standalone preview of Crew’s architecture.
-- A Codex, OpenCode, Grok or Gemini session can offer a Claude design when the work is design: a card in its thread shows the brief it drafted, the files to read and the Claude account to use. Design with Claude starts it; Keep it in Codex tells the agent to do it itself. The Claude mark next to Attach files opens the same brief, empty, for any session.
+- Crew home focuses on mates and sessions. Personal Slack DMs and channels are out of the desktop sidebar and iPhone home. Mate DMs, Slack thread sessions, and approvals are still available.
+- Connectors shows the combined list once the selected accounts finish checking and keeps the current cards visible during refresh.
+- Channel mutes set in Crew carry across devices and restarts. Mentions still count.
+- Start a Claude Design sub-session from a design brief in your conversation or from the composer. Crew saves each round of design frames for review.
+- Open Canvas artifacts from conversation cards and review them beside the chat. Architecture boards gain automatic layout and a hand-drawn preview.
 
 ## 0.33.5 (2026-12-06)
 
