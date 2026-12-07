@@ -207,15 +207,15 @@ for vp in desktop mobile; do
   yv api "$(jq -nc --arg text "$text" '{op:"session.create",engine:"claude",model:"claude-haiku-5-5",effort:"low",cwd:"{{plain}}",text:$text}')" --wait '{"op":"created"}' --save quota_chat=sessionId
   yv drive 'session:{{quota_chat}}' --viewport "$vp" --out ".verify/claude-quota-$vp" --steps '[
     {"expect":"css:.thread","text":"This session resumes at"},
-    {"expect":"role:button:Cancel resume"},
+    {"expect":{"role":"button","name":"Cancel resume","exact":true}},
     {"shot":"waiting"},
     {"expect":"css:.thread","text":"Resuming this session.","timeout":14000},
     {"expect":"css:.thread","text":"TEST-automatic continuation"},
-    {"expect":"role:button:Cancel resume","count":0},
+    {"expect":{"role":"button","name":"Cancel resume","exact":true},"count":0},
     {"shot":"resumed"}]'
 done
 yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-cancel resume [limit-delay=25000]"}' --wait '{"op":"created"}' --save cancel_chat=sessionId
-yv drive 'session:{{cancel_chat}}' --viewport desktop --out .verify/claude-quota-cancel --steps '[{"expect":"role:button:Cancel resume"},{"wait":400},{"click":"role:button:Cancel resume"},{"expect":"role:button:Cancel resume","count":0},{"shot":"cancelled"}]'
+yv drive 'session:{{cancel_chat}}' --viewport desktop --out .verify/claude-quota-cancel --steps '[{"expect":{"role":"button","name":"Cancel resume","exact":true}},{"wait":400},{"click":{"role":"button","name":"Cancel resume","exact":true}},{"expect":{"role":"button","name":"Cancel resume","exact":true},"count":0},{"shot":"cancelled"}]'
 ```
 
 ## Gotchas
