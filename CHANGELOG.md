@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- Open Mermaid diagrams from the thread, edit their source beside the preview, and see the offending line when a diagram cannot render. Linked Mermaid files open in Canvas, and Pele renders large statecharts.
+
 ## 0.33.7 (2026-12-07)
 
 - Crew no longer queues a second copy when Slack echoes a message you sent to a mate.

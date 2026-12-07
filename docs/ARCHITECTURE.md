@@ -87,12 +87,11 @@ Session status (`idle`, `running`, `needs_approval`, `queued`, `error`) is deriv
 **Chat diagrams.** Markdown fences labelled `mermaid` automatically show a
 diagram once the fence closes, with a Show source / Show diagram toggle.
 `ui/src/markdown.ts` recognises backtick and tilde fences, including open
-fences during streaming; `MermaidDiagram.tsx` lazy-loads the bundled Mermaid
-renderer. Invalid, empty and incomplete diagrams keep their source visible.
-Rendering uses strict security, disabled HTML labels and protected security
-and CSS settings. The result is a blob-backed SVG image, never inline HTML or
-SVG in the chat DOM; object URLs are revoked on changes and unmount. Diagrams
-fit the thread width on mobile. No service or engine-specific event is needed.
+fences during streaming; `MermaidDiagram.tsx` lazy-loads Pele. Invalid, empty
+and incomplete diagrams keep their source visible. Crew theme tokens are
+applied inside the blob-backed SVG image, with links and external images
+disabled. Object URLs are revoked on changes and unmount. Diagrams fit the
+thread width on mobile.
 
 **Canvas artifacts.** Producers send `App::emit(sid, { type: "artifact", artifact })` with
 `{ id, kind, title, data, source?, summary? }`. The six kinds are `board`,
@@ -135,6 +134,15 @@ changes. An Images artifact may supply additional local paths in
 `data.paths`. Thumbnails load when visible. Canvas pans, zooms and compares
 the decoded images and keeps markup per image. Sending renders a PNG in
 the browser and uses the existing session attachment upload and prompt.
+
+**Mermaid Canvas.** Yardd publishes completed Mermaid fences in assistant
+answers as artifacts. A linked `.mmd` or `.mermaid` file opens as an editable
+Canvas copy on the session's host. Saving updates the artifact revision.
+The workspace renders with the same Pele renderer as chat and uses Pele's
+source position to highlight the error while keeping the last valid preview.
+Flowcharts, sequence diagrams and statecharts can be converted from Pele's
+parsed model to a graph validated by the board model. The conversion is
+available when the board view is registered.
 
 ## Architecture boards
 
