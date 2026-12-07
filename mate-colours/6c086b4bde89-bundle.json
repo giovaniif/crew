@@ -1,0 +1,205 @@
+{
+  "v": 1,
+  "claim": "Mates have lighter matching faces and reply bubbles, can save a custom colour, and use contrast-safe text and links.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mate-custom-colors",
+  "base": "b0934e5d866d16785be5befba868a4670d5bbbec",
+  "head": "9a5fab0be8e38742a9a5be4e385eef60c76edfa2",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentForm.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MarkdownView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/agents.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:55:15.195Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8541db780a7e749a7a382801add568e3500b766b",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "f62c43b1cf407e665ae8975921baa01e055f7aee2096b040ed879d2bc3cb2f00"
+        },
+        {
+          "path": "p1-preset-desktop.png",
+          "sha256": "da19224bc2f474e2f5ec7d3da56831095358c3033d84683a22df013b21050bcd"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "8ebf203d09c3aa8dfd42ce8b7336577db969ecc9751be3af130f7994176fd01c"
+        }
+      ],
+      "addedAt": "2026-12-07T19:55:15.270Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "8541db780a7e749a7a382801add568e3500b766b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "126def27accfc13ad7d331c4ddd06d9dd9030656d7de9229644df5c6b2120daa"
+        }
+      ],
+      "addedAt": "2026-12-07T19:55:15.324Z",
+      "cmd": "CARGO_BUILD_JOBS=2 YV_ISO=mate-proof-before-edited bash /tmp/crew-mate-colours-repro.sh",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9a5fab0be8e38742a9a5be4e385eef60c76edfa2",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "b75a99e6039d66cb7f7b0ce64a0c407ec37b6c382ad0c28c61131ad94bdcb28b"
+        },
+        {
+          "path": "p3-2-preset-desktop.png",
+          "sha256": "fcdfaac748b91baa5c43f7b04ae829f9a85428d7224703b7e8d1bbdec9f72ce7"
+        },
+        {
+          "path": "p3-2-custom-picker-desktop.png",
+          "sha256": "ae3d38bae21467ffc50099861596ed257caa00bab86798fed27959cde8f127ec"
+        },
+        {
+          "path": "p3-2-custom-desktop.png",
+          "sha256": "75037a8896062a76b1c78566483dcc22952c1b72c1f798d99bed4c7c0edbfb65"
+        },
+        {
+          "path": "p3-4-drive.json",
+          "sha256": "98cf97d92987790761fb996d94cb8f20d8fd3092e8a92d149da576ec8ab63fa6"
+        },
+        {
+          "path": "p3-2-preset-mobile.png",
+          "sha256": "46b826a594912de8cac9695de5175938950d0b79a7653c16434bfbe7c77c39a8"
+        },
+        {
+          "path": "p3-2-custom-picker-mobile.png",
+          "sha256": "63ee27bbe8f1bad26254776dbce234c7a08aba429bfb15868198306863d9fc4f"
+        },
+        {
+          "path": "p3-2-custom-mobile.png",
+          "sha256": "28024c7c27acf68928dd5b9d4ca479f2720220e7cc21dad23d2e04bac854cf4c"
+        }
+      ],
+      "addedAt": "2026-12-07T20:25:44.191Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "9a5fab0be8e38742a9a5be4e385eef60c76edfa2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "c4ce3070c3aabf4ce5feec6cb84c68b92d26d49163ce282d28e7dd4c8a52159e"
+        }
+      ],
+      "addedAt": "2026-12-07T20:25:44.289Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd custom_mate_colours_require_six_hex_digits && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "9a5fab0be8e38742a9a5be4e385eef60c76edfa2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "dff746557dcafe9479e7f531f8f45362a9c0d6efac228a5c81a653ccc1bb615f"
+        }
+      ],
+      "addedAt": "2026-12-07T20:26:12.400Z",
+      "cmd": "verify/yv design-check --base b0934e5d866d",
+      "exit": 0
+    }
+  ]
+}
