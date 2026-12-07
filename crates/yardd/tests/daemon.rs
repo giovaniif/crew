@@ -1412,8 +1412,8 @@ async fn handover_between_hosts_keeps_a_linked_continuation() {
     let source = c.create(&hub_sb.folder("project"), "TEST-prepare a release checklist", json!({ "permission": "plan" })).await;
     c.wait_turn_done(&source, 0).await;
     let launch = |sid: &str, host: &str, cwd: String| json!({
-        "op": "session.handoff", "sessionId": sid, "ref": "handover",
-        "destination": { "host": host, "cwd": cwd, "engine": "codex", "model": "fake-fast", "effort": "low" },
+        "op": "session.handoff", "sourceSessionId": sid, "ref": "handover",
+        "destination": { "host": host, "cwd": cwd }, "engine": "codex", "model": "fake-fast", "effort": "low",
     });
     let mark = c.mark();
     c.send(launch(&source, &host, remote_sb.folder("project"))).await;

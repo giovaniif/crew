@@ -1370,8 +1370,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       setServiceTier: (sessionId, serviceTier) => post({ op: "session.setServiceTier", sessionId, serviceTier }),
       setPermission: (sessionId, permission) => post({ op: "session.setPermission", sessionId, permission }),
       handoff: (sessionId, engine, model, effort, account) => post({ op: "session.handoff", sessionId, engine, model, effort, account }),
-      handoffToHost: async ({ sessionId, ...destination }) => {
-        const reply = await ask({ op: "session.handoff", sessionId, destination }, 6 * 60_000);
+      handoffToHost: async ({ sessionId, host, cwd, base, ...model }) => {
+        const reply = await ask({ op: "session.handoff", sourceSessionId: sessionId, destination: { host, cwd, base }, ...model }, 6 * 60_000);
         if (reply.op !== "created" || typeof reply.sessionId !== "string") {
           const error = reply.error ?? "Could not confirm the handover. Check the destination before trying again.";
           return { error: /unknown op|missing `engine`|missing `sessionId`/.test(error) ? "Update Crew on both hosts to hand over between them." : error };

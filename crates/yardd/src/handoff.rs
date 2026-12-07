@@ -96,7 +96,7 @@ async fn receive(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, options
 }
 
 async fn to_host(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
-    let sid = msg["sessionId"].as_str().context("missing sessionId")?;
+    let sid = msg["sourceSessionId"].as_str().context("missing source session")?;
     let (from, sid) = sid.split_once(remote::SEP).unwrap_or(("local", sid));
     let destination = &msg["destination"];
     let to = destination["host"].as_str().context("missing destination host")?;
@@ -107,16 +107,16 @@ async fn to_host(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
         let reply = remote::request(app, from, json!({ "op": "session.handoff", "handoffPhase": "prepare", "sessionId": sid })).await?;
         serde_json::from_value(reply["brief"].clone()).context("the source host did not supply a handover brief")?
     };
+    let options = json!({
+        "op": "session.handoff", "handoffPhase": "receive", "brief": brief,
+        "engine": msg["engine"], "model": msg["model"], "effort": msg["effort"], "account": msg["account"],
+        "cwd": destination["cwd"], "base": destination["base"], "ref": msg["ref"],
+    });
     if to == "local" {
-        let mut options = destination.clone();
-        options["ref"] = msg["ref"].clone();
         return receive(app, direct, &options, &brief).await;
     }
     // A worktree's setup script can take five minutes on the destination.
-    let reply = remote::request_for(app, to, json!({
-        "op": "session.handoff", "handoffPhase": "receive", "brief": brief, "engine": destination["engine"],
-        "model": destination["model"], "effort": destination["effort"], "account": destination["account"], "cwd": destination["cwd"], "base": destination["base"],
-    }), Duration::from_secs(330)).await?;
+    let reply = remote::request_for(app, to, options, Duration::from_secs(330)).await?;
     let child = reply["sessionId"].as_str().filter(|_| reply["op"] == "created").context("the destination host did not confirm the handover")?;
     let _ = direct.send(json!({ "op": "created", "sessionId": format!("{to}{}{child}", remote::SEP), "ref": msg["ref"] }).to_string());
     Ok(())
