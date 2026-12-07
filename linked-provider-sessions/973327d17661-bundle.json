@@ -1,0 +1,173 @@
+{
+  "v": 1,
+  "claim": "A linked session can open the full provider chain even when a parent is archived or when related sessions are in different sidebar sections.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-cross-provider-sessions",
+  "base": "323bfc47ff1ff04f6372796a9f005de281d8acb6",
+  "head": "deabbd0061c717582d404cf5b0a8b3cefaa8f306",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/remote.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/daemon.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/SessionLinks.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/store.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T17:57:28.864Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6c2cf1da0f82a93e1f4117f21770730b26b09783",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "6128476b17066c2f006a0ab53943e71cedfb8491943a51876d083eba5c445b2e"
+        },
+        {
+          "path": "p1-session-desktop.png",
+          "sha256": "e87085c4e83f0f673da88fbb4f2f48e725da99c63ce75c248219a4031b6e3242"
+        },
+        {
+          "path": "p1-fail-desktop-step2.png",
+          "sha256": "ee79f34e815c1cf412a26eb4e448f716857a024063e76889a5acb94fb940aeb8"
+        }
+      ],
+      "addedAt": "2026-12-07T17:57:28.905Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "6c2cf1da0f82a93e1f4117f21770730b26b09783",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "d239a1d458e3e67858eee66a3f402bbc586f19c3272fc8c0a1e6d22c79939782"
+        }
+      ],
+      "addedAt": "2026-12-07T17:57:28.985Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run sidebar --recipe open-linked-sessions-across-providers",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "deabbd0061c717582d404cf5b0a8b3cefaa8f306",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "21172ebe5d587425f12e67e8c3f18e83fa49b7483a5f80ec032ae187bfc31a7e"
+        },
+        {
+          "path": "p3-session-desktop.png",
+          "sha256": "e45a9295200f451bf330d5ce451d1fe4aa81302387b61a5b74288629cce90c81"
+        },
+        {
+          "path": "p3-links-desktop.png",
+          "sha256": "144e4663ac1cda181980f5c62c0a488967a4e051ed06bc462c150c2dd25d53b1"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "5131fe3cb7cb0d4794d490697d6c11de253470a689be6e6be7d61bff3783c01d"
+        },
+        {
+          "path": "p3-session-mobile.png",
+          "sha256": "a5c0b2c5e1a53b99a833be2068fa4c36e96d81639a95c2a7cfe5daf5e45f8a9e"
+        },
+        {
+          "path": "p3-links-mobile.png",
+          "sha256": "8d41f406b54e8ddc62d5d858ff0d545b3c377bd50cff63ca7bfd5753b38cdba8"
+        }
+      ],
+      "addedAt": "2026-12-07T18:07:55.675Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "design",
+      "at": "deabbd0061c717582d404cf5b0a8b3cefaa8f306",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-design.json",
+          "sha256": "6ef771f5b0c8b52fd92eef0f500fec41097523c99eaca29ddd9e17b8ac5c6fcc"
+        }
+      ],
+      "addedAt": "2026-12-07T18:07:55.722Z",
+      "cmd": "verify/yv design-check --base 323bfc47ff1f",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "deabbd0061c717582d404cf5b0a8b3cefaa8f306",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "4c33411323f0a06533132119e9ff25e6d5651775bbc9afd46f990a10e9fe11bb"
+        }
+      ],
+      "addedAt": "2026-12-07T18:07:55.822Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test daemon linked_sessions_reject_cycles_and_keep_the_link_after_restart && (cd ui && bun test) && CARGO_BUILD_JOBS=2 verify/yv map run sidebar --recipe start-and-manage-a-linked-session",
+      "exit": 0
+    }
+  ]
+}
