@@ -362,7 +362,7 @@ pub fn label(tool: &str, args: &Value) -> Option<(String, String)> {
         "slack_reply" => ("Posted in Slack".into(), s("text")),
         CONNECTOR_TOOL => (format!("Asked to connect {}", s("service")), s("reason")),
         crate::design::TOOL => ("Suggested a Claude design".into(), s("brief")),
-        _ => (crate::board_tools::label(tool)?.into(), s("title")),
+        _ => return crate::board_tools::thread_label(tool, args),
     })
 }
 

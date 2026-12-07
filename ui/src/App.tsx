@@ -3676,8 +3676,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const plan = busy ? items.find((item) => item.kind === "artifact" && item.artifact.kind === "todo") : undefined;
   const artifactPrevious = selectedArtifact?.kind === "artifact" ? selectedArtifact.previous : undefined;
   const boardActivity = artifact?.kind === "board" && running && items.slice(items.findLastIndex(item => item.kind === "turn")).some(item =>
-    item.kind === "tool" && item.state === "running" &&
-    (item.title === "Created architecture board" || item.title === "Updated architecture board"))
+    item.kind === "tool" && item.state === "running" && item.toolKind === "board")
     ? `${ENGINE_NAME[meta.engine]} is updating a board` : undefined;
   const expanded = wide && canvas && !!artifact;
   const collapseCanvas = () => {
@@ -4411,7 +4410,7 @@ function WorkEntry({ entry }: { entry: WorkItem }) {
     );
   }
   if (entry.agent || entry.steps?.length) return <AgentEntry entry={entry} />;
-  const expandable = !!entry.output;
+  const expandable = entry.input != null || !!entry.output;
   const command = stepCommand(entry);
   return (
     <div className="tool">
@@ -4434,6 +4433,7 @@ function WorkEntry({ entry }: { entry: WorkItem }) {
         </button>
         {command && <CopyButton text={command} label="Copy command" />}
       </div>
+      {open && entry.input != null && <CopyBlock text={JSON.stringify(entry.input, null, 2)} className="tool-output" label="Copy input" />}
       {open && entry.output && <CopyBlock text={entry.output} className="tool-output" label="Copy output" />}
     </div>
   );

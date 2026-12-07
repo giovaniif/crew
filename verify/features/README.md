@@ -45,6 +45,7 @@ when you touch it.
 | [session-defaults](session-defaults.md) | New sessions remember the last host, project, model and effort, per host and across a reload |
 | [launch-defaults](launch-defaults.md) | Saved model, effort and host defaults for New sessions, Reset, a removed default host |
 | [thread](thread.md) | How a session's turns render: replies, thinking, edits, failures, the work-log fold |
+| [board](board.md) | Fitted group frames and compact, expandable board tool activity |
 | [mermaid](mermaid.md) | Mermaid fences drawn as diagrams, the source kept, invalid and incomplete diagrams, long diagrams on phones |
 | [approvals](approvals.md) | Command approvals: allow once, always, deny, and the sidebar status |
 | [stop](stop.md) | Stopping a running turn, including one the engine ignores |

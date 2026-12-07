@@ -169,7 +169,9 @@ the connector tool. Semantic updates validate all changes together against
 the latest saved revision under the session lock, carrying user pins through
 to the next revision. Removing a node removes its incident edges and pin.
 Board artifacts use the same history, edit context and session scope as the
-other Canvas kinds.
+other Canvas kinds. Create and update calls use the board tool kind and report
+the title and node count or the types and counts of edits. Their original
+arguments are kept in the tool event and shown in its expanded row.
 
 `ui/src/board/layout.ts` orders the main flow in ranks, places peripheral
 integrations and resources beside their service, and reserves pinned boxes
@@ -180,9 +182,11 @@ drawing supports sketch and clean styles using the same geometry. Board text is
 rendered as React elements, and the board bundles its Kalam font. The board
 kind registers a thumbnail and scrollable workspace view in the artifact
 registry. The workspace retains its layout between updates to the same board.
-The editor pans an SVG viewBox in board coordinates and keeps the point under
-the pinch in place while zooming. Dragging pins a node; sticky notes are
-positioned semantic nodes and freehand strokes are bounded board annotations.
+The editor fits the padded layout bounds, including group frames, when it
+opens and when zoom resets. It pans an SVG viewBox in board coordinates and
+keeps the point under the pinch in place while zooming. Dragging pins a node,
+sticky notes are positioned semantic nodes, and freehand strokes are bounded
+board annotations.
 These edits use the artifact revision as a write precondition and queue a
 short description for the next agent turn. Asking about a selected node sends
 the board and node IDs alongside the user's question. The board card retains

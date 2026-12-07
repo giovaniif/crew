@@ -15,7 +15,7 @@ const rel = (cwd: string, p: unknown) => {
 };
 
 /** A short human label for a tool call; paths are shown relative to `cwd`. */
-export function describe(name: string, toolInput: any, cwd: string): { kind: string; title: string; detail: string } {
+export function describe(name: string, toolInput: any, cwd: string): { kind: string; title: string; detail: string; input?: unknown } {
   switch (name) {
     case "Bash":
       return { kind: "command", title: "Ran", detail: String(toolInput?.command ?? "") };
@@ -110,6 +110,7 @@ export function resultText(content: unknown): string {
 export function toolStarted(block: { id: string; name: string; input?: any }, cwd: string, parent?: string) {
   const d = describe(block.name, block.input, cwd);
   const event: Record<string, unknown> = { type: "tool_started", itemId: block.id, kind: d.kind, title: d.title, detail: d.detail };
+  if (d.input != null) event.input = d.input;
   // Without a type, Claude Code runs its general-purpose agent. Untyped, the
   // call read as an ordinary step: folded away when the turn ended while the
   // agent still ran in the background, with nothing saying it was working.

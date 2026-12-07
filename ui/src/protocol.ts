@@ -1024,7 +1024,7 @@ export type AgentEvent =
   | { type: "reasoning"; itemId: string; text: string }
   /** `agent` identifies a subagent. `parent` is the
    *  itemId of the Agent call a subagent's own step runs under. */
-  | { type: "tool_started"; itemId: string; kind: string; title: string; detail: string; agent?: string; parent?: string }
+  | { type: "tool_started"; itemId: string; kind: string; title: string; detail: string; input?: unknown; agent?: string; parent?: string }
   /** `ms`: how long a subagent ran. An Agent call ends with its task, which
    *  can be after the turn that started it. `app`: the MCP tool's widget
    *  (a chart), fetched with `widget.get`. */
@@ -1065,6 +1065,7 @@ export interface ToolItem {
   /** Set while an approval for this call is open, and after it was denied or
    *  never answered: then the call did not run, whatever `state` says. */
   asked?: "waiting" | "denied" | "unanswered";
+  input?: unknown;
   output?: string | null;
   agent?: string;
   /** The itemId of the Agent call this step runs under. */
@@ -1265,6 +1266,7 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
     }
     case "tool_started": {
       const tool: ToolItem = { kind: "tool", key, itemId: ev.itemId, toolKind: ev.kind, title: ev.title, detail: ev.detail, state: "running" };
+      if (ev.input != null) tool.input = ev.input;
       if (ev.agent) tool.agent = ev.agent;
       if (ev.parent) tool.parent = ev.parent;
       // A provider can resume the same subagent in a later turn.
