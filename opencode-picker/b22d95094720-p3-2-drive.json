@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "e5fcc3d1f672bf168fe944dede3cd7c6263e125a",
+    "short": "e5fcc3d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-07T20:22:19.016Z"
+  },
+  "dir": ".verify/opencode-picker-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 5131,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/opencode-picker-mobile/mate-setup-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 4,
+          "eval": "(() => { const b = document.querySelector('.setup-options .model-trigger'); const chevron = b.lastElementChild.getBoundingClientRect(); return chevron.right <= b.getBoundingClientRect().right && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
