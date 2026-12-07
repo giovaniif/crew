@@ -2,6 +2,10 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- Open Mermaid diagrams from the thread, edit their source beside the preview, and see the offending line when a diagram cannot render. Linked Mermaid files open in Canvas, and Pele renders large statecharts.
+
 ## 0.33.7 (2026-12-07)
 
 - Crew no longer queues a second copy when Slack echoes a message you sent to a mate.
@@ -47,7 +51,6 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## 0.33.3 (2026-12-04)
 
-- Open Mermaid diagrams from the thread, edit their source beside the preview, and see the offending line when a diagram cannot render. Linked Mermaid files open in Canvas, and Pele renders large statecharts.
 - Open a session image to browse the full filmstrip, compare two images and send a marked-up PNG to the agent.
 - Claude and Codex plans appear as editable checklists. The current step and progress stay above the reply box while the agent works.
 - Canvas artifacts stay in the conversation as cards. Open one in the workspace, expand it to Canvas with chat on the side, or open its full-screen view on a phone.
