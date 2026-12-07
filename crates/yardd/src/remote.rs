@@ -1195,6 +1195,13 @@ fn strip(slot: &mut Value) {
 
 /// Strip the host prefix from ids on an op headed for the host.
 fn outgoing(mut msg: Value) -> Value {
+    if matches!(msg["op"].as_str(), Some("session.create" | "session.link")) {
+        if let Some(host) = route(&msg) {
+            if msg["parent"].as_str().and_then(|id| id.split_once(SEP)).is_some_and(|(prefix, _)| prefix == host) {
+                strip(&mut msg["parent"]);
+            }
+        }
+    }
     // An agent op: the agent's id is the host's own there, and the host is
     // that host itself (`local`).
     match msg["op"].as_str() {
@@ -1468,6 +1475,9 @@ mod tests {
         assert_eq!(route(&json!({ "op": "session.send", "sessionId": "h1~s9" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "session.send", "sessionId": "s9" })), None);
         assert_eq!(route(&json!({ "op": "session.create", "host": "local" })), None);
+        assert_eq!(outgoing(json!({ "op": "session.create", "host": "h1", "parent": "h1~s7" }))["parent"], "s7");
+        assert_eq!(outgoing(json!({ "op": "session.link", "sessionId": "h1~s8", "parent": "h1~s7" }))["parent"], "s7");
+        assert_eq!(outgoing(json!({ "op": "session.link", "sessionId": "h1~s8", "parent": "h2~s7" }))["parent"], "h2~s7");
         assert_eq!(route(&json!({ "op": "claude.sessions", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "session.import", "host": "h1", "claudeSessionId": "x" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "git.branches", "cwd": "/x", "host": "h1" })).as_deref(), Some("h1"));

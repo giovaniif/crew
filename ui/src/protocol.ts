@@ -40,14 +40,14 @@ export interface SessionMeta {
   /** Set when yardd made a worktree for the session. */
   branch?: string | null;
   repo?: string | null;
-  /** The session this one was handed off from. */
   /** How much the engine may do unasked. Missing on sessions from an older yardd: `ask`. */
   permission?: Permission;
   /** `default`, or the id of an added account (see accounts.ts). Missing on sessions from an older yardd. */
   account?: string;
+  /** The session this one was started, handed off or linked from. */
   parent?: string | null;
-  /** `design`: a Claude design sub-session of `parent` (yardd's design.rs). Absent on every other session. */
-  kind?: "design";
+  /** Design sub-sessions and ordinary sessions linked for parallel work. */
+  kind?: "design" | "linked";
   /** A design session's Claude Design project and captured frames. */
   design?: DesignState | null;
   /** The design card the agent posted (`design_with_claude`), until the owner starts the design or keeps it in the session. */

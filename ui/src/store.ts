@@ -69,7 +69,7 @@ const thumbs = new Map<string, Promise<string>>();
 const widgets = new Map<string, Promise<{ widget?: WidgetRecord; error?: string }>>();
 
 export type Route =
-  | { page: "new" }
+  | { page: "new"; parent?: string }
   | { page: "hosts"; host?: string; tab?: "sessions" | "engines" | "system" }
   | { page: "subscriptions" }
   | { page: "sessions" }
@@ -97,6 +97,8 @@ export type Route =
 /** The URL hash for a route, so a reload or Back lands on the same screen. */
 export function routeHash(route: Route): string {
   switch (route.page) {
+    case "new":
+      return route.parent ? `#/new/${encodeURIComponent(route.parent)}` : "#/";
     case "session":
       return `#/s/${encodeURIComponent(route.id)}`;
     case "agents":
@@ -145,6 +147,8 @@ export function routeHash(route: Route): string {
 
 export function parseHash(hash: string): Route {
   try {
+    const child = /^#\/new\/([^/]+)$/.exec(hash);
+    if (child) return { page: "new", parent: decodeURIComponent(child[1]) };
     const s = /^#\/s\/(.+)$/.exec(hash);
     if (s) return { page: "session", id: decodeURIComponent(s[1]) };
     const e = /^#\/agents\/([^/]+)\/edit$/.exec(hash);
@@ -845,6 +849,8 @@ export interface Actions {
     base?: string;
     /** A remote host id; this machine when left out. */
     host?: string;
+    /** A linked session on the same host. */
+    parent?: string;
     /** Ids from `upload` to the same host. */
     attachments?: string[];
   }): void;
@@ -873,6 +879,7 @@ export interface Actions {
   setPermission(sessionId: string, permission: Permission): void;
   /** Child session in the same folder, seeded with a brief. */
   handoff(sessionId: string, engine: Engine, model: string, effort: string, account?: string): void;
+  linkSession(sessionId: string, parent: string | null): void;
   interrupt(sessionId: string): void;
   /** Ask for a host's overload episodes older than `before` (the host message
    *  carries only the latest few). */
@@ -1361,6 +1368,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       setServiceTier: (sessionId, serviceTier) => post({ op: "session.setServiceTier", sessionId, serviceTier }),
       setPermission: (sessionId, permission) => post({ op: "session.setPermission", sessionId, permission }),
       handoff: (sessionId, engine, model, effort, account) => post({ op: "session.handoff", sessionId, engine, model, effort, account }),
+      linkSession: (sessionId, parent) => post({ op: "session.link", sessionId, parent }),
       interrupt: (sessionId) => post({ op: "session.interrupt", sessionId }),
       loadPressure: (host, before) => {
         dispatch({ t: "pressureLoading", host });

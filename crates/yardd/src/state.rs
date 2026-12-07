@@ -1,5 +1,5 @@
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::{HashMap, HashSet, VecDeque},
     path::PathBuf,
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -41,12 +41,10 @@ pub struct Meta {
     pub branch: Option<String>,
     /// The checkout the worktree was cut from.
     pub repo: Option<String>,
-    /// The session this one was handed off from. Rows saved before hand-off
-    /// existed have no such key.
+    /// The session this one was started, handed off or linked from.
     #[serde(default)]
     pub parent: Option<String>,
-    /// `design`: a design sub-session of `parent` (see `design`). Absent on
-    /// every other session.
+    /// Design sub-sessions and ordinary sessions linked for parallel work.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kind: Option<String>,
     /// A design session's Claude Design project and captured frames (see `design`).
@@ -672,11 +670,37 @@ impl App {
         let mut map = self.sessions.lock().unwrap();
         let Some(s) = map.get_mut(sid) else { return false };
         f(&mut s.meta);
-        s.meta.updated_at = now_ms();
-        self.store.meta(&s.meta);
-        // Under the lock, like `emit`: clients see changes in the order they were made.
-        self.broadcast(json!({ "op": "session", "session": s.meta }));
+        self.publish_meta(&mut s.meta);
         true
+    }
+
+    pub fn link_session(&self, sid: &str, parent: Option<&str>) -> anyhow::Result<()> {
+        let mut map = self.sessions.lock().unwrap();
+        let session = map.get(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
+        anyhow::ensure!(session.meta.kind.as_deref() != Some("design"), "this design session keeps its original parent");
+        if let Some(parent) = parent {
+            anyhow::ensure!(map.contains_key(parent), "no such parent session on this host");
+            let mut path = HashSet::new();
+            let mut next = Some(parent);
+            while let Some(id) = next {
+                anyhow::ensure!(id != sid && path.insert(id), "these sessions would form a loop");
+                next = map.get(id).and_then(|s| s.meta.parent.as_deref());
+            }
+        }
+        let session = map.get_mut(sid).unwrap();
+        if session.meta.kind.as_deref() == Some("linked") || (session.meta.kind.is_none() && session.meta.parent.is_none()) {
+            session.meta.kind = parent.map(|_| "linked".to_string());
+        }
+        session.meta.parent = parent.map(str::to_string);
+        self.publish_meta(&mut session.meta);
+        Ok(())
+    }
+
+    fn publish_meta(&self, meta: &mut Meta) {
+        meta.updated_at = now_ms();
+        self.store.meta(meta);
+        // Under the session lock, so clients see changes in order.
+        self.broadcast(json!({ "op": "session", "session": meta }));
     }
 
     /// Append a normalized event to the session log and fan it out.
