@@ -20,12 +20,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: home-baseline
-            revision: 49e2b8bfbe0f12caea895e82490f9ee36233d663
-            screen: home
-          - label: home-fix
-            revision: 4c6df6744f1cc060ac66696fef8aba1f83d59cf7
-            screen: home
+          - label: mate-current
+            revision: b818d951fc1941719cca87f56526f38f2b294758
+            screen: session:a1
     steps:
       - uses: actions/checkout@v5
         with:
