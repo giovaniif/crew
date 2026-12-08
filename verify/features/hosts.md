@@ -317,7 +317,8 @@ yv api '{"op":"host.remove","hostId":"{{handover_host}}"}' --wait '{"op":"hosts"
 Viewports: both
 A session sent back to its original host can be the original session's
 manually chosen parent. The sidebar keeps that choice even if following every
-automatic handover link would create a loop.
+automatic handover link would create a loop. Archived handovers keep their
+existing independent rows on the Archived sessions page.
 
 ```sh
 yv api '{"op":"host.add","name":"TEST-roundtrip","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-roundtrip","status":"connected"}]}' --save roundtrip_host='hosts[name=TEST-roundtrip].id'
@@ -331,6 +332,11 @@ yv api '{"op":"session.link","sessionId":"{{roundtrip_source}}","parent":"{{roun
 STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-Returned handover"},"text":"TEST-Original handover"},{"shot":"manual-parent"}]'
 yv drive new --viewport desktop --out .verify/handover-roundtrip-desktop --steps "$STEPS"
 yv drive new --viewport mobile --out .verify/handover-roundtrip-mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')"
+yv api '{"op":"session.update","sessionId":"{{roundtrip_source}}","archived":true}' --wait '{"op":"session","session":{"id":"{{roundtrip_source}}","archived":true}}'
+yv api '{"op":"session.update","sessionId":"{{roundtrip_remote}}","archived":true}' --wait '{"op":"session","session":{"id":"{{roundtrip_remote}}","archived":true}}'
+ARCHIVED='[{"eval":"location.hash = \"#/sessions/archived\""},{"expect":"role:heading:Archived sessions"},{"expect":{"css":".archived-session-list > .session-item .session-row","hasText":"TEST-Original handover"},"count":2}]'
+yv drive new --viewport desktop --steps "$ARCHIVED"
+yv drive new --viewport mobile --steps "$ARCHIVED"
 yv api '{"op":"host.remove","hostId":"{{roundtrip_host}}"}' --wait '{"op":"hosts"}'
 ```
 
