@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "a71a4e501b17aa1408ca1c54807cb30fd8dd24c6",
+    "short": "a71a4e5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T19:25:53.269Z"
+  },
+  "dir": ".verify/mate-swatches-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3988,
+      "steps": 4,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/mate-swatches-mobile/sidebar-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "[...document.querySelectorAll(\".agent-row\")].find(row => row.textContent.includes(\"TEST-Colour chat\")).querySelector(\"[id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\")",
+          "value": "#9159fe"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

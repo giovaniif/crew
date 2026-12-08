@@ -1,0 +1,79 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "a71a4e501b17aa1408ca1c54807cb30fd8dd24c6",
+    "short": "a71a4e5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T19:25:53.269Z"
+  },
+  "dir": ".verify/mate-colour-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 15266,
+      "steps": 17,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-colour-desktop/preset-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-colour-desktop/custom-picker-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-colour-desktop/custom-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "(() => {\n  const bubble = document.querySelector(\".mate-bubble\");\n  const background = getComputedStyle(bubble).backgroundColor;\n  const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\");\n  const rgb = c => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number);\n  const expected = base === \"#9159fe\" ? rgb(base).map(n => Math.round(n + (255 - n) * 2 / 3)) : rgb(base);\n  const luminance = c => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0);\n  const bg = luminance(background);\n  return expected.join() === rgb(background).join() && [\"p\", \"a\", \"code\"].every(selector => {\n    const text = bubble.querySelector(selector);\n    if (!text) return false;\n    const ink = luminance(getComputedStyle(text).color);\n    return (Math.max(ink, bg) + 0.05) / (Math.min(ink, bg) + 0.05) >= 4.5;\n  });\n})()",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor.match(/\\d+/g).every(n => Number(n) > 145)",
+          "value": true
+        },
+        {
+          "step": 9,
+          "eval": "(() => {\n  const bubble = document.querySelector(\".mate-bubble\");\n  const background = getComputedStyle(bubble).backgroundColor;\n  const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\");\n  const rgb = c => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number);\n  const expected = base === \"#9159fe\" ? rgb(base).map(n => Math.round(n + (255 - n) * 2 / 3)) : rgb(base);\n  const luminance = c => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0);\n  const bg = luminance(background);\n  return expected.join() === rgb(background).join() && [\"p\", \"a\", \"code\"].every(selector => {\n    const text = bubble.querySelector(selector);\n    if (!text) return false;\n    const ink = luminance(getComputedStyle(text).color);\n    return (Math.max(ink, bg) + 0.05) / (Math.min(ink, bg) + 0.05) >= 4.5;\n  });\n})()",
+          "value": true
+        },
+        {
+          "step": 14,
+          "eval": "getComputedStyle(document.querySelector('.mate-bubble')).backgroundColor",
+          "value": "rgb(81, 62, 112)"
+        },
+        {
+          "step": 15,
+          "eval": "(() => {\n  const bubble = document.querySelector(\".mate-bubble\");\n  const background = getComputedStyle(bubble).backgroundColor;\n  const base = document.querySelector(\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\");\n  const rgb = c => c.startsWith(\"#\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\d+/g).slice(0, 3).map(Number);\n  const expected = base === \"#9159fe\" ? rgb(base).map(n => Math.round(n + (255 - n) * 2 / 3)) : rgb(base);\n  const luminance = c => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0);\n  const bg = luminance(background);\n  return expected.join() === rgb(background).join() && [\"p\", \"a\", \"code\"].every(selector => {\n    const text = bubble.querySelector(selector);\n    if (!text) return false;\n    const ink = luminance(getComputedStyle(text).color);\n    return (Math.max(ink, bg) + 0.05) / (Math.min(ink, bg) + 0.05) >= 4.5;\n  });\n})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
