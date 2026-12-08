@@ -21,6 +21,7 @@ for appearance in light dark; do
   shoot "$appearance-home" home
   shoot "$appearance-session-running" session:d1
   shoot "$appearance-canvas-cards" session:d-canvas
+  shoot "$appearance-canvas-todo" artifact:d-canvas:plan
   shoot "$appearance-canvas-fallback" artifact:d-canvas:architecture
   shoot "$appearance-voice" voice:d4
   shoot "$appearance-slack-channel" slack:T01/C01

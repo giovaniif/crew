@@ -83,7 +83,7 @@ struct SessionView: View {
             .frame(maxWidth: .infinity)
         }
         .fullScreenCover(item: $selectedArtifact) { reference in
-            ArtifactScreen(reference: reference)
+            ArtifactScreen(reference: reference, yard: yard)
         }
         .task(id: yard.loaded(id)) {
             guard yard.loaded(id), yard.demo,
@@ -114,6 +114,11 @@ struct SessionView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
+                if session?.status == .running, let plan = items.latestTodo {
+                    TodoProgressLine(reference: plan) { selectedArtifact = plan }
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: 760)
+                }
                 if let pending = session?.pending, !pending.isEmpty {
                     QueuedMessages(pending: pending) { m, drop in yard.unqueue(id, messageId: m.id, drop: drop) }
                         .padding(.horizontal, 12)
