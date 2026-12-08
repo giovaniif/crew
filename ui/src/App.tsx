@@ -1328,9 +1328,9 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
 
 function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode, all?: Record<string, SessionMeta>) {
   const byId = new Map(sessions.map((session) => [session.id, session]));
-  // Handovers use stable keys because a remote session ID depends on the viewing host.
+  // The sidebar looks up handovers by stable key across hosts.
   const handoverSources = new Map<string, string>();
-  for (const session of all ? Object.values(all) : sessions) {
+  for (const session of Object.values(all ?? {})) {
     if (session.handoffKey) handoverSources.set(session.handoffKey, session.id);
   }
   const parentOf = (session: SessionMeta) =>
