@@ -71,9 +71,9 @@ test("faces: the moving parts are there for every face, detail drops at small si
 });
 
 test("the preset face colours use the published Grok Bot swatches", () => {
-  expect(Object.fromEntries(AGENT_COLORS.map(color => [color, hex(AGENT_RGB[color])]))).toEqual({
-    blue: "#1084fe", green: "#00c972", amber: "#ff9800", rose: "#ff309b",
-    violet: "#9159fe", teal: "#00bca6", orange: "#ff6700", slate: "#a3a3a3",
+  expect(AGENT_RGB).toEqual({
+    blue: [16, 132, 254], green: [0, 201, 114], amber: [255, 152, 0], rose: [255, 48, 155],
+    violet: [145, 89, 254], teal: [0, 188, 166], orange: [255, 103, 0], slate: [163, 163, 163],
   });
 });
 
