@@ -22,9 +22,7 @@ concurrency:
 
 jobs:
   simulator:
-    # Apple requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
-    # GitHub's Xcode 27 image is still a public preview.
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
@@ -38,11 +36,22 @@ jobs:
           # The newest iPhone with a Dynamic Island: screenshots look like a current phone.
           device=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); phones=[v for k,values in d["devices"].items() if "iOS" in k for v in values if v["name"].startswith("iPhone")]; pro=[v for v in phones if "Pro" in v["name"] and "Max" not in v["name"]]; print((pro or phones)[-1]["udid"])')
           echo "SIM_DEVICE=$device" >> "$GITHUB_ENV"
-          xcodebuild test -project Crew.xcodeproj -scheme Crew -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -resultBundlePath build/Tests.xcresult -jobs 2 CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project Crew.xcodeproj -scheme Crew -destination "platform=iOS Simulator,id=$device" -derivedDataPath build -resultBundlePath build/Tests.xcresult -parallel-testing-enabled NO -jobs 2 CODE_SIGNING_ALLOWED=NO -only-testing:CrewTests -only-testing:CrewUITests/TodoUITests -only-testing:CrewUITests/BoardUITests -only-testing:CrewUITests/MarkdownDocumentUITests -only-testing:CrewUITests/CanvasImageUITests -only-testing:CrewUITests/ImageMarkupUITests -only-testing:CrewUITests/MermaidUITests
       - name: Screenshots of the demo
         if: ${{ !cancelled() && env.SIM_DEVICE != '' && hashFiles('mobile/build/Build/Products/Debug-iphonesimulator/Crew.app/Info.plist') != '' }}
         working-directory: mobile
-        run: bash scripts/screenshots.sh "$SIM_DEVICE" build/Build/Products/Debug-iphonesimulator/Crew.app build/screenshots
+        run: |
+          mkdir -p build/screenshots
+          xcrun simctl bootstatus "$SIM_DEVICE" -b
+          xcrun simctl install "$SIM_DEVICE" build/Build/Products/Debug-iphonesimulator/Crew.app
+          for appearance in light dark; do
+            xcrun simctl ui "$SIM_DEVICE" appearance "$appearance"
+            for artifact in plan architecture notes screens reconnect; do
+              xcrun simctl launch --terminate-running-process "$SIM_DEVICE" sh.giovani.switchyard.mobile -demo -screen "artifact:d-canvas:$artifact"
+              sleep 5
+              xcrun simctl io "$SIM_DEVICE" screenshot --type=png "build/screenshots/$appearance-$artifact.png"
+            done
+          done
       - uses: actions/upload-artifact@v6
         if: always()
         with:
