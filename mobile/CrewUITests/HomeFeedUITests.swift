@@ -2,6 +2,26 @@ import XCTest
 
 final class HomeFeedUITests: XCTestCase {
     @MainActor
+    func testPinnedSessionsShowWhenTheyAreWorking() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "home"]
+        app.launch()
+
+        let turn = app.descendants(matching: .any)["session-row-d1"].firstMatch
+        let background = app.descendants(matching: .any)["session-row-d4"].firstMatch
+        XCTAssertTrue(turn.waitForExistence(timeout: 15))
+        XCTAssertTrue(background.waitForExistence(timeout: 5))
+
+        let proof = XCTAttachment(screenshot: app.screenshot())
+        proof.name = "Pinned session status on iPhone"
+        proof.lifetime = .keepAlways
+        add(proof)
+
+        XCTAssertTrue(turn.label.contains("Working"), turn.label)
+        XCTAssertTrue(background.label.contains("Working"), background.label)
+    }
+
+    @MainActor
     func testAllPillHasRoomAtTheStartOfTheScroller() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "home"]
@@ -9,9 +29,11 @@ final class HomeFeedUITests: XCTestCase {
 
         let all = app.buttons["All"]
         XCTAssertTrue(all.waitForExistence(timeout: 15))
-        let scroller = app.scrollViews.containing(.button, identifier: "All").firstMatch
+        let scroller = app.scrollViews["home-feed-filters"]
         XCTAssertTrue(scroller.exists)
         XCTAssertGreaterThanOrEqual(all.frame.minX - scroller.frame.minX, 8)
+        XCTAssertEqual(scroller.frame.minX, app.frame.minX, accuracy: 2)
+        XCTAssertEqual(scroller.frame.maxX, app.frame.maxX, accuracy: 2)
         all.tap()
         XCTAssertFalse(app.buttons["Slack"].exists)
         XCTAssertFalse(app.descendants(matching: .any)["slack-row-C01"].firstMatch.exists)
