@@ -111,6 +111,7 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     var automation: String?
     var agent: String?
     var lastTurn: String?
+    var background: [String]
     var pending: [PendingMessage]
     var createdAt: Double
     var updatedAt: Double
@@ -141,6 +142,7 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
         automation = j["automation"].string
         agent = j["agent"].string
         lastTurn = j["lastTurn"].string
+        background = j["background"].list.compactMap(\.string)
         pending = j["pending"].list.compactMap(PendingMessage.init)
         createdAt = j["createdAt"].double ?? 0
         updatedAt = j["updatedAt"].double ?? 0
@@ -175,6 +177,8 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     }
     var updated: Date { Date(timeIntervalSince1970: updatedAt / 1000) }
     var isBusy: Bool { status == .running || status == .queued || status == .needsApproval }
+    /// The turn may finish before its background agents do.
+    var rowStatus: SessionStatus { status == .idle && !background.isEmpty ? .running : status }
     var displayTitle: String { title.isEmpty ? "New session" : title }
 }
 
