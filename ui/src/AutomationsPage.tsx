@@ -3,7 +3,7 @@
 // (ordinary sessions whose metadata names the automation, kept out of the
 // sidebar) as a strip of marks.
 import { SelectPicker } from "./SelectPicker";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Automation, AutomationWindow, Engine, Permission, Schedule, SessionMeta } from "./protocol";
 import { branchKey, homeOn, hostName, hostOf, hostOnline, modelsOn, usageOn, type Actions, type State } from "./store";
 import { cardStatus, describeSchedule, runLabel, usageCaps, runOutcome, runsOf, runSummary, runTook, RUN_LABEL, scheduleParts, scheduleProblem, stripRuns, type CardStatus, type RunOutcome } from "./automations";
@@ -12,6 +12,8 @@ import { ENGINE_NAME, pickerEngines } from "./engines";
 import { metersFor } from "./usage";
 import { ConnectorPicker } from "./ConnectorPicker";
 import { DEFAULT_ACCOUNT } from "./accounts";
+import { AnchoredPopover } from "./AnchoredPopover";
+import { SessionLinkMenu } from "./SessionLinks";
 import {
   BranchPicker,
   Cloud,
@@ -21,6 +23,7 @@ import {
   MenuButton,
   EffortPicker,
   ModelPicker,
+  MORE,
   PERMISSIONS,
   PermissionPicker,
   PIN,
@@ -67,30 +70,43 @@ function Mark({ kind }: { kind: RunOutcome | string }) {
 function RunList({ name, runs, state, actions, now }: { name: string; runs: SessionMeta[]; state: State; actions: Actions; now: number }) {
   return (
     <ul className="automation-runs" aria-label="Runs, newest first">
-      {runs.map((run) => {
-        const outcome = runOutcome(run);
-        const when = runLabel(run, name, now);
-        return (
-          <li key={run.id} className="automation-run-item">
-            <button className="btn-quiet automation-run" title={run.title} onClick={() => actions.go({ page: "session", id: run.id })}>
-              <Mark kind={outcome} />
-              <span className="automation-run-when">{when}</span>
-              <span className={`automation-run-outcome run-${outcome}`}>{RUN_LABEL[outcome]}</span>
-              <span className="automation-run-time">{duration(runTook(run, now))}</span>
-            </button>
-            <button
-              className="btn-icon automation-pin"
-              aria-label={run.pinned ? `Run ${when} is pinned` : `Pin run ${when}`}
-              title={run.pinned ? "Pinned: it is in the sidebar" : "Pin: bring it back to the sidebar"}
-              disabled={!!run.pinned || !hostOnline(state, hostOf(run))}
-              onClick={() => actions.setPinned(run.id, true)}
-            >
-              <Icon d={PIN} size={13} />
-            </button>
-          </li>
-        );
-      })}
+      {runs.map((run) => <RunRow key={run.id} run={run} name={name} state={state} actions={actions} now={now} />)}
     </ul>
+  );
+}
+
+function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: string; state: State; actions: Actions; now: number }) {
+  const outcome = runOutcome(run);
+  const when = runLabel(run, name, now);
+  const online = hostOnline(state, hostOf(run));
+  const more = useRef<HTMLButtonElement>(null);
+  const [links, setLinks] = useState(false);
+  const close = () => setLinks(false);
+  return (
+    <li className="automation-run-item" onContextMenu={(event) => { event.preventDefault(); setLinks(true); }}>
+      <button className="btn-quiet automation-run" title={run.title} onClick={() => actions.go({ page: "session", id: run.id })}>
+        <Mark kind={outcome} />
+        <span className="automation-run-when">{when}</span>
+        <span className={`automation-run-outcome run-${outcome}`}>{RUN_LABEL[outcome]}</span>
+        <span className="automation-run-time">{duration(runTook(run, now))}</span>
+      </button>
+      <button
+        className="btn-icon automation-pin"
+        aria-label={run.pinned ? `Run ${when} is pinned` : `Pin run ${when}`}
+        title={run.pinned ? "Pinned: it is in the sidebar" : "Pin: bring it back to the sidebar"}
+        disabled={!!run.pinned || !online}
+        onClick={() => actions.setPinned(run.id, true)}
+      >
+        <Icon d={PIN} size={13} />
+      </button>
+      <button ref={more} className="btn-icon automation-run-actions" aria-label={`Linked sessions for run ${when}`} title="Linked sessions" aria-haspopup="dialog" aria-expanded={links}
+        onClick={() => setLinks(!links)}><Icon d={MORE} size={15} /></button>
+      {links && <AnchoredPopover anchor={more} label="Linked sessions" variant="run-links-menu" onClose={close}>
+        <div role="menu" aria-label="Linked sessions">
+          <SessionLinkMenu session={run} sessions={state.sessions} actions={actions} online={online} close={close} hostName={(id) => hostName(state, id)} />
+        </div>
+      </AnchoredPopover>}
+    </li>
   );
 }
 

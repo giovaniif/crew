@@ -59,3 +59,24 @@ growth must not count as the user scrolling up.
 yv api '{"op":"session.send","sessionId":"{{sid_echo}}","text":"TEST-latest-diagram\n\nLine 1 of the notes above the diagram.\n\nLine 2 of the notes above the diagram.\n\nLine 3 of the notes above the diagram.\n\nLine 4 of the notes above the diagram.\n\nLine 5 of the notes above the diagram.\n\nLine 6 of the notes above the diagram.\n\nLine 7 of the notes above the diagram.\n\nLine 8 of the notes above the diagram.\n\nLine 9 of the notes above the diagram.\n\nLine 10 of the notes above the diagram.\n\nLine 11 of the notes above the diagram.\n\nLine 12 of the notes above the diagram.\n\nLine 13 of the notes above the diagram.\n\nLine 14 of the notes above the diagram.\n\nLine 15 of the notes above the diagram.\n\nLine 16 of the notes above the diagram.\n\nLine 17 of the notes above the diagram.\n\nLine 18 of the notes above the diagram.\n\nLine 19 of the notes above the diagram.\n\nLine 20 of the notes above the diagram.\n\nLine 21 of the notes above the diagram.\n\nLine 22 of the notes above the diagram.\n\nLine 23 of the notes above the diagram.\n\nLine 24 of the notes above the diagram.\n\nLine 25 of the notes above the diagram.\n\nLine 26 of the notes above the diagram.\n\nLine 27 of the notes above the diagram.\n\nLine 28 of the notes above the diagram.\n\nLine 29 of the notes above the diagram.\n\nLine 30 of the notes above the diagram.\n\n\u0060\u0060\u0060mermaid\nflowchart TD\nA[Read the configuration file] --> B{Is the cache warm?}\nB -->|Yes| C[Serve from memory]\nB -->|No| D[Rebuild the index]\n\u0060\u0060\u0060\nTEST-latest-line\n\n- one\n- two\n- three"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":{"css":".prose p","hasText":"TEST-latest-line"}},{"expect":"css:.mermaid img"},{"eval":"Promise.all([...document.querySelectorAll(\".mermaid img\")].map(i => i.decode())).then(() => new Promise(r => setTimeout(r, 500))).then(() => true)","equals":true},{"eval":"(() => { const el = document.querySelector(\".scroll\"); return el.scrollHeight - el.scrollTop - el.clientHeight < 2; })()","equals":true},{"shot":"latest-reply"}]'
 ```
+
+### composite-state-to-board
+Viewports: both
+Open as board carries the child states, start marker, and transitions out of a
+composite Mermaid state into the board workspace.
+
+```sh
+printf '%s\n' 'stateDiagram-v2' 'state "Checkout" as Checkout {' '  [*] --> Waiting' '  Waiting --> Paid: Pay' '}' > "$(v plain)/TEST-checkout.mmd"
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST checkout\n\n[Checkout chart](./TEST-checkout.mmd)"}' --wait '{"op":"created"}' --save checkout_sid=sessionId
+yv drive 'session:{{checkout_sid}}' --steps '[
+  {"click":"role:button:Checkout chart"},
+  {"expect":"css:.mermaid-stage img"},
+  {"click":"role:button:Open as board"},
+  {"expect":"role:region:Architecture diagram"},
+  {"expect":"css:.board-artifact .board-node-label","count":4},
+  {"expect":{"css":".board-artifact .board-node-label","hasText":"Waiting"}},
+  {"expect":{"css":".board-artifact .board-node-label","hasText":"Paid"}},
+  {"expect":{"css":".board-artifact .board-edge-label","hasText":"Pay"}},
+  {"shot":"checkout-board"}
+]'
+```

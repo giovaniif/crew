@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { fromResetStatus, fromUsageReport, mergeUsage } from "./usage";
+import { fiveHourResumeAt, fromResetStatus, fromUsageReport, mergeUsage } from "./usage";
 
 test("one rate_limit_event carries one window; later events add to it", () => {
   let u = mergeUsage(null, { status: "allowed", rateLimitType: "five_hour", utilization: 0.47, resetsAt: 1_800_010_000 });
@@ -120,4 +120,12 @@ test("no reset list for an account the server does not offer resets to", () => {
   expect(fromResetStatus({ eligible: false, ineligible_reason: "surface", grants: [] })).toBeNull();
   expect(fromResetStatus(null)).toBeNull();
   expect(fromResetStatus({ eligible: true, grants: [{ label: "no id" }] })).toEqual([]);
+});
+
+test("only an explicitly rejected five-hour window supplies an automatic resume time", () => {
+  expect(fiveHourResumeAt({ status: "rejected", rateLimitType: "five_hour", resetsAt: 1_800_010_000 }))
+    .toBe(1_800_010_000_000);
+  expect(fiveHourResumeAt({ status: "rejected", rateLimitType: "seven_day", resetsAt: 1_800_010_000 })).toBeNull();
+  expect(fiveHourResumeAt({ status: "allowed_warning", rateLimitType: "five_hour", resetsAt: 1_800_010_000 })).toBeNull();
+  expect(fiveHourResumeAt({ status: "rejected", rateLimitType: "five_hour" })).toBeNull();
 });

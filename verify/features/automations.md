@@ -286,6 +286,27 @@ for vp in desktop mobile; do
 done
 ```
 
+### open-linked-sessions-for-an-unpinned-run
+Viewports: both
+An archived automation run can open its linked parent from its own row menu
+without pinning the run to the sidebar.
+
+```sh
+yv api '{"op":"automation.save","automation":{"name":"TEST-Run links","prompt":"TEST-check the changes","cwd":"{{repo}}","engine":"codex","model":"fake-fast","effort":"low","schedule":{"kind":"manual"}}}' --wait '{"op":"automation.saved"}' --save link_auto=automation.id
+yv api '{"op":"automation.run","id":"{{link_auto}}","force":true}' --wait '{"op":"automation.ran","outcome":"started"}' --save link_run=sessionId
+for i in $(seq 50); do
+  yv state --expect '{"sessions":[{"id":"{{link_run}}","archived":true,"pinned":false}]}' >/dev/null && break
+  sleep 0.2
+done
+yv api '{"op":"session.link","sessionId":"{{link_run}}","parent":"{{sid_claude}}"}' --wait '{"op":"session","session":{"id":"{{link_run}}","parent":"{{sid_claude}}"}}'
+STEPS='[{"click":"role:button:Runs: TEST-Run links"},{"click":"css:.automation-run-item .automation-run-actions"},{"expect":{"css":".session-link","hasText":"TEST-hello from Claude"},"text":"Parent"},{"shot":"linked-run"},{"click":{"css":".session-link","hasText":"TEST-hello from Claude"}},{"eval":"location.hash","equals":"#/s/{{sid_claude}}"}]'
+for vp in desktop mobile; do
+  yv drive automations --viewport "$vp" --out ".verify/linked-run-$vp" --steps "$STEPS"
+done
+yv drive automations --viewport mobile --steps '[{"click":"role:button:Runs: TEST-Run links"},{"click":"css:.automation-run-item .automation-run-actions"},{"click":"role:menuitem:Unlink from parent"}]'
+yv state --expect '{"sessions":[{"id":"{{link_run}}","archived":true,"pinned":false,"parent":null}]}'
+```
+
 ## Gotchas
 - Recipes share one isolated yardd and run in order: later recipes use the automation and run the earlier ones made.
 - A drive at both viewports runs on the same data, so the create recipe uses one drive per viewport.

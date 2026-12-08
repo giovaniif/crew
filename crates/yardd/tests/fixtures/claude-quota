@@ -1,0 +1,20 @@
+#!/usr/bin/env bun
+import { createInterface } from "node:readline";
+
+if (process.argv[2]) process.exit(0);
+const emit = (event) => console.log(JSON.stringify({ type: "event", event }));
+createInterface({ input: process.stdin }).on("line", (line) => {
+  const input = JSON.parse(line);
+  if (input.type === "start") {
+    console.log(JSON.stringify({ type: "session", claudeSessionId: input.resume ?? "test-claude-quota" }));
+  } else if (input.type === "user") {
+    if (input.text.startsWith("Continue the work from the interrupted turn")) {
+      emit({ type: "assistant_message", itemId: "resumed", text: `TEST-automatic continuation: ${input.text}` });
+      emit({ type: "turn_completed", status: "completed" });
+    } else {
+      emit({ type: "error", message: "TEST-Claude five-hour limit reached." });
+      const delay = Number(input.text.match(/\[limit-delay=(\d+)\]/)?.[1] ?? 3000);
+      emit({ type: "turn_completed", status: "failed", claudeResumeAt: Date.now() + delay });
+    }
+  }
+});

@@ -68,6 +68,7 @@ pub enum Taken {
 /// queue, or a turn it opens), with no await in it: a caller that takes
 /// messages one after another keeps them in the order they were sent.
 pub fn take_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], origin: Option<&Value>) -> anyhow::Result<Taken> {
+    app.cancel_claude_resume(sid, false);
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
     if meta.slack_place.is_some() {
         app.queue_message(sid, text, files, origin.filter(|o| crate::origins::is_tagged(Some(o))));
@@ -323,6 +324,25 @@ async fn start_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]
     run_engine_turn(app, sid, text, attachments).await;
 }
 
+pub async fn resume_claude_after_quota(app: Arc<App>) {
+    let mut tick = tokio::time::interval(std::time::Duration::from_secs(2));
+    loop {
+        tick.tick().await;
+        for (sid, last) in app.take_due_claude_resumes() {
+            let app = app.clone();
+            tokio::spawn(async move {
+                let text = last["text"].as_str().unwrap_or_default();
+                let prompt = format!(
+                    "Continue the work from the interrupted turn. Check the current state before acting and avoid repeating work already done. Your last request was:\n\n{text}"
+                );
+                let attachments = last["attachments"].as_array().map(Vec::as_slice).unwrap_or_default();
+                app.emit(&sid, json!({ "type": "note", "text": "Claude’s five-hour limit reset. Resuming this session." }));
+                start_turn(&app, &sid, &prompt, attachments).await;
+            });
+        }
+    }
+}
+
 pub async fn resume_slack_access(app: &Arc<App>, sid: &str, text: &str, origin: Value) {
     let input = crate::origins::engine_text(text, Some(&origin));
     app.update_meta(sid, |m| m.answering = vec![origin]);
@@ -454,6 +474,7 @@ fn running_turn(app: &App, sid: &str) -> Option<usize> {
 /// conversation), a Codex turn is closed on our side.
 pub async fn interrupt(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
+    app.cancel_claude_resume(sid, true);
     let Some(turn) = running_turn(app, sid) else {
         return Ok(());
     };

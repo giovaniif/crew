@@ -33,8 +33,16 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     match msg["handoffPhase"].as_str() {
         Some("prepare") => {
             let sid = msg["sessionId"].as_str().context("missing sessionId")?;
-            let brief = prepare(app, sid).await?;
+            let brief = prepare(app, sid, msg["holdResume"] == true).await?;
             let _ = direct.send(json!({ "op": "session.handoff.prepared", "brief": brief, "ref": msg["ref"] }).to_string());
+            Ok(())
+        }
+        Some("finish") => {
+            let sid = msg["sessionId"].as_str().context("missing sessionId")?;
+            let hold = msg["resumeHold"].as_str().context("missing resume hold")?;
+            let transferred = msg["transferred"].as_bool().context("missing handover result")?;
+            app.finish_claude_resume_hold(sid, hold, transferred);
+            let _ = direct.send(json!({ "op": "session.handoff.finished", "ref": msg["ref"] }).to_string());
             Ok(())
         }
         Some("receive") => {
@@ -62,16 +70,19 @@ pub fn targets_host(msg: &Value) -> bool {
 pub struct BetweenHosts {
     pub key: String,
     pub group: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    resume_hold: Option<String>,
     title: String,
     permission: String,
     text: String,
 }
 
-async fn prepare(app: &Arc<App>, sid: &str) -> Result<BetweenHosts> {
+async fn prepare(app: &Arc<App>, sid: &str, hold_resume: bool) -> Result<BetweenHosts> {
     anyhow::ensure!(!crate::private::internal(sid), "that engine thread is private to yardd");
     let source = app.meta(sid).context("no such session")?;
     anyhow::ensure!(source.agent.is_none(), "move this mate from its setup");
     anyhow::ensure!(!matches!(source.status.as_str(), "running" | "needs_approval" | "queued"), "stop the running turn before handing off");
+    let resume_hold = if hold_resume { app.hold_claude_resume(sid)? } else { None };
     let events = app.history(sid)["events"].as_array().cloned().unwrap_or_default();
     let changes = git::changes(&source.cwd).await.ok();
     let key = format!("{}/{sid}", app.tools.hub_id());
@@ -79,6 +90,7 @@ async fn prepare(app: &Arc<App>, sid: &str) -> Result<BetweenHosts> {
     Ok(BetweenHosts {
         key,
         group: source.group,
+        resume_hold,
         title: source.title,
         permission: source.permission,
         text: brief_for(&source.engine, &events, changes.as_ref(), true),
@@ -102,9 +114,9 @@ async fn to_host(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     let to = destination["host"].as_str().context("missing destination host")?;
     anyhow::ensure!(from != to, "pick a different host");
     let brief = if from == "local" {
-        prepare(app, sid).await?
+        prepare(app, sid, true).await?
     } else {
-        let reply = remote::request(app, from, json!({ "op": "session.handoff", "handoffPhase": "prepare", "sessionId": sid })).await?;
+        let reply = remote::request(app, from, json!({ "op": "session.handoff", "handoffPhase": "prepare", "sessionId": sid, "holdResume": true })).await?;
         serde_json::from_value(reply["brief"].clone()).context("the source host did not supply a handover brief")?
     };
     let options = json!({
@@ -112,14 +124,28 @@ async fn to_host(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
         "engine": msg["engine"], "model": msg["model"], "effort": msg["effort"], "account": msg["account"],
         "cwd": destination["cwd"], "base": destination["base"], "ref": msg["ref"],
     });
-    if to == "local" {
-        return receive(app, direct, &options, &brief).await;
+    let result = if to == "local" {
+        receive(app, direct, &options, &brief).await
+    } else {
+        async {
+            // A worktree's setup script can take five minutes on the destination.
+            let reply = remote::request_for(app, to, options, Duration::from_secs(330)).await?;
+            let child = reply["sessionId"].as_str().filter(|_| reply["op"] == "created").context("the destination host did not confirm the handover")?;
+            let _ = direct.send(json!({ "op": "created", "sessionId": format!("{to}{}{child}", remote::SEP), "ref": msg["ref"] }).to_string());
+            Ok(())
+        }.await
+    };
+    if let Some(hold) = brief.resume_hold {
+        if from == "local" {
+            app.finish_claude_resume_hold(sid, &hold, result.is_ok());
+        } else if let Err(error) = remote::request(app, from, json!({
+            "op": "session.handoff", "handoffPhase": "finish", "sessionId": sid,
+            "resumeHold": hold, "transferred": result.is_ok(),
+        })).await {
+            eprintln!("yardd: could not release the Claude resume hold on {from}: {error:#}");
+        }
     }
-    // A worktree's setup script can take five minutes on the destination.
-    let reply = remote::request_for(app, to, options, Duration::from_secs(330)).await?;
-    let child = reply["sessionId"].as_str().filter(|_| reply["op"] == "created").context("the destination host did not confirm the handover")?;
-    let _ = direct.send(json!({ "op": "created", "sessionId": format!("{to}{}{child}", remote::SEP), "ref": msg["ref"] }).to_string());
-    Ok(())
+    result
 }
 
 async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
@@ -155,6 +181,7 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
     };
     app.accounts.check(engine, account)?;
     let new_sid = app.insert_session(engine, model, effort, &source.cwd, &source.title, worktree, true, account, None, None)?;
+    app.cancel_claude_resume(sid, false);
     app.update_meta(&new_sid, |m| {
         m.parent = Some(sid.to_string());
         m.permission = source.permission.clone();
