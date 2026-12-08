@@ -1328,18 +1328,25 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
 
 function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode, all?: Record<string, SessionMeta>) {
   const byId = new Map(sessions.map((session) => [session.id, session]));
+  // Handovers use stable keys because a remote session ID depends on the viewing host.
+  const handoverSources = new Map<string, string>();
+  for (const session of all ? Object.values(all) : sessions) {
+    if (session.handoffKey) handoverSources.set(session.handoffKey, session.id);
+  }
+  const parentOf = (session: SessionMeta) =>
+    session.parent ?? (session.handoffFrom ? handoverSources.get(session.handoffFrom) : undefined);
   const children = new Map<string, SessionMeta[]>();
-  const nestedIds = new Set<string>();
+  const parents = new Map<string, string>();
   for (const session of sessions) {
     const followsParent = !!all && !session.archived && !session.pinned && !session.group;
-    let parentId = session.parent;
+    let parentId = parentOf(session);
     if (followsParent) {
       const seen = new Set([session.id]);
       // Keep active work visible under its active ancestor when an intermediate
       // continuation has been archived.
       while (parentId && !byId.has(parentId) && all[parentId]?.archived && !seen.has(parentId)) {
         seen.add(parentId);
-        parentId = all[parentId].parent;
+        parentId = parentOf(all[parentId]);
       }
     }
     const parent = parentId ? byId.get(parentId) : undefined;
@@ -1347,10 +1354,14 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
         !!parent.archived !== !!session.archived ||
         (!(followsParent && parent.pinned) &&
           (!!parent.pinned !== !!session.pinned || (parent.group ?? "") !== (session.group ?? "")))) continue;
+    // A manual parent can close a loop through a handover. Keep every row reachable.
+    let ancestor: string | undefined = parent.id;
+    while (ancestor && ancestor !== session.id) ancestor = parents.get(ancestor);
+    if (ancestor === session.id) continue;
     const siblings = children.get(parent.id) ?? [];
     siblings.push(session);
     children.set(parent.id, siblings);
-    nestedIds.add(session.id);
+    parents.set(session.id, parent.id);
   }
   const tree = (session: SessionMeta): ReactNode => {
     const subsessions = children.get(session.id);
@@ -1364,7 +1375,7 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
       </Fragment>
     ) : row(session);
   };
-  const roots = (section: SessionMeta[]) => section.filter((session) => !nestedIds.has(session.id));
+  const roots = (section: SessionMeta[]) => section.filter((session) => !parents.has(session.id));
   const members = (section: SessionMeta[]): SessionMeta[] => section.flatMap((session) => [session, ...members(children.get(session.id) ?? [])]);
   return { roots, tree, members };
 }
