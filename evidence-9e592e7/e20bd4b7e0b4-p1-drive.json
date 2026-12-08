@@ -1,0 +1,48 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "a92b863eabfebcd9aecb8a08b7c271995966c0d9",
+    "short": "a92b863",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T18:53:26.701Z"
+  },
+  "dir": ".verify/mate-pin-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 14537,
+      "steps": 14,
+      "failed": {
+        "step": 4,
+        "action": {
+          "click": "role:button:Pin to sidebar"
+        },
+        "reason": "click: Timeout 10000ms exceeded.",
+        "screenshot": ".verify/mate-pin-desktop/fail-desktop-step4.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n  - text: No sessions yet.\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - heading \"Slack sessions\" [level=1]\n- main:\n  - button \"← Manage agents\"\n  - heading \"TEST-Reviewer\" [level=2]\n  - list:\n    - listitem:\n      - strong:\n        - link \"#general · thread · TEST-mate open thread\":\n          - /url: \"#/s/s1a25700ea7a3\"\n      - link \"Open in Slack\":\n        - /url: https://app.slack.com/archives/C0GENERAL/p1700000001000100\n      - text: Idle No measured processes\n      - button \"Archive\"\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 42%\": iso-host 0% · 42%\n- button \"Report a bug\""
+      },
+      "captures": [],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "window.pinnedThread = document.querySelector(\".agent-session-row strong a\").hash",
+          "value": "#/s/s1a25700ea7a3"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 4 {\"click\":\"role:button:Pin to sidebar\"}: click: Timeout 10000ms exceeded.",
+      "hint": "see .verify/mate-pin-desktop/fail-desktop-step4.png and the aria snapshot"
+    }
+  ]
+}

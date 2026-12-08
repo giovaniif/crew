@@ -1,0 +1,140 @@
+{
+  "v": 1,
+  "claim": "Pin an individual mate Slack session from its list, open the same session from Pinned, and unpin from the sidebar.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-pin-mate-session",
+  "base": "c58ed926fdd0badbc797e055f388b34e2deef9ae",
+  "head": "9e592e71678f160f89d46c4bea668d7cac99c521",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/AgentSessionsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-08T18:53:57.564Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a92b863eabfebcd9aecb8a08b7c271995966c0d9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "e20bd4b7e0b4c8cbd0ba025bb8ff1b0bcfbbe5c826c16dc91c4a4dbda32c34e7"
+        },
+        {
+          "path": "p1-fail-desktop-step4.png",
+          "sha256": "a11026fd8864c5f6d02bbfabfd240397a8164fcc8cc94a6f7183967f55495222"
+        }
+      ],
+      "addedAt": "2026-12-08T18:54:09.800Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "a92b863eabfebcd9aecb8a08b7c271995966c0d9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "29b2e11b2c68e0641e9c75392fd03dfeabee95d21d7e993f975e9c3fda32d0a6"
+        }
+      ],
+      "addedAt": "2026-12-08T18:54:09.853Z",
+      "cmd": "verify/yv map run slack --recipe opening-a-mate-shows-its-conversation",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "note",
+      "at": "9e592e71678f160f89d46c4bea668d7cac99c521",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-08T19:04:01.968Z",
+      "text": "Canvas Markdown editing moved the merge base. Verified there are no changes under ui, crates, or verify between the browser repro and the new base."
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9e592e71678f160f89d46c4bea668d7cac99c521",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "0b0273df1931db40d693d0a66fc6c9f58cf21d17c0c8e50b5ace04c2d715f61d"
+        },
+        {
+          "path": "p4-pinned-desktop.png",
+          "sha256": "ad517279dfde94ce45243d4f7f634c0201230367a56538566bc3e27d4a81640e"
+        },
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "981cd67bc74daf0828b4a1be7da903d526a763e77ec9e172cbd779b09e46f4e1"
+        },
+        {
+          "path": "p4-pinned-mobile.png",
+          "sha256": "4d7df51afd4853eed8c5bbda88243f37d4010992e5c8d7b123b02cf3a9385497"
+        }
+      ],
+      "addedAt": "2026-12-08T19:04:38.945Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "9e592e71678f160f89d46c4bea668d7cac99c521",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "d3397fa4873810dcfef6c69fc40219cf70221c9e507a78cf8c11ac3dd25bb371"
+        }
+      ],
+      "addedAt": "2026-12-08T19:04:38.987Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "9e592e71678f160f89d46c4bea668d7cac99c521",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "ca1e94117cc8af7a8d121ca12f3a45cc479bdc1f4cc8c3ca0495137a0d69f71e"
+        }
+      ],
+      "addedAt": "2026-12-08T19:04:39.628Z",
+      "cmd": "verify/yv design-check --base c58ed926fdd0",
+      "exit": 0
+    }
+  ]
+}

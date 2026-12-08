@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "28aa8b1554231cb26212c6a5b21717d5cf00a074",
+    "short": "28aa8b1",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T18:56:02.921Z"
+  },
+  "dir": ".verify/mate-pin-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 9642,
+      "steps": 19,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/mate-pin-mobile/pinned-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "window.pinnedThread = document.querySelector(\".agent-session-row strong a\").hash",
+          "value": "#/s/s1a257034c643"
+        },
+        {
+          "step": 12,
+          "eval": "location.hash === window.pinnedThread",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
