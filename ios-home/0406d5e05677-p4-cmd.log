@@ -1,0 +1,6 @@
+$ bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-test-proof.sh' 47949125201 4c6df6744f1cc060ac66696fef8aba1f83d59cf7 passed testAllPillHasRoomAtTheStartOfTheScroller testPinnedSessionsShowWhenTheyAreWorking
+# exit 0 after 2573 ms at 4c6df6744f1cc060ac66696fef8aba1f83d59cf7
+
+simulator	UNKNOWN STEP	2026-12-08T00:23:07.1361700Z Test Case '-[CrewUITests.HomeFeedUITests testAllPillHasRoomAtTheStartOfTheScroller]' passed (52.248 seconds).
+simulator	UNKNOWN STEP	2026-12-08T00:23:29.3272740Z Test Case '-[CrewUITests.HomeFeedUITests testPinnedSessionsShowWhenTheyAreWorking]' passed (22.228 seconds).
+

@@ -1,0 +1,105 @@
+{
+  "v": 1,
+  "claim": "The native iPhone filters should line up with the feed, and a pinned session should show Working while its turn or background work is active.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mobile-pinned-running-indicator",
+  "base": "c4e1c22798d455ef80c37a85dfcc82a9b5cf87da",
+  "head": "4c6df6744f1cc060ac66696fef8aba1f83d59cf7",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Models.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Demo/demo.json"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/HomeFeedView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-08T13:35:04.398Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "49e2b8bfbe0f12caea895e82490f9ee36233d663",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-screen.png",
+          "sha256": "c7e032b5ef02be346d1d246a763eaeaaa77a986515f7d8d1f3e71a94a391f691"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:04.495Z"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "49e2b8bfbe0f12caea895e82490f9ee36233d663",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "0d3f6059e922d0e56b105188357d28ba3ff7b89e134d83bd69c1c68876fd8fa1"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:04.552Z",
+      "cmd": "bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-job-proof.sh' 147082811542 49e2b8bfbe0f12caea895e82490f9ee36233d663 failed testAllPillHasRoomAtTheStartOfTheScroller testPinnedSessionsShowWhenTheyAreWorking",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "4c6df6744f1cc060ac66696fef8aba1f83d59cf7",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-light-home.png",
+          "sha256": "ac640e576d3fc8e11ee87b4b71ec77b80f99044ab42ada065e22bcdba2be386e"
+        },
+        {
+          "path": "p3-dark-home.png",
+          "sha256": "5202d494c499ac08b00e80af9638771d8e0b0fb39e56f00a72aac602edfd7ff5"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:06.055Z"
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "4c6df6744f1cc060ac66696fef8aba1f83d59cf7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "0406d5e05677ecec383ce0b1ffdc21368dab58b5a5ebb51557ae55cf81a47902"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:06.113Z",
+      "cmd": "bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-test-proof.sh' 47949125201 4c6df6744f1cc060ac66696fef8aba1f83d59cf7 passed testAllPillHasRoomAtTheStartOfTheScroller testPinnedSessionsShowWhenTheyAreWorking",
+      "exit": 0
+    }
+  ]
+}

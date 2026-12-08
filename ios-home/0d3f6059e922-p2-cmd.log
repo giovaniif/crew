@@ -1,0 +1,7 @@
+$ bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-job-proof.sh' 147082811542 49e2b8bfbe0f12caea895e82490f9ee36233d663 failed testAllPillHasRoomAtTheStartOfTheScroller testPinnedSessionsShowWhenTheyAreWorking
+# exit 1 after 1435 ms at 49e2b8bfbe0f12caea895e82490f9ee36233d663
+
+2026-12-08T00:14:15.5882710Z 49e2b8bfbe0f12caea895e82490f9ee36233d663
+2026-12-08T00:22:32.1974000Z Test Case '-[CrewUITests.HomeFeedUITests testAllPillHasRoomAtTheStartOfTheScroller]' failed (60.774 seconds).
+2026-12-08T00:22:53.5562750Z Test Case '-[CrewUITests.HomeFeedUITests testPinnedSessionsShowWhenTheyAreWorking]' failed (21.358 seconds).
+
