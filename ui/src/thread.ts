@@ -224,6 +224,12 @@ export function toolLabel(entry: ToolItem): string {
  *  that were not allowed to run are counted apart: "1 command not run",
  *  "1 file not edited". */
 export function summarize(entries: WorkItem[]): string {
+  const calls = entries.filter((entry): entry is ToolItem => entry.kind === "tool");
+  const [call] = calls;
+  if (calls.length === 1 && call.toolKind === "board" && call.state === "ok") {
+    const separator = call.title === "Drew" ? " " : " · ";
+    return call.detail ? call.title + separator + call.detail : call.title;
+  }
   const ran = entries.filter((e) => !didNotRun(e));
   const counts = new Map<string, number>();
   for (const e of ran) {

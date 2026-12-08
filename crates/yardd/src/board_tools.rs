@@ -52,6 +52,43 @@ pub struct Read {
     pub id: String,
 }
 
+pub fn writes_board(tool: &str) -> bool {
+    matches!(tool, CREATE | UPDATE)
+}
+
+pub fn thread_label(tool: &str, args: &Value) -> Option<(String, String)> {
+    let count = |key: &str| args["patch"][key].as_array().map_or(0, Vec::len);
+    let quantity = |n: usize, noun: &str| {
+        format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
+    };
+    Some(match tool {
+        CREATE => {
+            let title = args["title"].as_str().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
+            let title = if title.is_empty() { "a board" } else { &title };
+            let count = args["nodes"].as_array().map_or(0, Vec::len);
+            ("Drew".into(), format!("{title} · {}", quantity(count, "node")))
+        }
+        UPDATE => {
+            let detail = [
+                (count("nodes"), "node edit"),
+                (count("edges"), "edge edit"),
+                (count("groups"), "group edit"),
+                (count("removeNodes"), "node removal"),
+                (count("removeEdges"), "edge removal"),
+                (count("removeGroups"), "group removal"),
+            ]
+            .into_iter()
+            .filter(|(n, _)| *n > 0)
+            .map(|(n, noun)| quantity(n, noun))
+            .collect::<Vec<_>>()
+            .join(", ");
+            ("Updated the board".into(), detail)
+        }
+        READ => (label(READ)?.into(), String::new()),
+        _ => return None,
+    })
+}
+
 pub fn label(tool: &str) -> Option<&'static str> {
     Some(match tool {
         CREATE => "Created architecture board",

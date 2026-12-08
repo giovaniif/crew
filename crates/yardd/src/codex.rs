@@ -635,9 +635,15 @@ fn on_item(app: &Arc<App>, sid: &str, started: bool, item: &Value) {
         kind @ ("mcpToolCall" | "webSearch" | "dynamicToolCall") => {
             // Crew's own tools read as what they did ("Messaged @Reviewer").
             // (A completed call is `widgets::codex_completed`'s, above.)
-            let own = (item["server"] == crate::agent_tools::SERVER).then(|| crate::agent_tools::label(item["tool"].as_str().unwrap_or(""), &item["arguments"])).flatten();
+            let tool = item["tool"].as_str().unwrap_or("");
+            let own = (item["server"] == crate::agent_tools::SERVER).then(|| crate::agent_tools::label(tool, &item["arguments"])).flatten();
             if let (Some((title, detail)), true) = (own, started) {
-                app.emit(sid, json!({ "type": "tool_started", "itemId": id, "kind": "other", "title": title, "detail": detail }));
+                let mut event = json!({ "type": "tool_started", "itemId": id, "kind": "other", "title": title, "detail": detail });
+                if crate::board_tools::writes_board(tool) {
+                    event["kind"] = json!("board");
+                    event["input"] = item["arguments"].clone();
+                }
+                app.emit(sid, event);
             } else if started {
                 let detail = item["tool"]
                     .as_str()
