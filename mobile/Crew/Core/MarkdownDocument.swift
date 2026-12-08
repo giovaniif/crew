@@ -64,14 +64,19 @@ struct MarkdownChange: Equatable {
     }
 
     private static func paragraphs(_ text: String) -> [String] {
-        var start = text.startIndex
+        let source = text as NSString
+        let pattern = #"\r?\n[ \t]*\r?\n"#
+        guard let separator = try? NSRegularExpression(pattern: pattern) else { return [text] }
+        var start = 0
         var result: [String] = []
-        while let separator = text.range(of: #"\r?\n[ \t]*\r?\n"#, options: .regularExpression, range: start..<text.endIndex) {
-            result.append(String(text[start..<separator.upperBound]))
-            start = separator.upperBound
-            if result.count > 256 { return result }
+        separator.enumerateMatches(in: text, range: NSRange(location: 0, length: source.length)) { match, _, stop in
+            guard let match else { return }
+            let end = NSMaxRange(match.range)
+            result.append(source.substring(with: NSRange(location: start, length: end - start)))
+            start = end
+            if result.count > 256 { stop.pointee = true }
         }
-        if start < text.endIndex { result.append(String(text[start...])) }
+        if result.count <= 256, start < source.length { result.append(source.substring(from: start)) }
         return result
     }
 }
