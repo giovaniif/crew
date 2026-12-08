@@ -479,7 +479,18 @@ async function runTurn(threadId, cwd, turn, text) {
     return finish("completed");
   }
 
+  const drawBoard = behaviorText.includes("[draw-crew-board]");
+  const updateBoard = /\[update-crew-board (board-[a-f0-9]+)\]/.exec(behaviorText);
   const calls = toolMarkers(behaviorText);
+  if (drawBoard) {
+    const fixture = new URL("../../../../verify/fixtures/crew-board.json", import.meta.url);
+    calls.push({ tool: "board_create", args: { ...JSON.parse(readFileSync(fixture, "utf8")), title: "Crew architecture" } });
+  }
+  if (updateBoard) {
+    calls.push({ tool: "board_update", args: { id: updateBoard[1], patch: {
+      nodes: [{ id: "cache", label: "Build cache", kind: "store" }],
+    } } });
+  }
   if (calls.length) {
     const items = calls.map((c) => ({ type: "mcpToolCall", id: newId("mcp"), server: "crew", tool: c.tool, arguments: c.args, appContext: null, mcpAppUi: null, pluginId: null }));
     for (const it of items) item("item/started", { ...it, status: "inProgress", result: null, error: null });
@@ -487,7 +498,10 @@ async function runTurn(threadId, cwd, turn, text) {
     results.forEach((r, i) =>
       item("item/completed", { ...items[i], status: "completed", result: { content: [{ type: "text", text: r.text }], structuredContent: null, _meta: null, isError: r.isError }, error: null, durationMs: 5 }),
     );
-    const answer = afterCalls(results);
+    const answer = results.some(r => r.isError) ? afterCalls(results)
+      : drawBoard ? "Here is the architecture board."
+      : updateBoard ? "I added the build cache."
+      : afterCalls(results);
     say(answer, [answer]);
     return finish("completed");
   }

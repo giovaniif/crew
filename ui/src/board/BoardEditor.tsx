@@ -17,8 +17,8 @@ const delta = (point: BoardPoint, from: BoardPoint) => ({ x: point.x - from.x, y
 const midpoint = (a: BoardPoint, b: BoardPoint) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const distance = (a: BoardPoint, b: BoardPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
-function zoom(camera: Camera, from: BoardPoint, to: BoardPoint, factor: number): Camera {
-  const scale = Math.max(.2, Math.min(4, camera.scale * factor));
+function zoom(camera: Camera, from: BoardPoint, to: BoardPoint, factor: number, minScale: number): Camera {
+  const scale = Math.max(minScale, Math.min(4, camera.scale * factor));
   return { x: camera.x + from.x / camera.scale - to.x / scale,
     y: camera.y + from.y / camera.scale - to.y / scale, scale };
 }
@@ -58,11 +58,14 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
     return () => observer.disconnect();
   }, []);
 
+  // Layout bounds already include group frames, edge labels, and outer padding.
+  const scale = Math.min(1, size.width / bounds.width, size.height / bounds.height);
   const initial: Camera = {
-    x: bounds.x + (bounds.width - size.width) / 2,
-    y: bounds.y - 12,
-    scale: 1,
+    x: bounds.x + (bounds.width - size.width / scale) / 2,
+    y: bounds.y + (bounds.height - size.height / scale) / 2,
+    scale,
   };
+  const minScale = Math.min(.2, scale);
   const view = camera ?? initial;
   const local = (event: ReactPointerEvent): BoardPoint => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -126,14 +129,14 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
       if (previousGap > 0) {
         const from = midpoint(before, other);
         const to = midpoint(after, other);
-        setCamera(current => zoom(current ?? view, from, to, distance(after, other) / previousGap));
+        setCamera(current => zoom(current ?? view, from, to, distance(after, other) / previousGap, minScale));
       }
       return;
     }
     const gesture = drag.current;
     if (gesture?.mode === "pan") {
       const shift = delta(after, before);
-      setCamera(current => zoom(current ?? view, ZERO, shift, 1));
+      setCamera(current => zoom(current ?? view, ZERO, shift, 1, minScale));
     } else if (gesture?.mode === "node") {
       const shift = delta(after, gesture.start);
       setOffset({ x: shift.x / view.scale, y: shift.y / view.scale });
@@ -171,7 +174,7 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
 
   function changeZoom(factor: number) {
     const center = { x: size.width / 2, y: size.height / 2 };
-    setCamera(zoom(view, center, center, factor));
+    setCamera(zoom(view, center, center, factor, minScale));
   }
 
   async function addNote() {

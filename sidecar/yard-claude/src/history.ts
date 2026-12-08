@@ -88,7 +88,7 @@ export function historyEvents(messages: any[], cwd: string): Event[] {
           events.push({ type: "assistant_message", itemId: id("text"), text: block.text });
         } else if (block?.type === "tool_use") {
           const d = describe(block.name, block.input, cwd);
-          events.push({ type: "tool_started", itemId: block.id, kind: d.kind, title: d.title, detail: d.detail });
+          events.push({ type: "tool_started", itemId: block.id, kind: d.kind, title: d.title, detail: d.detail, ...(d.input != null ? { input: d.input } : {}) });
           const patch = patchFor(block.name, block.input);
           if (patch) events.push({ type: "file_change", itemId: `${block.id}-diff`, files: [{ path: d.detail, diff: patch, kind: block.name === "Write" ? "add" : "update" }] });
         }

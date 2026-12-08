@@ -368,11 +368,17 @@ impl Client {
                 app.guard.command_started(sid, id, &cwd);
             }
             // Crew's own tools read as what they did ("Messaged @Reviewer").
-            let (title, detail) = match own_tool(u).and_then(|t| crate::agent_tools::label(t, &u["rawInput"])) {
+            let own = own_tool(u);
+            let (title, detail) = match own.and_then(|t| crate::agent_tools::label(t, &u["rawInput"])) {
                 Some(own) => own,
                 None => (title.to_string(), detail),
             };
-            app.emit(sid, json!({ "type": "tool_started", "itemId": id, "kind": kind, "title": title, "detail": detail }));
+            let mut event = json!({ "type": "tool_started", "itemId": id, "kind": kind, "title": title, "detail": detail });
+            if own.is_some_and(crate::board_tools::writes_board) {
+                event["kind"] = json!("board");
+                event["input"] = u["rawInput"].clone();
+            }
+            app.emit(sid, event);
         }
         self.diffs(app, sid, id, &u["content"], &cwd);
         let status = u["status"].as_str().unwrap_or("");
