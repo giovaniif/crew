@@ -141,6 +141,11 @@ final class DemoTransport: YardTransport {
         case "fs.dirs":
             let path = msg["path"].text
             deliver(after: 0.1) { [self] in ["op": "fs.dirs", "path": .string(path), "dirs": data["dirs"][path].isNull ? [] : data["dirs"][path]] }
+        case "artifact.get" where sid == "d-canvas" && msg["id"].text == "reconnect":
+            if var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "reconnect" })?["artifact"].object {
+                artifact["data"] = ["source": .string(DemoMermaid.sequence)]
+                deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
+            }
         case "attach.put":
             next += 1
             deliver(after: 0.6) { [self] in

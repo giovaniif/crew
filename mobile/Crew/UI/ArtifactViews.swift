@@ -54,14 +54,21 @@ struct ArtifactCard: View {
 struct ArtifactScreen: View {
     let reference: ArtifactReference
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         NavigationStack {
-            ContentUnavailableView(
-                "Open on desktop",
-                systemImage: reference.presentation.symbol,
-                description: Text("Open this \(reference.presentation.name.lowercased()) artifact from the same conversation in Crew on your desktop.")
-            )
+            Group {
+                if reference.kind == "mermaid", let yard = app.yard {
+                    MermaidArtifactView(reference: reference, yard: yard)
+                } else {
+                    ContentUnavailableView(
+                        "Open on desktop",
+                        systemImage: reference.presentation.symbol,
+                        description: Text("Open this \(reference.presentation.name.lowercased()) artifact from the same conversation in Crew on your desktop.")
+                    )
+                }
+            }
             .navigationTitle(reference.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
