@@ -125,6 +125,11 @@ final class DemoTransport: YardTransport {
             guard var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "notes" })?["artifact"].object else { return }
             artifact["data"] = ["path": "docs/ARCHITECTURE.md", "preview": .string(canvasMarkdown)]
             deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
+        case "artifact.get" where sid == "d-canvas" && msg["id"].text == "screens":
+            if var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "screens" })?["artifact"].object {
+                artifact["data"] = ["paths": .array(DemoCanvasImages.files.map { .string("demo/\($0)") })]
+                deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
+            }
         case "skills.list":
             deliver(after: 0.1) { [
                 "op": "skills.list", "ref": ref,
@@ -179,11 +184,6 @@ final class DemoTransport: YardTransport {
             for k in ["model", "effort", "permission"] where !msg[k].isNull { s[k] = msg[k] }
             sessions[sid] = .object(s)
             deliver(after: 0.05) { ["op": "session", "session": .object(s)] }
-        case "artifact.get" where sid == "d-canvas" && msg["id"].text == "screens":
-            if var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "screens" })?["artifact"].object {
-                artifact["data"] = ["paths": .array(DemoCanvasImages.files.map { .string("demo/\($0)") })]
-                deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
-            }
         case "file.get" where sid == "d-canvas":
             let reply = DemoCanvasImages.file(msg["path"].text)
             deliver(after: 0.1) { .object(reply.merging(["ref": ref]) { _, new in new }) }
