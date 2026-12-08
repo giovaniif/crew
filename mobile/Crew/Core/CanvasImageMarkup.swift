@@ -79,7 +79,7 @@ struct ImageMark: Equatable {
             let x = min(first.x, size.width - width)
             let y = min(first.y, size.height - height)
             string.draw(with: CGRect(x: x, y: y, width: width, height: height),
-                        options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attributes)
+                        options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: attributes, context: nil)
         case .pen, .arrow:
             if points.count == 1 {
                 context.fillEllipse(in: CGRect(x: first.x - stroke / 2, y: first.y - stroke / 2, width: stroke, height: stroke))
