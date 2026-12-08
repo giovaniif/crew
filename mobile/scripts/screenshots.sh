@@ -25,6 +25,7 @@ for appearance in light dark; do
   shoot "$appearance-canvas-board" artifact:d-canvas:architecture
   shoot "$appearance-canvas-fallback" artifact:d-canvas:notes
   shoot "$appearance-voice" voice:d4
+  shoot "$appearance-canvas-markdown" artifact:d-canvas:notes
   shoot "$appearance-slack-channel" slack:T01/C01
   shoot "$appearance-slack-dm" slack:T01/D01
   shoot "$appearance-agents" agents
