@@ -1,0 +1,6 @@
+$ git diff --exit-code b818d951fc1941719cca87f56526f38f2b294758 HEAD -- mobile .github/workflows/ios-app.yml app/src-tauri/icons/source.png && bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-job-proof.sh' 147547524685 b818d951fc1941719cca87f56526f38f2b294758 passed testMateReplyAndFinishedStepsCanBeExpanded
+# exit 0 after 1659 ms at b818d951fc1941719cca87f56526f38f2b294758
+
+2026-12-08T15:06:35.0294790Z b818d951fc1941719cca87f56526f38f2b294758
+2026-12-08T15:13:32.9998420Z Test Case '-[CrewUITests.HomeFeedUITests testMateReplyAndFinishedStepsCanBeExpanded]' passed (26.569 seconds).
+
