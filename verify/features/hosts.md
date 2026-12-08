@@ -313,5 +313,26 @@ done
 yv api '{"op":"host.remove","hostId":"{{handover_host}}"}' --wait '{"op":"hosts"}'
 ```
 
+### handover-round-trip-keeps-the-manual-parent
+Viewports: both
+A session sent back to its original host can be the original session's
+manually chosen parent. The sidebar keeps that choice even if following every
+automatic handover link would create a loop.
+
+```sh
+yv api '{"op":"host.add","name":"TEST-roundtrip","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-roundtrip","status":"connected"}]}' --save roundtrip_host='hosts[name=TEST-roundtrip].id'
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Original handover"}' --wait '{"op":"created"}' --save roundtrip_source=sessionId
+for i in $(seq 60); do yv state --expect '{"sessions":[{"id":"{{roundtrip_source}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
+yv api '{"op":"session.handoff","sourceSessionId":"{{roundtrip_source}}","destination":{"host":"{{roundtrip_host}}","cwd":"{{remote_work}}"},"engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save roundtrip_remote=sessionId
+for i in $(seq 60); do yv state --expect '{"sessions":[{"id":"{{roundtrip_remote}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
+yv api '{"op":"session.handoff","sourceSessionId":"{{roundtrip_remote}}","destination":{"host":"local","cwd":"{{repo}}"},"engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save roundtrip_return=sessionId
+yv api '{"op":"session.rename","sessionId":"{{roundtrip_return}}","title":"TEST-Returned handover"}' --wait '{"op":"session","session":{"id":"{{roundtrip_return}}","title":"TEST-Returned handover"}}'
+yv api '{"op":"session.link","sessionId":"{{roundtrip_source}}","parent":"{{roundtrip_return}}"}' --wait '{"op":"session","session":{"id":"{{roundtrip_source}}","parent":"{{roundtrip_return}}"}}'
+STEPS='[{"expect":{"role":"group","name":"Linked sessions for TEST-Returned handover"},"text":"TEST-Original handover"},{"shot":"manual-parent"}]'
+yv drive new --viewport desktop --out .verify/handover-roundtrip-desktop --steps "$STEPS"
+yv drive new --viewport mobile --out .verify/handover-roundtrip-mobile --steps "$(jq -nc --argjson steps "$STEPS" '[{click:"role:button:Open sessions"}] + $steps')"
+yv api '{"op":"host.remove","hostId":"{{roundtrip_host}}"}' --wait '{"op":"hosts"}'
+```
+
 ## Gotchas
 - Isolated environments replace `ssh` with `verify/fakes/ssh`, which always fails like an unreachable host.
