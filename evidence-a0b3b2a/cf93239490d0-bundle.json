@@ -1,0 +1,201 @@
+{
+  "v": 1,
+  "claim": "Use Grok Bot swatches for mate faces on the sidebar and in the picker, and matching light tints for readable preset replies.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-grok-mate-colours",
+  "base": "c58ed926fdd0badbc797e055f388b34e2deef9ae",
+  "head": "a0b3b2a5f225983ff8707702c718a3dd5bb6cf04",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentForm.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-08T19:04:48.962Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a9df7e58350773fbf446f12cd8437a48562fbdf0",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "ce01ca6aed277bfcbbdde8ec3144bdc3c11f9e92c17ec1e97ea2a80ed02fbadb"
+        },
+        {
+          "path": "p1-sidebar-desktop.png",
+          "sha256": "b386e8272c5b67538cad6184061e2934863d071c0fef3c5b3cbac73760a50086"
+        },
+        {
+          "path": "p1-fail-desktop-step2.png",
+          "sha256": "fa6e651b2b8e2e6152587925f27d064a5035670319778ac6a84edf795749d426"
+        }
+      ],
+      "addedAt": "2026-12-08T19:05:02.663Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "a9df7e58350773fbf446f12cd8437a48562fbdf0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "fae8f67e34cec69594e8ecc6ac9ce1e852f3e9663d855d943665061fb71e7da4"
+        }
+      ],
+      "addedAt": "2026-12-08T19:05:02.719Z",
+      "cmd": "cd ui && bun test src/faces.test.ts",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a0b3b2a5f225983ff8707702c718a3dd5bb6cf04",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "2af148e63f5437c7962df4e4de837769b524e71d9d87d11ad0212c864d5643c8"
+        },
+        {
+          "path": "p3-sidebar-desktop.png",
+          "sha256": "67695ca4dda56acaa2436a1b56f6539d1b34d5d797cc6d2b173f6b6a930bbb3c"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "033826d51d483c1f8624ba633bd3deab96df0c9c4049116e0cbf83295ec2174b"
+        },
+        {
+          "path": "p3-sidebar-mobile.png",
+          "sha256": "d0933486757360102e86251266d2b86d0a570fe8f2d0ec95b5c809a4335c0a8f"
+        },
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "d5edc1bc06ad476534111a62730f4c53a6ce9a220aebb4f0809ddc428eebae93"
+        },
+        {
+          "path": "p3-preset-desktop.png",
+          "sha256": "1e914bede60436f860932480b43cd67434fc8a3576be3e3b5c2490d73cfdda89"
+        },
+        {
+          "path": "p3-custom-picker-desktop.png",
+          "sha256": "1fa3d4b9722e86173ef916ff879f040acac79ab14db0bc011765e4f993cf0f84"
+        },
+        {
+          "path": "p3-custom-desktop.png",
+          "sha256": "a36209c021c341de39287a52055e8da0164c400e1f14387c8e74dc878018f0ad"
+        },
+        {
+          "path": "p3-4-drive.json",
+          "sha256": "93a2f4beffba894f571af8352b203170292185b5243b1977bbcf92741a27d69e"
+        },
+        {
+          "path": "p3-preset-mobile.png",
+          "sha256": "6e65e271a5ccb8bf76fe5b72b4cc8fbf038a63522be6584d8a6d59e98054263a"
+        },
+        {
+          "path": "p3-custom-picker-mobile.png",
+          "sha256": "4f1d5b23552a095bf3d4faf19a8d819c3085f7fde4de36443fafe9dd9dadb6c2"
+        },
+        {
+          "path": "p3-custom-mobile.png",
+          "sha256": "96cb29d31435f4289f0c3fabec7de1156d1c8968d1f111a17cd9fac809b6c605"
+        }
+      ],
+      "addedAt": "2026-12-08T19:07:00.872Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "a0b3b2a5f225983ff8707702c718a3dd5bb6cf04",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "dda1c87a47bd5dbd30602ef2a4ab4e2f506478bf210a2af44db56ef92be93ab9"
+        }
+      ],
+      "addedAt": "2026-12-08T19:07:00.927Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "a0b3b2a5f225983ff8707702c718a3dd5bb6cf04",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "cfcf1a080ce879b548fb1dfb0af53e57ed8b0075ec0a46c5609198be237d8808"
+        }
+      ],
+      "addedAt": "2026-12-08T19:07:01.848Z",
+      "cmd": "verify/yv design-check --base c58ed926fdd0",
+      "exit": 1
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "a0b3b2a5f225983ff8707702c718a3dd5bb6cf04",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-grok-readability-map.json",
+          "sha256": "1950df0c937a7f5186aec5344331fd662c97b973a250abb585069a9c8448dac0"
+        }
+      ],
+      "addedAt": "2026-12-08T19:07:01.931Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "agents/every-mate-colour-is-readable"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "command": "design-check",
+  "ok": false,
+  "base": "c58ed926fdd0badbc797e055f388b34e2deef9ae",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/AgentsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/faces.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "ui/src/faces.ts"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "hardcoded-color",
+      "severity": "error",
+      "file": "ui/src/faces.test.ts",
+      "line": 75,
+      "text": "blue: \"#1084fe\", green: \"#00c972\", amber: \"#ff9800\", rose: \"#ff309b\",",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    },
+    {
+      "rule": "hardcoded-color",
+      "severity": "error",
+      "file": "ui/src/faces.test.ts",
+      "line": 76,
+      "text": "violet: \"#9159fe\", teal: \"#00bca6\", orange: \"#ff6700\", slate: \"#a3a3a3\",",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    }
+  ],
+  "problems": [
+    {
+      "code": "hardcoded-color",
+      "msg": "ui/src/faces.test.ts:75: blue: \"#1084fe\", green: \"#00c972\", amber: \"#ff9800\", rose: \"#ff309b\",",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    },
+    {
+      "code": "hardcoded-color",
+      "msg": "ui/src/faces.test.ts:76: violet: \"#9159fe\", teal: \"#00bca6\", orange: \"#ff6700\", slate: \"#a3a3a3\",",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    }
+  ],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}
