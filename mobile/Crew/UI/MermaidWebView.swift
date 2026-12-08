@@ -4,7 +4,14 @@ import WebKit
 struct MermaidWebView: UIViewRepresentable {
     let source: String
     let darkMode: Bool
-    let onRender: (MermaidRenderState) -> Void
+    let conversion: Conversion?
+    let onRender: (String, MermaidRenderState) -> Void
+    let onConvert: (Result<JSON, YardError>) -> Void
+
+    struct Conversion: Equatable {
+        let id = UUID()
+        let source: String
+    }
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -26,7 +33,8 @@ struct MermaidWebView: UIViewRepresentable {
 
     func updateUIView(_ view: WKWebView, context: Context) {
         context.coordinator.onRender = onRender
-        context.coordinator.update(Request(source: source, darkMode: darkMode), in: view)
+        context.coordinator.onConvert = onConvert
+        context.coordinator.update(Request(source: source, darkMode: darkMode), conversion: conversion, in: view)
     }
 
     struct Request: Equatable {
@@ -36,7 +44,9 @@ struct MermaidWebView: UIViewRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, WKNavigationDelegate {
-        var onRender: ((MermaidRenderState) -> Void)?
+        var onRender: ((String, MermaidRenderState) -> Void)?
+        var onConvert: ((Result<JSON, YardError>) -> Void)?
+        private var conversion: Conversion?
         private let page = Bundle.main.url(forResource: "CrewMermaid", withExtension: "html")
         private var loaded = false
         private var pending: Request?
@@ -45,15 +55,47 @@ struct MermaidWebView: UIViewRepresentable {
 
         func load(_ view: WKWebView) {
             guard let page else {
-                Task { onRender?(.unavailable) }
+                Task { unavailable() }
                 return
             }
             view.loadFileURL(page, allowingReadAccessTo: page)
         }
 
-        func update(_ request: Request, in view: WKWebView) {
+        func update(_ request: Request, conversion: Conversion?, in view: WKWebView) {
             pending = request
             render(in: view)
+            if loaded, let conversion, conversion != self.conversion {
+                self.conversion = conversion
+                convert(conversion, in: view)
+            }
+        }
+
+        private func unavailable() {
+            if let pending { onRender?(pending.source, .unavailable) }
+        }
+
+        private func convert(_ request: Conversion, in view: WKWebView) {
+            Task { [weak self, weak view] in
+                guard let view else { return }
+                let result: Result<JSON, YardError>
+                do {
+                    let reply = try await view.callAsyncJavaScript(
+                        "return convertDiagram(source)", arguments: ["source": request.source],
+                        in: nil, contentWorld: .page
+                    )
+                    let value = JSON(any: reply ?? NSNull())
+                    let graph = value["graph"]
+                    if !graph["nodes"].list.isEmpty, graph["edges"].array != nil {
+                        result = .success(graph)
+                    } else {
+                        result = .failure(YardError(value["detail"].string ?? "This diagram has no board nodes."))
+                    }
+                } catch {
+                    result = .failure(YardError("The diagram could not be converted."))
+                }
+                guard self?.conversion == request else { return }
+                self?.onConvert?(result)
+            }
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -62,15 +104,15 @@ struct MermaidWebView: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-            onRender?(.unavailable)
+            unavailable()
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
-            onRender?(.unavailable)
+            unavailable()
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-            onRender?(.unavailable)
+            unavailable()
         }
 
         func webView(
@@ -87,7 +129,9 @@ struct MermaidWebView: UIViewRepresentable {
             rendering?.cancel()
             rendering = Task { [weak self, weak view] in
                 guard let view, !Task.isCancelled else { return }
-                self?.onRender?(.drawing)
+                self?.onRender?(pending.source, .drawing)
+                try? await Task.sleep(for: .milliseconds(180))
+                guard !Task.isCancelled else { return }
                 let state: MermaidRenderState
                 do {
                     let result = try await view.callAsyncJavaScript(
@@ -99,7 +143,7 @@ struct MermaidWebView: UIViewRepresentable {
                 } catch {
                     state = .unavailable
                 }
-                if !Task.isCancelled { self?.onRender?(state) }
+                if !Task.isCancelled { self?.onRender?(pending.source, state) }
             }
         }
     }

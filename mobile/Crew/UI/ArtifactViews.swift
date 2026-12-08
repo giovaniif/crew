@@ -54,13 +54,10 @@ struct ArtifactCard: View {
 struct ArtifactScreen: View {
     let reference: ArtifactReference
     let yard: Yard
+    let openArtifact: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @Environment(AppModel.self) private var app
-
-    @Environment(AppModel.self) private var app
-
     var body: some View {
-        if reference.kind == "images", let yard = app.yard {
+        if reference.kind == "images" {
             CanvasImageScreen(yard: yard, reference: reference)
         } else {
             detail
@@ -73,7 +70,7 @@ struct ArtifactScreen: View {
                 if reference.kind == "todo" {
                     TodoScreen(yard: yard, reference: reference)
                 } else if reference.kind == "mermaid" {
-                    MermaidArtifactView(reference: reference, yard: yard)
+                    MermaidArtifactView(reference: reference, yard: yard, openArtifact: openArtifact)
                 } else {
                     ContentUnavailableView(
                         "Open on desktop",

@@ -32,6 +32,7 @@ final class DemoTransport: YardTransport {
     """
     private let workspace = DemoWorkspace()
     private var board = DemoBoard()
+    private var mermaid = DemoMermaid()
 
     init() {
         if let url = Bundle.main.url(forResource: "demo", withExtension: "json"),
@@ -110,6 +111,15 @@ final class DemoTransport: YardTransport {
             deliver(after: 0.1) { result.reply }
             return
         }
+        if ["artifact.get", "artifact.edit", "mermaid.toBoard"].contains(op) {
+            let reference = histories[sid]?.first(where: { $0["artifact"]["id"].text == "reconnect" })?["artifact"] ?? .null
+            let timestamp = now
+            if let result = mermaid.handle(msg, reference: reference, now: timestamp) {
+                if let event = result.event { emit(sid, event) }
+                deliver(after: 0.1) { result.reply }
+                return
+            }
+        }
         switch op {
         case "artifact.get" where sid == "d-canvas" && msg["id"].text == "notes":
             guard var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "notes" })?["artifact"].object else { return }
@@ -180,11 +190,6 @@ final class DemoTransport: YardTransport {
         case "fs.dirs":
             let path = msg["path"].text
             deliver(after: 0.1) { [self] in ["op": "fs.dirs", "path": .string(path), "dirs": data["dirs"][path].isNull ? [] : data["dirs"][path]] }
-        case "artifact.get" where sid == "d-canvas" && msg["id"].text == "reconnect":
-            if var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "reconnect" })?["artifact"].object {
-                artifact["data"] = ["source": .string(DemoMermaid.sequence)]
-                deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
-            }
         case "attach.put":
             next += 1
             deliver(after: 0.6) { [self] in

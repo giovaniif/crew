@@ -16,6 +16,7 @@ struct SessionView: View {
     @State private var openedMarkdown: MarkdownSource?
     @State private var askingForMarkdown = false
     @State private var markdownPath = ""
+    @State private var pendingArtifactID: String?
     @State private var openingAttachment = false
     @State private var attachmentError: String?
 
@@ -52,6 +53,16 @@ struct SessionView: View {
     }
 
     private var session: SessionMeta? { yard.sessions[id] }
+
+    private var pendingArtifact: ArtifactReference? {
+        guard let pendingArtifactID else { return nil }
+        for item in yard.items(id) {
+            if case .artifact(_, let reference, _) = item, reference.id == pendingArtifactID, reference.sessionId == id {
+                return reference
+            }
+        }
+        return nil
+    }
     private var draft: Binding<String> {
         Binding(get: { yard.drafts[id] ?? "" }, set: { yard.drafts[id] = $0 })
     }
@@ -89,7 +100,13 @@ struct SessionView: View {
             if reference.kind == "board" {
                 BoardScreen(reference: reference, yard: yard)
             } else {
-                ArtifactScreen(reference: reference, yard: yard)
+                ArtifactScreen(reference: reference, yard: yard, openArtifact: { pendingArtifactID = $0 })
+            }
+        }
+        .onChange(of: pendingArtifact) { _, artifact in
+            if let artifact {
+                pendingArtifactID = nil
+                selectedArtifact = artifact
             }
         }
         .task(id: yard.loaded(id)) {
