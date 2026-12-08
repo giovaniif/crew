@@ -83,7 +83,11 @@ struct SessionView: View {
             .frame(maxWidth: .infinity)
         }
         .fullScreenCover(item: $selectedArtifact) { reference in
-            ArtifactScreen(reference: reference)
+            if reference.kind == "board" {
+                BoardScreen(reference: reference, yard: yard)
+            } else {
+                ArtifactScreen(reference: reference)
+            }
         }
         .task(id: yard.loaded(id)) {
             guard yard.loaded(id), yard.demo,
