@@ -1,0 +1,58 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "a9df7e58350773fbf446f12cd8437a48562fbdf0",
+    "short": "a9df7e5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T19:04:56.435Z"
+  },
+  "dir": ".verify/mate-swatches-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3613,
+      "steps": 3,
+      "failed": {
+        "step": 2,
+        "action": {
+          "eval": "[...document.querySelectorAll(\".agent-row\")].find(row => row.textContent.includes(\"TEST-Colour chat\")).querySelector(\"[id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\")",
+          "equals": "#9159fe"
+        },
+        "reason": "eval returned \"#dac8f9\", expected \"#9159fe\"",
+        "screenshot": ".verify/mate-swatches-desktop/fail-desktop-step2.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n    - button \"TEST-Colour chat · Idle\"\n    - button \"Actions for TEST-Colour chat\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- banner:\n  - heading \"Mates\" [level=1]\n  - button \"New mate\"\n- region \"TEST-Reviewer\":\n  - button \"TEST-Reviewer @TEST-Reviewer\":\n    - strong: TEST-Reviewer\n    - text: \"@TEST-Reviewer\"\n  - paragraph: TEST-reviews pull requests\n  - text: Fake Fast · Low · Ask first No messages yet\n  - button \"Message\"\n  - 'button \"Edit: TEST-Reviewer\"'\n- region \"TEST-Colour chat\":\n  - button \"TEST-Colour chat @TEST-Colour-chat\":\n    - strong: TEST-Colour chat\n    - text: \"@TEST-Colour-chat\"\n  - text: \"Fake Fast · Low · Ask first Answered just now · Echo: TEST-check `main` and [the docs](https://example.com)\"\n  - button \"Message\"\n  - 'button \"Edit: TEST-Colour chat\"'\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 45%\": iso-host 0% · 45%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 46%\": TEST-agents-box 0% · 46%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-swatches-desktop/sidebar-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "[...document.querySelectorAll(\".agent-row\")].find(row => row.textContent.includes(\"TEST-Colour chat\")).querySelector(\"[id$=skin] stop:nth-child(2)\").getAttribute(\"stop-color\")",
+          "value": "#dac8f9"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 2 {\"eval\":\"[...document.querySelectorAll(\\\".agent-row\\\")].find(row => row.textContent.includes(\\\"TEST-Colour chat\\\")).querySelector(\\\"[id$=skin] stop:nth-child(2)\\\").getAttribute(\\\"stop-color\\\")\",\"equals\":\"#9159fe\"}: eval returned \"#dac8f9\", expected \"#9159fe\"",
+      "hint": "see .verify/mate-swatches-desktop/fail-desktop-step2.png and the aria snapshot"
+    }
+  ]
+}

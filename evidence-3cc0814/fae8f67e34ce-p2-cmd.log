@@ -1,0 +1,50 @@
+$ cd ui && bun test src/faces.test.ts
+# exit 1 after 136 ms at a9df7e58350773fbf446f12cd8437a48562fbdf0
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/faces.test.ts:
+(pass) avatarSvg is a standalone picture: its own colours, gradients and ids, nothing from the page [98.43ms]
+(pass) avatarSvg: steady for one agent, ids that do not clash between pictures [2.04ms]
+(pass) faces: the moving parts are there for every face, detail drops at small sizes [5.37ms]
+69 |   // Fewer, bigger parts at 14 px than at 88 px.
+70 |   expect(avatarSvg({ id: "g", color: "rose", face: "glasses" }, 14).length).toBeLessThan(avatarSvg({ id: "g", color: "rose", face: "glasses" }, 88).length);
+71 | });
+72 | 
+73 | test("the preset face colours use the published Grok Bot swatches", () => {
+74 |   expect(Object.fromEntries(AGENT_COLORS.map(color => [color, hex(AGENT_RGB[color])]))).toEqual({
+                                                                                             ^
+error: expect(received).toEqual(expected)
+
+  {
+-   "amber": "#ff9800",
+-   "blue": "#1084fe",
+-   "green": "#00c972",
+-   "orange": "#ff6700",
+-   "rose": "#ff309b",
+-   "slate": "#a3a3a3",
+-   "teal": "#00bca6",
+-   "violet": "#9159fe",
++   "amber": "#ffe1a4",
++   "blue": "#b5d3ff",
++   "green": "#b6e6c0",
++   "orange": "#ffccb0",
++   "rose": "#fec0d3",
++   "slate": "#d3dce8",
++   "teal": "#a8e5db",
++   "violet": "#dac8f9",
+  }
+
+- Expected  - 8
++ Received  + 8
+
+      at <anonymous> (/home/giovani/.yard/wt/switchyard/fix-grok-mate-colours/ui/src/faces.test.ts:74:89)
+(fail) the preset face colours use the published Grok Bot swatches [2.50ms]
+(pass) the named face colours match the native palette [0.63ms]
+(pass) custom colour keeps its hex and selects readable text at the contrast crossover [3.75ms]
+
+ 5 pass
+ 1 fail
+ 4099 expect() calls
+Ran 6 tests across 1 file. [129.00ms]
