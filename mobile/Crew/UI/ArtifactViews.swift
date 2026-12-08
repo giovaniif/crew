@@ -55,6 +55,7 @@ struct ArtifactScreen: View {
     let reference: ArtifactReference
     let yard: Yard
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var app
 
     @Environment(AppModel.self) private var app
 
@@ -71,6 +72,8 @@ struct ArtifactScreen: View {
             Group {
                 if reference.kind == "todo" {
                     TodoScreen(yard: yard, reference: reference)
+                } else if reference.kind == "mermaid" {
+                    MermaidArtifactView(reference: reference, yard: yard)
                 } else {
                     ContentUnavailableView(
                         "Open on desktop",

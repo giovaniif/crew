@@ -28,6 +28,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
       - run: brew install xcodegen
       - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
       - run: bash mobile/scripts/prepare.sh
@@ -68,6 +69,7 @@ jobs:
     environment: testflight
     steps:
       - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
       - run: brew install xcodegen
       - run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
       - name: Archive and upload beta
