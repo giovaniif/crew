@@ -1,0 +1,6 @@
+$ bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-job-proof.sh' 147076082074 cad59760efe53a6e5f8dbfcbe239ed036ff6c47a failed testMateReplyAndFinishedStepsCanBeExpanded
+# exit 1 after 1616 ms at cad59760efe53a6e5f8dbfcbe239ed036ff6c47a
+
+2026-12-07T23:49:59.1050010Z cad59760efe53a6e5f8dbfcbe239ed036ff6c47a
+2026-12-07T23:56:45.7628720Z Test Case '-[CrewUITests.HomeFeedUITests testMateReplyAndFinishedStepsCanBeExpanded]' failed (32.624 seconds).
+

@@ -1,0 +1,10 @@
+$ bash /home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-mate-tree-proof.sh
+# exit 0 after 2987 ms at d09a271a470669a622b5583f600c1ed5d5743f43
+
+2026-12-08T13:57:39.2532030Z 542dc8658fb3674827e53937a14c093c7a670d3b
+Simulator checkout and PR head have the same source tree 373152481f644edd31385219e1bbf6637dd48d79
+2026-12-08T14:13:42.6832760Z Test Case '-[CrewUITests.HomeFeedUITests testMateReplyAndFinishedStepsCanBeExpanded]' passed (15.602 seconds).
+2026-12-08T14:14:05.2710830Z Test Case '-[CrewUITests.HomeFeedUITests testPinnedSessionsShowWhenTheyAreWorking]' passed (22.594 seconds).
+2026-12-08T14:13:27.0777340Z Test Case '-[CrewUITests.HomeFeedUITests testAllPillHasRoomAtTheStartOfTheScroller]' passed (75.087 seconds).
+2026-12-08T14:15:24.4580070Z ** TEST SUCCEEDED **
+
