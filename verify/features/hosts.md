@@ -281,7 +281,8 @@ yv iso down --name map-hosts-signin
 ### handover-to-another-host
 Viewports: both
 Handover can continue on another host using a destination project. The
-brief reaches the new session and Linked sessions opens the original.
+brief reaches the new session, the sidebar shows it under the pinned source,
+and Linked sessions opens the original.
 
 ```sh
 PORT=$(yv iso up --name map-hosts-handover --host-name TEST-handover | jq -er .iso.port)
@@ -292,6 +293,7 @@ for vp in desktop mobile; do
   prompt="TEST-Cross-host handover $vp"
   yv api "$(jq -nc --arg text "$prompt" '{op:"session.create",engine:"codex",model:"fake-fast",effort:"low",cwd:"{{repo}}",worktree:true,text:$text}')" --wait '{"op":"created"}' --save handover_source=sessionId
   for i in $(seq 50); do yv state --expect '{"sessions":[{"id":"{{handover_source}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
+  yv api '{"op":"session.update","sessionId":"{{handover_source}}","pinned":true}' --wait '{"op":"session","session":{"id":"{{handover_source}}","pinned":true}}'
   STEPS=$(jq -nc --arg prompt "$prompt" --arg vp "$vp" '
   (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) +
   [{click:("role:button:Actions for " + $prompt)},{click:"role:menuitem:Handover…"},
@@ -300,7 +302,9 @@ for vp in desktop mobile; do
    {expect:{role:"button",name:"Handover",exact:true},enabled:true},{shot:"destination"},
    {click:{role:"button",name:"Handover",exact:true}},{expect:"css:.thread",text:"on another host"}
   ] + (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) +
-  [{click:"css:.session-item:has(.session-row.active) .row-more"},
+  [{shot:"sidebar-continuation"},
+   {expect:{css:(".session-children[aria-label=\"Linked sessions for " + $prompt + "\"] .session-row.active"),hasText:$prompt}},
+   {click:"css:.session-item:has(.session-row.active) .row-more"},
    {click:"role:menuitem:Linked sessions…"},{expect:{css:".session-link",hasText:"Handover source"}},
    {shot:"linked"},{click:{css:".session-link",hasText:"Handover source"}},
    {eval:"location.hash",equals:"#/s/{{handover_source}}"}]')
