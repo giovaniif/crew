@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           - label: mate-current
-            revision: b818d951fc1941719cca87f56526f38f2b294758
+            revision: 40cf11715fb1b96abf89e59794ef56715374bed4
             screen: session:a1
     steps:
       - uses: actions/checkout@v5
