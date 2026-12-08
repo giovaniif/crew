@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "a4875de3adffa90d810530c039c69bd67ea01bb0",
+    "short": "a4875de",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T15:23:36.220Z"
+  },
+  "dir": ".verify/handover-roundtrip-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3281,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/handover-roundtrip-mobile/manual-parent-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

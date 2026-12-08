@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "route": "session:s1a25641201df",
+  "build": {
+    "sha": "a4875de3adffa90d810530c039c69bd67ea01bb0",
+    "short": "a4875de",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T15:23:36.220Z"
+  },
+  "dir": ".verify/host-handover-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 21401,
+      "steps": 19,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/host-handover-desktop/handover-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/host-handover-desktop/destination-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/host-handover-desktop/sidebar-continuation-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/host-handover-desktop/linked-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 18,
+          "eval": "location.hash",
+          "value": "#/s/s1a25641201df"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

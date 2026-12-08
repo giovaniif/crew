@@ -1,0 +1,26 @@
+{
+  "label": "handover-sidebar",
+  "commit": "e491560642d11f303aaeebb3bd0c6f9a061e32c7",
+  "urls": {
+    "p3-handover-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/2b3e92076499-p3-handover-mobile.png",
+    "p3-linked-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/7e0f5c22ca34-p3-linked-mobile.png",
+    "p1-handover-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/20e5577e670e-p1-handover-desktop.png",
+    "p3-destination-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/e2271e5b96e4-p3-destination-mobile.png",
+    "p3-2-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/2988e6c03525-p3-2-drive.json",
+    "p3-linked-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/4618af89cb53-p3-linked-desktop.png",
+    "p3-destination-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/3f0e8478c4e9-p3-destination-desktop.png",
+    "p1-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/62cc831e99ef-p1-drive.json",
+    "p1-destination-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/bcb271dc2cff-p1-destination-desktop.png",
+    "p2-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/764b2705cfed-p2-cmd.log",
+    "p1-sidebar-continuation-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/ce13cb498f1c-p1-sidebar-continuation-desktop.png",
+    "p3-sidebar-continuation-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/624b58cfd426-p3-sidebar-continuation-desktop.png",
+    "p3-handover-desktop.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/3b3581f08e5f-p3-handover-desktop.png",
+    "bundle.json": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/771a7936e05f-bundle.json",
+    "p3-sidebar-continuation-mobile.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/7b577bc071da-p3-sidebar-continuation-mobile.png",
+    "p3-drive.json": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/bf7e0410acff-p3-drive.json",
+    "p5-design.json": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/14e6e476b2a0-p5-design.json",
+    "p1-fail-desktop-step12.png": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/b3ea1e6cb67f-p1-fail-desktop-step12.png",
+    "p1-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/ce33719d1ea9-p1-cmd.log",
+    "p4-cmd.log": "https://raw.githubusercontent.com/giovaniif/crew/e491560642d11f303aaeebb3bd0c6f9a061e32c7/handover-sidebar/f76e57881e86-p4-cmd.log"
+  }
+}
