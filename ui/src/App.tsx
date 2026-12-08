@@ -1335,18 +1335,21 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
   }
   const parentOf = (session: SessionMeta) =>
     session.parent ?? (session.handoffFrom ? handoverSources.get(session.handoffFrom) : undefined);
-  const children = new Map<string, SessionMeta[]>();
-  const parents = new Map<string, string>();
+  const manualParents = new Map<string, string>();
+  const inferredParents = new Map<string, string>();
   for (const session of sessions) {
     const followsParent = !!all && !session.archived && !session.pinned && !session.group;
     let parentId = parentOf(session);
+    let manual = !!session.parent;
     if (followsParent) {
       const seen = new Set([session.id]);
       // Keep active work visible under its active ancestor when an intermediate
       // continuation has been archived.
       while (parentId && !byId.has(parentId) && all[parentId]?.archived && !seen.has(parentId)) {
         seen.add(parentId);
-        parentId = parentOf(all[parentId]);
+        const skipped = all[parentId];
+        manual &&= !!skipped.parent;
+        parentId = parentOf(skipped);
       }
     }
     const parent = parentId ? byId.get(parentId) : undefined;
@@ -1354,14 +1357,25 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
         !!parent.archived !== !!session.archived ||
         (!(followsParent && parent.pinned) &&
           (!!parent.pinned !== !!session.pinned || (parent.group ?? "") !== (session.group ?? "")))) continue;
-    // A manual parent can close a loop through a handover. Keep every row reachable.
-    let ancestor: string | undefined = parent.id;
-    while (ancestor && ancestor !== session.id) ancestor = parents.get(ancestor);
-    if (ancestor === session.id) continue;
-    const siblings = children.get(parent.id) ?? [];
+    const candidates = manual ? manualParents : inferredParents;
+    candidates.set(session.id, parent.id);
+  }
+
+  // A round-trip handover can close a loop through a manually chosen parent.
+  // Accept manual links first and leave any conflicting handover as a menu link.
+  const parents = new Map<string, string>();
+  for (const [child, parent] of [...manualParents, ...inferredParents]) {
+    let ancestor: string | undefined = parent;
+    while (ancestor && ancestor !== child) ancestor = parents.get(ancestor);
+    if (ancestor !== child) parents.set(child, parent);
+  }
+  const children = new Map<string, SessionMeta[]>();
+  for (const session of sessions) {
+    const parent = parents.get(session.id);
+    if (!parent) continue;
+    const siblings = children.get(parent) ?? [];
     siblings.push(session);
-    children.set(parent.id, siblings);
-    parents.set(session.id, parent.id);
+    children.set(parent, siblings);
   }
   const tree = (session: SessionMeta): ReactNode => {
     const subsessions = children.get(session.id);
