@@ -1,0 +1,205 @@
+{
+  "v": 1,
+  "claim": "Mates have lighter matching faces and reply bubbles, can save a custom colour, and use contrast-safe text and links.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mate-custom-colors",
+  "base": "552c0c95e991b6e411dab689c417720dd4319cdd",
+  "head": "abf1165868cbcf83c15555b05d4da331ba4880c5",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentForm.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MarkdownView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/AgentsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/agents.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-07T19:55:15.195Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8541db780a7e749a7a382801add568e3500b766b",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "f62c43b1cf407e665ae8975921baa01e055f7aee2096b040ed879d2bc3cb2f00"
+        },
+        {
+          "path": "p1-preset-desktop.png",
+          "sha256": "da19224bc2f474e2f5ec7d3da56831095358c3033d84683a22df013b21050bcd"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "8ebf203d09c3aa8dfd42ce8b7336577db969ecc9751be3af130f7994176fd01c"
+        }
+      ],
+      "addedAt": "2026-12-07T19:55:15.270Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "8541db780a7e749a7a382801add568e3500b766b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "a10592b502964de991a8f4b3da582ec11ecefbbf9ccea5ff1d2a932af5fbe936"
+        }
+      ],
+      "addedAt": "2026-12-08T00:04:05.908Z",
+      "cmd": "CARGO_BUILD_JOBS=2 vp=desktop verify/yv map run agents --recipe matching-custom-colours",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "abf1165868cbcf83c15555b05d4da331ba4880c5",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-7-drive.json",
+          "sha256": "24d6146e68e3005c4cdf24fe8958aa590a1580851c30e6399a79ca65a256b8c4"
+        },
+        {
+          "path": "p3-4-preset-desktop.png",
+          "sha256": "245daaf66cff446adc46dfb3339e427ee6edc32ed71af201a00b032973a6cf7a"
+        },
+        {
+          "path": "p3-4-custom-picker-desktop.png",
+          "sha256": "aaeb91c098172c3fbcb1c3f53fea92e17c9c05bd9607a0aedfd9f189716c16b9"
+        },
+        {
+          "path": "p3-4-custom-desktop.png",
+          "sha256": "c5e953171970cf2689da40cf2de1aa5b7532fcdee4aedb32e321a6a0740d5a7a"
+        },
+        {
+          "path": "p3-8-drive.json",
+          "sha256": "d9fc0a07f0ef42dcfffc2e3ffe836117d2e95c16e03f57144aac53c2bd6f2a60"
+        },
+        {
+          "path": "p3-4-preset-mobile.png",
+          "sha256": "02eff7f8dc86a278698f480085a2b4f5f59332ebdb7a2d06cec0257c71c49404"
+        },
+        {
+          "path": "p3-4-custom-picker-mobile.png",
+          "sha256": "4986be8e49596d0705572d48e1ba895cae9ce28d1d47e6ed386333495038fc5e"
+        },
+        {
+          "path": "p3-4-custom-mobile.png",
+          "sha256": "c9966903352f67fd7ec817e1b18b8aa0770df87ba66c4701b8c32db98c689862"
+        }
+      ],
+      "addedAt": "2026-12-08T13:39:58.209Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "abf1165868cbcf83c15555b05d4da331ba4880c5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "2b08462cb07e5d211c81bca4eb0df3e11ef31c41d381a8a09d078e5297ef06a5"
+        }
+      ],
+      "addedAt": "2026-12-08T13:39:58.260Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd custom_mate_colours_require_six_hex_digits && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "abf1165868cbcf83c15555b05d4da331ba4880c5",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "8983df5127c40be6d642f2e66e92debd9a12789c9e9f438270c873fa70ffdca6"
+        }
+      ],
+      "addedAt": "2026-12-08T13:40:36.980Z",
+      "cmd": "verify/yv design-check --base 552c0c95e991",
+      "exit": 0
+    }
+  ]
+}
