@@ -29,7 +29,10 @@ final class BoardUITests: XCTestCase {
         let ask = app.buttons["board-ask"]
         XCTAssertTrue(ask.waitForExistence(timeout: 5))
         ask.tap()
-        XCTAssertTrue(app.staticTexts["Crew architecture"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["board-ask"].exists)
+        let composer = app.descendants(matching: .any).matching(identifier: "prompt-composer").firstMatch
+        XCTAssertTrue(composer.waitForExistence(timeout: 5))
+        let draft = composer.value as? String ?? ""
+        XCTAssertTrue(draft.contains("Tell me about yardd on Crew architecture."))
+        XCTAssertTrue(draft.contains("\"node\":\"yardd\""))
     }
 }
