@@ -3,23 +3,45 @@
 // parts) and a standalone SVG string (`avatarSvg`) whose colours and
 // gradients all live inside it, so serializing it and rasterizing it gives
 // the same picture (an agent's Slack app icon). Pure, so bun test covers it.
-import type { Agent, AgentColor, AgentFace } from "./protocol";
+import type { Agent, AgentColor, AgentFace, AgentPresetColor } from "./protocol";
 
 type RGB = readonly [number, number, number];
 
-/** The agent colours as channels: the same values as the `--agent-*` tokens in
- *  styles.css (a test keeps them equal). Channels, because the head's shading
- *  is computed from them and the SVG has to carry its own colours. */
-export const AGENT_RGB: Record<AgentColor, RGB> = {
-  blue: [47, 111, 237],
-  green: [31, 138, 76],
-  amber: [183, 121, 31],
-  rose: [194, 65, 107],
-  violet: [122, 63, 209],
-  teal: [15, 139, 141],
-  orange: [194, 86, 12],
-  slate: [85, 96, 112],
+/** The base colour of each face and its chat bubble. */
+export const AGENT_RGB: Record<AgentPresetColor, RGB> = {
+  blue: [181, 211, 255],
+  green: [182, 230, 192],
+  amber: [255, 225, 164],
+  rose: [254, 192, 211],
+  violet: [218, 200, 249],
+  teal: [168, 229, 219],
+  orange: [255, 204, 176],
+  slate: [211, 220, 232],
 };
+
+export function isCustomColor(value: string): value is `#${string}` {
+  return value.length === 7 && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+function agentRgb(color: AgentColor): RGB {
+  if (isCustomColor(color)) {
+    return [1, 3, 5].map((offset) => Number.parseInt(color.slice(offset, offset + 2), 16)) as unknown as RGB;
+  }
+  return Object.hasOwn(AGENT_RGB, color) ? AGENT_RGB[color as AgentPresetColor] : AGENT_RGB.slate;
+}
+
+export function matePaint(color: AgentColor) {
+  const rgb = agentRgb(color);
+  const [red, green, blue] = rgb.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const onBlack = (luminance + 0.05) / 0.05;
+  const onWhite = 1.05 / (luminance + 0.05);
+  return { fill: hex(rgb), ink: hex(onBlack >= onWhite ? BLACK : WHITE) };
+}
+
 const WHITE: RGB = [255, 255, 255];
 const BLACK: RGB = [0, 0, 0];
 const BLUSH: RGB = [255, 122, 150];
@@ -108,7 +130,7 @@ const EYE_DX = 9.5;
  *  face-follow-eyes follow the pointer. Without that CSS it is a still pose. */
 export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: Detail, uid: string): SvgNode {
   const x = FACES[agent.face];
-  const base = AGENT_RGB[agent.color] ?? AGENT_RGB.slate;
+  const base = agentRgb(agent.color);
   const light = mix(base, WHITE, 0.5);
   const dark = mix(base, BLACK, 0.36);
   const ink = mix(base, BLACK, 0.8);

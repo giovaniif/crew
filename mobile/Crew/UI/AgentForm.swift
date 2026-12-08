@@ -153,7 +153,7 @@ struct AgentFormView: View {
                             Button {
                                 color = c
                             } label: {
-                                Circle().fill(agentColor(c))
+                                Circle().fill(MatePaint(c).fill)
                                     .frame(width: 26, height: 26)
                                     .overlay { if c == color { Circle().strokeBorder(.primary, lineWidth: 2).padding(-4) } }
                                     .padding(5)
@@ -164,6 +164,10 @@ struct AgentFormView: View {
                             .accessibilityAddTraits(c == color ? .isSelected : [])
                         }
                     }
+                    ColorPicker("Custom colour", selection: Binding(
+                        get: { MatePaint(color).fill },
+                        set: { if let hex = MatePaint.hex($0) { color = hex } }
+                    ), supportsOpacity: false)
                     Picker("Face", selection: $face) {
                         ForEach(AgentRules.faces, id: \.self) { Text($0.capitalized).tag($0) }
                         if !AgentRules.faces.contains(face) { Text("From its id").tag(face) }

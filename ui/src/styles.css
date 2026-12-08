@@ -61,8 +61,7 @@
   --brand-cloudflare: #f38020;
   --usage-track: #e4e4e7;
   --usage-warning: #c2410c;
-  /* Agent colours: mid-dark tones; each face is lit and shaded from its own
-     (AGENT_RGB in faces.ts holds the same values, a test keeps them equal). */
+  /* Accent colours for connector marks. Mate colours are in faces.ts. */
   --agent-blue: #2f6fed;
   --agent-green: #1f8a4c;
   --agent-amber: #b7791f;
@@ -71,8 +70,6 @@
   --agent-teal: #0f8b8d;
   --agent-orange: #c2560c;
   --agent-slate: #556070;
-  --mate-bubble-ink: #ffffff;
-  --mate-bubble-shade: #000000;
   /* Slack's aubergine, for its connector tile and the badge on messages from Slack. */
   --slack-ink: #4a154b;
   --slack-fill: #f5edf5;
@@ -1527,14 +1524,6 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .agent-avatar-md { width: 32px; height: 32px; }
 .agent-avatar-lg { width: 48px; height: 48px; }
 .agent-avatar-xl { width: 88px; height: 88px; }
-.agent-blue { --accent: var(--agent-blue); }
-.agent-green { --accent: var(--agent-green); }
-.agent-amber { --accent: var(--agent-amber); }
-.agent-rose { --accent: var(--agent-rose); }
-.agent-violet { --accent: var(--agent-violet); }
-.agent-teal { --accent: var(--agent-teal); }
-.agent-orange { --accent: var(--agent-orange); }
-.agent-slate { --accent: var(--agent-slate); }
 .agent-card { gap: 6px; }
 /* Cards in a row share its height and keep their footer on the bottom edge, so
    a two-line description does not push one card's buttons below its neighbour's
@@ -1570,7 +1559,7 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 .mate-thread { gap: 10px; }
 .mate-thread .agent-says { margin: 2px 0 -4px; font-size: 12px; }
 .mate-thread .bubble { padding: 8px 12px; font-size: 13px; line-height: 1.5; }
-.mate-bubble { align-self: flex-start; min-width: 0; max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; color: var(--mate-bubble-ink); background-color: var(--mate-bubble-shade); background-color: color-mix(in srgb, var(--accent, var(--agent-slate)) 48%, var(--mate-bubble-shade)); }
+.mate-bubble { align-self: flex-start; min-width: 0; max-width: 85%; padding: 8px 12px; border-radius: 16px 16px 16px 4px; color: var(--mate-bubble-ink); background-color: var(--mate-bubble-fill); }
 .mate-bubble .prose { gap: 6px; font-size: 13px; line-height: 1.5; }
 .mate-bubble .prose h3 { font-size: 13px; }
 .mate-bubble .prose code { background: transparent; outline: 1px solid currentColor; outline-offset: -1px; font-size: 12px; }
@@ -1594,7 +1583,9 @@ a.btn-primary.btn-small { color: var(--bg); justify-content: center; }
 /* Colours sit on the faces' grid, one under each face, so both rows line up. */
 .agent-faces, .agent-colors { display: grid; grid-template-columns: repeat(8, 48px); justify-content: space-between; gap: 10px; }
 .btn-icon.agent-swatch { justify-self: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
-.agent-swatch-dot { background-color: var(--accent); flex: none; width: 24px; height: 24px; border-radius: 50%; }
+.agent-swatch-dot { border: 1px solid var(--line-strong); flex: none; width: 24px; height: 24px; border-radius: 50%; }
+.agent-custom-colour { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.agent-custom-colour input { cursor: pointer; width: 36px; height: 28px; padding: 2px; }
 .btn-icon.agent-swatch[aria-pressed="true"] { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
 /* The agent form: one centred column. The agent's face and name on top, then
    a card per concern, and a footer that stays in reach while scrolling. */

@@ -1,10 +1,10 @@
 // Words and rules for agents (yardd's agents.rs): @mentions in a message,
 // the card's status line. Faces are in faces.ts. Pure, so bun test covers them.
-import type { Agent, AgentColor, HostEntry, MessageOrigin, Models, SessionMeta } from "./protocol";
+import type { Agent, AgentPresetColor, HostEntry, MessageOrigin, Models, SessionMeta } from "./protocol";
 import { isSlack, slackFrom } from "./slack";
 import { ENGINE_NAME } from "./engines";
 
-export const AGENT_COLORS: AgentColor[] = ["blue", "green", "amber", "rose", "violet", "teal", "orange", "slate"];
+export const AGENT_COLORS: AgentPresetColor[] = ["blue", "green", "amber", "rose", "violet", "teal", "orange", "slate"];
 /** A display name's length, in characters (yardd's NAME_MAX). */
 export const AGENT_NAME_MAX = 40;
 /** The avatar's letter. */
