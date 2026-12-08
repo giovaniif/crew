@@ -56,7 +56,17 @@ struct ArtifactScreen: View {
     let yard: Yard
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(AppModel.self) private var app
+
     var body: some View {
+        if reference.kind == "images", let yard = app.yard {
+            CanvasImageScreen(yard: yard, reference: reference)
+        } else {
+            detail
+        }
+    }
+
+    private var detail: some View {
         NavigationStack {
             Group {
                 if reference.kind == "todo" {

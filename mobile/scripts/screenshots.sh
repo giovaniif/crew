@@ -23,7 +23,8 @@ for appearance in light dark; do
   shoot "$appearance-canvas-cards" session:d-canvas
   shoot "$appearance-canvas-todo" artifact:d-canvas:plan
   shoot "$appearance-canvas-board" artifact:d-canvas:architecture
-  shoot "$appearance-canvas-fallback" artifact:d-canvas:notes
+  shoot "$appearance-canvas-images" artifact:d-canvas:screens
+  shoot "$appearance-canvas-fallback" artifact:d-canvas:design
   shoot "$appearance-voice" voice:d4
   shoot "$appearance-canvas-markdown" artifact:d-canvas:notes
   shoot "$appearance-slack-channel" slack:T01/C01
