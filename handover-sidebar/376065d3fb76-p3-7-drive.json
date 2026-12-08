@@ -1,0 +1,67 @@
+{
+  "ok": true,
+  "route": "session:s1a256611b91f",
+  "build": {
+    "sha": "f9e84c7920d5a58dbcff09661731c8db16a3ee34",
+    "short": "f9e84c7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T15:58:34.458Z"
+  },
+  "dir": ".verify/fixture-pass/host-handover-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 18502,
+      "steps": 19,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/fixture-pass/host-handover-desktop/handover-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/fixture-pass/host-handover-desktop/destination-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/fixture-pass/host-handover-desktop/sidebar-continuation-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/fixture-pass/host-handover-desktop/linked-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 18,
+          "eval": "location.hash",
+          "value": "#/s/s1a256611b91f"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

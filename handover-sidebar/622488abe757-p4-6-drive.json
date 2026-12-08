@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "f9e84c7920d5a58dbcff09661731c8db16a3ee34",
+    "short": "f9e84c7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-08T15:58:34.458Z"
+  },
+  "dir": ".verify/fixture-pass/handover-roundtrip-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4229,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/fixture-pass/handover-roundtrip-mobile/manual-parent-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
