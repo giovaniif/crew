@@ -440,7 +440,7 @@ yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{
 
 ### a-mates-answers-are-bubbles-in-its-colour
 A mate's conversation reads as a chat, smaller than a coding session: each
-of its answers is a bubble on the left tinted in the mate's own colour.
+of its answers is a bubble on the left with a light tint of its avatar colour.
 Both amber and violet use dark text on a light shade. Inline code, code blocks and
 links stay readable inside it. Type is smaller than in a
 session (13 px against 14 px). The user's own message keeps its grey bubble
