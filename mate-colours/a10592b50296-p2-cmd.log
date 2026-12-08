@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=2 vp=desktop verify/yv map run agents --recipe matching-custom-colours
+# exit 1 after 95917 ms at 8541db780a7e749a7a382801add568e3500b766b
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-08T00:05:41.823Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "matching-custom-colours",
+          "status": "fail",
+          "ms": 3563,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"eval\":\"(() => { const b = document.querySelector(\\\".mate-bubble\\\"); const s = b && getComputedStyle(b); const base = document.querySelector(\\\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\\\")?.getAttribute(\\\"stop-color\\\"); const rgb = (c) => c.startsWith(\\\"#\\\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\\\"p\\\"), b.querySelector(\\\"a\\\"), b.querySelector(\\\"code\\\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/switchyard/fix-mate-colour-baseline/.verify/drives/2026-12-08T00-05-38-235Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "/wt/switchyard/fix-mate-colour-baseline/.verify/drives/2026-12-08T00-05-38-235Z/preset-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 3,\n          \"eval\": \"(() => { const b = document.querySelector(\\\".mate-bubble\\\"); const s = b && getComputedStyle(b); const base = document.querySelector(\\\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\\\")?.getAttribute(\\\"stop-color\\\"); const rgb = (c) => c.startsWith(\\\"#\\\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\\\"p\\\"), b.querySelector(\\\"a\\\"), b.querySelector(\\\"code\\\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"eval\\\":\\\"(() => { const b = document.querySelector(\\\\\\\".mate-bubble\\\\\\\"); const s = b && getComputedStyle(b); const base = document.querySelector(\\\\\\\".agent-says .agent-avatar [id$=skin] stop:nth-child(2)\\\\\\\")?.getAttribute(\\\\\\\"stop-color\\\\\\\"); const rgb = (c) => c.startsWith(\\\\\\\"#\\\\\\\") ? c.slice(1).match(/../g).map(x => parseInt(x, 16)) : c.match(/\\\\\\\\d+/g).slice(0, 3).map(Number); const lum = (c) => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0); return !!s && rgb(base).join() === rgb(s.backgroundColor).join() && [b.querySelector(\\\\\\\"p\\\\\\\"), b.querySelector(\\\\\\\"a\\\\\\\"), b.querySelector(\\\\\\\"code\\\\\\\")].every(e => { if (!e) return false; const a = lum(getComputedStyle(e).color); const bg = lum(s.backgroundColor); return (Math.max(a, bg) + 0.05) / (Math.min(a, bg) + 0.05) >= 4.5; }); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/switchyard/fix-mate-colour-baseline/.verify/drives/2026-12-08T00-05-38-235Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "agents/matching-custom-colours",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+
