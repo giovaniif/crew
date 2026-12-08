@@ -51,6 +51,19 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(hello.first?["device"].string, "iPhone")
     }
 
+    func testResumingKeepsAnOpenDemoConnectionOnline() throws {
+        let transport = FakeTransport()
+        let yard = Yard(host: URL(string: "https://demo.crew.local")!, transport: transport, demo: true)
+        yard.start()
+        transport.say(try capture()["snapshot"])
+        XCTAssertEqual(yard.link, .online)
+
+        yard.resume()
+
+        XCTAssertEqual(yard.link, .online)
+        XCTAssertEqual(transport.starts, 1)
+    }
+
     func testHistoryBuildsTheThread() throws {
         let (yard, t, cap) = try connected()
         let (id, history) = try self.history(cap, titled: "[cmd]")

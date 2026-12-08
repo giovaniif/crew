@@ -82,7 +82,8 @@ final class Yard {
 
     /// iOS may suspend a socket without telling it; coming back reconnects.
     func resume() {
-        guard started else { return }
+        // The in-process demo has no socket to reconnect.
+        guard started, !demo else { return }
         retry?.cancel()
         failures = 0
         link = .connecting
