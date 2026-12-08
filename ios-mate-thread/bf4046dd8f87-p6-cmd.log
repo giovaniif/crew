@@ -1,0 +1,5 @@
+$ bash .verify/mate-flow/run.sh
+# exit 0 after 6385 ms at 7df4f0864c09852c454048587aeed19feda6843b
+
+Visible: ["failed", "subagent", "failed-child", "running"] Compacted: ["succeeded"]
+

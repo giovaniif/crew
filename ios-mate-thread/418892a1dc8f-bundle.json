@@ -1,0 +1,135 @@
+{
+  "v": 1,
+  "claim": "Mate conversations on iPhone should show matching reply bubbles, a short preview for long replies, and a disclosure for completed tool steps.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-ios-mate-thread-presentation",
+  "base": "46adffbb57767c2ef003cc8f7c097ae13543fa58",
+  "head": "7df4f0864c09852c454048587aeed19feda6843b",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/Demo/demo.json"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MarkdownView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-08T13:35:22.928Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "cad59760efe53a6e5f8dbfcbe239ed036ff6c47a",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-screen.png",
+          "sha256": "577480f1a43568560c546334a4a0d4e8318fd832e6536e4a528cea51607b3584"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:23.063Z"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "cad59760efe53a6e5f8dbfcbe239ed036ff6c47a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "d1310382dbed9e46ea51ea7cb7a5adc8b914a97d082529d5b60150c54f87e22e"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:23.114Z",
+      "cmd": "bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-job-proof.sh' 147076082074 cad59760efe53a6e5f8dbfcbe239ed036ff6c47a failed testMateReplyAndFinishedStepsCanBeExpanded",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "ea13991a2cbb349f1709805a0696b6c2764732e9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "ebe3fd3979e88cd94a80e4c11bbadda0c5fbffd18cb358961299b8b7ed7105d2"
+        }
+      ],
+      "addedAt": "2026-12-08T15:27:35.799Z",
+      "cmd": "bash .verify/mate-flow/run.sh",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "7df4f0864c09852c454048587aeed19feda6843b",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-screen.png",
+          "sha256": "858a22975f1e6d11c459ed0cdce34ff9735731683100f248cc780b2eed61aab4"
+        }
+      ],
+      "addedAt": "2026-12-08T16:26:55.903Z"
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "7df4f0864c09852c454048587aeed19feda6843b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "f8f7b9b004d9da39a94db22066655f0e8e648dba5136a98ddff5ddd960184c71"
+        }
+      ],
+      "addedAt": "2026-12-08T16:26:55.949Z",
+      "cmd": "git diff --exit-code 40cf11715fb1b96abf89e59794ef56715374bed4 HEAD -- mobile .github/workflows/ios-app.yml app/src-tauri/icons/source.png && bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-job-proof.sh' 147601415993 40cf11715fb1b96abf89e59794ef56715374bed4 passed testMateReplyAndFinishedStepsCanBeExpanded",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "7df4f0864c09852c454048587aeed19feda6843b",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "bf4046dd8f87fe550a24bc243ae1772179480c9d6ee4a707ab24573ebd25d9e7"
+        }
+      ],
+      "addedAt": "2026-12-08T16:26:57.579Z",
+      "cmd": "bash .verify/mate-flow/run.sh",
+      "exit": 0
+    }
+  ]
+}
