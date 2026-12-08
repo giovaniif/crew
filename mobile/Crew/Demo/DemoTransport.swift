@@ -12,6 +12,7 @@ final class DemoTransport: YardTransport {
     private var data: JSON = .null
     private var sessions: [String: JSON] = [:]
     private var histories: [String: [JSON]] = [:]
+    private var artifactData: [String: [String: JSON]] = [:]
     private var automations: [JSON] = []
     private var agents: [JSON] = []
     private var shift: Double = 0
@@ -48,6 +49,7 @@ final class DemoTransport: YardTransport {
         for (id, events) in data["histories"].object ?? [:] {
             histories[id] = events.list.map { rebase($0, keys: ["at"]) }
         }
+        artifactData = (data["artifacts"].object ?? [:]).mapValues { $0.object ?? [:] }
         slack = DemoSlack(shiftMs: shift)
         slack.deliver = { [weak self] after, make in self?.deliver(after: after, make) }
     }
@@ -93,6 +95,8 @@ final class DemoTransport: YardTransport {
             ] }
         case "session.open":
             deliver(after: 0.1) { [self] in ["op": "history", "sessionId": .string(sid), "events": .array(histories[sid] ?? [])] }
+        case "artifact.get", "artifact.edit":
+            handleArtifact(msg)
         case "session.send":
             let text = msg["text"].text
             emit(sid, ["type": "user_message", "text": .string(text)])
@@ -230,6 +234,36 @@ final class DemoTransport: YardTransport {
                 _ = workspace.handle(msg) { after, reply in deliver(after: after) { reply } }
             }
         }
+    }
+
+    private func handleArtifact(_ msg: JSON) {
+        let ref = msg["ref"]
+        let sid = msg["sessionId"].text
+        let id = msg["id"].text
+        guard let payload = artifactData[sid]?[id],
+              var artifact = histories[sid]?.last(where: { $0["type"].text == "artifact" && $0["artifact"]["id"].text == id })?["artifact"].object,
+              let revision = artifact["revision"]?.double, msg["revision"].double == revision else {
+            deliver(after: 0.1) { ["op": "error", "ref": ref, "error": "The demo artifact is unavailable at this revision."] }
+            return
+        }
+        if msg["op"].text == "artifact.get" {
+            artifact["data"] = payload
+            deliver(after: 0.1) { ["op": "artifact.data", "ref": ref, "artifact": .object(artifact)] }
+            return
+        }
+
+        if let items = msg["patch"]["data"]["items"].array, items != payload["items"].array {
+            artifactData[sid]?[id] = ["items": .array(items)]
+            artifact["summary"] = msg["patch"]["summary"]
+            artifact["revision"] = .number(revision + 1)
+            artifact["updatedAt"] = now
+            emit(sid, ["type": "artifact", "artifact": .object(artifact), "userEdit": msg["change"]])
+        }
+        if msg["sendNow"].bool == true {
+            let through = (histories[sid]?.count ?? 1) - 1
+            emit(sid, ["type": "artifact_edits_sent", "through": .number(Double(through))], after: 0.08)
+        }
+        deliver(after: 0.1) { ["op": "artifact.edited", "ref": ref] }
     }
 
     private func emit(_ sid: String, _ event: JSON, after: Double = 0.05) {

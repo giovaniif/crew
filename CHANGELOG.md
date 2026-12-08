@@ -4,6 +4,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
+- Open and update Canvas checklists on iPhone. The active plan stays above the composer while the agent works.
 - See Canvas artifacts in iPhone conversations and tap a card for its title, kind, and desktop viewing instructions.
 - Edit Markdown files from the workspace with a live preview. Ask the agent to rewrite a selection, review its changes paragraph by paragraph, and save the result to the session folder.
 - Open Mermaid flowcharts, sequence diagrams, and statecharts as editable boards. Nested states and their transitions carry over.
