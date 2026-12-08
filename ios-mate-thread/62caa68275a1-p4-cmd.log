@@ -1,0 +1,10 @@
+$ bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-mate-tree-proof.sh'
+# exit 0 after 3017 ms at 74d55ae0922f21596cba4fe5f2931446a14baa0a
+
+2026-12-08T13:57:39.2532030Z 542dc8658fb3674827e53937a14c093c7a670d3b
+The simulator checkout and PR head share iOS source tree 14931e50d49e9c5d63bc7f9cf56cd9a71a6c2cae and the same workflow and icon inputs.
+2026-12-08T14:13:42.6832760Z Test Case '-[CrewUITests.HomeFeedUITests testMateReplyAndFinishedStepsCanBeExpanded]' passed (15.602 seconds).
+2026-12-08T14:14:05.2710830Z Test Case '-[CrewUITests.HomeFeedUITests testPinnedSessionsShowWhenTheyAreWorking]' passed (22.594 seconds).
+2026-12-08T14:13:27.0777340Z Test Case '-[CrewUITests.HomeFeedUITests testAllPillHasRoomAtTheStartOfTheScroller]' passed (75.087 seconds).
+2026-12-08T14:15:24.4580070Z ** TEST SUCCEEDED **
+
