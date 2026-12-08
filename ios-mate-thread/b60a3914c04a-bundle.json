@@ -1,0 +1,101 @@
+{
+  "v": 1,
+  "claim": "Mate conversations on iPhone should show matching reply bubbles, a short preview for long replies, and a disclosure for completed tool steps.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-ios-mate-thread-presentation",
+  "base": "826c6a181d084571e60af89552a7cb7af7d8c2ac",
+  "head": "f2c15e28bd809304d59e16e6dad3deb077f8ea00",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/Demo/demo.json"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/MarkdownView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-08T13:35:22.928Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "cad59760efe53a6e5f8dbfcbe239ed036ff6c47a",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-screen.png",
+          "sha256": "577480f1a43568560c546334a4a0d4e8318fd832e6536e4a528cea51607b3584"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:23.063Z"
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "cad59760efe53a6e5f8dbfcbe239ed036ff6c47a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "d1310382dbed9e46ea51ea7cb7a5adc8b914a97d082529d5b60150c54f87e22e"
+        }
+      ],
+      "addedAt": "2026-12-08T13:35:23.114Z",
+      "cmd": "bash '/home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-job-proof.sh' 147076082074 cad59760efe53a6e5f8dbfcbe239ed036ff6c47a failed testMateReplyAndFinishedStepsCanBeExpanded",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f2c15e28bd809304d59e16e6dad3deb077f8ea00",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-2-xctest-203410.png",
+          "sha256": "f897d21f21abacdd3e1b46b6645a5fdac74030cbc09c71e2bcf153614eec1e8b"
+        }
+      ],
+      "addedAt": "2026-12-08T14:28:01.692Z"
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "f2c15e28bd809304d59e16e6dad3deb077f8ea00",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "b2a268d3c1d23cd76a28fd6b6403d86720b4f2c37a66c8f4a6c85f8506524ed0"
+        }
+      ],
+      "addedAt": "2026-12-08T14:28:01.738Z",
+      "cmd": "bash /home/giovani/.yard/wt/switchyard/fix-landing-dec07/.verify/dec07/ios-mate-tree-proof.sh",
+      "exit": 0
+    }
+  ]
+}
