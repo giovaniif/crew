@@ -66,11 +66,11 @@ enum ThreadRow: Identifiable {
             switch row {
             case .tools(_, let nodes):
                 for node in nodes {
-                    if node.isRunning {
+                    if node.succeeded {
+                        activity.append(.tool(node))
+                    } else {
                         flush()
                         result.append(.tools(key: node.id, nodes: [node]))
-                    } else {
-                        activity.append(.tool(node))
                     }
                 }
             case .item(.reasoning(let key, _, let text, false)):
@@ -89,7 +89,7 @@ struct ToolNode: Identifiable {
     let tool: ToolItem
     let children: [ToolNode]
     var id: String { tool.key }
-    var isRunning: Bool { tool.state == .running || children.contains(where: \.isRunning) }
+    var succeeded: Bool { tool.state == .ok && children.allSatisfy(\.succeeded) }
 }
 
 enum ThreadActivity: Identifiable {
