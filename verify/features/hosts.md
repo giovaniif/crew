@@ -321,10 +321,14 @@ automatic handover link would create a loop. Archived handovers keep their
 existing independent rows on the Archived sessions page.
 
 ```sh
-yv api '{"op":"host.add","name":"TEST-roundtrip","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-roundtrip","status":"connected"}]}' --save roundtrip_host='hosts[name=TEST-roundtrip].id'
+PORT=$(yv iso up --name map-hosts-roundtrip --host-name TEST-roundtrip | jq -er .iso.port)
+trap 'yv iso down --name map-hosts-roundtrip' EXIT
+yv iso seed --name map-hosts-roundtrip --profile empty
+yv var set roundtrip_work "$(yv var get repo --iso map-hosts-roundtrip | jq -er .value)"
+yv api '{"op":"host.add","name":"TEST-roundtrip","kind":"direct","url":"ws://127.0.0.1:'"$PORT"'/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-roundtrip","status":"connected"}]}' --save roundtrip_host='hosts[name=TEST-roundtrip].id'
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-Original handover"}' --wait '{"op":"created"}' --save roundtrip_source=sessionId
 for i in $(seq 60); do yv state --expect '{"sessions":[{"id":"{{roundtrip_source}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
-yv api '{"op":"session.handoff","sourceSessionId":"{{roundtrip_source}}","destination":{"host":"{{roundtrip_host}}","cwd":"{{remote_work}}"},"engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save roundtrip_remote=sessionId
+yv api '{"op":"session.handoff","sourceSessionId":"{{roundtrip_source}}","destination":{"host":"{{roundtrip_host}}","cwd":"{{roundtrip_work}}"},"engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save roundtrip_remote=sessionId
 for i in $(seq 60); do yv state --expect '{"sessions":[{"id":"{{roundtrip_remote}}","status":"idle"}]}' >/dev/null && break; sleep 0.2; done
 yv api '{"op":"session.handoff","sourceSessionId":"{{roundtrip_remote}}","destination":{"host":"local","cwd":"{{repo}}"},"engine":"codex","model":"fake-fast","effort":"low"}' --wait '{"op":"created"}' --save roundtrip_return=sessionId
 yv api '{"op":"session.rename","sessionId":"{{roundtrip_return}}","title":"TEST-Returned handover"}' --wait '{"op":"session","session":{"id":"{{roundtrip_return}}","title":"TEST-Returned handover"}}'
