@@ -8,7 +8,7 @@ enum BoardTool: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .select: "cursorarrow"
-        case .pan: "hand"
+        case .pan: "hand.raised"
         case .draw: "pencil"
         case .note: "note"
         }
