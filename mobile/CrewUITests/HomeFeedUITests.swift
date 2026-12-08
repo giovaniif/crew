@@ -17,6 +17,11 @@ final class HomeFeedUITests: XCTestCase {
         preview.lifetime = .keepAlways
         add(preview)
 
+        let failed = app.buttons.containing(NSPredicate(
+            format: "label CONTAINS %@ AND label ENDSWITH %@", "Check retry settings", "failed"
+        )).firstMatch
+        XCTAssertTrue(failed.waitForExistence(timeout: 5))
+
         let steps = app.buttons["2 steps"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
