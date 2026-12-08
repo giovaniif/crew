@@ -197,6 +197,15 @@ revision's layout into a v2 scene of editable shapes, labels, paths and
 strokes at download time. The persisted graph is the source for later agent
 and user edits.
 
+**Native boards.** SwiftUI opens the board card into a full-screen native
+Canvas on iPhone and iPad. `BoardLayout` derives layered placement, grouped
+frames and orthogonal connections from the same semantic graph as the web
+client. It reserves pins before retaining live positions and placing new nodes.
+The thread keeps a board-only index of references by turn. The screen reads those
+revisions with `artifact.get` and writes pins, notes and strokes with the current
+revision as the `artifact.edit` precondition. The simulator demo uses the shared
+C1 graph and captures both devices through the iOS workflow.
+
 The C1 graph in `verify/fixtures/crew-board.json` is shared by the Rust and UI
 tests and the isolated browser preview. After starting an isolated yardd,
 run `heavy bunx vite build --config test/board-preview.config.ts` from `ui/`.

@@ -18,6 +18,7 @@ final class DemoTransport: YardTransport {
     private var shift: Double = 0
     private var next = 0
     private let workspace = DemoWorkspace()
+    private var board = DemoBoard()
 
     init() {
         if let url = Bundle.main.url(forResource: "demo", withExtension: "json"),
@@ -50,6 +51,9 @@ final class DemoTransport: YardTransport {
             histories[id] = events.list.map { rebase($0, keys: ["at"]) }
         }
         artifactData = (data["artifacts"].object ?? [:]).mapValues { $0.object ?? [:] }
+        if let history = histories[DemoBoard.session] {
+            histories[DemoBoard.session] = board.seed(history)
+        }
         slack = DemoSlack(shiftMs: shift)
         slack.deliver = { [weak self] after, make in self?.deliver(after: after, make) }
     }
@@ -87,6 +91,12 @@ final class DemoTransport: YardTransport {
         let op = msg["op"].text
         let ref = msg["ref"]
         let sid = msg["sessionId"].text
+        let timestamp = now
+        if let result = board.handle(msg, now: timestamp) {
+            if let event = result.event { emit(sid, event) }
+            deliver(after: 0.1) { result.reply }
+            return
+        }
         switch op {
         case "skills.list":
             deliver(after: 0.1) { [
