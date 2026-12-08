@@ -1,0 +1,34 @@
+$ CARGO_BUILD_JOBS=2 verify/yv map run hosts --recipe handover-to-another-host
+# exit 1 after 37887 ms at d52a0d0f5d306408d88b54d35c98a0fbd8b0a66d
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "hosts",
+      "at": "2026-12-08T15:01:55.452Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "handover-to-another-host",
+          "status": "fail",
+          "ms": 30892,
+          "problems": [],
+          "tail": "n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\" [pressed]\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\"\\n  - tablist \\\"Terminals\\\":\\n    - tab \\\"1\\\" [selected]\\n    - button \\\"Close terminal\\\"\\n    - button \\\"New terminal\\\"\\n    - button \\\"Attach\\\"\\n  - textbox \\\"Terminal input\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 42%\\\": iso-host 0% · 42%\\n  - button \\\"TEST-handover status · Healthy · CPU 0% · Memory 43%\\\": TEST-handover 0% · 43%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \".verify/host-handover-desktop/handover-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        },\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \".verify/host-handover-desktop/destination-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        },\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \".verify/host-handover-desktop/sidebar-continuation-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 12 {\\\"expect\\\":{\\\"css\\\":\\\".session-children[aria-label=\\\\\\\"Linked sessions for TEST-Cross-host handover desktop\\\\\\\"] .session-row.active\\\",\\\"hasText\\\":\\\"TEST-Cross-host handover desktop\\\"}}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see .verify/host-handover-desktop/fail-desktop-step12.png and the aria snapshot\"\n    }\n  ]\n}\n{\n  \"command\": \"iso down\",\n  \"ok\": true,\n  \"stopped\": [\n    \"map-hosts-handover\"\n  ],\n  \"problems\": []\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/handover-to-another-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

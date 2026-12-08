@@ -1,0 +1,161 @@
+{
+  "v": 1,
+  "claim": "A cross-host handover leaves the continuation in the Sessions section even while the source is pinned. It should show under the source in the sidebar.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-handover-sidebar",
+  "base": "dd5e87bb1bbd011dbfb3c901aed5dcd5550cd059",
+  "head": "009105dccf4bbea40f8d9cf9ad49886c14036d57",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/hosts.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-08T15:00:26.622Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "d52a0d0f5d306408d88b54d35c98a0fbd8b0a66d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "62cc831e99ef2948939771309a4ac6156940af46de5932798a74c28a68ad1508"
+        },
+        {
+          "path": "p1-handover-desktop.png",
+          "sha256": "20e5577e670eb38ce12ddf778ec5392150b4b44048d6c746bd2252f02e8c12f5"
+        },
+        {
+          "path": "p1-destination-desktop.png",
+          "sha256": "bcb271dc2cfff669bd2503f9496aeb4b503d7df5cf78fdb77c0342b63fb28f5e"
+        },
+        {
+          "path": "p1-sidebar-continuation-desktop.png",
+          "sha256": "ce13cb498f1c1c5d836646197bfb415e952e67303f8f9b442f2ec03b3fe2c157"
+        },
+        {
+          "path": "p1-fail-desktop-step12.png",
+          "sha256": "b3ea1e6cb67f6477541e989268f4e815a2118b58a4eed9bcd3265b915e03e1d7"
+        }
+      ],
+      "addedAt": "2026-12-08T15:01:17.512Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "d52a0d0f5d306408d88b54d35c98a0fbd8b0a66d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "764b2705cfed3bce6345d5c0f806fdc2a846bcbb81471c3c051ef6e1517067ef"
+        }
+      ],
+      "addedAt": "2026-12-08T15:01:17.569Z",
+      "cmd": "CARGO_BUILD_JOBS=2 verify/yv map run hosts --recipe handover-to-another-host",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "009105dccf4bbea40f8d9cf9ad49886c14036d57",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "bf7e0410acff33f7985c4af13185dbe4f304c1b56968954127e11f063f641188"
+        },
+        {
+          "path": "p3-handover-desktop.png",
+          "sha256": "3b3581f08e5f9b8b2690e58b8cd14ca62d405a16f6380ef0ba6482f23bd9c578"
+        },
+        {
+          "path": "p3-destination-desktop.png",
+          "sha256": "3f0e8478c4e9ddc3869aaf7057330b6279b2f306207c27bf3a4321c334e85431"
+        },
+        {
+          "path": "p3-sidebar-continuation-desktop.png",
+          "sha256": "624b58cfd4263fd331db566d490fecc4e784efc35473eff24e043ee3eb7f44e5"
+        },
+        {
+          "path": "p3-linked-desktop.png",
+          "sha256": "4618af89cb5329b369b0170e7a289744a4b378078af4c414f55bbc8996066203"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "2988e6c03525c561d71f7c99c7b1711450bd5d4de1c564049f02e6327d27c9e6"
+        },
+        {
+          "path": "p3-handover-mobile.png",
+          "sha256": "2b3e920764998a23ac0c547c378914508c08ef51df8ae38b47137785011340d9"
+        },
+        {
+          "path": "p3-destination-mobile.png",
+          "sha256": "e2271e5b96e45da7db178c6e016ae504b7465f8d837a7ae395e8d91b4acff1fa"
+        },
+        {
+          "path": "p3-sidebar-continuation-mobile.png",
+          "sha256": "7b577bc071daab591e729928070e7622f08379673a8e356aaf83f4fa07445cc1"
+        },
+        {
+          "path": "p3-linked-mobile.png",
+          "sha256": "7e0f5c22ca3475748b9430c6eeb1ddaedb0d2b68c0a7fbef71294e814fa4472e"
+        }
+      ],
+      "addedAt": "2026-12-08T15:03:23.588Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "009105dccf4bbea40f8d9cf9ad49886c14036d57",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "f76e57881e8609330151f3be2226bd8e0b27fa05dfb8670909510f89a5a5af5e"
+        }
+      ],
+      "addedAt": "2026-12-08T15:03:23.658Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "009105dccf4bbea40f8d9cf9ad49886c14036d57",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "14e6e476b2a0c7e3f430147f07ea55829bc12980f3546e7d91d141fb5425128f"
+        }
+      ],
+      "addedAt": "2026-12-08T15:03:24.170Z",
+      "cmd": "verify/yv design-check --base dd5e87bb1bbd",
+      "exit": 0
+    }
+  ]
+}
