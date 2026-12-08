@@ -14,7 +14,7 @@ permissions:
 jobs:
   focused:
     name: ${{ matrix.label }}
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 35
     strategy:
       fail-fast: false
