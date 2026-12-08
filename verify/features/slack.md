@@ -1155,7 +1155,8 @@ for vp in desktop mobile; do
      {click:"role:button:Pin to sidebar"},
      {expect:"role:button:Unpin from sidebar"}] + $drawer +
     [{expect:$thread, count:1}, {shot:"pinned"}, {click:$thread},
-     {expect:"css:.thread",text:"Echo: TEST-mate open thread"},
+     {expect:"css:.thread",text:"From TEST-Owner on Slack · #general"},
+     {expect:"css:.thread",text:"TEST-mate open thread"},
      {eval:"location.hash === window.pinnedThread",equals:true}, {reload:true}] + $drawer +
     [{expect:$thread,count:1},
      {click:{css:($pinned + " .row-more[aria-label^=\"Actions for #general · thread\"]")}},
