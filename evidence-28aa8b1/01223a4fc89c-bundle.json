@@ -1,0 +1,129 @@
+{
+  "v": 1,
+  "claim": "Pin an individual mate Slack session from its list, open the same session from Pinned, and unpin from the sidebar.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-pin-mate-session",
+  "base": "450daf5adddd9d3aaee6dcf4bf6aca2362bd70a5",
+  "head": "28aa8b1554231cb26212c6a5b21717d5cf00a074",
+  "changed": [
+    {
+      "status": "M",
+      "path": "ui/src/AgentSessionsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-08T18:53:57.564Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a92b863eabfebcd9aecb8a08b7c271995966c0d9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "e20bd4b7e0b4c8cbd0ba025bb8ff1b0bcfbbe5c826c16dc91c4a4dbda32c34e7"
+        },
+        {
+          "path": "p1-fail-desktop-step4.png",
+          "sha256": "a11026fd8864c5f6d02bbfabfd240397a8164fcc8cc94a6f7183967f55495222"
+        }
+      ],
+      "addedAt": "2026-12-08T18:54:09.800Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "a92b863eabfebcd9aecb8a08b7c271995966c0d9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "29b2e11b2c68e0641e9c75392fd03dfeabee95d21d7e993f975e9c3fda32d0a6"
+        }
+      ],
+      "addedAt": "2026-12-08T18:54:09.853Z",
+      "cmd": "verify/yv map run slack --recipe opening-a-mate-shows-its-conversation",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "28aa8b1554231cb26212c6a5b21717d5cf00a074",
+      "dirty": false,
+      "viewports": [
+        "desktop",
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "22f74508d1492f3915e2a6e98428287041027b5a1dd26cc0d8a38edfd66b82d3"
+        },
+        {
+          "path": "p3-pinned-desktop.png",
+          "sha256": "26f74bb0bc239821df5dade6c63b12fe7895fa58e4a118bf9c410653e662f1ec"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "230c561ffdab6e7d321f98446c1ae68d1bef9b6261793ce3e41c01e543ee96dc"
+        },
+        {
+          "path": "p3-pinned-mobile.png",
+          "sha256": "9fc7ae92aed5b6d728986345eba01e072e8f403fa7c0699a3615cdbeb9bde3bc"
+        }
+      ],
+      "addedAt": "2026-12-08T18:56:55.260Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "28aa8b1554231cb26212c6a5b21717d5cf00a074",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "16e69144cbdcc5dec13ece05cf0299c06451af5ceff258f02d34124ce452f94c"
+        }
+      ],
+      "addedAt": "2026-12-08T18:56:55.306Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "28aa8b1554231cb26212c6a5b21717d5cf00a074",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "0cec15edb16f4b9a6ffada4b180fa5e286e05f9812e24893305fd7e9e0b7b45d"
+        }
+      ],
+      "addedAt": "2026-12-08T18:56:55.899Z",
+      "cmd": "verify/yv design-check --base 450daf5adddd",
+      "exit": 0
+    }
+  ]
+}
