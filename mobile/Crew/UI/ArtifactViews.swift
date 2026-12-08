@@ -53,6 +53,7 @@ struct ArtifactCard: View {
 
 struct ArtifactScreen: View {
     let reference: ArtifactReference
+    let openArtifact: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var app
 
@@ -60,7 +61,7 @@ struct ArtifactScreen: View {
         NavigationStack {
             Group {
                 if reference.kind == "mermaid", let yard = app.yard {
-                    MermaidArtifactView(reference: reference, yard: yard)
+                    MermaidArtifactView(reference: reference, yard: yard, openArtifact: openArtifact)
                 } else {
                     ContentUnavailableView(
                         "Open on desktop",

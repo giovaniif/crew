@@ -1,5 +1,7 @@
 "use strict";
 
+import { boardGraphFromMermaid, mermaidLimits } from "../../ui/src/board/mermaidGraph";
+
 const stage = document.getElementById("stage");
 let generation = 0;
 let activeImage;
@@ -15,12 +17,12 @@ const dark = {
 
 // Only the trusted page runs script. Agent input goes through Pele, and the
 // SVG is displayed in an image document with links and images disabled.
-async function renderDiagram(source, darkMode) {
+globalThis.renderDiagram = async function (source, darkMode) {
   const request = ++generation;
   let url;
   try {
-    const { svg } = pele.render(source, {
-      limit: 1_000_000, outputLimit: 8_000_000, maxEdges: 10_000,
+    const { svg, type } = pele.render(source, {
+      ...mermaidLimits,
       fontFamily: "system-ui", fontSize: 14, links: false, images: false,
     });
     const theme = Object.entries(darkMode ? dark : light).map(([name, value]) => `--pele-${name}:${value}`).join(";");
@@ -36,7 +38,7 @@ async function renderDiagram(source, darkMode) {
     if (activeImage) URL.revokeObjectURL(activeImage);
     activeImage = url;
     url = undefined;
-    return { ok: true };
+    return { ok: true, canConvert: ["flowchart", "sequence", "state"].includes(type) };
   } catch (error) {
     const detail = (error instanceof Error ? error.message : String(error)).split("\n")[0];
     return {
@@ -47,4 +49,13 @@ async function renderDiagram(source, darkMode) {
   } finally {
     if (url) URL.revokeObjectURL(url);
   }
-}
+};
+
+// The conversion is on demand. Only the semantic JSON crosses back to Swift.
+globalThis.convertDiagram = function (source) {
+  try {
+    return { graph: boardGraphFromMermaid(pele.parse(source, mermaidLimits)) };
+  } catch (error) {
+    return { detail: (error instanceof Error ? error.message : String(error)).split("\n")[0] };
+  }
+};

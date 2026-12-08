@@ -8,11 +8,18 @@ if (mobile.version !== web.dependencies.pele) {
 }
 
 const read = async (path: string) => (await Bun.file(`${here}/${path}`).text()).replace(/\r\n?/g, "\n");
+const rendererBuild = await Bun.build({
+  entrypoints: [`${here}/diagram.js`],
+  format: "iife",
+  target: "browser",
+});
+if (!rendererBuild.success || rendererBuild.outputs.length !== 1) throw new Error("Could not bundle the native Mermaid renderer.");
+
 const [template, style, library, renderer, license] = await Promise.all([
   read("page.html"),
   read("diagram.css"),
   read("node_modules/pele/dist/pele.global.js"),
-  read("diagram.js"),
+  rendererBuild.outputs[0].text(),
   read("node_modules/pele/LICENSE"),
 ]);
 const scripts = [library, renderer];

@@ -143,6 +143,10 @@ source position to highlight the error while keeping the last valid preview.
 Flowcharts, sequence diagrams and statecharts can be converted from Pele's
 parsed model to a graph validated by the board model. The conversion is
 available when the board view is registered.
+The native editor previews its draft in the bundled, isolated WebKit page.
+Native and web use the same Pele graph converter for Open as board. Swift sends
+the semantic graph through `mermaid.toBoard` and opens the published board
+reference when its session event arrives.
 
 **Markdown workspace.** `markdown.open` opens a linked workspace file as
 a Markdown artifact. Files and Markdown artifacts with `data.path` share
