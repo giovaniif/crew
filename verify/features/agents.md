@@ -575,6 +575,25 @@ for vp in desktop mobile; do
 done
 ```
 
+### mate-chat-keeps-coding-details-in-activity
+Viewports: both
+A mate chat puts the mate's accent on sent messages. Replies and approval
+cards stay in the conversation, and tool details open on demand.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Focused chat","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save focused=agent.id
+yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[steps] TEST-discuss the rollout"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv drive agents --out .verify/mate-focus --steps '[
+  {"click":"css:.agent-card[aria-label=\"TEST-Focused chat\"] .agent-message"},
+  {"expect": "css:.mate-bubble", "text":"TEST-discuss the rollout"},
+  {"shot":"conversation"},
+  {"eval":"getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color","equals":"rgb(255, 255, 255)"},
+  {"expect":"css:.tool-row","count":0},
+  {"click":"role:button:Activity"},
+  {"expect":"css:.tool-row"},
+  {"shot":"activity"}]'
+```
+
 ## Gotchas
 
 - Real engines are not exercised here: the scripted Codex echoes what the user
