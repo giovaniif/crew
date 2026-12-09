@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "route": "session:s1a25ca5c9961",
+  "build": {
+    "sha": "8119b1f48ab1c13f6a24d08c6c86dc10abe8f15a",
+    "short": "8119b1f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-09T21:11:36.528Z"
+  },
+  "dir": ".verify/evidence/design-board-pan-zoom/base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3521,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom/base/base-board-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 2,
+          "eval": "document.querySelector(\".design-board\")===null&&document.querySelector(\".design-zoom\")===null",
+          "value": true
+        },
+        {
+          "step": 3,
+          "eval": "(()=>{const r=document.querySelector(\".design-frame.iphone .design-frame-box\").getBoundingClientRect();return Math.round(r.width);})()",
+          "value": 220
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
