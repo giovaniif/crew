@@ -1,0 +1,105 @@
+{
+  "ok": true,
+  "route": "session:s1a25cc060031",
+  "build": {
+    "sha": "bfe6b8989ad2c125bf00e9d6fd5e432123b0c6d6",
+    "short": "bfe6b89",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-09T21:40:40.876Z"
+  },
+  "dir": ".verify/evidence/design-board-pan-zoom-head-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 9686,
+      "steps": 27,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-zoomed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-comment-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-anchored-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-pinch-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-moved-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 9,
+          "eval": "document.querySelector(\".design-comment-form textarea\").value",
+          "value": "make it 10px, +2 or -1 = ok"
+        },
+        {
+          "step": 11,
+          "eval": "(()=>{const p=document.querySelector(\".design-pin-draft\");const r=p.getBoundingClientRect();return Math.round(r.width)+\"x\"+Math.round(r.height);})()",
+          "value": "20x20"
+        },
+        {
+          "step": 14,
+          "eval": "(()=>{const b=document.querySelector(\".design-board\");const f=document.querySelector(\".design-frame.desktop .design-frame-box\");const r=f.getBoundingClientRect();const px=r.left+50,py=r.top+50;window.__anchor={wx:50/r.width,wy:50/r.height,px,py};b.dispatchEvent(new WheelEvent(\"wheel\",{deltaY:-200,ctrlKey:true,clientX:px,clientY:py,bubbles:true,cancelable:true}));return true;})()",
+          "value": true
+        },
+        {
+          "step": 16,
+          "eval": "(()=>{const f=document.querySelector(\".design-frame.desktop .design-frame-box\");const r=f.getBoundingClientRect();const a=window.__anchor;return Math.abs(r.left+a.wx*r.width-a.px)<2&&Math.abs(r.top+a.wy*r.height-a.py)<2;})()",
+          "value": true
+        },
+        {
+          "step": 19,
+          "eval": "(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();const p=(t,id,x,y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:id,isPrimary:id===11,pointerType:\"touch\",button:0,buttons:1,clientX:r.left+x,clientY:r.top+y}));p(\"pointerdown\",11,200,150);p(\"pointerdown\",12,300,150);p(\"pointermove\",11,150,150);p(\"pointermove\",12,350,150);p(\"pointerup\",11,150,150);p(\"pointerup\",12,350,150);return true;})()",
+          "value": true
+        },
+        {
+          "step": 23,
+          "eval": "(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();const p=(t,x,y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,isPrimary:true,button:0,buttons:1,clientX:r.left+x,clientY:r.top+y}));p(\"pointerdown\",60,60);p(\"pointermove\",160,140);p(\"pointerup\",160,140);return true;})()",
+          "value": true
+        },
+        {
+          "step": 25,
+          "eval": "(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector(\".design-board-canvas\")).transform);return Math.round(m.e)===100&&Math.round(m.f)===80;})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

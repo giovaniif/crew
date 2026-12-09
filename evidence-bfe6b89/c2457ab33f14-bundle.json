@@ -1,0 +1,224 @@
+{
+  "v": 1,
+  "claim": "The design review board of frames could not be panned or zoomed: a phone frame sits in a 220 px box and a wide frame cannot be enlarged, so reviewing meant scrolling the page and squinting. The board now pans with a drag or a trackpad's wheel and zooms on a pinch, ⌘-scroll or its −/percent/+ pill; a drag that starts on a frame pins nothing.",
+  "repo": "/home/giovani/.yard/wt/crew/fix-design-board",
+  "base": "31cb0c739647112846ebdd64cd74f96bcdba85e1",
+  "head": "bfe6b8989ad2c125bf00e9d6fd5e432123b0c6d6",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/DesignReview.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/camera.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/camera.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/design.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-09T21:11:28.431Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8119b1f48ab1c13f6a24d08c6c86dc10abe8f15a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "a2af1ec1b766a8a53ad0e96a853419f6677227c9f49921438ac50ab59b20b3d7"
+        },
+        {
+          "path": "p1-base-board-desktop.png",
+          "sha256": "bde64e20f0fd8b4e410f873666d1ff6cf39497680a6b0297f8f46b789cd1a350"
+        }
+      ],
+      "addedAt": "2026-12-09T21:11:47.806Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "8119b1f48ab1c13f6a24d08c6c86dc10abe8f15a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "260a8449be3b6759604c1d7ca5a854dc1dfb92fece31fa35957d6fca34d8d8ad"
+        }
+      ],
+      "addedAt": "2026-12-09T21:11:47.854Z",
+      "cmd": "verify/yv map run design --recipe board-pan-zoom",
+      "exit": 1
+    },
+    {
+      "id": 8,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8119b1f48ab1c13f6a24d08c6c86dc10abe8f15a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "15c06d579c63e4a82a88dd36aa9b4b54ffde36b50efd60479aa3b5b7464ab623"
+        },
+        {
+          "path": "p8-base-pin-desktop.png",
+          "sha256": "a13452845700788185198a4e273b1dd2798166b4c5295f6f794a22a4bb608a23"
+        }
+      ],
+      "addedAt": "2026-12-09T21:27:03.154Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "bfe6b8989ad2c125bf00e9d6fd5e432123b0c6d6",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-5-drive.json",
+          "sha256": "156610f8d3e253fc8d548f92e8902e0d9d5a726a6c66992ec0a0da14840b5083"
+        },
+        {
+          "path": "p4-3-head-zoomed-desktop.png",
+          "sha256": "05cf318de7b848de839a147befbb34d8909e4f1989ca65ed566e3c3ce4197f81"
+        },
+        {
+          "path": "p4-3-head-comment-desktop.png",
+          "sha256": "4f8a3fe6a0356275257053c55e347fe62935d0f56babdd84a73c8e2e5283b416"
+        },
+        {
+          "path": "p4-head-anchored-desktop.png",
+          "sha256": "5f3921bee36c76c63f21cc50e4d1acaa29dcbc5cad828d56c91c768308959b9a"
+        },
+        {
+          "path": "p4-2-head-pinch-desktop.png",
+          "sha256": "d83d05533f43dff08fd8afb4c94dbf0f4270a5e7fe1aac9cbeaabb167d992dbc"
+        },
+        {
+          "path": "p4-3-head-moved-desktop.png",
+          "sha256": "fa996278afcbf22d4008ca223486e075df38ba7e90dcdda5d00c84e5ff89ffb0"
+        }
+      ],
+      "addedAt": "2026-12-09T21:41:10.621Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "bfe6b8989ad2c125bf00e9d6fd5e432123b0c6d6",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "b5bae3380ece6099d7958af5ff6f0e6306836167ca847425efc1c79ec8a85ada"
+        },
+        {
+          "path": "p5-2-head-mobile-mobile.png",
+          "sha256": "f2ee2cd574e67d812a1b8242c75aca1777ab000b39bc0e4d2e2eb16e6f2ed0c3"
+        }
+      ],
+      "addedAt": "2026-12-09T21:41:10.680Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "bfe6b8989ad2c125bf00e9d6fd5e432123b0c6d6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "10a513667c659fd32c5cb28851add25cc929d40572d452af236f2f9283721d27"
+        }
+      ],
+      "addedAt": "2026-12-09T21:41:10.728Z",
+      "cmd": "(cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "bfe6b8989ad2c125bf00e9d6fd5e432123b0c6d6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "da532d53648eca0cdef48cb3792830e5d1317b72144c4e4296bfff6219f983db"
+        }
+      ],
+      "addedAt": "2026-12-09T21:41:11.416Z",
+      "cmd": "verify/yv design-check --base 31cb0c739647",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "bfe6b8989ad2c125bf00e9d6fd5e432123b0c6d6",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map-design.json",
+          "sha256": "355e46a8aee4a78fc87fea770198898d82a2fc84f2c673d8cebda480eff5e269"
+        }
+      ],
+      "addedAt": "2026-12-09T21:41:11.520Z",
+      "cmd": "verify/yv map run design",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "design/offer-card",
+        "design/account-picker",
+        "design/edit-brief",
+        "design/start-from-card",
+        "design/keep-in-codex",
+        "design/new-design-from-composer",
+        "design/live-card",
+        "design/out-of-usage",
+        "design/review",
+        "design/board-pan-zoom",
+        "design/handback",
+        "design/not-in-design-sessions"
+      ]
+    }
+  ]
+}
