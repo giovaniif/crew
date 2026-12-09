@@ -1,0 +1,216 @@
+{
+  "v": 1,
+  "claim": "The design review board of frames could not be panned or zoomed: a phone frame sits in a 220 px box and a wide frame cannot be enlarged, so reviewing meant scrolling the page and squinting. The board now pans with a drag or a trackpad's wheel and zooms on a pinch, ⌘-scroll or its −/percent/+ pill; a drag that starts on a frame pins nothing.",
+  "repo": "/home/giovani/.yard/wt/crew/fix-design-board",
+  "base": "31cb0c739647112846ebdd64cd74f96bcdba85e1",
+  "head": "cfa10108640474d740fb58244f4758c33e48db0d",
+  "changed": [
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/DesignReview.tsx"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/camera.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/camera.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/design.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-09T21:11:28.431Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8119b1f48ab1c13f6a24d08c6c86dc10abe8f15a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "a2af1ec1b766a8a53ad0e96a853419f6677227c9f49921438ac50ab59b20b3d7"
+        },
+        {
+          "path": "p1-base-board-desktop.png",
+          "sha256": "bde64e20f0fd8b4e410f873666d1ff6cf39497680a6b0297f8f46b789cd1a350"
+        }
+      ],
+      "addedAt": "2026-12-09T21:11:47.806Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "8119b1f48ab1c13f6a24d08c6c86dc10abe8f15a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "260a8449be3b6759604c1d7ca5a854dc1dfb92fece31fa35957d6fca34d8d8ad"
+        }
+      ],
+      "addedAt": "2026-12-09T21:11:47.854Z",
+      "cmd": "verify/yv map run design --recipe board-pan-zoom",
+      "exit": 1
+    },
+    {
+      "id": 8,
+      "ref": "base",
+      "kind": "repro",
+      "at": "8119b1f48ab1c13f6a24d08c6c86dc10abe8f15a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-drive.json",
+          "sha256": "15c06d579c63e4a82a88dd36aa9b4b54ffde36b50efd60479aa3b5b7464ab623"
+        },
+        {
+          "path": "p8-base-pin-desktop.png",
+          "sha256": "a13452845700788185198a4e273b1dd2798166b4c5295f6f794a22a4bb608a23"
+        }
+      ],
+      "addedAt": "2026-12-09T21:27:03.154Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "cfa10108640474d740fb58244f4758c33e48db0d",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "845bfb9640177c9422b513412f14e8f85532b9afc3549a3d1390ed2a65e29880"
+        },
+        {
+          "path": "p4-head-zoomed-desktop.png",
+          "sha256": "25611418174797637d56f99f87b4d4713a5175adef66c41d1479eba7d19259b5"
+        },
+        {
+          "path": "p4-head-comment-desktop.png",
+          "sha256": "04fc7b4dd582fec4b4ea20e8595b3510cfde966b0f33172c508f38ff75bce1c4"
+        },
+        {
+          "path": "p4-head-moved-desktop.png",
+          "sha256": "f495e5fa2d6a46b95434eb4d9bd7255c44649ea59ba1ed7c9d77a2c7894b6c8b"
+        }
+      ],
+      "addedAt": "2026-12-09T21:28:02.768Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "cfa10108640474d740fb58244f4758c33e48db0d",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "666575b604d8031f6194174a81c85496a337f8f211c769268def3508dd652bed"
+        },
+        {
+          "path": "p5-head-mobile-mobile.png",
+          "sha256": "b609b7b5b6f9333d202c0c53f086c020817192881b3c630b4eaafcb026194696"
+        }
+      ],
+      "addedAt": "2026-12-09T21:28:02.832Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "cfa10108640474d740fb58244f4758c33e48db0d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "fc68a5c09c403d30d273087072458d765d167ad37fc57603f734794b2b5459e8"
+        }
+      ],
+      "addedAt": "2026-12-09T21:28:02.885Z",
+      "cmd": "(cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "cfa10108640474d740fb58244f4758c33e48db0d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "da532d53648eca0cdef48cb3792830e5d1317b72144c4e4296bfff6219f983db"
+        }
+      ],
+      "addedAt": "2026-12-09T21:28:06.234Z",
+      "cmd": "verify/yv design-check --base 31cb0c739647",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "cfa10108640474d740fb58244f4758c33e48db0d",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map-design.json",
+          "sha256": "39d9bdc5e39161c2f02598d3b26cef70fbf542e6196b73934e008d23f6b63c29"
+        }
+      ],
+      "addedAt": "2026-12-09T21:28:06.334Z",
+      "cmd": "verify/yv map run design",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "design/offer-card",
+        "design/account-picker",
+        "design/edit-brief",
+        "design/start-from-card",
+        "design/keep-in-codex",
+        "design/new-design-from-composer",
+        "design/live-card",
+        "design/out-of-usage",
+        "design/review",
+        "design/board-pan-zoom",
+        "design/handback",
+        "design/not-in-design-sessions"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,79 @@
+{
+  "ok": true,
+  "route": "session:s1a25cb4179a1",
+  "build": {
+    "sha": "cfa10108640474d740fb58244f4758c33e48db0d",
+    "short": "cfa1010",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-09T21:27:12.890Z"
+  },
+  "dir": ".verify/evidence/design-board-pan-zoom-head-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 11287,
+      "steps": 21,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-zoomed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-comment-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom-head-desktop/head-moved-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 9,
+          "eval": "document.querySelector(\".design-comment-form textarea\").value",
+          "value": "make it 10px, +2 or -1 = ok"
+        },
+        {
+          "step": 11,
+          "eval": "(()=>{const p=document.querySelector(\".design-pin-draft\");const r=p.getBoundingClientRect();return Math.round(r.width)+\"x\"+Math.round(r.height);})()",
+          "value": "20x20"
+        },
+        {
+          "step": 14,
+          "eval": "(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();b.dispatchEvent(new WheelEvent(\"wheel\",{deltaY:-200,ctrlKey:true,clientX:r.left+120,clientY:r.top+120,bubbles:true,cancelable:true}));return true;})()",
+          "value": true
+        },
+        {
+          "step": 17,
+          "eval": "(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();const p=(t,x,y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,isPrimary:true,button:0,buttons:1,clientX:r.left+x,clientY:r.top+y}));p(\"pointerdown\",60,60);p(\"pointermove\",160,140);p(\"pointerup\",160,140);return true;})()",
+          "value": true
+        },
+        {
+          "step": 19,
+          "eval": "(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector(\".design-board-canvas\")).transform);return Math.round(m.e)===100&&Math.round(m.f)===80;})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
