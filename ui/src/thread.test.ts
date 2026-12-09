@@ -7,7 +7,7 @@ import * as thread from "./thread";
 const fold = (events: AgentEvent[]): Item[] => events.reduce((acc, ev, i) => applyEvent(acc, ev, i), [] as Item[]);
 const shape = (rows: ReturnType<typeof layout>) =>
   rows.map((r) =>
-    r.type === "item" ? r.item.kind : r.type === "work" ? `work(${r.entries.length}${r.live ? ",live" : ""})` : r.type === "widget" ? `widget(${r.tool.app?.id})` : r.type === "stopped" ? "stopped" : r.type === "activity" ? "activity" : `fold(${r.summary})`,
+    r.type === "item" ? r.item.kind : r.type === "work" ? `work(${r.entries.length}${r.live ? ",live" : ""})` : r.type === "widget" ? `widget(${r.tool.app?.id})` : r.type === "stopped" ? "stopped" : r.type === "activity" ? "activity" : r.type === "artifacts" ? "artifacts" : `fold(${r.summary})`,
   );
 
 const turn: AgentEvent[] = [

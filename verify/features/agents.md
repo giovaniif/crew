@@ -587,24 +587,33 @@ cards stay in the conversation, and tool details open on demand.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Focused chat","engine":"codex","model":"fake-fast","effort":"low","color":"violet"}}' --wait '{"op":"agent.saved"}' --save focused=agent.id
-yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[steps] TEST-discuss the rollout"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[edit] TEST-update the rollout"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 yv drive agents --out .verify/mate-focus --steps '[
   {"click":"css:.agent-card[aria-label=\"TEST-Focused chat\"] .agent-message"},
-  {"expect": "css:.mate-bubble", "text":"TEST-discuss the rollout"},
+  {"expect": "css:.mate-bubble", "text":"Edited src/lib.rs."},
   {"shot":"conversation"},
   {"eval":"getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color","equals":"rgb(255, 255, 255)"},
   {"expect":"css:.tool-row","count":0},
+  {"expect":"css:.diff","count":0},
   {"click":"role:button:Activity"},
-  {"expect":"css:.tool-row"},
+  {"expect":"css:.diff"},
   {"shot":"activity"}]'
 yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[chart] TEST-show the rollout chart"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
 yv api '{"op":"agent.ask","agentId":"{{focused}}","text":"[cmd] TEST-approve the rollout"}' --wait '{"op":"event","event":{"type":"approval_request"}}'
-yv drive agents --out .verify/mate-focus-cards --steps '[
+# The fake chart probes the sandbox. Expect exactly its two CSP messages.
+yv drive agents --allow-errors --out .verify/mate-focus-cards --steps '[
   {"click":"css:.agent-card[aria-label=\"TEST-Focused chat\"] .agent-message"},
   {"expect":"css:.widget-frame"},
   {"expect":"role:button:Allow once"},
   {"expect":"css:.tool-row","count":0},
-  {"shot":"cards"}]'
+  {"shot":"cards"},
+  {"click":{"css":".mate-activity button","hasText":"Activity","nth":1}},
+  {"expect":"css:.tool-row"},
+  {"expect":"css:.widget-frame"}]'
+jq -e '(.runs | length) == 2 and all(.runs[];
+  (.consoleErrors | length) == 2 and
+  (.consoleErrors | all(contains("https://example.com/") and contains("Content Security Policy"))) and
+  (.pageErrors + .failedApi + .httpFailures | length) == 0)' .verify/mate-focus-cards/drive.json
 ```
 
 ## Gotchas

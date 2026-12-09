@@ -4357,7 +4357,7 @@ function RowView({ row, render, widget }: { row: Row; render(item: Item): ReactN
 function MateActivity({ row, render }: { row: Extract<Row, { type: "activity" }>; render(item: Item): ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="work">
+    <div className="work mate-activity">
       <button className="work-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         Activity{row.failed && <span> · Failed step</span>}
         <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
