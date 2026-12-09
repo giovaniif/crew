@@ -186,7 +186,7 @@ function Frame({ artifact, round, frame, comments, draft, setDraft, save, remove
         {pins.map((p) => (
           <span key={p.id} className={`design-pin ${p.sent ? "sent" : ""}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">{p.n}</span>
         ))}
-        {mine && <span className="design-pin new" style={{ left: `${mine.x * 100}%`, top: `${mine.y * 100}%` }} aria-hidden="true">{pins.length + 1}</span>}
+        {mine && <span className="design-pin design-pin-draft" style={{ left: `${mine.x * 100}%`, top: `${mine.y * 100}%` }} aria-hidden="true">{pins.length + 1}</span>}
       </div>
       {mine && (
         <form className="design-comment-form" onSubmit={(e) => {
@@ -279,8 +279,9 @@ function Board({ children }: { children: ReactNode }) {
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    // The zoom pill answers its own clicks; a drag never starts on it.
-    if ((event.target as Element).closest(".design-zoom")) return;
+    // The zoom pill and a comment box answer their own presses; a drag never
+    // starts on them, so selecting text in the box does not move the board.
+    if ((event.target as Element).closest(".design-zoom, textarea, input, select, button, a")) return;
     drag.current = { id: event.pointerId, from: { x: event.clientX, y: event.clientY }, camera, moved: false };
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
@@ -308,6 +309,8 @@ function Board({ children }: { children: ReactNode }) {
     if (active.moved) swallow.current = Date.now() + 400;
   };
   const key = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Only the board itself: a comment box inside it keeps its own +, - and arrows.
+    if (event.target !== event.currentTarget) return;
     const next = keyCamera(camera, event.key, middle());
     if (!next) return;
     event.preventDefault();

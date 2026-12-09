@@ -1261,7 +1261,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .design-pin, .design-pin-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--brand-claude); color: var(--on-brand); font-size: 11px; font-weight: 600; }
 .design-pin { position: absolute; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 .design-pin.sent, .design-comments li.sent .design-pin-n { background: var(--muted); }
-.design-pin.new { outline: 2px dashed var(--brand-claude); outline-offset: 2px; }
+.design-pin-draft { outline: 2px dashed var(--brand-claude); outline-offset: 2px; }
 .design-pin-n { flex: none; }
 .design-comment-form { display: grid; gap: 6px; }
 .design-comment-form textarea, .design-revise textarea { width: 100%; resize: vertical; }
