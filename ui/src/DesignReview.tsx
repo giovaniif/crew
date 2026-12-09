@@ -239,6 +239,9 @@ function Board({ children }: { children: ReactNode }) {
   const [panning, setPanning] = useState(false);
   const board = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; from: { x: number; y: number }; camera: Camera; moved: boolean } | null>(null);
+  // Every finger on the board, so a second one turns the drag into a pinch.
+  const fingers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<number | null>(null);
   const swallow = useRef(0);
 
   const middle = () => ({ x: (board.current?.clientWidth ?? 0) / 2, y: (board.current?.clientHeight ?? 0) / 2 });
@@ -282,9 +285,29 @@ function Board({ children }: { children: ReactNode }) {
     // The zoom pill and a comment box answer their own presses; a drag never
     // starts on them, so selecting text in the box does not move the board.
     if ((event.target as Element).closest(".design-zoom, textarea, input, select, button, a")) return;
+    fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (fingers.current.size > 1) {
+      // A second finger makes it a pinch, from the gap the two started at.
+      const [a, b] = [...fingers.current.values()];
+      drag.current = null;
+      pinch.current = Math.hypot(a.x - b.x, a.y - b.y);
+      setPanning(false);
+      return;
+    }
     drag.current = { id: event.pointerId, from: { x: event.clientX, y: event.clientY }, camera, moved: false };
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
+    if (fingers.current.has(event.pointerId)) fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (fingers.current.size > 1) {
+      const [a, b] = [...fingers.current.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      const box = event.currentTarget.getBoundingClientRect();
+      const at = { x: (a.x + b.x) / 2 - box.left, y: (a.y + b.y) / 2 - box.top };
+      const last = pinch.current;
+      pinch.current = distance;
+      if (last) setCamera((now) => zoomCamera(now, at, distance / last));
+      return;
+    }
     const active = drag.current;
     if (!active || active.id !== event.pointerId) return;
     const dx = event.clientX - active.from.x;
@@ -302,6 +325,8 @@ function Board({ children }: { children: ReactNode }) {
     setCamera(panCamera(active.camera, dx, dy));
   };
   const end = (event: PointerEvent<HTMLDivElement>) => {
+    fingers.current.delete(event.pointerId);
+    if (fingers.current.size < 2) pinch.current = null;
     const active = drag.current;
     if (!active || active.id !== event.pointerId) return;
     drag.current = null;
