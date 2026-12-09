@@ -31,7 +31,10 @@ opens on it. The view has the rounds (R1, R2…), Desktop / iPhone / Both, a
 column per direction with each frame sandboxed, and Open in Claude Design.
 Clicking a frame pins a numbered comment there; each comment is an artifact
 edit, so it reaches the designer with the next turn, and it carries over to
-later rounds. **Ask for a revision** sends the request with the round's
+later rounds. The board moves: a drag or a trackpad's wheel pans it, a pinch or
+⌘-scroll zooms where the pointer is, and its pill's −, percent and + zoom
+around the middle (0 resets, the arrows nudge). **Ask for a revision** sends the
+request with the round's
 unsent pins (where each sits, in % across and down) as a normal message and
 marks them sent.
 
@@ -160,7 +163,7 @@ pin stays on its frame.
 
 ```sh
 yv api '{"op":"design.start","sessionId":"{{sid_echo}}","brief":"TEST-board pan and zoom","sizes":["desktop","iphone"],"directions":2}' --wait '{"op":"created"}' --save sid_board=sessionId
-yv drive 'session:{{sid_board}}' --viewport desktop --steps '[{"expect":"css:.design-board .design-frame iframe","count":4,"timeout":15000},{"expect":"css:.design-board-zoom","text":"100%"},{"click":"role:button:Zoom in"},{"expect":"css:.design-board-zoom","text":"125%"},{"click":"role:button:Zoom in"},{"expect":"css:.design-board-zoom","text":"156%"},{"click":"role:button:Reset zoom"},{"expect":"css:.design-board-zoom","text":"100%"},{"eval":"(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();b.dispatchEvent(new WheelEvent(\"wheel\",{deltaY:-200,ctrlKey:true,clientX:r.left+120,clientY:r.top+120,bubbles:true,cancelable:true}));return document.querySelector(\".design-board-zoom\").textContent===\"200%\";})()","equals":true},{"click":"role:button:Reset zoom"},{"eval":"(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();const p=(t,x,y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,isPrimary:true,button:0,buttons:1,clientX:r.left+x,clientY:r.top+y}));p(\"pointerdown\",60,60);p(\"pointermove\",160,140);p(\"pointerup\",160,140);const m=new DOMMatrix(getComputedStyle(document.querySelector(\".design-board-canvas\")).transform);return Math.round(m.e)===100&&Math.round(m.f)===80;})()","equals":true},{"expect":"css:.design-frame .design-pin","count":0},{"shot":"board-moved"}]'
+yv drive 'session:{{sid_board}}' --viewport desktop --steps '[{"expect":"css:.design-board .design-frame iframe","count":4,"timeout":15000},{"expect":"css:.design-board-zoom","text":"100%"},{"click":"role:button:Zoom in"},{"expect":"css:.design-board-zoom","text":"125%"},{"click":"role:button:Zoom in"},{"expect":"css:.design-board-zoom","text":"156%"},{"click":"role:button:Reset zoom"},{"expect":"css:.design-board-zoom","text":"100%"},{"eval":"(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();b.dispatchEvent(new WheelEvent(\"wheel\",{deltaY:-200,ctrlKey:true,clientX:r.left+120,clientY:r.top+120,bubbles:true,cancelable:true}));return true;})()","equals":true},{"expect":"css:.design-board-zoom","text":"200%"},{"click":"role:button:Reset zoom"},{"eval":"(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();const p=(t,x,y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,isPrimary:true,button:0,buttons:1,clientX:r.left+x,clientY:r.top+y}));p(\"pointerdown\",60,60);p(\"pointermove\",160,140);p(\"pointerup\",160,140);return true;})()","equals":true},{"wait":250},{"eval":"(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector(\".design-board-canvas\")).transform);return Math.round(m.e)===100&&Math.round(m.f)===80;})()","equals":true},{"expect":"css:.design-frame .design-pin","count":0},{"shot":"board-moved"}]'
 yv drive 'session:{{sid_board}}' --viewport mobile --steps '[{"click":"role:button:Open TEST-board pan and zoom: design"},{"expect":"css:.artifact-sheet .design-board .design-frame iframe","count":4,"timeout":10000},{"click":"role:button:Zoom in"},{"expect":"css:.artifact-sheet .design-board-zoom","text":"125%"},{"shot":"board-mobile"}]'
 ```
 
