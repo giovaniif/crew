@@ -1,0 +1,22 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-09T14:14:18.441Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "a-mates-answers-are-bubbles-in-its-colour",
+          "status": "pass",
+          "ms": 40924
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

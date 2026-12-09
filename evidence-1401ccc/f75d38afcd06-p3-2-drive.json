@@ -1,0 +1,65 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+    "short": "58b8207",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-09T14:12:41.746Z"
+  },
+  "dir": ".verify/mate-focus-cards",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4961,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/mate-focus-cards/cards-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [
+        "Refused to connect to 'https://example.com/' because it violates the following Content Security Policy directive: \"connect-src 'none'\".\n",
+        "Fetch API cannot load https://example.com/. Refused to connect because it violates the document's Content Security Policy."
+      ],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 5037,
+      "steps": 8,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-focus-cards/cards-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [
+        "Refused to connect to 'https://example.com/' because it violates the following Content Security Policy directive: \"connect-src 'none'\".\n",
+        "Fetch API cannot load https://example.com/. Refused to connect because it violates the document's Content Security Policy."
+      ],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

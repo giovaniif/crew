@@ -1,0 +1,307 @@
+{
+  "v": 1,
+  "claim": "Mate chats use strong outgoing accents and keep work details in an expandable Activity row. Replies, approval cards and widgets stay in the conversation.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mate-chat-focus",
+  "base": "14714c034255166945b53ac53927ad59bc0fa249",
+  "head": "1401ccccd592e089c0452d382a117986cb13d7e2",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-09T14:09:08.877Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "24c45a8820cc866c0ff1b60796cbc2ffa6b157b2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "e574280fc8f5616ce8840b1e886773c753836e06f3ad72d7479d60df11b78b4e"
+        },
+        {
+          "path": "p1-conversation-mobile.png",
+          "sha256": "15745201318e3c124291998fde0a2f82c1949a90c2c623648017c25e43d3ebf8"
+        },
+        {
+          "path": "p1-fail-mobile-step3.png",
+          "sha256": "f37250a589f9dad0a1cd9e1c307f09892e38a1063bbe2fa3a275202415ffa598"
+        },
+        {
+          "path": "p1-conversation-desktop.png",
+          "sha256": "33dbea197f253b9b44ef44b1d046de4ecc1ee0244c31ee6cd42d9f6c7dc2652a"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "722d939fad823860657c8e283de07e04f6a0a0c0fd6e6c23464725ad97d1f7ae"
+        }
+      ],
+      "addedAt": "2026-12-09T14:09:08.940Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "24c45a8820cc866c0ff1b60796cbc2ffa6b157b2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "9b13ff3202d4bdcf05184ae957b22cbb966d43f5c55c3e25c7724d1411fd0d15"
+        }
+      ],
+      "addedAt": "2026-12-09T14:09:08.997Z",
+      "cmd": "verify/yv map run agents --recipe mate-chat-keeps-coding-details-in-activity",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "1401ccccd592e089c0452d382a117986cb13d7e2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-3-drive.json",
+          "sha256": "7ccc4196c3cb7e2d204b9f662048a9cfc1ca9d1de24866da79b991552b2a5be6"
+        },
+        {
+          "path": "p3-2-conversation-mobile.png",
+          "sha256": "f07c8e773a8983b39f6218fdc43c6620aecd9f564eb9ce1344bfd3646e8a4741"
+        },
+        {
+          "path": "p3-2-activity-mobile.png",
+          "sha256": "f040b455eec5f64624d1254c47e37c9ce8a9049ea2e4cfd1f9d7c238d209215e"
+        },
+        {
+          "path": "p3-2-conversation-desktop.png",
+          "sha256": "fac0f733b42811f9076618ff33c8dc0c32ab6fff46f813a2f9f4b3b652239dae"
+        },
+        {
+          "path": "p3-2-activity-desktop.png",
+          "sha256": "ceee2cb2f90642fd8f10321aec07bc85543b35be703c0b81677d3577c86d408e"
+        },
+        {
+          "path": "p3-4-drive.json",
+          "sha256": "59c6e0e33e079ecc128b0ba55f14e9b6d4d6f91f877d755868d54cf3595d3edc"
+        },
+        {
+          "path": "p3-2-cards-mobile.png",
+          "sha256": "0f48ed9f89c7b23e1fc3856dd23cbb014e32ed0b4e40e44ec3cc1b8776fea340"
+        },
+        {
+          "path": "p3-2-cards-desktop.png",
+          "sha256": "0ce264ca5f7ad318c658a8fea76c84a9dce984f0202ed590eb44ab7fd31ece5f"
+        }
+      ],
+      "addedAt": "2026-12-09T14:36:16.382Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "1401ccccd592e089c0452d382a117986cb13d7e2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "e2fbca52329f0c28a1d730612e073ddc76aad31e18f8d29bda3bb1f3624d9e2f"
+        }
+      ],
+      "addedAt": "2026-12-09T14:36:16.434Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "1401ccccd592e089c0452d382a117986cb13d7e2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "c3397ff685dc2593b5b9db354d3887ab9b9e7193cf225cc58766e1a0564e5d20"
+        }
+      ],
+      "addedAt": "2026-12-09T14:36:17.159Z",
+      "cmd": "verify/yv design-check --base 14714c034255",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "1401ccccd592e089c0452d382a117986cb13d7e2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-focus-agents-head.json",
+          "sha256": "08beea9dc2b236418bcf016d2cd0b7d6b866c6f2693c40330acdcb24ee7df557"
+        }
+      ],
+      "addedAt": "2026-12-09T14:36:17.255Z",
+      "failedApi": [],
+      "failingRecipes": [
+        "agents/a-remote-agents-host-offline"
+      ],
+      "passingRecipes": [
+        "agents/cards-show-the-users-agents",
+        "agents/cards-in-a-row-line-up",
+        "agents/agent-views-on-a-phone",
+        "agents/colours-line-up-under-the-faces",
+        "agents/at-mention-from-new-session-goes-to-the-agents-conversation",
+        "agents/at-mention-in-a-session-goes-to-the-agents-conversation",
+        "agents/one-conversation-and-the-agents-mark",
+        "agents/agent-row-read-actions",
+        "agents/agents-message-each-other-with-badges",
+        "agents/an-agent-that-needs-you",
+        "agents/an-agents-own-memory-shows-in-the-form",
+        "agents/new-agent-sets-itself-up-in-its-conversation",
+        "agents/new-agent-on-a-phone",
+        "agents/a-working-agent-looks-busy",
+        "agents/edit-an-agent-in-the-form",
+        "agents/a-name-of-a-few-words-is-mentioned-by-its-handle",
+        "agents/face-name-and-what-it-is-for-change-in-place",
+        "agents/the-boxs-pickers-save-the-agent",
+        "agents/add-to-slack-walks-through-the-tokens",
+        "agents/switchys-address-lands-on-the-agents",
+        "agents/deleting-an-agent-deletes-its-conversation",
+        "agents/form-host-and-account-pickers",
+        "agents/a-mention-reaches-an-agent-on-a-remote-host",
+        "agents/a-remote-agents-conversation-on-a-phone",
+        "agents/a-hosts-agents-tools-act-on-its-host",
+        "agents/a-second-mac-lists-the-hosts-agents",
+        "agents/moving-an-agent-says-what-happens-to-its-conversation",
+        "agents/a-host-picked-in-the-box",
+        "agents/agents-in-the-sidebar",
+        "agents/a-mates-answers-are-bubbles-in-its-colour",
+        "agents/every-mate-colour-is-readable",
+        "agents/matching-custom-colours",
+        "agents/edit-a-mates-custom-colour",
+        "agents/mate-chat-keeps-coding-details-in-activity"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "regression",
+      "at": "14714c034255166945b53ac53927ad59bc0fa249",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-focus-agents-base.json",
+          "sha256": "27acbad3a3aba1262483e215a5a8a28d8454e66d16811c3298a5d4079c44cdf0"
+        }
+      ],
+      "addedAt": "2026-12-09T14:36:25.923Z",
+      "failedApi": [],
+      "failingRecipes": [
+        "agents/a-remote-agents-host-offline"
+      ],
+      "passingRecipes": [
+        "agents/cards-show-the-users-agents",
+        "agents/cards-in-a-row-line-up",
+        "agents/agent-views-on-a-phone",
+        "agents/colours-line-up-under-the-faces",
+        "agents/at-mention-from-new-session-goes-to-the-agents-conversation",
+        "agents/at-mention-in-a-session-goes-to-the-agents-conversation",
+        "agents/one-conversation-and-the-agents-mark",
+        "agents/agent-row-read-actions",
+        "agents/agents-message-each-other-with-badges",
+        "agents/an-agent-that-needs-you",
+        "agents/an-agents-own-memory-shows-in-the-form",
+        "agents/new-agent-sets-itself-up-in-its-conversation",
+        "agents/new-agent-on-a-phone",
+        "agents/a-working-agent-looks-busy",
+        "agents/edit-an-agent-in-the-form",
+        "agents/a-name-of-a-few-words-is-mentioned-by-its-handle",
+        "agents/face-name-and-what-it-is-for-change-in-place",
+        "agents/the-boxs-pickers-save-the-agent",
+        "agents/add-to-slack-walks-through-the-tokens",
+        "agents/switchys-address-lands-on-the-agents",
+        "agents/deleting-an-agent-deletes-its-conversation",
+        "agents/form-host-and-account-pickers",
+        "agents/a-mention-reaches-an-agent-on-a-remote-host",
+        "agents/a-remote-agents-conversation-on-a-phone",
+        "agents/a-hosts-agents-tools-act-on-its-host",
+        "agents/a-second-mac-lists-the-hosts-agents",
+        "agents/moving-an-agent-says-what-happens-to-its-conversation",
+        "agents/a-host-picked-in-the-box",
+        "agents/agents-in-the-sidebar",
+        "agents/a-mates-answers-are-bubbles-in-its-colour",
+        "agents/every-mate-colour-is-readable",
+        "agents/matching-custom-colours",
+        "agents/edit-a-mates-custom-colour"
+      ]
+    }
+  ]
+}

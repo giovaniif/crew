@@ -1,0 +1,201 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-09T14:36:04.534Z",
+      "counts": {
+        "pass": 33,
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "cards-show-the-users-agents",
+          "status": "pass",
+          "ms": 7121
+        },
+        {
+          "label": "cards-in-a-row-line-up",
+          "status": "pass",
+          "ms": 3288
+        },
+        {
+          "label": "agent-views-on-a-phone",
+          "status": "pass",
+          "ms": 5596
+        },
+        {
+          "label": "colours-line-up-under-the-faces",
+          "status": "pass",
+          "ms": 11353
+        },
+        {
+          "label": "at-mention-from-new-session-goes-to-the-agents-conversation",
+          "status": "pass",
+          "ms": 8215
+        },
+        {
+          "label": "at-mention-in-a-session-goes-to-the-agents-conversation",
+          "status": "pass",
+          "ms": 4992
+        },
+        {
+          "label": "one-conversation-and-the-agents-mark",
+          "status": "pass",
+          "ms": 9859
+        },
+        {
+          "label": "agent-row-read-actions",
+          "status": "pass",
+          "ms": 18113
+        },
+        {
+          "label": "agents-message-each-other-with-badges",
+          "status": "pass",
+          "ms": 17502
+        },
+        {
+          "label": "an-agent-that-needs-you",
+          "status": "pass",
+          "ms": 19233
+        },
+        {
+          "label": "an-agents-own-memory-shows-in-the-form",
+          "status": "pass",
+          "ms": 11529
+        },
+        {
+          "label": "new-agent-sets-itself-up-in-its-conversation",
+          "status": "pass",
+          "ms": 10277
+        },
+        {
+          "label": "new-agent-on-a-phone",
+          "status": "pass",
+          "ms": 7549
+        },
+        {
+          "label": "a-working-agent-looks-busy",
+          "status": "pass",
+          "ms": 10123
+        },
+        {
+          "label": "edit-an-agent-in-the-form",
+          "status": "pass",
+          "ms": 12362
+        },
+        {
+          "label": "a-name-of-a-few-words-is-mentioned-by-its-handle",
+          "status": "pass",
+          "ms": 9295
+        },
+        {
+          "label": "face-name-and-what-it-is-for-change-in-place",
+          "status": "pass",
+          "ms": 32401
+        },
+        {
+          "label": "the-boxs-pickers-save-the-agent",
+          "status": "pass",
+          "ms": 21343
+        },
+        {
+          "label": "add-to-slack-walks-through-the-tokens",
+          "status": "pass",
+          "ms": 12204
+        },
+        {
+          "label": "switchys-address-lands-on-the-agents",
+          "status": "pass",
+          "ms": 4032
+        },
+        {
+          "label": "deleting-an-agent-deletes-its-conversation",
+          "status": "pass",
+          "ms": 5902
+        },
+        {
+          "label": "form-host-and-account-pickers",
+          "status": "pass",
+          "ms": 21271
+        },
+        {
+          "label": "a-mention-reaches-an-agent-on-a-remote-host",
+          "status": "pass",
+          "ms": 6223
+        },
+        {
+          "label": "a-remote-agents-conversation-on-a-phone",
+          "status": "pass",
+          "ms": 5703
+        },
+        {
+          "label": "a-hosts-agents-tools-act-on-its-host",
+          "status": "pass",
+          "ms": 22088
+        },
+        {
+          "label": "a-second-mac-lists-the-hosts-agents",
+          "status": "pass",
+          "ms": 8713
+        },
+        {
+          "label": "moving-an-agent-says-what-happens-to-its-conversation",
+          "status": "pass",
+          "ms": 14663
+        },
+        {
+          "label": "a-host-picked-in-the-box",
+          "status": "pass",
+          "ms": 12498
+        },
+        {
+          "label": "a-remote-agents-host-offline",
+          "status": "fail",
+          "ms": 5345,
+          "problems": [
+            {
+              "code": "errors",
+              "msg": "desktop: 0 console, 0 page, 2 API, 0 HTTP errors"
+            }
+          ],
+          "tail": "{\n  \"command\": \"iso down\",\n  \"ok\": true,\n  \"stopped\": [\n    \"map-agents-remote\"\n  ],\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": false,\n  \"route\": \"agents\",\n  \"build\": {\n    \"sha\": \"14714c034255166945b53ac53927ad59bc0fa249\",\n    \"short\": \"14714c0\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-09T14:28:05.508Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/switchyard/fix-mate-chat-focus-baseline/.verify/drives/2026-12-09T14-33-40-755Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 4562,\n      \"steps\": 12,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-mate-chat-focus-baseline/.verify/drives/2026-12-09T14-33-40-755Z/offline-card-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        },\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/switchyard/fix-mate-chat-focus-baseline/.verify/drives/2026-12-09T14-33-40-755Z/offline-conversation-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [\n        {\n          \"op\": \"error\",\n          \"for\": \"voice.status\",\n          \"message\": \"this host is not connected\"\n        },\n        {\n          \"op\": \"error\",\n          \"for\": \"voice.status\",\n          \"message\": \"this host is not connected\"\n        }\n      ],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"errors\",\n      \"msg\": \"desktop: 0 console, 0 page, 2 API, 0 HTTP errors\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "agents-in-the-sidebar",
+          "status": "pass",
+          "ms": 7747
+        },
+        {
+          "label": "a-mates-answers-are-bubbles-in-its-colour",
+          "status": "pass",
+          "ms": 33036
+        },
+        {
+          "label": "every-mate-colour-is-readable",
+          "status": "pass",
+          "ms": 60446
+        },
+        {
+          "label": "matching-custom-colours",
+          "status": "pass",
+          "ms": 24287
+        },
+        {
+          "label": "edit-a-mates-custom-colour",
+          "status": "pass",
+          "ms": 13003
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "agents/a-remote-agents-host-offline",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}

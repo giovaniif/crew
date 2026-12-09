@@ -1,0 +1,45 @@
+$ verify/yv map run agents --recipe mate-chat-keeps-coding-details-in-activity
+# exit 1 after 21023 ms at 24c45a8820cc866c0ff1b60796cbc2ffa6b157b2
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-09T14:09:30.017Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-chat-keeps-coding-details-in-activity",
+          "status": "fail",
+          "ms": 11717,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 3 {\"eval\":\"getComputedStyle(document.querySelector(\\\".mate-thread .bubble\\\")).color\",\"equals\":\"rgb(255, 255, 255)\"}: eval returned \"rgb(26, 26, 26)\", expected \"rgb(255, 255, 255)\"",
+              "hint": "see .verify/mate-focus/fail-mobile-step3.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"eval\":\"getComputedStyle(document.querySelector(\\\".mate-thread .bubble\\\")).color\",\"equals\":\"rgb(255, 255, 255)\"}: eval returned \"rgb(26, 26, 26)\", expected \"rgb(255, 255, 255)\"",
+              "hint": "see .verify/mate-focus/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": " face (picked for you); colour violet; engine codex; model fake-fast; effort low; folder its own folder; permission ask, ask first (asks before changes and commands); Slack not connected for you. Models on Codex: fake-fast (Fake Fast), fake-deep (Fake Deep).\\\"\\n  - paragraph: \\\"The user's message: [steps] TEST-discuss the rollout\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply to TEST-Focused chat\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"iso-host\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Codex · TEST-Work usage\\\": Codex TEST-Work Sign in\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 56%\\\": iso-host 0% · 56%\\n  - button \\\"TEST-agents-box status · Healthy · CPU 0% · Memory 55%\\\": TEST-agents-box 0% · 55%\\n- button \\\"Report a bug\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \".verify/mate-focus/conversation-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 3,\n          \"eval\": \"getComputedStyle(document.querySelector(\\\".mate-thread .bubble\\\")).color\",\n          \"value\": \"rgb(26, 26, 26)\"\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 3 {\\\"eval\\\":\\\"getComputedStyle(document.querySelector(\\\\\\\".mate-thread .bubble\\\\\\\")).color\\\",\\\"equals\\\":\\\"rgb(255, 255, 255)\\\"}: eval returned \\\"rgb(26, 26, 26)\\\", expected \\\"rgb(255, 255, 255)\\\"\",\n      \"hint\": \"see .verify/mate-focus/fail-mobile-step3.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"eval\\\":\\\"getComputedStyle(document.querySelector(\\\\\\\".mate-thread .bubble\\\\\\\")).color\\\",\\\"equals\\\":\\\"rgb(255, 255, 255)\\\"}: eval returned \\\"rgb(26, 26, 26)\\\", expected \\\"rgb(255, 255, 255)\\\"\",\n      \"hint\": \"see .verify/mate-focus/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "agents/mate-chat-keeps-coding-details-in-activity",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

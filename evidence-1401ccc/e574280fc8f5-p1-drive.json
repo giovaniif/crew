@@ -1,0 +1,100 @@
+{
+  "ok": false,
+  "route": "agents",
+  "build": {
+    "sha": "24c45a8820cc866c0ff1b60796cbc2ffa6b157b2",
+    "short": "24c45a8",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-09T14:08:04.278Z"
+  },
+  "dir": ".verify/mate-focus",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4602,
+      "steps": 8,
+      "failed": {
+        "step": 3,
+        "action": {
+          "eval": "getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color",
+          "equals": "rgb(255, 255, 255)"
+        },
+        "reason": "eval returned \"rgb(26, 26, 26)\", expected \"rgb(255, 255, 255)\"",
+        "screenshot": ".verify/mate-focus/fail-mobile-step3.png",
+        "aria": "- main:\n  - button \"Open sessions\"\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - button \"Face and colour of TEST-Focused chat\"\n  - heading \"TEST-Focused chat\" [level=1]:\n    - button \"TEST-Focused chat\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"[steps] TEST-discuss the rollout 11:08 AM\"\n  - button \"Worked for 1s · Ran 3 commands\"\n  - strong: TEST-Focused chat\n  - text: 11:08 AM\n  - paragraph: \"Echo: You are TEST-Focused chat (@TEST-Focused-chat), an agent the user set up in Crew, the app that runs their coding agents. Keep this role for the whole conversation. Crew's tools let you reach the user when you need them (notify_owner), message another agent and get its answer back (message_agent, list_agents), keep your memory up to date (remember, set_memory), post in a Slack thread you were asked in, at any time, as your own Slack app (slack_reply), and change your own setup when the user asks (update_setup: name, what you are for, instructions, look, model, folder, permission, Slack).\"\n  - paragraph: \"<chat_style> The user reads your replies as messages in a chat, often on a phone. Keep each reply short and friendly: a few sentences, like a message to a colleague. Lead with the answer or what you did, in plain sentences; no preamble, recap or wall of text, and no headings, tables or long lists unless the user asks for them. Do the work as thoroughly as it needs: only the reply is short. If there is more worth saying, offer it in one line rather than writing it all out. Follow the user’s instructions where they ask for a different style. </chat_style>\"\n  - paragraph: \"Your setup now: name TEST-Focused chat (@TEST-Focused-chat); face (picked for you); colour violet; engine codex; model fake-fast; effort low; folder its own folder; permission ask, ask first (asks before changes and commands); Slack not connected for you. Models on Codex: fake-fast (Fake Fast), fake-deep (Fake Deep).\"\n  - paragraph: \"The user's message: [steps] TEST-discuss the rollout\"\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Focused chat\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - 'button \"Mate setup: Fake Fast, Low, Ask first\"': Fake Fast · Low\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 54%\": iso-host 0% · 54%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 54%\": TEST-agents-box 0% · 54%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/mate-focus/conversation-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color",
+          "value": "rgb(26, 26, 26)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4757,
+      "steps": 8,
+      "failed": {
+        "step": 3,
+        "action": {
+          "eval": "getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color",
+          "equals": "rgb(255, 255, 255)"
+        },
+        "reason": "eval returned \"rgb(26, 26, 26)\", expected \"rgb(255, 255, 255)\"",
+        "screenshot": ".verify/mate-focus/fail-desktop-step3.png",
+        "aria": "- navigation \"Sessions\":\n  - navigation \"Navigation history\":\n    - button \"Go back\"\n    - button \"Go forward\" [disabled]\n  - text: Crew\n  - button \"Collapse sessions sidebar\" [expanded]\n  - button \"Go to session or page\": Search or jump to Ctrl K\n  - button \"New session\"\n  - button \"New conversation options\"\n  - button \"Approvals 1 waiting for you\": Approvals 1\n  - button \"Automations\"\n  - button \"Connectors\"\n  - button \"Import\"\n  - button \"Settings\"\n  - group \"Mates\":\n    - button \"Mates\" [expanded]\n    - button \"TEST-Reviewer · Idle\"\n    - button \"Actions for TEST-Reviewer\"\n    - button \"TEST-Focused chat · Idle\"\n    - button \"Actions for TEST-Focused chat\"\n  - button \"Sessions\" [expanded]\n  - button \"[cmd] TEST-run the migration · Fake Fast · Needs approval\"\n  - button \"Archive [cmd] TEST-run the migration\"\n  - button \"Actions for [cmd] TEST-run the migration\"\n  - button \"TEST-hello from Claude · Haiku 5.5 · Idle\"\n  - button \"Archive TEST-hello from Claude\"\n  - button \"Actions for TEST-hello from Claude\"\n  - button \"[edit] TEST-fix the greeting · Fake Fast · Idle\"\n  - button \"Archive [edit] TEST-fix the greeting\"\n  - button \"Actions for [edit] TEST-fix the greeting\"\n  - button \"TEST-say hello · Fake Fast · Idle\"\n  - button \"Archive TEST-say hello\"\n  - button \"Actions for TEST-say hello\"\n  - button \"[think] TEST-plan the refactor · Fake Fast · Idle\"\n  - button \"Archive [think] TEST-plan the refactor\"\n  - button \"Actions for [think] TEST-plan the refactor\"\n  - button \"[fail] TEST-failing turn · Fake Fast · Idle\"\n  - button \"Archive [fail] TEST-failing turn\"\n  - button \"Actions for [fail] TEST-failing turn\"\n- separator \"Resize the sessions sidebar\"\n- main:\n  - button \"Face and colour of TEST-Focused chat\"\n  - heading \"TEST-Focused chat\" [level=1]:\n    - button \"TEST-Focused chat\"\n  - button \"Add to Slack\"\n  - button \"Edit\"\n  - text: \"[steps] TEST-discuss the rollout 11:08 AM\"\n  - button \"Worked for 1s · Ran 3 commands\"\n  - strong: TEST-Focused chat\n  - text: 11:08 AM\n  - paragraph: \"Echo: You are TEST-Focused chat (@TEST-Focused-chat), an agent the user set up in Crew, the app that runs their coding agents. Keep this role for the whole conversation. Crew's tools let you reach the user when you need them (notify_owner), message another agent and get its answer back (message_agent, list_agents), keep your memory up to date (remember, set_memory), post in a Slack thread you were asked in, at any time, as your own Slack app (slack_reply), and change your own setup when the user asks (update_setup: name, what you are for, instructions, look, model, folder, permission, Slack).\"\n  - paragraph: \"<chat_style> The user reads your replies as messages in a chat, often on a phone. Keep each reply short and friendly: a few sentences, like a message to a colleague. Lead with the answer or what you did, in plain sentences; no preamble, recap or wall of text, and no headings, tables or long lists unless the user asks for them. Do the work as thoroughly as it needs: only the reply is short. If there is more worth saying, offer it in one line rather than writing it all out. Follow the user’s instructions where they ask for a different style. </chat_style>\"\n  - paragraph: \"Your setup now: name TEST-Focused chat (@TEST-Focused-chat); face (picked for you); colour violet; engine codex; model fake-fast; effort low; folder its own folder; permission ask, ask first (asks before changes and commands); Slack not connected for you. Models on Codex: fake-fast (Fake Fast), fake-deep (Fake Deep).\"\n  - paragraph: \"The user's message: [steps] TEST-discuss the rollout\"\n  - textbox \"Message\":\n    - /placeholder: Reply to TEST-Focused chat\n  - button \"Attach files\"\n  - button \"Dictate\"\n  - button \"Voice mode\"\n  - button \"iso-host\"\n  - button \"Model Fake Fast\": Fake Fast\n  - button \"Effort Low\": Low\n  - button \"Ask first\"\n  - button \"Send\" [disabled]\n- contentinfo \"Plan usage and host status\":\n  - button \"Claude · Default usage\": Claude Default 47% ↻ 3\n  - button \"Codex · Default usage\": Codex Default 34% ↻ 2\n  - button \"Codex · TEST-Work usage\": Codex TEST-Work Sign in\n  - button \"Grok · Default usage\": Grok Default 23%\n  - button \"OpenCode · Default usage\": OpenCode Default –\n  - button \"iso-host status · Healthy · CPU 0% · Memory 53%\": iso-host 0% · 53%\n  - button \"TEST-agents-box status · Healthy · CPU 0% · Memory 53%\": TEST-agents-box 0% · 53%\n- button \"Report a bug\""
+      },
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/mate-focus/conversation-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 3,
+          "eval": "getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color",
+          "value": "rgb(26, 26, 26)"
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": [
+    {
+      "code": "step-failed",
+      "msg": "mobile: step 3 {\"eval\":\"getComputedStyle(document.querySelector(\\\".mate-thread .bubble\\\")).color\",\"equals\":\"rgb(255, 255, 255)\"}: eval returned \"rgb(26, 26, 26)\", expected \"rgb(255, 255, 255)\"",
+      "hint": "see .verify/mate-focus/fail-mobile-step3.png and the aria snapshot"
+    },
+    {
+      "code": "step-failed",
+      "msg": "desktop: step 3 {\"eval\":\"getComputedStyle(document.querySelector(\\\".mate-thread .bubble\\\")).color\",\"equals\":\"rgb(255, 255, 255)\"}: eval returned \"rgb(26, 26, 26)\", expected \"rgb(255, 255, 255)\"",
+      "hint": "see .verify/mate-focus/fail-desktop-step3.png and the aria snapshot"
+    }
+  ]
+}
