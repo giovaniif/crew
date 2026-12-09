@@ -1,0 +1,64 @@
+{
+  "ok": true,
+  "route": "session:s1a25ca678f31",
+  "build": {
+    "sha": "e991a3d3ee859b2c5883d0b6a534afb092375949",
+    "short": "e991a3d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-09T21:12:19.301Z"
+  },
+  "dir": ".verify/evidence/design-board-pan-zoom/head-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6443,
+      "steps": 16,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom/head-desktop/head-zoomed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom/head-desktop/head-panned-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/design-board-pan-zoom/head-desktop/head-pin-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 9,
+          "eval": "(()=>{const b=document.querySelector(\".design-board\");const r=b.getBoundingClientRect();const p=(t,x,y)=>b.dispatchEvent(new PointerEvent(t,{bubbles:true,pointerId:1,isPrimary:true,button:0,buttons:1,clientX:r.left+x,clientY:r.top+y}));p(\"pointerdown\",60,60);p(\"pointermove\",160,140);p(\"pointerup\",160,140);return true;})()",
+          "value": true
+        },
+        {
+          "step": 11,
+          "eval": "(()=>{const m=new DOMMatrix(getComputedStyle(document.querySelector(\".design-board-canvas\")).transform);return Math.round(m.e)===100&&Math.round(m.f)===80;})()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
