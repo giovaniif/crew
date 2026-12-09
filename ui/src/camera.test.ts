@@ -2,15 +2,18 @@ import { expect, test } from "bun:test";
 import { BOARD_MIN_SCALE, MAX_SCALE, START_CAMERA, cameraTransform, keyCamera, panCamera, wheelCamera, zoomCamera } from "./camera";
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
-const at = (camera: { x: number; y: number; scale: number }, x: number, y: number) => ({ x: camera.x + x / camera.scale, y: camera.y + y / camera.scale });
+/** The board point drawn under a viewport point, given `translate(x, y) scale(s)`. */
+const under = (camera: { x: number; y: number; scale: number }, x: number, y: number) => ({ x: (x - camera.x) / camera.scale, y: (y - camera.y) / camera.scale });
 
 test("zooming keeps what sits under the pointer under it", () => {
   const before = { x: -120, y: 40, scale: 1.5 };
   const point = { x: 300, y: 200 };
   const after = zoomCamera(before, point, 2);
   expect(after.scale).toBe(3);
-  expect(near(at(after, point.x, point.y).x, at(before, point.x, point.y).x)).toBe(true);
-  expect(near(at(after, point.x, point.y).y, at(before, point.x, point.y).y)).toBe(true);
+  expect(near(under(after, point.x, point.y).x, under(before, point.x, point.y).x)).toBe(true);
+  expect(near(under(after, point.x, point.y).y, under(before, point.x, point.y).y)).toBe(true);
+  // From the top-left corner: a 2x zoom at (100, 100) keeps (100, 100) where it is.
+  expect(zoomCamera({ x: 0, y: 0, scale: 1 }, { x: 100, y: 100 }, 2)).toEqual({ x: -100, y: -100, scale: 2 });
 });
 
 test("zoom stops at the board's limits", () => {

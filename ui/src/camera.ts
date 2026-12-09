@@ -23,12 +23,16 @@ export const KEY_PAN = 48;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /**
- * Zooms by `factor` around `at` (a point in the viewport): whatever sat under
- * that point stays under it, so a pinch or a ⌘-scroll grows where the pointer is.
+ * Zooms by `factor` around `at` (a point in the viewport): the board point under
+ * it stays under it, so a pinch or a ⌘-scroll grows where the pointer is. The
+ * board is drawn as `translate(x, y) scale(s)`, so the viewport point `at` sits
+ * over the board point `(at - x) / s`; keeping that point at `at` at the new
+ * scale gives `x' = at - (at - x) * s' / s`.
  */
 export function zoomCamera(camera: Camera, at: CameraPoint, factor: number, min = BOARD_MIN_SCALE, max = MAX_SCALE): Camera {
   const scale = clamp(camera.scale * factor, min, max);
-  return { x: camera.x + at.x / camera.scale - at.x / scale, y: camera.y + at.y / camera.scale - at.y / scale, scale };
+  const ratio = scale / camera.scale;
+  return { x: at.x - (at.x - camera.x) * ratio, y: at.y - (at.y - camera.y) * ratio, scale };
 }
 
 /** Moves the board by a drag of `dx`, `dy` screen pixels. */
