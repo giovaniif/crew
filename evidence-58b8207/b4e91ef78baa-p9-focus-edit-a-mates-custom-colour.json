@@ -1,0 +1,22 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-09T14:16:25.405Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "edit-a-mates-custom-colour",
+          "status": "pass",
+          "ms": 18278
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

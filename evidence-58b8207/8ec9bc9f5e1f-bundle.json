@@ -1,0 +1,278 @@
+{
+  "v": 1,
+  "claim": "Mate chats use strong outgoing accents and keep work details in an expandable Activity row. Replies, approval cards and widgets stay in the conversation.",
+  "repo": "/home/giovani/.yard/wt/switchyard/fix-mate-chat-focus",
+  "base": "14714c034255166945b53ac53927ad59bc0fa249",
+  "head": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+  "changed": [
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/AgentsView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/SessionView.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/ThreadViews.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewTests/AgentsAutomationsTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/CrewUITests/HomeFeedUITests.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/faces.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/thread.ts"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/agents.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-09T14:09:08.877Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "24c45a8820cc866c0ff1b60796cbc2ffa6b157b2",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "e574280fc8f5616ce8840b1e886773c753836e06f3ad72d7479d60df11b78b4e"
+        },
+        {
+          "path": "p1-conversation-mobile.png",
+          "sha256": "15745201318e3c124291998fde0a2f82c1949a90c2c623648017c25e43d3ebf8"
+        },
+        {
+          "path": "p1-fail-mobile-step3.png",
+          "sha256": "f37250a589f9dad0a1cd9e1c307f09892e38a1063bbe2fa3a275202415ffa598"
+        },
+        {
+          "path": "p1-conversation-desktop.png",
+          "sha256": "33dbea197f253b9b44ef44b1d046de4ecc1ee0244c31ee6cd42d9f6c7dc2652a"
+        },
+        {
+          "path": "p1-fail-desktop-step3.png",
+          "sha256": "722d939fad823860657c8e283de07e04f6a0a0c0fd6e6c23464725ad97d1f7ae"
+        }
+      ],
+      "addedAt": "2026-12-09T14:09:08.940Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "24c45a8820cc866c0ff1b60796cbc2ffa6b157b2",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "9b13ff3202d4bdcf05184ae957b22cbb966d43f5c55c3e25c7724d1411fd0d15"
+        }
+      ],
+      "addedAt": "2026-12-09T14:09:08.997Z",
+      "cmd": "verify/yv map run agents --recipe mate-chat-keeps-coding-details-in-activity",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "ca0c981f44be83e831754604a82c5c60d335236acc50bf1fc1da896dd2528066"
+        },
+        {
+          "path": "p3-conversation-mobile.png",
+          "sha256": "6e74ac24e28711eeba0d2abeb135bc3305b1aa136e66b61f65a208150fbe86ad"
+        },
+        {
+          "path": "p3-activity-mobile.png",
+          "sha256": "de34ae41ac2daa66b7795f0cf1e84e6a0880bbc58489e62ba45ecba2379436b4"
+        },
+        {
+          "path": "p3-conversation-desktop.png",
+          "sha256": "43d6fbd55ef3a748b9ea9a35eb9cf5dfae5b9e5422c9ee0b5b0eebab18971a5e"
+        },
+        {
+          "path": "p3-activity-desktop.png",
+          "sha256": "2840f293f235a8d43d27af869842ce380ea077a82b76c8417ee8616a236e40a3"
+        },
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "f75d38afcd06e2db02253fc13486eb99560aa9deb3809615d05c1b7fa5259dc8"
+        },
+        {
+          "path": "p3-cards-mobile.png",
+          "sha256": "146e430cce533bc6c4c9e3d715e294ef0e85a0fcddcdd02043730980fbdd6e6d"
+        },
+        {
+          "path": "p3-cards-desktop.png",
+          "sha256": "cc00ff874b5f9c104c823a3336e102add3e753cb19dd024fe102a353ee45b70c"
+        }
+      ],
+      "addedAt": "2026-12-09T14:13:05.514Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "ec9b4808b43f91a6682760f5836c73af819940c0c86cb36ffcd2ed79ce864135"
+        }
+      ],
+      "addedAt": "2026-12-09T14:13:05.564Z",
+      "cmd": "cd ui && bun test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "c3397ff685dc2593b5b9db354d3887ab9b9e7193cf225cc58766e1a0564e5d20"
+        }
+      ],
+      "addedAt": "2026-12-09T14:13:06.244Z",
+      "cmd": "verify/yv design-check --base 14714c034255",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-focus-a-mates-answers-are-bubbles-in-its-colour.json",
+          "sha256": "3c2a26637f4dbe33317f84ad3dbc719a6bad38291bb40507b93d779178bb30ad"
+        }
+      ],
+      "addedAt": "2026-12-09T14:17:30.664Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "agents/a-mates-answers-are-bubbles-in-its-colour"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-focus-every-mate-colour-is-readable.json",
+          "sha256": "c4b611a67911081336ea21b27e22e15ca3018e1be645f8345e422c4d506131a9"
+        }
+      ],
+      "addedAt": "2026-12-09T14:17:30.708Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "agents/every-mate-colour-is-readable"
+      ]
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-focus-matching-custom-colours.json",
+          "sha256": "9c463564de3b6391abefe01bfbf93200d8e71b5afa7863fbf430304dc587e9f3"
+        }
+      ],
+      "addedAt": "2026-12-09T14:17:30.751Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "agents/matching-custom-colours"
+      ]
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "regression",
+      "at": "58b8207eba386b8f7bc30aa2baf82b3a30fe81a7",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-focus-edit-a-mates-custom-colour.json",
+          "sha256": "b4e91ef78baa4fb3a7d96fa3fff13ea54cff5acd71e8592193cd93608ded0f77"
+        }
+      ],
+      "addedAt": "2026-12-09T14:17:30.798Z",
+      "failedApi": [],
+      "failingRecipes": [],
+      "passingRecipes": [
+        "agents/edit-a-mates-custom-colour"
+      ]
+    }
+  ]
+}
