@@ -22,13 +22,15 @@ final class HomeFeedUITests: XCTestCase {
         )).firstMatch
         XCTAssertFalse(failed.exists)
 
-        let steps = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Activity · Failed step")).firstMatch
+        // The coding detail lives in the "What I did" sheet now.
+        XCTAssertFalse(failed.exists)
+        let steps = app.buttons["What I did"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
         steps.tap()
+        XCTAssertTrue(app.navigationBars["What I did · Reviewer"].waitForExistence(timeout: 5))
         XCTAssertTrue(failed.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
-        steps.tap()
+        XCTAssertTrue(app.staticTexts["Read sync.ts"].exists)
+        app.buttons["Done"].tap()
 
         let expand = app.buttons["Show full reply"]
         XCTAssertTrue(expand.exists)

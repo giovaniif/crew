@@ -83,7 +83,9 @@ struct SessionView: View {
                 if let mate {
                     Picker("View", selection: $mateTab) {
                         ForEach(MateTab.allCases) { tab in
-                            Text(tab == .slack ? "Slack \(yard.mateSlackThreads(mate).needsYou.count + yard.mateSlackThreads(mate).active.count + yard.mateSlackThreads(mate).done.count)" : tab.title).tag(tab)
+                            let threads = yard.mateSlackThreads(mate)
+                            let count = threads.needsYou.count + threads.active.count + threads.done.count
+                            Text(tab == .slack && count > 0 ? "Slack \(count)" : tab.title).tag(tab)
                         }
                     }
                     .pickerStyle(.segmented)
