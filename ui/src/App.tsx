@@ -73,6 +73,7 @@ export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
 import { useOffscreenUnread } from "./offscreenUnread";
 import { historyShortcut, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
+import { mateThreads, placeLabel, placeRoute } from "./mateThreads";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -752,6 +753,7 @@ function AgentRow({ state, actions, agent, active, seen, menu }: {
   // Which host it lives on, as a remote session's row says it.
   const where = host === "local" ? "" : `On ${hostName(state, host)}`;
   const detail = [agent.about, where, asks ? "Asks you for something" : unread ? "Unread" : status.text].filter(Boolean).join(" · ");
+  const threads = mateThreads(state.slack?.places, agent.id);
   return (
     <div className="session-item agent-item">
       <button
@@ -779,6 +781,25 @@ function AgentRow({ state, actions, agent, active, seen, menu }: {
         marked,
         toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
       } : undefined)}
+      {threads.length > 0 && (
+        <div className="agent-threads" aria-label={`${agent.name}'s Slack threads`}>
+          {threads.map((place) => {
+            const route = placeRoute(place);
+            if (!route) return null;
+            return (
+              <button
+                key={place.key}
+                className={`agent-thread ${route.page === "slack" && route.team === place.key.split("/")[0] && route.channel === place.key.split("/")[1] ? "active" : ""}`}
+                title={placeLabel(place)}
+                onClick={() => actions.go(route)}
+              >
+                <span className="agent-thread-name">{placeLabel(place)}</span>
+                <span className="agent-thread-kind">{place.key.split("/")[2] ? "thread" : "channel"}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
