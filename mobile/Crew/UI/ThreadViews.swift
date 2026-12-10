@@ -113,6 +113,9 @@ struct UserBubble: View {
     let steered: Bool
     /// It follows another message of yours, so its top corner tightens.
     var topFlush = false
+    /// A mate's chat draws the owner's side graphite; an ordinary session keeps
+    /// the neutral bubble.
+    var graphite = false
     let openAttachment: (Attachment) -> Void
 
     var body: some View {
@@ -123,15 +126,15 @@ struct UserBubble: View {
                     FlowChips(attachments: attachments, open: openAttachment)
                 }
                 if !text.isEmpty {
-                    Text(MarkdownView.inline(text, ink: MateGraphite.ink))
+                    Text(MarkdownView.inline(text, ink: graphite ? MateGraphite.ink : nil))
                         .font(.body)
-                        .foregroundStyle(MateGraphite.ink)
-                        .tint(MateGraphite.ink)
+                        .foregroundStyle(graphite ? MateGraphite.ink : .primary)
+                        .tint(graphite ? MateGraphite.ink : .primary)
                         .textSelection(.enabled)
                         .accessibilityLabel("You: \(text)")
                         .padding(.horizontal, 16)
                         .padding(.vertical, 11)
-                        .background(MateGraphite.bubble, in: bubbleShape(leading: false, topFlush: topFlush))
+                        .background(graphite ? MateGraphite.bubble : Color.yardBubble, in: bubbleShape(leading: false, topFlush: topFlush))
                 }
                 if steered {
                     Label("Sent while it worked", systemImage: "arrow.turn.down.right")
@@ -730,20 +733,28 @@ struct MateActivityChip: View {
     let entries: [ThreadActivity]
     @State private var open = false
 
+    private var failed: Bool {
+        entries.contains { entry in
+            if case .tool(let node) = entry { return node.failed }
+            return false
+        }
+    }
+
     var body: some View {
         Button {
             open = true
         } label: {
             HStack(spacing: 5) {
-                Image(systemName: "sparkles").font(.caption2)
-                Text("What I did").font(.footnote.weight(.semibold))
+                Image(systemName: failed ? "exclamationmark.triangle.fill" : "sparkles").font(.caption2)
+                Text(failed ? "What I did · a step failed" : "What I did").font(.footnote.weight(.semibold))
             }
+            .foregroundStyle(failed ? Color.yardBad : .primary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
             .background(.fill.tertiary, in: .capsule)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("What I did")
+        .accessibilityLabel(failed ? "What I did, a step failed" : "What I did")
         .sheet(isPresented: $open) {
             MateActivitySheet(mate: mate, entries: entries)
         }
@@ -762,9 +773,9 @@ struct MateActivitySheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(entries) { entry in
                         HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: symbol(entry))
+                            Image(systemName: tool(entry)?.failed == true ? "exclamationmark.triangle.fill" : symbol(entry))
                                 .font(.callout)
-                                .foregroundStyle(MatePaint(mate.color).accent)
+                                .foregroundStyle(tool(entry)?.failed == true ? Color.yardBad : MatePaint(mate.color).accent)
                                 .frame(width: 22)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(title(entry)).font(.callout.weight(.medium))
@@ -812,7 +823,8 @@ struct MateActivitySheet: View {
         if case .diff = entry { return "Changed the files" }
         if let node = tool(entry) {
             let name = node.tool.title.trimmingCharacters(in: .whitespacesAndNewlines)
-            return name.isEmpty ? node.tool.toolKind.capitalized : name
+            let label = name.isEmpty ? node.tool.toolKind.capitalized : name
+            return node.failed ? "\(label) · failed" : label
         }
         return "Step"
     }
