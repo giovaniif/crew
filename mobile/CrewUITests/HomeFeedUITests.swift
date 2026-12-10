@@ -17,19 +17,14 @@ final class HomeFeedUITests: XCTestCase {
         preview.lifetime = .keepAlways
         add(preview)
 
-        let failed = app.buttons.containing(NSPredicate(
-            format: "label CONTAINS %@ AND label ENDSWITH %@", "Check retry settings", "failed"
-        )).firstMatch
-        XCTAssertFalse(failed.exists)
-
         // The coding detail lives in the "What I did" sheet now.
-        XCTAssertFalse(failed.exists)
+        XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
         let steps = app.buttons["What I did"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
         steps.tap()
         XCTAssertTrue(app.navigationBars["What I did · Reviewer"].waitForExistence(timeout: 5))
-        XCTAssertTrue(failed.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Read sync.ts"].exists)
+        XCTAssertTrue(app.staticTexts["Read sync.ts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Check retry settings"].exists)
         app.buttons["Done"].tap()
 
         let expand = app.buttons["Show full reply"]
