@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "session:s1a25e89dd526",
+  "build": {
+    "sha": "a24d91859b117e419ffc05b6308697bcad656bf1",
+    "short": "a24d918",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-10T06:24:14.751Z"
+  },
+  "dir": ".verify/evidence/sidebar-cleanup-base2",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2475,
+      "steps": 2,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-cleanup-base2/base-expanded-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

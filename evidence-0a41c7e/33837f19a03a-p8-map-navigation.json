@@ -1,0 +1,92 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "navigation",
+      "at": "2026-12-10T06:28:14.118Z",
+      "counts": {
+        "pass": 15
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "compact-conversation-menu",
+          "status": "pass",
+          "ms": 8279
+        },
+        {
+          "label": "command-k-navigation",
+          "status": "pass",
+          "ms": 11905
+        },
+        {
+          "label": "command-k-prioritizes-attention",
+          "status": "pass",
+          "ms": 6376
+        },
+        {
+          "label": "unread-button-scrolls-to-first-offscreen-reply",
+          "status": "pass",
+          "ms": 9123
+        },
+        {
+          "label": "command-k-finds-agents",
+          "status": "pass",
+          "ms": 5838
+        },
+        {
+          "label": "command-k-rows-name-repo-and-branch",
+          "status": "pass",
+          "ms": 5228
+        },
+        {
+          "label": "recent-list-skips-automation-runs",
+          "status": "pass",
+          "ms": 10191
+        },
+        {
+          "label": "selection-survives-a-re-sort",
+          "status": "pass",
+          "ms": 34952
+        },
+        {
+          "label": "the-palette-row-is-the-drawer-s",
+          "status": "pass",
+          "ms": 9307
+        },
+        {
+          "label": "back-and-forward-live-in-the-page-bar",
+          "status": "pass",
+          "ms": 8713
+        },
+        {
+          "label": "palette-keyboard-hints-only-with-a-keyboard",
+          "status": "pass",
+          "ms": 9420
+        },
+        {
+          "label": "native-app-menu",
+          "status": "pass",
+          "ms": 8527
+        },
+        {
+          "label": "history-and-sent-file",
+          "status": "pass",
+          "ms": 15556
+        },
+        {
+          "label": "bracket-keys-walk-history",
+          "status": "pass",
+          "ms": 20146
+        },
+        {
+          "label": "cross-harness-skills",
+          "status": "pass",
+          "ms": 14378
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
