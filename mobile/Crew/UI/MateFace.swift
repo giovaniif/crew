@@ -174,11 +174,12 @@ struct MateFace: View {
         case .idle, .working:
             let close = blinking && mood != .thinking
             let ry: CGFloat = close ? 0.6 : (face == "calm" ? 4.2 : 7.5)
-            if face != "wink" { eye(36, 44, 5.6, ry) }
-            eye(64, 44, 5.6, ry)
+            eye(36, 44, 5.6, ry)
+            if face != "wink" { eye(64, 44, 5.6, ry) }
         }
         if glint {
-            for (x, y) in [(38.0, 41.0), (66.0, 41.0)] {
+            let eyes = face == "wink" ? [(38.0, 41.0)] : [(38.0, 41.0), (66.0, 41.0)]
+            for (x, y) in eyes {
                 let dot = CGRect(x: (x - 1.8) * u, y: (y - 1.8) * u, width: 3.6 * u, height: 3.6 * u)
                 context.fill(Path(ellipseIn: dot), with: .color(.white.opacity(0.9)))
             }

@@ -17,17 +17,8 @@ struct MatesHomeView: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                header
-                    .padding(.horizontal, 16)
-                    .padding(.top, 2)
-                if searching {
-                    searchField
-                        .padding(.horizontal, 16)
-                        .padding(.top, 8)
-                }
-                content
-            }
+            content
+                .safeAreaInset(edge: .top, spacing: 0) { topBar }
             tabBar
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -48,6 +39,24 @@ struct MatesHomeView: View {
 
     // MARK: Header
 
+    /// The header is an inset, not a row: the list's scroll edge effect then
+    /// starts under it instead of washing over the glass.
+    private var topBar: some View {
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 16)
+                .padding(.top, 2)
+            if searching {
+                searchField
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+            } else {
+                Color.clear.frame(height: 6)
+            }
+        }
+        .background(Color(uiColor: .systemBackground))
+    }
+
     private var header: some View {
         HStack(spacing: 8) {
             HostMenu(yard: yard)
@@ -67,6 +76,7 @@ struct MatesHomeView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("New mate")
+                .accessibilityIdentifier("new-agent")
                 Menu {
                     more
                 } label: {
@@ -76,6 +86,7 @@ struct MatesHomeView: View {
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("More")
+                .accessibilityIdentifier("compose-menu")
             }
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
@@ -84,6 +95,7 @@ struct MatesHomeView: View {
 
     @ViewBuilder private var more: some View {
         Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
+            .accessibilityIdentifier("new-session")
         Button("Message in Slack", systemImage: "bubble.left") { app.showSlackCompose = true }
         Button("Automations", systemImage: "clock.arrow.2.circlepath") { app.showAutomations = true }
         if let url = slackConnectorsURL(yard.host) {
@@ -175,6 +187,7 @@ struct MatesHomeView: View {
             ForEach(sessions) { session in
                 SessionRow(session: session, hostLabel: session.isRemote ? yard.hostLabel(session.host) : nil)
                     .tag(FeedRoute.session(session.id))
+                    .accessibilityIdentifier("session-row-\(session.id)")
                     .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
                     .contextMenu {
                         Button(session.pinned ? "Unpin" : "Pin", systemImage: session.pinned ? "pin.slash" : "pin") {
@@ -215,6 +228,7 @@ struct MatesHomeView: View {
     private func mateRow(_ entry: MateEntry) -> some View {
         MateRow(entry: entry)
             .tag(entry.route)
+            .accessibilityIdentifier("mate-row-\(entry.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
             .listRowSeparator(.hidden)
             .swipeActions(edge: .trailing) {
