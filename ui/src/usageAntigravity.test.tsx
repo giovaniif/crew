@@ -63,7 +63,7 @@ describe("Antigravity's limits", () => {
     expect(meters[3].resetsAt).toBeNull();
   });
 
-  test("a logged-in Antigravity has a chip with its fullest window and its plan on the card", () => {
+  test("a logged-in Antigravity has a chip with its fullest window", () => {
     const agyRow = row(subscriptionRows([source()], NOW), "antigravity")!;
     expect(agyRow.name).toBe("Antigravity · Default");
     expect(agyRow.meters).toHaveLength(4);
