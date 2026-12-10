@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "session:s1a25e89dd526",
+  "build": {
+    "sha": "a6a1037c56955a36a557a41d53d5756373d8e75a",
+    "short": "a6a1037",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-10T06:29:24.784Z"
+  },
+  "dir": ".verify/evidence/sidebar-cleanup-head-desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4552,
+      "steps": 13,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-cleanup-head-desktop/head-expanded-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-cleanup-head-desktop/head-collapsed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 11,
+          "eval": "(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); return button.left - rail.left <= 10; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

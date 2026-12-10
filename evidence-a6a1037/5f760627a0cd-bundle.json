@@ -1,0 +1,219 @@
+{
+  "v": 1,
+  "claim": "The wide sidebar carried arrows, a search field and a centred rail button: clutter the owner asked to cut. Its heading is now the name and the collapse button, the collapsed rail's button sits at the left, and the palette row is the phone drawer's only (⌘K and ⌘[ / ⌘] still work everywhere).",
+  "repo": "/home/giovani/.yard/wt/crew/sidebar",
+  "base": "e376caff572c471a6d178d38d839d49cdfc0a7bd",
+  "head": "a6a1037c56955a36a557a41d53d5756373d8e75a",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/layout.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/navigation.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/sidebar.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-10T06:24:04.163Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a24d91859b117e419ffc05b6308697bcad656bf1",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "9b604e1a9f585ccbbf70fe690ccf681907968c1042a97646161ac898c888d2eb"
+        },
+        {
+          "path": "p1-base-collapsed-desktop.png",
+          "sha256": "0592d65afb690f9e42023bf565865c678a72b46639dcd0e3b7a94f62784f7c55"
+        }
+      ],
+      "addedAt": "2026-12-10T06:24:28.369Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "a24d91859b117e419ffc05b6308697bcad656bf1",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "de48b4ba210b3dee7c2a24ef22b0967322390fe4606208104fafb97e96219d5f"
+        },
+        {
+          "path": "p2-base-expanded-desktop.png",
+          "sha256": "02810291e979bffdda49d702af0d2a421a9a3300d7d27e3235e6bbe9c507eb79"
+        }
+      ],
+      "addedAt": "2026-12-10T06:24:28.419Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "a24d91859b117e419ffc05b6308697bcad656bf1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "3e15825ee7bd497eeef2b8586bfdf96170b89f6e957030173e55d188a9a62034"
+        }
+      ],
+      "addedAt": "2026-12-10T06:24:28.472Z",
+      "cmd": "verify/yv map run navigation --recipe the-palette-row-is-the-drawer-s",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a6a1037c56955a36a557a41d53d5756373d8e75a",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "2386daf45983a8eb805f27d1d49db01b8fcfa059c9b474a8845a70922465b1a7"
+        },
+        {
+          "path": "p4-2-head-expanded-desktop.png",
+          "sha256": "1ac3923ba1bbb44b30af457b76cc75a0b52a9b01e0283589ec1f59dfa48a2fe1"
+        },
+        {
+          "path": "p4-2-head-collapsed-desktop.png",
+          "sha256": "c199ba60c3dbdefafd61a5a5dd04bce5348ed2e48745a2a41751ad4d5df0f1bc"
+        }
+      ],
+      "addedAt": "2026-12-10T06:29:45.855Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "a6a1037c56955a36a557a41d53d5756373d8e75a",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "f8aa18a40a0604282993e4ff4b921ebe5588918eaea0cba6b7c69e9e6d9c0a68"
+        },
+        {
+          "path": "p5-2-head-mobile-drawer-mobile.png",
+          "sha256": "2a99a5d6b2a15738b2f4be2acf4dece6fc913c00c004b4ef28c74301153a344e"
+        }
+      ],
+      "addedAt": "2026-12-10T06:29:45.904Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "a6a1037c56955a36a557a41d53d5756373d8e75a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "021e9ae78f8062843101e8a1850c7e72686bf6c9da451fc5c05ff69cff02793c"
+        }
+      ],
+      "addedAt": "2026-12-10T06:29:45.951Z",
+      "cmd": "(cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "design",
+      "at": "a6a1037c56955a36a557a41d53d5756373d8e75a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-design.json",
+          "sha256": "827f9e462040398380e0072002b8deff36586028eabde5f9f8d35191fcad6968"
+        }
+      ],
+      "addedAt": "2026-12-10T06:29:46.516Z",
+      "cmd": "verify/yv design-check --base e376caff572c",
+      "exit": 0
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "regression",
+      "at": "a6a1037c56955a36a557a41d53d5756373d8e75a",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p8-map-navigation.json",
+          "sha256": "ee5d150a54daa4a5ef132044b16c7a204f6bfde95e81e366554231d06732704b"
+        }
+      ],
+      "addedAt": "2026-12-10T06:29:46.608Z",
+      "cmd": "verify/yv map run navigation",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "navigation/compact-conversation-menu",
+        "navigation/command-k-navigation",
+        "navigation/command-k-prioritizes-attention",
+        "navigation/unread-button-scrolls-to-first-offscreen-reply",
+        "navigation/command-k-finds-agents",
+        "navigation/command-k-rows-name-repo-and-branch",
+        "navigation/recent-list-skips-automation-runs",
+        "navigation/selection-survives-a-re-sort",
+        "navigation/the-palette-row-is-the-drawer-s",
+        "navigation/back-and-forward-live-in-the-page-bar",
+        "navigation/palette-keyboard-hints-only-with-a-keyboard",
+        "navigation/native-app-menu",
+        "navigation/history-and-sent-file",
+        "navigation/bracket-keys-walk-history",
+        "navigation/cross-harness-skills"
+      ]
+    }
+  ]
+}

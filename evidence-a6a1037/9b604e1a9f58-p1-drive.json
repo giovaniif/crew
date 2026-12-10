@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "session:s1a25e89dd526",
+  "build": {
+    "sha": "a24d91859b117e419ffc05b6308697bcad656bf1",
+    "short": "a24d918",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-10T06:24:14.751Z"
+  },
+  "dir": ".verify/evidence/sidebar-cleanup-base",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2526,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-cleanup-base/base-collapsed-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 4,
+          "eval": "(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); return Math.round(button.left + button.width / 2 - (rail.left + rail.width / 2)); })()",
+          "value": 0
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
