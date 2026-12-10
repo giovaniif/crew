@@ -78,10 +78,12 @@ final class HomeFeedUITests: XCTestCase {
         let automations = app.buttons["Automations"]
         XCTAssertTrue(bar.exists && sessions.exists && automations.exists)
         XCTAssertTrue(app.buttons["Search"].exists)
-        // The bar floats over the list with the same side margins as the rows.
+        // The bar floats over the list, 16 pt from the screen edge, with the
+        // search button's own circle on the other side of it.
         XCTAssertEqual(bar.frame.midY, sessions.frame.midY, accuracy: 1)
-        XCTAssertEqual(bar.frame.minX, 16, accuracy: 2)
-        XCTAssertGreaterThanOrEqual(bar.frame.minX - app.frame.minX, 8)
+        XCTAssertEqual(app.frame.maxX - app.buttons["Search"].frame.maxX, 16, accuracy: 2)
+        XCTAssertEqual(app.frame.maxX - automations.frame.maxX, 78, accuracy: 3)
+        XCTAssertTrue(mate.label.contains("Needs you"), mate.label, "the Reviewer asks to merge, so it needs you")
 
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "Mates home on iPhone"
