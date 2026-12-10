@@ -9,6 +9,8 @@ struct SessionView: View {
     @Environment(\.openURL) private var openURL
     @State private var uploads: [UploadDraft] = []
     @State private var renaming = false
+    @State private var mateTab: MateTab = .chat
+    @State private var profileShown = false
     @State private var newTitle = ""
     @State private var attachmentPreview: URL?
     @State private var attachmentDirectory: URL?
@@ -78,18 +80,38 @@ struct SessionView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if let session, mate == nil { SessionHeader(session: session, yard: yard) }
+                if let mate {
+                    Picker("View", selection: $mateTab) {
+                        ForEach(MateTab.allCases) { tab in
+                            Text(tab == .slack ? "Slack \(yard.mateSlackThreads(mate).needsYou.count + yard.mateSlackThreads(mate).active.count + yard.mateSlackThreads(mate).done.count)" : tab.title).tag(tab)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.bottom, 4)
+                    .accessibilityIdentifier("mate-view-switch")
+                }
+                if mate == nil || mateTab == .chat {
                 if !yard.loaded(id) {
                     ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                 }
-                ForEach(rows) { row in
-                    rowView(row, matePaint: matePaint)
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    rowView(row, at: index, of: rows, mate: mate, matePaint: matePaint)
                 }
                 if running, !streamingLast(items, mate: mate != nil) {
-                    WorkingIndicator(since: mate == nil ? turnStart(items) : nil)
-                        .padding(.top, 2)
+                    if let mate {
+                        // The face is the indicator: one line in its voice, no steps.
+                        MateWorkingLine(mate: mate, line: MateWorking.line(items))
+                            .padding(.top, 2)
+                    } else {
+                        WorkingIndicator(since: turnStart(items))
+                            .padding(.top, 2)
+                    }
                 }
                 if session?.status == .queued, let reason = queuedReason(items) {
                     NoteLine(text: reason, symbol: "hourglass")
+                }
+                } else if let mate {
+                    MateSlackSessionsView(yard: yard, mate: mate)
                 }
                 Color.clear.frame(height: 4).id("end")
             }
@@ -149,6 +171,7 @@ struct SessionView: View {
                     QueuedMessages(pending: pending) { m, drop in yard.unqueue(id, messageId: m.id, drop: drop) }
                         .padding(.horizontal, 12)
                 }
+                if mate == nil || mateTab == .chat {
                 Composer(
                     text: draft, uploads: $uploads,
                     placeholder: placeholder(mateName: mate?.name),
@@ -159,6 +182,7 @@ struct SessionView: View {
                     upload: { name, mime, data in await yard.upload(name: name, mime: mime, data: data, sessionId: id, host: session?.host ?? "local") }
                 )
                 .frame(maxWidth: 760)
+                }
             }
         }
         .navigationTitle(session?.displayTitle ?? "Session")
@@ -166,11 +190,17 @@ struct SessionView: View {
         .toolbar {
             if let session, let agent = yard.agentOf(session) {
                 ToolbarItem(placement: .principal) {
-                    HStack(spacing: 6) {
-                        AgentAvatar(agent: agent, size: 34)
-                        Text(agent.name).font(.headline).lineLimit(1)
+                    Button {
+                        profileShown = true
+                    } label: {
+                        HStack(spacing: 6) {
+                            MateFace(color: agent.color, face: agent.face, mood: MateEntry.mood(agent, chat: session, offline: false), size: 30)
+                            Text(agent.name).font(.headline).lineLimit(1)
+                        }
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("agent-conversation-title")
+                    .accessibilityLabel("\(agent.name) profile")
                 }
             }
             ToolbarItem(placement: .topBarTrailing) { BugReportButton(yard: yard, page: "#/s/\(id)") }
@@ -213,6 +243,9 @@ struct SessionView: View {
         .fullScreenCover(item: $openedMarkdown) { source in
             MarkdownDocumentView(yard: yard, sessionId: id, source: source)
         }
+        .sheet(isPresented: $profileShown) {
+            if let mate { MateProfileView(yard: yard, mate: mate) }
+        }
     }
 
     private func openArtifact(_ reference: ArtifactReference) {
@@ -229,19 +262,37 @@ struct SessionView: View {
         return "Reply to \(mateName ?? session.engine.name)"
     }
 
+    /// Whether the row above is a message from the same side, so this bubble's
+    /// top corner tightens, and whether the row below is, so a mate's face comes
+    /// under the last reply of a run.
+    private func same(_ row: ThreadRow, _ other: ThreadRow?) -> Bool {
+        guard let other, case .item(let a) = row, case .item(let b) = other else { return false }
+        switch (a, b) {
+        case (.user, .user), (.assistant, .assistant): return true
+        default: return false
+        }
+    }
+
     @ViewBuilder
-    private func rowView(_ row: ThreadRow, matePaint: MatePaint?) -> some View {
+    private func rowView(_ row: ThreadRow, at index: Int, of rows: [ThreadRow], mate: AgentInfo?, matePaint: MatePaint?) -> some View {
+        let above = index > 0 ? rows[index - 1] : nil
+        let below = index + 1 < rows.count ? rows[index + 1] : nil
+        let topFlush = same(row, above)
         switch row {
         case .activity(_, let entries):
-            ThreadActivityView(entries: entries)
+            if let mate {
+                MateActivityChip(mate: mate, entries: entries)
+            } else {
+                ThreadActivityView(entries: entries)
+            }
         case .tools(_, let nodes):
             ToolGroupView(nodes: nodes)
         case .item(let item):
             switch item {
             case .user(_, let text, let attachments, let steered):
-                UserBubble(text: text, attachments: attachments, steered: steered, paint: matePaint, openAttachment: openAttachment)
+                UserBubble(text: text, attachments: attachments, steered: steered, topFlush: topFlush, openAttachment: openAttachment)
             case .assistant(_, _, let text, let streaming):
-                AssistantText(text: text, streaming: streaming, mate: matePaint != nil)
+                AssistantText(text: text, streaming: streaming, mate: mate, topFlush: topFlush, showFace: mate != nil && !same(row, below))
             case .reasoning(_, _, let text, let streaming):
                 ReasoningView(text: text, streaming: streaming)
             case .turn(_, let start, let end, let status):
@@ -253,7 +304,13 @@ struct SessionView: View {
             case .diff(_, let files):
                 DiffCard(files: files)
             case .approval(let a):
-                ApprovalCard(approval: a) { decision in yard.approve(id, requestId: a.requestId, decision: decision) }
+                if let mate, let matePaint {
+                    MateApprovalCard(approval: a, mate: mate, paint: matePaint) { decision in
+                        yard.approve(id, requestId: a.requestId, decision: decision)
+                    }
+                } else {
+                    ApprovalCard(approval: a) { decision in yard.approve(id, requestId: a.requestId, decision: decision) }
+                }
             case .error(_, let message):
                 ErrorCard(message: message)
             case .note(_, let text):
