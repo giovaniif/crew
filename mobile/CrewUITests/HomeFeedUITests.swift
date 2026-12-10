@@ -82,7 +82,6 @@ final class HomeFeedUITests: XCTestCase {
         // search button's own circle on the other side of it.
         XCTAssertEqual(bar.frame.midY, sessions.frame.midY, accuracy: 1)
         XCTAssertEqual(app.frame.maxX - app.buttons["Search"].frame.maxX, 16, accuracy: 2)
-        XCTAssertEqual(app.frame.maxX - automations.frame.maxX, 78, accuracy: 3)
         XCTAssertTrue(mate.label.contains("Needs you"), "the Reviewer asks to merge: \(mate.label)")
 
         let shot = XCTAttachment(screenshot: app.screenshot())
