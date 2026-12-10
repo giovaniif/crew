@@ -1,0 +1,67 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "acp-engines",
+      "at": "2026-12-10T13:51:33.924Z",
+      "counts": {
+        "pass": 10
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "picker-lists-opencode-and-grok",
+          "status": "pass",
+          "ms": 6893
+        },
+        {
+          "label": "opencode-session-streams-a-reply",
+          "status": "pass",
+          "ms": 7981
+        },
+        {
+          "label": "grok-command-asks-first",
+          "status": "pass",
+          "ms": 11356
+        },
+        {
+          "label": "opencode-hands-off-from-its-picker",
+          "status": "pass",
+          "ms": 3767
+        },
+        {
+          "label": "queued-message-waits-for-next-turn",
+          "status": "pass",
+          "ms": 10020
+        },
+        {
+          "label": "gemini-picker-session-and-approval",
+          "status": "pass",
+          "ms": 13254
+        },
+        {
+          "label": "opencode-setup-chip-has-no-effort",
+          "status": "pass",
+          "ms": 6822
+        },
+        {
+          "label": "gemini-separate-account-terminal-login",
+          "status": "pass",
+          "ms": 8525
+        },
+        {
+          "label": "antigravity-picker-effort-and-question",
+          "status": "pass",
+          "ms": 11969
+        },
+        {
+          "label": "antigravity-separate-account-terminal-login",
+          "status": "pass",
+          "ms": 9206
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

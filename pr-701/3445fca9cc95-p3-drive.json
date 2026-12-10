@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+    "short": "f79ae58",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-10T13:47:12.157Z"
+  },
+  "dir": ".verify/evidence/antigravity-head/desktop",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 6501,
+      "steps": 13,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/antigravity-head/desktop/question-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/antigravity-head/desktop/answered-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,279 @@
+{
+  "v": 1,
+  "claim": "Crew could not drive Google's Antigravity CLI (agy): there was no Antigravity engine, so its sign-in, models, modes and sessions were out of reach. Now it is an ACP engine like Gemini.",
+  "repo": "/home/giovani/.yard/wt/crew/antigravity",
+  "base": "2a51919701180ecaef670ce4c7eb856b14ada0fb",
+  "head": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/accounts.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/automations.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/engines.rs"
+    },
+    {
+      "status": "D",
+      "path": "crates/yardd/src/gemini.rs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/src/google.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/grok.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/login.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/tests/fake-codex/acp-agent.mjs"
+    },
+    {
+      "status": "A",
+      "path": "crates/yardd/tests/fake-codex/agy"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/Core/Models.swift"
+    },
+    {
+      "status": "M",
+      "path": "mobile/Crew/UI/Theme.swift"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/App.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/ConnectorsPage.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/EngineIcon.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/automations.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/engines.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/engines.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usage.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usage.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usageResets.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/acp-engines.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/logins.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/src/iso.ts"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-10T13:46:56.243Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "note",
+      "at": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-10T13:46:56.278Z",
+      "text": "no-repro: a new engine. On base there is no Antigravity anywhere (engines::ALL and ui ENGINES list five engines), so there is no broken flow to capture."
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-10T13:46:56.313Z",
+      "text": "no-failing-test: the new tests need the new engine and the fake agy, which do not exist on base; they cannot be committed alone without the engine name failing to parse rather than failing for the feature's reason."
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "3445fca9cc9517e185f9697c2244949838a2beefba882c9a0b81863f59cc165b"
+        },
+        {
+          "path": "p3-question-desktop.png",
+          "sha256": "75ab389ae3255ad8a76f470c1f8b58e4b9df203760a94f32a7983b528c8e868a"
+        },
+        {
+          "path": "p3-answered-desktop.png",
+          "sha256": "f99374714defe0418e3a854ed873cc914f6bb651006ff8e25424906783ccad8e"
+        }
+      ],
+      "addedAt": "2026-12-10T13:47:33.536Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "a51bf3d15b3df276e438ccef80e99f03e185bdce93d9a3b44dd0da376d1b3dbd"
+        },
+        {
+          "path": "p4-question-mobile.png",
+          "sha256": "e4b7273e80a414e479be310dff9ec4d37b7b88bcb983156aae3d2ba404cedfbf"
+        },
+        {
+          "path": "p4-answered-mobile.png",
+          "sha256": "5c06e3cea1a34c4f93f42125ffe27fd7aba728f0a1363d65f984f023fb74f1fe"
+        }
+      ],
+      "addedAt": "2026-12-10T13:47:33.580Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "ed2ad368d3ab32ccf4ee9555693f0a7740f098d2de68f222b931c34d632e02d1"
+        }
+      ],
+      "addedAt": "2026-12-10T13:47:33.633Z",
+      "cmd": "verify/yv design-check --base 2a5191970118",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "test",
+      "at": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-cmd.log",
+          "sha256": "24142e0974f63634adfbd7ca3b7115229d87b5cd97147432ea999445f0b260d6"
+        }
+      ],
+      "addedAt": "2026-12-10T13:47:37.812Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "f79ae58eef243deca1fa506d661ff058bdd2c82e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-map-acp-engines.json",
+          "sha256": "1eb77e3c8b1cdf943b5fa5d2e402e4850c4f79d2de5189a6cb0d7e01782e03e8"
+        }
+      ],
+      "addedAt": "2026-12-10T13:50:03.176Z",
+      "cmd": "verify/yv map run acp-engines",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "acp-engines/picker-lists-opencode-and-grok",
+        "acp-engines/opencode-session-streams-a-reply",
+        "acp-engines/grok-command-asks-first",
+        "acp-engines/opencode-hands-off-from-its-picker",
+        "acp-engines/queued-message-waits-for-next-turn",
+        "acp-engines/gemini-picker-session-and-approval",
+        "acp-engines/opencode-setup-chip-has-no-effort",
+        "acp-engines/gemini-separate-account-terminal-login",
+        "acp-engines/antigravity-picker-effort-and-question",
+        "acp-engines/antigravity-separate-account-terminal-login"
+      ]
+    }
+  ]
+}
