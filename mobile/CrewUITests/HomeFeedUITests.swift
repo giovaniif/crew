@@ -19,12 +19,13 @@ final class HomeFeedUITests: XCTestCase {
 
         // The coding detail lives in the "What I did" sheet now.
         XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
-        let steps = app.buttons["What I did"]
+        let steps = app.buttons["What I did · a step failed"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
         steps.tap()
         XCTAssertTrue(app.navigationBars["What I did · Reviewer"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Read sync.ts"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Check retry settings"].exists)
+        XCTAssertTrue(app.staticTexts["Check retry settings · failed"].exists)
+        XCTAssertTrue(app.buttons["What I did"].exists)
         app.buttons["Done"].tap()
 
         let expand = app.buttons["Show full reply"]
