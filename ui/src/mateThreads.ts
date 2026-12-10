@@ -19,8 +19,14 @@ export function placeRoute(place: SlackPlace): Route | null {
   return { page: "slack", team, channel, ...(thread ? { thread } : {}) };
 }
 
-/** "#eng-asks · thread", or the channel's own name. */
+/** What yardd names the place: "#general · thread · <subject>", or the channel. */
 export function placeLabel(place: SlackPlace): string {
+  return place.name;
+}
+
+/** "thread" beside a place that is one, unless its name already says so. */
+export function placeKind(place: SlackPlace): string | null {
   const [, , thread] = place.key.split("/");
-  return thread ? `${place.name} · thread` : place.name;
+  if (!thread) return null;
+  return place.name.toLowerCase().includes("thread") ? null : "thread";
 }
