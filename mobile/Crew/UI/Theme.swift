@@ -48,6 +48,7 @@ extension Engine {
         case .opencode: Color(red: 0.36, green: 0.4, blue: 0.47)
         case .grok: Color(red: 0.1, green: 0.1, blue: 0.1)
         case .gemini: Color(red: 0.26, green: 0.52, blue: 0.96)
+        case .antigravity: Color(red: 0.26, green: 0.52, blue: 0.96)
         }
     }
 
@@ -58,6 +59,7 @@ extension Engine {
         case .opencode: "curlybraces"
         case .grok: "xmark"
         case .gemini: "sparkle"
+        case .antigravity: "triangle"
         }
     }
 }
