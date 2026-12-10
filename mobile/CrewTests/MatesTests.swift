@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class MatesTests: XCTestCase {
-    private func yard(_ snapshot: [String: JSON]) -> Yard {
+    private func yard(_ snapshot: JSON) -> Yard {
         let transport = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: transport)
         yard.start()

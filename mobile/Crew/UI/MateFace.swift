@@ -125,7 +125,7 @@ struct MateFace: View {
 
     private func paint(_ context: inout GraphicsContext, _ box: CGSize) {
         // A local copy keeps the drawing helpers below from having to take it inout.
-        var context = context
+        let context = context
         let u = min(box.width, box.height) / 100
         let ink = Self.ink
         func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * u, y: y * u) }
