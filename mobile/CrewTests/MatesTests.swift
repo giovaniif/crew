@@ -72,6 +72,22 @@ final class MatesTests: XCTestCase {
         XCTAssertEqual(groups.rest.map(\.id), ["builder", "writer"], "the rest stay newest first")
     }
 
+    func testSessionsStoppedOnTheOwnerKeepTheirPlaceOnTheHome() {
+        let yard = yard([
+            "op": "snapshot",
+            "sessions": [
+                ["id": "s1", "title": "Waiting session", "updatedAt": 5_000, "status": "needs_approval"],
+                ["id": "s2", "title": "Failed session", "updatedAt": 6_000, "status": "error"],
+                ["id": "s3", "title": "Archived waiting", "updatedAt": 7_000, "status": "needs_approval", "archived": true],
+                ["id": "s4", "title": "Quiet session", "updatedAt": 8_000],
+                ["id": "a1", "title": "A mate's chat", "updatedAt": 9_000, "status": "needs_approval"]
+            ],
+            "agents": [["id": "mate", "name": "Mate", "chat": "a1"]]
+        ])
+
+        XCTAssertEqual(yard.sessionsNeedingYou.map(\.id), ["s2", "s1"], "a mate's waiting chat stays a mate, and an archived one stays archived")
+    }
+
     func testTheSessionsTabLeavesOutMatesChatsArchiveAndAutomationRuns() {
         let yard = yard([
             "op": "snapshot",

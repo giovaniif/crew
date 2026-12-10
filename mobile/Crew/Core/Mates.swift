@@ -71,6 +71,11 @@ struct MateEntry: Identifiable {
     }
 }
 
+extension SessionMeta {
+    /// It is stopped on the owner: an approval waits, or the turn failed.
+    var wantsOwner: Bool { status == .needsApproval || status == .error }
+}
+
 extension Yard {
     /// Every mate, with what it is doing, newest first.
     func mateEntries(now: Double = Date.now.timeIntervalSince1970 * 1000) -> [MateEntry] {
@@ -80,6 +85,13 @@ extension Yard {
             let status = AgentStatus(agent, chat: chat, now: now, offline: offline ? hostLabel(agent.host) : nil)
             return MateEntry(agent: agent, chat: chat, status: status, mood: MateEntry.mood(agent, chat: chat, offline: offline))
         }
+    }
+
+    /// Plain sessions stopped on the owner (an approval or an error), newest
+    /// first: they keep the home's Needs you top even though the rest of the
+    /// sessions moved under the Sessions tab.
+    var sessionsNeedingYou: [SessionMeta] {
+        homeSessions.filter { !$0.archived && $0.wantsOwner }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
     /// The sessions the Sessions tab lists: not archived, not a mate's chat, no automation runs.

@@ -152,17 +152,22 @@ struct MatesHomeView: View {
                 || entry.agent.about.localizedStandardContains(search)
         }
         let groups = MateEntry.needsYouFirst(all)
+        // A plain session waiting for an approval or stopped by an error still
+        // needs you: it keeps the top of the home, above the mates.
+        let sessions = yard.sessionsNeedingYou.filter { search.isEmpty || FeedItem.session($0).matches(search) }
         return List(selection: $app.selection) {
             title("Mates")
-            if !groups.needsYou.isEmpty {
+            offlineRow
+            if !sessions.isEmpty || !groups.needsYou.isEmpty {
                 section("Needs you")
+                ForEach(sessions) { session in sessionRow(session) }
                 ForEach(groups.needsYou) { entry in mateRow(entry) }
             }
             if !groups.rest.isEmpty {
                 section("All mates")
                 ForEach(groups.rest) { entry in mateRow(entry) }
             }
-            if all.isEmpty {
+            if all.isEmpty && sessions.isEmpty {
                 emptyMates(search)
             }
         }
@@ -175,36 +180,37 @@ struct MatesHomeView: View {
         @Bindable var app = app
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let sessions = yard.sessionTabSessions.filter { search.isEmpty || FeedItem.session($0).matches(search) }
+        // Searching still finds what was archived, so it can be brought back.
+        let archived = search.isEmpty ? [] : yard.homeSessions
+            .filter { $0.archived && FeedItem.session($0).matches(search) }
+            .sorted { $0.updatedAt > $1.updatedAt }
         return List(selection: $app.selection) {
             title("Sessions")
-            if sessions.isEmpty {
+            offlineRow
+            if sessions.isEmpty && archived.isEmpty {
                 ContentUnavailableView(
                     search.isEmpty ? "No sessions" : "No sessions found",
                     systemImage: "bubble.left.and.bubble.right",
                     description: Text(search.isEmpty ? "Start one with New session." : "Try another word."))
                     .listRowSeparator(.hidden)
             }
-            ForEach(sessions) { session in
-                SessionRow(session: session, hostLabel: session.isRemote ? yard.hostLabel(session.host) : nil)
-                    .tag(FeedRoute.session(session.id))
-                    .accessibilityIdentifier("session-row-\(session.id)")
-                    .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
-                    .contextMenu {
-                        Button(session.pinned ? "Unpin" : "Pin", systemImage: session.pinned ? "pin.slash" : "pin") {
-                            yard.setPinned(session.id, !session.pinned)
-                        }
-                        Button(session.archived ? "Unarchive" : "Archive", systemImage: "archivebox") {
-                            yard.setArchived(session.id, !session.archived)
-                        }
-                        if session.status == .running {
-                            Button("Stop", systemImage: "stop.circle", role: .destructive) { yard.interrupt(session.id) }
-                        }
-                    }
+            ForEach(sessions) { session in sessionRow(session) }
+            if !archived.isEmpty {
+                section("Archived")
+                ForEach(archived) { session in sessionRow(session) }
             }
         }
         .listStyle(.plain)
         .contentMargins(.bottom, 100, for: .scrollContent)
         .refreshable { yard.resume() }
+    }
+
+    @ViewBuilder private var offlineRow: some View {
+        if case .offline(let why) = yard.link {
+            OfflineRow(reason: why) { yard.resume() }
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+        }
     }
 
     // MARK: Rows
@@ -225,12 +231,50 @@ struct MatesHomeView: View {
             .listRowSeparator(.hidden)
     }
 
+    private func sessionRow(_ session: SessionMeta) -> some View {
+        SessionRow(session: session, hostLabel: session.isRemote ? yard.hostLabel(session.host) : nil)
+            .tag(FeedRoute.session(session.id))
+            .accessibilityIdentifier("session-row-\(session.id)")
+            .listRowInsets(EdgeInsets(top: 6, leading: 20, bottom: 6, trailing: 20))
+            .swipeActions(edge: .leading) {
+                Button(session.pinned ? "Unpin" : "Pin", systemImage: session.pinned ? "pin.slash" : "pin") {
+                    yard.setPinned(session.id, !session.pinned)
+                }
+                .tint(.yardWarn)
+            }
+            .swipeActions(edge: .trailing) {
+                Button(session.archived ? "Unarchive" : "Archive", systemImage: "archivebox") {
+                    yard.setArchived(session.id, !session.archived)
+                }
+                .tint(.indigo)
+            }
+            .contextMenu {
+                Button(session.pinned ? "Unpin" : "Pin", systemImage: session.pinned ? "pin.slash" : "pin") {
+                    yard.setPinned(session.id, !session.pinned)
+                }
+                Button(session.archived ? "Unarchive" : "Archive", systemImage: "archivebox") {
+                    yard.setArchived(session.id, !session.archived)
+                }
+                if session.status == .running {
+                    Button("Stop", systemImage: "stop.circle", role: .destructive) { yard.interrupt(session.id) }
+                }
+            }
+    }
+
     private func mateRow(_ entry: MateEntry) -> some View {
         MateRow(entry: entry)
             .tag(entry.route)
             .accessibilityIdentifier("mate-row-\(entry.id)")
             .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
             .listRowSeparator(.hidden)
+            .swipeActions(edge: .leading) {
+                if let chat = entry.chat {
+                    Button(chat.pinned ? "Unpin" : "Pin", systemImage: chat.pinned ? "pin.slash" : "pin") {
+                        yard.setPinned(chat.id, !chat.pinned)
+                    }
+                    .tint(.yardWarn)
+                }
+            }
             .swipeActions(edge: .trailing) {
                 if !entry.agent.builtin {
                     Button("Delete", systemImage: "trash", role: .destructive) { deleting = entry.agent }
