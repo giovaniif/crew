@@ -88,6 +88,27 @@ final class MatesTests: XCTestCase {
         XCTAssertEqual(yard.sessionsNeedingYou.map(\.id), ["s2", "s1"], "a mate's waiting chat stays a mate, and an archived one stays archived")
     }
 
+    func testPinnedComeFirstOnThePhone() {
+        let yard = yard([
+            "op": "snapshot",
+            "sessions": [
+                ["id": "s1", "title": "Newest", "updatedAt": 9_000],
+                ["id": "s2", "title": "Pinned, older", "updatedAt": 2_000, "pinned": true],
+                ["id": "a1", "title": "Plain chat", "updatedAt": 8_000],
+                ["id": "a2", "title": "Pinned chat", "updatedAt": 1_000, "pinned": true]
+            ],
+            "agents": [
+                ["id": "plain", "name": "Plain", "chat": "a1"],
+                ["id": "pinned", "name": "Pinned", "chat": "a2"]
+            ]
+        ])
+
+        XCTAssertEqual(yard.sessionTabSessions.map(\.id), ["s2", "s1"], "a pinned session stays at the top")
+        let groups = MateEntry.needsYouFirst(yard.mateEntries(now: 10_000))
+        XCTAssertEqual(groups.rest.map(\.id), ["pinned", "plain"], "a pinned mate stays at the top")
+        XCTAssertEqual(groups.rest.first?.pinned, true)
+    }
+
     func testTheSessionsTabLeavesOutMatesChatsArchiveAndAutomationRuns() {
         let yard = yard([
             "op": "snapshot",

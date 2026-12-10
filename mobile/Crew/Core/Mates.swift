@@ -37,6 +37,11 @@ struct MateEntry: Identifiable {
     var id: String { agent.id }
     /// Waiting on the owner: it asked something, or its turn needs approval.
     var needsYou: Bool { mood == .waiting }
+    /// Its conversation is pinned, so it stays at the top of its group.
+    var pinned: Bool { chat?.pinned == true }
+    /// The second line: the host it is on when that is why it is blocked,
+    /// otherwise what it is doing.
+    var line: String { status.tone == .offline ? status.text : mood.phrase }
     var updatedAt: Double { chat?.updatedAt ?? 0 }
     var route: FeedRoute { chat.map { .session($0.id) } ?? .agent(agent.id) }
     /// The last message, its runs of whitespace cut to one space so the row stays one line.
@@ -45,9 +50,10 @@ struct MateEntry: Identifiable {
         return said.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
-    /// The mates that want the owner first, each group newest first.
+    /// Pinned mates first, then newest first, in each of the two groups.
     static func needsYouFirst(_ entries: [MateEntry]) -> (needsYou: [MateEntry], rest: [MateEntry]) {
         let sorted = entries.sorted { left, right in
+            if left.pinned != right.pinned { return left.pinned }
             if left.updatedAt != right.updatedAt { return left.updatedAt > right.updatedAt }
             return left.agent.name.localizedStandardCompare(right.agent.name) == .orderedAscending
         }
@@ -96,6 +102,9 @@ extension Yard {
 
     /// The sessions the Sessions tab lists: not archived, not a mate's chat, no automation runs.
     var sessionTabSessions: [SessionMeta] {
-        homeSessions.filter { !$0.archived }.sorted { $0.updatedAt > $1.updatedAt }
+        homeSessions.filter { !$0.archived }.sorted { left, right in
+            if left.pinned != right.pinned { return left.pinned }
+            return left.updatedAt > right.updatedAt
+        }
     }
 }

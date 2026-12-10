@@ -245,6 +245,7 @@ struct MatesHomeView: View {
             .swipeActions(edge: .trailing) {
                 Button(session.archived ? "Unarchive" : "Archive", systemImage: "archivebox") {
                     yard.setArchived(session.id, !session.archived)
+                    if !session.archived, app.selected == session.id { app.selected = nil }
                 }
                 .tint(.indigo)
             }
@@ -372,6 +373,11 @@ struct MateRow: View {
                     Text(entry.agent.name)
                         .font(.system(size: 17, weight: .semibold))
                         .lineLimit(1)
+                    if entry.pinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
                     Spacer(minLength: 0)
                     if let chat = entry.chat {
                         Text(shortAge(chat.updated))
@@ -393,7 +399,7 @@ struct MateRow: View {
                             .fill(paint.accent)
                             .frame(width: 8, height: 8)
                     }
-                    Text(entry.mood.phrase)
+                    Text(entry.line)
                         .font(.system(size: 15, weight: .semibold))
                         .lineLimit(1)
                 }
