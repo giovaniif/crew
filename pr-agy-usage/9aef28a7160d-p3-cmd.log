@@ -1,0 +1,136 @@
+$ cd ui && bun test src/usageAntigravity.test.tsx
+# exit 1 after 236 ms at 6b4e5283f434c0d9e1e61dcc1196a4a5ad51adfa
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/usageAntigravity.test.tsx:
+44 | const bar = (sources: SubscriptionSource[]) =>
+45 |   renderToStaticMarkup(<UsageBar sources={sources} onManageAccounts={() => {}} onManage={() => {}} onRefresh={async () => ({})} onReset={async () => ({})} />);
+46 | 
+47 | describe("Antigravity's limits", () => {
+48 |   test("Antigravity reports limits, Gemini still none", () => {
+49 |     expect(reportsLimits("antigravity")).toBe(true);
+                                              ^
+error: expect(received).toBe(expected)
+
+Expected: true
+Received: false
+
+      at <anonymous> (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/usageAntigravity.test.tsx:49:42)
+(fail) Antigravity's limits > Antigravity reports limits, Gemini still none [3.73ms]
+51 |     expect(noLimitsNote()).toBe("Gemini doesn't report subscription limits.");
+52 |   });
+53 | 
+54 |   test("every bucket is a meter, each group's 5-hour before its week", () => {
+55 |     const meters = metersFor("antigravity", { antigravity: agy(0.91) } as any, NOW);
+56 |     expect(meters.map((m) => [m.label, Math.round(m.percent)])).toEqual([
+                                                                     ^
+error: expect(received).toEqual(expected)
+
+- [
+-   [
+-     "5-hour · Gemini",
+-     91,
+-   ],
+-   [
+-     "Week · Gemini",
+-     12,
+-   ],
+-   [
+-     "5-hour · Claude and GPT",
+-     30,
+-   ],
+-   [
+-     "Week · Claude and GPT",
+-     0,
+-   ],
+- ]
++ []
+
+- Expected  - 18
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/usageAntigravity.test.tsx:56:65)
+(fail) Antigravity's limits > every bucket is a meter, each group's 5-hour before its week [2.78ms]
+63 |     expect(meters[3].resetsAt).toBeNull();
+64 |   });
+65 | 
+66 |   test("a logged-in Antigravity has a chip with its fullest window and its plan on the card", () => {
+67 |     const agyRow = row(subscriptionRows([source()], NOW), "antigravity")!;
+68 |     expect(agyRow.name).toBe("Antigravity · Default");
+                ^
+TypeError: undefined is not an object (evaluating 'agyRow.name')
+      at <anonymous> (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/usageAntigravity.test.tsx:68:12)
+(fail) Antigravity's limits > a logged-in Antigravity has a chip with its fullest window and its plan on the card [0.99ms]
+77 |     const rows = subscriptionRows([
+78 |       source({ usage: { antigravity: agy(0.2) } as any }),
+79 |       source({ host: "box", usage: { antigravity: agy(0.6, at(NOW + 4 * HOUR)) } as any }),
+80 |     ], NOW);
+81 |     const agyRows = rows.filter((r) => r.engine === "antigravity");
+82 |     expect(agyRows).toHaveLength(1);
+                         ^
+error: expect(received).toHaveLength(expected)
+
+Expected length: 1
+Received length: 0
+
+      at <anonymous> (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/usageAntigravity.test.tsx:82:21)
+(fail) Antigravity's limits > the newest report wins across hosts, as for the other engines [0.23ms]
+83 | }
+84 | 
+85 | /** The meter a chip shows: its account's fullest. None for an account that
+86 |  *  needs sign-in: its last report outlives the login, but is not shown. */
+87 | export function chipMeter(row: Row): Meter | undefined {
+88 |   if (row.loggedIn === false) return undefined;
+           ^
+TypeError: undefined is not an object (evaluating 'row.loggedIn')
+      at chipMeter (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/UsageMeters.tsx:88:7)
+      at <anonymous> (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/usageAntigravity.test.tsx:89:12)
+(fail) Antigravity's limits > signed out: Sign in, not the last report [0.26ms]
+91 |   });
+92 | 
+93 |   test("an added account has no source for its limits, so no chip of its own", () => {
+94 |     // `agy usage` takes no profile flags: it reads only the default sign-in.
+95 |     const rows = subscriptionRows([source({ accounts: [{ id: "acct_agy", engine: "antigravity", name: "TEST-Work" }] })], NOW);
+96 |     expect(rows.filter((r) => r.engine === "antigravity").map((r) => r.name)).toEqual(["Antigravity · Default"]);
+                                                                                   ^
+error: expect(received).toEqual(expected)
+
+- [
+-   "Antigravity · Default",
+- ]
++ []
+
+- Expected  - 3
++ Received  + 1
+
+      at <anonymous> (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/usageAntigravity.test.tsx:96:79)
+(fail) Antigravity's limits > an added account has no source for its limits, so no chip of its own [0.22ms]
+ 99 |   test("Gemini still has no chip", () => {
+100 |     expect(row(subscriptionRows([source()], NOW), "gemini")).toBeUndefined();
+101 |   });
+102 | 
+103 |   test("scheduled runs do not use Antigravity's figures (yardd's automations read none)", () => {
+104 |     expect(A.usageCaps("antigravity", true)).toMatchObject({
+                                                   ^
+error: expect(received).toMatchObject(expected)
+
+@@ -2,4 +2,5 @@
+    "fiveHour": false,
+-   "note": "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it.",
++   "note": "Antigravity doesn't report usage limits, so these can't skip its runs.",
+    "week": false,
++   "weekLabel": "When weekly usage is above",
+  }
+
+- Expected  - 1
++ Received  + 2
+
+      at <anonymous> (/home/giovani/.yard/wt/crew/all-engine-chips/ui/src/usageAntigravity.test.tsx:104:46)
+(fail) Antigravity's limits > scheduled runs do not use Antigravity's figures (yardd's automations read none) [1.47ms]
+
+ 1 pass
+ 7 fail
+ 6 expect() calls
+Ran 8 tests across 1 file. [225.00ms]

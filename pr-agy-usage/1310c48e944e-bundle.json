@@ -1,0 +1,344 @@
+{
+  "v": 1,
+  "claim": "The usage bar had no chip for Antigravity: yardd read no limits for it, though agy 1.5.22+ reports its own 5-hour and weekly quota per model group with 'agy usage --json' (no turn). Now its Default sign-in has a chip, card and Subscriptions row with those windows; Gemini, which exposes no quota outside its TUI, is unchanged.",
+  "repo": "/home/giovani/.yard/wt/crew/all-engine-chips",
+  "base": "6dafbba9737065bb7064fdf50d49243a48d2f5e9",
+  "head": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+  "changed": [
+    {
+      "status": "M",
+      "path": "crates/yardd/src/acp.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/google.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/usage.rs"
+    },
+    {
+      "status": "M",
+      "path": "crates/yardd/src/ws.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/automations.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/automations.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usage.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usage.ts"
+    },
+    {
+      "status": "A",
+      "path": "ui/src/usageAntigravity.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "ui/src/usageResets.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/acp-engines.md"
+    },
+    {
+      "status": "M",
+      "path": "verify/features/usage.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-10T15:14:33.964Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6dafbba9737065bb7064fdf50d49243a48d2f5e9",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "ea4050f32b803d204f08fbf4f68302b13f413eb1c5f366fa8f2863d9d99ba9d1"
+        },
+        {
+          "path": "p1-usage-bar-desktop.png",
+          "sha256": "1729a72e4aad6d313c9bac015e52bc4001cbda519388a34c88ff9a07266a6006"
+        }
+      ],
+      "addedAt": "2026-12-10T15:17:38.571Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "note",
+      "at": "6dafbba9737065bb7064fdf50d49243a48d2f5e9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-10T15:17:38.620Z",
+      "text": "base-state: on this iso (real agy 1.5.28, prompt-free) engines.status reports antigravity installed, loggedIn true, plan Google AI Ultra, yet the bar has no Antigravity chip. Gemini is not installed on this host."
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "6b4e5283f434c0d9e1e61dcc1196a4a5ad51adfa",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "9aef28a7160d7ac74f7db9466fc4217ff1a7f1e238c46e30b4b16da3ee343e32"
+        }
+      ],
+      "addedAt": "2026-12-10T15:17:38.709Z",
+      "cmd": "cd ui && bun test src/usageAntigravity.test.tsx",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "44332086adc58f7e244d19be08ccb4620b92bf702d947e228a4e14985944dd85"
+        },
+        {
+          "path": "p4-usage-bar-desktop.png",
+          "sha256": "a60e07f72a5075d1a83b42fbe4af8e6f3c09cdcfccfb1eaf487d557dfdd23135"
+        },
+        {
+          "path": "p4-antigravity-card-desktop.png",
+          "sha256": "3c4d236a8a9e9a9a73ca3042b1d7cee622a76cb5ec1302a37a6788a6e478fc13"
+        }
+      ],
+      "addedAt": "2026-12-10T15:23:16.693Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-drive.json",
+          "sha256": "4cb2b48e8170c066dd0e9ed510514cfaf44161a3bedc378f60b8f859a63c968d"
+        },
+        {
+          "path": "p5-subscriptions-desktop.png",
+          "sha256": "0a37364e066629060637f489d14f708fe9b9b4cc3bfc2feaacfbced075a5f570"
+        }
+      ],
+      "addedAt": "2026-12-10T15:23:16.742Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "fix",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p6-drive.json",
+          "sha256": "d385f9030fb263c6cbe267662f2fe9a795d871a845728f4b09e3a8a92e5c3008"
+        },
+        {
+          "path": "p6-usage-bar-mobile.png",
+          "sha256": "d0550e109cfbd0671daf824691bfceb70c39d92dd9cafb63f34bd61962e1dd9b"
+        },
+        {
+          "path": "p6-antigravity-card-mobile.png",
+          "sha256": "578f4afb4a4e4389e807053d0f41d990265b01c50444f6bd92c1eb80d2fe6f5d"
+        }
+      ],
+      "addedAt": "2026-12-10T15:23:16.796Z",
+      "failedApi": []
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "fix",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p7-drive.json",
+          "sha256": "5e2659d8f9f9c5dc441cde099990650d895b9b3c19d5aa4aa3e4eeb2a7d9e1c2"
+        },
+        {
+          "path": "p7-subscriptions-mobile.png",
+          "sha256": "283e1eb43579e3154502d9be85651bd1f21aa3f7e2e46b404f769c43ac825ca2"
+        }
+      ],
+      "addedAt": "2026-12-10T15:23:16.847Z",
+      "failedApi": []
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "note",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-10T15:23:16.893Z",
+      "text": "real-engines: head proofs ran on an isolated yardd (yv iso up --engines real --scripted-claude, own port and temp data dir, never 47717) with the real agy 1.5.28, whose 'agy usage --json' read the account's quota without a turn; Refresh re-ran it with no error. Claude was the scripted sidecar; no model turn ran on any engine."
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "design",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-design.json",
+          "sha256": "602fd8ac06f265b7df6ae1cc1a296505d3829d5bd14cb0dc28cee7f74923b1d6"
+        }
+      ],
+      "addedAt": "2026-12-10T15:23:16.958Z",
+      "cmd": "verify/yv design-check --base 6dafbba97370",
+      "exit": 0
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "regression",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p10-map-usage.json",
+          "sha256": "391468cc95af73239cdb3be89b460b5ed71c5b28d8d24d99c4062fea9ebb25f0"
+        }
+      ],
+      "addedAt": "2026-12-10T15:23:21.702Z",
+      "cmd": "verify/yv map run usage",
+      "exit": 1,
+      "failingRecipes": [
+        "usage/subscriptions-note-names-every-silent-engine",
+        "usage/every-window-reset-at-a-glance"
+      ],
+      "passingRecipes": [
+        "usage/usage-bar-at-the-bottom",
+        "usage/usage-bar-includes-opencode",
+        "usage/signed-in-opencode-go-usage",
+        "usage/usage-card-claude",
+        "usage/picker-has-no-meters",
+        "usage/picker-other-engine-collapsed",
+        "usage/picker-current-model-marked",
+        "usage/meters-zero-after-reset",
+        "usage/claude-usage-after-restart",
+        "usage/strip-names-every-account",
+        "usage/picker-names-the-account",
+        "usage/sign-in-from-usage-while-on-hosts",
+        "usage/use-a-claude-reset",
+        "usage/use-a-codex-reset",
+        "usage/claude-resumes-after-the-five-hour-limit"
+      ]
+    },
+    {
+      "id": 11,
+      "ref": "base",
+      "kind": "regression",
+      "at": "6dafbba9737065bb7064fdf50d49243a48d2f5e9",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p11-map-usage.json",
+          "sha256": "0ba0bf2f31cf85d52e725276186e6dbe906e3eb0f2bbc49d2f5965012d3d7f71"
+        }
+      ],
+      "addedAt": "2026-12-10T15:28:19.090Z",
+      "cmd": "verify/yv map run usage",
+      "exit": 1,
+      "failingRecipes": [
+        "usage/subscriptions-note-names-every-silent-engine",
+        "usage/every-window-reset-at-a-glance"
+      ],
+      "passingRecipes": [
+        "usage/usage-bar-at-the-bottom",
+        "usage/usage-bar-includes-opencode",
+        "usage/signed-in-opencode-go-usage",
+        "usage/usage-card-claude",
+        "usage/picker-has-no-meters",
+        "usage/picker-other-engine-collapsed",
+        "usage/picker-current-model-marked",
+        "usage/meters-zero-after-reset",
+        "usage/claude-usage-after-restart",
+        "usage/strip-names-every-account",
+        "usage/picker-names-the-account",
+        "usage/sign-in-from-usage-while-on-hosts",
+        "usage/use-a-claude-reset",
+        "usage/use-a-codex-reset",
+        "usage/claude-resumes-after-the-five-hour-limit"
+      ]
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "test",
+      "at": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p12-cmd.log",
+          "sha256": "0641c485d5a980df509978b6b63de473d1bc53e39bba14912142d77ab83de06d"
+        }
+      ],
+      "addedAt": "2026-12-10T15:33:32.534Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd ui && bun test)",
+      "exit": 0
+    }
+  ]
+}

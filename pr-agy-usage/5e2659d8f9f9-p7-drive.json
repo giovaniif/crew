@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "848a9631444db66c11f40c0f2be49a55f8ecf598",
+    "short": "848a963",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-10T15:22:31.048Z"
+  },
+  "dir": ".verify/evidence/agy-usage-head-sub-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3367,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/agy-usage-head-sub-mobile/subscriptions-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { location.hash = \"#/subscriptions\"; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
