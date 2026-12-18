@@ -117,6 +117,11 @@ async fn codex_status(app: &Arc<App>, account: &str) -> Value {
     };
     match client.request("account/read", json!({})).await {
         Ok(res) => {
+            // Codex may have been installed or signed in after yardd's
+            // startup probe failed, leaving its model list empty.
+            if !app.has_models("codex") {
+                let _ = crate::codex::load_models(app, account).await;
+            }
             let account = &res["account"];
             json!({
                 "installed": true,
