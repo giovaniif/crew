@@ -38,9 +38,6 @@ struct MainView: View {
     var body: some View {
         @Bindable var app = app
         split
-        .sheet(isPresented: $app.showSlackCompose) {
-            NewSlackMessageView(yard: yard)
-        }
         .sheet(item: $app.agentForm) { route in
             AgentFormView(yard: yard, id: route.id)
         }

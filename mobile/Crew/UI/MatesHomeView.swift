@@ -96,7 +96,6 @@ struct MatesHomeView: View {
     @ViewBuilder private var more: some View {
         Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
             .accessibilityIdentifier("new-session")
-        Button("Message in Slack", systemImage: "bubble.left") { app.showSlackCompose = true }
         Button("Automations", systemImage: "clock.arrow.2.circlepath") { app.showAutomations = true }
         if let url = slackConnectorsURL(yard.host) {
             Link(destination: url) { Label("Connectors", systemImage: "powerplug") }

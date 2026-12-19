@@ -32,7 +32,6 @@ final class AppModel {
     /// Text the next Slack reply box opens with (the demo's screenshots).
     var slackDraft: String?
     var showAutomations = false
-    var showSlackCompose = false
     /// The agent form: an agent's id, or `new`.
     var agentForm: FormRoute?
     /// The automation form: `host` and the automation's id, or `new`.
