@@ -211,6 +211,21 @@ for vp in desktop mobile; do
 done
 ```
 
+### voice-mode-by-the-host-webkit-policy
+Hands-free voice mode keeps hearing after its first message under the same
+WebKit policy: it listens again after reading the answer, outside any click's
+gesture, so the recorder reuses the AudioContext the click made (one per page,
+kept open) instead of making a new suspended one. Two messages must be sent
+and both answers read aloud. Same iso, fake microphone and policy wrapper as
+above.
+
+```sh
+export YV_FAKE_AUDIO=$PWD/fake-mic.wav
+for vp in desktop mobile; do
+  yv drive 'session:{{sid_echo}}' --viewport $vp --steps '[{"eval":"(()=>{const Real=window.AudioContext||window.webkitAudioContext;window.__gesture=false;document.addEventListener(\"click\",()=>{window.__gesture=true;setTimeout(()=>{window.__gesture=false},0)},true);function SafariLike(...a){const ctx=new Real(...a);const resume=ctx.resume.bind(ctx);if(!window.__gesture){ctx.suspend();ctx.resume=()=>window.__gesture?resume():Promise.resolve()}return ctx}window.AudioContext=SafariLike;window.webkitAudioContext=SafariLike;window.__said=[];window.SpeechSynthesisUtterance=class{constructor(t){this.text=t}};Object.defineProperty(window,\"speechSynthesis\",{configurable:true,value:{speak(u){window.__said.push(u.text);setTimeout(()=>u.onend&&u.onend(),300)},cancel(){}}});return 1})()"},{"expect":"label:Message"},{"wait":2500},{"eval":"(window.__before=(document.querySelector(\".thread\")?.textContent.match(/Echo:/g)||[]).length,1)"},{"click":"role:button:Voice mode"},{"expect":"css:.voice-bar","text":"Listening"},{"wait":30000},{"eval":"(()=>{const n=(document.querySelector(\".thread\")?.textContent.match(/Echo:/g)||[]).length;return n-window.__before>=2&&window.__said.filter(t=>/^Echo:/.test(t)).length>=2})()","equals":true},{"shot":"voice-mode-by-the-host-webkit"},{"click":"role:button:Turn off"},{"expect":"css:.voice-bar","count":0}]'
+done
+```
+
 ### voice-mode-by-the-host
 Voice mode on the same iso and recording: it hears the words, sends them after
 the pause, and reads the echo aloud (`speechSynthesis` is stubbed: headless
