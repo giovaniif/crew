@@ -4,8 +4,6 @@ import SwiftUI
 /// of the session working there (design: "Mate's Slack sessions · iPhone").
 struct MateSlackThread: Identifiable {
     let key: String
-    let team: String
-    let channel: String
     let thread: String?
     let name: String
     let session: SessionMeta?
@@ -19,7 +17,12 @@ struct MateSlackThread: Identifiable {
         return said.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
     /// "#eng-alerts · thread", or the channel alone.
-    var label: String { thread == nil || thread!.isEmpty ? name : "\(name) · thread" }
+    var label: String {
+        guard let thread, !thread.isEmpty, !name.localizedCaseInsensitiveContains("thread") else { return name }
+        return "\(name) · thread"
+    }
+    // A mate's Slack app can have access even when the owner has no inbox.
+    var route: FeedRoute? { session.map { .session($0.id) } }
 }
 
 extension Yard {
@@ -33,7 +36,7 @@ extension Yard {
             let chat = place["sessionId"].string.flatMap { sessions[$0] }
             let mood = MateEntry.mood(agent, chat: chat, offline: agent.host != "local" && !isOnline(agent.host))
             return MateSlackThread(
-                key: key, team: parts[0], channel: parts[1], thread: parts.count > 2 && !parts[2].isEmpty ? parts[2] : nil,
+                key: key, thread: parts.count > 2 && !parts[2].isEmpty ? parts[2] : nil,
                 name: place["name"].string ?? "#\(parts[1])", session: chat, mood: mood)
         }
         .sorted { ($0.session?.updatedAt ?? 0) > ($1.session?.updatedAt ?? 0) }
@@ -70,7 +73,7 @@ struct MateSlackSessionsView: View {
             group("Needs you", groups.needsYou, paint: paint)
             group("Active", groups.active, paint: paint)
             group("Done", groups.done, paint: paint)
-            Text("Every Slack thread \(mate.name) is asked in becomes its own conversation here. Your replies post back to the thread.")
+            Text("Every Slack thread \(mate.name) is asked in becomes its own conversation here.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.top, 14)
@@ -92,7 +95,7 @@ struct MateSlackSessionsView: View {
 
     private func row(_ thread: MateSlackThread, paint: MatePaint) -> some View {
         Button {
-            open(thread)
+            if let route = thread.route { app.selection = route }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -126,15 +129,7 @@ struct MateSlackSessionsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-    }
-
-    private func open(_ thread: MateSlackThread) {
-        app.selection = .slack(team: thread.team, channel: thread.channel)
-        if let ts = thread.thread, !ts.isEmpty {
-            app.slackPath = [.thread(team: thread.team, channel: thread.channel, ts: ts)]
-        } else {
-            app.slackPath = []
-        }
+        .disabled(thread.route == nil)
     }
 }
 
