@@ -44,8 +44,8 @@ D=$(mktemp -d /tmp/yv-fake-slack-XXXXXX)
 bun verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
 echo $! > "$D/pid"
 for i in $(seq 100); do [ -s "$D/port" ] && break; sleep 0.1; done
-# Exercise the opt-in legacy inbox alongside the bots. Navigation covers the default.
-yv iso up --env "YARD_PERSONAL_SLACK=1,YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000,YARD_SLACK_READ_MS=500"
+# Exercise the opt-in legacy inbox alongside the bots. Use YARD_PERSONAL_SLACK=0 for the default bot-only interface.
+yv iso up --env "YARD_PERSONAL_SLACK=${YARD_PERSONAL_SLACK:-1},YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000,YARD_SLACK_READ_MS=500"
 cat > "$D/drive.sh" <<'SH'
 slack_drive() {
   local name="$1"

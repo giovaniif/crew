@@ -266,7 +266,11 @@ export function App() {
       if (c.muted === null && slackChannelMuted(c, muted)) actions.slackMute(c.team, c.id, true, true);
     }
   }, [actions, inboxOnline, muted, yardState.slackInbox]);
-  const state = { ...yardState, slackInbox: personal ? slackInboxWithMutes(yardState.slackInbox, muted) : [] };
+  // Keep the mate’s mirrored DM so opening its chat can mark it read on Slack.
+  const slackInbox = personal
+    ? slackInboxWithMutes(yardState.slackInbox, muted)
+    : yardState.slackInbox.filter((c) => mateOfDm(c, yardState.agents, yardState.slack?.agentApps));
+  const state = { ...yardState, slackInbox };
   const { route } = state;
   const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
   const sidebarSessions = Object.values(state.sessions).filter((s) => {
