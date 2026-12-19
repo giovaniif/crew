@@ -123,9 +123,6 @@ export function runAgent({ engine, state, account, loggedIn }) {
         JSON.stringify({ engine, account, sessionId: sid, model: s.model, effort: s.effort, mode: s.mode, prompt: params.prompt }) + "\n",
       );
     }
-    // OpenCode reports context used by the last step, not cumulative billing.
-    const usage = text.trimEnd().match(/\[used=(\d+)\]$/);
-    if (usage) update(sid, { sessionUpdate: "usage_update", used: Number(usage[1]), size: 1_000_000 });
     cancelled.set(sid, false);
     const say = async (reply) => {
       const third = Math.ceil(reply.length / 3);

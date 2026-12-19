@@ -59,11 +59,11 @@ yv iso down --name map-agents-mac2 || true
 OpenCode's last step reaches 200,000 tokens. The next ask keeps the same
 conversation and memory but opens a fresh engine session with a brief recap.
 
+The integration test runs a sandboxed yardd, replaying ACP usage messages
+at the protocol boundary and checking four turns in the scripted engine log.
+
 ```sh
-yv api '{"op":"agent.save","agent":{"name":"TEST-Keeper","engine":"opencode","model":"opencode/fake-free","memory":"TEST-remember"}}' --wait '{"op":"agent.saved"}' --save keeper=agent.id
-yv api '{"op":"agent.ask","agentId":"{{keeper}}","text":"TEST-limit [used=200000]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-yv api '{"op":"agent.ask","agentId":"{{keeper}}","text":"TEST-after"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
-jq -es '[.[] | select(.engine == "opencode")] | .[-2].sessionId != .[-1].sessionId and (.[-1].prompt[0].text | contains("TEST-remember") and contains("User: TEST-limit") and endswith("TEST-after"))' "$(v fake)/acp-prompts.jsonl"
+CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents opencode_mate_refreshes_a_large_context_between_turns -- --exact
 ```
 
 ### cards-show-the-users-agents
