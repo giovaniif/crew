@@ -17,18 +17,19 @@ final class HomeFeedUITests: XCTestCase {
         preview.lifetime = .keepAlways
         add(preview)
 
-        let failed = app.buttons.containing(NSPredicate(
-            format: "label CONTAINS %@ AND label ENDSWITH %@", "Check retry settings", "failed"
-        )).firstMatch
-        XCTAssertFalse(failed.exists)
-
-        let steps = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Activity · Failed step")).firstMatch
+        // The coding detail lives in the "What I did" sheet now.
+        XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
+        // The chip reads "What I did · a step failed"; VoiceOver hears it with a
+        // comma, and that accessibility label is what XCUITest matches.
+        let steps = app.buttons["What I did, a step failed"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
+        XCTAssertFalse(app.buttons["What I did"].exists)
         steps.tap()
-        XCTAssertTrue(failed.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Read sync.ts")).firstMatch.exists)
-        steps.tap()
+        XCTAssertTrue(app.navigationBars["What I did · Reviewer"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Read sync.ts"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Read sync.ts · failed"].exists)
+        XCTAssertTrue(app.staticTexts["Check retry settings · failed"].exists)
+        app.buttons["Done"].tap()
 
         let expand = app.buttons["Show full reply"]
         XCTAssertTrue(expand.exists)
