@@ -147,5 +147,5 @@ CI cannot prove hardware microphone behavior. On a physical iPhone, check:
 
 Speech recognition runs on the phone when it can; otherwise Apple's servers
 see the audio. Only the text you send reaches yardd. Local notifications come
-from the live socket: **there is no APNs push service**, so a suspended app
-is not told.
+from the live socket and changes detected on reconnect. A suspended app
+cannot receive alerts until it resumes. Apple push delivery is not configured.

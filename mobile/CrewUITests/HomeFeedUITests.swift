@@ -29,6 +29,9 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Read sync.ts"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Read sync.ts · failed"].exists)
         XCTAssertTrue(app.staticTexts["Check retry settings · failed"].exists)
+        XCTAssertTrue(app.staticTexts["Thought"].exists)
+        app.buttons["Show failure"].tap()
+        XCTAssertTrue(app.staticTexts["retries.toml was not found."].waitForExistence(timeout: 5))
         app.buttons["Done"].tap()
 
         let expand = app.buttons["Show full reply"]

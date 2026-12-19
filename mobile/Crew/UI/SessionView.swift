@@ -73,7 +73,7 @@ struct SessionView: View {
         let items = yard.items(id)
         let mate = session.flatMap { yard.agentOf($0) }
         let matePaint = mate.map { MatePaint($0.color) }
-        let rows = ThreadRow.build(items, compactWork: matePaint != nil)
+        let rows = ThreadRow.build(items, compactWork: true, keepTiming: mate == nil)
         let cue = VoiceRules.cue(items)
         let running = session?.status == .running || session?.status == .queued
 
@@ -94,12 +94,27 @@ struct SessionView: View {
                 }
                 if mate == nil || mateTab == .chat {
                 if !yard.loaded(id) {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let preview = session?.lastMessage, !preview.isEmpty {
+                            Text(preview).lineLimit(5).foregroundStyle(.secondary)
+                        }
+                        HStack {
+                            ProgressView().controlSize(.small)
+                            Text("Loading conversation…").font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(14)
+                } else if yard.hasEarlier(id) {
+                    Button(yard.loadingEarlier.contains(id) ? "Loading…" : "Load earlier messages") {
+                        yard.loadEarlier(id)
+                    }
+                    .disabled(yard.loadingEarlier.contains(id) || yard.link != .online)
+                    .frame(maxWidth: .infinity)
                 }
                 ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                     rowView(row, at: index, of: rows, mate: mate, matePaint: matePaint)
                 }
-                if running, !streamingLast(items, mate: mate != nil) {
+                if running, !streamingLast(items, rows: rows) {
                     if let mate {
                         // The face is the indicator: one line in its voice, no steps.
                         MateWorkingLine(mate: mate, line: MateWorking.line(items))
@@ -282,11 +297,7 @@ struct SessionView: View {
         let topFlush = same(row, above)
         switch row {
         case .activity(_, let entries):
-            if let mate {
-                MateActivityChip(mate: mate, entries: entries)
-            } else {
-                ThreadActivityView(entries: entries)
-            }
+            ActivityCard(mate: mate, entries: entries, live: below == nil && session?.status == .running)
         case .tools(_, let nodes):
             ToolGroupView(nodes: nodes)
         case .item(let item):
@@ -323,9 +334,9 @@ struct SessionView: View {
         }
     }
 
-    private func streamingLast(_ items: [Item], mate: Bool) -> Bool {
+    private func streamingLast(_ items: [Item], rows: [ThreadRow]) -> Bool {
         if case .assistant(_, _, _, true)? = items.last { return true }
-        if !mate, case .reasoning(_, _, _, true)? = items.last { return true }
+        if case .activity? = rows.last { return true }
         if case .approval(let a)? = items.last, a.decision == nil { return true }
         return false
     }

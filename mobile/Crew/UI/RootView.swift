@@ -61,11 +61,7 @@ struct MainView: View {
 
     private var split: some View {
         NavigationSplitView(columnVisibility: $columns, preferredCompactColumn: $compact) {
-            if app.showAutomations {
-                AutomationsView(yard: yard)
-            } else {
-                MatesHomeView(yard: yard)
-            }
+            MatesHomeView(yard: yard)
         } detail: {
             detail
         }

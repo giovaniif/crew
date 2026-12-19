@@ -144,6 +144,20 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(try result.get(), "s-new")
     }
 
+    func testActivityPreservesLiveThinkingFailuresAndTiming() {
+        let work = ToolItem(key: "two", itemId: "cmd", toolKind: "command", title: "Build", detail: "make", state: .failed, output: "No target")
+        let items: [Item] = [
+            .turn(key: "start", start: 1, end: 2, status: "completed"),
+            .reasoning(key: "one", itemId: "r", text: "Read the logs", streaming: true),
+            .tool(work)
+        ]
+        let rows = ThreadRow.build(items, compactWork: true, keepTiming: true)
+        guard case .activity(_, let steps)? = rows.first else { return XCTFail("No activity") }
+        XCTAssertEqual(steps.map(\.title), ["Thinking", "Build · failed"])
+        XCTAssertTrue(steps.last?.failed == true)
+        guard case .item(.turn)? = rows.last else { return XCTFail("Missing duration") }
+    }
+
     func testResumeKeepsHealthySocketAndRetriesOfflineImmediately() throws {
         let (yard, t, cap) = try connected()
         let (id, history) = try self.history(cap, titled: "TEST-say hello")

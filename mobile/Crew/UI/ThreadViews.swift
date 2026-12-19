@@ -15,7 +15,7 @@ enum ThreadRow: Identifiable {
         }
     }
 
-    static func build(_ items: [Item], compactWork: Bool = false) -> [ThreadRow] {
+    static func build(_ items: [Item], compactWork: Bool = false, keepTiming: Bool = false) -> [ThreadRow] {
         // Steps under an Agent call are drawn inside it.
         var children: [String: [ToolItem]] = [:]
         var agents = Set<String>()
@@ -52,10 +52,10 @@ enum ThreadRow: Identifiable {
             }
         }
         close()
-        return compactWork ? collapseActivity(rows) : rows
+        return compactWork ? collapseActivity(rows, keepTiming: keepTiming) : rows
     }
 
-    private static func collapseActivity(_ rows: [ThreadRow]) -> [ThreadRow] {
+    private static func collapseActivity(_ rows: [ThreadRow], keepTiming: Bool) -> [ThreadRow] {
         var result: [ThreadRow] = []
         var activity: [ThreadActivity] = []
         func flush() {
@@ -66,13 +66,13 @@ enum ThreadRow: Identifiable {
             switch row {
             case .tools(_, let nodes):
                 activity.append(contentsOf: nodes.map(ThreadActivity.tool))
-            case .item(.reasoning(let key, _, let text, _)):
-                activity.append(.thought(key: key, text: text))
+            case .item(.reasoning(let key, _, let text, let streaming)):
+                activity.append(.thought(key: key, text: text, streaming: streaming))
             case .item(.diff(let key, let files)):
                 activity.append(.diff(key: key, files: files))
             case .item(.turn(_, _, _, let status)):
                 flush()
-                if status == "failed" || status == "interrupted" { result.append(row) }
+                if keepTiming || status == "failed" || status == "interrupted" { result.append(row) }
             case .item(.user):
                 flush()
                 result.append(row)
@@ -94,13 +94,45 @@ struct ToolNode: Identifiable {
 
 enum ThreadActivity: Identifiable {
     case tool(ToolNode)
-    case thought(key: String, text: String)
+    case thought(key: String, text: String, streaming: Bool)
     case diff(key: String, files: [ChangedFile])
+
+    var failed: Bool {
+        if case .tool(let node) = self { return node.failed }
+        return false
+    }
+
+    var title: String {
+        switch self {
+        case .thought(_, _, let streaming): return streaming ? "Thinking" : "Thought"
+        case .diff(_, let files): return files.count == 1 ? "1 file changed" : "\(files.count) files changed"
+        case .tool(let node):
+            let name = node.tool.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let action = name.isEmpty ? node.tool.toolKind.capitalized : name
+            return node.failed ? "\(action) · failed" : action
+        }
+    }
+
+    var symbol: String {
+        if failed { return "exclamationmark.triangle.fill" }
+        switch self {
+        case .thought: return "sparkles"
+        case .diff: return "pencil.line"
+        case .tool(let node):
+            switch node.tool.toolKind {
+            case "read": return "doc.text"
+            case "search": return "magnifyingglass"
+            case "command": return "terminal"
+            case "edit", "write": return "pencil.line"
+            default: return "wrench.and.screwdriver"
+            }
+        }
+    }
 
     var id: String {
         switch self {
         case .tool(let node): node.id
-        case .thought(let key, _), .diff(let key, _): key
+        case .thought(let key, _, _), .diff(let key, _): key
         }
     }
 }
@@ -298,37 +330,6 @@ struct ReasoningView: View {
 }
 
 // MARK: Tools
-
-struct ThreadActivityView: View {
-    let entries: [ThreadActivity]
-    @State private var expanded = false
-
-    private var label: String {
-        let failed = entries.contains { if case .tool(let node) = $0 { return node.failed }; return false }
-        return failed ? "Activity · Failed step" : "Activity"
-    }
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(entries) { entry in
-                    switch entry {
-                    case .tool(let node): ToolRowView(node: node, depth: 0)
-                    case .diff(_, let files): DiffCard(files: files)
-                    case .thought(_, let text):
-                        Text(Markdown.inline(text))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-        } label: {
-            Text(label).font(.footnote.weight(.medium))
-        }
-        .tint(.secondary)
-    }
-}
 
 struct ToolGroupView: View {
     let nodes: [ToolNode]
@@ -726,122 +727,129 @@ struct MateApprovalCard: View {
     }
 }
 
-/// The small chip under a mate's reply: the coding detail lives in its sheet,
-/// never in the conversation (design: "What I did").
-struct MateActivityChip: View {
-    let mate: AgentInfo
+/// A single live summary in each turn. Details stay attached to the same
+/// row while streamed events update its thought, command or result.
+struct ActivityCard: View {
+    let mate: AgentInfo?
     let entries: [ThreadActivity]
+    let live: Bool
     @State private var open = false
 
-    private var failed: Bool {
-        entries.contains { entry in
-            if case .tool(let node) = entry { return node.failed }
-            return false
-        }
+    private var failed: Bool { entries.contains(where: \.failed) }
+    private var title: String {
+        if live { return entries.last?.title ?? "Working" }
+        return mate == nil ? "Activity" : "What I did"
     }
+    private var accent: Color { mate.map { MatePaint($0.color).accent } ?? .yardInfo }
 
     var body: some View {
-        Button {
-            open = true
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: failed ? "exclamationmark.triangle.fill" : "sparkles").font(.caption2)
-                Text(failed ? "What I did · a step failed" : "What I did").font(.footnote.weight(.semibold))
+        Button { open = true } label: {
+            HStack(spacing: 10) {
+                if live, let mate {
+                    MateFace(color: mate.color, face: mate.face, mood: title == "Thinking" ? .thinking : .working, size: 30)
+                } else {
+                    Image(systemName: failed ? "exclamationmark.triangle.fill" : live ? (entries.last?.symbol ?? "sparkles") : "list.bullet")
+                        .foregroundStyle(failed ? Color.yardBad : accent)
+                        .symbolEffect(.pulse, isActive: live)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    if live, case .thought(_, let text, true)? = entries.last {
+                        Text(String(text.suffix(160))).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    if failed { Text("A step failed").font(.caption).foregroundStyle(Color.yardBad) }
+                }
+                Spacer(minLength: 4)
+                Text(entries.count == 1 ? "1 step" : "\(entries.count) steps")
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary)
             }
-            .foregroundStyle(failed ? Color.yardBad : .primary)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.fill.tertiary, in: .capsule)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(.fill.quinary, in: .rect(cornerRadius: 18))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(failed ? "What I did, a step failed" : "What I did")
+        .accessibilityLabel(failed ? "\(title), a step failed" : title)
+        .accessibilityValue("\(entries.count) steps")
         .sheet(isPresented: $open) {
-            MateActivitySheet(mate: mate, entries: entries)
-        }
-    }
-}
-
-/// The sheet behind "What I did": the steps of the mate's last turn, in order.
-struct MateActivitySheet: View {
-    let mate: AgentInfo
-    let entries: [ThreadActivity]
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(entries) { entry in
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: tool(entry)?.failed == true ? "exclamationmark.triangle.fill" : symbol(entry))
-                                .font(.callout)
-                                .foregroundStyle(tool(entry)?.failed == true ? Color.yardBad : MatePaint(mate.color).accent)
-                                .frame(width: 22)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(title(entry)).font(.callout.weight(.medium))
-                                if let detail = detail(entry) {
-                                    Text(detail)
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(4)
-                                }
-                            }
-                            Spacer(minLength: 0)
+            NavigationStack {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(entries) { entry in
+                            ActivityStep(entry: entry, accent: accent)
                         }
                     }
+                    .padding(16)
                 }
-                .padding(20)
+                .navigationTitle(mate.map { "What I did · \($0.name)" } ?? "Activity")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { open = false } }
+                }
             }
-            .navigationTitle("What I did · \(mate.name)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-            }
+            .presentationDetents([.large])
         }
-        .presentationDetents([.medium, .large])
-    }
-
-    private func tool(_ entry: ThreadActivity) -> ToolNode? { if case .tool(let node) = entry { return node }; return nil }
-
-    private func symbol(_ entry: ThreadActivity) -> String {
-        if case .thought = entry { return "bubble.left" }
-        if case .diff = entry { return "pencil.line" }
-        if let node = tool(entry) {
-            switch node.tool.toolKind {
-            case "read": return "doc.text"
-            case "search": return "magnifyingglass"
-            case "command": return "terminal"
-            case "edit", "write": return "pencil.line"
-            default: return "wrench.and.screwdriver"
-            }
-        }
-        return "circle"
-    }
-
-    private func title(_ entry: ThreadActivity) -> String {
-        if case .thought = entry { return "Thought it through" }
-        if case .diff = entry { return "Changed the files" }
-        if let node = tool(entry) {
-            let name = node.tool.title.trimmingCharacters(in: .whitespacesAndNewlines)
-            let label = name.isEmpty ? node.tool.toolKind.capitalized : name
-            return node.failed ? "\(label) · failed" : label
-        }
-        return "Step"
-    }
-
-    private func detail(_ entry: ThreadActivity) -> String? {
-        if case .thought(_, let text) = entry { return text }
-        if let node = tool(entry) {
-            let line = node.tool.detail.isEmpty ? (node.tool.output ?? "") : node.tool.detail
-            let flat = line.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            return flat.isEmpty ? nil : flat
-        }
-        return nil
     }
 }
 
-/// While the mate works: its face and one line in its voice, no durations, tool
-/// names or step rows (design: "Mate working · iPhone").
+private struct ActivityStep: View {
+    let entry: ThreadActivity
+    let accent: Color
+    @State private var expanded = false
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: entry.symbol)
+                .font(.callout)
+                .foregroundStyle(entry.failed ? Color.yardBad : accent)
+                .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text(entry.title).font(.callout.weight(.semibold))
+                    Spacer(minLength: 0)
+                    if case .tool(let node) = entry {
+                        if node.tool.state == .running { ProgressView().controlSize(.small) }
+                        else if let ms = node.tool.ms { Text(duration(ms)).font(.caption).foregroundStyle(.secondary) }
+                    }
+                }
+                switch entry {
+                case .thought(_, let text, let streaming):
+                    Text(text)
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .lineLimit(expanded ? nil : 3).textSelection(.enabled)
+                    if streaming { StreamingCaret() }
+                    disclosure
+                case .diff(_, let files):
+                    DiffCard(files: files)
+                case .tool(let node):
+                    if !node.tool.detail.isEmpty {
+                        Text(node.tool.detail).font(.caption.monospaced()).foregroundStyle(.secondary)
+                            .lineLimit(expanded ? nil : 2).textSelection(.enabled)
+                    }
+                    if expanded {
+                        if let output = node.tool.output, !output.isEmpty {
+                            Text(output).font(.caption.monospaced()).textSelection(.enabled)
+                                .padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                                .background(.fill.tertiary, in: .rect(cornerRadius: 10))
+                        }
+                        ForEach(node.children) { child in ToolRowView(node: child, depth: 1) }
+                    }
+                    if !node.tool.detail.isEmpty || !(node.tool.output ?? "").isEmpty || !node.children.isEmpty {
+                        disclosure
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(.fill.quinary, in: .rect(cornerRadius: 16))
+    }
+
+    private var disclosure: some View {
+        Button(expanded ? "Hide details" : entry.failed ? "Show failure" : "Show details") { expanded.toggle() }
+            .font(.footnote.weight(.medium)).padding(.vertical, 4)
+    }
+}
+
 struct MateWorkingLine: View {
     let mate: AgentInfo
     let line: String
