@@ -105,7 +105,7 @@ fn installed(dir: &Path) -> Vec<String> {
         .flatten()
         .filter(|e| e.path().is_file())
         .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| n.ends_with(".bin"))
+        .filter(|n| valid_model_name(n))
         .collect();
     names.sort();
     names

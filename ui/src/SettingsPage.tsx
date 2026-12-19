@@ -215,7 +215,6 @@ export function SettingsPage({
               </div>
             )}
           </section>
-          <VoiceSettings state={state} actions={actions} />
           <section className="host-card" aria-labelledby="settings-bug-reporter">
             <div className="settings-row">
               <span className="settings-text">
@@ -269,6 +268,7 @@ export function SettingsPage({
             </div>
           </section>
           <div className="muted small">Kept in this browser.</div>
+          <VoiceSettings state={state} actions={actions} />
         </div>
       </div>
     </div>
