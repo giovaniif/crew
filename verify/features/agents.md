@@ -55,6 +55,17 @@ yv iso down --name map-agents-mac2 || true
 
 ## Recipes
 
+### opencode-mate-bounds-history
+OpenCode's last step reaches 200,000 tokens. The next ask keeps the same
+conversation and memory but opens a fresh engine session with a brief recap.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Keeper","engine":"opencode","model":"opencode/fake-free","memory":"TEST-remember"}}' --wait '{"op":"agent.saved"}' --save keeper=agent.id
+yv api '{"op":"agent.ask","agentId":"{{keeper}}","text":"TEST-limit [used=200000]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+yv api '{"op":"agent.ask","agentId":"{{keeper}}","text":"TEST-after"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+jq -es '[.[] | select(.engine == "opencode")] | .[-2].sessionId != .[-1].sessionId and (.[-1].prompt[0].text | contains("TEST-remember") and contains("User: TEST-limit") and endswith("TEST-after"))' "$(v fake)/acp-prompts.jsonl"
+```
+
 ### cards-show-the-users-agents
 The user's agent shows its mention name, what it is for and how it runs, and
 has no message yet; there is no Scout. Its face blinks (its eyelids close), and
