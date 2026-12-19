@@ -614,7 +614,7 @@ mod tests {
 
     #[test]
     fn the_list_has_the_catalogue_and_what_else_is_installed() {
-        let dir = folder(&["ggml-small-q5_1.bin", "ggml-custom.bin", "ggml-tiny-q5_1.bin.part"]);
+        let dir = folder(&["ggml-small-q5_1.bin", "ggml-custom.bin", "other.bin", "ggml-tiny-q5_1.bin.part"]);
         let list = model_list(&dir);
         let get = |f: &str| list.iter().find(|m| m["file"] == f).cloned();
         assert_eq!(get("ggml-small-q5_1.bin").unwrap()["installed"], true);
@@ -622,6 +622,7 @@ mod tests {
         assert_eq!(get("ggml-base.en-q5_1.bin").unwrap()["englishOnly"], true);
         assert_eq!(get("ggml-custom.bin").unwrap()["name"], "custom");
         assert!(get("ggml-tiny-q5_1.bin.part").is_none());
+        assert!(get("other.bin").is_none());
     }
 
     #[test]
