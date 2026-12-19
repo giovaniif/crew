@@ -74,6 +74,8 @@ async fn the_language_and_model_are_chosen_per_host_and_a_model_is_fetched() {
     let pt = status(&mut client, json!({ "op": "voice.configure", "language": "pt" }), "s2").await;
     assert_eq!(pt["voice"]["language"], "pt", "{pt}");
     assert!(pt.get("error").is_none(), "{pt}");
+    // Even when the only installed file is English, it cannot be used for Portuguese.
+    assert!(pt["voice"]["missing"].as_array().unwrap().iter().any(|v| v == "a whisper model"), "{pt}");
     let saved: Value = serde_json::from_str(&fs::read_to_string(sandbox.data().join("voice.json")).unwrap()).unwrap();
     assert_eq!(saved["language"], "pt");
     let refused = status(&mut client, json!({ "op": "voice.configure", "model": "ggml-base.en-q5_1.bin" }), "s3").await;

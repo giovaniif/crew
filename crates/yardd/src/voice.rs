@@ -579,6 +579,10 @@ mod tests {
         let only_english = folder(&["ggml-tiny.en-q5_1.bin", "ggml-tiny-q5_1.bin"]);
         assert_eq!(name(effective_model(&only_english, None, "pt")), "ggml-tiny-q5_1.bin");
         assert!(effective_model(&folder(&[]), None, "en").is_none());
+        let english = folder(&["ggml-base.en.bin"]);
+        for language in ["pt", "auto"] {
+            assert!(effective_model(&english, Some("ggml-base.en.bin"), language).is_none());
+        }
     }
 
     #[test]
