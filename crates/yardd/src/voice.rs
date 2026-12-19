@@ -319,10 +319,9 @@ async fn fetch(file: &str) -> Result<()> {
     }
     .await;
     drop(out);
-    if let Err(e) = written {
-        let _ = tokio::fs::remove_file(&part).await;
-        return Err(e);
-    }
+    // A broken download stays as its `.part` file, never listed as a model;
+    // fetching it again starts the file over.
+    written?;
     tokio::fs::rename(&part, dir.join(file)).await.context("could not put the model in place")
 }
 
