@@ -12,7 +12,7 @@ import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
-import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
+import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, activePlaces, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
 import { matePaint } from "./faces";
 import { SlackIcons } from "./SlackIcon";
 import { mateOfDm, slackPlaceRoute } from "./slackInbox";
@@ -770,8 +770,8 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
   menu(read?: SidebarReadAction): ReactNode;
 }) {
   const { online, chat, asks, unread, mark, where, detail } = agentRowInfo(state, agent, seen);
-  const threads = mateThreads(state.slack?.places, agent.id);
-  const here = (place: SlackPlace) => route.page === "slack" && route.team === place.key.split("/")[0] && route.channel === place.key.split("/")[1] && (route.thread ?? "") === (place.key.split("/")[2] ?? "");
+  const threads = mateThreads(activePlaces(state, agent), agent.id);
+  const here = (place: SlackPlace) => route.page === "session" && route.id === place.sessionId;
   const marked = unread || mark === "answered";
   return (
     <div className="session-item agent-item">
@@ -808,8 +808,8 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
             const kind = placeKind(place);
             return (
               <button
-                key={place.key}
-                className={`agent-thread ${here(place) ? "active" : ""}`}
+                key={place.sessionId}
+                className={`btn-quiet agent-thread ${here(place) ? "active" : ""}`}
                 aria-current={here(place) ? "page" : undefined}
                 title={placeLabel(place)}
                 onClick={() => actions.go(to)}

@@ -12,11 +12,11 @@ export function mateThreads(places: SlackPlace[] | undefined, agentId: string): 
     .sort((a, b) => b.at - a.at);
 }
 
-/** "team/channel/ts" → the Slack route that opens that thread. */
+/** An agent's app can access a place the owner's personal inbox cannot. */
 export function placeRoute(place: SlackPlace): Route | null {
-  const [team, channel, thread] = place.key.split("/");
-  if (!team || !channel) return null;
-  return { page: "slack", team, channel, ...(thread ? { thread } : {}) };
+  const [team, channel] = place.key.split("/");
+  if (!team || !channel || !place.sessionId) return null;
+  return { page: "session", id: place.sessionId };
 }
 
 /** What yardd names the place: "#general · thread · <subject>", or the channel. */
