@@ -12,8 +12,8 @@ test("a mate's threads are its places, newest first", () => {
 });
 
 test("a place opens its Slack thread, and reads as one", () => {
-  expect(placeRoute(place("T1/C1/1.1", "oncall", 1))).toEqual({ page: "slack", team: "T1", channel: "C1", thread: "1.1" });
-  expect(placeRoute(place("T1/C1", "oncall", 1))).toEqual({ page: "slack", team: "T1", channel: "C1" });
+  expect(placeRoute(place("T1/C1/1.1", "oncall", 1))).toEqual({ page: "session", id: "s-T1/C1/1.1" });
+  expect(placeRoute(place("T1/C1", "oncall", 1))).toEqual({ page: "session", id: "s-T1/C1" });
   expect(placeRoute(place("", "oncall", 1))).toBeNull();
   expect(placeLabel(place("T1/C1/1.1", "oncall", 1, "#general · thread · TEST"))).toBe("#general · thread · TEST");
   expect(placeKind(place("T1/C1/1.1", "oncall", 1, "#general · thread · TEST"))).toBeNull();
