@@ -127,7 +127,7 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
-    func testSlackDetailCanReturnToHomeAndComposeOffersAllThreeActions() {
+    func testSlackDetailCanReturnHomeAndComposeKeepsPersonalMessagingOut() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "slack:T01/C01"]
@@ -148,7 +148,9 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(compose.waitForExistence(timeout: 5))
         compose.tap()
         XCTAssertTrue(app.buttons["new-session"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Message in Slack"].exists)
+        XCTAssertFalse(app.buttons["Message in Slack"].exists)
+        XCTAssertTrue(app.buttons["Automations"].exists)
+        XCTAssertTrue(app.buttons["Settings"].exists)
         XCTAssertTrue(app.buttons["Report a bug"].exists)
 
         app.buttons["new-session"].tap()
