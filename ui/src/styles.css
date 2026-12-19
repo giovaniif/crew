@@ -659,6 +659,15 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .settings-text h2 { font-size: 15px; font-weight: 600; }
 .settings-list { display: flex; flex-direction: column; gap: 10px; }
 .settings-host { font-size: 13px; }
+.voice-models { gap: 4px; }
+.voice-model { padding: 8px 10px; margin: 0 -10px; border-radius: 10px; }
+.voice-model.active { background: var(--fill); }
+.voice-model-name { font-size: 13px; font-weight: 500; }
+.voice-model-error { color: var(--bad-ink); }
+.voice-in-use { padding: 0 6px; }
+.voice-progress { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 28px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.voice-progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--fill-strong); transition: width 0.3s; }
+.voice-progress > .muted { position: relative; }
 /* The name truncates in its own box: an ellipsis never applies to a flex
    container's text, and clipping here would take the cloud icon with it. */
 .settings-host-name { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
