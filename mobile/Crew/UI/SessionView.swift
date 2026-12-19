@@ -80,53 +80,41 @@ struct SessionView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 if let session, mate == nil { SessionHeader(session: session, yard: yard) }
-                if let mate {
-                    Picker("View", selection: $mateTab) {
-                        ForEach(MateTab.allCases) { tab in
-                            let threads = yard.mateSlackThreads(mate)
-                            let count = threads.needsYou.count + threads.active.count + threads.done.count
-                            Text(tab == .slack && count > 0 ? "Slack \(count)" : tab.title).tag(tab)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.bottom, 4)
-                    .accessibilityIdentifier("mate-view-switch")
-                }
                 if mate == nil || mateTab == .chat {
-                if !yard.loaded(id) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if let preview = session?.lastMessage, !preview.isEmpty {
-                            Text(preview).lineLimit(5).foregroundStyle(.secondary)
+                    if !yard.loaded(id) {
+                        VStack(alignment: .leading, spacing: 12) {
+                            if let preview = session?.lastMessage, !preview.isEmpty {
+                                Text(preview).lineLimit(5).foregroundStyle(.secondary)
+                            }
+                            HStack {
+                                ProgressView().controlSize(.small)
+                                Text("Loading conversation…").font(.footnote).foregroundStyle(.secondary)
+                            }
                         }
-                        HStack {
-                            ProgressView().controlSize(.small)
-                            Text("Loading conversation…").font(.footnote).foregroundStyle(.secondary)
+                        .padding(14)
+                    } else if yard.hasEarlier(id) {
+                        Button(yard.loadingEarlier.contains(id) ? "Loading…" : "Load earlier messages") {
+                            yard.loadEarlier(id)
+                        }
+                        .disabled(yard.loadingEarlier.contains(id) || yard.link != .online)
+                        .frame(maxWidth: .infinity)
+                    }
+                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                        rowView(row, at: index, of: rows, mate: mate, matePaint: matePaint)
+                    }
+                    if running, !streamingLast(items, rows: rows) {
+                        if let mate {
+                            // The first response has not streamed yet.
+                            MateWorkingLine(mate: mate, line: MateWorking.line(items))
+                                .padding(.top, 2)
+                        } else {
+                            WorkingIndicator(since: turnStart(items))
+                                .padding(.top, 2)
                         }
                     }
-                    .padding(14)
-                } else if yard.hasEarlier(id) {
-                    Button(yard.loadingEarlier.contains(id) ? "Loading…" : "Load earlier messages") {
-                        yard.loadEarlier(id)
+                    if session?.status == .queued, let reason = queuedReason(items) {
+                        NoteLine(text: reason, symbol: "hourglass")
                     }
-                    .disabled(yard.loadingEarlier.contains(id) || yard.link != .online)
-                    .frame(maxWidth: .infinity)
-                }
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                    rowView(row, at: index, of: rows, mate: mate, matePaint: matePaint)
-                }
-                if running, !streamingLast(items, rows: rows) {
-                    if let mate {
-                        // The face is the indicator: one line in its voice, no steps.
-                        MateWorkingLine(mate: mate, line: MateWorking.line(items))
-                            .padding(.top, 2)
-                    } else {
-                        WorkingIndicator(since: turnStart(items))
-                            .padding(.top, 2)
-                    }
-                }
-                if session?.status == .queued, let reason = queuedReason(items) {
-                    NoteLine(text: reason, symbol: "hourglass")
-                }
                 } else if let mate {
                     MateSlackSessionsView(yard: yard, mate: mate)
                 }
@@ -174,8 +162,11 @@ struct SessionView: View {
         } message: {
             Text(attachmentError ?? "")
         }
-        .defaultScrollAnchor(.bottom)
-        .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom)
+        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom, for: .sizeChanges)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let mate { threadPicker(mate) }
+        }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
@@ -271,6 +262,23 @@ struct SessionView: View {
         } else {
             selectedArtifact = reference
         }
+    }
+
+    /// Keep the switch reachable even hundreds of messages into a chat.
+    private func threadPicker(_ mate: AgentInfo) -> some View {
+        let threads = yard.mateSlackThreads(mate)
+        let count = threads.needsYou.count + threads.active.count + threads.done.count
+        return Picker("View", selection: $mateTab) {
+            ForEach(MateTab.allCases) { tab in
+                Text(tab == .slack && count > 0 ? "Slack \(count)" : tab.title).tag(tab)
+            }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("mate-view-switch")
+        .frame(maxWidth: 728)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(.background)
     }
 
     private func placeholder(mateName: String?) -> String {

@@ -223,6 +223,8 @@ struct AssistantText: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .top, spacing: 0) {
                     content(ink: paint.ink)
+                        .foregroundStyle(paint.ink)
+                        .tint(paint.ink)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
                         .background(paint.fill, in: bubbleShape(leading: true, topFlush: topFlush))

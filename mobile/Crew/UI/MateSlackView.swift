@@ -64,9 +64,6 @@ struct MateSlackSessionsView: View {
             if groups.needsYou.isEmpty && groups.active.isEmpty && groups.done.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("No Slack threads yet").font(.subheadline.weight(.semibold))
-                    Text("Every Slack thread \(mate.name) is asked in becomes its own conversation here.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, 12)
             }
