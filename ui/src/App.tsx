@@ -52,7 +52,7 @@ import { attachedImage, sessionImages } from "./sessionImages";
 import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
 import { TodoProgress } from "./TodoArtifact";
 import { artifactKinds } from "./artifactKinds";
-import type { ArtifactRef } from "./protocol";
+import type { ArtifactRef, SlackPlace } from "./protocol";
 import { DesignBriefDialog, DesignCard, DesignLive, designProgress } from "./DesignCard";
 import { HandbackCard, pickedLabel } from "./DesignHandback";
 import { WidgetFrame } from "./WidgetFrame";
@@ -73,6 +73,7 @@ export type { Choice } from "./sessionDefaults";
 import { NavigationPalette } from "./NavigationPalette";
 import { useOffscreenUnread } from "./offscreenUnread";
 import { historyShortcut, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
+import { mateThreads, placeKind, placeLabel, placeRoute } from "./mateThreads";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
 /** Permission modes, as Claude Code names them, and what each means per engine. */
@@ -735,13 +736,14 @@ interface RowDrag {
 /** An agent in the sidebar, like a direct message: its face where a
  *  session shows its harness, the same status badge, and its name. Opens
  *  its one conversation. */
-function AgentRow({ state, actions, agent, active, seen, menu }: {
+function AgentRow({ state, actions, agent, active, seen, menu, route }: {
   state: State;
   actions: Actions;
   agent: Agent;
   active: boolean;
   seen: ReturnType<typeof useSeen>;
   menu(read?: SidebarReadAction): ReactNode;
+  route: Route;
 }) {
   const host = agentHost(agent);
   const online = host === "local" || hostOnline(state, host);
@@ -755,6 +757,8 @@ function AgentRow({ state, actions, agent, active, seen, menu }: {
   // Which host it lives on, as a remote session's row says it.
   const where = host === "local" ? "" : `On ${hostName(state, host)}`;
   const detail = [agent.about, where, asks ? "Asks you for something" : unread ? "Unread" : status.text].filter(Boolean).join(" · ");
+  const threads = mateThreads(state.slack?.places, agent.id);
+  const here = (place: SlackPlace) => route.page === "slack" && route.team === place.key.split("/")[0] && route.channel === place.key.split("/")[1] && (route.thread ?? "") === (place.key.split("/")[2] ?? "");
   return (
     <div className="session-item agent-item">
       <button
@@ -782,6 +786,27 @@ function AgentRow({ state, actions, agent, active, seen, menu }: {
         marked,
         toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
       } : undefined)}
+      {threads.length > 0 && (
+        <div className="agent-threads" aria-label={`${agent.name}'s Slack threads`}>
+          {threads.map((place) => {
+            const to = placeRoute(place);
+            if (!to) return null;
+            const kind = placeKind(place);
+            return (
+              <button
+                key={place.key}
+                className={`agent-thread ${here(place) ? "active" : ""}`}
+                aria-current={here(place) ? "page" : undefined}
+                title={placeLabel(place)}
+                onClick={() => actions.go(to)}
+              >
+                <span className="agent-thread-name">{placeLabel(place)}</span>
+                {kind && <span className="agent-thread-kind">{kind}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -1529,6 +1554,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const agentRow = (a: Agent) => (
     <AgentRow
       key={agentKey(a)}
+      route={route}
       state={state}
       actions={actions}
       agent={a}
