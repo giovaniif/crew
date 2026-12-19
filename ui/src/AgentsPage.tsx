@@ -538,7 +538,7 @@ export function EarlierConversations({ state, actions, agent }: { state: State; 
   );
 }
 
-function activePlaces(state: State, agent: Agent) {
+export function activePlaces(state: State, agent: Agent) {
   return (state.slack?.places ?? []).filter((place) => {
     const session = state.sessions[place.sessionId];
     return session ? hostOf(session) === agentHost(agent) : place.sessionId.startsWith(`${agentHost(agent)}~`);
@@ -691,8 +691,7 @@ export function AgentBar({ state, agent, actions, host = agentHost(agent), busy 
       {host !== "local" && (
         <span className="muted small bar-host">
           <Cloud size={13} />
-          {hostName(state, host)}
-          {!hostOnline(state, host) && " · offline"}
+          <span title={hostName(state, host)}>{hostName(state, host)}{!hostOnline(state, host) && " · offline"}</span>
         </span>
       )}
       <span className="spacer" />
