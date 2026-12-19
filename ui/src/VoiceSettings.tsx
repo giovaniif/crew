@@ -87,11 +87,13 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   useEffect(() => {
     if (!state.connected || chosenHost.current) return;
     chosenHost.current = true;
+    const first = ++asked.current;
     void (async () => {
       const hosts = ["local", ...state.hosts.filter((h) => hostOnline(state, h.id)).map((h) => h.id)];
       for (const id of hosts) {
         try {
           const reply = await actions.voiceSettings(id);
+          if (first !== asked.current) return;
           if (reply.voice.available) {
             setHost(id);
             setVoice(reply.voice);
@@ -101,7 +103,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
           // Try the next host.
         }
       }
-      void load("local");
+      if (first === asked.current) void load("local");
     })();
   }, [state.connected]);
 
@@ -156,7 +158,8 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
       </div>
       <div className="row" role="group" aria-label="Voice host and language">
         <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />
-        {knowsSettings && (
+        {knowsSettings && voice.fixed.language && <span>{languages.find((l) => l.value === language)?.label}</span>}
+        {knowsSettings && !voice.fixed.language && (
           <SelectPicker label="Spoken language" value={language} options={languages} onChange={changeLanguage} />
         )}
       </div>

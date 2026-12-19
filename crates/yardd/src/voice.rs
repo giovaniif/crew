@@ -76,7 +76,7 @@ fn models_dir() -> PathBuf {
 /// it would hear every other language as English.
 fn model() -> Option<PathBuf> {
     if let Some(p) = std::env::var_os("YARD_WHISPER_MODEL").map(PathBuf::from) {
-        return p.is_file().then_some(p);
+        return (p.is_file() && p.file_name().and_then(|n| n.to_str()).is_none_or(|n| fits_language(n, &language()))).then_some(p);
     }
     effective_model(&models_dir(), load().model.as_deref(), &language())
 }
@@ -92,7 +92,7 @@ fn effective_model(dir: &Path, chosen: Option<&str>, language: &str) -> Option<P
     let preferred = ["ggml-small-q5_1.bin", "ggml-small.bin", "ggml-base-q5_1.bin", "ggml-base.bin"].iter().map(|name| dir.join(name)).find(|p| p.is_file());
     preferred.or_else(|| {
         let installed = installed(dir);
-        installed.iter().find(|n| fits(n)).or(installed.first()).map(|n| dir.join(n))
+        installed.iter().find(|n| fits(n)).map(|n| dir.join(n))
     })
 }
 
@@ -217,7 +217,7 @@ pub fn configure(msg: &Value) -> Result<()> {
         }
         settings.model = Some(model.to_string());
     }
-    let language = settings.language.clone().unwrap_or_else(|| "en".into());
+    let language = pick_language(std::env::var("YARD_VOICE_LANGUAGE").ok(), settings.language.clone());
     if settings.model.as_deref().is_some_and(|m| !fits_language(m, &language)) {
         if msg.get("model").is_some() {
             bail!("That model hears English only; choose English or another model.");
@@ -261,15 +261,15 @@ pub fn download(msg: &Value) -> Result<()> {
         *state = Some(Download { file: file.clone(), received: 0, total: None, error: None, running: true });
     }
     tokio::spawn(async move {
-        let result = fetch(&file).await;
-        if result.is_ok() {
+        let result = fetch(&file).await.and_then(|()| {
             let mut settings = load();
-            let language = settings.language.clone().unwrap_or_else(|| "en".into());
+            let language = pick_language(std::env::var("YARD_VOICE_LANGUAGE").ok(), settings.language.clone());
             if fits_language(&file, &language) {
                 settings.model = Some(file.clone());
-                let _ = save(&settings);
+                save(&settings)?;
             }
-        }
+            Ok(())
+        });
         let mut state = download_state().lock().unwrap();
         if let Some(d) = state.as_mut() {
             d.running = false;

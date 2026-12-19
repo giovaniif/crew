@@ -514,6 +514,12 @@ export const hostOnline = (state: State, host: string): boolean =>
     ? state.connected
     : state.connected && !state.linkDown[host] && state.hosts.some((h) => h.id === host && h.status === "connected");
 
+/** Probe and transcribe on the same hosts in the same order. A session can
+ * still be visible after its host disconnects. */
+export function voiceHostOrder(state: State, own: string): string[] {
+  return [...new Set([own, "local", ...state.hosts.map((h) => h.id)])].filter((id) => hostOnline(state, id));
+}
+
 function without<T>(rec: Record<string, T>, drop: (key: string) => boolean): Record<string, T> {
   return Object.fromEntries(Object.entries(rec).filter(([k]) => !drop(k)));
 }
@@ -1195,7 +1201,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
   const voiceReady = async (target: UploadTarget): Promise<boolean> => {
     const now = stateRef.current;
     const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
-    for (const host of [own, ...["local", ...now.hosts.map((h) => h.id)].filter((h) => h !== own && hostOnline(now, h))]) {
+    for (const host of voiceHostOrder(now, own)) {
       if (await hostVoice(host)) return true;
     }
     return false;
@@ -1216,13 +1222,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
   const transcribe = async (audio: Blob, target: UploadTarget): Promise<string> => {
     const data = await fileToBase64(audio);
     const now = stateRef.current;
-    const own = target.sessionId ? target : { host: target.host ?? "local" };
-    const ownHost = target.sessionId ? null : (target.host ?? "local");
-    // A host without whisper (the Mac's own yardd, often) hands the words to
-    // a connected host that has it.
-    const others = ["local", ...now.hosts.map((h) => h.id)].filter((h) => h !== ownHost && hostOnline(now, h)).map((h) => ({ host: h }));
+    const own = target.sessionId ? hostOf(sessionsRef.current[target.sessionId]) : (target.host ?? "local");
     let last = "Voice input is not available on this host.";
-    for (const where of [own, ...others]) {
+    for (const host of voiceHostOrder(now, own)) {
+      const where = host === own && target.sessionId ? target : { host };
       const reply = await ask({ op: "voice.transcribe", data, mime: audio.type, ...where }, 2 * 60_000);
       if (!reply.error) return String(reply.text ?? "");
       last = String(reply.error);
