@@ -95,6 +95,14 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["session-row-d1"].firstMatch.waitForExistence(timeout: 15))
         XCTAssertFalse(mate.exists)
 
+        automations.tap()
+        XCTAssertTrue(app.staticTexts["Automations"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["new-automation"].exists)
+        XCTAssertTrue(automations.isSelected)
+        XCTAssertTrue(bar.isHittable && sessions.isHittable)
+        XCTAssertFalse(app.buttons["Home"].exists)
+        sessions.tap()
+        XCTAssertTrue(app.staticTexts["Sessions"].waitForExistence(timeout: 5))
         bar.tap()
         XCTAssertTrue(mate.waitForExistence(timeout: 5))
     }
