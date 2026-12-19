@@ -195,6 +195,22 @@ for vp in desktop mobile; do
 done
 ```
 
+### dictation-by-the-host-webkit-policy
+Safari, iOS Safari and the Mac app's web view keep an `AudioContext` suspended
+unless it is made (or resumed) inside the click's gesture; `getUserMedia`
+resolves after that gesture is gone, so a context made after the await reads
+silence forever and neither dictation nor voice mode ever sends. Chromium's
+test flag for the fake microphone hides this. This wraps `AudioContext` in
+that policy and dictation must still hear the recording. Same iso and fake
+microphone as above.
+
+```sh
+export YV_FAKE_AUDIO=$PWD/fake-mic.wav
+for vp in desktop mobile; do
+  yv drive 'session:{{sid_echo}}' --viewport $vp --steps '[{"expect":"label:Message"},{"eval":"(()=>{const Real=window.AudioContext||window.webkitAudioContext;window.__gesture=false;document.addEventListener(\"click\",()=>{window.__gesture=true;setTimeout(()=>{window.__gesture=false},0)},true);function SafariLike(...a){const ctx=new Real(...a);const resume=ctx.resume.bind(ctx);if(!window.__gesture){ctx.suspend();ctx.resume=()=>window.__gesture?resume():Promise.resolve()}return ctx}window.AudioContext=SafariLike;window.webkitAudioContext=SafariLike;return 1})()"},{"wait":2500},{"click":"role:button:Dictate"},{"expect":"role:button:Stop dictation"},{"wait":12000},{"eval":"(()=>{const v=document.querySelector(\"textarea\")?.value||\"\";return /fellow americans/i.test(v)})()","equals":true},{"shot":"dictated-by-the-host-webkit"},{"click":"role:button:Stop dictation"},{"expect":"role:button:Dictate"}]'
+done
+```
+
 ### voice-mode-by-the-host
 Voice mode on the same iso and recording: it hears the words, sends them after
 the pause, and reads the echo aloud (`speechSynthesis` is stubbed: headless
