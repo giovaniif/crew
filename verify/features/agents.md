@@ -558,8 +558,8 @@ CHECK=$(cat <<'JS'
   const expected = base === "#9159fe" ? [117, 72, 206] : rgb(base);
   const luminance = c => rgb(c).reduce((l, n, i) => l + (n / 255 <= 0.04045 ? n / 3294.6 : ((n / 255 + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0);
   const bg = luminance(background);
-  return expected.join() === rgb(background).join() && rgb(sent.backgroundColor).join() === "44,44,46" &&
-    (luminance(sent.color) + 0.05) / (luminance(sent.backgroundColor) + 0.05) >= 10 && ["p", "a", "code"].every(selector => {
+  return expected.join() === rgb(background).join() && rgb(sent.backgroundColor).join() === "243,243,243" && rgb(sent.color).join() === "26,26,26" &&
+    (luminance(sent.backgroundColor) + 0.05) / (luminance(sent.color) + 0.05) >= 10 && ["p", "a", "code"].every(selector => {
     const text = bubble.querySelector(selector);
     if (!text) return false;
     const ink = luminance(getComputedStyle(text).color);

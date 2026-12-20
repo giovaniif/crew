@@ -245,7 +245,7 @@ yv var set remote_port "$(yv iso up --name voice-remote --env "YARD_WHISPER_DIR=
 yv var set remote_work "$(yv var get work --iso voice-remote | jq -er .value)"
 yv api '{"op":"host.add","name":"TEST-remote","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-remote","status":"connected"}]}' --save remote_id='hosts[name=TEST-remote].id'
 yv api '{"op":"session.create","host":"{{remote_id}}","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{remote_work}}","text":"TEST-on the remote"}' --wait '{"op":"created"}' --save rsid=sessionId
-yv drive 'session:{{rsid}}' --steps '[{"expect":"label:Message"},{"wait":1500},{"click":"role:button:Dictate"},{"expect":"label:Message","value":"TEST-remote-words","timeout":12000},{"click":"role:button:Stop dictation"},{"shot":"remote-draft"}]'
+yv drive 'session:{{rsid}}' --steps '[{"expect":"label:Message"},{"wait":1500},{"click":"role:button:Dictate"},{"expect":"css:.composer textarea:not(:placeholder-shown)","timeout":12000},{"expect":"label:Message","value":"TEST-remote-words"},{"click":"role:button:Stop dictation"},{"shot":"remote-draft"}]'
 yv api '{"op":"host.remove","hostId":"{{remote_id}}"}' --wait '{"op":"hosts","hosts":[]}'
 ```
 
