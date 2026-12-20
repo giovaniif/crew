@@ -117,7 +117,8 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
 
   const tabList = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (visible) tabList.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Close sits beside the selected button, inside the same tab.
+    if (visible) tabList.current?.querySelector(".term-tab.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active, visible]);
 
   const newTerminal = () => {
