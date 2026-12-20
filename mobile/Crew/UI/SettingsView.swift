@@ -49,14 +49,25 @@ struct SettingsView: View {
                     Text("Pause to send a voice message. Only text reaches your host. Answer approvals on screen.")
                 }
                 Section {
-                    Toggle("Session alerts", isOn: Binding(get: { app.notify }, set: { on in Task { await app.setNotify(on) } }))
+                    Toggle("Notify me", isOn: Binding(get: { app.notify }, set: { on in Task { await app.setNotify(on) } }))
+                    if yard.pushAvailable && app.notify && !app.notificationsDenied {
+                        Toggle("Background alerts", isOn: Binding(get: { app.backgroundAlerts }, set: { on in
+                            Task { await app.setBackgroundAlerts(on) }
+                        }))
+                    }
                     if app.notificationsDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                         Link("Allow notifications in iPhone Settings", destination: url)
                     }
                 } header: {
                     Text("Notifications")
                 } footer: {
-                    Text("Approvals, errors and completed turns in other chats. Missed alerts arrive on reconnect.")
+                    if yard.pushRegistered && app.notify && app.backgroundAlerts && !app.notificationsDenied {
+                        Text("Apple push is on. Get alerts for approvals, errors and finished turns even when Crew is closed.")
+                    } else if yard.pushAvailable {
+                        Text("Background alerts share this device’s push token with this host. Without them, Crew checks for updates while connected and on reconnect.")
+                    } else {
+                        Text("This host has local alerts only. Crew checks for approvals, errors and finished turns while connected and when you reconnect.")
+                    }
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
