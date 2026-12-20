@@ -9,8 +9,8 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Host") {
+            List {
+                Section("Servers") {
                     LabeledContent("Name", value: yard.demo ? "Demo" : yard.hostLabel("local"))
                     LabeledContent("Address", value: yard.host.host ?? "")
                     LabeledContent("Status") {
@@ -46,23 +46,24 @@ struct SettingsView: View {
                 } header: {
                     Text("Voice")
                 } footer: {
-                    Text("Voice mode listens, sends when you pause, reads the answer aloud and listens again. Speech is recognized on this iPhone when it can be; only the text reaches your host. Approvals are always answered on screen.")
+                    Text("Pause to send a voice message. Only text reaches your host. Answer approvals on screen.")
                 }
                 Section {
-                    Toggle("Notify me", isOn: Binding(get: { app.notify }, set: { on in Task { await app.setNotify(on) } }))
+                    Toggle("Session alerts", isOn: Binding(get: { app.notify }, set: { on in Task { await app.setNotify(on) } }))
                     if app.notificationsDenied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                         Link("Allow notifications in iPhone Settings", destination: url)
                     }
                 } header: {
                     Text("Notifications")
                 } footer: {
-                    Text("Get alerts for approvals, errors and finished turns outside your current chat. While suspended, Crew catches up when you reconnect.")
+                    Text("Approvals, errors and completed turns in other chats. Missed alerts arrive on reconnect.")
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                     LabeledContent("Build", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
                 }
             }
+            .crewList()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
