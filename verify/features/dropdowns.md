@@ -61,7 +61,16 @@ session appears below its parent in the sidebar.
 
 ```sh
 yv api '{"op":"account.add","engine":"codex","name":"TEST-Handover"}' --wait '{"op":"accounts"}'
-yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Handover"},{"click":{"role":"button","name":"Account","exact":true,"within":"role:dialog:Handover session"}},{"click":"role:menuitemradio:TEST-Handover"},{"expect":"role:dialog:Handover session","inViewport":true},{"shot":"handover"},{"click":{"role":"button","name":"Handover","exact":true}},{"expect":"css:.thread","text":"Handed off from Codex"},{"expect":{"role":"group","name":"Handovers from TEST-say hello"},"text":"TEST-Handover"},{"shot":"subsession"}]'
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Handover"},{"click":{"role":"button","name":"Account","exact":true,"within":"role:dialog:Handover session"}},{"click":"role:menuitemradio:TEST-Handover"},{"expect":"role:dialog:Handover session","inViewport":true},{"shot":"handover"},{"click":{"role":"button","name":"Handover","exact":true}},{"expect":"css:.thread","text":"Handed off from Codex"},{"expect":{"role":"group","name":"Linked sessions for TEST-say hello"},"text":"TEST-Handover"},{"shot":"subsession"}]'
 yv api '{"op":"session.update","sessionId":"{{sid_edit}}","archived":true}' --wait '{"op":"session","session":{"id":"{{sid_edit}}","archived":true}}'
-yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Actions for [edit] TEST-fix the greeting"},{"click":"role:menuitem:Handover"},{"click":{"role":"button","name":"Model","exact":true,"within":"role:dialog:Handover session"}},{"click":"role:menuitemradio:Fake Deep"},{"expect":"role:dialog:Handover session","inViewport":true},{"shot":"handover"},{"click":{"role":"button","name":"Handover","exact":true}},{"expect":"css:.thread","text":"Handed off from Codex"},{"click":"role:button:Open sessions"},{"expect":{"role":"group","name":"Handovers from [edit] TEST-fix the greeting"},"text":"Fake Deep"},{"wait":240},{"shot":"subsession"}]'
+yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Actions for [edit] TEST-fix the greeting"},{"click":"role:menuitem:Handover"},{"click":{"role":"button","name":"Model","exact":true,"within":"role:dialog:Handover session"}},{"click":"role:menuitemradio:Fake Deep"},{"expect":"role:dialog:Handover session","inViewport":true},{"shot":"handover"},{"click":{"role":"button","name":"Handover","exact":true}},{"expect":"css:.thread","text":"Handed off from Codex"},{"click":"role:button:Open sessions"},{"expect":{"role":"group","name":"Linked sessions for [edit] TEST-fix the greeting"},"text":"Fake Deep"},{"wait":240},{"shot":"subsession"}]'
+```
+
+### filter-a-long-picker
+Viewports: both
+Search a language list, recover from no results, move to a match and return
+focus to the original button on Escape.
+
+```sh
+yv drive settings --steps '[{"click":"role:button:Spoken language"},{"fill":"label:Filter Spoken language","value":"TEST-absent"},{"expect":"role:status","text":"No matching options"},{"fill":"label:Filter Spoken language","value":"portu"},{"expect":"role:menuitemradio","count":1},{"press":"ArrowDown"},{"eval":"document.activeElement.textContent","equals":"Português"},{"press":"Escape"},{"eval":"document.activeElement.getAttribute(\u0027aria-label\u0027)","equals":"Spoken language"}]'
 ```
