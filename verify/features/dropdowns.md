@@ -75,3 +75,14 @@ focus to the original button on Escape.
 ```sh
 yv drive settings --steps '[{"click":"role:button:Spoken language"},{"fill":"label:Filter Spoken language","value":"TEST-absent"},{"expect":"role:status","text":"No matching options"},{"fill":"label:Filter Spoken language","value":"portu"},{"expect":"role:menuitemradio","count":1},{"press":"ArrowDown"},{"eval":"document.activeElement.textContent","equals":"Português"},{"press":"Escape"},{"eval":"document.activeElement.getAttribute(\u0027aria-label\u0027)","equals":"Spoken language"}]'
 ```
+
+### task-status-in-an-open-plan
+Viewports: both
+A status menu inside the phone’s native dialog stays interactive. Escape
+dismisses the menu and keeps the plan open. Select a new status on each screen.
+
+```sh
+yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"[todo] TEST-Plan the migration"}' --wait '{"op":"created"}' --save todo=sessionId
+yv drive 'session:{{todo}}' --viewport mobile --steps '[{"click":"css:.artifact-card-todo .artifact-open"},{"click":"role:button:Status for Write the migration"},{"expect":"role:menuitemradio:In progress","inViewport":true},{"press":"Escape"},{"expect":"role:menuitemradio:In progress","visible":false},{"click":"role:button:Status for Write the migration"},{"shot":"task-status"},{"click":"role:menuitemradio:Blocked"},{"expect":"role:button:Status for Write the migration","text":"Blocked"}]'
+yv drive 'session:{{todo}}' --viewport desktop --steps '[{"click":"css:.artifact-card-todo .artifact-open"},{"click":"role:button:Status for Update the PDF"},{"expect":"role:menuitemradio:Done","inViewport":true},{"shot":"task-status"},{"click":"role:menuitemradio:Done"},{"expect":"role:button:Status for Update the PDF","text":"Done"}]'
+```

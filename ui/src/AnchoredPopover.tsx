@@ -117,6 +117,7 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
         <Depth.Provider value={depth + 1}>{children}</Depth.Provider>
       </div>
     </>,
-    document.body,
+    // A modal dialog makes everything outside it inert, including body portals.
+    anchor.current?.closest("dialog[open]") ?? document.body,
   );
 }
