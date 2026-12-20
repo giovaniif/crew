@@ -124,9 +124,10 @@ async fn main() -> anyhow::Result<()> {
         Err(_) => std::env::current_dir()?,
     };
 
-    let (store, loaded) = store::open(&store::data_dir())?;
+    let data = store::data_dir();
+    let (store, loaded) = store::open(&data)?;
     let live = store.take_live();
-    let app = Arc::new(App::new(root.clone(), port, store));
+    let app = Arc::new(App::new(root.clone(), port, store, &data));
     app.tools.load(&live);
     // Agents' tools call back over loopback only, so they need yardd there.
     let loopback = binds.iter().find_map(|b| match b {

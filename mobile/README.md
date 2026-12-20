@@ -150,7 +150,8 @@ Speech recognition runs on the phone when it can; otherwise Apple's servers
 see the audio. Only the text you send reaches yardd. Local notifications come
 from the live socket and changes detected on reconnect. For background alerts,
 use a TestFlight build with a [push-enabled hub](../docs/IOS_BUILDS.md#optional-apple-push-alerts).
-In Settings turn on Notify me and allow alerts. Check that Apple push is on.
+In Settings turn on Notify me, allow alerts and enable Background alerts.
+Check that Apple push is on.
 Lock the phone, finish a turn on another device, and tap the single generic
 alert to open its chat. Repeat with a remote approval. Confirm that the open
 chat stays quiet while reading it and that turning alerts off stops delivery.

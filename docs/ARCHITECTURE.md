@@ -56,7 +56,7 @@ The app sends the host's origin as `Origin`, so `YARD_ALLOW_ORIGIN` needs no
 new entry. Backgrounding stops speech. Foregrounding probes the socket with a
 five-second deadline and keeps a healthy connection. The phone compares session
 states across live updates and reconnect snapshots for local alerts. When
-the user enables alerts on a hub with apns.json, the signed app registers
+the user enables Background alerts on a hub with apns.json, the signed app registers
 with Apple and sends mobile.push after mobile.connected. The hub keeps tokens
 outside snapshots in push-devices.json. Its APNs worker observes local events
 and the persistent remote monitor, so a sleeping phone needs no socket.

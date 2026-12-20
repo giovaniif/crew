@@ -104,7 +104,7 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
               )}
             </li>
             {status?.push && !editing && (!custom || !typed) && (
-              <li>This host supports Apple push. Turn on <strong>Notify me</strong> in Crew’s iPhone settings.</li>
+              <li>This host supports Apple push. Turn on <strong>Notify me</strong> and <strong>Background alerts</strong> in Crew’s iPhone settings.</li>
             )}
           </ol>
 

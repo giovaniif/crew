@@ -185,6 +185,28 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(t.starts, 2)
     }
 
+    func testLegacyLocalAlertsNeverGrantPushOrUndoAnOptOut() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "notify")
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertNil(defaults.object(forKey: "notify"))
+        let host = "https://yard.test"
+        defaults.set(host, forKey: "selectedHost")
+        defaults.set(false, forKey: "notify." + host)
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertFalse(defaults.bool(forKey: "notify." + host))
+        defaults.set(true, forKey: "notify")
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertFalse(defaults.bool(forKey: "notify." + host))
+        defaults.removeObject(forKey: "notify." + host)
+        defaults.set(true, forKey: "notify")
+        AppModel.migrateLocalAlerts(defaults)
+        XCTAssertTrue(defaults.bool(forKey: "notify." + host))
+        XCTAssertFalse(defaults.bool(forKey: "backgroundAlerts." + host))
+    }
+
     func testPushOnlyRegistersWithACapableHubAndRevokesOnLeaving() {
         let t = FakeTransport()
         let url = URL(string: "https://yard.test")!

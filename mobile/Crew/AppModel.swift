@@ -64,6 +64,22 @@ final class AppModel {
         set { withMutation(keyPath: \.notify) { UserDefaults.standard.set(newValue, forKey: notifyKey) } }
     }
 
+    private var pushKey: String { "backgroundAlerts." + (yard?.host.absoluteString ?? "") }
+    var backgroundAlerts: Bool {
+        get { access(keyPath: \.backgroundAlerts); return UserDefaults.standard.bool(forKey: pushKey) }
+        set { withMutation(keyPath: \.backgroundAlerts) { UserDefaults.standard.set(newValue, forKey: pushKey) } }
+    }
+
+    static func migrateLocalAlerts(_ defaults: UserDefaults) {
+        // Consume the local-only preference even on a disconnected launch.
+        // It must never override a later choice or grant permission for APNs.
+        defer { defaults.removeObject(forKey: "notify") }
+        guard defaults.bool(forKey: "notify"), let saved = defaults.string(forKey: "selectedHost"),
+              let url = HostAddress.parse(saved) else { return }
+        let key = "notify." + url.absoluteString
+        if defaults.object(forKey: key) == nil { defaults.set(true, forKey: key) }
+    }
+
     @ObservationIgnored private var firstConnect: Task<Void, Never>?
     @ObservationIgnored var active = true
 
@@ -73,13 +89,11 @@ final class AppModel {
         voice = VoiceController(demo: demo)
         if demo {
             startDemo()
-        } else if let saved = UserDefaults.standard.string(forKey: "selectedHost"), let url = HostAddress.parse(saved) {
-            // Keep the existing preference for the previously selected host only.
-            if UserDefaults.standard.bool(forKey: "notify") {
-                UserDefaults.standard.set(true, forKey: "notify." + url.absoluteString)
-                UserDefaults.standard.removeObject(forKey: "notify")
+        } else {
+            Self.migrateLocalAlerts(.standard)
+            if let saved = UserDefaults.standard.string(forKey: "selectedHost"), let url = HostAddress.parse(saved) {
+                open(url, saving: false)
             }
-            open(url, saving: false)
         }
     }
 
@@ -144,6 +158,7 @@ final class AppModel {
 
     func forget(_ value: String) {
         UserDefaults.standard.removeObject(forKey: "notify." + value)
+        UserDefaults.standard.removeObject(forKey: "backgroundAlerts." + value)
         recent.removeAll { $0 == value }
         UserDefaults.standard.set(recent, forKey: "hosts")
     }
@@ -238,6 +253,7 @@ final class AppModel {
     func setNotify(_ on: Bool) async {
         guard on else {
             notify = false
+            backgroundAlerts = false
             disablePush()
             return
         }
@@ -248,11 +264,17 @@ final class AppModel {
         await refreshNotificationPermission()
     }
 
+    func setBackgroundAlerts(_ on: Bool) async {
+        backgroundAlerts = on && notify && yard?.pushAvailable == true
+        if backgroundAlerts { await refreshNotificationPermission() }
+        else { disablePush() }
+    }
+
     func refreshNotificationPermission() async {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         notificationsDenied = settings.authorizationStatus == .denied
         guard let yard, yard.pushAvailable, !yard.demo else { return }
-        guard notify, settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
+        guard notify, backgroundAlerts, settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else {
             disablePush()
             return
         }
@@ -269,13 +291,13 @@ final class AppModel {
     }
 
     func registeredForPush(_ token: Data) {
-        guard notify, !notificationsDenied, yard?.pushAvailable == true else { return }
+        guard notify, backgroundAlerts, !notificationsDenied, yard?.pushAvailable == true else { return }
         pushToken = token.map { String(format: "%02x", $0) }.joined()
         yard?.registerPush(pushToken)
     }
 
     func pushFailed() {
-        guard notify, yard?.pushAvailable == true else { return }
+        guard notify, backgroundAlerts, yard?.pushAvailable == true else { return }
         pushToken = nil
         yard?.registerPush(nil)
         yard?.problem = "Couldn’t register for Apple notifications. Crew will retry when you reconnect."
@@ -285,14 +307,14 @@ final class AppModel {
         guard notify, !notificationsDenied, let yard else { return false }
         let reading = active && !showSettings && !showNew && workspace == nil && !showConnect
         if let id = info["registration"] as? String {
-            guard id == yard.pushID, let hash = info["sessionHash"] as? String else { return false }
+            guard backgroundAlerts, id == yard.pushID, let hash = info["sessionHash"] as? String else { return false }
             return !reading || selected.map(Self.sessionHash) != hash
         }
         return info["host"] as? String == yard.host.absoluteString && (!reading || selected != info["sessionId"] as? String)
     }
 
     private func attention(_ session: SessionMeta) {
-        guard let yard, !yard.pushRegistered,
+        guard let yard, !(backgroundAlerts && yard.pushRegistered),
               shouldPresent(["host": yard.host.absoluteString, "sessionId": session.id]) else { return }
         let content = UNMutableNotificationContent()
         content.title = String(session.displayTitle.prefix(120))

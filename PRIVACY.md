@@ -16,8 +16,8 @@ analytics or advertising, and collects no data about you.
   on its servers under [Apple's privacy policy](https://www.apple.com/legal/privacy/).
   Only the transcribed text you send reaches your host. Recording stops when
   the app leaves the screen.
-- **Notifications** are optional for each host. If you enable Notify me and
-  the host supports Apple push, it stores your device token and a random
+- **Notifications** are optional for each host. If you enable Background alerts
+  on a host with Apple push, it stores your device token and a random
   registration ID. It sends Apple the token, registration ID, a session ID
   hash and a generic alert. Chat content and server addresses stay private.
   Turning alerts off tells iOS to unregister and removes the registration
