@@ -597,7 +597,7 @@ done
 
 ### mate-chat-keeps-coding-details-in-activity
 Viewports: both
-A mate chat puts the mate's accent on sent messages. Replies and approval
+A mate chat uses grey for sent messages and the mate’s accent for replies. Replies and approval
 cards stay in the conversation, and tool details open on demand.
 
 ```sh
@@ -607,7 +607,8 @@ yv drive agents --out .verify/mate-focus --steps '[
   {"click":"css:.agent-card[aria-label=\"TEST-Focused chat\"] .agent-message"},
   {"expect": "css:.mate-bubble", "text":"Edited src/lib.rs."},
   {"shot":"conversation"},
-  {"eval":"getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color","equals":"rgb(255, 255, 255)"},
+  {"eval":"getComputedStyle(document.querySelector(\".mate-thread .bubble\")).color","equals":"rgb(26, 26, 26)"},
+  {"eval":"getComputedStyle(document.querySelector(\".mate-thread .bubble\")).backgroundColor","equals":"rgb(243, 243, 243)"},
   {"expect":"css:.tool-row","count":0},
   {"expect":"css:.diff","count":0},
   {"click":"role:button:Activity"},
