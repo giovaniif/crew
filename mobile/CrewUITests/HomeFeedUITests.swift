@@ -42,6 +42,20 @@ final class HomeFeedUITests: XCTestCase {
     }
 
     @MainActor
+    func testMateApprovalShowsTheDecision() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:a1"]
+        app.launch()
+        let deny = app.buttons["Not now"]
+        XCTAssertTrue(deny.waitForExistence(timeout: 15))
+        deny.tap()
+        XCTAssertTrue(app.staticTexts["Denied"].waitForExistence(timeout: 5))
+        XCTAssertFalse(deny.exists)
+        XCTAssertFalse(app.buttons["Always"].exists)
+    }
+
+    @MainActor
     func testPinnedSessionsShowWhenTheyAreWorking() {
         let app = XCUIApplication()
         app.launchArguments = ["-demo", "-screen", "home"]

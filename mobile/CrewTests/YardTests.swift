@@ -70,10 +70,21 @@ final class YardTests: XCTestCase {
         yard.approve(id, requestId: a.requestId, decision: .allow)
         guard case .approval(let sending)? = yard.items(id).last else { return XCTFail() }
         XCTAssertTrue(sending.sending)
+        yard.approve(id, requestId: a.requestId, decision: .deny)
+        XCTAssertEqual(t.sent.filter { $0["op"].text == "session.approve" }.count, 1)
         t.say(["op": "error", "for": "session.approve", "message": "no such request"])
         guard case .approval(let back)? = yard.items(id).last else { return XCTFail() }
         XCTAssertFalse(back.sending)
         XCTAssertEqual(yard.problem, "no such request")
+        yard.approve(id, requestId: a.requestId, decision: .deny)
+        let next = try XCTUnwrap(yard.threads[id]?.next)
+        t.say(["op": "event", "sessionId": .string(id), "seq": .number(Double(next)),
+               "event": ["type": "approval_resolved", "requestId": .string(a.requestId), "decision": "deny"]])
+        yard.approve(id, requestId: a.requestId, decision: .allowAlways)
+        XCTAssertEqual(t.sent.filter { $0["op"].text == "session.approve" }.count, 2)
+        guard case .approval(let answered)? = yard.items(id).last else { return XCTFail() }
+        XCTAssertEqual(answered.decision, .deny)
+        XCTAssertFalse(answered.sending)
     }
 
     func testEveryCapturedHistoryEndsAsItsTurnDid() throws {
