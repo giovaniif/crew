@@ -855,6 +855,7 @@ impl App {
             // from another and leave the UI showing `running` on an idle session.
             self.store.event(sid, &event);
             self.broadcast(json!({ "op": "event", "sessionId": sid, "seq": seq, "event": event }));
+            if let Some(push) = &self.mobile.push { push.observe(sid, &event); }
             // An agent's card quotes its last answer; a context that ran out
             // is replaced before the conversation's next turn.
             if s.meta.agent.is_some() {

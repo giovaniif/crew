@@ -37,6 +37,7 @@ mod opencode;
 mod pr;
 mod pressure;
 mod private;
+mod push;
 mod pty;
 mod release;
 mod remote;

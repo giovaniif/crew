@@ -41,7 +41,6 @@ async fn a_phone_connection_updates_other_clients_and_survives_restart() {
 
 #[tokio::test]
 async fn push_registration_is_private_revocable_and_survives_reconnects() {
-    use base64::Engine as _;
     use ring::{rand::SystemRandom, signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING}};
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
@@ -49,8 +48,7 @@ async fn push_registration_is_private_revocable_and_survives_reconnects() {
     let sandbox = Sandbox::new("push-register");
     let key = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &SystemRandom::new()).unwrap();
     let path = sandbox.root.join("AuthKey_TESTKEY123.p8");
-    let body = base64::engine::general_purpose::STANDARD.encode(key.as_ref());
-    fs::write(&path, format!("-----BEGIN PRIVATE KEY-----\n{body}\n-----END PRIVATE KEY-----\n")).unwrap();
+    fs::write(&path, pem::encode(&pem::Pem::new("PRIVATE KEY", key.as_ref()))).unwrap();
     fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
     fs::write(sandbox.data().join("apns.json"), json!({"teamId":"TESTTEAM12","keyPath":path}).to_string()).unwrap();
     let daemon = sandbox.start();

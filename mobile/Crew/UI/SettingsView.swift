@@ -56,7 +56,13 @@ struct SettingsView: View {
                 } header: {
                     Text("Notifications")
                 } footer: {
-                    Text("Get alerts for approvals, errors and finished turns outside your current chat. While suspended, Crew catches up when you reconnect.")
+                    if yard.pushRegistered && app.notify && !app.notificationsDenied {
+                        Text("Apple push is on. Get alerts for approvals, errors and finished turns even when Crew is closed.")
+                    } else if yard.pushAvailable {
+                        Text("Turn on alerts to share this device’s push token with this host. Until Apple push is connected, Crew checks for updates on reconnect.")
+                    } else {
+                        Text("This host has local alerts only. Crew checks for approvals, errors and finished turns while connected and when you reconnect.")
+                    }
                 }
                 Section("About") {
                     LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
