@@ -11,6 +11,7 @@ export function SelectPicker<T extends string | number>({ label, value, options,
   onChange(value: T): void;
 }) {
   const anchor = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const searchable = options.length > 10;
@@ -61,12 +62,12 @@ export function SelectPicker<T extends string | number>({ label, value, options,
                   close();
                 } else if (event.key === "ArrowDown") {
                   event.preventDefault();
-                  event.currentTarget.nextElementSibling?.querySelector("button")?.focus();
+                  list.current?.querySelector("button")?.focus();
                 }
               }}
             />
           )}
-          <div className="choice-menu" role="menu" aria-label={label}>
+          <div ref={list} className="choice-menu" role="menu" aria-label={label}>
             {matches.map((option) => (
               <button
                 key={option.value}

@@ -57,13 +57,14 @@ yv drive connectors --viewport mobile --steps '[{"expect":"role:heading:Connecto
 ### handover-nests-the-new-session
 Viewports: both
 Handover can use another account or model under the same agent. The new
-session appears below its parent in the sidebar.
+session appears below its parent in the sidebar, or in Archived sessions
+when the parent was archived.
 
 ```sh
 yv api '{"op":"account.add","engine":"codex","name":"TEST-Handover"}' --wait '{"op":"accounts"}'
 yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"click":"role:button:Actions for TEST-say hello"},{"click":"role:menuitem:Handover"},{"click":{"role":"button","name":"Account","exact":true,"within":"role:dialog:Handover session"}},{"click":"role:menuitemradio:TEST-Handover"},{"expect":"role:dialog:Handover session","inViewport":true},{"shot":"handover"},{"click":{"role":"button","name":"Handover","exact":true}},{"expect":"css:.thread","text":"Handed off from Codex"},{"expect":{"role":"group","name":"Linked sessions for TEST-say hello"},"text":"TEST-Handover"},{"shot":"subsession"}]'
 yv api '{"op":"session.update","sessionId":"{{sid_edit}}","archived":true}' --wait '{"op":"session","session":{"id":"{{sid_edit}}","archived":true}}'
-yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:Actions for [edit] TEST-fix the greeting"},{"click":"role:menuitem:Handover"},{"click":{"role":"button","name":"Model","exact":true,"within":"role:dialog:Handover session"}},{"click":"role:menuitemradio:Fake Deep"},{"expect":"role:dialog:Handover session","inViewport":true},{"shot":"handover"},{"click":{"role":"button","name":"Handover","exact":true}},{"expect":"css:.thread","text":"Handed off from Codex"},{"click":"role:button:Open sessions"},{"expect":{"role":"group","name":"Linked sessions for [edit] TEST-fix the greeting"},"text":"Fake Deep"},{"wait":240},{"shot":"subsession"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Open sessions"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":"role:heading:Archived sessions"},{"click":"role:button:Actions for [edit] TEST-fix the greeting"},{"click":"role:menuitem:Handover"},{"click":{"role":"button","name":"Model","exact":true,"within":"role:dialog:Handover session"}},{"click":"role:menuitemradio:Fake Deep"},{"expect":"role:dialog:Handover session","inViewport":true},{"shot":"handover"},{"click":{"role":"button","name":"Handover","exact":true}},{"expect":"css:.thread","text":"Handed off from Codex"},{"expect":"role:button:Session setup","text":"Fake Deep"},{"click":"role:button:Open sessions"},{"click":"role:button:New conversation options"},{"click":"role:menuitem:Archived sessions"},{"expect":"role:heading:Archived sessions"},{"expect":{"role":"group","name":"Linked sessions for [edit] TEST-fix the greeting"},"text":"Fake Deep"},{"wait":240},{"shot":"subsession"}]'
 ```
 
 ### filter-a-long-picker

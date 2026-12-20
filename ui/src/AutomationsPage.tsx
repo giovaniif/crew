@@ -484,19 +484,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
             </div>
           )}
           <div className="form-actions">
-            <button type="button" className="btn-primary" disabled={!!problem || saving || !state.connected} onClick={() => void save()}>
-              {saving ? "Saving" : "Save automation"}
-            </button>
-            <button type="button" className="btn-text" onClick={() => actions.go({ page: "automations" })}>
-              Cancel
-            </button>
-            <span className="spacer" />
-            {editing && !confirmDelete && (
-              <button type="button" className="btn-text danger" onClick={() => setConfirmDelete(true)}>
-                Delete automation
-              </button>
-            )}
-            {editing && confirmDelete && (
+            {editing && confirmDelete ? (
               <>
                 <span className="muted small">Its runs stay as sessions.</span>
                 <button
@@ -511,6 +499,21 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
                 </button>
                 <button type="button" className="btn-text" onClick={() => setConfirmDelete(false)}>
                   Keep it
+                </button>
+              </>
+            ) : (
+              <>
+                {editing && (
+                  <button type="button" className="btn-text danger" aria-label="Delete automation" onClick={() => setConfirmDelete(true)}>
+                    Delete<span className="action-detail"> automation</span>
+                  </button>
+                )}
+                <span className="spacer" />
+                <button type="button" className="btn-text" onClick={() => actions.go({ page: "automations" })}>
+                  Cancel
+                </button>
+                <button type="button" className="btn-primary" disabled={!!problem || saving || !state.connected} onClick={() => void save()}>
+                  {saving ? "Saving" : "Save automation"}
                 </button>
               </>
             )}

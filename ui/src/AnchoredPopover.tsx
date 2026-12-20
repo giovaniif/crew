@@ -57,14 +57,14 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
     position();
     const selected = el.querySelector<HTMLElement>("[aria-checked=true], [aria-current=true]");
     const first = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].find((item) => item.getClientRects().length);
-    (selected ?? first ?? el).focus({ preventScroll: true });
+    (first instanceof HTMLInputElement ? first : selected ?? first ?? el).focus({ preventScroll: true });
     selected?.scrollIntoView({ block: "nearest" });
     const resize = new ResizeObserver(position);
     resize.observe(el);
     window.addEventListener("resize", position);
     const onScroll = (event: Event) => {
       // A menu belongs to a single row, which can scroll out of the sidebar.
-      if (rowMenu && !el.contains(event.target as Node)) close.current();
+      if (rowMenu && (!(event.target instanceof Node) || !el.contains(event.target))) close.current();
       else position();
     };
     window.addEventListener("scroll", onScroll, true);

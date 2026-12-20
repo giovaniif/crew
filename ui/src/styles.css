@@ -592,9 +592,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .term-tab.exited { font-style: italic; }
 .term-x { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: -3px; border: 0; border-radius: 4px; padding: 0; background: transparent; color: var(--muted); }
 .term-x:hover { background: var(--line-strong); color: var(--ink); }
-.term-strip .btn-icon { flex: none; width: 28px; height: 28px; border-radius: 6px; }
-.term-strip .btn-text { height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; }
-.term-attach .btn-text { display: inline-flex; align-items: center; gap: 4px; }
+.term-strip > .btn-icon { flex: none; width: 28px; height: 28px; border-radius: 6px; }
+.term-attach .btn-text { height: 28px; padding: 0 8px; border-radius: 6px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
 .terminal-error { overflow-wrap: anywhere; }
 .term { flex: 1 1 0; min-height: 0; padding: 12px 4px 8px 14px; overflow: hidden; }
 .term-host { flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
@@ -2106,7 +2105,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .modal { width: 100%; border-radius: 18px 18px 0 0; padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   .modal-backdrop:has(.navigation-palette) { align-items: flex-start; padding: 12px; }
   .navigation-palette { border-radius: var(--surface-radius); max-height: 70dvh; }
-  .automation-foot > .btn-icon, .term-strip .btn-icon, .term-strip .btn-text, .term-tab > button:first-child { min-height: 38px; min-width: 38px; }
+  .automation-foot > .btn-icon, .term-strip > .btn-icon, .term-attach .btn-text, .term-tab > button:first-child { min-height: 38px; min-width: 38px; }
   .term-tab .term-x { width: 32px; height: 32px; }
   .switch::before { content: ""; position: absolute; inset: -10px -4px; }
   .settings .host-card { padding-block: 18px; }
@@ -2114,6 +2113,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .settings .voice-settings > .settings-row { flex-wrap: wrap; }
   .voice-settings > .settings-row .select-trigger { max-width: 54%; }
   .form-actions { gap: 4px; }
+  .form-actions .action-detail { display: none; }
   .form-actions > .btn-text.danger { font-size: 12px; padding-inline: 2px; }
   .form-actions .btn-primary { padding-inline: 10px; }
   /* The card is a bottom sheet: touch-sized rows, nothing else added. */
@@ -2514,9 +2514,11 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 @media (max-width: 700px) {
   .bug-reporter { top: 56px; right: 12px; bottom: auto; }
   .bug-menu { top: calc(100% + 6px); bottom: auto; }
+}
+@media (max-width: 1100px) {
   /* Dock the default button beside status, away from the composer and page
      controls. A position chosen by dragging still takes precedence. */
-  body:has(.bug-reporter:not([style])) .usage-bar { padding-right: 40px; }
+  body:has(.bug-reporter:not([style])) .usage-bar { min-height: 36px; padding-right: 40px; }
   body:has(.usage-bar) .bug-reporter:not([style]) { top: auto; bottom: env(safe-area-inset-bottom); right: 2px; }
   body:has(.usage-bar) .bug-reporter:not([style]) .bug-fab { width: 36px; height: 36px; border: 0; box-shadow: none; }
   body:has(.usage-bar) .bug-reporter:not([style]) .bug-menu { top: auto; bottom: calc(100% + 6px); }
