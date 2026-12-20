@@ -116,7 +116,7 @@ struct SessionView: View {
                         NoteLine(text: reason, symbol: "hourglass")
                     }
                 } else if let mate {
-                    MateSlackSessionsView(yard: yard, mate: mate)
+                    MateSlackSessionsView(yard: yard, mate: mate, tab: $mateTab)
                 }
                 Color.clear.frame(height: 4).id("end")
             }
@@ -252,7 +252,7 @@ struct SessionView: View {
             MarkdownDocumentView(yard: yard, sessionId: id, source: source)
         }
         .sheet(isPresented: $profileShown) {
-            if let mate { MateProfileView(yard: yard, mate: mate) }
+            if let mate { MateProfileView(yard: yard, mate: mate, tab: $mateTab) }
         }
     }
 

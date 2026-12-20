@@ -339,7 +339,12 @@ final class Yard {
     func interrupt(_ id: String) { send(["op": "session.interrupt", "sessionId": .string(id)]) }
 
     func approve(_ id: String, requestId: String, decision: Decision) {
-        if let items = threads[id]?.items { threads[id]?.items = ThreadReducer.deciding(items, requestId: requestId) }
+        guard let session = sessions[id], isOnline(session.host),
+              let items = threads[id]?.items, items.contains(where: {
+                  guard case .approval(let card) = $0 else { return false }
+                  return card.requestId == requestId && !card.sending && !card.unanswered && card.decision == nil
+              }) else { return }
+        threads[id]?.items = ThreadReducer.deciding(items, requestId: requestId)
         send(["op": "session.approve", "sessionId": .string(id), "requestId": .string(requestId), "decision": .string(decision.rawValue)])
     }
 

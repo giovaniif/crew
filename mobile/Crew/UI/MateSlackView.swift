@@ -55,6 +55,7 @@ enum MateTab: String, CaseIterable, Identifiable {
 struct MateSlackSessionsView: View {
     let yard: Yard
     let mate: AgentInfo
+    @Binding var tab: MateTab
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -62,10 +63,8 @@ struct MateSlackSessionsView: View {
         let paint = MatePaint(mate.color)
         VStack(alignment: .leading, spacing: 2) {
             if groups.needsYou.isEmpty && groups.active.isEmpty && groups.done.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("No Slack threads yet").font(.subheadline.weight(.semibold))
-                }
-                .padding(.vertical, 12)
+                Text("No Slack threads yet").font(.subheadline.weight(.semibold))
+                    .padding(.vertical, 12)
             }
             group("Needs you", groups.needsYou, paint: paint)
             group("Active", groups.active, paint: paint)
@@ -92,7 +91,10 @@ struct MateSlackSessionsView: View {
 
     private func row(_ thread: MateSlackThread, paint: MatePaint) -> some View {
         Button {
-            if let route = thread.route { app.selection = route }
+            if let route = thread.route {
+                tab = .chat
+                app.selection = route
+            }
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -136,6 +138,8 @@ struct MateProfileView: View {
     let mate: AgentInfo
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Binding var tab: MateTab
+    @State private var editing = false
 
     private var paint: MatePaint { MatePaint(mate.color) }
     private var threads: [MateSlackThread] {
@@ -162,7 +166,13 @@ struct MateProfileView: View {
                     }
 
                     Button {
+                        tab = .chat
                         dismiss()
+                        if let chat = mate.chat, yard.sessions[chat] != nil {
+                            app.selected = chat
+                        } else {
+                            app.selection = .agent(mate.id)
+                        }
                     } label: {
                         Label("Message", systemImage: "bubble.left")
                             .font(.subheadline.weight(.semibold))
@@ -182,7 +192,7 @@ struct MateProfileView: View {
                             Text(mate.instructions).font(.callout)
                         }
                         Button("Edit instructions", systemImage: "pencil") {
-                            app.agentForm = FormRoute(host: mate.host, id: mate.id)
+                            editing = true
                         }
                         .font(.footnote.weight(.semibold))
                     }
@@ -216,12 +226,15 @@ struct MateProfileView: View {
                     }
 
                     Button("Edit \(mate.name)", systemImage: "slider.horizontal.3") {
-                        app.agentForm = FormRoute(host: mate.host, id: mate.id)
+                        editing = true
                     }
                     .font(.footnote.weight(.semibold))
                     .frame(maxWidth: .infinity)
                 }
                 .padding(20)
+            }
+            .sheet(isPresented: $editing) {
+                AgentFormView(yard: yard, id: mate.id)
             }
             .navigationTitle(mate.name)
             .navigationBarTitleDisplayMode(.inline)

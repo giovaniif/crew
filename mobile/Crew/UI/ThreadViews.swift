@@ -525,7 +525,7 @@ struct ApprovalCard: View {
             HStack(spacing: 8) {
                 Image(systemName: approval.decision == nil && !approval.unanswered ? "hand.raised.fill" : "hand.raised")
                     .foregroundStyle(Color.yardWarn)
-                Text(heading)
+                Text(approval.heading())
                     .font(.subheadline.weight(.semibold))
                 Spacer()
             }
@@ -572,14 +572,16 @@ struct ApprovalCard: View {
         .background(Color.yardWarn.opacity(0.08), in: .rect(cornerRadius: 20, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.yardWarn.opacity(0.35), lineWidth: 1))
     }
+}
 
-    private var heading: String {
-        if approval.sending { return "Sending…" }
-        switch approval.decision {
+private extension ApprovalItem {
+    func heading(pending: String = "Needs your approval") -> String {
+        if sending { return "Sending…" }
+        switch decision {
         case .allow: return "Allowed once"
         case .allowAlways: return "Always allowed"
         case .deny: return "Denied"
-        case nil: return approval.unanswered ? "Not answered" : "Needs your approval"
+        case nil: return unanswered ? "Not answered" : pending
         }
     }
 }
@@ -674,7 +676,7 @@ struct MateApprovalCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("\(mate.name) wants to")
+            Text(approval.heading(pending: "\(mate.name) wants to"))
                 .font(.footnote.weight(.semibold))
                 .opacity(0.85)
             if !approval.title.isEmpty {
@@ -719,6 +721,7 @@ struct MateApprovalCard: View {
                     }
                     .buttonStyle(.plain)
                 }
+                .disabled(approval.sending)
             }
         }
         .foregroundStyle(.white)
