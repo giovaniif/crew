@@ -1476,6 +1476,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn voice_recordings_follow_the_session_or_the_explicit_transcriber() {
+        let session = json!({ "op": "voice.transcribe", "sessionId": "h1~s9" });
+        assert_eq!(route(&session).as_deref(), Some("h1"));
+        assert_eq!(outgoing(session)["sessionId"], "s9");
+        assert_eq!(route(&json!({ "op": "voice.transcribe", "sessionId": "s9" })), None);
+        assert_eq!(route(&json!({ "op": "voice.transcribe", "host": "local" })), None);
+        assert_eq!(route(&json!({ "op": "voice.transcribe", "host": "h2" })).as_deref(), Some("h2"));
+        assert_eq!(route(&json!({ "op": "voice.status", "host": "h1" })).as_deref(), Some("h1"));
+    }
+
+    #[test]
     fn ids_get_the_host_prefix_and_lose_it_on_the_way_back() {
         let out = rewrite_incoming("h1", "box", r#"{"op":"event","sessionId":"s9","seq":0,"event":{}}"#).unwrap();
         let v: Value = serde_json::from_str(&out).unwrap();
