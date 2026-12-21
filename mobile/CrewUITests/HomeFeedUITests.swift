@@ -48,8 +48,13 @@ final class HomeFeedUITests: XCTestCase {
         app.launchArguments = ["-demo", "-screen", "session:d3"]
         app.launch()
 
+        let activity = app.buttons["Activity"]
+        XCTAssertTrue(activity.waitForExistence(timeout: 15))
         let subagent = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Survey the sync code")).firstMatch
-        XCTAssertTrue(subagent.waitForExistence(timeout: 15))
+        XCTAssertFalse(subagent.exists)
+
+        activity.tap()
+        XCTAssertTrue(subagent.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["The queue retries forever on 4xx."].exists)
         subagent.tap()
         XCTAssertTrue(app.staticTexts["The queue retries forever on 4xx."].waitForExistence(timeout: 5))
@@ -60,6 +65,9 @@ final class HomeFeedUITests: XCTestCase {
         expandedShot.name = "Coding session expanded subagent cards"
         expandedShot.lifetime = .keepAlways
         add(expandedShot)
+
+        activity.tap()
+        XCTAssertFalse(subagent.exists)
     }
 
     @MainActor
@@ -69,8 +77,13 @@ final class HomeFeedUITests: XCTestCase {
         app.launchArguments = ["-demo", "-screen", "session:d1"]
         app.launch()
 
+        let working = app.buttons["Working"]
+        XCTAssertTrue(working.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Edited 3 files"].waitForExistence(timeout: 5))
+
+        working.tap()
         let bashCard = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "xcodebuild test")).firstMatch
-        XCTAssertTrue(bashCard.waitForExistence(timeout: 15))
+        XCTAssertTrue(bashCard.waitForExistence(timeout: 5))
         bashCard.tap()
         XCTAssertTrue(app.staticTexts["** TEST SUCCEEDED **"].waitForExistence(timeout: 5))
 
