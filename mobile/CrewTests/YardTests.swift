@@ -250,6 +250,18 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(app.selected, id)
     }
 
+    func testColdNotificationTapWaitsForFirstSnapshot() async throws {
+        let app = AppModel(arguments: ["-demo"])
+        let yard = try XCTUnwrap(app.yard)
+        let connected = expectation(description: "demo snapshot")
+        yard.onConnected = { connected.fulfill() }
+        app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash("d1")])
+        XCTAssertNotNil(app.pendingNotification)
+        await fulfillment(of: [connected], timeout: 5)
+        XCTAssertNil(app.pendingNotification)
+        XCTAssertEqual(app.selected, "d1")
+    }
+
     func testNotificationPendingRemoteDoesNotShowOldChatOrStealLaterSelection() async throws {
         let app = AppModel(arguments: ["-demo"])
         let yard = try XCTUnwrap(app.yard)
