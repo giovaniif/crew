@@ -1080,44 +1080,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 .activity-waiting { width: 100%; margin-top: 2px; }
 
-/* Framed vertical step timeline inside expanded disclosures */
-.step-timeline {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 4px;
-  padding: 6px 8px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--side);
-}
-.step-item { position: relative; }
+/* Shared step icon, spinner, and diff spacing */
 .step-diff { margin: 4px 0; }
-.step-details { display: flex; flex-direction: column; gap: 4px; }
-.step-timeline > .step-item:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 15px;
-  top: 26px;
-  bottom: -4px;
-  width: 1px;
-  background: var(--line);
-  pointer-events: none;
-}
-
-.btn-quiet.tool-row.step-row {
-  height: auto;
-  min-height: 28px;
-  width: 100%;
-  margin-left: 0;
-  padding: 4px 6px;
-  border-radius: 8px;
-  gap: 8px;
-  color: var(--muted);
-  transition: background 0.14s ease, color 0.14s ease;
-}
-.btn-quiet.tool-row.step-row:disabled:hover { background: transparent; color: var(--muted); }
-.btn-quiet.tool-row.step-row:not(:disabled):hover { background: var(--fill); color: var(--ink); }
 .step-icon {
   flex: none;
   display: inline-flex;
@@ -1133,16 +1097,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .step-icon-running { border-color: var(--line-strong); color: var(--activity-accent, var(--ink)); }
 .step-icon-failed { border-color: var(--bad-border); background: var(--bad-fill); color: var(--bad-ink); }
 .step-icon-waiting { border-color: var(--warn-border); background: var(--warn-fill); color: var(--warn-ink); }
-.step-row .tool-label { font-weight: 500; color: var(--ink); opacity: 0.85; }
-.step-detail {
-  padding: 1px 6px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.45;
-}
 .step-spinner {
   flex: none;
   width: 12px;
@@ -1153,18 +1107,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
-.step-check {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-  color: var(--ok-ink);
-  opacity: 0.85;
-}
-.step-state { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
 .step-chevron { opacity: 0.65; }
-.step-row:not(:disabled):hover .step-chevron { opacity: 1; }
-.step-row > .thought-line + .step-chevron { margin-left: auto; }
 
 .stopped-mark { margin-top: -6px; font-size: 12px; }
 .thought-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); opacity: 0.82; }
@@ -1203,26 +1146,11 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 @media (max-width: 700px) {
   .fold-row { min-height: 34px; padding: 4px 8px; }
-  .btn-quiet.tool-row.step-row { min-height: 34px; padding: 5px 6px; }
-  .step-timeline { padding: 5px 6px; }
-  .step-timeline > .step-item:not(:last-child)::after { top: 29px; }
-  .step-row .agent-what { min-width: 72px; flex: 1 1 72px; }
-  .subagent-inline-latest { display: none; }
   .tool-output { margin-left: 0; }
   .thought { margin-left: 10px; }
 }
 
-/* TanStack AI (@tanstack/ai-react/ui createChatUI) comparison mode */
-.tsai-live {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-  color: var(--muted);
-}
-.tsai-live-bar { display: flex; align-items: center; }
+/* TanStack AI (@tanstack/ai-react/ui createChatUI) card deck */
 .tsai-head { gap: 7px; }
 .tsai-badge {
   flex: none;
@@ -1252,24 +1180,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .tsai-card-failed { border-color: var(--bad-border); background: var(--bad-fill); }
 .tsai-card-waiting { border-color: var(--warn-border); background: var(--warn-fill); }
 .tsai-card-thought { background: var(--side); }
-.tsai-card-line { gap: 0; }
-.tsai-card-line .btn-icon.copy-btn {
-  width: 0;
-  margin: 0;
-  overflow: hidden;
-  opacity: 0;
-  transition: width 0.14s ease, margin 0.14s ease, opacity 0.14s ease;
-}
-.tsai-card-line:hover .btn-icon.copy-btn,
-.tsai-card-line:focus-within .btn-icon.copy-btn,
-.tsai-card-line .btn-icon.copy-btn.copied {
-  width: 26px;
-  margin-right: 6px;
-  opacity: 1;
-}
-@media (hover: none) {
-  .tsai-card-line .btn-icon.copy-btn { width: 26px; margin-right: 4px; opacity: 1; }
-}
+.tsai-card-line { padding-right: 4px; }
+.tsai-card-head:not(:disabled):hover .step-chevron { opacity: 1; }
 
 .btn-quiet.tool-row.tsai-card-head {
   height: auto;
@@ -1351,9 +1263,11 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .tsai-card, .tsai-pill-dot { animation: none; }
 }
 @media (max-width: 700px) {
-  .btn-quiet.tool-row.tsai-card-head { min-height: 38px; padding: 6px 8px; }
-  .tsai-subagent .agent-type { display: none; }
-  .tsai-subagent .agent-what { min-width: 72px; flex: 1 1 72px; }
+  .btn-quiet.tool-row.tsai-card-head { min-height: 38px; padding: 6px 8px; gap: 6px; }
+  .tsai-subagent .btn-quiet.tool-row.tsai-card-head { gap: 4px; }
+  .tsai-subagent .agent-what { min-width: 0; flex: 1 1 auto; }
+  .tsai-subagent .agent-type { max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 5px; font-size: 11px; }
+  .tsai-subagent .tsai-pill { padding: 1px 6px; }
   .tsai-thought-body { margin: 0 8px 8px 12px; }
   .tsai-subagent-body { padding: 6px 8px 8px; }
 }

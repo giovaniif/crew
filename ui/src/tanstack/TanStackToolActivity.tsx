@@ -1,37 +1,29 @@
-// TanStack AI (`@tanstack/ai-react/ui`) tool-calling UI implementation.
+// TanStack AI (`@tanstack/ai-react/ui`) tool-calling card deck.
 // Built on `createChatUI` so tool calls, streaming thinking blocks, nested
-// subagents, and diff activities are rendered through TanStack AI's typed,
-// memoized part dispatch (`toolsComponents`, `subagentsComponents`,
-// `activitiesComponents`).
-import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+// subagents, and diff activities render through TanStack AI's typed, memoized
+// part dispatch (`toolsComponents`, `subagentsComponents`, `activitiesComponents`).
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createChatUI, type ActivityProps, type SubagentProps, type ToolProps } from "@tanstack/ai-react/ui";
-import type { Item, ToolItem } from "../protocol";
+import type { Item } from "../protocol";
 import {
   didNotRun,
   duration,
-  liveStatus,
   stepCommand,
   stepCountLabel,
-  summarize,
-  summaryNamesSteps,
   thoughtLine,
   toolLabel,
   type ActivityItem,
-  type Row,
   type StepCategory,
-  type WorkItem,
 } from "../thread";
 import { CopyButton } from "../CopyButton";
-import { EngineIcon } from "../EngineIcon";
-import { AgentAvatar } from "../AgentsPage";
 import { CHEVRON_RIGHT, CopyBlock, Icon, Markdown } from "../App";
-import { CHECK_PATH, CHEVRON_DOWN, CROSS_PATH, Disclosure, Elapsed, StepIcon, actorStyle, type ActivityActor } from "../activityPrimitives";
+import { CHECK_PATH, CROSS_PATH, Disclosure, StepIcon } from "../activityPrimitives";
 import { buildChatUIHost, type YardSubagentMetadata, type YardToolMetadata } from "./adapter";
 
 const RenderItemContext = createContext<((item: Item) => ReactNode) | undefined>(undefined);
 
-/** Shared status pill used by every TanStack AI tool & subagent card. */
-function LifecyclePill({
+/** Shared status pill used by TanStack AI tool cards, subagents, and headers. */
+export function LifecyclePill({
   state,
   label,
 }: {
@@ -77,13 +69,13 @@ function TanStackToolCard({ part, result }: ToolProps<any, any>) {
     visualState === "running"
       ? "Running"
       : visualState === "waiting"
-        ? "Waiting"
+        ? "waiting"
         : visualState === "skipped"
           ? entry.asked === "denied"
-            ? "Denied"
-            : "Not answered"
+            ? "denied"
+            : "not answered"
           : visualState === "failed"
-            ? "Failed"
+            ? "failed"
             : entry.ms != null
               ? duration(entry.ms)
               : "Done";
@@ -196,7 +188,7 @@ function TanStackSubagentCard({ subagent, Parts }: SubagentProps<any, any>) {
   const state: "running" | "ok" | "failed" =
     subagent.status === "running" ? "running" : subagent.status === "error" ? "failed" : "ok";
   const statusLabel = [
-    state === "running" ? "Running" : state === "failed" ? "Failed" : "Done",
+    state === "running" ? "Running" : state === "failed" ? "failed" : "Done",
     state !== "running" && meta?.ms != null ? duration(meta.ms) : null,
     stepCount ? stepCountLabel(stepCount) : null,
   ]
@@ -296,243 +288,4 @@ export function TanStackPartsDeck({
       <TanStackUI.Chat chat={host} />
     </RenderItemContext.Provider>
   );
-}
-
-function ActorBadge({ actor, waiting }: { actor?: ActivityActor; waiting: boolean }) {
-  if (actor?.kind === "agent") {
-    return (
-      <span className={`activity-actor${waiting ? " is-waiting" : ""}`} aria-hidden="true">
-        <AgentAvatar agent={actor.agent} size="xs" busy={!waiting} still={waiting} />
-      </span>
-    );
-  }
-  if (actor?.kind === "engine") {
-    return (
-      <span className={`activity-actor activity-actor-engine${waiting ? " is-waiting" : ""}`} aria-hidden="true">
-        <EngineIcon engine={actor.engine} size={14} />
-      </span>
-    );
-  }
-  return <span className={`activity-actor-dot${waiting ? " is-waiting" : ""}`} aria-hidden="true" />;
-}
-
-/** TanStack AI live activity tray: shows the live working header + live
- *  streaming tool cards updating in real time (each transitioning smoothly
- *  from `Running` -> `Done`), collapsible to just the header pill. */
-export function TanStackLiveActivity({
-  entries,
-  since,
-  actor,
-  render,
-  label = "Working",
-  sublabel,
-}: {
-  entries: ActivityItem[];
-  since: number | null;
-  actor?: ActivityActor;
-  render?(item: Item): ReactNode;
-  label?: string;
-  sublabel?: string;
-}) {
-  const [expanded, setExpanded] = useState(true);
-  const count = entries.length;
-  const status = !count && sublabel ? { key: `sub-${sublabel}`, label: sublabel, category: "subagent" as const, waiting: false } : liveStatus(entries);
-  const stepText = stepCountLabel(count);
-
-  return (
-    <div className="working tsai-live" role="status" style={actorStyle(actor)}>
-      <div className="tsai-live-bar">
-        {count > 0 ? (
-          <button type="button" className="fold-row tsai-head" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-            <ActorBadge actor={actor} waiting={status.waiting} />
-            <span className="activity-head-label">{label}</span>
-            <span className="tsai-badge">{stepText}</span>
-            {since != null && (
-              <span className="activity-elapsed">
-                <Elapsed since={since} />
-              </span>
-            )}
-            <span className={`activity-chevron${expanded ? " open" : ""}`} aria-hidden="true">
-              <Icon d={CHEVRON_DOWN} size={13} />
-            </span>
-          </button>
-        ) : (
-          <div className="fold-row fold-row-static tsai-head">
-            <ActorBadge actor={actor} waiting={status.waiting} />
-            <span className="activity-head-label shimmer-warm">{status.label}</span>
-            {since != null && (
-              <span className="activity-elapsed">
-                <Elapsed since={since} />
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {count > 0 && (
-        <Disclosure open={expanded}>
-          <TanStackPartsDeck id="live-turn" entries={entries} running render={render} />
-        </Disclosure>
-      )}
-    </div>
-  );
-}
-
-/** TanStack AI finished turn disclosure for coding sessions. */
-export function TanStackTurnFold({
-  row,
-  render,
-  actor,
-}: {
-  row: Extract<Row, { type: "fold" }>;
-  render(item: Item): ReactNode;
-  actor?: ActivityActor;
-}) {
-  const [open, setOpen] = useState(false);
-  const verb = row.status === "interrupted" ? "Stopped after" : "Worked for";
-  const label = row.ms != null ? `${verb} ${duration(row.ms)}` : row.status === "interrupted" ? "Stopped" : "Worked";
-  const count = row.steps > 0 && !summaryNamesSteps(row.summary) ? stepCountLabel(row.steps) : "";
-
-  if (row.inline) {
-    return (
-      <div className="fold" style={actorStyle(actor)}>
-        <div className="fold-row fold-row-static tsai-head">
-          <span className="activity-head-label">{label}</span>
-          {count && <span className="tsai-badge">{count}</span>}
-          {row.summary && <span className="muted">· {row.summary}</span>}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fold" style={actorStyle(actor)}>
-      <button type="button" className="fold-row tsai-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="activity-head-label">{label}</span>
-        {count && <span className="tsai-badge">{count}</span>}
-        {row.summary && <span className="muted fold-summary">· {row.summary}</span>}
-        <span className={`activity-chevron${open ? " open" : ""}`} aria-hidden="true">
-          <Icon d={CHEVRON_DOWN} size={13} />
-        </span>
-      </button>
-      <Disclosure open={open}>
-        <div className="fold-body">
-          {row.rows.map((r) =>
-            r.type === "work" ? (
-              <TanStackPartsDeck key={r.key} id={r.key} entries={r.entries} render={render} />
-            ) : (
-              <TanStackActivityRow key={r.key} row={r} render={render} actor={actor} />
-            ),
-          )}
-        </div>
-      </Disclosure>
-    </div>
-  );
-}
-
-/** TanStack AI mate conversation activity component. */
-export function TanStackMateActivity({
-  row,
-  render,
-  working = false,
-  since = null,
-  actor,
-}: {
-  row: Extract<Row, { type: "activity" }>;
-  render(item: Item): ReactNode;
-  working?: boolean;
-  since?: number | null;
-  actor?: ActivityActor;
-}) {
-  const [open, setOpen] = useState(false);
-
-  if (row.live && working) {
-    return <TanStackLiveActivity entries={row.entries} since={since} actor={actor} render={render} />;
-  }
-
-  const count = stepCountLabel(row.entries.length);
-  return (
-    <div className="work mate-activity" style={actorStyle(actor)}>
-      <button type="button" className="fold-row work-toggle tsai-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="activity-head-label">Activity</span>
-        {count && <span className="tsai-badge">{count}</span>}
-        {row.ms != null && <span className="activity-elapsed">{duration(row.ms)}</span>}
-        {row.failed && <LifecyclePill state="failed" label="Failed step" />}
-        <span className={`activity-chevron${open ? " open" : ""}`} aria-hidden="true">
-          <Icon d={CHEVRON_DOWN} size={13} />
-        </span>
-      </button>
-      <Disclosure open={open}>
-        <TanStackPartsDeck id={row.key} entries={row.entries} render={render} />
-      </Disclosure>
-    </div>
-  );
-}
-
-/** TanStack AI work group for interleaved steps between messages. */
-export function TanStackWorkGroup({
-  entries,
-  live,
-  working = false,
-  since = null,
-  actor,
-}: {
-  entries: WorkItem[];
-  live: boolean;
-  working?: boolean;
-  since?: number | null;
-  actor?: ActivityActor;
-}) {
-  const [open, setOpen] = useState(false);
-
-  if (live && working) {
-    return <TanStackLiveActivity entries={entries} since={since} actor={actor} />;
-  }
-
-  if (entries.length === 1) {
-    return <TanStackPartsDeck id={entries[0].key} entries={entries} />;
-  }
-
-  const summary = summarize(entries) || "Worked";
-  const count = !summaryNamesSteps(summary) ? stepCountLabel(entries.length) : "";
-
-  return (
-    <div className="work">
-      <button type="button" className="fold-row work-toggle tsai-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{summary}</span>
-        {count && <span className="tsai-badge">{count}</span>}
-        <span className={`activity-chevron${open ? " open" : ""}`} aria-hidden="true">
-          <Icon d={CHEVRON_DOWN} size={13} />
-        </span>
-      </button>
-      <Disclosure open={open}>
-        <TanStackPartsDeck id={entries[0].key} entries={entries} />
-      </Disclosure>
-    </div>
-  );
-}
-
-/** Unified dispatcher for TanStack AI mode. */
-export function TanStackActivityRow({
-  row,
-  render,
-  widget,
-  working = false,
-  since = null,
-  actor,
-}: {
-  row: Row;
-  render(item: Item): ReactNode;
-  widget?(tool: ToolItem): ReactNode;
-  working?: boolean;
-  since?: number | null;
-  actor?: ActivityActor;
-}) {
-  if (row.type === "item") return <>{render(row.item)}</>;
-  if (row.type === "artifacts") return null;
-  if (row.type === "activity") return <TanStackMateActivity row={row} render={render} working={working && !!row.live} since={since} actor={actor} />;
-  if (row.type === "work") return <TanStackWorkGroup entries={row.entries} live={row.live} working={working && row.live} since={since} actor={actor} />;
-  if (row.type === "widget") return <>{widget?.(row.tool) ?? null}</>;
-  if (row.type === "stopped") return <div className="stopped-mark muted">{row.ms != null ? `Stopped after ${duration(row.ms)}` : "Stopped"}</div>;
-  return <TanStackTurnFold row={row} render={render} actor={actor} />;
 }

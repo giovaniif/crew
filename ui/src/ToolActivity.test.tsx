@@ -132,7 +132,7 @@ describe("ToolActivity reusable components", () => {
     const html = renderToStaticMarkup(<TurnFold row={row} render={() => null} />);
     expect(html).toContain("Stopped after 2s");
     expect(html).toContain("1 step not run");
-    expect(html).not.toContain("activity-count");
+    expect(html).not.toContain("tsai-badge");
   });
 
   test("WorkGroup and StepRow handle live synthesis, failed state, board input, and subagent cards", () => {

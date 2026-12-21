@@ -1,29 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Agent, ToolItem } from "../protocol";
-import type { Row } from "../thread";
+import type { ToolItem } from "../protocol";
 import { buildChatUIHost, entriesToUIMessage, toToolCallState } from "./adapter";
-import { TanStackLiveActivity, TanStackMateActivity, TanStackPartsDeck, TanStackTurnFold } from "./TanStackToolActivity";
-
-const sampleAgent: Agent = {
-  id: "a1",
-  name: "Reviewer",
-  handle: "Reviewer",
-  about: "Reviews PRs",
-  instructions: "",
-  memory: "",
-  color: "violet",
-  face: "happy",
-  engine: "claude",
-  model: "claude-haiku-5-5",
-  effort: "medium",
-  permission: "ask",
-  cwd: "",
-  host: "local",
-  setup: false,
-  createdAt: 0,
-  updatedAt: 0,
-};
+import { LifecyclePill, TanStackPartsDeck } from "./TanStackToolActivity";
 
 const mkTool = (over: Partial<ToolItem> = {}): ToolItem => ({
   kind: "tool",
@@ -108,51 +87,26 @@ describe("TanStack AI createChatUI components", () => {
     expect(html).toContain("1 step");
   });
 
-  test("TanStackLiveActivity renders live streaming cards for both coding sessions and mates", () => {
-    const sessionHtml = renderToStaticMarkup(
-      <TanStackLiveActivity entries={[mkTool({ state: "running" })]} since={null} actor={{ kind: "engine", engine: "claude" }} />,
+  test("TanStackPartsDeck preserves approval-waiting, denied, and not-answered labels", () => {
+    const html = renderToStaticMarkup(
+      <TanStackPartsDeck
+        id="deck-approval"
+        entries={[
+          mkTool({ key: "w1", itemId: "w1", toolKind: "edit", title: "Edited", detail: "notes.txt", state: "running", asked: "waiting" }),
+          mkTool({ key: "d1", itemId: "d1", toolKind: "edit", title: "Edited", detail: "a.txt", state: "failed", asked: "denied" }),
+          mkTool({ key: "u1", itemId: "u1", toolKind: "other", title: "Asked", detail: "Which database", state: "failed", asked: "unanswered" }),
+        ]}
+      />,
     );
-    expect(sessionHtml).toContain("tsai-live");
-    expect(sessionHtml).toContain("Working");
-    expect(sessionHtml).toContain("1 step");
-    expect(sessionHtml).toContain("$ cargo test");
+    expect(html).toContain("Waiting to edit");
+    expect(html).toContain("waiting");
+    expect(html).toContain("Did not edit");
+    expect(html).toContain("denied");
+    expect(html).toContain("not answered");
+    expect(html).not.toContain("class=\"bad");
 
-    const mateHtml = renderToStaticMarkup(
-      <TanStackLiveActivity entries={[mkTool({ state: "running" })]} since={null} actor={{ kind: "agent", agent: sampleAgent }} />,
-    );
-    expect(mateHtml).toContain("agent-avatar");
-    expect(mateHtml).toContain("--activity-accent:var(--mate-bubble-fill, var(--ink))");
-  });
-
-  test("TanStackTurnFold and TanStackMateActivity collapse cleanly when settled", () => {
-    const foldRow: Extract<Row, { type: "fold" }> = {
-      type: "fold",
-      key: "f1",
-      rows: [{ type: "work", key: "w1", entries: [mkTool({ state: "ok" })], live: false }],
-      ms: 4_000,
-      status: "completed",
-      summary: "Ran 1 command",
-      steps: 1,
-    };
-    const foldHtml = renderToStaticMarkup(<TanStackTurnFold row={foldRow} render={() => null} actor={{ kind: "engine", engine: "claude" }} />);
-    expect(foldHtml).toContain("Worked for 4s");
-    expect(foldHtml).toContain("1 step");
-    expect(foldHtml).toContain("Ran 1 command");
-    expect(foldHtml).not.toContain("tsai-card");
-
-    const mateRow: Extract<Row, { type: "activity" }> = {
-      type: "activity",
-      key: "act-1",
-      entries: [mkTool({ state: "failed" })],
-      failed: true,
-      live: false,
-      ms: 3_000,
-    };
-    const mateHtml = renderToStaticMarkup(<TanStackMateActivity row={mateRow} render={() => null} actor={{ kind: "agent", agent: sampleAgent }} />);
-    expect(mateHtml).toContain("Activity");
-    expect(mateHtml).toContain("1 step");
-    expect(mateHtml).toContain("3s");
-    expect(mateHtml).toContain("Failed step");
-    expect(mateHtml).not.toContain("tsai-card");
+    const pillHtml = renderToStaticMarkup(<LifecyclePill state="failed" label="Failed step" />);
+    expect(pillHtml).toContain("tsai-pill-failed");
+    expect(pillHtml).toContain("Failed step");
   });
 });

@@ -1,7 +1,11 @@
 import SwiftUI
 
-// Reusable Cloudflare-inspired tool-calling and turn-activity components,
-// shared across both coding sessions and named mate conversations on iOS.
+// Reusable hybrid tool-calling and turn-activity components, shared across both
+// coding sessions and named mate conversations on iOS:
+// - Live thinking/working activity: Cloudflare-style calm header + animated
+//   actor glyph + warm-shimmering italic status ticker.
+// - Expanded steps: TanStack AI-style rounded card deck with monospace code
+//   chips and capsule lifecycle pills (`Done`, `Running`, `Failed`).
 
 /// Who is doing the work: a named Mate (animated 3D face + its colour) or a
 /// coding session's Engine (engine badge + brand tint).
@@ -92,7 +96,7 @@ struct ActivityChevron: View {
     }
 }
 
-/// Crisp circular icon node on the vertical step timeline rail.
+/// Crisp circular category icon badge inside each tool card.
 struct StepNodeIcon: View {
     let symbol: String
     let tint: Color
@@ -106,6 +110,57 @@ struct StepNodeIcon: View {
             .frame(width: 22, height: 22)
             .background(fill, in: Circle())
             .overlay(Circle().strokeBorder(border, lineWidth: 0.75))
+    }
+}
+
+/// Capsule status pill matching the web TanStack AI card deck (`Done`, `Running`, `Failed`).
+struct StepLifecyclePill: View {
+    enum State {
+        case running, ok, failed
+    }
+
+    let state: State
+    let label: String
+    let accent: Color
+
+    private var foreground: Color {
+        switch state {
+        case .running: accent
+        case .ok: .yardOk
+        case .failed: .yardBad
+        }
+    }
+
+    private var background: Color {
+        switch state {
+        case .running: Color.secondary.opacity(0.12)
+        case .ok: Color.yardOk.opacity(0.12)
+        case .failed: Color.yardBad.opacity(0.12)
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            switch state {
+            case .running:
+                Circle()
+                    .fill(foreground)
+                    .frame(width: 6, height: 6)
+            case .ok:
+                Image(systemName: "checkmark")
+                    .font(.system(size: 9, weight: .bold))
+            case .failed:
+                Image(systemName: "xmark")
+                    .font(.system(size: 9, weight: .bold))
+            }
+            Text(label)
+                .font(.caption2.weight(.medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(foreground)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 2)
+        .background(background, in: Capsule())
     }
 }
 
@@ -180,40 +235,38 @@ struct ActivityDisclosure<Header: View, Content: View>: View {
     }
 }
 
-/// Softly framed vertical timeline card of activity steps (tools, thoughts, diffs).
+/// TanStack AI-style card deck of activity steps (tools, thoughts, diffs).
 struct StepTimelineView: View {
     let entries: [ThreadActivity]
     let accent: Color
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            ForEach(Array(entries.enumerated()), id: \.element.id) { idx, entry in
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(entries) { entry in
                 ActivityTimelineStep(entry: entry, accent: accent)
-                if idx < entries.count - 1 {
-                    Rectangle()
-                        .fill(.quaternary)
-                        .frame(width: 1, height: 8)
-                        .padding(.leading, 18)
-                }
             }
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.fill.quinary, in: .rect(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.quaternary, lineWidth: 0.5))
     }
 }
 
-/// One expandable step row inside `StepTimelineView`.
+/// One rounded TanStack AI-style step card inside `StepTimelineView`.
 struct ActivityTimelineStep: View {
     let entry: ThreadActivity
     let accent: Color
     @State private var expanded = false
 
+    private var isRunning: Bool {
+        switch entry {
+        case .tool(let node): node.tool.state == .running
+        case .thought(_, _, let streaming): streaming
+        case .diff: false
+        }
+    }
+
     private var iconTint: Color {
         if entry.failed { return .yardBad }
-        if case .tool(let node) = entry, node.tool.state == .running { return accent }
+        if isRunning { return accent }
         return .secondary
     }
 
@@ -225,90 +278,140 @@ struct ActivityTimelineStep: View {
         entry.failed ? Color.yardBad.opacity(0.35) : Color.secondary.opacity(0.25)
     }
 
-    var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            StepNodeIcon(symbol: entry.symbol, tint: iconTint, fill: iconFill, border: iconBorder)
-                .padding(.top, 1)
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 6) {
-                    Text(entry.title)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(entry.failed ? Color.yardBad : .primary)
-                        .lineLimit(2)
-                    Spacer(minLength: 4)
-                    if case .tool(let node) = entry {
-                        if node.tool.state == .running {
-                            ProgressView().controlSize(.mini)
-                        } else if node.failed {
-                            Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(Color.yardBad)
-                        } else {
-                            HStack(spacing: 4) {
-                                if let ms = node.tool.ms {
-                                    Text(duration(ms)).font(.caption2).foregroundStyle(.tertiary)
-                                }
-                                Image(systemName: "checkmark").font(.caption2.weight(.bold)).foregroundStyle(Color.yardOk)
-                            }
-                        }
-                    }
-                }
-                switch entry {
-                case .thought(_, let text, let streaming):
-                    Text(text)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(expanded ? nil : 2)
-                        .textSelection(.enabled)
-                    if streaming { StreamingCaret() }
-                    detailsToggle
-                case .diff(_, let files):
-                    DiffCard(files: files)
-                case .tool(let node):
-                    if !node.tool.detail.isEmpty {
-                        Text(node.tool.detail)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(expanded ? nil : 1)
-                            .truncationMode(.middle)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 6))
-                            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary, lineWidth: 0.5))
-                            .textSelection(.enabled)
-                    }
-                    if expanded {
-                        if let output = node.tool.output, !output.isEmpty {
-                            Text(output)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                                .textSelection(.enabled)
-                                .padding(10)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 10))
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary, lineWidth: 0.5))
-                        }
-                        ForEach(node.children) { child in
-                            ToolRowView(node: child, depth: 1)
-                        }
-                    }
-                    if !node.tool.detail.isEmpty || !(node.tool.output ?? "").isEmpty || !node.children.isEmpty {
-                        detailsToggle
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
+    private var cardBackground: Color {
+        if entry.failed { return Color.yardBad.opacity(0.06) }
+        if isRunning { return Color(uiColor: .secondarySystemBackground) }
+        if case .thought = entry { return Color(uiColor: .secondarySystemBackground) }
+        return Color(uiColor: .systemBackground)
     }
 
-    private var detailsToggle: some View {
-        Button {
-            withAnimation(.snappy(duration: 0.2)) { expanded.toggle() }
-        } label: {
-            Text(expanded ? "Hide details" : entry.failed ? "Show failure" : "Show details")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(.secondary)
-                .padding(.vertical, 2)
+    private var cardBorder: Color {
+        if entry.failed { return Color.yardBad.opacity(0.35) }
+        if isRunning { return Color.secondary.opacity(0.32) }
+        return Color.secondary.opacity(0.2)
+    }
+
+    private var expandable: Bool {
+        switch entry {
+        case .thought: true
+        case .diff: false
+        case .tool(let node): !(node.tool.output ?? "").isEmpty || !node.children.isEmpty
         }
-        .buttonStyle(.plain)
+    }
+
+    private var pillState: StepLifecyclePill.State {
+        if entry.failed { return .failed }
+        if isRunning { return .running }
+        return .ok
+    }
+
+    private var pillLabel: String {
+        switch entry {
+        case .thought(_, _, let streaming):
+            return streaming ? "Streaming" : "Done"
+        case .diff:
+            return "Done"
+        case .tool(let node):
+            if node.tool.state == .running { return "Running" }
+            if node.failed { return "Failed" }
+            if let ms = node.tool.ms { return duration(ms) }
+            return "Done"
+        }
+    }
+
+    var body: some View {
+        switch entry {
+        case .diff(_, let files):
+            DiffCard(files: files)
+        default:
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    guard expandable else { return }
+                    withAnimation(.snappy(duration: 0.2)) { expanded.toggle() }
+                } label: {
+                    HStack(spacing: 8) {
+                        StepNodeIcon(symbol: entry.symbol, tint: iconTint, fill: iconFill, border: iconBorder)
+                        Text(entry.title)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(entry.failed ? Color.yardBad : .primary)
+                            .lineLimit(1)
+                        if case .tool(let node) = entry, !node.tool.detail.isEmpty {
+                            let isCmd = node.tool.toolKind == "command"
+                            Text(isCmd ? "$ \(node.tool.detail)" : node.tool.detail)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(
+                                    isCmd ? Color.secondary.opacity(0.12) : Color(uiColor: .secondarySystemBackground),
+                                    in: .rect(cornerRadius: 6)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 6)
+                                        .strokeBorder(isCmd ? Color.clear : Color.secondary.opacity(0.2), lineWidth: 0.5)
+                                )
+                        }
+                        Spacer(minLength: 4)
+                        StepLifecyclePill(state: pillState, label: pillLabel, accent: accent)
+                        if expandable {
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.tertiary)
+                                .rotationEffect(.degrees(expanded ? 90 : 0))
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .disabled(!expandable)
+
+                if expanded {
+                    Divider().overlay(Color.secondary.opacity(0.15))
+                    VStack(alignment: .leading, spacing: 8) {
+                        switch entry {
+                        case .thought(_, let text, let streaming):
+                            Text(text)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                            if streaming { StreamingCaret() }
+                        case .tool(let node):
+                            if !node.children.isEmpty {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    ForEach(node.children) { child in
+                                        ActivityTimelineStep(entry: .tool(child), accent: accent)
+                                    }
+                                }
+                            }
+                            if let output = node.tool.output, !output.isEmpty {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("OUTPUT")
+                                        .font(.caption2.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                    Text(output)
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(.secondary)
+                                        .textSelection(.enabled)
+                                        .padding(10)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 8))
+                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary, lineWidth: 0.5))
+                                }
+                            }
+                        case .diff:
+                            EmptyView()
+                        }
+                    }
+                    .padding(10)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(cardBackground, in: .rect(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(cardBorder, lineWidth: 0.75))
+        }
     }
 }
