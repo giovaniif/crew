@@ -4,8 +4,9 @@ import SwiftUI
 // coding sessions and named mate conversations on iOS:
 // - Live thinking/working activity: Cloudflare-style calm header + animated
 //   actor glyph + warm-shimmering italic status ticker.
-// - Expanded steps: TanStack AI-style rounded card deck with monospace code
-//   chips and capsule lifecycle pills (`Done`, `Running`, `Failed`).
+// - Expanded steps & coding session tool groups: TanStack AI-style rounded card
+//   deck with monospace `$ command` chips, capsule lifecycle pills, and nested
+//   subagent cards.
 
 /// Who is doing the work: a named Mate (animated 3D face + its colour) or a
 /// coding session's Engine (engine badge + brand tint).
@@ -113,10 +114,10 @@ struct StepNodeIcon: View {
     }
 }
 
-/// Capsule status pill matching the web TanStack AI card deck (`Done`, `Running`, `Failed`).
+/// Capsule status pill matching the web TanStack AI card deck.
 struct StepLifecyclePill: View {
     enum State {
-        case running, ok, failed
+        case running, ok, failed, waiting, skipped
     }
 
     let state: State
@@ -128,6 +129,8 @@ struct StepLifecyclePill: View {
         case .running: accent
         case .ok: .yardOk
         case .failed: .yardBad
+        case .waiting: .yardWarn
+        case .skipped: .secondary
         }
     }
 
@@ -136,6 +139,8 @@ struct StepLifecyclePill: View {
         case .running: Color.secondary.opacity(0.12)
         case .ok: Color.yardOk.opacity(0.12)
         case .failed: Color.yardBad.opacity(0.12)
+        case .waiting: Color.yardWarn.opacity(0.14)
+        case .skipped: Color.secondary.opacity(0.10)
         }
     }
 
@@ -152,6 +157,8 @@ struct StepLifecyclePill: View {
             case .failed:
                 Image(systemName: "xmark")
                     .font(.system(size: 9, weight: .bold))
+            case .waiting, .skipped:
+                EmptyView()
             }
             Text(label)
                 .font(.caption2.weight(.medium))
@@ -235,7 +242,7 @@ struct ActivityDisclosure<Header: View, Content: View>: View {
     }
 }
 
-/// TanStack AI-style card deck of activity steps (tools, thoughts, diffs).
+/// TanStack AI-style card deck of activity steps (tools, thoughts, subagents, diffs).
 struct StepTimelineView: View {
     let entries: [ThreadActivity]
     let accent: Color
@@ -250,45 +257,121 @@ struct StepTimelineView: View {
     }
 }
 
-/// One rounded TanStack AI-style step card inside `StepTimelineView`.
+/// One rounded TanStack AI-style step card inside `StepTimelineView` or `ToolGroupView`.
 struct ActivityTimelineStep: View {
     let entry: ThreadActivity
     let accent: Color
     @State private var expanded = false
 
-    private var isRunning: Bool {
+    private var toolNode: ToolNode? {
+        if case .tool(let node) = entry { return node }
+        return nil
+    }
+
+    private var isSubagent: Bool {
+        guard let node = toolNode else { return false }
+        return node.tool.agent != nil || !node.children.isEmpty
+    }
+
+    private var pillState: StepLifecyclePill.State {
         switch entry {
-        case .tool(let node): node.tool.state == .running
-        case .thought(_, _, let streaming): streaming
-        case .diff: false
+        case .thought(_, _, let streaming):
+            return streaming ? .running : .ok
+        case .diff:
+            return .ok
+        case .tool(let node):
+            if node.tool.asked == .waiting { return .waiting }
+            if node.tool.asked == .denied || node.tool.asked == .unanswered { return .skipped }
+            if node.tool.state == .running { return .running }
+            if node.failed { return .failed }
+            return .ok
         }
     }
 
+    private var pillLabel: String {
+        switch entry {
+        case .thought(_, _, let streaming):
+            return streaming ? "Streaming" : "Done"
+        case .diff:
+            return "Done"
+        case .tool(let node):
+            if isSubagent {
+                var parts: [String] = []
+                switch pillState {
+                case .running: parts.append("Running")
+                case .failed: parts.append("Failed")
+                case .waiting: parts.append("Waiting")
+                case .skipped: parts.append(node.tool.asked == .denied ? "Denied" : "Skipped")
+                case .ok: parts.append("Done")
+                }
+                if pillState != .running, let ms = node.tool.ms {
+                    parts.append(duration(ms))
+                }
+                if !node.children.isEmpty {
+                    parts.append(node.children.count == 1 ? "1 step" : "\(node.children.count) steps")
+                }
+                return parts.joined(separator: " · ")
+            }
+            switch pillState {
+            case .running: return "Running"
+            case .waiting: return "Waiting"
+            case .skipped: return node.tool.asked == .denied ? "Denied" : "Not answered"
+            case .failed: return "Failed"
+            case .ok:
+                if let ms = node.tool.ms { return duration(ms) }
+                return "Done"
+            }
+        }
+    }
+
+    private var iconSymbol: String {
+        if isSubagent { return "person.2" }
+        return entry.symbol
+    }
+
     private var iconTint: Color {
-        if entry.failed { return .yardBad }
-        if isRunning { return accent }
-        return .secondary
+        switch pillState {
+        case .failed: .yardBad
+        case .waiting: .yardWarn
+        case .running: accent
+        case .ok, .skipped: .secondary
+        }
     }
 
     private var iconFill: Color {
-        entry.failed ? Color.yardBad.opacity(0.08) : Color(uiColor: .systemBackground)
+        switch pillState {
+        case .failed: Color.yardBad.opacity(0.08)
+        case .waiting: Color.yardWarn.opacity(0.10)
+        default: Color(uiColor: .systemBackground)
+        }
     }
 
     private var iconBorder: Color {
-        entry.failed ? Color.yardBad.opacity(0.35) : Color.secondary.opacity(0.25)
+        switch pillState {
+        case .failed: Color.yardBad.opacity(0.35)
+        case .waiting: Color.yardWarn.opacity(0.35)
+        default: Color.secondary.opacity(0.25)
+        }
     }
 
     private var cardBackground: Color {
-        if entry.failed { return Color.yardBad.opacity(0.06) }
-        if isRunning { return Color(uiColor: .secondarySystemBackground) }
-        if case .thought = entry { return Color(uiColor: .secondarySystemBackground) }
-        return Color(uiColor: .systemBackground)
+        switch pillState {
+        case .failed: return Color.yardBad.opacity(0.06)
+        case .waiting: return Color.yardWarn.opacity(0.08)
+        case .running: return Color(uiColor: .secondarySystemBackground)
+        case .ok, .skipped:
+            if case .thought = entry { return Color(uiColor: .secondarySystemBackground) }
+            return Color(uiColor: .systemBackground)
+        }
     }
 
     private var cardBorder: Color {
-        if entry.failed { return Color.yardBad.opacity(0.35) }
-        if isRunning { return Color.secondary.opacity(0.32) }
-        return Color.secondary.opacity(0.2)
+        switch pillState {
+        case .failed: Color.yardBad.opacity(0.35)
+        case .waiting: Color.yardWarn.opacity(0.35)
+        case .running: Color.secondary.opacity(0.32)
+        case .ok, .skipped: Color.secondary.opacity(0.2)
+        }
     }
 
     private var expandable: Bool {
@@ -299,24 +382,67 @@ struct ActivityTimelineStep: View {
         }
     }
 
-    private var pillState: StepLifecyclePill.State {
-        if entry.failed { return .failed }
-        if isRunning { return .running }
-        return .ok
-    }
-
-    private var pillLabel: String {
-        switch entry {
-        case .thought(_, _, let streaming):
-            return streaming ? "Streaming" : "Done"
-        case .diff:
-            return "Done"
-        case .tool(let node):
-            if node.tool.state == .running { return "Running" }
-            if node.failed { return "Failed" }
-            if let ms = node.tool.ms { return duration(ms) }
-            return "Done"
+    private var headerRow: some View {
+        HStack(spacing: 8) {
+            StepNodeIcon(symbol: iconSymbol, tint: iconTint, fill: iconFill, border: iconBorder)
+            if isSubagent, let node = toolNode {
+                Text("Mate")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(pillState == .failed ? Color.yardBad : .primary)
+                    .lineLimit(1)
+                if !node.tool.detail.isEmpty {
+                    Text(node.tool.detail)
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                if let agent = node.tool.agent, !agent.isEmpty {
+                    Text(agent)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(Color(uiColor: .systemBackground), in: Capsule())
+                        .overlay(Capsule().strokeBorder(Color.secondary.opacity(0.2), lineWidth: 0.5))
+                }
+            } else {
+                Text(entry.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(pillState == .failed ? Color.yardBad : .primary)
+                    .lineLimit(1)
+                if let node = toolNode, !node.tool.detail.isEmpty {
+                    let isCmd = node.tool.toolKind == "command"
+                    Text(isCmd ? "$ \(node.tool.detail)" : node.tool.detail)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(
+                            isCmd ? Color.secondary.opacity(0.12) : Color(uiColor: .secondarySystemBackground),
+                            in: .rect(cornerRadius: 6)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 6)
+                                .strokeBorder(isCmd ? Color.clear : Color.secondary.opacity(0.2), lineWidth: 0.5)
+                        )
+                }
+            }
+            Spacer(minLength: 4)
+            StepLifecyclePill(state: pillState, label: pillLabel, accent: accent)
+            if expandable {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
+            }
         }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .contentShape(.rect)
     }
 
     var body: some View {
@@ -325,49 +451,16 @@ struct ActivityTimelineStep: View {
             DiffCard(files: files)
         default:
             VStack(alignment: .leading, spacing: 0) {
-                Button {
-                    guard expandable else { return }
-                    withAnimation(.snappy(duration: 0.2)) { expanded.toggle() }
-                } label: {
-                    HStack(spacing: 8) {
-                        StepNodeIcon(symbol: entry.symbol, tint: iconTint, fill: iconFill, border: iconBorder)
-                        Text(entry.title)
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(entry.failed ? Color.yardBad : .primary)
-                            .lineLimit(1)
-                        if case .tool(let node) = entry, !node.tool.detail.isEmpty {
-                            let isCmd = node.tool.toolKind == "command"
-                            Text(isCmd ? "$ \(node.tool.detail)" : node.tool.detail)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(
-                                    isCmd ? Color.secondary.opacity(0.12) : Color(uiColor: .secondarySystemBackground),
-                                    in: .rect(cornerRadius: 6)
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 6)
-                                        .strokeBorder(isCmd ? Color.clear : Color.secondary.opacity(0.2), lineWidth: 0.5)
-                                )
-                        }
-                        Spacer(minLength: 4)
-                        StepLifecyclePill(state: pillState, label: pillLabel, accent: accent)
-                        if expandable {
-                            Image(systemName: "chevron.right")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.tertiary)
-                                .rotationEffect(.degrees(expanded ? 90 : 0))
-                        }
+                if expandable {
+                    Button {
+                        withAnimation(.snappy(duration: 0.2)) { expanded.toggle() }
+                    } label: {
+                        headerRow
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+                } else {
+                    headerRow
                 }
-                .buttonStyle(.plain)
-                .disabled(!expandable)
 
                 if expanded {
                     Divider().overlay(Color.secondary.opacity(0.15))
@@ -389,10 +482,12 @@ struct ActivityTimelineStep: View {
                             }
                             if let output = node.tool.output, !output.isEmpty {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("OUTPUT")
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(.secondary)
-                                    Text(output)
+                                    if !isSubagent {
+                                        Text("OUTPUT")
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Text(String(output.prefix(4000)))
                                         .font(.caption.monospaced())
                                         .foregroundStyle(.secondary)
                                         .textSelection(.enabled)
@@ -407,6 +502,7 @@ struct ActivityTimelineStep: View {
                         }
                     }
                     .padding(10)
+                    .background(isSubagent ? Color(uiColor: .secondarySystemBackground) : Color.clear)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

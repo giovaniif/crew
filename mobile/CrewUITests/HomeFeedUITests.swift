@@ -25,9 +25,11 @@ final class HomeFeedUITests: XCTestCase {
         steps.tap()
         XCTAssertTrue(app.staticTexts["Read sync.ts"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Read sync.ts · failed"].exists)
-        XCTAssertTrue(app.staticTexts["Check retry settings · failed"].exists)
-        XCTAssertTrue(app.staticTexts["Thought"].exists)
-        app.buttons["Show failure"].tap()
+        let failedCard = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Check retry settings · failed")).firstMatch
+        XCTAssertTrue(failedCard.waitForExistence(timeout: 5))
+        let thoughtCard = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Thought")).firstMatch
+        XCTAssertTrue(thoughtCard.exists)
+        failedCard.tap()
         XCTAssertTrue(app.staticTexts["retries.toml was not found."].waitForExistence(timeout: 5))
         steps.tap()
         XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
@@ -37,6 +39,45 @@ final class HomeFeedUITests: XCTestCase {
         XCTAssertFalse(textContaining("The retry delay is the last follow-up.").exists)
         expand.tap()
         XCTAssertTrue(textContaining("The retry delay is the last follow-up.").waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    func testCodingSessionSubagentAndToolCards() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:d3"]
+        app.launch()
+
+        let subagent = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Survey the sync code")).firstMatch
+        XCTAssertTrue(subagent.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.staticTexts["The queue retries forever on 4xx."].exists)
+        subagent.tap()
+        XCTAssertTrue(app.staticTexts["The queue retries forever on 4xx."].waitForExistence(timeout: 5))
+        let readCard = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "src/sync/queue.ts")).firstMatch
+        XCTAssertTrue(readCard.exists)
+
+        let expandedShot = XCTAttachment(screenshot: app.screenshot())
+        expandedShot.name = "Coding session expanded subagent cards"
+        expandedShot.lifetime = .keepAlways
+        add(expandedShot)
+    }
+
+    @MainActor
+    func testRunningCodingSessionShowsLiveTickerAndCards() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-demo", "-screen", "session:d1"]
+        app.launch()
+
+        let bashCard = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "xcodebuild test")).firstMatch
+        XCTAssertTrue(bashCard.waitForExistence(timeout: 15))
+        bashCard.tap()
+        XCTAssertTrue(app.staticTexts["** TEST SUCCEEDED **"].waitForExistence(timeout: 5))
+
+        let runningShot = XCTAttachment(screenshot: app.screenshot())
+        runningShot.name = "Running coding session with expanded Bash card"
+        runningShot.lifetime = .keepAlways
+        add(runningShot)
     }
 
     @MainActor

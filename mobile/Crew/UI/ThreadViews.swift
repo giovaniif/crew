@@ -332,154 +332,30 @@ struct ReasoningView: View {
 
 struct ToolGroupView: View {
     let nodes: [ToolNode]
+    var accent: Color = .primary
     @State private var expanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 6) {
             let shown = nodes.count > 4 && !expanded ? Array(nodes.suffix(3)) : nodes
             if nodes.count > 4, !expanded {
                 Button {
-                    withAnimation(.snappy) { expanded = true }
+                    withAnimation(.snappy(duration: 0.22)) { expanded = true }
                 } label: {
-                    Label("\(nodes.count - 3) earlier steps", systemImage: "ellipsis")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
+                    HStack(spacing: 6) {
+                        Image(systemName: "ellipsis")
+                            .font(.caption.weight(.semibold))
+                        Text("\(nodes.count - 3) earlier steps")
+                            .font(.footnote.weight(.medium))
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.fill.quinary, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                Divider().padding(.leading, 14)
             }
-            ForEach(Array(shown.enumerated()), id: \.element.id) { i, node in
-                ToolRowView(node: node, depth: 0)
-                if i < shown.count - 1 { Divider().padding(.leading, 46) }
-            }
-        }
-        .background(.fill.quinary, in: .rect(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.quaternary, lineWidth: 0.5))
-    }
-}
-
-struct ToolRowView: View {
-    let node: ToolNode
-    let depth: Int
-    @State private var open = false
-
-    private var t: ToolItem { node.tool }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.snappy) { open.toggle() }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: symbol)
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(tint)
-                        .frame(width: 22)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(label)
-                            .font(.subheadline.weight(t.agent == nil ? .medium : .semibold))
-                            .lineLimit(t.agent == nil ? 1 : 2)
-                        if t.agent != nil, !node.children.isEmpty {
-                            Text(node.children.count == 1 ? "1 step" : "\(node.children.count) steps")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        if !t.detail.isEmpty {
-                            Text(t.detail)
-                                .font(.caption.monospaced())
-                                .foregroundStyle(.secondary)
-                                .lineLimit(open ? 6 : 1)
-                                .truncationMode(.middle)
-                        }
-                    }
-                    Spacer(minLength: 4)
-                    state
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(label), \(t.detail), \(stateText)")
-
-            if open, let output = t.output, !output.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    Text(String(output.prefix(4000)))
-                        .font(.caption.monospaced())
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                        .padding(10)
-                }
-                .frame(maxHeight: 220)
-                .background(.fill.quaternary, in: .rect(cornerRadius: 10))
-                .padding(.horizontal, 14)
-                .padding(.bottom, 10)
-            }
-            if !node.children.isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(node.children) { child in
-                        ToolRowView(node: child, depth: depth + 1)
-                    }
-                }
-                .padding(.leading, 22)
-                .overlay(alignment: .leading) {
-                    Rectangle().fill(.quaternary).frame(width: 1.5).padding(.leading, 24).padding(.vertical, 4)
-                }
-            }
-        }
-    }
-
-    private var label: String {
-        if let agent = t.agent { return "Subagent · \(agent)" }
-        return t.title.isEmpty ? t.toolKind.capitalized : t.title
-    }
-
-    private var symbol: String {
-        if t.agent != nil { return "person.2" }
-        switch t.toolKind {
-        case "command": return "terminal"
-        case "read": return "doc.text"
-        case "edit", "write", "patch": return "pencil"
-        case "search", "grep", "glob": return "magnifyingglass"
-        case "web", "fetch": return "globe"
-        case "mcp": return "puzzlepiece.extension"
-        case "todo", "plan": return "checklist"
-        default: return "wrench.and.screwdriver"
-        }
-    }
-
-    private var tint: Color {
-        if t.asked == .denied || t.state == .failed { return .yardBad }
-        if t.asked == .waiting { return .yardWarn }
-        return .secondary
-    }
-
-    @ViewBuilder private var state: some View {
-        if t.asked == .waiting {
-            Image(systemName: "hand.raised.fill").foregroundStyle(Color.yardWarn).font(.footnote)
-        } else if t.asked == .denied {
-            Text("Denied").font(.caption.weight(.medium)).foregroundStyle(Color.yardBad)
-        } else {
-            switch t.state {
-            case .running: ProgressView().controlSize(.small)
-            case .ok:
-                HStack(spacing: 4) {
-                    if let ms = t.ms { Text(duration(ms)).font(.caption2).foregroundStyle(.tertiary) }
-                    Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(Color.yardOk)
-                }
-            case .failed: Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Color.yardBad)
-            }
-        }
-    }
-
-    private var stateText: String {
-        if t.asked == .waiting { return "waiting for approval" }
-        if t.asked == .denied { return "denied" }
-        switch t.state {
-        case .running: return "running"
-        case .ok: return "done"
-        case .failed: return "failed"
+            StepTimelineView(entries: shown.map { .tool($0) }, accent: accent)
         }
     }
 }

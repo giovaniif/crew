@@ -322,7 +322,7 @@ struct SessionView: View {
         case .activity(_, let entries):
             ActivityCard(mate: mate, engine: session?.engine ?? .claude, entries: entries, live: below == nil && session?.status == .running, since: turnStart(yard.items(id)))
         case .tools(_, let nodes):
-            ToolGroupView(nodes: nodes)
+            ToolGroupView(nodes: nodes, accent: (session?.engine ?? .claude).tint)
         case .item(let item):
             switch item {
             case .user(_, let text, let attachments, let steered):
