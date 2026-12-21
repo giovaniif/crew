@@ -62,8 +62,8 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps "$(jq -nc --arg bare 
   {eval:$bare,equals:true},
   {eval:$hair,equals:true},
   {shot:"rail-glass"},
-  {hover:{css:".sidebar-rail .rail-face",nth:0}},
-  {eval:"(() => { const bg = getComputedStyle(document.querySelector(\".sidebar-rail .rail-face:hover\")).backgroundColor; return bg !== \"rgba(0, 0, 0, 0)\" && !bg.endsWith(\", 1)\") && !bg.startsWith(\"rgb(\"); })()",equals:true},
+  {hover:{css:".sidebar-rail .rail-item[aria-label^=\"Automations\"]"}},
+  {eval:"(() => { const bg = getComputedStyle(document.querySelector(\".sidebar-rail .rail-item:hover\")).backgroundColor; return bg !== \"rgba(0, 0, 0, 0)\" && !bg.endsWith(\", 1)\") && !bg.startsWith(\"rgb(\"); })()",equals:true},
   {shot:"rail-glass-hover"}]')"
 ```
 
