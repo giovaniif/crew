@@ -2892,7 +2892,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .todo-meter > .todo-meter-done { background: var(--ok); }
 .todo-meter > .todo-meter-in_progress { background: var(--info); }
 .todo-meter > .todo-meter-blocked { background: var(--warn); }
-.todo-progress { width: 100%; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; text-align: left; }
+.todo-progress { width: 100%; max-width: 680px; display: flex; align-items: center; gap: 8px; margin: 0 auto 8px; text-align: left; }
 .todo-progress-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .todo-view { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; padding: 16px; min-width: 0; }
