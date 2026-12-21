@@ -193,6 +193,7 @@ export interface SlackOrigin {
   kind: "slack";
   fromCrew?: boolean;
   sharedDm?: boolean;
+  slackPermission?: Permission;
   team: string;
   channel: string;
   /** `#general`, or `Direct message`. */
@@ -438,6 +439,8 @@ export interface SlackAgentApp {
   /** Its bot's Slack user id (`U…`), which a call from the reply box mentions; empty until installed. Older yardds send none. */
   botUser?: string;
   ownerName: string;
+  /** Effective list without the installer. Older hosts only have the global list. */
+  allowed?: { id: string; name: string; permission: Permission; inherited?: boolean }[];
   ownerDmSync?: boolean;
   /** Slack can send the browser back to Crew after the install (an https address). */
   canRedirect: boolean;

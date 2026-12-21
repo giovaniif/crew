@@ -10,7 +10,7 @@
 import { useState } from "react";
 import type { Agent, SlackAgentApp } from "./protocol";
 import type { Actions, SlackAppOp, State } from "./store";
-import { Icon } from "./App";
+import { Icon, PERMISSIONS } from "./App";
 import { hostSlack, setupSteps, tokensNeeded } from "./slack";
 import { agentHost } from "./agents";
 
@@ -47,6 +47,71 @@ export function TokenField({ label, placeholder, busy, button, onSubmit }: { lab
         </button>
       </div>
     </form>
+  );
+}
+
+function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp; actions: Actions }) {
+  const [member, setMember] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [removing, setRemoving] = useState("");
+  if (!app.allowed) return <p className="small muted">Update this mate’s host to manage individual Slack permissions.</p>;
+  const save = async (user: string, permission?: string) => {
+    setBusy(true);
+    setError("");
+    const result = await actions.slackApp(permission ? "slack.app.allow" : "slack.app.disallow", { agentId: agent.id, user, permission });
+    setBusy(false);
+    if (result.error) setError(result.error);
+    return !result.error;
+  };
+  const level = PERMISSIONS.find((p) => p.id === agent.permission)?.label;
+  return (
+    <section className="slack-access" aria-label="Slack access">
+      <strong>Who can use {agent.name}</strong>
+      <p className="small muted">
+        {app.ownerName || "The installer"} keeps this mate’s permissions ({level}).
+        Each teammate gets the lower of their setting and the mate’s. Others need approval for tools.
+      </p>
+      {app.allowed.map((person) => (
+        <div className="row" key={person.id}>
+          <span className="slack-member">
+            <strong>{person.name}</strong>
+            <span className="small muted">{[person.name !== person.id && person.id, person.inherited && "Global"].filter(Boolean).join(" · ")}</span>
+          </span>
+          <select className="btn btn-small" aria-label={`Permission for ${person.id}`} disabled={busy} value={person.permission}
+            onChange={(e) => void save(person.id, e.target.value)}>
+            {PERMISSIONS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+          <button className={`btn-text btn-small ${removing === person.id ? "bad" : ""}`} disabled={busy}
+            aria-label={removing === person.id ? `Confirm removing ${person.name}` : `Remove ${person.name}`}
+            onBlur={() => setRemoving("")}
+            onClick={(e) => {
+              if (removing !== person.id) setRemoving(person.id);
+              else if (e.detail < 2) void save(person.id);
+            }}>
+            {removing === person.id ? "Confirm" : "Remove"}
+          </button>
+        </div>
+      ))}
+      {app.allowed.some((p) => p.permission === "full") && (
+        <p className="small muted">Full access can run commands with this mate’s credentials without asking.</p>
+      )}
+      <form className="slack-token" onSubmit={async (e) => {
+        e.preventDefault();
+        const id = member.trim().toUpperCase();
+        if (!/^[UW][A-Z0-9]{2,19}$/.test(id)) return setError("Paste a Slack member ID from the person’s Slack profile.");
+        if (app.allowed?.some((p) => p.id === id)) return setError("Already listed. Change their permission above.");
+        if (id && await save(id, "plan")) setMember("");
+      }}>
+        <label className="small" htmlFor="slack-member">Slack member ID</label>
+        <div className="login-code">
+          <input id="slack-member" placeholder="U0123ABCD" disabled={busy} autoComplete="off" spellCheck={false}
+            value={member} onChange={(e) => { setMember(e.target.value); setError(""); }} />
+          <button className="btn-primary" type="submit" disabled={busy || !member.trim()}>{busy ? "Saving…" : "Add read-only"}</button>
+        </div>
+      </form>
+      {error && <p className="small automation-reason" role="alert">{error}</p>}
+    </section>
   );
 }
 
@@ -213,13 +278,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
             <TokenField label="New configuration refresh token" placeholder="xoxe-…" busy={busy} button="Update Slack" onSubmit={(t) => void grant(t)} />
           </>
         )}
-        <p className="muted small">
-          Who can ask: the people allowed under{" "}
-          <button className="btn-text note-link" onClick={() => actions.go({ page: "connectors" })}>
-            Connectors, Slack
-          </button>
-          . {s.ownerName || "You"} {s.ownerName ? "is" : "are"} on that list. Anyone else who writes to {agent.name} shows there as a request.
-        </p>
+        <SlackAccess key={s.appId} agent={agent} app={s} actions={actions} />
         <label className="slack-watch small">
           <input type="checkbox" checked={!agent.watchOff} disabled={watchBusy} onChange={(e) => void setWatch(e.target.checked)} />
           <span>Watch the channels it is in</span>

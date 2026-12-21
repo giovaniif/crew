@@ -285,7 +285,7 @@ export interface State {
 
 export type SlackOp = "slack.me.retry" | "slack.allow" | "slack.disallow";
 /** An agent's own Slack app, step by step (`SlackSetup`). */
-export type SlackAppOp = "slack.grant" | "slack.me.create" | "slack.me.authorize" | "slack.me.files" | "slack.me.userToken" | "slack.me.appToken" | "slack.me.remove" | "slack.app.create" | "slack.app.authorize" | "slack.app.botToken" | "slack.app.appToken" | "slack.app.remove" | "slack.app.icon" | "slack.publicUrl";
+export type SlackAppOp = "slack.grant" | "slack.me.create" | "slack.me.authorize" | "slack.me.files" | "slack.me.userToken" | "slack.me.appToken" | "slack.me.remove" | "slack.app.create" | "slack.app.authorize" | "slack.app.botToken" | "slack.app.appToken" | "slack.app.allow" | "slack.app.disallow" | "slack.app.remove" | "slack.app.icon" | "slack.publicUrl";
 
 type Action =
   | { t: "socket"; connected: boolean }
