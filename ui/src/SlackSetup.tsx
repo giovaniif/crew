@@ -7,11 +7,11 @@
 // that last step. yardd's slack.rs does the work; this dialog only shows the
 // steps it still needs. The owner's own Slack, on the Connectors page, goes
 // the same way with an app of his (SlackCard.tsx).
-import { useState } from "react";
-import type { Agent, SlackAgentApp } from "./protocol";
+import { useEffect, useMemo, useState } from "react";
+import type { Agent, SlackAgentApp, SlackAppMember } from "./protocol";
 import type { Actions, SlackAppOp, State } from "./store";
 import { Icon, PERMISSIONS } from "./App";
-import { hostSlack, setupSteps, tokensNeeded } from "./slack";
+import { hostSlack, matchingMembers, setupSteps, tokensNeeded } from "./slack";
 import { agentHost } from "./agents";
 
 /** Slack, drawn as the hash of its logo. */
@@ -50,11 +50,44 @@ export function TokenField({ label, placeholder, busy, button, onSubmit }: { lab
   );
 }
 
+/** Load the directory once per dialog, only after a search starts. Client-side
+ *  filtering keeps typing responsive while Slack returns later pages. */
+function useSlackMembers(actions: Actions, agentId: string, started: boolean) {
+  const [people, setPeople] = useState<SlackAppMember[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  useEffect(() => {
+    if (!started) return;
+    let live = true;
+    const load = async () => {
+      let cursor = "";
+      const seen = new Set<string>();
+      const directory = new Map<string, SlackAppMember>();
+      do {
+        const page = await actions.slackAppPeople(agentId, cursor);
+        if (!live) return;
+        if (page.error || !page.people || seen.has(page.nextCursor)) return setStatus("error");
+        seen.add(page.nextCursor);
+        for (const person of page.people) directory.set(person.id, person);
+        setPeople([...directory.values()]);
+        cursor = page.nextCursor;
+      } while (cursor);
+      setStatus("ready");
+    };
+    void load();
+    return () => { live = false; };
+  }, [actions, agentId, started]);
+  return { people, status };
+}
+
 function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp; actions: Actions }) {
   const [member, setMember] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [removing, setRemoving] = useState("");
+  const [byId, setById] = useState(false);
+  const [started, setStarted] = useState(false);
+  const { people, status } = useSlackMembers(actions, agent.id, started);
+  const matches = useMemo(() => byId ? [] : matchingMembers(people, member), [byId, people, member]);
   if (!app.allowed) return <p className="small muted">Update this mate’s host to manage individual Slack permissions.</p>;
   const save = async (user: string, permission?: string) => {
     setRemoving("");
@@ -99,17 +132,50 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
       )}
       <form className="slack-token" onSubmit={async (e) => {
         e.preventDefault();
+        if (!byId) return;
         const id = member.trim().toUpperCase();
         if (!/^[UW][A-Z0-9]{2,19}$/.test(id)) return setError("Paste a Slack member ID from the person’s Slack profile.");
         if (app.allowed?.some((p) => p.id === id)) return setError("Already listed. Change their permission above.");
         if (id && await save(id, "plan")) setMember("");
       }}>
-        <label className="small" htmlFor="slack-member">Slack member ID</label>
-        <div className="login-code">
-          <input id="slack-member" placeholder="U0123ABCD" disabled={busy} autoComplete="off" spellCheck={false}
-            value={member} onChange={(e) => { setMember(e.target.value); setError(""); }} />
-          <button className="btn-primary" type="submit" disabled={busy || !member.trim()}>{busy ? "Saving…" : "Add read-only"}</button>
+        <div className="row">
+          <label className="small" htmlFor="slack-member">{byId ? "Slack member ID" : "Search Slack members"}</label>
+          <span className="spacer" />
+          <button className="btn-text note-link" type="button" disabled={busy}
+            onClick={() => { setById(!byId); setMember(""); setError(""); }}>
+            {byId ? "Search by name" : "Use member ID"}
+          </button>
         </div>
+        <div className="login-code">
+          <input id="slack-member" type={byId ? "text" : "search"} placeholder={byId ? "U0123ABCD" : "Name or @handle"}
+            disabled={busy} autoComplete="off" spellCheck={false} value={member}
+            onChange={(e) => { if (!byId) setStarted(true); setMember(e.target.value); setError(""); }} />
+          {byId && <button className="btn-primary" type="submit" disabled={busy || !member.trim()}>{busy ? "Saving…" : "Add read-only"}</button>}
+        </div>
+        {!byId && member.trim() && (
+          <div className="slack-matches" aria-live="polite">
+            {matches.slice(0, 8).map((person) => (
+              <div className="row" key={person.id}>
+                <span className="slack-member" id={`member-${person.id}`}>
+                  <strong>{person.name}</strong>
+                  <span className="small muted">
+                    {[person.realName !== person.name && person.realName, person.handle && `@${person.handle}`, person.id].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {app.allowed?.some((p) => p.id === person.id) ? <span className="small muted">Already added</span> : (
+                  <button className="btn btn-small" type="button" disabled={busy} aria-describedby={`member-${person.id}`}
+                    onClick={async () => { if (await save(person.id, "plan")) setMember(""); }}>
+                    Add read-only
+                  </button>
+                )}
+              </div>
+            ))}
+            {status === "loading" && <span className="small muted">Searching Slack…</span>}
+            {status === "error" && <span className="small muted">Couldn’t load all members. Use a member ID instead.</span>}
+            {status === "ready" && !matches.length && <span className="small muted">No matching members.</span>}
+            {matches.length > 8 && <span className="small muted">Showing 8 of {matches.length}. Type more to narrow the list.</span>}
+          </div>
+        )}
       </form>
       {error && <p className="small automation-reason" role="alert">{error}</p>}
     </section>
@@ -279,7 +345,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
             <TokenField label="New configuration refresh token" placeholder="xoxe-…" busy={busy} button="Update Slack" onSubmit={(t) => void grant(t)} />
           </>
         )}
-        <SlackAccess key={s.appId} agent={agent} app={s} actions={actions} />
+        <SlackAccess key={`${agent.id}:${s.appId}`} agent={agent} app={s} actions={actions} />
         <label className="slack-watch small">
           <input type="checkbox" checked={!agent.watchOff} disabled={watchBusy} onChange={(e) => void setWatch(e.target.checked)} />
           <span>Watch the channels it is in</span>

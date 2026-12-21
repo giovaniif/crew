@@ -1688,7 +1688,13 @@ its engine framing and one arm in `origins::reply`.
 - **Who may request tools.** Human DMs, mentions and follow-ups reach an
   agent’s app. The installer always has the agent’s permissions. Under
   Connectors → Slack → Manage access, or in the agent’s Slack dialog, add
-  a Slack member ID with Plan only, then adjust their level or remove them.
+  someone by display name, real name, handle or member ID with Plan only,
+  then adjust their level or remove them. On the first search the dialog
+  pages through `slack.app.people { agentId, cursor }` on the bot’s host
+  using its existing `users:read` scope. Only the requesting window gets
+  the results, which it filters locally until the dialog closes. The
+  installer, apps, bots and deactivated members are excluded. Manual ID
+  entry remains available if the directory cannot load.
   The app’s host handles `slack.app.allow { agentId, user, permission? }`
   (defaults to `plan`) and `slack.app.disallow { agentId, user }`. Each
   `agentApps[id].allowed` lists the resulting grants except the installer.

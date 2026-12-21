@@ -352,6 +352,14 @@ export interface SlackSync {
   channels: string[];
 }
 
+/** A human member of the bot's workspace, returned only to the requesting window. */
+export interface SlackAppMember {
+  id: string;
+  name: string;
+  realName: string;
+  handle: string;
+}
+
 /** Someone in his workspace he can mention (`slack.inbox.people`). */
 export interface SlackPerson {
   id: string;

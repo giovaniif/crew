@@ -754,13 +754,7 @@ impl Slack {
             return name.clone();
         }
         let name = match self.api(token, "users.info", &[("user", user)]).await {
-            Ok(v) => {
-                let u = &v["user"];
-                [&u["profile"]["display_name"], &u["real_name"], &u["profile"]["real_name"], &u["name"]]
-                    .iter()
-                    .find_map(|n| n.as_str().map(str::trim).filter(|n| !n.is_empty()).map(str::to_string))
-                    .unwrap_or_else(|| user.to_string())
-            }
+            Ok(v) => member_name(&v["user"], user).to_string(),
             Err(_) => return user.to_string(),
         };
         self.names.lock().unwrap().insert(user.to_string(), name.clone());
@@ -1127,6 +1121,16 @@ pub fn release_app(app: &App, agent: &str) -> Result<()> {
     Ok(())
 }
 
+fn real_name(u: &Value) -> &str {
+    [&u["real_name"], &u["profile"]["real_name"]].into_iter()
+        .find_map(|v| v.as_str().map(str::trim).filter(|s| !s.is_empty())).unwrap_or("")
+}
+
+fn member_name<'a>(u: &'a Value, id: &'a str) -> &'a str {
+    [u["profile"]["display_name"].as_str(), Some(real_name(u)), u["name"].as_str()]
+        .into_iter().flatten().map(str::trim).find(|s| !s.is_empty()).unwrap_or(id)
+}
+
 /// `U…` or `W…` (an Enterprise Grid user).
 fn user_id_ok(id: &str) -> bool {
     id.len() >= 3 && id.len() <= 20 && id.starts_with(['U', 'W']) && id.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
@@ -1238,6 +1242,32 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             rec.app_token = t;
             slack.put_app(rec);
             start_app(app, &a.id);
+        }
+        "slack.app.people" => {
+            // Only this app knows which workspace to search, even when the
+            // owner's own Slack is disconnected or belongs to another team.
+            let rec = slack.app_of(&agent()?.id).filter(|a| a.step() == "ready").context("Connect this mate to Slack first.")?;
+            let mut form = vec![("limit", "200")];
+            if let Some(cursor) = msg["cursor"].as_str().filter(|s| !s.is_empty()) {
+                form.push(("cursor", cursor));
+            }
+            let page = slack.api(&rec.bot_token, "users.list", &form).await?;
+            let people: Vec<Value> = page["members"].as_array().context("Slack did not return its members.")?.iter()
+                .filter_map(|u| {
+                    let id = u["id"].as_str().filter(|id| user_id_ok(id))?;
+                    if id == rec.owner || id == "USLACKBOT" || u["is_bot"] == true || u["is_app_user"] == true || u["deleted"] == true {
+                        return None;
+                    }
+                    Some(json!({
+                        "id": id, "name": member_name(u, id), "realName": real_name(u),
+                        "handle": u["name"].as_str().unwrap_or(""),
+                    }))
+                }).collect();
+            let _ = direct.send(json!({
+                "op": "slack.app.people", "ref": msg["ref"], "people": people,
+                "nextCursor": page["response_metadata"]["next_cursor"].as_str().unwrap_or(""),
+            }).to_string());
+            return Ok(());
         }
         "slack.app.allow" | "slack.app.disallow" => {
             let id = agent()?.id;

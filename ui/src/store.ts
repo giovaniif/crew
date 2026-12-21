@@ -37,6 +37,7 @@ import {
   type SlackView,
   type SlackConversation,
   type SlackPerson,
+  type SlackAppMember,
   type SlackSearchHit,
   type SlackSync,
   type SlackMessage,
@@ -837,6 +838,7 @@ export interface Actions {
   /** The owner's answer to what an agent asked for. */
   answerRequest(id: string, part: keyof AgentRequest, allow: boolean): void;
   /** A step of putting an agent in Slack (`slack.grant`, `slack.app.create`, …); answered with Slack's state or why not. */
+  slackAppPeople(agentId: string, cursor: string): Promise<{ people: SlackAppMember[]; nextCursor: string; error?: string }>;
   slackApp(op: SlackAppOp, fields: Record<string, unknown>): Promise<{ slack?: SlackView; error?: string }>;
 
   go(route: Route): void;
@@ -1371,6 +1373,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         return { agent: reply.agent as Agent };
       },
       answerRequest: (id, part, allow) => post({ op: "agent.request", id, part, allow }),
+      slackAppPeople: (agentId, cursor) => ask({ op: "slack.app.people", agentId, cursor }, 60_000),
       slackApp: async (op, fields) => {
         // Slack's own calls take a few seconds each; making an app several.
         const reply = await ask({ ...fields, op }, 60_000);
