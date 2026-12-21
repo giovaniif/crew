@@ -153,10 +153,14 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
    gutter before the face: always there, no box, darker under the pointer.
    Every mate row in a list that has one keeps the gutter, so faces line up. */
 .agent-thread-toggle, .agent-thread, .agent-thread-more { border: 0; background: transparent; border-radius: 6px; color: var(--muted); text-align: left; font-size: 12px; }
-.agent-thread-toggle { position: absolute; z-index: 1; top: 50%; left: 2px; transform: translateY(-50%); display: grid; place-items: center; width: 18px; height: 28px; padding: 0; }
+/* The twisty's target is the gutter at the row's full height. */
+.agent-thread-toggle { position: absolute; z-index: 1; top: 0; bottom: 0; left: 2px; display: grid; place-items: center; width: 18px; padding: 0; }
 .agent-thread-toggle:hover, .agent-thread-toggle:focus-visible { color: var(--ink); }
 .session-list:has(.agent-item.has-threads) .agent-row { padding-left: 21px; }
-@media (hover: none) { .agent-thread-toggle { width: 22px; height: 40px; } }
+@media (hover: none) {
+  .agent-thread-toggle { left: 0; width: 26px; }
+  .session-list:has(.agent-item.has-threads) .agent-row { padding-left: 27px; }
+}
 .agent-thread { min-width: 0; padding: 6px 10px; }
 .agent-thread-name, .agent-thread-channel { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .agent-thread-name { font-size: 13px; line-height: 18px; color: var(--ink); }
