@@ -569,12 +569,18 @@ async fn codex_guest_requests_wait_for_the_owner_and_each_decision_is_applied_on
     click(&fake, &dm, "UOWNER", "allow_always");
     c.wait_turn_done(&sid, seq).await;
     dm_outcome(&fake, &dm, "Always allowed").await;
-    slack_state(&mut c, "the requester trusted", |s| s["allowed"].as_array().unwrap().iter().any(|p| p["id"] == "USTRANGER")).await;
+    let state = slack_state(&mut c, "the requester trusted", |s| {
+        [ &s["allowed"], &s["agentApps"][&id]["allowed"] ].iter().any(|list|
+            list.as_array().is_some_and(|people| people.iter().any(|p| p["id"] == "USTRANGER")))
+    }).await;
+    assert!(!state["allowed"].as_array().unwrap().iter().any(|p| p["id"] == "USTRANGER"), "Always allow leaked to every bot");
+    assert!(state["agentApps"][&id]["allowed"].as_array().unwrap().iter().any(|p| p["id"] == "USTRANGER" && p["permission"] == "plan"));
     assert_eq!(sb.turn_inputs().len(), 2);
     let seq = c.next_seq(&sid);
     ask_guest("TEST-trusted follow-up");
     c.wait_turn_done(&sid, seq).await;
     assert_eq!(sb.turn_inputs().len(), 3);
+    assert_eq!(codex_policies(&sb).last().unwrap(), "readOnly");
     assert!(sb.turn_inputs()[2][0]["text"].as_str().unwrap().contains("TEST-trusted follow-up"));
     assert_eq!(fake.state()["ephemerals"], json!([]));
 }
