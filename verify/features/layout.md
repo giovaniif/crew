@@ -80,7 +80,8 @@ Viewports: desktop
 The Mac shell's overlay leaves room for the native window controls over the
 sidebar and keeps the conversation header at the top. The sidebar and its
 collapsed rail both provide a blank drag surface above their buttons, with
-space above and below the native controls. This
+space above and below the native controls. The rail is narrower than the
+controls, so with it folded the header's content starts clear of them (x 80). This
 recipe exercises the web layout with the class the overlay shell enables.
 
 ```sh
@@ -93,7 +94,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
   {"expect":"css:.command-button","visible":false},
   {"click":"role:button:Collapse sessions sidebar"},
   {"expect":"css:.sidebar-rail .titlebar-drag[data-tauri-drag-region]","inViewport":true},
-  {"eval":"(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); return drag.top === 0 && drag.width >= 80 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right; })()","equals":true},
+  {"eval":"(() => { const drag = document.querySelector(\".sidebar-rail .titlebar-drag\").getBoundingClientRect(); const button = document.querySelector(\".sidebar-rail button\").getBoundingClientRect(); const bar = document.querySelector(\".main .bar\").getBoundingClientRect(); const content = [...document.querySelector(\".main .bar\").children].find((e) => e.getBoundingClientRect().width > 0).getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right && content.left >= 80; })()","equals":true},
   {"resize":{"width":1440,"height":900}},
   {"eval":"(() => { const rail = document.querySelector(\".sidebar-rail\").getBoundingClientRect(); const buttons = [...document.querySelectorAll(\".sidebar-rail button\")]; return buttons.length > 5 && buttons.every(button => { const r = button.getBoundingClientRect(); return Math.abs((r.left - rail.left) - (rail.right - r.right)) <= 1; }); })()","equals":true},
   {"shot":"mac-overlay-collapsed"},

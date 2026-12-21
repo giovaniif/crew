@@ -784,6 +784,18 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
   return (
     <>
       <div className={`session-item agent-item${threads.length ? " has-threads" : ""}`}>
+        {/* The twisty sits before the face, so it comes first. */}
+        {threads.length > 0 && (
+          <button
+            className="agent-thread-toggle"
+            aria-expanded={open}
+            aria-label={`${threadCount} for ${agent.name}`}
+            title={`${open ? "Hide" : "Show"} ${threadCount}`}
+            onClick={() => setView(open ? "closed" : "recent")}
+          >
+            <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
+          </button>
+        )}
         <button
           className={`session-row agent-row ${active || (!open && selected) ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
           title={detail}
@@ -809,18 +821,6 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
           marked,
           toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
         } : undefined)}
-        {/* After ⋯ in the DOM as on screen: the chevron holds the row's end. */}
-        {threads.length > 0 && (
-          <button
-            className="agent-thread-toggle"
-            aria-expanded={open}
-            aria-label={`${threadCount} for ${agent.name}`}
-            title={`${open ? "Hide" : "Show"} ${threadCount}`}
-            onClick={() => setView(open ? "closed" : "recent")}
-          >
-            <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
-          </button>
-        )}
       </div>
       {open && (
         <MateThreadList agent={agent} threads={threads} current={current} actions={actions}
