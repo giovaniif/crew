@@ -203,6 +203,19 @@ mod tests {
     use axum::{http::{HeaderMap, StatusCode, Version}, routing::post, Json, Router};
     use ring::signature::{KeyPair, UnparsedPublicKey, ECDSA_P256_SHA256_FIXED};
 
+    #[test]
+    fn question_alert_asks_for_an_answer_instead_of_approval() {
+        let (queue, mut notices) = mpsc::channel(1);
+        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(
+            serde_json::from_value(json!({"phone":"ab".repeat(32)})).unwrap()
+        ) });
+        let push = Push { registry, queue };
+        push.observe("private-host~session", &json!({"type":"approval_request","kind":"question","title":"private question"}));
+        let notice = notices.try_recv().unwrap();
+        assert_eq!(notice.session, "44s2qt9VHtT1pHhVg2EXWzaCGjHU61UaQtsE8+DUfe4=");
+        assert_eq!(notice.body, "Answer the question to continue.");
+    }
+
     #[tokio::test]
     async fn push_signs_http2_alerts_without_chat_content_and_retires_invalid_devices() {
         let dir = std::env::temp_dir().join(format!("crew-push-{}", now_nanos()));

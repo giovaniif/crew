@@ -247,6 +247,24 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(app.selected, id)
     }
 
+    func testNotificationPendingRemoteDoesNotShowOldChatOrStealLaterSelection() async throws {
+        let app = AppModel(arguments: ["-demo"])
+        let yard = try XCTUnwrap(app.yard)
+        let connected = expectation(description: "demo snapshot")
+        yard.onConnected = { connected.fulfill() }
+        await fulfillment(of: [connected], timeout: 5)
+        let plain = try XCTUnwrap(yard.sessionTabSessions.first)
+        app.selected = plain.id
+        app.showSettings = true
+        app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash("other~" + plain.id)])
+        XCTAssertNil(app.selected)
+        XCTAssertFalse(app.showSettings)
+        app.homeTab = .automations
+        app.openFromNotification(["host": yard.host.absoluteString, "sessionId": plain.id])
+        XCTAssertEqual(app.selected, plain.id)
+        XCTAssertEqual(app.homeTab, .sessions)
+    }
+
     func testAttentionAcrossSnapshotsAndDirectApproval() {
         let t = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: t)
