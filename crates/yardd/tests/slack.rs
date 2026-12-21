@@ -983,6 +983,22 @@ async fn slack_reaches_an_agent_on_a_remote_host_and_its_answer_comes_back_to_th
     assert_eq!(remote_sb.turn_inputs().len(), 3);
     assert!(sb.turn_inputs().is_empty());
 
+    // A hub without a personal Slack connection can look up teammates on
+    // the bot's host. The owner, bots and deactivated people are omitted.
+    for cursor in ["", "next-people"] {
+        let from = c.mark();
+        c.send(json!({ "op": "slack.app.people", "agentId": far, "cursor": cursor, "ref": "directory" })).await;
+        let page = c.wait_after(from, "bot directory", |m| m["ref"] == "directory").await;
+        assert_eq!(page["op"], "slack.app.people", "{page}");
+        if cursor.is_empty() {
+            assert_eq!(page["people"], json!([{ "id": "UOLD", "name": "TEST-Old", "realName": "TEST-Renée Reader", "handle": "reader" }]));
+            assert_eq!(page["nextCursor"], "next-people");
+        } else {
+            assert_eq!(page["people"][0]["id"], "UANA");
+            assert_eq!(page["people"][1]["id"], "USTRANGER");
+            assert_eq!(page["nextCursor"], "");
+        }
+    }
     let state = step(&mut c, json!({ "op": "slack.app.allow", "agentId": far, "user": "USTRANGER" })).await.unwrap();
     assert_eq!(state["agentApps"][&far]["allowed"][0]["permission"], "plan");
     let seq = c.next_seq(&guest_sid);
