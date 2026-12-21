@@ -57,6 +57,7 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
   const [removing, setRemoving] = useState("");
   if (!app.allowed) return <p className="small muted">Update this mate’s host to manage individual Slack permissions.</p>;
   const save = async (user: string, permission?: string) => {
+    setRemoving("");
     setBusy(true);
     setError("");
     const result = await actions.slackApp(permission ? "slack.app.allow" : "slack.app.disallow", { agentId: agent.id, user, permission });
