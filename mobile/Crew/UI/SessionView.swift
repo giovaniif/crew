@@ -221,6 +221,14 @@ struct SessionView: View {
             yard.unview(id)
             voice.detach(id)
         }
+        .onChange(of: app.notificationOpen) {
+            guard app.selected == id else { return }
+            mateTab = .chat
+            profileShown = false
+            selectedArtifact = nil
+            openedMarkdown = nil
+            removeAttachmentPreview()
+        }
         .onChange(of: cue?.key) { _, key in
             voice.observe(cueKey: key, cue: cue?.cue, for: id)
         }

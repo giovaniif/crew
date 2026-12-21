@@ -220,6 +220,9 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(t.sent.suffix(2).map { $0["op"].text }, ["mobile.connected", "mobile.push"])
         XCTAssertEqual(t.sent.last?["registration"].string, yard.pushID)
         XCTAssertEqual(t.sent.last?["token"].string, "device")
+        XCTAssertEqual(t.sent.last?["showNames"].bool, false)
+        yard.registerPush("device", showNames: true)
+        XCTAssertEqual(t.sent.last?["showNames"].bool, true)
         XCTAssertFalse(yard.pushRegistered)
         t.say(["op": "mobile.push", "enabled": true])
         XCTAssertTrue(yard.pushRegistered)
@@ -259,10 +262,16 @@ final class YardTests: XCTestCase {
         app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash("other~" + plain.id)])
         XCTAssertNil(app.selected)
         XCTAssertFalse(app.showSettings)
+        XCTAssertNotNil(app.pendingNotification)
+        app.selected = plain.id
+        XCTAssertNil(app.pendingNotification)
         app.homeTab = .automations
         app.openFromNotification(["host": yard.host.absoluteString, "sessionId": plain.id])
         XCTAssertEqual(app.selected, plain.id)
         XCTAssertEqual(app.homeTab, .sessions)
+        let previous = app.notificationOpen
+        app.openFromNotification(["registration": yard.pushID, "sessionHash": AppModel.sessionHash(plain.id)])
+        XCTAssertGreaterThan(app.notificationOpen, previous)
     }
 
     func testAttentionAcrossSnapshotsAndDirectApproval() {
