@@ -17,22 +17,20 @@ final class HomeFeedUITests: XCTestCase {
         preview.lifetime = .keepAlways
         add(preview)
 
-        // The coding detail lives in the "What I did" sheet now.
+        // The coding detail stays collapsed inline inside "What I did" until expanded.
         XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
-        // The chip reads "What I did · a step failed"; VoiceOver hears it with a
-        // comma, and that accessibility label is what XCUITest matches.
         let steps = app.buttons["What I did, a step failed"]
         XCTAssertTrue(steps.waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["What I did"].exists)
         steps.tap()
-        XCTAssertTrue(app.navigationBars["What I did · Reviewer"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Read sync.ts"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Read sync.ts · failed"].exists)
         XCTAssertTrue(app.staticTexts["Check retry settings · failed"].exists)
         XCTAssertTrue(app.staticTexts["Thought"].exists)
         app.buttons["Show failure"].tap()
         XCTAssertTrue(app.staticTexts["retries.toml was not found."].waitForExistence(timeout: 5))
-        app.buttons["Done"].tap()
+        steps.tap()
+        XCTAssertFalse(app.staticTexts["Read sync.ts"].exists)
 
         let expand = app.buttons["Show full reply"]
         XCTAssertTrue(expand.exists)
