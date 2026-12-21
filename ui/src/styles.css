@@ -149,11 +149,13 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 }
 .sidebar[hidden], .pane[hidden] { display: none; }
 .sidebar-heading { display: flex; align-items: center; gap: 2px; padding: 6px 8px 0 8px; }
-/* A mate's Slack threads, nested under its row (the desktop design). */
-.agent-item.has-threads { display: flex; align-items: center; padding-right: 36px; }
-.session-item.agent-item.has-threads .agent-row { flex: 1; min-width: 0; padding-right: 4px; }
+/* A mate's Slack threads, nested under its row (the desktop design). The
+   chevron sits on the row's end, where a session row keeps its last button,
+   so the row stays one full-width hover and ⋯ opens beside the chevron. */
+.agent-item.has-threads .agent-row { padding-right: 36px; }
 .agent-thread-toggle, .agent-thread, .agent-thread-more { border: 0; background: transparent; border-radius: 6px; color: var(--muted); text-align: left; font-size: 12px; }
-.agent-thread-toggle { display: grid; place-items: center; flex: none; width: 30px; height: 30px; padding: 0; }
+.agent-thread-toggle { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center; width: 26px; height: 26px; padding: 0; }
+.agent-item.has-threads .row-more { right: 34px; }
 .agent-threads { display: grid; gap: 1px; margin: 0 4px 4px 18px; padding-left: 8px; border-left: 1px solid var(--line); }
 .agent-thread { min-width: 0; padding: 6px 10px; }
 .agent-thread-name, .agent-thread-channel { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -161,14 +163,19 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .agent-thread-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 11px; line-height: 16px; }
 .agent-thread-meta time { flex: none; }
 .agent-thread-more { padding: 6px 10px; }
-:is(.agent-thread-toggle, .agent-thread, .agent-thread-more):hover { background: var(--fill); color: var(--ink); }
+:is(.agent-thread, .agent-thread-more):hover { background: var(--fill); color: var(--ink); }
+.agent-thread-toggle:hover, .agent-thread-toggle[aria-expanded="true"] { color: var(--ink); }
+.agent-thread-toggle:hover { background: var(--fill-strong); }
 .agent-thread.active { background: var(--fill-strong); }
 @media (hover: none) {
-  .agent-thread-toggle { width: 40px; height: 40px; }
+  /* No hover: ⋯ is always out, so the chevron and ⋯ share the end, a thumb's width each. */
+  .agent-thread-toggle { right: 4px; width: 34px; height: 34px; }
+  .agent-item.has-threads .row-more { right: 40px; }
+  .session-item.agent-item.has-threads .agent-row { padding-right: 72px; }
   .agent-thread-more { min-height: 40px; }
 }
 .sidebar-collapse { flex: none; }
-.sidebar-rail { display: flex; flex: 0 0 44px; flex-direction: column; align-items: center; gap: 8px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }
+.sidebar-rail { display: flex; flex: 0 0 52px; flex-direction: column; align-items: center; gap: 6px; padding: 10px 0 0; background: var(--side); border-right: 1px solid var(--line); }
 /* The overlay puts the native window controls over this space. The collapsed
    rail spans them too, so every page can use its full height beside it. */
 .titlebar-drag { display: none; }
@@ -177,19 +184,26 @@ html.mac-overlay .sidebar-rail { flex-basis: 82px; padding-top: 0; }
 /* Centre the controls under the Mac window buttons. The scroll area
    spans the rail so status dots and focus rings have room on both sides. */
 .sidebar-rail { min-height: 0; }
-.sidebar-rail > .btn-icon { flex: none; height: 32px; }
-.rail-places, .rail-group { display: flex; flex-direction: column; gap: 2px; }
-.rail-list { display: flex; align-self: stretch; align-items: center; flex: 1 1 auto; flex-direction: column; gap: 10px; min-height: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: none; }
+.sidebar-rail > .btn-icon { flex: none; width: 36px; height: 32px; color: var(--muted); }
+.sidebar-rail > .btn-icon:hover { color: var(--ink); }
+.rail-places, .rail-group { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 36px; }
+.rail-list { display: flex; align-self: stretch; align-items: center; flex: 1 1 auto; flex-direction: column; gap: 8px; min-height: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: none; }
 .rail-list::-webkit-scrollbar { display: none; }
-.rail-list > .rail-group + .rail-group { padding-top: 10px; border-top: 1px solid var(--line); }
-.rail-places { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.rail-places, .rail-group { width: 32px; }
-.rail-item { --row-bg: var(--side); position: relative; display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: var(--row-bg); color: var(--muted); }
-.rail-item:hover { --row-bg: var(--fill); color: var(--ink); }
-.rail-item.active { --row-bg: var(--fill-strong); color: var(--ink); }
+/* Sections part with a short hairline, not a rule across the column. */
+.rail-places::after, .rail-list > .rail-group + .rail-group::before { content: ""; flex: none; width: 20px; height: 1px; margin: 6px 0; background: var(--line-strong); }
+.rail-list > .rail-group + .rail-group::before { margin: 0 0 8px; }
+/* Bare icons on the rail's own surface, as the sidebar's rows are: a fill
+   only under the pointer and on the open page. */
+.rail-item { --row-bg: var(--side); position: relative; display: grid; flex: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); }
+.rail-item:hover { --row-bg: var(--fill); background: var(--row-bg); color: var(--ink); }
+.rail-item.active { --row-bg: var(--fill-strong); background: var(--row-bg); color: var(--ink); }
+/* On the Mac's material a fill would be a grey tile: tint the material instead. */
+html.glass .rail-item:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 .rail-item.offline { opacity: 0.5; }
-.rail-item .rail-dot { position: absolute; top: 5px; right: 5px; box-shadow: 0 0 0 2px var(--row-bg); }
-.rail-count { position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--warn); color: var(--bg); font-size: 10px; font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--row-bg); }
+.rail-item .row-engine .mark { right: -6px; bottom: -6px; }
+.rail-item .rail-dot { position: absolute; top: 6px; right: 6px; box-shadow: 0 0 0 2px var(--row-bg); }
+.rail-count { position: absolute; top: 2px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--warn); color: var(--bg); font-size: 10px; font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--row-bg); }
 .brand { padding: 0 2px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
 .sidebar-heading .brand { flex: 0 0 auto; }
 /* The command palette, as a field people can find: its own full-width row
@@ -253,6 +267,8 @@ html.mac-overlay .sidebar-rail { flex-basis: 82px; padding-top: 0; }
 .host-row code { font-size: 11px; color: var(--muted); }
 .host-row code.warn { color: var(--warn-ink); }
 .nav-row:hover, .session-row:hover, .host-row:hover { background: var(--fill); }
+/* The row's own buttons (⋯, a mate's chevron) sit over it: pointing at one keeps the row lit. */
+.session-item:hover > :where(.session-row:not(.active)) { --row-bg: var(--fill); background: var(--fill); }
 .nav-row.active, .session-row.active, .host-row.active { background: var(--fill-strong); }
 .session-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .session-title { font-size: 13px; font-weight: 500; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

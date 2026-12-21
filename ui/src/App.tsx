@@ -805,6 +805,11 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
             </span>
           </span>
         </button>
+        {menu(chat ? {
+          marked,
+          toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
+        } : undefined)}
+        {/* After ⋯ in the DOM as on screen: the chevron holds the row's end. */}
         {threads.length > 0 && (
           <button
             className="agent-thread-toggle"
@@ -816,10 +821,6 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
             <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
           </button>
         )}
-        {menu(chat ? {
-          marked,
-          toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
-        } : undefined)}
       </div>
       {open && (
         <MateThreadList agent={agent} threads={threads} current={current} actions={actions}
