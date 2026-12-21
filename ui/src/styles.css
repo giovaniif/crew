@@ -1212,6 +1212,152 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .thought { margin-left: 10px; }
 }
 
+/* TanStack AI (@tanstack/ai-react/ui createChatUI) comparison mode */
+.tsai-live {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  color: var(--muted);
+}
+.tsai-live-bar { display: flex; align-items: center; }
+.tsai-head { gap: 7px; }
+.tsai-badge {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--side);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tsai-deck { margin-top: 4px; width: 100%; min-width: 0; }
+.tsai-parts-list { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; }
+
+.tsai-card {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+  transition: border-color 0.16s ease, background 0.16s ease;
+  animation: activity-step-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tsai-card-running { border-color: var(--line-strong); background: var(--side); }
+.tsai-card-failed { border-color: var(--bad-border); background: var(--bad-fill); }
+.tsai-card-waiting { border-color: var(--warn-border); background: var(--warn-fill); }
+.tsai-card-thought { background: var(--side); }
+.tsai-card-line { gap: 0; }
+.tsai-card-line .btn-icon.copy-btn {
+  width: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: width 0.14s ease, margin 0.14s ease, opacity 0.14s ease;
+}
+.tsai-card-line:hover .btn-icon.copy-btn,
+.tsai-card-line:focus-within .btn-icon.copy-btn,
+.tsai-card-line .btn-icon.copy-btn.copied {
+  width: 26px;
+  margin-right: 6px;
+  opacity: 1;
+}
+@media (hover: none) {
+  .tsai-card-line .btn-icon.copy-btn { width: 26px; margin-right: 4px; opacity: 1; }
+}
+
+.btn-quiet.tool-row.tsai-card-head {
+  height: auto;
+  min-height: 36px;
+  width: 100%;
+  margin-left: 0;
+  padding: 6px 10px;
+  border-radius: 11px;
+  gap: 8px;
+  color: var(--muted);
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.btn-quiet.tool-row.tsai-card-head:not(:disabled):hover { background: var(--fill); color: var(--ink); }
+.btn-quiet.tool-row.tsai-card-head:disabled:hover { background: transparent; color: var(--muted); }
+.tsai-card-title { font-weight: 500; color: var(--ink); }
+.tsai-code {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--side);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tsai-code-cmd { background: var(--fill); border-color: transparent; }
+.tsai-card-right {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.tsai-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tsai-pill-running { background: var(--fill); color: var(--activity-accent, var(--ink)); }
+.tsai-pill-ok { background: var(--add); color: var(--ok-ink); }
+.tsai-pill-failed { background: var(--bad-fill); color: var(--bad-ink); }
+.tsai-pill-waiting { background: var(--warn-fill); color: var(--warn-ink); }
+.tsai-pill-skipped { background: var(--fill); color: var(--muted); }
+.tsai-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+.tsai-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 10px 10px;
+  border-top: 1px solid var(--line);
+}
+.tsai-io-section { display: flex; flex-direction: column; gap: 4px; padding-top: 6px; }
+.tsai-io-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.tsai-card-body .tool-output,
+.tsai-subagent-body .tool-output { margin: 0; }
+.tsai-thought-body { margin: 0 10px 10px 36px; }
+.tsai-subagent-body { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px 10px; border-top: 1px solid var(--line); background: var(--side); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tsai-card, .tsai-pill-dot { animation: none; }
+}
+@media (max-width: 700px) {
+  .btn-quiet.tool-row.tsai-card-head { min-height: 38px; padding: 6px 8px; }
+  .tsai-subagent .agent-type { display: none; }
+  .tsai-subagent .agent-what { min-width: 72px; flex: 1 1 72px; }
+  .tsai-thought-body { margin: 0 8px 8px 12px; }
+  .tsai-subagent-body { padding: 6px 8px 8px; }
+}
+
 /* Sidebar sections and row menus */
 .list-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 4px; border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 500; text-align: left; }
 .list-toggle:hover { color: var(--ink); }
