@@ -146,6 +146,44 @@ for vp in desktop mobile; do
 done
 ```
 
+### mate-thread-chevron-holds-the-row-end
+Viewports: both
+A mate with Slack threads is one row: the chevron that folds its threads sits
+at the row's end, inside the row's hover, not beside a shorter row with a gap
+before ⋯. Under the pointer ⋯ opens just left of the chevron, and the chevron
+never moves. A phone shows both, side by side, without overlapping.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-chevron"}' | jq -r .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
+# The row spans the item, the chevron ends within 8 px of it, and ⋯ (when out) ends at or before the chevron.
+GEOM='(() => { const item = document.querySelector(".agent-item.has-threads"); const box = item.getBoundingClientRect(); const row = item.querySelector(".agent-row").getBoundingClientRect(); const chev = item.querySelector(".agent-thread-toggle").getBoundingClientRect(); const more = item.querySelector(".row-more"); const m = more.getBoundingClientRect(); const out = getComputedStyle(more).opacity !== "0"; return row.width >= box.width - 1 && box.right - chev.right <= 8 && chev.left >= row.left && chev.top >= row.top && chev.bottom <= row.bottom && (!out || m.right <= chev.left); })()'
+CHEV='document.querySelector(".agent-item.has-threads .agent-thread-toggle").getBoundingClientRect().right'
+yv drive new --viewport desktop --steps "$(jq -nc --arg geom "$GEOM" --arg chev "$CHEV" '[
+  {expect:"css:.agent-item.has-threads .agent-thread-toggle"},
+  {eval:$geom,equals:true},
+  {eval:"window.__chev = \($chev); true",equals:true},
+  {hover:{css:".agent-row",hasText:"TEST-Reviewer"}},
+  {expect:"css:.agent-item.has-threads .row-more",visible:true},
+  {eval:$geom,equals:true},
+  {eval:"Math.abs(\($chev) - window.__chev) < 1",equals:true},
+  {eval:"getComputedStyle(document.querySelector(\".agent-item.has-threads .row-more\")).opacity",equals:"1"},
+  {shot:"row-hover"},
+  {hover:"css:.agent-thread-toggle"},
+  {eval:$geom,equals:true},
+  {shot:"chevron-hover"}]')"
+yv drive new --viewport mobile --steps "$(jq -nc --arg geom "$GEOM" '[
+  {click:"role:button:Open sessions"},
+  {expect:"css:.agent-item.has-threads .agent-thread-toggle"},
+  {eval:$geom,equals:true},
+  {eval:"getComputedStyle(document.querySelector(\".agent-item.has-threads .row-more\")).opacity",equals:"1"},
+  {shot:"row-touch"}]')"
+```
+
 ### personal-threads-stay-out-of-the-app
 Viewports: both
 With personal Slack connected and its inbox populated, the sidebar shows
