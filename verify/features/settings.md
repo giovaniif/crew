@@ -97,4 +97,4 @@ yv api '{"op":"host.remove","hostId":"{{long_host}}"}' --wait '{"op":"hosts"}'
 
 - Which of two hosts reported last is read from the reports themselves (reset
   times, then use); the fakes always report the same figures, so the tie-breaks
-  are covered by `stripGroups` tests in `ui/src/usage.test.ts`, not here.
+  are covered by `stripGroups` tests in `ui/src/entities/engine/lib/usage.test.ts`, not here.
