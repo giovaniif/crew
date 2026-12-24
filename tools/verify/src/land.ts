@@ -36,7 +36,7 @@ const DESTRUCTIVE_SQL: [RegExp, string][] = [
 const IRREVERSIBLE_PATHS: [RegExp, string][] = [
   [/^Dockerfile$|^docker-compose\.ya?ml$|^\.dockerignore$/, "container image / deployment"],
   [/^scripts\/(install-host|remote-install|release)\.sh$/, "installer or release script (runs on users' machines)"],
-  [/^apps\/desktop\/src-tauri\/tauri\.(conf|bundle)\.json$/, "app bundle/updater config (updater key, identifiers)"],
+  [/^apps\/desktop\/src-tauri\/tauri\.(conf|bundle|windows\.conf)\.json$/, "app bundle/updater config (updater key, identifiers)"],
   [/\.plist$|entitlements/, "signing entitlements"],
   [/^\.github\/scripts\//, "signing and release scripts"],
   [/(^|\/)\.env(\.|$)|\.pem$|\.key$|\.p12$|id_(rsa|ed25519)/, "secrets or env file"],
