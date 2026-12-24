@@ -17,7 +17,19 @@ export function slackConnection(s: SlackAgentApp | undefined): string | null {
   return "Connecting…";
 }
 
-export function TokenField({ label, placeholder, busy, button, onSubmit }: { label: string; placeholder: string; busy: boolean; button: string; onSubmit(token: string): void }) {
+export function TokenField({
+  label,
+  placeholder,
+  busy,
+  button,
+  onSubmit,
+}: {
+  label: string;
+  placeholder: string;
+  busy: boolean;
+  button: string;
+  onSubmit(token: string): void;
+}) {
   const [token, setToken] = useState("");
   const id = `slack-${label.replace(/\W+/g, "-").toLowerCase()}`;
   return (
@@ -30,7 +42,15 @@ export function TokenField({ label, placeholder, busy, button, onSubmit }: { lab
     >
       <label htmlFor={id}>{label}</label>
       <div className="login-code">
-        <input id={id} type="password" autoComplete="off" spellCheck={false} value={token} placeholder={placeholder} onChange={(e) => setToken(e.target.value)} />
+        <input
+          id={id}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={token}
+          placeholder={placeholder}
+          onChange={(e) => setToken(e.target.value)}
+        />
         <button className="btn-primary" type="submit" disabled={busy || !token.trim()}>
           {busy ? "Working…" : button}
         </button>
@@ -61,7 +81,9 @@ function useSlackMembers(actions: Actions, agentId: string, started: boolean) {
       setStatus("ready");
     };
     void load();
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [actions, agentId, started]);
   return { people, status };
 }
@@ -74,7 +96,7 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
   const [byId, setById] = useState(false);
   const [started, setStarted] = useState(false);
   const { people, status } = useSlackMembers(actions, agent.id, started);
-  const matches = useMemo(() => byId ? [] : matchingMembers(people, member), [byId, people, member]);
+  const matches = useMemo(() => (byId ? [] : matchingMembers(people, member)), [byId, people, member]);
   if (!app.allowed) return <p className="small muted">Update this mate’s host to manage individual Slack permissions.</p>;
   const save = async (user: string, permission?: string) => {
     setRemoving("");
@@ -90,8 +112,8 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
     <section className="slack-access" aria-label="Slack access">
       <strong>Who can use {agent.name}</strong>
       <p className="small muted">
-        {app.ownerName || "The installer"} keeps this mate’s permissions ({level}).
-        Each teammate gets the lower of their setting and the mate’s. Others need approval for tools.
+        {app.ownerName || "The installer"} keeps this mate’s permissions ({level}). Each teammate gets the lower of their setting and the mate’s. Others need
+        approval for tools.
       </p>
       {app.allowed.map((person) => (
         <div className="row" key={person.id}>
@@ -99,17 +121,29 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
             <strong>{person.name}</strong>
             <span className="small muted">{[person.name !== person.id && person.id, person.inherited && "Global"].filter(Boolean).join(" · ")}</span>
           </span>
-          <select className="btn btn-small" aria-label={`Permission for ${person.id}`} disabled={busy} value={person.permission}
-            onChange={(e) => void save(person.id, e.target.value)}>
-            {PERMISSIONS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          <select
+            className="btn btn-small"
+            aria-label={`Permission for ${person.id}`}
+            disabled={busy}
+            value={person.permission}
+            onChange={(e) => void save(person.id, e.target.value)}
+          >
+            {PERMISSIONS.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
           </select>
-          <button className={`btn-text btn-small ${removing === person.id ? "bad" : ""}`} disabled={busy}
+          <button
+            className={`btn-text btn-small ${removing === person.id ? "bad" : ""}`}
+            disabled={busy}
             aria-label={removing === person.id ? `Confirm removing ${person.name}` : `Remove ${person.name}`}
             onBlur={() => setRemoving("")}
             onClick={(e) => {
               if (removing !== person.id) setRemoving(person.id);
               else if (e.detail < 2) void save(person.id);
-            }}>
+            }}
+          >
             {removing === person.id ? "Confirm" : "Remove"}
           </button>
         </div>
@@ -117,27 +151,55 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
       {app.allowed.some((p) => p.permission === "full") && (
         <p className="small muted">Full access can run commands with this mate’s credentials without asking.</p>
       )}
-      <form className="slack-token" onSubmit={async (e) => {
-        e.preventDefault();
-        if (!byId) return;
-        const id = member.trim().toUpperCase();
-        if (!/^[UW][A-Z0-9]{2,19}$/.test(id)) return setError("Paste a Slack member ID from the person’s Slack profile.");
-        if (app.allowed?.some((p) => p.id === id)) return setError("Already listed. Change their permission above.");
-        if (id && await save(id, "plan")) setMember("");
-      }}>
+      <form
+        className="slack-token"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!byId) return;
+          const id = member.trim().toUpperCase();
+          if (!/^[UW][A-Z0-9]{2,19}$/.test(id)) return setError("Paste a Slack member ID from the person’s Slack profile.");
+          if (app.allowed?.some((p) => p.id === id)) return setError("Already listed. Change their permission above.");
+          if (id && (await save(id, "plan"))) setMember("");
+        }}
+      >
         <div className="row">
-          <label className="small" htmlFor="slack-member">{byId ? "Slack member ID" : "Search Slack members"}</label>
+          <label className="small" htmlFor="slack-member">
+            {byId ? "Slack member ID" : "Search Slack members"}
+          </label>
           <span className="spacer" />
-          <button className="btn-text note-link" type="button" disabled={busy}
-            onClick={() => { setById(!byId); setMember(""); setError(""); }}>
+          <button
+            className="btn-text note-link"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setById(!byId);
+              setMember("");
+              setError("");
+            }}
+          >
             {byId ? "Search by name" : "Use member ID"}
           </button>
         </div>
         <div className="login-code">
-          <input id="slack-member" type={byId ? "text" : "search"} placeholder={byId ? "U0123ABCD" : "Name or @handle"}
-            disabled={busy} autoComplete="off" spellCheck={false} value={member}
-            onChange={(e) => { if (!byId) setStarted(true); setMember(e.target.value); setError(""); }} />
-          {byId && <button className="btn-primary" type="submit" disabled={busy || !member.trim()}>{busy ? "Saving…" : "Add read-only"}</button>}
+          <input
+            id="slack-member"
+            type={byId ? "text" : "search"}
+            placeholder={byId ? "U0123ABCD" : "Name or @handle"}
+            disabled={busy}
+            autoComplete="off"
+            spellCheck={false}
+            value={member}
+            onChange={(e) => {
+              if (!byId) setStarted(true);
+              setMember(e.target.value);
+              setError("");
+            }}
+          />
+          {byId && (
+            <button className="btn-primary" type="submit" disabled={busy || !member.trim()}>
+              {busy ? "Saving…" : "Add read-only"}
+            </button>
+          )}
         </div>
         {!byId && member.trim() && (
           <div className="slack-matches" aria-live="polite">
@@ -149,9 +211,18 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
                     {[person.realName !== person.name && person.realName, person.handle && `@${person.handle}`, person.id].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                {app.allowed?.some((p) => p.id === person.id) ? <span className="small muted">Already added</span> : (
-                  <button className="btn btn-small" type="button" disabled={busy} aria-describedby={`member-${person.id}`}
-                    onClick={async () => { if (await save(person.id, "plan")) setMember(""); }}>
+                {app.allowed?.some((p) => p.id === person.id) ? (
+                  <span className="small muted">Already added</span>
+                ) : (
+                  <button
+                    className="btn btn-small"
+                    type="button"
+                    disabled={busy}
+                    aria-describedby={`member-${person.id}`}
+                    onClick={async () => {
+                      if (await save(person.id, "plan")) setMember("");
+                    }}
+                  >
                     Add read-only
                   </button>
                 )}
@@ -164,7 +235,11 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
           </div>
         )}
       </form>
-      {error && <p className="small automation-reason" role="alert">{error}</p>}
+      {error && (
+        <p className="small automation-reason" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
@@ -216,7 +291,8 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
     body = (
       <>
         <p>
-          {agent.name} gets its own Slack app, named after it, so people can @mention it in a channel or message it directly. Slack makes the app from a configuration token
+          {agent.name} gets its own Slack app, named after it, so people can @mention it in a channel or message it directly. Slack makes the app from a
+          configuration token
           {onlyOne ? ", the only token it takes:" : ":"}
         </p>
         <a className="btn login-open" href={APPS} target="_blank" rel="noopener noreferrer">
@@ -272,7 +348,10 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
           <a className="btn-primary login-open" href={s.authorizeUrl} target="_blank" rel="noopener noreferrer">
             Approve in Slack
           </a>
-          <p className="muted small">The link works once, for 30 minutes. Sign in to Slack as yourself there. If your workspace needs an admin to approve new apps, {agent.name} joins once they do.</p>
+          <p className="muted small">
+            The link works once, for 30 minutes. Sign in to Slack as yourself there. If your workspace needs an admin to approve new apps, {agent.name} joins
+            once they do.
+          </p>
           <div className="row slack-alt">
             <button className="btn-text" disabled={busy} onClick={() => void run("slack.app.authorize", { origin })}>
               New link
@@ -293,7 +372,8 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
     body = (
       <>
         <p>
-          Installed. Last, {agent.name} keeps its own connection open to Slack, which takes an app-level token. Slack only makes those by hand, on the app's Basic Information page:
+          Installed. Last, {agent.name} keeps its own connection open to Slack, which takes an app-level token. Slack only makes those by hand, on the app's
+          Basic Information page:
         </p>
         <a className="btn login-open" href={settings} target="_blank" rel="noopener noreferrer">
           Open Basic Information
@@ -313,7 +393,8 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
       <>
         <p>
           Installed by {s.ownerName || "you"}
-          {s.teamName ? ` in ${s.teamName}` : ""}. Mention @{handle} in any channel it is in, or message it directly; it answers in the thread. Add it to a channel with /invite @{handle}.
+          {s.teamName ? ` in ${s.teamName}` : ""}. Mention @{handle} in any channel it is in, or message it directly; it answers in the thread. Add it to a
+          channel with /invite @{handle}.
         </p>
         <p className={`slack-connection small ${s.state === "connected" ? "is-live" : ""}`}>
           <span className="slack-dot" aria-hidden="true" />
@@ -338,12 +419,20 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
             : `New messages and alerts in every channel ${agent.name} is in reach it as a batch to triage read-only, and it asks you before acting. Add @${handle} to a channel to watch it.`}{" "}
           It can @mention anyone it is talking with.
         </p>
-        <form className="slack-watch-filter" onSubmit={(e) => { e.preventDefault(); void saveWatchFilter(); }}>
+        <form
+          className="slack-watch-filter"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void saveWatchFilter();
+          }}
+        >
           <label className="small">
             Only watch messages containing
-              <input className="field" value={watchFilter} onChange={(e) => setWatchFilter(e.target.value)} maxLength={200} />
+            <input className="field" value={watchFilter} onChange={(e) => setWatchFilter(e.target.value)} maxLength={200} />
           </label>
-          <button className="btn btn-small" disabled={watchBusy || watchFilter.trim() === (agent.watchFilter ?? "")}>Save filter</button>
+          <button className="btn btn-small" disabled={watchBusy || watchFilter.trim() === (agent.watchFilter ?? "")}>
+            Save filter
+          </button>
           <p className="muted small">Leave blank to watch all messages. The filter ignores letter case.</p>
         </form>
         <div className="row slack-alt">

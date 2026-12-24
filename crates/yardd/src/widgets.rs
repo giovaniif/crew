@@ -35,9 +35,7 @@ pub fn take(app: &App, event: &mut Value) {
         "result": full["result"],
     });
     let text = record.to_string();
-    let saved = text.len() <= MAX_RECORD
-        && std::fs::create_dir_all(dir()).is_ok()
-        && std::fs::write(dir().join(format!("{id}.json")), &text).is_ok();
+    let saved = text.len() <= MAX_RECORD && std::fs::create_dir_all(dir()).is_ok() && std::fs::write(dir().join(format!("{id}.json")), &text).is_ok();
     if let Some(obj) = event.as_object_mut() {
         if saved {
             obj.insert("app".into(), json!({ "id": id, "server": full["server"], "tool": full["tool"] }));
@@ -112,9 +110,7 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, mut args: Value, 
     }
     let thread_id = crate::codex::thread_for_widget(app, sid).await?;
     let c = crate::codex::client(app, &meta.account).await?;
-    let status = c
-        .request("mcpServerStatus/list", json!({ "detail": "toolsAndAuthOnly", "serverName": server, "threadId": thread_id }))
-        .await?;
+    let status = c.request("mcpServerStatus/list", json!({ "detail": "toolsAndAuthOnly", "serverName": server, "threadId": thread_id })).await?;
     let entry = status["data"].as_array().and_then(|l| l.iter().find(|s| s["name"] == server.as_str())).context("the widget's server is gone")?;
     let (name, t) = widget_tool(&entry["tools"], &server, record["tool"].as_str().unwrap_or(""), tool)
         .with_context(|| format!("{server} has no tool {tool} for this widget"))?;
@@ -156,7 +152,9 @@ fn widget_tool<'a>(catalog: &'a Value, server: &str, origin: &str, requested: &s
     let qualified;
     let name = if let ("codex_apps", Some((namespace, _))) = (server, origin.split_once('.')) {
         if let Some((target, _)) = requested.split_once('.') {
-            if target != namespace { return None }
+            if target != namespace {
+                return None;
+            }
             requested
         } else {
             qualified = format!("{namespace}.{requested}");
@@ -177,11 +175,7 @@ fn visible_to_widget(meta: &Value) -> bool {
 
 pub fn codex_completed(app: &Arc<App>, sid: &str, item: &Value) {
     let event = codex_event(item);
-    let uri = item["mcpAppUi"]["resourceUri"]
-        .as_str()
-        .or_else(|| item["mcpAppResourceUri"].as_str())
-        .filter(|u| u.starts_with("ui://"))
-        .map(str::to_string);
+    let uri = item["mcpAppUi"]["resourceUri"].as_str().or_else(|| item["mcpAppResourceUri"].as_str()).filter(|u| u.starts_with("ui://")).map(str::to_string);
     let Some(uri) = uri.filter(|_| event["ok"] == true) else {
         app.emit(sid, event);
         return;
@@ -250,7 +244,8 @@ mod tests {
 
     #[test]
     fn a_codex_call_reports_its_text_and_failure() {
-        let ok = codex_event(&json!({ "id": "c1", "status": "completed", "error": null, "result": { "content": [{ "type": "text", "text": "p95: 8 points" }] } }));
+        let ok =
+            codex_event(&json!({ "id": "c1", "status": "completed", "error": null, "result": { "content": [{ "type": "text", "text": "p95: 8 points" }] } }));
         assert_eq!((ok["ok"].as_bool(), ok["output"].as_str()), (Some(true), Some("p95: 8 points")));
         let failed = codex_event(&json!({ "id": "c1", "status": "failed", "error": { "message": "denied" }, "result": null }));
         assert_eq!((failed["ok"].as_bool(), failed["output"].as_str()), (Some(false), Some("denied")));

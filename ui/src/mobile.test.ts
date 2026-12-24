@@ -4,7 +4,15 @@ import { initial, reduce } from "./store";
 
 test("phone setup accepts only private-network HTTPS page origins", () => {
   expect(mobileHost(" https://yard.example.ts.net/ ")).toBe("https://yard.example.ts.net");
-  for (const value of ["http://yard.test", "https://localhost", "https://127.0.0.1", "https://[::1]", "https://user:pass@yard.test", "https://yard.test/path", "https://yard.test/?token=x"]) {
+  for (const value of [
+    "http://yard.test",
+    "https://localhost",
+    "https://127.0.0.1",
+    "https://[::1]",
+    "https://user:pass@yard.test",
+    "https://yard.test/path",
+    "https://yard.test/?token=x",
+  ]) {
     expect(mobileHost(value)).toBeNull();
   }
   const link = new URL(mobileLink("https://yard.test:8443")!);
@@ -15,7 +23,14 @@ test("phone setup accepts only private-network HTTPS page origins", () => {
 
 test("only real TestFlight invitations become install links", () => {
   expect(testFlightLink("https://testflight.apple.com/join/AbCd1234")).toBe("https://testflight.apple.com/join/AbCd1234");
-  for (const value of [undefined, "javascript:alert(1)", "https://testflight.apple.com.evil/join/AbCd1234", "https://testflight.apple.com/", "https://testflight.apple.com/join/REPLACE_ME"]) expect(testFlightLink(value)).toBeNull();
+  for (const value of [
+    undefined,
+    "javascript:alert(1)",
+    "https://testflight.apple.com.evil/join/AbCd1234",
+    "https://testflight.apple.com/",
+    "https://testflight.apple.com/join/REPLACE_ME",
+  ])
+    expect(testFlightLink(value)).toBeNull();
 });
 
 test("setup state follows the hub, survives snapshots and ignores remote phones", () => {
@@ -43,8 +58,13 @@ test("the web page offers its own address first, once", () => {
 
 test("a host's phones read as connected now, last seen, or none yet", () => {
   const now = 10 * 60 * 60_000;
-  expect(phoneState({ configured: true, live: ["Ana's iPhone"], devices: [{ name: "Ana's iPhone", lastSeen: now }] }, now)).toEqual({ kind: "live", text: "Ana's iPhone connected now" });
-  expect(phoneState({ configured: true, live: [], devices: [{ name: "iPhone", lastSeen: now - 3 * 60 * 60_000 }] }, now).text).toBe("iPhone · last seen 3 h ago");
+  expect(phoneState({ configured: true, live: ["Ana's iPhone"], devices: [{ name: "Ana's iPhone", lastSeen: now }] }, now)).toEqual({
+    kind: "live",
+    text: "Ana's iPhone connected now",
+  });
+  expect(phoneState({ configured: true, live: [], devices: [{ name: "iPhone", lastSeen: now - 3 * 60 * 60_000 }] }, now).text).toBe(
+    "iPhone · last seen 3 h ago",
+  );
   expect(phoneState({ configured: true }, now)).toEqual({ kind: "seen", text: "An iPhone has connected" });
   expect(phoneState(undefined, now).kind).toBe("never");
 });

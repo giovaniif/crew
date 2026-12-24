@@ -1,7 +1,4 @@
-use std::{
-    path::PathBuf,
-    sync::Mutex,
-};
+use std::{path::PathBuf, sync::Mutex};
 
 use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};

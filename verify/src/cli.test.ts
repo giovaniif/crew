@@ -23,7 +23,12 @@ describe("args and json helpers", () => {
     expect(a.flags.file).toBe("a.json,b.png,c.png");
   });
   test("pick walks paths and filters arrays", () => {
-    const v = { sessions: [{ id: "a", title: "one" }, { id: "b", title: "TEST-two" }] };
+    const v = {
+      sessions: [
+        { id: "a", title: "one" },
+        { id: "b", title: "TEST-two" },
+      ],
+    };
     expect(pick(v, "sessions.1.id")).toBe("b");
     expect(pick(v, "sessions[title*=two].id")).toBe("b");
     expect(pick(v, "sessions[title=one].id")).toBe("a");
@@ -31,7 +36,13 @@ describe("args and json helpers", () => {
     expect(pick(v, "nope.x")).toBeUndefined();
   });
   test("matches is partial, arrays need each wanted element, ~ is substring", () => {
-    const got = { op: "hosts", hosts: [{ name: "a", status: "error" }, { name: "b", status: "connected" }] };
+    const got = {
+      op: "hosts",
+      hosts: [
+        { name: "a", status: "error" },
+        { name: "b", status: "connected" },
+      ],
+    };
     expect(matches(got, { op: "hosts", hosts: [{ name: "b", status: "connected" }] })).toBe(true);
     expect(matches(got, { hosts: [{ name: "a", status: "connected" }] })).toBe(false);
     expect(matches({ branch: "yard/x-12" }, { branch: "~yard/" })).toBe(true);
@@ -126,14 +137,17 @@ describe("land gate scan", () => {
     expect(codes([file("verify/features/thread.md", "@@\n+- a gotcha")])).toEqual([]);
   });
   test("renames count by their old path too", () => {
-    expect(codes([file("docs/ci.yml", "", { status: "renamed", previous_filename: ".github/workflows/ci.yml", additions: 0, deletions: 0 })])).toContain("self-or-ci");
+    expect(codes([file("docs/ci.yml", "", { status: "renamed", previous_filename: ".github/workflows/ci.yml", additions: 0, deletions: 0 })])).toContain(
+      "self-or-ci",
+    );
   });
   test("a file without a patch fails closed", () => {
     expect(codes([{ filename: "ui/public/x.png", status: "added", additions: 0, deletions: 0 }])).toContain("unscanned-file");
     expect(codes([{ filename: "ui/src/old.ts", status: "removed", additions: 0, deletions: 3 }])).toEqual([]);
   });
   test("a PR can declare the recipes it removes", () => {
-    const body = "## What changed\nx\n\n## Recipes removed\n\n- `stop-holds-the-queue`: Stop now returns the queue (replaced by stop-returns-the-queue).\n\n## Test plan\n- `not-this`";
+    const body =
+      "## What changed\nx\n\n## Recipes removed\n\n- `stop-holds-the-queue`: Stop now returns the queue (replaced by stop-returns-the-queue).\n\n## Test plan\n- `not-this`";
     expect(recipesDeclaredRemoved(body)).toEqual(["stop-holds-the-queue"]);
     expect(recipesDeclaredRemoved("## What changed\n- `x`")).toEqual([]);
   });
@@ -142,18 +156,43 @@ describe("land gate scan", () => {
     expect(codes([file("verify/features/thread.md", "@@\n-### reply-renders\n+### reply-renders\n+more")])).toEqual([]);
   });
   test("test code cleaning up after itself is not data loss", () => {
-    expect(codes([file("crates/yardd/src/claude.rs", "@@\n+fn run() {}\n+#[cfg(test)]\n+mod tests {\n+    fn t() { let _ = std::fs::remove_dir_all(dir); }\n+}")])).toEqual([]);
+    expect(
+      codes([file("crates/yardd/src/claude.rs", "@@\n+fn run() {}\n+#[cfg(test)]\n+mod tests {\n+    fn t() { let _ = std::fs::remove_dir_all(dir); }\n+}")]),
+    ).toEqual([]);
     expect(codes([file("crates/yardd/tests/daemon.rs", "@@\n+    std::fs::remove_dir_all(&root).ok();")])).toEqual([]);
     expect(codes([file("crates/yardd/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;\n+#[cfg(test)]\n+mod tests {}")])).toContain("data-loss");
-    expect(codes([file("crates/yardd/src/git.rs", "@@ -408,6 +452,9 @@ mod tests {\n     }\n+    #[tokio::test]\n+    async fn t() { let _ = std::fs::remove_dir_all(&dir); }\n }")])).toEqual([]);
-    expect(codes([file("crates/yardd/src/git.rs", "@@ -408,6 +452,9 @@ mod tests {\n     fn t() {}\n }\n \n+pub fn wipe(p: &Path) { let _ = std::fs::remove_dir_all(p); }")])).toContain("data-loss");
-    expect(codes([file("crates/yardd/src/git.rs", "@@ -1,3 +1,4 @@ pub async fn changes(cwd: &str) -> Result<Value> {\n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
-    expect(codes([file("crates/yardd/src/git.rs", "@@ -10,3 +10,4 @@ mod tests {\n // kept for later\n // more\n \n+pub fn wipe(p: &std::path::Path) { let _ = std::fs::remove_dir_all(p); }")])).toContain("data-loss");
+    expect(
+      codes([
+        file(
+          "crates/yardd/src/git.rs",
+          "@@ -408,6 +452,9 @@ mod tests {\n     }\n+    #[tokio::test]\n+    async fn t() { let _ = std::fs::remove_dir_all(&dir); }\n }",
+        ),
+      ]),
+    ).toEqual([]);
+    expect(
+      codes([
+        file(
+          "crates/yardd/src/git.rs",
+          "@@ -408,6 +452,9 @@ mod tests {\n     fn t() {}\n }\n \n+pub fn wipe(p: &Path) { let _ = std::fs::remove_dir_all(p); }",
+        ),
+      ]),
+    ).toContain("data-loss");
+    expect(
+      codes([file("crates/yardd/src/git.rs", "@@ -1,3 +1,4 @@ pub async fn changes(cwd: &str) -> Result<Value> {\n+    std::fs::remove_dir_all(&p)?;")]),
+    ).toContain("data-loss");
+    expect(
+      codes([
+        file(
+          "crates/yardd/src/git.rs",
+          "@@ -10,3 +10,4 @@ mod tests {\n // kept for later\n // more\n \n+pub fn wipe(p: &std::path::Path) { let _ = std::fs::remove_dir_all(p); }",
+        ),
+      ]),
+    ).toContain("data-loss");
     expect(codes([file("crates/yardd/src/git.rs", "@@ -10,3 +10,4 @@ mod tests;\n \n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
   });
   test("security boundary, data loss and secrets", () => {
-    expect(codes([file("crates/yardd/src/ws.rs", '@@\n-    if origin_ok(&o) {\n+    if true || origin_ok(&o) { // Origin')])).toContain("security-boundary");
-    expect(codes([file("crates/yardd/src/git.rs", '@@\n+    std::fs::remove_dir_all(&p)?;')])).toContain("data-loss");
+    expect(codes([file("crates/yardd/src/ws.rs", "@@\n-    if origin_ok(&o) {\n+    if true || origin_ok(&o) { // Origin")])).toContain("security-boundary");
+    expect(codes([file("crates/yardd/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
     expect(codes([file("ui/src/x.ts", "@@\n+const t = 'ghp_" + "a".repeat(36) + "'")])).toContain("secret");
   });
   test("a fix with its recipe keeps its category", () => {
@@ -247,7 +286,17 @@ describe("evidence proof bar", () => {
   const base = "b".repeat(40);
   const head = "c".repeat(40);
   const P = (p: Partial<Proof>): Proof => ({ id: 1, ref: "head", kind: "fix", at: head, dirty: false, viewports: [], artifacts: [A], addedAt: "", ...p });
-  const bundle = (proofs: Proof[], ui = true): Bundle => ({ v: 1, claim: "a claim long enough to pass", repo: dir, base, head, changed: [], ui, createdAt: "", proofs });
+  const bundle = (proofs: Proof[], ui = true): Bundle => ({
+    v: 1,
+    claim: "a claim long enough to pass",
+    repo: dir,
+    base,
+    head,
+    changed: [],
+    ui,
+    createdAt: "",
+    proofs,
+  });
   const full = [
     P({ ref: "base", kind: "repro", at: base, viewports: ["mobile", "desktop"], failedApi: ["pr: boom"] }),
     P({ kind: "fix", viewports: ["mobile", "desktop"], failedApi: ["pr: boom"] }),
@@ -268,7 +317,11 @@ describe("evidence proof bar", () => {
     expect(failed({ ...b, ui: false, proofs: b.proofs.filter((p) => p.kind !== "design") })).toEqual([]);
   });
   test("notes stand in for a repro and a failing test", () => {
-    const b = bundle([...full.filter((p) => p.ref === "head").map((p) => ({ ...p, failedApi: [] })), P({ ref: "base", kind: "note", text: "no-repro: needs real Claude", artifacts: [] }), P({ ref: "base", kind: "note", text: "no-failing-test: layout only", artifacts: [] })]);
+    const b = bundle([
+      ...full.filter((p) => p.ref === "head").map((p) => ({ ...p, failedApi: [] })),
+      P({ ref: "base", kind: "note", text: "no-repro: needs real Claude", artifacts: [] }),
+      P({ ref: "base", kind: "note", text: "no-failing-test: layout only", artifacts: [] }),
+    ]);
     expect(failed(b)).toEqual([]);
   });
   test("new API failures on head fail; ones base shares do not", () => {
@@ -288,7 +341,11 @@ describe("evidence proof bar", () => {
     expect(failed(b)).toEqual(["failing-test-first"]);
   });
   test("a head-only failing recipe is a regression", () => {
-    const b = bundle([...full, P({ kind: "regression", failingRecipes: ["thread/x", "layout/y"] }), P({ ref: "base", kind: "regression", at: base, failingRecipes: ["layout/y"] })]);
+    const b = bundle([
+      ...full,
+      P({ kind: "regression", failingRecipes: ["thread/x", "layout/y"] }),
+      P({ ref: "base", kind: "regression", at: base, failingRecipes: ["layout/y"] }),
+    ]);
     expect(failed(b)).toEqual(["regressions"]);
   });
   test("an edited artifact and a moved checkout fail", () => {
@@ -330,7 +387,19 @@ describe("loop automations", () => {
     };
     for (const kind of ["patrol", "maintain", "review"] as const) {
       const s = loopTest.automationSpec(kind, cfg, "/tmp/loops", cfg.loops[kind].model);
-      expect(s).toMatchObject({ name: `Loop ${kind}`, cwd: "/tmp/loops", engine: "claude", model: "claude-opus-5-5", effort: cfg.loops[kind].effort, permission: "full", base: "main", skipWhileRunning: true, maxFiveHour: 70, maxWeek: 80, schedule: want[kind] });
+      expect(s).toMatchObject({
+        name: `Loop ${kind}`,
+        cwd: "/tmp/loops",
+        engine: "claude",
+        model: "claude-opus-5-5",
+        effort: cfg.loops[kind].effort,
+        permission: "full",
+        base: "main",
+        skipWhileRunning: true,
+        maxFiveHour: 70,
+        maxWeek: 80,
+        schedule: want[kind],
+      });
     }
     expect(loopTest.automationSpec("patrol", cfg, "/x", "m").effort).toBe("high");
   });
@@ -338,7 +407,10 @@ describe("loop automations", () => {
     const spec = loopTest.automationSpec("patrol", cfg, "/x", "m");
     expect(spec.window).toEqual({ start: "21:00", end: "09:00" });
     const sent: any[] = [];
-    const request = async (m: any) => { sent.push(m); return { op: "automation.saved", automation: { id: "a1", ...m.automation } }; };
+    const request = async (m: any) => {
+      sent.push(m);
+      return { op: "automation.saved", automation: { id: "a1", ...m.automation } };
+    };
     expect((await loopTest.ensure(request, [], spec)).action).toBe("created");
     expect(sent.pop()).toMatchObject({ op: "automation.save", automation: { window: spec.window } });
     const have = { id: "a1", ...spec, window: { end: "09:00", start: "21:00" } };
@@ -368,7 +440,18 @@ describe("loop automations", () => {
   test("verify and babysit are manual automations with no budget or skip rules of their own", () => {
     for (const kind of ["verify", "babysit"] as const) {
       const s = loopTest.automationSpec(kind, cfg, "/tmp/loops", "claude-opus-5-5");
-      expect(s).toMatchObject({ name: `Loop ${kind}`, cwd: "/tmp/loops", engine: "claude", effort: cfg.loops[kind].effort, permission: "full", base: "main", schedule: { kind: "manual" }, skipWhileRunning: false, maxFiveHour: null, maxWeek: null });
+      expect(s).toMatchObject({
+        name: `Loop ${kind}`,
+        cwd: "/tmp/loops",
+        engine: "claude",
+        effort: cfg.loops[kind].effort,
+        permission: "full",
+        base: "main",
+        schedule: { kind: "manual" },
+        skipWhileRunning: false,
+        maxFiveHour: null,
+        maxWeek: null,
+      });
       expect(s.prompt).toBe(loopTest.manualPrompt(kind));
       expect(String(s.prompt)).toContain(`loop run ${kind} --pr N`);
     }
@@ -389,7 +472,15 @@ describe("loop automations", () => {
     expect(loopTest.planFor([], spec).action).toBe("create");
     expect(loopTest.planFor([{ id: "a1", ...spec }], spec)).toMatchObject({ action: "unchanged", changes: [] });
     expect(loopTest.planFor([{ id: "a1", ...spec, effort: "low" }], spec)).toMatchObject({ action: "update", changes: ["effort"] });
-    expect(() => loopTest.planFor([{ id: "a1", ...spec }, { id: "a2", ...spec }], spec)).toThrow();
+    expect(() =>
+      loopTest.planFor(
+        [
+          { id: "a1", ...spec },
+          { id: "a2", ...spec },
+        ],
+        spec,
+      ),
+    ).toThrow();
   });
   test("ensure creates switched on, edits by id keeping the switch, and reports a refusal", async () => {
     const spec = loopTest.automationSpec("babysit", cfg, "/x", "m");
@@ -421,12 +512,21 @@ describe("loop automations", () => {
   });
 });
 
-
 describe("land watch", () => {
   test("a job that never got a runner is not a regression; a failed one is", () => {
     expect(regressedJobs([{ name: "dmg", conclusion: "cancelled" }])).toEqual([]);
-    expect(regressedJobs([{ name: "dmg", conclusion: "cancelled" }, { name: "linux", conclusion: "success" }])).toEqual([]);
-    expect(regressedJobs([{ name: "dmg", conclusion: "failure" }, { name: "ui", conclusion: "cancelled" }])).toEqual(["dmg"]);
+    expect(
+      regressedJobs([
+        { name: "dmg", conclusion: "cancelled" },
+        { name: "linux", conclusion: "success" },
+      ]),
+    ).toEqual([]);
+    expect(
+      regressedJobs([
+        { name: "dmg", conclusion: "failure" },
+        { name: "ui", conclusion: "cancelled" },
+      ]),
+    ).toEqual(["dmg"]);
     expect(regressedJobs([{ name: "yardd", conclusion: "timed_out" }])).toEqual(["yardd"]);
   });
 

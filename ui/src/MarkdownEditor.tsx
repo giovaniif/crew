@@ -32,7 +32,7 @@ interface Review {
 export function MarkdownEditor({ path, fallback }: { path: string; fallback?: string }) {
   const session = useContext(MarkdownSession);
   const openFile = useContext(FileLinks);
-  const [mode, setMode] = useState<"Edit" | "Preview" | "Split">(() => matchMedia("(max-width: 700px)").matches ? "Preview" : "Split");
+  const [mode, setMode] = useState<"Edit" | "Preview" | "Split">(() => (matchMedia("(max-width: 700px)").matches ? "Preview" : "Split"));
   const [base, setBase] = useState<string>();
   const [text, setText] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -70,7 +70,9 @@ export function MarkdownEditor({ path, fallback }: { path: string; fallback?: st
         setText(file.text.replace(/\r\n/g, "\n"));
       }
     });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [actions, sid, path, attempt]);
 
   const items = session?.items;
@@ -116,7 +118,9 @@ export function MarkdownEditor({ path, fallback }: { path: string; fallback?: st
         setReview({ selection: { start: 0, end: text.length, selected: text }, blocks, decisions: {}, fromDisk: true });
       }
     });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [completedTurn, actions, sid, path, base, text, changed, request, review, saving, loading]);
   const waiting = review?.blocks.filter((block, index) => block.before !== block.after && review.decisions[index] === undefined).length ?? 0;
   const link = openFile ? (target: string) => openFile(relativeTo(path, target)) : null;
@@ -135,7 +139,8 @@ export function MarkdownEditor({ path, fallback }: { path: string; fallback?: st
   function selectSource() {
     const area = editor.current;
     if (!area || area.selectionStart === area.selectionEnd) return;
-    const start = area.selectionStart, end = area.selectionEnd;
+    const start = area.selectionStart,
+      end = area.selectionEnd;
     setSelection({ start, end, selected: text.slice(start, end) });
   }
 
@@ -184,7 +189,7 @@ export function MarkdownEditor({ path, fallback }: { path: string; fallback?: st
     if (text.slice(start, end) !== selected) {
       setError("The selection changed before review finished. Select it again to request a new rewrite.");
     } else {
-      const replacement = review.blocks.map((block, index) => next[index] ? block.after : block.before).join("");
+      const replacement = review.blocks.map((block, index) => (next[index] ? block.after : block.before)).join("");
       setText(text.slice(0, start) + replacement + text.slice(end));
     }
     setReview(undefined);
@@ -201,8 +206,12 @@ export function MarkdownEditor({ path, fallback }: { path: string; fallback?: st
           {block.before && <del>{block.before}</del>}
           {block.after && <ins>{block.after}</ins>}
           <div>
-            <button type="button" className="btn btn-small" onClick={() => decide(false, index)} aria-label={`Reject change ${index + 1}`}>Reject</button>
-            <button type="button" className="btn-primary" onClick={() => decide(true, index)} aria-label={`Accept change ${index + 1}`}>Accept</button>
+            <button type="button" className="btn btn-small" onClick={() => decide(false, index)} aria-label={`Reject change ${index + 1}`}>
+              Reject
+            </button>
+            <button type="button" className="btn-primary" onClick={() => decide(true, index)} aria-label={`Accept change ${index + 1}`}>
+              Accept
+            </button>
           </div>
         </article>
       );
@@ -213,8 +222,13 @@ export function MarkdownEditor({ path, fallback }: { path: string; fallback?: st
     return (
       <div className="markdown-editor-preview">
         {loadError && <p className="muted small">Read only · {loadError}</p>}
-        {fallback !== undefined ? <FileLinks.Provider value={link}><Markdown text={fallback} /></FileLinks.Provider> :
-          <p className="artifact-state muted">No Markdown preview available.</p>}
+        {fallback !== undefined ? (
+          <FileLinks.Provider value={link}>
+            <Markdown text={fallback} />
+          </FileLinks.Provider>
+        ) : (
+          <p className="artifact-state muted">No Markdown preview available.</p>
+        )}
       </div>
     );
   }
@@ -222,54 +236,112 @@ export function MarkdownEditor({ path, fallback }: { path: string; fallback?: st
   return (
     <section className="markdown-editor" aria-label="Markdown editor">
       <header className="markdown-editor-bar">
-        <span className="markdown-editor-path" title={path}>{path.split(/\//).slice(-2).join("/")}</span>
-        <span className="muted small" role="status">{saving ? "Saving…" : loading ? "Loading…" : changed ? "Unsaved" : "Saved"}</span>
+        <span className="markdown-editor-path" title={path}>
+          {path.split(/\//).slice(-2).join("/")}
+        </span>
+        <span className="muted small" role="status">
+          {saving ? "Saving…" : loading ? "Loading…" : changed ? "Unsaved" : "Saved"}
+        </span>
         <div className="mermaid-modes" role="group" aria-label="Markdown view">
-          {(["Edit", "Preview", "Split"] as const).map((view) => <button type="button" className="btn-text" key={view} aria-pressed={mode === view}
-            onClick={() => setMode(view)}>{view}</button>)}
+          {(["Edit", "Preview", "Split"] as const).map((view) => (
+            <button type="button" className="btn-text" key={view} aria-pressed={mode === view} onClick={() => setMode(view)}>
+              {view}
+            </button>
+          ))}
         </div>
-        <button type="button" className="btn-primary" disabled={!changed || saving || loading || !!waiting} onClick={() => void save()}>Save</button>
+        <button type="button" className="btn-primary" disabled={!changed || saving || loading || !!waiting} onClick={() => void save()}>
+          Save
+        </button>
       </header>
-      {error && <div className="markdown-editor-warning error-line" role="alert">{error}
-        {error.includes("changed on disk") && <button type="button" className="btn-text" onClick={() => setAttempt((value) => value + 1)}>Reload file</button>}
-      </div>}
+      {error && (
+        <div className="markdown-editor-warning error-line" role="alert">
+          {error}
+          {error.includes("changed on disk") && (
+            <button type="button" className="btn-text" onClick={() => setAttempt((value) => value + 1)}>
+              Reload file
+            </button>
+          )}
+        </div>
+      )}
       {base !== undefined && (
         <>
           <div className="markdown-editor-actions">
-            {request ? <span className="muted small" role="status">Waiting for {session.engine} to rewrite the selection…</span> :
-              selection && !waiting && <button type="button" className="btn btn-small" onClick={() => setRewriting(!rewriting)}>Ask the agent to rewrite</button>}
+            {request ? (
+              <span className="muted small" role="status">
+                Waiting for {session.engine} to rewrite the selection…
+              </span>
+            ) : (
+              selection &&
+              !waiting && (
+                <button type="button" className="btn btn-small" onClick={() => setRewriting(!rewriting)}>
+                  Ask the agent to rewrite
+                </button>
+              )
+            )}
             {rewriting && (
               <form className="markdown-rewrite" onSubmit={ask}>
-                <input aria-label="Rewrite instruction" placeholder="How should the agent rewrite this?" value={instruction} onChange={(event) => setInstruction(event.target.value)} autoFocus />
-                <button type="submit" className="btn btn-small" disabled={!instruction.trim()}>Send</button>
-                <button type="button" className="btn-text" onClick={() => setRewriting(false)}>Cancel</button>
+                <input
+                  aria-label="Rewrite instruction"
+                  placeholder="How should the agent rewrite this?"
+                  value={instruction}
+                  onChange={(event) => setInstruction(event.target.value)}
+                  autoFocus
+                />
+                <button type="submit" className="btn btn-small" disabled={!instruction.trim()}>
+                  Send
+                </button>
+                <button type="button" className="btn-text" onClick={() => setRewriting(false)}>
+                  Cancel
+                </button>
               </form>
             )}
           </div>
           <div className={`markdown-editor-panes markdown-editor-${mode.toLowerCase()}`}>
-            {mode !== "Preview" && <textarea className="markdown-editor-source" ref={editor} value={text} spellCheck={false} aria-label="Markdown source"
-              onChange={(event) => { setText(event.target.value); setSelection(undefined); }}
-              readOnly={!!review} onSelect={selectSource} />}
-            {mode !== "Edit" && <div className="markdown-editor-preview" ref={preview} onMouseUp={selectPreview} onTouchEnd={selectPreview}>
-              <FileLinks.Provider value={link}>
-                {waiting && review ? (
-                  <section aria-label="Proposed changes" className="markdown-review-inline">
-                    <Markdown text={text.slice(0, review.selection.start)} />
-                    {reviewBlocks()}
-                    <Markdown text={text.slice(review.selection.end)} />
-                  </section>
-                ) : <Markdown text={text} />}
-              </FileLinks.Provider>
-            </div>}
+            {mode !== "Preview" && (
+              <textarea
+                className="markdown-editor-source"
+                ref={editor}
+                value={text}
+                spellCheck={false}
+                aria-label="Markdown source"
+                onChange={(event) => {
+                  setText(event.target.value);
+                  setSelection(undefined);
+                }}
+                readOnly={!!review}
+                onSelect={selectSource}
+              />
+            )}
+            {mode !== "Edit" && (
+              <div className="markdown-editor-preview" ref={preview} onMouseUp={selectPreview} onTouchEnd={selectPreview}>
+                <FileLinks.Provider value={link}>
+                  {waiting && review ? (
+                    <section aria-label="Proposed changes" className="markdown-review-inline">
+                      <Markdown text={text.slice(0, review.selection.start)} />
+                      {reviewBlocks()}
+                      <Markdown text={text.slice(review.selection.end)} />
+                    </section>
+                  ) : (
+                    <Markdown text={text} />
+                  )}
+                </FileLinks.Provider>
+              </div>
+            )}
           </div>
           {!!waiting && (
             <section className="markdown-review" aria-label="Review changes">
               {mode === "Edit" && reviewBlocks()}
               <div className="markdown-review-head">
-                <strong>{waiting} {waiting === 1 ? "change" : "changes"}</strong>
+                <strong>
+                  {waiting} {waiting === 1 ? "change" : "changes"}
+                </strong>
                 <span className="muted small">{review?.fromDisk ? "On disk" : `from ${session.engine}`}</span>
-                <button type="button" className="btn btn-small" onClick={() => decide(false)}>Reject all</button>
-                <button type="button" className="btn-primary" onClick={() => decide(true)}>Accept all</button>
+                <button type="button" className="btn btn-small" onClick={() => decide(false)}>
+                  Reject all
+                </button>
+                <button type="button" className="btn-primary" onClick={() => decide(true)}>
+                  Accept all
+                </button>
               </div>
             </section>
           )}

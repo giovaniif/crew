@@ -51,7 +51,13 @@ describe("Slack markup", () => {
 
   test("reads quotes and emoji", () => {
     expect(parseSlack("&gt; quoted *line*\nreply :tada: :custom-party:")).toEqual([
-      { t: "quote", children: [{ t: "text", text: "quoted " }, { t: "bold", children: [{ t: "text", text: "line" }] }] },
+      {
+        t: "quote",
+        children: [
+          { t: "text", text: "quoted " },
+          { t: "bold", children: [{ t: "text", text: "line" }] },
+        ],
+      },
       { t: "text", text: "reply " },
       { t: "emoji", name: "tada", char: "🎉" },
       { t: "text", text: " " },
@@ -73,7 +79,13 @@ describe("Slack mentions", () => {
   });
 
   test("splits a text around the people it mentions, once each for asking names", () => {
-    expect(mentionParts("cc <@U1> and <@U2|Ana> please")).toEqual([{ text: "cc " }, { id: "U1", label: "" }, { text: " and " }, { id: "U2", label: "Ana" }, { text: " please" }]);
+    expect(mentionParts("cc <@U1> and <@U2|Ana> please")).toEqual([
+      { text: "cc " },
+      { id: "U1", label: "" },
+      { text: " and " },
+      { id: "U2", label: "Ana" },
+      { text: " please" },
+    ]);
     expect(mentionParts("a <b@c> <@abc> <@U9> <script>")).toEqual([{ text: "a <b@c> <@abc> " }, { id: "U9", label: "" }, { text: " <script>" }]);
     expect(mentionedIds("<@U1> hi <@U2|Ana> <@U1>")).toEqual(["U1", "U2"]);
     expect(mentionedIds("no one here")).toEqual([]);
@@ -99,7 +111,14 @@ describe("a watched channel's notice", () => {
   test("reads as the messages Slack showed, not as the tags", () => {
     expect(watchedNotice(notice)).toEqual({
       messages: [
-        { from: "PostHog", at: "2026-12-01 15:34", ts: "1796150079.681649", link: "https://build.slack.com/archives/C0C4LN9DBHV/p1796150079681649", repeated: 0, text: ":x: Link domain setup failed — share.mcabeesonsco.com" },
+        {
+          from: "PostHog",
+          at: "2026-12-01 15:34",
+          ts: "1796150079.681649",
+          link: "https://build.slack.com/archives/C0C4LN9DBHV/p1796150079681649",
+          repeated: 0,
+          text: ":x: Link domain setup failed — share.mcabeesonsco.com",
+        },
         { from: "Datadog", at: "2026-12-01 15:36", ts: "1796150200.000100", link: "", repeated: 1, text: "[P1] Error rate 12% & climbing, ask <@U0BLEUDQDMP>" },
       ],
       more: "(4 more messages in #incidents were not listed.)",
@@ -131,14 +150,21 @@ describe("a watched channel's notice", () => {
       { t: "text", text: " and\n" },
       { t: "pre", text: "@UOLD\n" },
     ]);
-    expect(unflattenMentions(parseSlack("mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above"))).toEqual([{ t: "text", text: "mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above" }]);
+    expect(unflattenMentions(parseSlack("mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above"))).toEqual([
+      { t: "text", text: "mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above" },
+    ]);
   });
 
   test("Slack's own text is slack's own: a word like @WIP or @UTC is not a member", () => {
     expect(parseSlack("deploy @UTC midnight, status @WIP")).toEqual([{ t: "text", text: "deploy @UTC midnight, status @WIP" }]);
     expect(mentionParts("deploy @UTC midnight, status @WIP")).toEqual([{ text: "deploy @UTC midnight, status @WIP" }]);
     expect(mentionedIds("deploy @UTC midnight, status @WIP")).toEqual([]);
-    expect(mentionParts("ask <@USTRANGER> and <@UANA|Ana>")).toEqual([{ text: "ask " }, { id: "USTRANGER", label: "" }, { text: " and " }, { id: "UANA", label: "Ana" }]);
+    expect(mentionParts("ask <@USTRANGER> and <@UANA|Ana>")).toEqual([
+      { text: "ask " },
+      { id: "USTRANGER", label: "" },
+      { text: " and " },
+      { id: "UANA", label: "Ana" },
+    ]);
   });
 
   test("his own messages are not notices", () => {

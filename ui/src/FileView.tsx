@@ -26,7 +26,14 @@ import type { Actions, FileRead } from "./store";
 
 export const FileLinks = createContext<((path: string) => Promise<string | null>) | null>(null);
 
-export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
+export function FileView({
+  sessionId,
+  path,
+  nonce,
+  home,
+  actions,
+  onOpen,
+}: {
   sessionId: string;
   path: string;
   nonce: number;
@@ -90,24 +97,29 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
       ) : !file ? (
         <p className="file-loading muted shimmer">Opening {name}…</p>
       ) : (
-        <FileBody key={file.path} file={file} imagePath={path} markdownPath={file.path} kind={kind} line={linkedLine(path)} onOpen={(link) => onOpen(relativeTo(file.path, link))} />
+        <FileBody
+          key={file.path}
+          file={file}
+          imagePath={path}
+          markdownPath={file.path}
+          kind={kind}
+          line={linkedLine(path)}
+          onOpen={(link) => onOpen(relativeTo(file.path, link))}
+        />
       )}
     </section>
   );
 }
 
-export function AttachmentPreview({ name, image, load, onClose }: {
-  name: string;
-  image?: SessionImage;
-  load(): Promise<string>;
-  onClose(): void;
-}) {
+export function AttachmentPreview({ name, image, load, onClose }: { name: string; image?: SessionImage; load(): Promise<string>; onClose(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [file, setFile] = useState<{ name: string; data: Uint8Array }>();
   const [imageUrl, setImageUrl] = useState<string>();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
   useEffect(() => {
     let live = true;
     void load()
@@ -119,41 +131,76 @@ export function AttachmentPreview({ name, image, load, onClose }: {
         const data = await fetch(url).then((response) => response.arrayBuffer());
         if (live) setFile({ name, data: new Uint8Array(data) });
       })
-      .catch(() => { if (live) setError("The attachment could not be loaded."); });
-    return () => { live = false; };
+      .catch(() => {
+        if (live) setError("The attachment could not be loaded.");
+      });
+    return () => {
+      live = false;
+    };
   }, [name, attempt, image?.key]);
   return createPortal(
     <dialog className={`modal attachment-preview file-view${image ? " image-attachment-preview" : ""}`} ref={dialog} aria-label={name} onClose={onClose}>
       <header className="modal-head">
-        <h2 className="file-name" title={name}>{name}</h2>
+        <h2 className="file-name" title={name}>
+          {name}
+        </h2>
         <span className="spacer" />
-        {imageUrl && <a className="btn" href={imageUrl} download={name}>Download</a>}
-        {file && <button className="btn" onClick={() => saveFile(file.name, file.data)}>Download</button>}
-        <button className="btn-text" onClick={onClose} autoFocus>Close</button>
+        {imageUrl && (
+          <a className="btn" href={imageUrl} download={name}>
+            Download
+          </a>
+        )}
+        {file && (
+          <button className="btn" onClick={() => saveFile(file.name, file.data)}>
+            Download
+          </button>
+        )}
+        <button className="btn-text" onClick={onClose} autoFocus>
+          Close
+        </button>
       </header>
-      {image && imageUrl ? <ImageGallery initial={image} /> : file ? (
+      {image && imageUrl ? (
+        <ImageGallery initial={image} />
+      ) : file ? (
         <FileLinks.Provider value={null}>
           <FileBody file={file} kind={previewKind(file.name, file.data)} line={null} onOpen={async () => "This attachment does not include linked files."} />
         </FileLinks.Provider>
       ) : error ? (
         <div className="file-empty" role="alert">
           <p>{error}</p>
-          <button className="btn" onClick={() => { setError(""); retry((n) => n + 1); }}>Try again</button>
+          <button
+            className="btn"
+            onClick={() => {
+              setError("");
+              retry((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
         </div>
-      ) : <p className="file-loading muted" role="status">Opening {name}…</p>}
+      ) : (
+        <p className="file-loading muted" role="status">
+          Opening {name}…
+        </p>
+      )}
     </dialog>,
     document.body,
   );
 }
 
 export function fileLabel(path: string): string {
-  const last = path.replace(/^(?:file:\/\/(?:localhost)?|sandbox:)/i, "").replace(/\/+$/, "").split("/").pop() ?? "";
+  const last =
+    path
+      .replace(/^(?:file:\/\/(?:localhost)?|sandbox:)/i, "")
+      .replace(/\/+$/, "")
+      .split("/")
+      .pop() ?? "";
   return last.replace(/#L\d.*$/, "").replace(/(?::\d+(?:-\d+)?){1,2}$/, "") || "File";
 }
 
 function FileMeta({ file, kind }: { file: { name: string; data: Uint8Array }; kind: PreviewKind }) {
   const detail = useMemo(() => {
-    const text = kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? decodeText(file.data) ?? "" : "";
+    const text = kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? (decodeText(file.data) ?? "") : "";
     if (kind === "table") {
       const rows = parseDelimited(text, delimiterFor(file.name, text));
       const view = tableView(rows);
@@ -169,8 +216,25 @@ function FileMeta({ file, kind }: { file: { name: string; data: Uint8Array }; ki
   );
 }
 
-function FileBody({ file, imagePath, markdownPath, kind, line, onOpen }: { markdownPath?: string; imagePath?: string; file: { name: string; data: Uint8Array }; kind: PreviewKind; line: number | null; onOpen(path: string): Promise<string | null> }) {
-  const text = useMemo(() => (kind === "markdown" || kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? decodeText(file.data) ?? "" : ""), [file, kind]);
+function FileBody({
+  file,
+  imagePath,
+  markdownPath,
+  kind,
+  line,
+  onOpen,
+}: {
+  markdownPath?: string;
+  imagePath?: string;
+  file: { name: string; data: Uint8Array };
+  kind: PreviewKind;
+  line: number | null;
+  onOpen(path: string): Promise<string | null>;
+}) {
+  const text = useMemo(
+    () => (kind === "markdown" || kind === "table" || kind === "html" || kind === "diagram" || kind === "text" ? (decodeText(file.data) ?? "") : ""),
+    [file, kind],
+  );
   if (kind === "markdown") {
     if (markdownPath) return <MarkdownEditor path={markdownPath} fallback={text} />;
     return (
@@ -217,13 +281,27 @@ function FileHtml({ name, text, line }: { name: string; text: string; line: numb
         </button>
         {!source && (
           <div className="file-zoom" role="group" aria-label="Diagram zoom">
-            <button className="btn-icon" type="button" aria-label="Zoom out" title="Zoom out" disabled={zoom <= ZOOM_MIN} onClick={() => setZoom(Math.max(ZOOM_MIN, zoom - ZOOM_STEP))}>
+            <button
+              className="btn-icon"
+              type="button"
+              aria-label="Zoom out"
+              title="Zoom out"
+              disabled={zoom <= ZOOM_MIN}
+              onClick={() => setZoom(Math.max(ZOOM_MIN, zoom - ZOOM_STEP))}
+            >
               −
             </button>
             <button className="btn-text file-zoom-reset" type="button" aria-label="Reset zoom" title="Reset zoom" onClick={() => setZoom(100)}>
               {zoom}%
             </button>
-            <button className="btn-icon" type="button" aria-label="Zoom in" title="Zoom in" disabled={zoom >= ZOOM_MAX} onClick={() => setZoom(Math.min(ZOOM_MAX, zoom + ZOOM_STEP))}>
+            <button
+              className="btn-icon"
+              type="button"
+              aria-label="Zoom in"
+              title="Zoom in"
+              disabled={zoom >= ZOOM_MAX}
+              onClick={() => setZoom(Math.min(ZOOM_MAX, zoom + ZOOM_STEP))}
+            >
               +
             </button>
           </div>

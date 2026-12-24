@@ -46,18 +46,28 @@ export function chaptersOf(data: Pick<ReviewData, "hunks" | "story">): Chapter[]
   const story = data.story;
   if (story) {
     const fileChapter = new Map<string, number>();
-    story.chapters.forEach((c, n) => c.hunks.forEach((id) => {
-      const h = byId.get(id);
-      if (h && !fileChapter.has(h.file)) fileChapter.set(h.file, n);
-    }));
+    story.chapters.forEach((c, n) =>
+      c.hunks.forEach((id) => {
+        const h = byId.get(id);
+        if (h && !fileChapter.has(h.file)) fileChapter.set(h.file, n);
+      }),
+    );
     const groups: ReviewHunk[][] = story.chapters.map(() => []);
-    story.chapters.forEach((c, n) => c.hunks.forEach((id) => {
-      const h = byId.get(id);
-      if (h && !placed.has(id)) { placed.add(id); groups[n].push(h); }
-    }));
+    story.chapters.forEach((c, n) =>
+      c.hunks.forEach((id) => {
+        const h = byId.get(id);
+        if (h && !placed.has(id)) {
+          placed.add(id);
+          groups[n].push(h);
+        }
+      }),
+    );
     for (const h of data.hunks) {
       const n = fileChapter.get(h.file);
-      if (n !== undefined && !placed.has(h.id)) { placed.add(h.id); groups[n].push(h); }
+      if (n !== undefined && !placed.has(h.id)) {
+        placed.add(h.id);
+        groups[n].push(h);
+      }
     }
     story.chapters.forEach((c, n) => {
       if (groups[n].length) out.push(chapter(`c${n}`, { ...c, hunks: groups[n].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1))) }));
@@ -67,7 +77,13 @@ export function chaptersOf(data: Pick<ReviewData, "hunks" | "story">): Chapter[]
   if (rest.length) {
     const areas = new Map<string, { kind: ReviewChapter["kind"]; title: string; hunks: ReviewHunk[] }>();
     for (const h of rest) {
-      const a = story ? (TESTS.test(h.file) ? areaOf(h.file) : ROUTINE.test(h.file) ? areaOf(h.file) : { kind: "main" as const, title: "Other changes" }) : areaOf(h.file);
+      const a = story
+        ? TESTS.test(h.file)
+          ? areaOf(h.file)
+          : ROUTINE.test(h.file)
+            ? areaOf(h.file)
+            : { kind: "main" as const, title: "Other changes" }
+        : areaOf(h.file);
       const key = `${a.kind}:${a.title}`;
       if (!areas.has(key)) areas.set(key, { ...a, hunks: [] });
       areas.get(key)!.hunks.push(h);
@@ -76,7 +92,10 @@ export function chaptersOf(data: Pick<ReviewData, "hunks" | "story">): Chapter[]
     if (!story) extra.sort((a, b) => b.add + b.del - (a.add + a.del));
     out.push(...extra);
   }
-  return out.map((c, n) => ({ c, n })).sort((a, b) => KIND_ORDER[a.c.kind] - KIND_ORDER[b.c.kind] || a.n - b.n).map(({ c }) => c);
+  return out
+    .map((c, n) => ({ c, n }))
+    .sort((a, b) => KIND_ORDER[a.c.kind] - KIND_ORDER[b.c.kind] || a.n - b.n)
+    .map(({ c }) => c);
 }
 
 export function buildOrder(chapters: Chapter[]): Chapter[] {
@@ -100,7 +119,10 @@ export function groupMoments(moments: ReviewMoment[], chapters: Chapter[]): Map<
   let pending: number[] = [];
   let last: string | null = null;
   for (const m of moments) {
-    if (m.id >= afterFrom) { out.set(m.id, AFTER_REVIEW); continue; }
+    if (m.id >= afterFrom) {
+      out.set(m.id, AFTER_REVIEW);
+      continue;
+    }
     let key = cited.get(m.id) ?? m.hunks?.map((id) => ofHunk.get(id)).find(Boolean) ?? (m.kind === "attempt" && m.file ? ofFile.get(m.file) : undefined);
     if (!key && m.kind === "commit") key = last ?? undefined;
     if (key) {
@@ -128,7 +150,10 @@ export function momentLabel(m: Pick<ReviewMoment, "kind" | "label" | "text">): s
 }
 
 export function shortLabel(text: string, words = 4): string {
-  const flat = text.replace(/^\s*(Review of PR #\d+[^:]*:\s*)/, "").replace(/\s+/g, " ").trim();
+  const flat = text
+    .replace(/^\s*(Review of PR #\d+[^:]*:\s*)/, "")
+    .replace(/\s+/g, " ")
+    .trim();
   const parts = flat.split(" ");
   return parts.length <= words ? flat : `${parts.slice(0, words).join(" ")}…`;
 }
@@ -163,7 +188,10 @@ export function replyTo(items: Item[], sent: string): { state: "unsent" | "waiti
   let at = -1;
   for (let n = items.length - 1; n >= 0; n--) {
     const it = items[n];
-    if (it.kind === "user" && it.text === sent) { at = n; break; }
+    if (it.kind === "user" && it.text === sent) {
+      at = n;
+      break;
+    }
   }
   if (at < 0) return { state: "unsent" };
   for (let n = at + 1; n < items.length; n++) {

@@ -29,30 +29,39 @@ test("the artifact's data reads as rounds, directions and comments, whatever is 
 
 test("pins are numbered per frame and round, in the order they were made", () => {
   const d = designData(raw);
-  expect(pinsOn(d.comments, 1, "B-desktop.html").map((p) => [p.n, p.id])).toEqual([[1, "c1"], [2, "c3"]]);
+  expect(pinsOn(d.comments, 1, "B-desktop.html").map((p) => [p.n, p.id])).toEqual([
+    [1, "c1"],
+    [2, "c3"],
+  ]);
   expect(pinsOn(d.comments, 2, "B-desktop.html").map((p) => p.n)).toEqual([1]);
   expect(pinsOn(d.comments, 1, "A-desktop.html")).toEqual([]);
 });
 
 test("a comment's change line names the frame and round", () => {
-  expect(commentChange({ id: "c1", round: 2, frame: "B-iphone.html", x: 0, y: 0, text: "Plan card under usage" })).toBe("Comment on B · iPhone (R2): Plan card under usage");
+  expect(commentChange({ id: "c1", round: 2, frame: "B-iphone.html", x: 0, y: 0, text: "Plan card under usage" })).toBe(
+    "Comment on B · iPhone (R2): Plan card under usage",
+  );
 });
 
 test("a revision request carries the owner's words and the unsent pins of the round", () => {
   const d = designData(raw);
   const text = revisionMessage("Go with B, quieter.", d.comments, 1);
-  expect(text).toBe([
-    "Revision request for round 1:",
-    "",
-    "Go with B, quieter.",
-    "",
-    "Comments on round 1:",
-    "1. B · desktop, at 50% across and 25% down: Too loud",
-    "2. B · desktop, at 20% across and 20% down: Move up",
-    "",
-    "Make the next round from this; keep what was not mentioned.",
-  ].join("\n"));
-  expect(revisionMessage("Just this.", [], 2)).toBe("Revision request for round 2:\n\nJust this.\n\nMake the next round from this; keep what was not mentioned.");
+  expect(text).toBe(
+    [
+      "Revision request for round 1:",
+      "",
+      "Go with B, quieter.",
+      "",
+      "Comments on round 1:",
+      "1. B · desktop, at 50% across and 25% down: Too loud",
+      "2. B · desktop, at 20% across and 20% down: Move up",
+      "",
+      "Make the next round from this; keep what was not mentioned.",
+    ].join("\n"),
+  );
+  expect(revisionMessage("Just this.", [], 2)).toBe(
+    "Revision request for round 2:\n\nJust this.\n\nMake the next round from this; keep what was not mentioned.",
+  );
 });
 
 test("the picked direction reads back with its state, and junk is dropped", () => {

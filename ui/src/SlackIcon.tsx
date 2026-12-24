@@ -6,7 +6,20 @@ import { agentHost } from "./agents";
 import { avatarIconSvg, iconKey, sendsIcon } from "./slack";
 
 const PX = 1024;
-const PAINTED = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "stop-color", "stop-opacity"];
+const PAINTED = [
+  "fill",
+  "fill-opacity",
+  "fill-rule",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-dasharray",
+  "opacity",
+  "stop-color",
+  "stop-opacity",
+];
 
 export function iconSvgOf(avatar: HTMLElement): string | null {
   const svg = avatar.querySelector("svg");
@@ -27,11 +40,15 @@ export function iconSvgOf(avatar: HTMLElement): string | null {
   for (const [k, v] of Object.entries({ x: "0", y: "0", width: "24", height: "24" })) clone.setAttribute(k, v);
   if (!clone.getAttribute("viewBox")) clone.setAttribute("viewBox", "0 0 24 24");
   const css = getComputedStyle(avatar);
-  return avatarIconSvg(new XMLSerializer().serializeToString(clone), {
-    background: css.backgroundColor,
-    light: css.getPropertyValue("--avatar-light"),
-    clear: css.getPropertyValue("--avatar-light-clear"),
-  }, PX);
+  return avatarIconSvg(
+    new XMLSerializer().serializeToString(clone),
+    {
+      background: css.backgroundColor,
+      light: css.getPropertyValue("--avatar-light"),
+      clear: css.getPropertyValue("--avatar-light-clear"),
+    },
+    PX,
+  );
 }
 
 async function rasterize(svg: string): Promise<string> {

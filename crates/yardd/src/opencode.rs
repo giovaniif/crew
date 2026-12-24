@@ -1,4 +1,9 @@
-use std::{collections::HashMap, process::Stdio, sync::{Arc, OnceLock}, time::Duration};
+use std::{
+    collections::HashMap,
+    process::Stdio,
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
 
 use anyhow::{bail, Context, Result};
 use base64::Engine as _;
@@ -66,17 +71,22 @@ pub fn parse_models(text: &str) -> Vec<Value> {
 }
 
 fn parse_api_models(answer: &Value) -> Vec<Value> {
-    answer["data"].as_array().into_iter().flatten().filter_map(|m| {
-        if m["enabled"] == false {
-            return None;
-        }
-        let provider = m["providerID"].as_str()?;
-        let id = m["id"].as_str()?;
-        let full = format!("{provider}/{id}");
-        let name = m["name"].as_str().unwrap_or(&full).to_string();
-        let efforts = m["variants"].as_array().into_iter().flatten().filter_map(|v| v["id"].as_str().map(str::to_string)).collect();
-        Some(picker_model(full, name, efforts))
-    }).collect()
+    answer["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|m| {
+            if m["enabled"] == false {
+                return None;
+            }
+            let provider = m["providerID"].as_str()?;
+            let id = m["id"].as_str()?;
+            let full = format!("{provider}/{id}");
+            let name = m["name"].as_str().unwrap_or(&full).to_string();
+            let efforts = m["variants"].as_array().into_iter().flatten().filter_map(|v| v["id"].as_str().map(str::to_string)).collect();
+            Some(picker_model(full, name, efforts))
+        })
+        .collect()
 }
 
 async fn run(app: &App, account: &str, args: &[&str]) -> std::io::Result<std::process::Output> {
@@ -94,11 +104,7 @@ pub(crate) async fn configure_agent(app: &App, account: &str, cmd: &mut Command)
         bail!("`opencode --version` failed");
     }
     let version = String::from_utf8_lossy(&out.stdout);
-    let major = version
-        .split_whitespace()
-        .last()
-        .and_then(|v| v.trim_start_matches('v').split('.').next())
-        .and_then(|v| v.parse::<u32>().ok());
+    let major = version.split_whitespace().last().and_then(|v| v.trim_start_matches('v').split('.').next()).and_then(|v| v.parse::<u32>().ok());
     if major.is_some_and(|v| v >= 2) {
         let content = std::env::var_os("OPENCODE_CONFIG_CONTENT").unwrap_or_default();
         let content = content.to_str().context("OpenCode's inline config is not UTF-8")?;
@@ -110,16 +116,11 @@ pub(crate) async fn configure_agent(app: &App, account: &str, cmd: &mut Command)
 }
 
 fn v2_permission_config(content: &str) -> Result<String> {
-    let root = CstRootNode::parse(content, &Default::default())
-        .map_err(|_| anyhow::anyhow!("OpenCode's inline config is invalid JSONC"))?;
+    let root = CstRootNode::parse(content, &Default::default()).map_err(|_| anyhow::anyhow!("OpenCode's inline config is invalid JSONC"))?;
     let config = root.object_value_or_create().context("OpenCode's inline config must be an object")?;
     let permissions = config.array_value_or_create("permissions").context("OpenCode's inline permissions must be an array")?;
     for action in ["edit", "shell", "webfetch"] {
-        permissions.append(CstInputValue::Object(vec![
-            ("action".into(), action.into()),
-            ("resource".into(), "*".into()),
-            ("effect".into(), "ask".into()),
-        ]));
+        permissions.append(CstInputValue::Object(vec![("action".into(), action.into()), ("resource".into(), "*".into()), ("effect".into(), "ask".into())]));
     }
     Ok(root.to_string())
 }
@@ -192,8 +193,12 @@ async fn load_api_models(app: &Arc<App>) -> Result<Vec<Value>> {
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     }
-    let models = http_within(Duration::from_secs(5), port, &auth, "GET", "/api/model", None).await
-        .ok().map(|answer| parse_api_models(&answer)).filter(|models| !models.is_empty()).unwrap_or(initial);
+    let models = http_within(Duration::from_secs(5), port, &auth, "GET", "/api/model", None)
+        .await
+        .ok()
+        .map(|answer| parse_api_models(&answer))
+        .filter(|models| !models.is_empty())
+        .unwrap_or(initial);
     drop(stdin);
     Ok(models)
 }
@@ -203,9 +208,12 @@ async fn go_key(app: &App, account: &str) -> Result<Option<String>> {
     let out = run(app, account, &["auth", "export", "opencode-go", "--standalone"]).await?;
     if out.status.success() {
         let entries: Vec<Value> = serde_json::from_slice(&out.stdout).context("OpenCode did not return Go credentials")?;
-        return Ok(entries.iter().find(|entry| {
-            entry["integrationID"] == "opencode-go" && entry["active"] == true && entry["value"]["type"] == "key"
-        }).and_then(|entry| entry["value"]["key"].as_str()).filter(|key| !key.is_empty()).map(str::to_owned));
+        return Ok(entries
+            .iter()
+            .find(|entry| entry["integrationID"] == "opencode-go" && entry["active"] == true && entry["value"]["type"] == "key")
+            .and_then(|entry| entry["value"]["key"].as_str())
+            .filter(|key| !key.is_empty())
+            .map(str::to_owned));
     }
     let data = account_dir
         .or_else(|| std::env::var_os("XDG_DATA_HOME").filter(|p| !p.is_empty()).map(Into::into))
@@ -227,7 +235,9 @@ fn go_windows(answer: &Value) -> Option<Value> {
     for (field, id, label) in [("rolling", "five_hour", "5-hour"), ("weekly", "seven_day", "Week"), ("monthly", "month", "Month")] {
         let window = &report[field];
         let Some(percent) = window["percent"].as_f64().filter(|p| (0.0..=100.0).contains(p)) else { continue };
-        let resets = window["resetsAt"].as_i64().map(|ms| ms / 1000)
+        let resets = window["resetsAt"]
+            .as_i64()
+            .map(|ms| ms / 1000)
             .or_else(|| window["resetsAt"].as_str().and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|t| t.timestamp()));
         windows.insert(id.to_owned(), json!({ "utilization": percent / 100.0, "resetsAt": resets, "label": label }));
     }
@@ -235,10 +245,11 @@ fn go_windows(answer: &Value) -> Option<Value> {
 }
 
 pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
-    let report = tokio::time::timeout(
-        Duration::from_secs(12),
-        run(app, account, &["api", "get", "/api/experimental/usage/limits", "--standalone"]),
-    ).await.ok().and_then(Result::ok).filter(|out| out.status.success())
+    let report = tokio::time::timeout(Duration::from_secs(12), run(app, account, &["api", "get", "/api/experimental/usage/limits", "--standalone"]))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .filter(|out| out.status.success())
         .and_then(|out| serde_json::from_slice(&out.stdout).ok())
         .and_then(|answer| go_windows(&answer));
     let usage = match report {
@@ -255,13 +266,10 @@ async fn read_go_key_usage(app: &App, account: &str) -> Result<Value> {
     let Some(key) = go_key(app, account).await? else {
         bail!("Connect OpenCode Go to see its subscription limits");
     };
-    let client = CLIENT.get_or_init(|| reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(10))
-        .build().expect("an HTTP client"));
-    let response = client.get("https://opencode.ai/inference/go/v1/usage")
-        .bearer_auth(key)
-        .send().await.context("Could not reach OpenCode Go")?;
+    let client = CLIENT.get_or_init(|| {
+        reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(10)).build().expect("an HTTP client")
+    });
+    let response = client.get("https://opencode.ai/inference/go/v1/usage").bearer_auth(key).send().await.context("Could not reach OpenCode Go")?;
     if !response.status().is_success() {
         bail!("OpenCode Go returned HTTP {}", response.status());
     }
@@ -355,10 +363,7 @@ async fn exchange(port: u16, auth: &str, method: &str, path: &str, body: Option<
         if let Some(split) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
             let headers = String::from_utf8_lossy(&raw[..split]).to_ascii_lowercase();
             let mut body = raw[split + 4..].to_vec();
-            let length = headers
-                .lines()
-                .find_map(|l| l.strip_prefix("content-length:"))
-                .and_then(|v| v.trim().parse::<usize>().ok());
+            let length = headers.lines().find_map(|l| l.strip_prefix("content-length:")).and_then(|v| v.trim().parse::<usize>().ok());
             let chunked = headers.contains("transfer-encoding: chunked");
             loop {
                 let complete = match length {
@@ -453,14 +458,16 @@ fn ways_in(providers: &Value, methods: &Value) -> Vec<Value> {
                     .collect(),
                 None => vec![json!({ "index": 0, "type": "api", "label": "API key" })],
             };
-            (!ways.is_empty()).then(|| {
-                json!({ "id": id, "name": p["name"].as_str().unwrap_or(id), "connected": connected.contains(&id), "methods": ways })
-            })
+            (!ways.is_empty()).then(|| json!({ "id": id, "name": p["name"].as_str().unwrap_or(id), "connected": connected.contains(&id), "methods": ways }))
         })
         .collect();
     let rank = |p: &Value| {
         let id = p["id"].as_str().unwrap_or("");
-        (!p["connected"].as_bool().unwrap_or(false), POPULAR.iter().position(|x| *x == id).unwrap_or(POPULAR.len()), p["name"].as_str().unwrap_or("").to_lowercase())
+        (
+            !p["connected"].as_bool().unwrap_or(false),
+            POPULAR.iter().position(|x| *x == id).unwrap_or(POPULAR.len()),
+            p["name"].as_str().unwrap_or("").to_lowercase(),
+        )
     };
     list.sort_by_key(rank);
     list
@@ -469,9 +476,7 @@ fn ways_in(providers: &Value, methods: &Value) -> Vec<Value> {
 fn secret() -> Result<String> {
     use std::io::Read;
     let mut bytes = [0u8; 24];
-    std::fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut bytes))
-        .context("could not read /dev/urandom for the login server's password")?;
+    std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut bytes)).context("could not read /dev/urandom for the login server's password")?;
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes))
 }
 
@@ -498,10 +503,11 @@ pub async fn start(app: &Arc<App>, account: &str) -> Result<()> {
     let methods = methods.context("OpenCode's server did not start")?;
     let providers = http(port, &auth, "GET", "/provider", None).await?;
     let list = ways_in(&providers, &methods);
-    app.logins.opencode.lock().unwrap().insert(
-        account.to_string(),
-        Login { port, auth, _child: child, _stdin: stdin, methods, step: Step::Choosing, waiter: None },
-    );
+    app.logins
+        .opencode
+        .lock()
+        .unwrap()
+        .insert(account.to_string(), Login { port, auth, _child: child, _stdin: stdin, methods, step: Step::Choosing, waiter: None });
     report(app, "opencode", account, "providers", json!({ "providers": list }));
     Ok(())
 }
@@ -535,13 +541,7 @@ pub async fn choose(app: &Arc<App>, account: &str, provider: &str, index: u64) -
         return Ok(());
     }
     set_step(app, account, Step::Waiting);
-    report(
-        app,
-        "opencode",
-        account,
-        "code",
-        json!({ "url": url, "code": device_code(&instructions), "instructions": instructions, "provider": provider }),
-    );
+    report(app, "opencode", account, "code", json!({ "url": url, "code": device_code(&instructions), "instructions": instructions, "provider": provider }));
     let (app2, account2, provider2) = (app.clone(), account.to_string(), provider.to_string());
     let waiter = tokio::spawn(async move {
         let path = format!("/provider/{provider2}/oauth/callback");
@@ -648,11 +648,14 @@ mod tests {
         let rendered = config.find(r#""edit""#).unwrap();
         assert!(config.find(r#""read""#).unwrap() < rendered);
         let empty: Value = serde_json::from_str(&v2_permission_config("").unwrap()).unwrap();
-        assert_eq!(empty["permissions"], json!([
-            {"action":"edit","resource":"*","effect":"ask"},
-            {"action":"shell","resource":"*","effect":"ask"},
-            {"action":"webfetch","resource":"*","effect":"ask"}
-        ]));
+        assert_eq!(
+            empty["permissions"],
+            json!([
+                {"action":"edit","resource":"*","effect":"ask"},
+                {"action":"shell","resource":"*","effect":"ask"},
+                {"action":"webfetch","resource":"*","effect":"ask"}
+            ])
+        );
     }
 
     #[test]
@@ -660,10 +663,14 @@ mod tests {
         let report = go_windows(&json!({ "data": { "go": {
             "rolling": { "percent": 40, "resetsAt": 1795273200000_i64 },
             "weekly": { "percent": 0, "resetsAt": null },
-        } } })).unwrap();
-        assert_eq!(report["windows"]["five_hour"], json!({
-            "utilization": 0.4, "label": "5-hour", "resetsAt": 1795273200_i64
-        }));
+        } } }))
+        .unwrap();
+        assert_eq!(
+            report["windows"]["five_hour"],
+            json!({
+                "utilization": 0.4, "label": "5-hour", "resetsAt": 1795273200_i64
+            })
+        );
         assert_eq!(report["windows"]["seven_day"]["utilization"], 0.0);
     }
 
@@ -673,10 +680,14 @@ mod tests {
             "rolling": { "percent": 100, "resetsAt": "2026-11-21T15:00:00.000Z" },
             "weekly": { "percent": 35, "resetsAt": null },
             "monthly": { "percent": 0, "resetsAt": "bad-date" },
-        }})).unwrap();
-        assert_eq!(report["windows"]["five_hour"], json!({
-            "utilization": 1.0, "label": "5-hour", "resetsAt": 1795273200_i64
-        }));
+        }}))
+        .unwrap();
+        assert_eq!(
+            report["windows"]["five_hour"],
+            json!({
+                "utilization": 1.0, "label": "5-hour", "resetsAt": 1795273200_i64
+            })
+        );
         assert_eq!(report["windows"]["seven_day"]["utilization"], 0.35);
         assert_eq!(report["windows"]["month"]["utilization"], 0.0);
         assert!(go_windows(&json!({ "usage": { "rolling": { "percent": 105 } } })).is_none());
@@ -689,10 +700,13 @@ mod tests {
             { "providerID": "cloudflare-workers-ai", "id": "@cf/openai/gpt-oss-120b", "modelID": "upstream-oss", "enabled": true, "name": "GPT OSS 120B", "variants": [] },
             { "providerID": "opencode", "id": "disabled", "modelID": "disabled", "enabled": false, "name": "Unavailable", "variants": [] },
         ]});
-        assert_eq!(parse_api_models(&answer), vec![
-            json!({ "id": "opencode/gpt-5.6-terra", "name": "GPT 5.6 Terra (opencode)", "efforts": ["default", "low", "max"], "defaultEffort": "default" }),
-            json!({ "id": "cloudflare-workers-ai/@cf/openai/gpt-oss-120b", "name": "GPT OSS 120B (cloudflare-workers-ai)", "efforts": [] }),
-        ]);
+        assert_eq!(
+            parse_api_models(&answer),
+            vec![
+                json!({ "id": "opencode/gpt-5.6-terra", "name": "GPT 5.6 Terra (opencode)", "efforts": ["default", "low", "max"], "defaultEffort": "default" }),
+                json!({ "id": "cloudflare-workers-ai/@cf/openai/gpt-oss-120b", "name": "GPT OSS 120B (cloudflare-workers-ai)", "efforts": [] }),
+            ]
+        );
     }
 
     #[test]

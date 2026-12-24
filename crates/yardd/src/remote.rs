@@ -153,8 +153,7 @@ impl Remotes {
     fn save(&self, entries: &[Entry]) -> Result<()> {
         let configs: Vec<&HostConfig> = entries.iter().map(|e| &e.config).collect();
         let tmp = self.file.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_string_pretty(&configs)?)
-            .with_context(|| format!("could not write {}", tmp.display()))?;
+        std::fs::write(&tmp, serde_json::to_string_pretty(&configs)?).with_context(|| format!("could not write {}", tmp.display()))?;
         std::fs::rename(&tmp, &self.file).with_context(|| format!("could not write {}", self.file.display()))?;
         Ok(())
     }
@@ -203,12 +202,8 @@ pub fn start(app: &Arc<App>) {
 }
 
 fn spawn_host(app: &Arc<App>, config: HostConfig) -> Entry {
-    let conn = Arc::new(watch::Sender::new(Conn {
-        url: config.url.clone().filter(|_| config.kind == "direct"),
-        status: "connecting",
-        error: None,
-        no_daemon: false,
-    }));
+    let conn =
+        Arc::new(watch::Sender::new(Conn { url: config.url.clone().filter(|_| config.kind == "direct"), status: "connecting", error: None, no_daemon: false }));
     let ssh_pid = Arc::new(Mutex::new(None));
     let mut tasks = Vec::new();
     if config.kind == "ssh" {
@@ -244,28 +239,14 @@ pub fn add(app: &Arc<App>, msg: &Value) -> Result<()> {
                     .filter(|p| *p > 0)
                     .context("the remote port must be a number from 1 to 65535")?,
             };
-            HostConfig {
-                id,
-                name: name.to_string(),
-                kind: "ssh".into(),
-                destination: Some(destination.to_string()),
-                remote_port: Some(port),
-                url: None,
-            }
+            HostConfig { id, name: name.to_string(), kind: "ssh".into(), destination: Some(destination.to_string()), remote_port: Some(port), url: None }
         }
         "direct" => {
             let url = msg["url"].as_str().unwrap_or("").trim();
             if !url.starts_with("ws://") || url.len() <= 5 || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
                 bail!("a direct host needs a ws:// URL");
             }
-            HostConfig {
-                id,
-                name: name.to_string(),
-                kind: "direct".into(),
-                destination: None,
-                remote_port: None,
-                url: Some(url.to_string()),
-            }
+            HostConfig { id, name: name.to_string(), kind: "direct".into(), destination: None, remote_port: None, url: Some(url.to_string()) }
         }
         other => bail!("unknown host kind `{other}`"),
     };
@@ -412,9 +393,7 @@ impl Backoff {
     }
 }
 
-async fn connect(
-    url: &str,
-) -> Result<tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>> {
+async fn connect(url: &str) -> Result<tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>> {
     let mut config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default();
     config.max_message_size = Some(crate::attachments::WS_MAX_MESSAGE);
     config.max_frame_size = Some(crate::attachments::WS_MAX_MESSAGE);
@@ -452,8 +431,7 @@ async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, ag
 
 fn remember_label(labels: &mut HashMap<String, (String, Option<String>)>, session: &Value) {
     if let Some(id) = session["id"].as_str() {
-        labels.insert(id.into(), (crate::push::line(session["title"].as_str().unwrap_or(""), 70),
-            session["agent"].as_str().map(str::to_owned)));
+        labels.insert(id.into(), (crate::push::line(session["title"].as_str().unwrap_or(""), 70), session["agent"].as_str().map(str::to_owned)));
     }
 }
 
@@ -563,7 +541,9 @@ async fn serve_host(
 }
 
 fn hear_agents(app: &Arc<App>, host: &str, agents: &Mutex<HostAgents>, msg: &Value) {
-    let own_list = |v: &Value| -> Vec<Value> { v.as_array().map(|l| l.iter().filter(|a| a["id"].as_str().is_some_and(|id| !id.contains(SEP))).cloned().collect()).unwrap_or_default() };
+    let own_list = |v: &Value| -> Vec<Value> {
+        v.as_array().map(|l| l.iter().filter(|a| a["id"].as_str().is_some_and(|id| !id.contains(SEP))).cloned().collect()).unwrap_or_default()
+    };
     let mut migrate = false;
     let (agents_changed, slack_changed) = {
         let mut cache = agents.lock().unwrap();
@@ -649,19 +629,7 @@ async fn run_ssh(app: &App, conn: &watch::Sender<Conn>, destination: &str, remot
     };
     let forward = format!("127.0.0.1:{port}:127.0.0.1:{remote_port}");
     let spawned = Command::new(ssh_program())
-        .args([
-            "-N",
-            "-o",
-            "BatchMode=yes",
-            "-o",
-            "ExitOnForwardFailure=yes",
-            "-o",
-            "ServerAliveInterval=15",
-            "-o",
-            "ConnectTimeout=10",
-            "-L",
-            &forward,
-        ])
+        .args(["-N", "-o", "BatchMode=yes", "-o", "ExitOnForwardFailure=yes", "-o", "ServerAliveInterval=15", "-o", "ConnectTimeout=10", "-L", &forward])
         .args(OVERRIDE_SESSION)
         .args(["--", destination])
         .stdin(std::process::Stdio::null())
@@ -759,7 +727,17 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
     let up = Arc::new(AtomicBool::new(false));
     let flag = up.clone();
     let shown = conn.clone();
-    let mut pending = Pending { held: VecDeque::new(), rx, direct: direct.clone(), host: host.clone(), name: name.clone(), sent: HashMap::new(), writing: None, refs: 0, greeted: false };
+    let mut pending = Pending {
+        held: VecDeque::new(),
+        rx,
+        direct: direct.clone(),
+        host: host.clone(),
+        name: name.clone(),
+        sent: HashMap::new(),
+        writing: None,
+        refs: 0,
+        greeted: false,
+    };
     let task = tokio::spawn(async move {
         let mut backoff = Backoff::new(Duration::from_secs(10));
         loop {
@@ -915,7 +893,9 @@ impl Pending {
                 let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
                 News::Approval { session: text(&msg["sessionId"]), request: text(&msg["event"]["requestId"]) }
             }
-            Some("mcp.change") => News::Connector { engine: msg["engine"].as_str().unwrap_or_default().to_string(), name: msg["name"].as_str().unwrap_or_default().to_string() },
+            Some("mcp.change") => {
+                News::Connector { engine: msg["engine"].as_str().unwrap_or_default().to_string(), name: msg["name"].as_str().unwrap_or_default().to_string() }
+            }
             Some("snapshot") => {
                 if self.greeted {
                     self.sent.retain(|_, a| a.news.is_none());
@@ -985,9 +965,39 @@ pub fn route(msg: &Value) -> Option<String> {
     if crate::slack::is_access_approval(msg) {
         return None;
     }
-    if ["session.create", "skills.list", "git.branches", "fs.dirs", "attach.put", "engines.status", "account.add", "account.remove", "login.start", "login.code", "login.choose", "login.cancel", "claude.sessions", "session.import", "automation.list", "automation.save", "automation.delete", "automation.run", "mcp.status", "mcp.auth", "mcp.callback", "mcp.reconnect", "mcp.add", "mcp.remove", "host.pressure", "voice.transcribe", "voice.status", "voice.configure", "voice.model.get"]
-        .iter()
-        .any(|op| msg["op"] == *op)
+    if [
+        "session.create",
+        "skills.list",
+        "git.branches",
+        "fs.dirs",
+        "attach.put",
+        "engines.status",
+        "account.add",
+        "account.remove",
+        "login.start",
+        "login.code",
+        "login.choose",
+        "login.cancel",
+        "claude.sessions",
+        "session.import",
+        "automation.list",
+        "automation.save",
+        "automation.delete",
+        "automation.run",
+        "mcp.status",
+        "mcp.auth",
+        "mcp.callback",
+        "mcp.reconnect",
+        "mcp.add",
+        "mcp.remove",
+        "host.pressure",
+        "voice.transcribe",
+        "voice.status",
+        "voice.configure",
+        "voice.model.get",
+    ]
+    .iter()
+    .any(|op| msg["op"] == *op)
     {
         let host = msg["host"].as_str().filter(|h| !h.is_empty() && *h != "local").map(str::to_string);
         if host.is_some() || !matches!(msg["op"].as_str(), Some("attach.put" | "voice.transcribe")) {
@@ -1004,9 +1014,7 @@ pub fn route(msg: &Value) -> Option<String> {
         let host = if msg["op"] == "agent.new" { &msg["host"] } else { &msg["agent"]["host"] };
         return host.as_str().filter(|h| !h.is_empty() && *h != "local").map(str::to_string);
     }
-    ["sessionId", "termId"]
-        .iter()
-        .find_map(|key| msg[key].as_str().and_then(|s| s.split_once(SEP)).map(|(h, _)| h.to_string()))
+    ["sessionId", "termId"].iter().find_map(|key| msg[key].as_str().and_then(|s| s.split_once(SEP)).map(|(h, _)| h.to_string()))
 }
 
 pub fn agent_ref(msg: &Value) -> Option<&str> {
@@ -1225,7 +1233,8 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
                 }
             }
         }
-        "models" | "usage" | "accounts" | "mobile.status" | "error" | "git.branches" | "fs.dirs" | "attach.stored" | "engines" | "login" | "claude.sessions" | "automations" | "mcp" | "mcp.auth" | "mcp.change" => {
+        "models" | "usage" | "accounts" | "mobile.status" | "error" | "git.branches" | "fs.dirs" | "attach.stored" | "engines" | "login"
+        | "claude.sessions" | "automations" | "mcp" | "mcp.auth" | "mcp.change" => {
             msg["hostId"] = json!(host);
             if op == "error" {
                 prefix(host, &mut msg, "sessionId");
@@ -1351,12 +1360,14 @@ mod tests {
         assert_eq!(v["host"]["episodes"][0]["top"]["sessions"][0]["id"], "h1~s1");
         assert_eq!(v["host"]["episodes"][0]["top"]["procs"][0]["pid"], 7);
         assert_eq!(v["host"]["stalled"][0]["id"], "h1~s2");
-        let page: Value = serde_json::from_str(&rewrite_incoming("h1", "box", &format!(r#"{{"op":"host.pressure","episodes":[{ep}],"more":false}}"#)).unwrap()).unwrap();
+        let page: Value =
+            serde_json::from_str(&rewrite_incoming("h1", "box", &format!(r#"{{"op":"host.pressure","episodes":[{ep}],"more":false}}"#)).unwrap()).unwrap();
         assert_eq!(page["hostId"], "h1");
         assert_eq!(page["episodes"][0]["top"]["sessions"][0]["id"], "h1~s1");
         assert_eq!(route(&json!({ "op": "host.pressure", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "host.pressure" })), None);
-        let calm: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"host","host":{"id":"local","episode":null,"episodes":[]}}"#).unwrap()).unwrap();
+        let calm: Value =
+            serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"host","host":{"id":"local","episode":null,"episodes":[]}}"#).unwrap()).unwrap();
         assert!(calm["host"]["episode"].is_null(), "{calm}");
     }
 
@@ -1400,17 +1411,23 @@ mod tests {
         assert_eq!(outgoing(json!({ "op": "agent.request", "id": "h1~g1" }))["id"], "g1");
         assert_eq!(outgoing(json!({ "op": "slack.app.appToken", "agentId": "h1~g1" }))["agentId"], "g1");
         assert_eq!(outgoing(json!({ "op": "automation.delete", "id": "a1", "host": "h1" }))["id"], "a1");
-        let saved: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"agent.saved","ref":"r","agent":{"id":"g1","chat":"s1","previous":["s0"],"host":"local","hosted":false}}"#).unwrap()).unwrap();
+        let saved: Value = serde_json::from_str(
+            &rewrite_incoming("h1", "box", r#"{"op":"agent.saved","ref":"r","agent":{"id":"g1","chat":"s1","previous":["s0"],"host":"local","hosted":false}}"#)
+                .unwrap(),
+        )
+        .unwrap();
         assert_eq!(saved["agent"]["id"], "h1~g1");
         assert_eq!(saved["agent"]["chat"], "h1~s1");
         assert_eq!(saved["agent"]["previous"], json!(["h1~s0"]));
         assert_eq!(saved["agent"]["host"], "h1");
         assert!(saved["agent"].get("hosted").is_none());
-        let created: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"created","sessionId":"s1","agentId":"g1","ref":"r"}"#).unwrap()).unwrap();
+        let created: Value =
+            serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"created","sessionId":"s1","agentId":"g1","ref":"r"}"#).unwrap()).unwrap();
         assert_eq!((created["sessionId"].as_str(), created["agentId"].as_str()), (Some("h1~s1"), Some("h1~g1")));
         assert!(rewrite_incoming("h1", "box", r#"{"op":"agents","agents":[]}"#).is_none());
         assert!(rewrite_incoming("h1", "box", r#"{"op":"slack","slack":{}}"#).is_none());
-        let answer: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"slack","ref":"r","slack":{"agentApps":{"g1":{}}}}"#).unwrap()).unwrap();
+        let answer: Value =
+            serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"slack","ref":"r","slack":{"agentApps":{"g1":{}}}}"#).unwrap()).unwrap();
         assert!(answer["slack"]["agentApps"]["h1~g1"].is_object());
         assert!(prefixed_agent("h1", &json!({ "id": "g1" })).get("previous").is_none());
     }
@@ -1803,5 +1820,7 @@ pub async fn request_for(app: &Arc<App>, host: &str, mut msg: Value, timeout: Du
             }
         }
         bail!("the host disconnected before it answered")
-    }).await.context("the host did not answer in time")?
+    })
+    .await
+    .context("the host did not answer in time")?
 }

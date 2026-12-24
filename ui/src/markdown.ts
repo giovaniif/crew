@@ -1,6 +1,4 @@
-export type FencedBlock =
-  | { kind: "text"; text: string }
-  | { kind: "code"; language: string; body: string; complete: boolean };
+export type FencedBlock = { kind: "text"; text: string } | { kind: "code"; language: string; body: string; complete: boolean };
 
 export function fencedBlocks(text: string): FencedBlock[] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");

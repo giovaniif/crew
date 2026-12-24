@@ -80,7 +80,11 @@ const INDENT = "   ";
 function commentItem(q: Quote, n: number): string {
   const quote = blockquote(q.text).split("\n");
   const note = (q.note ?? "").trim().replace(/^>/, "\\>");
-  const lines = [`${n}. ${quote[0]}`, ...quote.slice(1).map((l) => INDENT + l), ...(note ? note.split("\n").map((l) => (l ? INDENT + l : "")) : [`${INDENT}(no comment on this part)`])];
+  const lines = [
+    `${n}. ${quote[0]}`,
+    ...quote.slice(1).map((l) => INDENT + l),
+    ...(note ? note.split("\n").map((l) => (l ? INDENT + l : "")) : [`${INDENT}(no comment on this part)`]),
+  ];
   return lines.join("\n");
 }
 

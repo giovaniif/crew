@@ -20,9 +20,17 @@ export function render(nodes: SlackNode[], names: Record<string, string>): React
       case "code":
         return <code key={i}>{n.text}</code>;
       case "pre":
-        return <pre key={i} className="slack-pre">{n.text}</pre>;
+        return (
+          <pre key={i} className="slack-pre">
+            {n.text}
+          </pre>
+        );
       case "quote":
-        return <blockquote key={i} className="slack-quote">{render(n.children, names)}</blockquote>;
+        return (
+          <blockquote key={i} className="slack-quote">
+            {render(n.children, names)}
+          </blockquote>
+        );
       case "link":
         return (
           <a key={i} href={n.href} target="_blank" rel="noopener noreferrer">
@@ -38,7 +46,11 @@ export function render(nodes: SlackNode[], names: Record<string, string>): React
         );
       }
       case "emoji":
-        return <span key={i} title={`:${n.name}:`}>{n.char ?? `:${n.name}:`}</span>;
+        return (
+          <span key={i} title={`:${n.name}:`}>
+            {n.char ?? `:${n.name}:`}
+          </span>
+        );
     }
   });
 }

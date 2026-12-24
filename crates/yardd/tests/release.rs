@@ -13,11 +13,7 @@ async fn until(what: &str, secs: u64, mut cond: impl FnMut() -> bool) {
 }
 
 fn lines(sb: &Sandbox, file: &str) -> Vec<Value> {
-    fs::read_to_string(sb.fake_state().join(file))
-        .unwrap_or_default()
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect()
+    fs::read_to_string(sb.fake_state().join(file)).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
 fn loaded(sb: &Sandbox) -> Option<usize> {
@@ -29,12 +25,7 @@ fn alive(pid: &str) -> bool {
 }
 
 fn sidecar_starts(sb: &Sandbox) -> Vec<String> {
-    fs::read_to_string(sb.fake_state().join("sidecar.log"))
-        .unwrap_or_default()
-        .lines()
-        .filter(|l| l.starts_with("start pid="))
-        .map(str::to_string)
-        .collect()
+    fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap_or_default().lines().filter(|l| l.starts_with("start pid=")).map(str::to_string).collect()
 }
 
 fn sidecar() -> String {
@@ -258,7 +249,8 @@ async fn a_model_picked_on_an_idle_claude_session_is_the_one_its_next_sidecar_ru
     assert!(starts[0].contains(" model=claude-haiku-5-5 "), "{starts:?}");
 
     c.send(json!({ "op": "session.setModel", "sessionId": sid, "model": "claude-sonnet-5-5", "effort": "low" })).await;
-    until("the sidecar to switch", 10, || fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap_or_default().contains("set_model claude-sonnet-5-5")).await;
+    until("the sidecar to switch", 10, || fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap_or_default().contains("set_model claude-sonnet-5-5"))
+        .await;
 
     let pid = pid_of(&starts[0]);
     until("the idle sidecar to exit", 10, || !alive(&pid)).await;
@@ -281,7 +273,8 @@ async fn a_claude_session_with_subagents_at_work_keeps_its_sidecar() {
     let sb = Sandbox::new("release-claude-bg");
     let d = sb.start_with(&[("YARD_RELEASE_IDLE_MS", "300"), ("YARD_SIDECAR", &sidecar())]);
     let mut c = d.client().await;
-    let sid = c.create(&sb.folder("proj"), "[background-agents] TEST-survey", json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
+    let sid =
+        c.create(&sb.folder("proj"), "[background-agents] TEST-survey", json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
     c.wait_turn_done(&sid, 0).await;
     let pid = pid_of(&sidecar_starts(&sb)[0]);
     tokio::time::sleep(Duration::from_millis(1500)).await;
@@ -307,7 +300,9 @@ async fn a_claude_session_waiting_on_a_wakeup_or_a_cron_job_keeps_its_sidecar() 
     let sb = Sandbox::new("release-claude-keep");
     let d = sb.start_with(&[("YARD_RELEASE_IDLE_MS", "300"), ("YARD_SIDECAR", &sidecar())]);
     let mut c = d.client().await;
-    let sid = c.create(&sb.folder("proj"), "[wakeup] TEST-check CI in ten minutes", json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
+    let sid = c
+        .create(&sb.folder("proj"), "[wakeup] TEST-check CI in ten minutes", json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" }))
+        .await;
     c.wait_turn_done(&sid, 0).await;
     let pid = pid_of(&sidecar_starts(&sb)[0]);
     let keeps = c.events(&sid).into_iter().find(|e| e["type"] == "tool_started").unwrap();

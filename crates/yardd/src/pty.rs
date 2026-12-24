@@ -70,11 +70,7 @@ fn list_changed(app: &App, session_id: &str) {
 pub async fn open(app: &Arc<App>, session_id: &str, cols: u16, rows: u16) -> Result<Value> {
     {
         let inner = app.terms.inner.lock().unwrap();
-        let first = inner
-            .map
-            .iter()
-            .filter(|(_, t)| t.session_id == session_id && !t.exited)
-            .min_by_key(|(_, t)| t.seq);
+        let first = inner.map.iter().filter(|(_, t)| t.session_id == session_id && !t.exited).min_by_key(|(_, t)| t.seq);
         if let Some((id, term)) = first {
             let (c, r) = clamp(cols, rows);
             term.proc.resize(c, r);
@@ -127,14 +123,7 @@ fn add(app: &Arc<App>, session_id: &str, term_id: &str, title: &str, proc: Proc,
     let reply = {
         let mut inner = app.terms.inner.lock().unwrap();
         inner.seq += 1;
-        let term = Term {
-            session_id: session_id.to_string(),
-            title: title.to_string(),
-            seq: inner.seq,
-            exited,
-            proc,
-            scroll: scroll.clone(),
-        };
+        let term = Term { session_id: session_id.to_string(), title: title.to_string(), seq: inner.seq, exited, proc, scroll: scroll.clone() };
         let reply = opened(term_id, &term);
         inner.map.insert(term_id.to_string(), term);
         reply
@@ -184,10 +173,7 @@ pub fn list(app: &Arc<App>, session_id: &str) -> Value {
     let inner = app.terms.inner.lock().unwrap();
     let mut terms: Vec<(&String, &Term)> = inner.map.iter().filter(|(_, t)| t.session_id == session_id).collect();
     terms.sort_by_key(|(_, t)| t.seq);
-    let terms: Vec<Value> = terms
-        .into_iter()
-        .map(|(id, t)| json!({ "termId": id, "title": t.title, "exited": t.exited }))
-        .collect();
+    let terms: Vec<Value> = terms.into_iter().map(|(id, t)| json!({ "termId": id, "title": t.title, "exited": t.exited })).collect();
     json!({ "op": "term.list", "sessionId": session_id, "terms": terms })
 }
 
@@ -228,24 +214,14 @@ pub fn close(app: &Arc<App>, term_id: &str) -> Result<()> {
 
 pub fn shell_pids(app: &Arc<App>) -> Vec<(String, u32)> {
     let inner = app.terms.inner.lock().unwrap();
-    inner
-        .map
-        .values()
-        .filter(|t| !t.exited && t.proc.pid != 0)
-        .map(|t| (t.session_id.clone(), t.proc.pid))
-        .collect()
+    inner.map.values().filter(|t| !t.exited && t.proc.pid != 0).map(|t| (t.session_id.clone(), t.proc.pid)).collect()
 }
 
 pub fn close_session(app: &Arc<App>, session_id: &str) {
     let gone: Vec<Term> = {
         let mut inner = app.terms.inner.lock().unwrap();
         inner.titles.remove(session_id);
-        let ids: Vec<String> = inner
-            .map
-            .iter()
-            .filter(|(_, t)| t.session_id == session_id)
-            .map(|(id, _)| id.clone())
-            .collect();
+        let ids: Vec<String> = inner.map.iter().filter(|(_, t)| t.session_id == session_id).map(|(id, _)| id.clone()).collect();
         ids.iter().filter_map(|id| inner.map.remove(id)).collect()
     };
     for term in gone {

@@ -10,11 +10,7 @@ fn acp_log(sb: &Sandbox) -> String {
 }
 
 fn prompts(sb: &Sandbox) -> Vec<Value> {
-    fs::read_to_string(sb.fake_state().join("acp-prompts.jsonl"))
-        .unwrap_or_default()
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect()
+    fs::read_to_string(sb.fake_state().join("acp-prompts.jsonl")).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
 fn on(engine: &str, model: &str, effort: &str) -> Value {
@@ -26,8 +22,7 @@ fn opencode() -> Value {
 }
 
 async fn login_state(c: &mut Client, from: usize, engine: &str, state: &str) -> Value {
-    c.wait_after(from, &format!("{engine} login {state}"), |m| m["op"] == "login" && m["engine"] == engine && m["state"] == state)
-        .await
+    c.wait_after(from, &format!("{engine} login {state}"), |m| m["op"] == "login" && m["engine"] == engine && m["state"] == state).await
 }
 
 #[tokio::test]
@@ -127,7 +122,9 @@ async fn opencode_edits_show_their_diff_and_follow_the_permission_mode() {
     let cwd = sb.folder("proj");
     fs::write(format!("{cwd}/notes.txt"), "old line\n").unwrap();
 
-    let sid = c.create(&cwd, "[edit] change it", json!({ "engine": "opencode", "model": "opencode/fake-free", "effort": "default", "permission": "acceptEdits" })).await;
+    let sid = c
+        .create(&cwd, "[edit] change it", json!({ "engine": "opencode", "model": "opencode/fake-free", "effort": "default", "permission": "acceptEdits" }))
+        .await;
     let change = c.wait_event(&sid, "file_change", 0).await;
     assert_eq!(change["files"][0]["path"], "notes.txt");
     assert_eq!(change["files"][0]["diff"], "-old line\n+edited by the fake\n ");
@@ -315,7 +312,9 @@ async fn opencode_providers_log_in_from_the_app() {
     c.send(json!({ "op": "login.code", "engine": "opencode", "code": "sk-fake-key" })).await;
     login_state(&mut c, mark, "opencode", "done").await;
     c.wait_after(mark, "fakeprov models", |m| m["op"] == "models" && m["models"]["opencode"].as_array().is_some_and(|l| l.len() == 2)).await;
-    let st = c.wait_after(mark, "fakeprov connected", |m| m["op"] == "engines" && m["engines"]["opencode"]["providers"].as_array().is_some_and(|p| p.len() == 2)).await;
+    let st = c
+        .wait_after(mark, "fakeprov connected", |m| m["op"] == "engines" && m["engines"]["opencode"]["providers"].as_array().is_some_and(|p| p.len() == 2))
+        .await;
     assert_eq!(st["engines"]["opencode"]["providers"], json!(["opencode", "fakeprov"]));
     assert!(!fs::read_dir(sb.data()).unwrap().flatten().any(|f| fs::read(f.path()).is_ok_and(|b| String::from_utf8_lossy(&b).contains("sk-fake-key"))));
     assert!(!d.log_text().contains("sk-fake-key"));
@@ -355,7 +354,9 @@ async fn an_added_opencode_account_has_its_own_logins_and_sessions() {
     login_state(&mut c, mark, "opencode", "key").await;
     c.send(json!({ "op": "login.code", "engine": "opencode", "account": id, "code": "sk-work" })).await;
     login_state(&mut c, mark, "opencode", "done").await;
-    let st = c.wait_after(mark, "the account's providers", |m| m["op"] == "engines" && m["accounts"][&id]["providers"].as_array().is_some_and(|p| p.len() == 2)).await;
+    let st = c
+        .wait_after(mark, "the account's providers", |m| m["op"] == "engines" && m["accounts"][&id]["providers"].as_array().is_some_and(|p| p.len() == 2))
+        .await;
     assert_eq!(st["engines"]["opencode"]["providers"], json!(["opencode"]));
     assert!(sb.data().join("accounts").join(&id).join("opencode/connected.json").exists());
 
@@ -480,14 +481,14 @@ async fn an_added_grok_account_logs_in_on_its_own() {
     assert_eq!(prompts(&sb)[0]["account"], json!(id));
 }
 
-
 #[tokio::test]
 async fn gemini_discovers_models_streams_and_switches_models_without_config_options() {
     let sb = Sandbox::new("gemini-models");
     fs::write(sb.fake_state().join("gemini-logged-in"), "").unwrap();
     let d = sb.start();
     let mut c = d.client().await;
-    let models = c.wait_for("Gemini models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["gemini"].as_array().is_some_and(|l| l.len() == 2)).await;
+    let models =
+        c.wait_for("Gemini models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["gemini"].as_array().is_some_and(|l| l.len() == 2)).await;
     assert_eq!(models["models"]["gemini"][0]["id"], "fake-small");
     assert_eq!(models["models"]["gemini"][0]["efforts"], json!([]));
     let sid = c.create(&sb.folder("proj"), "hello Gemini", on("gemini", "fake-large", "")).await;
@@ -571,7 +572,6 @@ async fn gemini_logged_out_offers_terminal_login_and_added_accounts_stay_separat
     assert_eq!(status["engines"]["gemini"]["loggedIn"], false);
 }
 
-
 #[tokio::test]
 async fn gemini_accepts_edits_and_hands_off_with_the_conversation() {
     let sb = Sandbox::new("gemini-handoff");
@@ -622,7 +622,8 @@ async fn grok_reports_its_credit_allowance_and_when_it_resets() {
     assert!((5.0 * 86400.0..5.2 * 86400.0).contains(&left), "{usage}");
 }
 
-const LEAKS: [(&str, &str); 4] = [("GEMINI_API_KEY", "leak"), ("GOOGLE_CLOUD_PROJECT", "leak"), ("GOOGLE_GENAI_USE_VERTEXAI", "true"), ("GEMINI_HOME", "/leak")];
+const LEAKS: [(&str, &str); 4] =
+    [("GEMINI_API_KEY", "leak"), ("GOOGLE_CLOUD_PROJECT", "leak"), ("GOOGLE_GENAI_USE_VERTEXAI", "true"), ("GEMINI_HOME", "/leak")];
 
 #[tokio::test]
 async fn antigravity_lists_models_with_their_efforts_and_follows_the_permission_mode() {
@@ -630,7 +631,11 @@ async fn antigravity_lists_models_with_their_efforts_and_follows_the_permission_
     fs::write(sb.fake_state().join("antigravity-logged-in"), "").unwrap();
     let d = sb.start_with(&LEAKS);
     let mut c = d.client().await;
-    let models = c.wait_for("Antigravity models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["antigravity"].as_array().is_some_and(|l| l.len() == 2)).await;
+    let models = c
+        .wait_for("Antigravity models", |m| {
+            (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["antigravity"].as_array().is_some_and(|l| l.len() == 2)
+        })
+        .await;
     assert_eq!(
         models["models"]["antigravity"],
         json!([
@@ -684,12 +689,15 @@ async fn antigravity_questions_are_asked_even_in_full_access() {
     fs::write(sb.fake_state().join("antigravity-logged-in"), "").unwrap();
     let d = sb.start();
     let mut c = d.client().await;
-    let sid = c.create(&sb.folder("proj"), "[question] pick", json!({ "engine": "antigravity", "model": "fake-small", "effort": "high", "permission": "full" })).await;
+    let sid = c
+        .create(&sb.folder("proj"), "[question] pick", json!({ "engine": "antigravity", "model": "fake-small", "effort": "high", "permission": "full" }))
+        .await;
     let req = c.wait_event(&sid, "approval_request", 0).await;
     assert_eq!(req["kind"], "question");
     assert_eq!(req["questions"][0]["question"], "Which colour?");
     assert_eq!(req["questions"][0]["options"], json!([{ "label": "Red", "description": "" }, { "label": "Blue", "description": "" }]));
-    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow", "answers": { "Which colour?": "Blue" } })).await;
+    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow", "answers": { "Which colour?": "Blue" } }))
+        .await;
     c.wait_turn_done(&sid, 0).await;
     let events = c.events(&sid);
     assert!(events.iter().any(|e| e["type"] == "assistant_message" && e["text"] == "Picked q-blue"), "{events:?}");
@@ -779,9 +787,8 @@ async fn antigravity_steers_a_running_turn_and_selected_queued_message() {
         .clone();
     let second_id = pending[1]["id"].as_str().unwrap().to_string();
     c.send(json!({ "op": "session.steer", "sessionId": sid2, "id": second_id })).await;
-    let steered_ev = c
-        .wait_for("manual steered message", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "TEST-send now")
-        .await;
+    let steered_ev =
+        c.wait_for("manual steered message", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "TEST-send now").await;
     assert_eq!(steered_ev["event"]["steered"], true, "{steered_ev}");
     let remaining = c
         .wait_for("first still queued", |m| {
@@ -845,9 +852,8 @@ async fn gemini_queues_non_destructively_and_manual_steer_interrupts_and_sends()
     let second_id = pending[1]["id"].as_str().unwrap().to_string();
     c.send(json!({ "op": "session.steer", "sessionId": sid2, "id": second_id })).await;
     assert_eq!(c.wait_turn_done(&sid2, 0).await["status"], "interrupted");
-    let chosen = c
-        .wait_for("steered message started", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "send now")
-        .await;
+    let chosen =
+        c.wait_for("steered message started", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "send now").await;
     assert_eq!(c.wait_turn_done(&sid2, chosen["seq"].as_u64().unwrap()).await["status"], "completed");
     let after = c
         .wait_for("remaining queued message ran next", |m| is_event(m, &sid2) && m["event"]["type"] == "user_message" && m["event"]["text"] == "keep queued")

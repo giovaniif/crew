@@ -2,7 +2,22 @@ import { SelectPicker } from "./SelectPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Automation, AutomationWindow, Engine, Permission, Schedule, SessionMeta } from "./protocol";
 import { branchKey, homeOn, hostName, hostOf, hostOnline, modelsOn, usageOn, type Actions, type State } from "./store";
-import { cardStatus, describeSchedule, runLabel, usageCaps, runOutcome, runsOf, runSummary, runTook, RUN_LABEL, scheduleParts, scheduleProblem, stripRuns, type CardStatus, type RunOutcome } from "./automations";
+import {
+  cardStatus,
+  describeSchedule,
+  runLabel,
+  usageCaps,
+  runOutcome,
+  runsOf,
+  runSummary,
+  runTook,
+  RUN_LABEL,
+  scheduleParts,
+  scheduleProblem,
+  stripRuns,
+  type CardStatus,
+  type RunOutcome,
+} from "./automations";
 import { duration } from "./thread";
 import { ENGINE_NAME, pickerEngines } from "./engines";
 import { metersFor } from "./usage";
@@ -62,7 +77,9 @@ function Mark({ kind }: { kind: RunOutcome | string }) {
 function RunList({ name, runs, state, actions, now }: { name: string; runs: SessionMeta[]; state: State; actions: Actions; now: number }) {
   return (
     <ul className="automation-runs" aria-label="Runs, newest first">
-      {runs.map((run) => <RunRow key={run.id} run={run} name={name} state={state} actions={actions} now={now} />)}
+      {runs.map((run) => (
+        <RunRow key={run.id} run={run} name={name} state={state} actions={actions} now={now} />
+      ))}
     </ul>
   );
 }
@@ -75,7 +92,13 @@ function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: st
   const [links, setLinks] = useState(false);
   const close = () => setLinks(false);
   return (
-    <li className="automation-run-item" onContextMenu={(event) => { event.preventDefault(); setLinks(true); }}>
+    <li
+      className="automation-run-item"
+      onContextMenu={(event) => {
+        event.preventDefault();
+        setLinks(true);
+      }}
+    >
       <button className="btn-quiet automation-run" title={run.title} onClick={() => actions.go({ page: "session", id: run.id })}>
         <Mark kind={outcome} />
         <span className="automation-run-when">{when}</span>
@@ -91,13 +114,24 @@ function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: st
       >
         <Icon d={PIN} size={13} />
       </button>
-      <button ref={more} className="btn-icon automation-run-actions" aria-label={`Linked sessions for run ${when}`} title="Linked sessions" aria-haspopup="dialog" aria-expanded={links}
-        onClick={() => setLinks(!links)}><Icon d={MORE} size={15} /></button>
-      {links && <AnchoredPopover anchor={more} label="Linked sessions" variant="run-links-menu" onClose={close}>
-        <div role="menu" aria-label="Linked sessions">
-          <SessionLinkMenu session={run} sessions={state.sessions} actions={actions} online={online} close={close} hostName={(id) => hostName(state, id)} />
-        </div>
-      </AnchoredPopover>}
+      <button
+        ref={more}
+        className="btn-icon automation-run-actions"
+        aria-label={`Linked sessions for run ${when}`}
+        title="Linked sessions"
+        aria-haspopup="dialog"
+        aria-expanded={links}
+        onClick={() => setLinks(!links)}
+      >
+        <Icon d={MORE} size={15} />
+      </button>
+      {links && (
+        <AnchoredPopover anchor={more} label="Linked sessions" variant="run-links-menu" onClose={close}>
+          <div role="menu" aria-label="Linked sessions">
+            <SessionLinkMenu session={run} sessions={state.sessions} actions={actions} online={online} close={close} hostName={(id) => hostName(state, id)} />
+          </div>
+        </AnchoredPopover>
+      )}
     </li>
   );
 }
@@ -169,7 +203,13 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
           {stripRuns(runs, STRIP).map((r) => {
             const summary = runSummary(r, now, a.name);
             return (
-              <button key={r.id} className="btn-icon run-mark" aria-label={`Open run ${summary}`} title={summary} onClick={() => actions.go({ page: "session", id: r.id })}>
+              <button
+                key={r.id}
+                className="btn-icon run-mark"
+                aria-label={`Open run ${summary}`}
+                title={summary}
+                onClick={() => actions.go({ page: "session", id: r.id })}
+              >
                 <Mark kind={runOutcome(r)} />
               </button>
             );
@@ -177,14 +217,26 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
         </div>
         <span className="spacer" />
         {runs.length > 0 && (
-          <button className="btn-icon" aria-label={`Runs: ${a.name}`} aria-expanded={open} title={open ? "Hide the runs" : `All ${runs.length} runs, to open or pin one`} onClick={() => setOpen(!open)}>
+          <button
+            className="btn-icon"
+            aria-label={`Runs: ${a.name}`}
+            aria-expanded={open}
+            title={open ? "Hide the runs" : `All ${runs.length} runs, to open or pin one`}
+            onClick={() => setOpen(!open)}
+          >
             <Icon d={LIST} size={14} />
           </button>
         )}
         <button className="btn-icon" aria-label={`Run now: ${a.name}`} title={starting ? "Starting" : "Run now"} disabled={!online || starting} onClick={run}>
           <Icon d={PLAY} size={14} />
         </button>
-        <button className="btn-icon" aria-label={`Edit: ${a.name}`} title="Edit" disabled={!online} onClick={() => actions.go({ page: "automation", host, id: a.id })}>
+        <button
+          className="btn-icon"
+          aria-label={`Edit: ${a.name}`}
+          title="Edit"
+          disabled={!online}
+          onClick={() => actions.go({ page: "automation", host, id: a.id })}
+        >
           <Icon d={PENCIL} size={14} />
         </button>
       </div>
@@ -260,7 +312,9 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
   const [name, setName] = useState(existing?.name ?? "");
   const [prompt, setPrompt] = useState(existing?.prompt ?? "");
   const [cwd, setCwd] = useState(existing?.cwd ?? "");
-  const [choice, setChoice] = useState(() => (existing ? { engine: existing.engine, model: existing.model, effort: existing.effort } : loadChoice(modelsOn(state, host0))));
+  const [choice, setChoice] = useState(() =>
+    existing ? { engine: existing.engine, model: existing.model, effort: existing.effort } : loadChoice(modelsOn(state, host0)),
+  );
   const [permission, setPermission] = useState<Permission>(existing?.permission ?? "ask");
   const [base, setBase] = useState(existing?.base ?? "");
   const [kind, setKind] = useState<Schedule["kind"]>(existing?.schedule.kind ?? "daily");
@@ -275,7 +329,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
   const [skip, setSkip] = useState(existing?.skipWhileRunning ?? true);
   const [fiveHour, setFiveHour] = useState(existing?.maxFiveHour == null ? "" : String(existing.maxFiveHour));
   const [week, setWeek] = useState(existing?.maxWeek == null ? "" : String(existing.maxWeek));
-  const [mcp, setMcp] = useState<string[] | null>(existing ? existing.mcp ?? null : []);
+  const [mcp, setMcp] = useState<string[] | null>(existing ? (existing.mcp ?? null) : []);
   const [mcpTouched, setMcpTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -311,7 +365,9 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
     (!prompt.trim() && "Write the prompt it runs.") ||
     (!cwd && "Choose a folder.") ||
     scheduleProblem(schedule, window) ||
-    ([caps.fiveHour && fiveHour, caps.week && week].some((t) => t && t.trim() !== "" && !(Number(t) >= 0 && Number(t) <= 100)) ? "A usage limit is a percentage from 0 to 100." : null);
+    ([caps.fiveHour && fiveHour, caps.week && week].some((t) => t && t.trim() !== "" && !(Number(t) >= 0 && Number(t) <= 100))
+      ? "A usage limit is a percentage from 0 to 100."
+      : null);
 
   const save = async () => {
     setSaving(true);
@@ -322,7 +378,10 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
       prompt,
       cwd,
       ...choice,
-      effort: effortFor(models[choice.engine]?.find((m) => m.id === choice.model), choice.effort),
+      effort: effortFor(
+        models[choice.engine]?.find((m) => m.id === choice.model),
+        choice.effort,
+      ),
       permission,
       base,
       schedule,
@@ -347,7 +406,14 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
         <div className="hosts-inner automation-form">
           <div className="automation-field">
             <label htmlFor="automation-name">Name</label>
-            <input id="automation-name" className="field" aria-label="Automation name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Patrol" />
+            <input
+              id="automation-name"
+              className="field"
+              aria-label="Automation name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Patrol"
+            />
           </div>
           <div className="automation-field">
             <label htmlFor="automation-prompt">Prompt</label>
@@ -367,9 +433,30 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
               {editing ? (
                 <span className="muted small">Runs on {hostName(state, host0)}</span>
               ) : (
-                <HostPicker state={state} value={target} onChange={(h) => { setHost(h); setCwd(""); setBase(""); }} onAddHost={() => actions.go({ page: "hosts" })} />
+                <HostPicker
+                  state={state}
+                  value={target}
+                  onChange={(h) => {
+                    setHost(h);
+                    setCwd("");
+                    setBase("");
+                  }}
+                  onAddHost={() => actions.go({ page: "hosts" })}
+                />
               )}
-              <FolderPicker host={target} home={home} workspace={workspace} value={cwd} recent={recent} dirs={state.dirs} listDirs={actions.listDirs} onChange={(f) => { setCwd(f); setBase(""); }} />
+              <FolderPicker
+                host={target}
+                home={home}
+                workspace={workspace}
+                value={cwd}
+                recent={recent}
+                dirs={state.dirs}
+                listDirs={actions.listDirs}
+                onChange={(f) => {
+                  setCwd(f);
+                  setBase("");
+                }}
+              />
               {isRepo && <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={base} onChange={setBase} />}
             </div>
             <div className="automation-pickers">
@@ -385,30 +472,62 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
           </div>
           <div className="automation-field">
             <span className="automation-label">Connectors</span>
-            <ConnectorPicker state={state} actions={actions} host={target} engine={choice.engine} account={DEFAULT_ACCOUNT} value={mcp} who="Each run" onChange={(list) => { setMcp(list); setMcpTouched(true); }} />
+            <ConnectorPicker
+              state={state}
+              actions={actions}
+              host={target}
+              engine={choice.engine}
+              account={DEFAULT_ACCOUNT}
+              value={mcp}
+              who="Each run"
+              onChange={(list) => {
+                setMcp(list);
+                setMcpTouched(true);
+              }}
+            />
           </div>
           <div className="automation-field">
             <span className="automation-label">Schedule</span>
             <div className="row automation-schedule">
-              <SelectPicker<Schedule["kind"]> label="Schedule type" value={kind} onChange={setKind} options={[
-                { value: "interval", label: "Every few minutes or hours" },
-                { value: "daily", label: "Daily" },
-                { value: "weekly", label: "Weekly" },
-                { value: "manual", label: "Manual: only when started" },
-              ]} />
+              <SelectPicker<Schedule["kind"]>
+                label="Schedule type"
+                value={kind}
+                onChange={setKind}
+                options={[
+                  { value: "interval", label: "Every few minutes or hours" },
+                  { value: "daily", label: "Daily" },
+                  { value: "weekly", label: "Weekly" },
+                  { value: "manual", label: "Manual: only when started" },
+                ]}
+              />
               {kind === "interval" && (
                 <>
                   <input aria-label="Repeat every" className="field" type="number" min={1} value={every} onChange={(e) => setEvery(e.target.value)} />
-                  <SelectPicker<"minutes" | "hours"> label="Repeat unit" value={unit} onChange={setUnit} options={[
-                    { value: "minutes", label: "minutes" },
-                    { value: "hours", label: "hours" },
-                  ]} />
+                  <SelectPicker<"minutes" | "hours">
+                    label="Repeat unit"
+                    value={unit}
+                    onChange={setUnit}
+                    options={[
+                      { value: "minutes", label: "minutes" },
+                      { value: "hours", label: "hours" },
+                    ]}
+                  />
                 </>
               )}
               {kind === "weekly" && (
                 <SelectPicker label="Day of the week" value={day} onChange={setDay} options={DAYS.map((label, value) => ({ value, label }))} />
               )}
-              {(kind === "daily" || kind === "weekly") && <input aria-label="Time" className="field" type="text" placeholder="HH:MM" maxLength={5} value={time} onChange={(e) => setTime(e.target.value)} />}
+              {(kind === "daily" || kind === "weekly") && (
+                <input
+                  aria-label="Time"
+                  className="field"
+                  type="text"
+                  placeholder="HH:MM"
+                  maxLength={5}
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              )}
             </div>
             {kind === "interval" && (
               <>
@@ -417,18 +536,50 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
                     <input type="checkbox" checked={limited} onChange={(e) => setLimited(e.target.checked)} />
                     Only between
                   </label>
-                  {limited && <div className="row">
-                    <input aria-label="Window start" className="field" type="text" placeholder="HH:MM" maxLength={5} value={start} onChange={(e) => setStart(e.target.value)} />
-                    <span className="muted">and</span>
-                    <input aria-label="Window end" className="field" type="text" placeholder="HH:MM" maxLength={5} value={end} onChange={(e) => setEnd(e.target.value)} />
-                  </div>}
+                  {limited && (
+                    <div className="row">
+                      <input
+                        aria-label="Window start"
+                        className="field"
+                        type="text"
+                        placeholder="HH:MM"
+                        maxLength={5}
+                        value={start}
+                        onChange={(e) => setStart(e.target.value)}
+                      />
+                      <span className="muted">and</span>
+                      <input
+                        aria-label="Window end"
+                        className="field"
+                        type="text"
+                        placeholder="HH:MM"
+                        maxLength={5}
+                        value={end}
+                        onChange={(e) => setEnd(e.target.value)}
+                      />
+                    </div>
+                  )}
                 </div>
-                {limited && <>
-                  <div className="row automation-days" role="group" aria-label="Window start days">
-                    {DAYS.map((d, i) => <button key={d} className="btn-text" aria-label={`Window starts on ${d}`} aria-pressed={days.includes(i)} onClick={() => setDays(days.includes(i) ? days.filter((day) => day !== i) : [...days, i].sort())}>{d.slice(0, 3)}</button>)}
-                  </div>
-                  <span className="muted small">{days.length ? "Selected days" : "Every day"}; days name when the window starts, including overnight runs.</span>
-                </>}
+                {limited && (
+                  <>
+                    <div className="row automation-days" role="group" aria-label="Window start days">
+                      {DAYS.map((d, i) => (
+                        <button
+                          key={d}
+                          className="btn-text"
+                          aria-label={`Window starts on ${d}`}
+                          aria-pressed={days.includes(i)}
+                          onClick={() => setDays(days.includes(i) ? days.filter((day) => day !== i) : [...days, i].sort())}
+                        >
+                          {d.slice(0, 3)}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="muted small">
+                      {days.length ? "Selected days" : "Every day"}; days name when the window starts, including overnight runs.
+                    </span>
+                  </>
+                )}
               </>
             )}
             <span className="muted small">
@@ -446,11 +597,33 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
             <div className="row automation-limits">
               <label>
                 When 5-hour usage is above
-                <input aria-label="5-hour usage limit percent" className="field" type="number" min={0} max={100} placeholder={caps.fiveHour ? "no limit" : "n/a"} disabled={!caps.fiveHour} value={caps.fiveHour ? fiveHour : ""} onChange={(e) => setFiveHour(e.target.value)} />%
+                <input
+                  aria-label="5-hour usage limit percent"
+                  className="field"
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder={caps.fiveHour ? "no limit" : "n/a"}
+                  disabled={!caps.fiveHour}
+                  value={caps.fiveHour ? fiveHour : ""}
+                  onChange={(e) => setFiveHour(e.target.value)}
+                />
+                %
               </label>
               <label>
                 {caps.weekLabel}
-                <input aria-label={choice.engine === "grok" ? "Credit usage limit percent" : "Weekly usage limit percent"} className="field" type="number" min={0} max={100} placeholder={caps.week ? "no limit" : "n/a"} disabled={!caps.week} value={caps.week ? week : ""} onChange={(e) => setWeek(e.target.value)} />%
+                <input
+                  aria-label={choice.engine === "grok" ? "Credit usage limit percent" : "Weekly usage limit percent"}
+                  className="field"
+                  type="number"
+                  min={0}
+                  max={100}
+                  placeholder={caps.week ? "no limit" : "n/a"}
+                  disabled={!caps.week}
+                  value={caps.week ? week : ""}
+                  onChange={(e) => setWeek(e.target.value)}
+                />
+                %
               </label>
             </div>
             <span className="muted small">{caps.note}</span>

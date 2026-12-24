@@ -102,7 +102,8 @@ export function toolStarted(block: { id: string; name: string; input?: any }, cw
   const d = describe(block.name, block.input, cwd);
   const event: Record<string, unknown> = { type: "tool_started", itemId: block.id, kind: d.kind, title: d.title, detail: d.detail };
   if (d.input != null) event.input = d.input;
-  if (d.title === "Agent") event.agent = typeof block.input?.subagent_type === "string" && block.input.subagent_type ? block.input.subagent_type : "general-purpose";
+  if (d.title === "Agent")
+    event.agent = typeof block.input?.subagent_type === "string" && block.input.subagent_type ? block.input.subagent_type : "general-purpose";
   if (parent) event.parent = parent;
   const keeps = keepsAlive(block.name, block.input);
   if (keeps) event.keepsAlive = keeps;

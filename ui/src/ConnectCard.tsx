@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
 import { accountName, DEFAULT_ACCOUNT } from "./accounts";
-import { accountText, connectorOn, entryFor, groupServices, knownFor, pickableConnectors, serviceId, shortError, targetFor, type ConnectorAccount, type Service } from "./connectors";
+import {
+  accountText,
+  connectorOn,
+  entryFor,
+  groupServices,
+  knownFor,
+  pickableConnectors,
+  serviceId,
+  shortError,
+  targetFor,
+  type ConnectorAccount,
+  type Service,
+} from "./connectors";
 import { ServiceTile, SignIn } from "./ConnectorsPage";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
@@ -18,7 +30,12 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
   const online = hostOnline(state, host);
   const own = OWN.includes(meta.engine);
   const account: ConnectorAccount = own
-    ? { engine: meta.engine, account: meta.account || DEFAULT_ACCOUNT, name: accountName(accountsOn(state, host), meta.engine, meta.account || DEFAULT_ACCOUNT), engineName: ENGINE_NAME[meta.engine] }
+    ? {
+        engine: meta.engine,
+        account: meta.account || DEFAULT_ACCOUNT,
+        name: accountName(accountsOn(state, host), meta.engine, meta.account || DEFAULT_ACCOUNT),
+        engineName: ENGINE_NAME[meta.engine],
+      }
     : { engine: "crew", account: DEFAULT_ACCOUNT, name: ENGINE_NAME[meta.engine], engineName: ENGINE_NAME[meta.engine] };
   const status = state.mcp[mcpKey(host, account.engine, account.account)];
   const open = !item.outcome;
@@ -28,7 +45,14 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
 
   const known = knownFor({ name: item.service, source: "user" });
   const id = known?.id ?? serviceId(item.service);
-  const service: Service = groupServices([{ account, servers: status?.servers ?? [] }]).find((s) => s.id === id) ?? { id, name: known?.name ?? item.service, about: known?.about ?? "", brand: known?.brand, known, entries: [] };
+  const service: Service = groupServices([{ account, servers: status?.servers ?? [] }]).find((s) => s.id === id) ?? {
+    id,
+    name: known?.name ?? item.service,
+    about: known?.about ?? "",
+    brand: known?.brand,
+    known,
+    entries: [],
+  };
   const entry = entryFor(service, account);
   const target = status?.servers ? targetFor(service, account) : null;
 
@@ -93,7 +117,12 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
     return (
       <div className="connect-line" role="status">
         <ServiceTile service={service} size="sm" />
-        <span><strong className="connect-ok"><Icon d={CHECK} size={12} /> {service.name} connected</strong>{tools > 0 ? ` · ${tools} ${tools === 1 ? "tool" : "tools"}` : ""}</span>
+        <span>
+          <strong className="connect-ok">
+            <Icon d={CHECK} size={12} /> {service.name} connected
+          </strong>
+          {tools > 0 ? ` · ${tools} ${tools === 1 ? "tool" : "tools"}` : ""}
+        </span>
       </div>
     );
   }
@@ -111,58 +140,122 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
   const title = offForAgent && connectedNow ? `Let ${agent!.name} use ${service.name}?` : `Connect ${service.name}`;
   let body;
   if (!online) {
-    body = <p className="muted small">Connect to {hostName(state, host)} to sign {service.name} in.</p>;
+    body = (
+      <p className="muted small">
+        Connect to {hostName(state, host)} to sign {service.name} in.
+      </p>
+    );
   } else if (failed) {
     body = (
       <div className="cx-flow" role="alert">
         <span className="bad">{shortError(failed)}</span>
         <div className="cx-flow-actions">
-          <button className="btn btn-small" onClick={() => { cancel(); start(); }}>Try again</button>
-          <button className="btn-text btn-small" onClick={() => { cancel(); resolve("skipped"); }}>Not now</button>
+          <button
+            className="btn btn-small"
+            onClick={() => {
+              cancel();
+              start();
+            }}
+          >
+            Try again
+          </button>
+          <button
+            className="btn-text btn-small"
+            onClick={() => {
+              cancel();
+              resolve("skipped");
+            }}
+          >
+            Not now
+          </button>
         </div>
       </div>
     );
   } else if (step && (!auth || auth.state === "starting" || step === "add" || auth.state === "sending")) {
-    body = <div className="cx-flow muted" role="status"><span className="cx-spin-line"><span className="cx-spin" aria-hidden="true" />{step === "add" ? `Adding ${service.name}…` : auth?.state === "sending" ? "Finishing the sign-in…" : "Getting the sign-in page…"}</span></div>;
+    body = (
+      <div className="cx-flow muted" role="status">
+        <span className="cx-spin-line">
+          <span className="cx-spin" aria-hidden="true" />
+          {step === "add" ? `Adding ${service.name}…` : auth?.state === "sending" ? "Finishing the sign-in…" : "Getting the sign-in page…"}
+        </span>
+      </div>
+    );
   } else if (step && auth) {
     body = (
       <div className="cx-flow">
-        <SignIn auth={auth} name={service.name} host={host} hostLabel={hostName(state, host)} onPaste={(url) => target && actions.mcpCallback(host, account.engine, account.account, target.server, url)} onClose={cancel} />
+        <SignIn
+          auth={auth}
+          name={service.name}
+          host={host}
+          hostLabel={hostName(state, host)}
+          onPaste={(url) => target && actions.mcpCallback(host, account.engine, account.account, target.server, url)}
+          onClose={cancel}
+        />
       </div>
     );
   } else if (!status?.servers && !status?.error) {
-    body = <p className="muted small" role="status">Checking {accountText(account)}’s connectors…</p>;
+    body = (
+      <p className="muted small" role="status">
+        Checking {accountText(account)}’s connectors…
+      </p>
+    );
   } else if (connectedNow) {
     body = (
       <div className="connect-actions">
-        <button className="btn-primary" onClick={() => void finish(entry!.server.name)}>{offForAgent ? "Allow" : "Continue"}</button>
-        <button className="btn-text" onClick={() => resolve("skipped")}>{offForAgent ? "Deny" : "Not now"}</button>
-        <span className="muted small connect-hint">{offForAgent ? `Connected on ${accountText(account)}, off for this agent.` : `${service.name} is already connected.`}</span>
+        <button className="btn-primary" onClick={() => void finish(entry!.server.name)}>
+          {offForAgent ? "Allow" : "Continue"}
+        </button>
+        <button className="btn-text" onClick={() => resolve("skipped")}>
+          {offForAgent ? "Deny" : "Not now"}
+        </button>
+        <span className="muted small connect-hint">
+          {offForAgent ? `Connected on ${accountText(account)}, off for this agent.` : `${service.name} is already connected.`}
+        </span>
       </div>
     );
   } else if (target?.kind === "auth" || target?.kind === "add") {
     body = (
       <div className="connect-actions">
-        <button className="btn-primary" onClick={start}>Connect {service.name}</button>
-        <button className="btn-text" onClick={() => resolve("skipped")}>Not now</button>
+        <button className="btn-primary" onClick={start}>
+          Connect {service.name}
+        </button>
+        <button className="btn-text" onClick={() => resolve("skipped")}>
+          Not now
+        </button>
       </div>
     );
   } else if (target?.kind === "open") {
     body = (
       <div className="connect-actions">
-        <a className="btn-primary" href={target.url} target="_blank" rel="noreferrer">Connect on ChatGPT</a>
-        <button className="btn" onClick={() => actions.mcpStatus(host, account.engine, account.account)}>Check again</button>
-        <button className="btn-text" onClick={() => resolve("skipped")}>Not now</button>
+        <a className="btn-primary" href={target.url} target="_blank" rel="noreferrer">
+          Connect on ChatGPT
+        </a>
+        <button className="btn" onClick={() => actions.mcpStatus(host, account.engine, account.account)}>
+          Check again
+        </button>
+        <button className="btn-text" onClick={() => resolve("skipped")}>
+          Not now
+        </button>
       </div>
     );
   } else {
     body = (
       <>
-        <p className="muted small">{status?.error ? shortError(status.error) : `${accountText(account)} has no connector called ${service.name}, and Crew does not know its address.`}</p>
+        <p className="muted small">
+          {status?.error ? shortError(status.error) : `${accountText(account)} has no connector called ${service.name}, and Crew does not know its address.`}
+        </p>
         <div className="connect-actions">
-          <button className="btn" onClick={() => actions.go({ page: "connectors" })}>Open Connectors</button>
-          {target?.kind === "retry" && <button className="btn" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>Retry</button>}
-          <button className="btn-text" onClick={() => resolve("skipped")}>Not now</button>
+          <button className="btn" onClick={() => actions.go({ page: "connectors" })}>
+            Open Connectors
+          </button>
+          {target?.kind === "retry" && (
+            <button className="btn" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>
+              Retry
+            </button>
+          )}
+          <button className="btn-text" onClick={() => resolve("skipped")}>
+            Not now
+          </button>
         </div>
       </>
     );

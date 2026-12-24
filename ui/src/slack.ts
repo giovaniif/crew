@@ -20,7 +20,8 @@ export function slackStatus(view: SlackView): { label: string; tone: Tone; line:
   if (!me) return { label: "Not connected", tone: "muted", line: intro };
   const team = me.teamName ? ` in ${me.teamName}` : "";
   if (me.step === "install") return { label: "Approve in Slack", tone: "warn", line: `Your app is made${team}. Approve it in Slack.` };
-  if (me.step === "appToken") return { label: "One step left", tone: "warn", line: `Approved${me.userName ? ` by ${me.userName}` : ""}${team}. Paste its connection token.` };
+  if (me.step === "appToken")
+    return { label: "One step left", tone: "warn", line: `Approved${me.userName ? ` by ${me.userName}` : ""}${team}. Paste its connection token.` };
   switch (me.state) {
     case "connected":
       return { label: "Connected", tone: "ok", line: `As @${me.handle || me.userName || "you"}${team}` };

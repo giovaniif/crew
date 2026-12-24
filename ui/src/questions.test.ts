@@ -2,8 +2,25 @@ import { describe, expect, test } from "bun:test";
 import { answerOf, answersFrom, noPick, toggle, typeOther } from "./questions";
 import type { Question } from "./protocol";
 
-const one: Question = { question: "Which database?", header: "Database", multiSelect: false, options: [{ label: "Postgres", description: "" }, { label: "SQLite", description: "" }] };
-const many: Question = { question: "Which checks?", header: "Checks", multiSelect: true, options: [{ label: "Unit", description: "" }, { label: "Lint", description: "" }, { label: "E2E", description: "" }] };
+const one: Question = {
+  question: "Which database?",
+  header: "Database",
+  multiSelect: false,
+  options: [
+    { label: "Postgres", description: "" },
+    { label: "SQLite", description: "" },
+  ],
+};
+const many: Question = {
+  question: "Which checks?",
+  header: "Checks",
+  multiSelect: true,
+  options: [
+    { label: "Unit", description: "" },
+    { label: "Lint", description: "" },
+    { label: "E2E", description: "" },
+  ],
+};
 
 describe("question answers", () => {
   test("one choice: an option replaces the last, typed text replaces the option", () => {

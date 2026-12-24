@@ -49,7 +49,10 @@ export function actionFor(s: McpServer): "connect" | "open" | "retry" | null {
 
 export function shortError(e: string | undefined): string {
   if (!e) return "";
-  const cleaned = e.replace(/Transport \[[^\]]*\]/g, "Transport").replace(/\s+/g, " ").trim();
+  const cleaned = e
+    .replace(/Transport \[[^\]]*\]/g, "Transport")
+    .replace(/\s+/g, " ")
+    .trim();
   return cleaned.length > 220 ? `${cleaned.slice(0, 219)}…` : cleaned;
 }
 
@@ -65,10 +68,24 @@ export interface KnownService {
 export const KNOWN: KnownService[] = [
   { id: "linear", name: "Linear", about: "Issues, projects and cycles", brand: "linear", url: "https://mcp.linear.app/mcp" },
   { id: "sentry", name: "Sentry", about: "Errors, releases and performance", brand: "sentry", url: "https://mcp.sentry.dev/mcp" },
-  { id: "datadog", name: "Datadog", about: "Logs, metrics, monitors and traces", brand: "datadog", url: "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp", note: "US1 site" },
+  {
+    id: "datadog",
+    name: "Datadog",
+    about: "Logs, metrics, monitors and traces",
+    brand: "datadog",
+    url: "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp",
+    note: "US1 site",
+  },
   { id: "posthog", name: "PostHog", about: "Product analytics and flags", brand: "posthog", url: "https://mcp.posthog.com/mcp" },
   { id: "notion", name: "Notion", about: "Pages, databases and comments", brand: "notion", url: "https://mcp.notion.com/mcp" },
-  { id: "atlassian", name: "Atlassian", about: "Jira and Confluence", brand: "atlassian", url: "https://mcp.atlassian.com/v1/mcp", aliases: ["jira", "confluence"] },
+  {
+    id: "atlassian",
+    name: "Atlassian",
+    about: "Jira and Confluence",
+    brand: "atlassian",
+    url: "https://mcp.atlassian.com/v1/mcp",
+    aliases: ["jira", "confluence"],
+  },
   { id: "vercel", name: "Vercel", about: "Deployments and logs", brand: "vercel", url: "https://mcp.vercel.com" },
   { id: "github", name: "GitHub", about: "Repositories, issues and pull requests", brand: "github" },
   { id: "figma", name: "Figma", about: "Files, frames and design tokens", brand: "figma" },
@@ -99,7 +116,6 @@ export function newServerProblem(name: string, url: string, local = false): stri
 }
 
 export const removable = (s: McpServer) => !s.app && (s.source === "user" || s.source === "config" || s.source === "crew");
-
 
 export const DENIED_BY_DEFAULT = ["metabase", "claude.ai Metabase"];
 

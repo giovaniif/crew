@@ -123,15 +123,22 @@ async fn to_host(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
             let child = reply["sessionId"].as_str().filter(|_| reply["op"] == "created").context("the destination host did not confirm the handover")?;
             let _ = direct.send(json!({ "op": "created", "sessionId": format!("{to}{}{child}", remote::SEP), "ref": msg["ref"] }).to_string());
             Ok(())
-        }.await
+        }
+        .await
     };
     if let Some(hold) = brief.resume_hold {
         if from == "local" {
             app.finish_claude_resume_hold(sid, &hold, result.is_ok());
-        } else if let Err(error) = remote::request(app, from, json!({
-            "op": "session.handoff", "handoffPhase": "finish", "sessionId": sid,
-            "resumeHold": hold, "transferred": result.is_ok(),
-        })).await {
+        } else if let Err(error) = remote::request(
+            app,
+            from,
+            json!({
+                "op": "session.handoff", "handoffPhase": "finish", "sessionId": sid,
+                "resumeHold": hold, "transferred": result.is_ok(),
+            }),
+        )
+        .await
+        {
             eprintln!("yardd: could not release the Claude resume hold on {from}: {error:#}");
         }
     }
@@ -177,10 +184,7 @@ async fn handoff(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &V
         m.archived = source.archived;
     });
     app.emit(sid, json!({ "type": "note", "text": format!("Handed off to {}.", engine_name(engine)), "session": new_sid }));
-    app.emit(
-        &new_sid,
-        json!({ "type": "note", "text": format!("Handed off from {}.", engine_name(&source.engine)), "session": sid }),
-    );
+    app.emit(&new_sid, json!({ "type": "note", "text": format!("Handed off from {}.", engine_name(&source.engine)), "session": sid }));
     let _ = direct.send(json!({ "op": "created", "sessionId": new_sid }).to_string());
     sessions::begin(app, &new_sid, &brief, &[], None).await;
     Ok(())
@@ -218,11 +222,7 @@ fn parse(events: &[Value]) -> (Vec<Turn>, Option<String>) {
             "user_message" => {
                 let attachments = ev["attachments"]
                     .as_array()
-                    .map(|list| {
-                        list.iter()
-                            .map(|a| format!("{}: {}", a["name"].as_str().unwrap_or("file"), a["path"].as_str().unwrap_or("?")))
-                            .collect()
-                    })
+                    .map(|list| list.iter().map(|a| format!("{}: {}", a["name"].as_str().unwrap_or("file"), a["path"].as_str().unwrap_or("?"))).collect())
                     .unwrap_or_default();
                 turns.push(Turn { user: text("text"), attachments, ..Turn::default() })
             }
@@ -243,11 +243,7 @@ fn parse(events: &[Value]) -> (Vec<Turn>, Option<String>) {
                 pending = None;
             }
             "approval_request" => {
-                let what = [text("title"), text("detail")]
-                    .into_iter()
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(": ");
+                let what = [text("title"), text("detail")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(": ");
                 pending = Some((text("requestId"), what));
             }
             "approval_resolved" => {
@@ -309,11 +305,7 @@ fn render_files(changes: Option<&Value>) -> String {
                 } else if f["added"].is_null() && f["removed"].is_null() {
                     out.push_str(&format!("- {path} (binary)\n"));
                 } else {
-                    out.push_str(&format!(
-                        "- {path} (+{} -{})\n",
-                        f["added"].as_u64().unwrap_or(0),
-                        f["removed"].as_u64().unwrap_or(0)
-                    ));
+                    out.push_str(&format!("- {path} (+{} -{})\n", f["added"].as_u64().unwrap_or(0), f["removed"].as_u64().unwrap_or(0)));
                 }
             }
             if files.len() > MAX_FILES {

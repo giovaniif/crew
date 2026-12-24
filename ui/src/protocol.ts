@@ -38,7 +38,7 @@ export interface SessionMeta {
   handoffFrom?: string;
   kind?: "design" | "linked";
   design?: DesignState | null;
-  needsDesign?: DesignBrief & { requestId: string; at?: number } | null;
+  needsDesign?: (DesignBrief & { requestId: string; at?: number }) | null;
   pinned?: boolean;
   archived?: boolean;
   group?: string | null;
@@ -163,7 +163,17 @@ export interface SlackView {
   publicUrlFixed?: boolean;
   publicCheck?: string | null;
   canRedirect?: boolean;
-  hosts?: Record<string, { workspaces?: { teamId: string; teamName: string }[]; canRedirect?: boolean; publicUrl?: string; me?: SlackMe | null; ownerPost?: SlackOwnerPost | null; ownerPostError?: string | null }>;
+  hosts?: Record<
+    string,
+    {
+      workspaces?: { teamId: string; teamName: string }[];
+      canRedirect?: boolean;
+      publicUrl?: string;
+      me?: SlackMe | null;
+      ownerPost?: SlackOwnerPost | null;
+      ownerPostError?: string | null;
+    }
+  >;
   ownerPost?: SlackOwnerPost | null;
   ownerPostError?: string | null;
 }
@@ -459,7 +469,10 @@ export interface Usage {
     resets?: ClaudeReset[];
     resetsReadAt?: number;
   };
-  codex?: CodexLimit & { byLimitId?: Record<string, CodexLimit> | null; resetCredits?: { availableCount?: number; credits?: CodexResetCredit[] | null } | null };
+  codex?: CodexLimit & {
+    byLimitId?: Record<string, CodexLimit> | null;
+    resetCredits?: { availableCount?: number; credits?: CodexResetCredit[] | null } | null;
+  };
   grok?: { windows?: Record<string, LimitWindow> };
   opencode?: { windows?: Record<string, LimitWindow> };
   antigravity?: { windows?: Record<string, LimitWindow> };
@@ -973,14 +986,14 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
       const item = items[index];
       if (item.kind !== "artifact" || item.artifact.revision >= ev.artifact.revision) return items;
       const updated = items.slice();
-      const previous = item.artifact.kind === "board" && item.artifact.turn !== ev.artifact.turn
-        ? [...(item.previous ?? []), item.artifact]
-        : item.previous;
+      const previous = item.artifact.kind === "board" && item.artifact.turn !== ev.artifact.turn ? [...(item.previous ?? []), item.artifact] : item.previous;
       updated[index] = { ...item, artifact: ev.artifact, ...edit, ...(previous ? { previous } : {}) };
       return updated;
     }
     case "artifact_edits_sent":
-      return items.map((item) => item.kind === "artifact" && item.pendingEdit != null && item.pendingEdit <= ev.through ? { ...item, pendingEdit: undefined } : item);
+      return items.map((item) =>
+        item.kind === "artifact" && item.pendingEdit != null && item.pendingEdit <= ev.through ? { ...item, pendingEdit: undefined } : item,
+      );
     case "user_message":
       return [
         ...items,
@@ -1113,9 +1126,23 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
     case "connector_resolved":
       return items.map((it) => (it.kind === "connector" && it.requestId === ev.requestId ? { ...it, outcome: ev.outcome } : it));
     case "design_request":
-      return [...items, { kind: "design", key, requestId: ev.requestId, brief: ev.brief, screens: ev.screens ?? [], sizes: ev.sizes ?? [], directions: ev.directions ?? 1, files: ev.files ?? [] }];
+      return [
+        ...items,
+        {
+          kind: "design",
+          key,
+          requestId: ev.requestId,
+          brief: ev.brief,
+          screens: ev.screens ?? [],
+          sizes: ev.sizes ?? [],
+          directions: ev.directions ?? 1,
+          files: ev.files ?? [],
+        },
+      ];
     case "design_resolved":
-      return items.map((it) => (it.kind === "design" && it.requestId === ev.requestId ? { ...it, outcome: ev.outcome, ...(ev.session ? { session: ev.session } : {}) } : it));
+      return items.map((it) =>
+        it.kind === "design" && it.requestId === ev.requestId ? { ...it, outcome: ev.outcome, ...(ev.session ? { session: ev.session } : {}) } : it,
+      );
     case "design_handback": {
       const { type: _, ...handback } = ev;
       return [...items, { kind: "design_handback", key, handback }];
@@ -1145,7 +1172,6 @@ export interface ClaudeSessionList {
   sessions: ClaudeSessionRow[];
   error?: string;
 }
-
 
 export type Schedule =
   | { kind: "interval"; every: number; unit: "minutes" | "hours" }

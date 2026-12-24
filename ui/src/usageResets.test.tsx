@@ -49,10 +49,50 @@ const source = (now: number): SubscriptionSource => ({
 });
 
 const claudeResets = (now: number) => [
-  { id: "full-reset-2611", name: "Full reset", label: "One full limit reset", left: 0, total: 1, endsAt: at(now + 13 * DAY), clears: ["five_hour", "seven_day"], usableNow: false, givesBackWeekly: false },
-  { id: "free_reset_oct_2026", name: "Full reset", label: "Free limit reset", left: 1, total: 1, endsAt: at(now + 19 * DAY), clears: ["five_hour", "seven_day"], usableNow: true, givesBackWeekly: false },
-  { id: "launch-2610-fable-6mo", name: "Fable reset", label: "One more Fable reset", left: 1, total: 1, endsAt: at(now + 102 * DAY + HOUR), clears: ["five_hour", "seven_day_overage_included"], usableNow: true, givesBackWeekly: true },
-  { id: "launch-2610-fable", name: "Fable reset", label: "One Fable reset", left: 1, total: 1, endsAt: at(now + 102 * DAY), clears: ["five_hour", "seven_day_overage_included"], usableNow: true, givesBackWeekly: true },
+  {
+    id: "full-reset-2611",
+    name: "Full reset",
+    label: "One full limit reset",
+    left: 0,
+    total: 1,
+    endsAt: at(now + 13 * DAY),
+    clears: ["five_hour", "seven_day"],
+    usableNow: false,
+    givesBackWeekly: false,
+  },
+  {
+    id: "free_reset_oct_2026",
+    name: "Full reset",
+    label: "Free limit reset",
+    left: 1,
+    total: 1,
+    endsAt: at(now + 19 * DAY),
+    clears: ["five_hour", "seven_day"],
+    usableNow: true,
+    givesBackWeekly: false,
+  },
+  {
+    id: "launch-2610-fable-6mo",
+    name: "Fable reset",
+    label: "One more Fable reset",
+    left: 1,
+    total: 1,
+    endsAt: at(now + 102 * DAY + HOUR),
+    clears: ["five_hour", "seven_day_overage_included"],
+    usableNow: true,
+    givesBackWeekly: true,
+  },
+  {
+    id: "launch-2610-fable",
+    name: "Fable reset",
+    label: "One Fable reset",
+    left: 1,
+    total: 1,
+    endsAt: at(now + 102 * DAY),
+    clears: ["five_hour", "seven_day_overage_included"],
+    usableNow: true,
+    givesBackWeekly: true,
+  },
 ];
 
 const bar = (sources: SubscriptionSource[]) =>
@@ -108,7 +148,9 @@ describe("Claude's limit resets", () => {
 
   test("Subscriptions lists every kind an account holds", () => {
     const now = Date.now();
-    const html = renderToStaticMarkup(<Subscriptions sources={[{ ...source(now), usage: { claude: { ...claude(now), resets: claudeResets(now) } } as any }]} onManage={() => {}} />);
+    const html = renderToStaticMarkup(
+      <Subscriptions sources={[{ ...source(now), usage: { claude: { ...claude(now), resets: claudeResets(now) } } as any }]} onManage={() => {}} />,
+    );
     expect(html).toContain("1 full reset · 2 Fable resets available");
   });
 });
@@ -141,7 +183,9 @@ describe("Codex full resets and per-model limits", () => {
     const now = Date.now();
     const r = fullResets("codex", withCredits(now, { availableCount: 2, credits: null }), now);
     expect(r).toEqual({ count: 2, title: "Full reset", expiresAt: null });
-    const html = renderToStaticMarkup(<Subscriptions sources={[{ ...source(now), usage: withCredits(now, { availableCount: 2, credits: null }) }]} onManage={() => {}} />);
+    const html = renderToStaticMarkup(
+      <Subscriptions sources={[{ ...source(now), usage: withCredits(now, { availableCount: 2, credits: null }) }]} onManage={() => {}} />,
+    );
     expect(html).toContain("2 full resets available");
     expect(html).not.toContain("xpires");
   });
@@ -208,14 +252,24 @@ describe("Grok and the engines without limits", () => {
     expect(bare?.name).toBe("OpenCode · Default");
     expect(bare?.meters).toEqual([]);
     const withGo = {
-      ...base, usage: { ...base.usage, opencode: { windows: {
-        five_hour: { utilization: 0.93, resetsAt: at(now + HOUR) },
-        seven_day: { utilization: 0.42, resetsAt: at(now + DAY) },
-        month: { utilization: 0.25, resetsAt: at(now + 15 * DAY), label: "Month" },
-      } } },
+      ...base,
+      usage: {
+        ...base.usage,
+        opencode: {
+          windows: {
+            five_hour: { utilization: 0.93, resetsAt: at(now + HOUR) },
+            seven_day: { utilization: 0.42, resetsAt: at(now + DAY) },
+            month: { utilization: 0.25, resetsAt: at(now + 15 * DAY), label: "Month" },
+          },
+        },
+      },
     };
     const go = subscriptionRows([withGo], now).find((r) => r.engine === "opencode")!;
-    expect(go.meters.map((m) => [m.label, m.percent])).toEqual([["5-hour", 93], ["Week", 42], ["Month", 25]]);
+    expect(go.meters.map((m) => [m.label, m.percent])).toEqual([
+      ["5-hour", 93],
+      ["Week", 42],
+      ["Month", 25],
+    ]);
     expect(chipMeter(go)?.resetsAt).toBe(at(now + HOUR) * 1000);
     expect(noLimitsNote()).toBe("Gemini doesn't report subscription limits.");
   });

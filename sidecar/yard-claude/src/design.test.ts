@@ -24,7 +24,14 @@ describe("design stream", () => {
 
   test("a refused publish changed nothing, so it is not reported", () => {
     const lines = run([
-      { type: "assistant", message: { content: [{ type: "tool_use", id: "p1", name: "mcp__claude-artifacts__publish_files", input: { files: [{ as: "project/A.dc.html", path: "/x/A.dc.html" }] } }] } },
+      {
+        type: "assistant",
+        message: {
+          content: [
+            { type: "tool_use", id: "p1", name: "mcp__claude-artifacts__publish_files", input: { files: [{ as: "project/A.dc.html", path: "/x/A.dc.html" }] } },
+          ],
+        },
+      },
       { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "p1", is_error: true, content: "Error: stale base_version" }] } },
     ]);
     expect(lines).toEqual([]);
@@ -36,7 +43,12 @@ describe("design stream", () => {
   });
 
   test("a subagent's messages are not the session's design", () => {
-    const m = { type: "system", subtype: "session_metadata", parent_tool_use_id: "agent1", metadata: { artifacts: [{ url: "https://claude.ai/artifact/abc", title: "x" }] } };
+    const m = {
+      type: "system",
+      subtype: "session_metadata",
+      parent_tool_use_id: "agent1",
+      metadata: { artifacts: [{ url: "https://claude.ai/artifact/abc", title: "x" }] },
+    };
     expect(run([m])).toEqual([]);
   });
 

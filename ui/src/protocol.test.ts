@@ -1,8 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { applyEvent, type AgentEvent, type ArtifactRef, type Item } from "./protocol";
 
-const fold = (events: AgentEvent[], items: Item[] = [], first = 0): Item[] =>
-  events.reduce((acc, ev, i) => applyEvent(acc, ev, first + i), items);
+const fold = (events: AgentEvent[], items: Item[] = [], first = 0): Item[] => events.reduce((acc, ev, i) => applyEvent(acc, ev, first + i), items);
 
 describe("applyEvent", () => {
   test("an artifact's latest revision keeps its original position in the thread", () => {
@@ -21,11 +20,10 @@ describe("applyEvent", () => {
   });
 
   test("a board keeps the last revision of each earlier turn", () => {
-    const first: ArtifactRef = { id: "map", sessionId: "s1", kind: "board", title: "Map",
-      updatedAt: 1, revision: 1, turn: 1 };
+    const first: ArtifactRef = { id: "map", sessionId: "s1", kind: "board", title: "Map", updatedAt: 1, revision: 1, turn: 1 };
     const endOfFirstTurn = { ...first, updatedAt: 2, revision: 2 };
     const nextTurn = { ...first, updatedAt: 3, revision: 3, turn: 2 };
-    const items = fold([first, endOfFirstTurn, nextTurn].map(artifact => ({ type: "artifact", artifact })));
+    const items = fold([first, endOfFirstTurn, nextTurn].map((artifact) => ({ type: "artifact", artifact })));
     expect(items).toEqual([{ kind: "artifact", key: "e0", artifact: nextTurn, previous: [endOfFirstTurn] }]);
   });
 
@@ -109,7 +107,10 @@ describe("applyEvent", () => {
     ]);
     expect(items[0]).toMatchObject({ kind: "user", at: 1796259190123 });
     expect(items[2]).toMatchObject({ kind: "assistant", at: 1796259200000 });
-    const old = fold([{ type: "user_message", text: "hi" }, { type: "assistant_message", itemId: "m", text: "hello" }]);
+    const old = fold([
+      { type: "user_message", text: "hi" },
+      { type: "assistant_message", itemId: "m", text: "hello" },
+    ]);
     expect(old[0]).not.toHaveProperty("at");
     expect(old[2]).not.toHaveProperty("at");
   });
@@ -157,9 +158,7 @@ describe("applyEvent", () => {
 
   test("an approval is asked, then resolved", () => {
     const asked = fold([{ type: "approval_request", requestId: "r1", kind: "command", title: "rm x", detail: "why" }]);
-    expect(asked).toEqual([
-      { kind: "approval", key: "e0", requestId: "r1", approvalKind: "command", title: "rm x", detail: "why", decision: null },
-    ]);
+    expect(asked).toEqual([{ kind: "approval", key: "e0", requestId: "r1", approvalKind: "command", title: "rm x", detail: "why", decision: null }]);
     const resolved = applyEvent(asked, { type: "approval_resolved", requestId: "r1", decision: "allow_always" }, 1);
     expect(resolved[0]).toMatchObject({ decision: "allow_always" });
     expect(applyEvent(asked, { type: "approval_resolved", requestId: "r2", decision: "deny" }, 1)).toEqual(asked);
@@ -167,7 +166,15 @@ describe("applyEvent", () => {
 
   test("a question keeps its questions, and its answers once given", () => {
     const questions = [
-      { question: "Which database?", header: "Database", multiSelect: false, options: [{ label: "Postgres", description: "" }, { label: "SQLite", description: "One file." }] },
+      {
+        question: "Which database?",
+        header: "Database",
+        multiSelect: false,
+        options: [
+          { label: "Postgres", description: "" },
+          { label: "SQLite", description: "One file." },
+        ],
+      },
     ];
     const asked = fold([{ type: "approval_request", requestId: "q1", kind: "question", title: "Which database?", detail: "", questions }]);
     expect(asked[0]).toMatchObject({ kind: "approval", approvalKind: "question", questions, decision: null });
@@ -226,9 +233,12 @@ describe("applyEvent", () => {
   });
 
   test("a turn's span is kept; unknown events add nothing", () => {
-    expect(fold([{ type: "turn_started", at: 1000 }, { type: "turn_completed", status: "completed", at: 4000 }])).toEqual([
-      { kind: "turn", key: "e0", start: 1000, end: 4000, status: "completed" },
-    ]);
+    expect(
+      fold([
+        { type: "turn_started", at: 1000 },
+        { type: "turn_completed", status: "completed", at: 4000 },
+      ]),
+    ).toEqual([{ kind: "turn", key: "e0", start: 1000, end: 4000, status: "completed" }]);
     expect(applyEvent([], { type: "mystery" } as unknown as AgentEvent, 0)).toEqual([]);
   });
 
@@ -312,11 +322,7 @@ describe("a call that waits for an approval", () => {
   });
 
   test("a call the engine failed while it waited is still unanswered at turn end", () => {
-    const items = fold([
-      ...asked,
-      { type: "tool_completed", itemId: "c1", ok: false },
-      { type: "turn_completed", status: "interrupted", at: 2_000 },
-    ]);
+    const items = fold([...asked, { type: "tool_completed", itemId: "c1", ok: false }, { type: "turn_completed", status: "interrupted", at: 2_000 }]);
     expect(tool(items)).toMatchObject({ state: "failed", asked: "unanswered" });
   });
 

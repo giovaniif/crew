@@ -67,10 +67,15 @@ export function designData(raw: unknown): DesignData {
   const seen = rounds.flatMap((r) => r.frames.map((f) => /^([A-D])-/.exec(f)?.[1])).filter((l): l is string => !!l);
   const directions = [...new Set([...LETTERS.slice(0, count), ...seen])].sort();
   const sizes = list(d.sizes).filter((s): s is string => typeof s === "string");
-  const comments = list(d.comments).map(comment).filter((c): c is DesignComment => !!c);
+  const comments = list(d.comments)
+    .map(comment)
+    .filter((c): c is DesignComment => !!c);
   const p = record(d.picked);
   const picked: DesignPick | null =
-    typeof p.direction === "string" && /^[A-D]$/.test(p.direction) && typeof p.round === "number" && (p.status === "writing" || p.status === "done" || p.status === "failed")
+    typeof p.direction === "string" &&
+    /^[A-D]$/.test(p.direction) &&
+    typeof p.round === "number" &&
+    (p.status === "writing" || p.status === "done" || p.status === "failed")
       ? { direction: p.direction, round: p.round, status: p.status }
       : null;
   return { url: designUrl(d.url), directions, sizes, rounds, comments, picked };
@@ -118,7 +123,17 @@ function useFit(width: number) {
 
 type Draft = { frame: string; x: number; y: number; text: string };
 
-function Frame({ artifact, round, frame, comments, draft, setDraft, save, remove, actions }: {
+function Frame({
+  artifact,
+  round,
+  frame,
+  comments,
+  draft,
+  setDraft,
+  save,
+  remove,
+  actions,
+}: {
   artifact: Artifact;
   round: number;
   frame: string;
@@ -160,30 +175,52 @@ function Frame({ artifact, round, frame, comments, draft, setDraft, save, remove
       <figcaption className="design-frame-label small">{label}</figcaption>
       <div ref={box} className="design-frame-box" style={{ aspectRatio: `${size.w} / ${size.h}` }}>
         {html != null ? (
-          <iframe title={`${label}, round ${round}`} sandbox="" referrerPolicy="no-referrer" srcDoc={html} tabIndex={-1}
-            style={{ width: size.w, height: size.h, transform: `scale(${scale})` }} />
+          <iframe
+            title={`${label}, round ${round}`}
+            sandbox=""
+            referrerPolicy="no-referrer"
+            srcDoc={html}
+            tabIndex={-1}
+            style={{ width: size.w, height: size.h, transform: `scale(${scale})` }}
+          />
         ) : error ? (
-          <span className="bad small" role="alert">{error}</span>
+          <span className="bad small" role="alert">
+            {error}
+          </span>
         ) : (
           <span className="design-spin" aria-hidden="true" />
         )}
         <button type="button" className="design-frame-hit" aria-label={`Comment on ${label}`} onClick={pin} />
         {pins.map((p) => (
-          <span key={p.id} className={`design-pin ${p.sent ? "sent" : ""}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">{p.n}</span>
+          <span key={p.id} className={`design-pin ${p.sent ? "sent" : ""}`} style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} aria-hidden="true">
+            {p.n}
+          </span>
         ))}
-        {mine && <span className="design-pin design-pin-draft" style={{ left: `${mine.x * 100}%`, top: `${mine.y * 100}%` }} aria-hidden="true">{pins.length + 1}</span>}
+        {mine && (
+          <span className="design-pin design-pin-draft" style={{ left: `${mine.x * 100}%`, top: `${mine.y * 100}%` }} aria-hidden="true">
+            {pins.length + 1}
+          </span>
+        )}
       </div>
       {mine && (
-        <form className="design-comment-form" onSubmit={(e) => {
-          e.preventDefault();
-          if (!mine.text.trim()) return;
-          setSaving(true);
-          void save(mine).then((ok) => {
-            setSaving(false);
-            if (ok) setDraft(null);
-          });
-        }}>
-          <textarea autoFocus aria-label={`Comment ${pins.length + 1} on ${label}`} placeholder="What should change here?" rows={2} value={mine.text}
+        <form
+          className="design-comment-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!mine.text.trim()) return;
+            setSaving(true);
+            void save(mine).then((ok) => {
+              setSaving(false);
+              if (ok) setDraft(null);
+            });
+          }}
+        >
+          <textarea
+            autoFocus
+            aria-label={`Comment ${pins.length + 1} on ${label}`}
+            placeholder="What should change here?"
+            rows={2}
+            value={mine.text}
             onChange={(e) => setDraft({ ...mine, text: e.target.value })}
             onKeyDown={(e) => {
               if (e.key === "Escape") setDraft(null);
@@ -191,10 +228,15 @@ function Frame({ artifact, round, frame, comments, draft, setDraft, save, remove
                 e.preventDefault();
                 e.currentTarget.form?.requestSubmit();
               }
-            }} />
+            }}
+          />
           <div className="design-comment-actions">
-            <button type="button" className="btn-text btn-small" onClick={() => setDraft(null)}>Cancel</button>
-            <button type="submit" className="btn btn-small" disabled={saving || !mine.text.trim()}>Comment</button>
+            <button type="button" className="btn-text btn-small" onClick={() => setDraft(null)}>
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-small" disabled={saving || !mine.text.trim()}>
+              Comment
+            </button>
           </div>
         </form>
       )}
@@ -202,12 +244,16 @@ function Frame({ artifact, round, frame, comments, draft, setDraft, save, remove
         <ol className="design-comments" aria-label={`Comments on ${label}`}>
           {pins.map((p) => (
             <li key={p.id} className={p.sent ? "sent" : ""}>
-              <span className="design-pin-n" aria-hidden="true">{p.n}</span>
+              <span className="design-pin-n" aria-hidden="true">
+                {p.n}
+              </span>
               <span className="design-comment-text">{p.text}</span>
               {p.sent ? (
                 <span className="muted small">sent</span>
               ) : (
-                <button type="button" className="btn-text btn-small" aria-label={`Delete comment ${p.n} on ${label}`} onClick={() => remove(p.id)}>Delete</button>
+                <button type="button" className="btn-text btn-small" aria-label={`Delete comment ${p.n} on ${label}`} onClick={() => remove(p.id)}>
+                  Delete
+                </button>
               )}
             </li>
           ))}
@@ -243,7 +289,9 @@ function Board({ children }: { children: ReactNode }) {
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     let gesture = 0;
-    const start = () => { gesture = 1; };
+    const start = () => {
+      gesture = 1;
+    };
     const change = (event: Event) => {
       const scale = (event as Event & { scale?: number }).scale;
       if (!scale || !gesture) return;
@@ -337,11 +385,19 @@ function Board({ children }: { children: ReactNode }) {
         event.stopPropagation();
       }}
     >
-      <div className="design-board-canvas" style={{ transform: cameraTransform(camera) }}>{children}</div>
+      <div className="design-board-canvas" style={{ transform: cameraTransform(camera) }}>
+        {children}
+      </div>
       <div className="design-zoom" role="toolbar" aria-label="Board zoom">
-        <button type="button" className="btn btn-small" aria-label="Zoom out" onClick={() => zoomBy(0.8)}>−</button>
-        <button type="button" className="btn btn-small design-board-zoom" aria-label="Reset zoom" onClick={() => setCamera(START_CAMERA)}>{Math.round(camera.scale * 100)}%</button>
-        <button type="button" className="btn btn-small" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>+</button>
+        <button type="button" className="btn btn-small" aria-label="Zoom out" onClick={() => zoomBy(0.8)}>
+          −
+        </button>
+        <button type="button" className="btn btn-small design-board-zoom" aria-label="Reset zoom" onClick={() => setCamera(START_CAMERA)}>
+          {Math.round(camera.scale * 100)}%
+        </button>
+        <button type="button" className="btn btn-small" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>
+          +
+        </button>
       </div>
     </div>
   );
@@ -386,7 +442,10 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
   const remove = (id: string) => {
     const gone = d.comments.find((c) => c.id === id);
     if (!gone) return;
-    void edit({ data: { comments: d.comments.filter((c) => c.id !== id) } }, { change: `Removed the comment on ${frameLabel(gone.frame)} (R${gone.round}): ${gone.text}` });
+    void edit(
+      { data: { comments: d.comments.filter((c) => c.id !== id) } },
+      { change: `Removed the comment on ${frameLabel(gone.frame)} (R${gone.round}): ${gone.text}` },
+    );
   };
   const revise = async () => {
     if (!ask.trim() && !unsent.length) return;
@@ -426,18 +485,35 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
       <div className="design-direction-head">
         <h3 className="design-direction-title">{title}</h3>
         <span className="spacer" />
-        {letter && (pickState(letter) ? (
-          <span className={`design-picked ${d.picked?.status === "writing" ? "writing" : ""}`} role="status">{pickState(letter)}</span>
-        ) : (
-          <button type="button" className="btn btn-small" disabled={writing || picking !== null || !list.length} onClick={() => void pick(letter)}>
-            Pick {letter}
-          </button>
-        ))}
+        {letter &&
+          (pickState(letter) ? (
+            <span className={`design-picked ${d.picked?.status === "writing" ? "writing" : ""}`} role="status">
+              {pickState(letter)}
+            </span>
+          ) : (
+            <button type="button" className="btn btn-small" disabled={writing || picking !== null || !list.length} onClick={() => void pick(letter)}>
+              Pick {letter}
+            </button>
+          ))}
       </div>
-      {list.length ? list.map((f) => (
-        <Frame key={`${round.round}/${f}`} artifact={artifact} round={round.round} frame={f} comments={d.comments}
-          draft={draft} setDraft={setDraft} save={save} remove={remove} actions={actions} />
-      )) : <p className="muted small">No {filter === "both" ? "" : `${FILTERS.find((x) => x.id === filter)?.label} `}frames in this round.</p>}
+      {list.length ? (
+        list.map((f) => (
+          <Frame
+            key={`${round.round}/${f}`}
+            artifact={artifact}
+            round={round.round}
+            frame={f}
+            comments={d.comments}
+            draft={draft}
+            setDraft={setDraft}
+            save={save}
+            remove={remove}
+            actions={actions}
+          />
+        ))
+      ) : (
+        <p className="muted small">No {filter === "both" ? "" : `${FILTERS.find((x) => x.id === filter)?.label} `}frames in this round.</p>
+      )}
     </section>
   );
 
@@ -447,30 +523,67 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
         {d.rounds.length > 1 && (
           <div className="segmented" role="group" aria-label="Round">
             {d.rounds.map((r) => (
-              <button key={r.round} type="button" aria-pressed={r.round === round.round} onClick={() => { setDraft(null); setPicked(r.round); }}>R{r.round}</button>
+              <button
+                key={r.round}
+                type="button"
+                aria-pressed={r.round === round.round}
+                onClick={() => {
+                  setDraft(null);
+                  setPicked(r.round);
+                }}
+              >
+                R{r.round}
+              </button>
             ))}
           </div>
         )}
         <div className="segmented" role="group" aria-label="Frame size">
           {FILTERS.map((f) => (
-            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
+            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
+              {f.label}
+            </button>
           ))}
         </div>
         <span className="spacer" />
-        {d.url && <a className="small design-out" href={d.url} target="_blank" rel="noopener noreferrer">Open in Claude Design ↗</a>}
+        {d.url && (
+          <a className="small design-out" href={d.url} target="_blank" rel="noopener noreferrer">
+            Open in Claude Design ↗
+          </a>
+        )}
       </div>
-      {pickError && <p className="error-line small" role="alert">{pickError}</p>}
-      <p className="muted small design-review-hint">Round {round.round}{round.round !== latest ? ` of ${latest}` : ""}. Click a frame to pin a comment, drag the board to move it, and pinch or ⌘-scroll to zoom.</p>
+      {pickError && (
+        <p className="error-line small" role="alert">
+          {pickError}
+        </p>
+      )}
+      <p className="muted small design-review-hint">
+        Round {round.round}
+        {round.round !== latest ? ` of ${latest}` : ""}. Click a frame to pin a comment, drag the board to move it, and pinch or ⌘-scroll to zoom.
+      </p>
       <Board>
         <div className="design-columns">
           {columns.map((l) => (l === "?" ? column("Frames", byDirection(l)) : column(`Direction ${l}`, byDirection(l), l)))}
           {other.length > 0 && column("Other", other)}
         </div>
       </Board>
-      <form className="design-revise" onSubmit={(e) => { e.preventDefault(); void revise(); }}>
-        <textarea aria-label="Revision request" placeholder={`What should round ${(latest ?? 0) + 1} change?`} rows={2} value={ask} onChange={(e) => setAsk(e.target.value)} />
+      <form
+        className="design-revise"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void revise();
+        }}
+      >
+        <textarea
+          aria-label="Revision request"
+          placeholder={`What should round ${(latest ?? 0) + 1} change?`}
+          rows={2}
+          value={ask}
+          onChange={(e) => setAsk(e.target.value)}
+        />
         <div className="design-revise-row">
-          <span className="muted small">{unsent.length ? `${unsent.length === 1 ? "1 comment" : `${unsent.length} comments`} on R${round.round} go with it` : "Pins you add go with it"}</span>
+          <span className="muted small">
+            {unsent.length ? `${unsent.length === 1 ? "1 comment" : `${unsent.length} comments`} on R${round.round} go with it` : "Pins you add go with it"}
+          </span>
           <span className="spacer" />
           <button type="submit" className="btn-primary btn-claude btn-small" disabled={sending || (!ask.trim() && !unsent.length)}>
             Ask for a revision
@@ -489,7 +602,11 @@ export function DesignArtifactCard({ artifact }: { artifact: Artifact }) {
   return (
     <div className="design-card-preview">
       <div className="design-card-grid" aria-hidden="true">
-        {last.frames.slice(0, 8).map((f) => <span key={f} className={sizeOf(f)}>{f.slice(0, 1)}</span>)}
+        {last.frames.slice(0, 8).map((f) => (
+          <span key={f} className={sizeOf(f)}>
+            {f.slice(0, 1)}
+          </span>
+        ))}
       </div>
       <p className="small">
         Round {last.round} · {d.directions.length === 1 ? "1 direction" : `${d.directions.length} directions`}

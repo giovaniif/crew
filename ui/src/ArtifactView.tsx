@@ -20,7 +20,9 @@ export function useArtifact(reference: ArtifactRef, actions: Actions, retry = 0)
     void actions.loadArtifact(sessionId, id, { revision }).then((value) => {
       if (current) setResult({ identity, key, value });
     });
-    return () => { current = false; };
+    return () => {
+      current = false;
+    };
   }, [actions, sessionId, id, revision, identity, key]);
   if (result?.key === key) return result.value;
   return result?.identity === identity && result.value.artifact ? { artifact: result.value.artifact } : {};
@@ -35,7 +37,12 @@ function CardPreview({ reference, actions }: { reference: ArtifactRef; actions: 
   return <div className="artifact-preview">{Card ? <Card artifact={artifact} /> : <p className="artifact-preview-text">{text}</p>}</div>;
 }
 
-export function ArtifactCard({ reference, actions, selected, onOpen }: {
+export function ArtifactCard({
+  reference,
+  actions,
+  selected,
+  onOpen,
+}: {
   reference: ArtifactRef;
   actions: Actions;
   selected?: boolean;
@@ -48,12 +55,26 @@ export function ArtifactCard({ reference, actions, selected, onOpen }: {
     <article className={`artifact-card artifact-card-${reference.kind}${selected ? " artifact-card-selected" : ""}`}>
       <CardPreview reference={reference} actions={actions} />
       <div className="artifact-card-row">
-        <span className="artifact-kind-icon"><Icon d={renderer?.icon ?? artifactKinds.markdown.icon} /></span>
+        <span className="artifact-kind-icon">
+          <Icon d={renderer?.icon ?? artifactKinds.markdown.icon} />
+        </span>
         <div className="artifact-card-text">
-          <div className="artifact-title" title={reference.title}>{reference.title}</div>
-          <div className="artifact-summary" title={details}>{label}{details && ` · ${details}`}</div>
+          <div className="artifact-title" title={reference.title}>
+            {reference.title}
+          </div>
+          <div className="artifact-summary" title={details}>
+            {label}
+            {details && ` · ${details}`}
+          </div>
         </div>
-        <button type="button" className="btn btn-small artifact-open" aria-label={`Open ${reference.title}`} onClick={(event) => onOpen(reference.id, event.currentTarget)}>Open</button>
+        <button
+          type="button"
+          className="btn btn-small artifact-open"
+          aria-label={`Open ${reference.title}`}
+          onClick={(event) => onOpen(reference.id, event.currentTarget)}
+        >
+          Open
+        </button>
       </div>
     </article>
   );
@@ -89,29 +110,64 @@ export function ArtifactView({ reference, previous, activity, actions, openArtif
   return (
     <section className="artifact-view" aria-label={reference.title}>
       <header className="artifact-view-bar">
-        {mode === "sheet" && <button type="button" className="btn-icon" aria-label="Close artifact" onClick={onClose}><Icon d={close} size={20} /></button>}
+        {mode === "sheet" && (
+          <button type="button" className="btn-icon" aria-label="Close artifact" onClick={onClose}>
+            <Icon d={close} size={20} />
+          </button>
+        )}
         <div className="artifact-view-title">
           <h2 title={reference.title}>{reference.title}</h2>
-          <div className="artifact-summary">{renderer?.label ?? "Artifact"}{reference.summary && ` · ${reference.summary}`}</div>
+          <div className="artifact-summary">
+            {renderer?.label ?? "Artifact"}
+            {reference.summary && ` · ${reference.summary}`}
+          </div>
         </div>
-        {mode === "canvas" && <button type="button" className="btn btn-small" aria-expanded={!!chatOpen} onClick={onChat}>Chat</button>}
+        {mode === "canvas" && (
+          <button type="button" className="btn btn-small" aria-expanded={!!chatOpen} onClick={onChat}>
+            Chat
+          </button>
+        )}
         {mode !== "sheet" && (
-          <button type="button" className="btn-icon" aria-label={mode === "canvas" ? "Collapse canvas" : "Expand to canvas"} title={mode === "canvas" ? "Collapse canvas" : "Expand to canvas"} onClick={onExpand}>
+          <button
+            type="button"
+            className="btn-icon"
+            aria-label={mode === "canvas" ? "Collapse canvas" : "Expand to canvas"}
+            title={mode === "canvas" ? "Collapse canvas" : "Expand to canvas"}
+            onClick={onExpand}
+          >
             <Icon d={mode === "canvas" ? collapse : expand} />
           </button>
         )}
       </header>
-      {editError && <div className="error-line pad" role="alert">{editError}</div>}
+      {editError && (
+        <div className="error-line pad" role="alert">
+          {editError}
+        </div>
+      )}
       <div className="artifact-body">
         {error ? (
           <div className="artifact-state">
-            <p className="bad" role="alert">{error}</p>
-            <button type="button" className="btn btn-small" onClick={() => setRetry((value) => value + 1)}>Retry</button>
+            <p className="bad" role="alert">
+              {error}
+            </p>
+            <button type="button" className="btn btn-small" onClick={() => setRetry((value) => value + 1)}>
+              Retry
+            </button>
           </div>
         ) : !artifact ? (
-          <p className="artifact-state muted" role="status">Loading artifact…</p>
+          <p className="artifact-state muted" role="status">
+            Loading artifact…
+          </p>
         ) : View ? (
-          <View artifact={artifact} previous={previous} activity={activity} actions={actions} edit={save} editPending={!!editPending} openArtifact={openArtifact} />
+          <View
+            artifact={artifact}
+            previous={previous}
+            activity={activity}
+            actions={actions}
+            edit={save}
+            editPending={!!editPending}
+            openArtifact={openArtifact}
+          />
         ) : text ? (
           <p className="artifact-preview-text">{text}</p>
         ) : (
@@ -127,10 +183,20 @@ export function ArtifactSheet(props: Omit<ViewProps, "mode">) {
   useEffect(() => {
     const sheet = dialog.current;
     sheet?.showModal();
-    return () => { sheet?.close(); };
+    return () => {
+      sheet?.close();
+    };
   }, []);
   return (
-    <dialog ref={dialog} className="artifact-sheet" aria-label={props.reference.title} onCancel={(event) => { event.preventDefault(); props.onClose(); }}>
+    <dialog
+      ref={dialog}
+      className="artifact-sheet"
+      aria-label={props.reference.title}
+      onCancel={(event) => {
+        event.preventDefault();
+        props.onClose();
+      }}
+    >
       <ArtifactView {...props} mode="sheet" />
     </dialog>
   );

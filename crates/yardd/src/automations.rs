@@ -72,9 +72,8 @@ impl Window {
     }
 
     fn contains<Tz: TimeZone>(&self, now: u64, tz: &Tz) -> bool {
-        self.spans(now, tz).is_some_and(|spans| spans.into_iter().any(|(start, end)| {
-            local_ms(start, tz).zip(local_ms(end, tz)).is_some_and(|(s, e)| s <= now && now < e)
-        }))
+        self.spans(now, tz)
+            .is_some_and(|spans| spans.into_iter().any(|(start, end)| local_ms(start, tz).zip(local_ms(end, tz)).is_some_and(|(s, e)| s <= now && now < e)))
     }
 }
 
@@ -223,8 +222,7 @@ fn next_at<Tz: TimeZone>(from: u64, tz: &Tz, time: NaiveTime, day: Option<u8>) -
 }
 
 fn local_ms<Tz: TimeZone>(naive: NaiveDateTime, tz: &Tz) -> Option<u64> {
-    let local = tz.from_local_datetime(&naive).earliest()
-        .or_else(|| tz.from_local_datetime(&(naive + chrono::Duration::hours(1))).earliest())?;
+    let local = tz.from_local_datetime(&naive).earliest().or_else(|| tz.from_local_datetime(&(naive + chrono::Duration::hours(1))).earliest())?;
     u64::try_from(local.timestamp_millis()).ok()
 }
 
@@ -239,9 +237,7 @@ pub fn usage_reason(usage: &Value, engine: &str, five: Option<f64>, week: Option
             let is_week = |w: &Value, i: usize| length(w).map_or(i == 1, |m| m >= 7 * 24 * 60);
             let used = |want_week: bool| {
                 windows.iter().enumerate().find_map(|(i, w)| {
-                    (w.is_object() && is_week(w, i) == want_week)
-                        .then(|| w["usedPercent"].as_f64().filter(|_| live(&w["resetsAt"])))
-                        .flatten()
+                    (w.is_object() && is_week(w, i) == want_week).then(|| w["usedPercent"].as_f64().filter(|_| live(&w["resetsAt"]))).flatten()
                 })
             };
             ("Codex", used(false), used(true))
@@ -451,14 +447,8 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             if !removed {
                 bail!("no such automation");
             }
-            let runs: Vec<String> = app
-                .sessions
-                .lock()
-                .unwrap()
-                .values()
-                .filter(|s| s.meta.automation.as_deref() == Some(id))
-                .map(|s| s.meta.id.clone())
-                .collect();
+            let runs: Vec<String> =
+                app.sessions.lock().unwrap().values().filter(|s| s.meta.automation.as_deref() == Some(id)).map(|s| s.meta.id.clone()).collect();
             for sid in runs {
                 app.update_meta(&sid, |m| m.automation = None);
             }
@@ -537,8 +527,7 @@ async fn run(app: &Arc<App>, a: &Automation, force: bool, over: &RunOverride) ->
         if a.skip_while_running {
             let going = app.sessions.lock().unwrap().values().find_map(|s| {
                 let m = &s.meta;
-                (m.automation.as_deref() == Some(&a.id) && matches!(m.status.as_str(), "running" | "needs_approval" | "queued"))
-                    .then(|| m.title.clone())
+                (m.automation.as_deref() == Some(&a.id) && matches!(m.status.as_str(), "running" | "needs_approval" | "queued")).then(|| m.title.clone())
             });
             if let Some(title) = going {
                 return Ok(Err(format!("the previous run is still going: {title}")));
@@ -573,10 +562,7 @@ async fn run(app: &Arc<App>, a: &Automation, force: bool, over: &RunOverride) ->
 }
 
 pub async fn run_scheduler(app: Arc<App>) {
-    let tick = std::env::var("YARD_AUTOMATION_TICK_MS")
-        .ok()
-        .and_then(|t| t.parse().ok())
-        .unwrap_or(DEFAULT_TICK_MS);
+    let tick = std::env::var("YARD_AUTOMATION_TICK_MS").ok().and_then(|t| t.parse().ok()).unwrap_or(DEFAULT_TICK_MS);
     loop {
         tokio::time::sleep(Duration::from_millis(tick)).await;
         let (due, changed) = app.automations.take_due(now_ms(), &Local);
@@ -740,7 +726,7 @@ mod tests {
         let night = window("21:00", "09:00", Some(vec![5]));
         let s = Schedule::Interval { every: 90, unit: "minutes".into() };
         let mut from = at(&Utc, 2026, 11, 20, 14, 0);
-        for (d, h, m) in [(20,21,0),(20,22,30),(21,0,0),(21,1,30),(21,3,0),(21,4,30),(21,6,0),(21,7,30),(27,21,0)] {
+        for (d, h, m) in [(20, 21, 0), (20, 22, 30), (21, 0, 0), (21, 1, 30), (21, 3, 0), (21, 4, 30), (21, 6, 0), (21, 7, 30), (27, 21, 0)] {
             let next = next_after(&s, Some(&night), from, &Utc).unwrap();
             assert_eq!(next, at(&Utc, 2026, 11, d, h, m));
             from = next;
@@ -753,7 +739,16 @@ mod tests {
     #[test]
     fn windows_validate_times_days_and_schedule() {
         let s = Schedule::Interval { every: 1, unit: "hours".into() };
-        for w in [window("9:00", "17:00", None), window("09:60", "17:00", None), window("25:00", "17:00", None), window("+1:00", "17:00", None), window("09:00", "09:00", None), window("09:00", "17:00", Some(vec![7])), window("09:00", "17:00", Some(vec![1,1])), window("09:00", "17:00", Some(vec![]))] {
+        for w in [
+            window("9:00", "17:00", None),
+            window("09:60", "17:00", None),
+            window("25:00", "17:00", None),
+            window("+1:00", "17:00", None),
+            window("09:00", "09:00", None),
+            window("09:00", "17:00", Some(vec![7])),
+            window("09:00", "17:00", Some(vec![1, 1])),
+            window("09:00", "17:00", Some(vec![])),
+        ] {
             assert!(w.validate(&s).is_err(), "{w:?}");
         }
         let w = window("21:00", "09:00", Some(vec![0, 6]));
@@ -792,7 +787,10 @@ mod tests {
         if std::env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "automations::tests::window_dst_uses_local_gap_and_fold_policy"])
-                .env("TZ", "America/New_York").env(CHILD, "1").status().unwrap();
+                .env("TZ", "America/New_York")
+                .env(CHILD, "1")
+                .status()
+                .unwrap();
             assert!(status.success());
             return;
         }

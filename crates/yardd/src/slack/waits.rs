@@ -45,7 +45,8 @@ fn text_of(wait: &Wait, reminder: Option<&str>) -> String {
     };
     let title = e["title"].as_str().unwrap_or("").trim();
     if question {
-        let asked: Vec<String> = e["questions"].as_array().into_iter().flatten().filter_map(|q| q["question"].as_str()).map(|q| format!("• {}", escape(q))).collect();
+        let asked: Vec<String> =
+            e["questions"].as_array().into_iter().flatten().filter_map(|q| q["question"].as_str()).map(|q| format!("• {}", escape(q))).collect();
         if asked.is_empty() && !title.is_empty() {
             out.push_str(&format!("\n{}", escape(title)));
         } else if !asked.is_empty() {
@@ -88,7 +89,8 @@ async fn post(app: &Arc<App>, rec: &AgentApp, wait: &Wait, reminder: Option<&str
     let answerable = matches!(wait.entry["kind"].as_str(), Some("command") | Some("edit") | Some("other") | Some("plan")) && wait.entry["questions"].is_null();
     if answerable && rec.events_url.is_empty() && !id.is_empty() {
         let value = format!("{}\n{id}", wait.sid);
-        let button = |label: &str, action: &str| json!({ "type": "button", "text": { "type": "plain_text", "text": label }, "action_id": action, "value": value });
+        let button =
+            |label: &str, action: &str| json!({ "type": "button", "text": { "type": "plain_text", "text": label }, "action_id": action, "value": value });
         blocks.push(json!({ "type": "actions", "elements": [
             button("Allow once", ACTIONS[0].0),
             button("Always allow", ACTIONS[1].0),
@@ -148,6 +150,10 @@ pub(super) async fn on_action(app: &Arc<App>, me: &Me, payload: &Value) -> Resul
 
 impl AgentApp {
     fn handle_or_name(&self) -> String {
-        if self.handle.is_empty() { "The mate".into() } else { format!("@{}", self.handle) }
+        if self.handle.is_empty() {
+            "The mate".into()
+        } else {
+            format!("@{}", self.handle)
+        }
     }
 }

@@ -94,7 +94,11 @@ fn epoch_seconds() -> f64 {
 pub async fn refresh_usage(app: &Arc<App>, account: &str, force: bool) -> Result<()> {
     let kept = {
         let usage = app.usage.lock().unwrap();
-        if account == crate::accounts::DEFAULT { usage["claude"].clone() } else { usage["accounts"][account].clone() }
+        if account == crate::accounts::DEFAULT {
+            usage["claude"].clone()
+        } else {
+            usage["accounts"][account].clone()
+        }
     };
     let now = epoch_seconds();
     let skip = !force && crate::usage::claude_resets_fresh(&kept, now);
@@ -140,11 +144,7 @@ fn models_file() -> std::path::PathBuf {
 }
 
 pub fn load_model_lists() -> Value {
-    std::fs::read(models_file())
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
-        .filter(Value::is_object)
-        .unwrap_or_else(|| json!({}))
+    std::fs::read(models_file()).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).filter(Value::is_object).unwrap_or_else(|| json!({}))
 }
 
 fn save_model_lists(lists: &Value) {
@@ -162,10 +162,8 @@ pub fn claude_accounts(accounts: &crate::accounts::Accounts) -> Vec<String> {
 }
 
 pub fn merged_models(lists: &Value, accounts: &[String]) -> Value {
-    let read: Vec<(&str, &Vec<Value>)> = accounts
-        .iter()
-        .filter_map(|a| lists[a.as_str()]["models"].as_array().filter(|l| !l.is_empty()).map(|l| (a.as_str(), l)))
-        .collect();
+    let read: Vec<(&str, &Vec<Value>)> =
+        accounts.iter().filter_map(|a| lists[a.as_str()]["models"].as_array().filter(|l| !l.is_empty()).map(|l| (a.as_str(), l))).collect();
     if read.is_empty() {
         return fallback_models();
     }
@@ -263,9 +261,7 @@ pub async fn create(app: &Arc<App>, sid: &str) -> Result<()> {
 pub async fn ensure(app: &Arc<App>, sid: &str) -> Result<()> {
     let pending = {
         let map = app.sessions.lock().unwrap();
-        map.get(sid)
-            .filter(|s| matches!(s.backend, Backend::Pending))
-            .map(|s| s.engine_ref.clone())
+        map.get(sid).filter(|s| matches!(s.backend, Backend::Pending)).map(|s| s.engine_ref.clone())
     };
     match pending {
         Some(resume) => spawn(app, sid, resume).await,
@@ -421,9 +417,7 @@ fn run(
 fn line(app: &Arc<App>, sid: &str, msg: Value) -> Result<()> {
     let map = app.sessions.lock().unwrap();
     match map.get(sid).map(|s| &s.backend) {
-        Some(Backend::Claude { tx, .. }) => tx
-            .send(msg.to_string())
-            .map_err(|_| anyhow::anyhow!("the Claude sidecar is not running")),
+        Some(Backend::Claude { tx, .. }) => tx.send(msg.to_string()).map_err(|_| anyhow::anyhow!("the Claude sidecar is not running")),
         _ => bail!("session has no Claude sidecar"),
     }
 }
@@ -431,9 +425,7 @@ fn line(app: &Arc<App>, sid: &str, msg: Value) -> Result<()> {
 pub async fn send(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) -> Result<()> {
     let pending = {
         let map = app.sessions.lock().unwrap();
-        map.get(sid)
-            .filter(|s| matches!(s.backend, Backend::Pending))
-            .map(|s| s.engine_ref.clone())
+        map.get(sid).filter(|s| matches!(s.backend, Backend::Pending)).map(|s| s.engine_ref.clone())
     };
     if let Some(resume) = pending {
         spawn(app, sid, resume).await?;
@@ -469,9 +461,7 @@ pub fn kill(app: &Arc<App>, sid: &str) {
     let old = {
         let mut map = app.sessions.lock().unwrap();
         match map.get_mut(sid) {
-            Some(s) if matches!(s.backend, Backend::Claude { .. }) => {
-                Some(std::mem::replace(&mut s.backend, Backend::Pending))
-            }
+            Some(s) if matches!(s.backend, Backend::Claude { .. }) => Some(std::mem::replace(&mut s.backend, Backend::Pending)),
             _ => None,
         }
     };
@@ -509,8 +499,7 @@ pub fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str, answ
         line["answers"] = answers.clone();
     }
     app.emit(sid, resolved);
-    tx.send(line.to_string())
-        .map_err(|_| anyhow::anyhow!("the Claude sidecar is not running"))
+    tx.send(line.to_string()).map_err(|_| anyhow::anyhow!("the Claude sidecar is not running"))
 }
 
 #[cfg(test)]

@@ -8,7 +8,15 @@ import { initial, reduce } from "./store";
 
 const view = (extra: Partial<SlackView> = {}): SlackView => ({ me: null, allowed: [], ...extra });
 const me = (extra: Partial<SlackMe> = {}): SlackMe => ({
-  step: "ready", appId: "A1", teamId: "T1", teamName: "Acme", userName: "Gio", canRedirect: true, userToken: "xoxp-…abcd", appToken: "xapp-…wxyz", ...extra,
+  step: "ready",
+  appId: "A1",
+  teamId: "T1",
+  teamName: "Acme",
+  userName: "Gio",
+  canRedirect: true,
+  userToken: "xoxp-…abcd",
+  appToken: "xapp-…wxyz",
+  ...extra,
 });
 
 const origin: SlackOrigin = { kind: "slack", team: "T1", channel: "C1", channelName: "#general", threadTs: "1.0", ts: "1.0", user: "U1", userName: "Gio" };
@@ -46,7 +54,16 @@ describe("the connection's status", () => {
   test("says whose requests can use tools", () => {
     expect(allowedSummary(view())).toContain("approves an agent's app");
     expect(allowedSummary(view({ allowed: [{ id: "U1", name: "Gio" }] }))).toBe("Only Gio.");
-    expect(allowedSummary(view({ allowed: [{ id: "U1", name: "Gio" }, { id: "U2", name: "Ana" }] }))).toBe("2 people.");
+    expect(
+      allowedSummary(
+        view({
+          allowed: [
+            { id: "U1", name: "Gio" },
+            { id: "U2", name: "Ana" },
+          ],
+        }),
+      ),
+    ).toBe("2 people.");
   });
 
   test("comes with the snapshot and every change, from the hub only", () => {
@@ -68,15 +85,28 @@ describe("a message from Slack in the thread", () => {
     expect(originLabel({ ...origin, channelName: "Direct message", sharedDm: true })?.text).toBe("Via Slack");
     expect(originLabel({ ...origin, channelName: "", userName: "" })?.text).toBe("From U1 on Slack · C1");
     expect(originLabel({ kind: "slack" })?.text).toBe("From someone on Slack");
-    expect(originLabel({ ...origin, channelName: "#alerts", userName: "Datadog", watched: true, count: 3 })?.text).toBe("Watched on Slack · #alerts · 3 messages");
-    expect(originLabel({ ...origin, channelName: "#alerts", userName: "Datadog", watched: true, count: 1 })?.text).toBe("Watched on Slack · #alerts · from Datadog");
+    expect(originLabel({ ...origin, channelName: "#alerts", userName: "Datadog", watched: true, count: 3 })?.text).toBe(
+      "Watched on Slack · #alerts · 3 messages",
+    );
+    expect(originLabel({ ...origin, channelName: "#alerts", userName: "Datadog", watched: true, count: 1 })?.text).toBe(
+      "Watched on Slack · #alerts · from Datadog",
+    );
     const [mine] = applyEvent([], { type: "user_message", text: "hi", origin: { kind: "user" } }, 0);
     expect(mine.kind === "user" && mine.origin).toBeUndefined();
   });
 });
 
 describe("an agent's own Slack app", () => {
-  const app = (extra: Partial<SlackAgentApp> = {}): SlackAgentApp => ({ step: "install", appId: "A1", teamId: "T1", teamName: "Acme", handle: "reviewer", ownerName: "", canRedirect: true, ...extra });
+  const app = (extra: Partial<SlackAgentApp> = {}): SlackAgentApp => ({
+    step: "install",
+    appId: "A1",
+    teamId: "T1",
+    teamName: "Acme",
+    handle: "reviewer",
+    ownerName: "",
+    canRedirect: true,
+    ...extra,
+  });
 
   test("takes only the configuration token with a public address and an https page", () => {
     expect(tokensNeeded(view({ publicUrl: "https://slack.example.com", canRedirect: true }))).toBe(1);
@@ -116,7 +146,11 @@ describe("an agent's own Slack app", () => {
     const drawn = (uid: string, color: "rose" | "teal" = "rose") => avatarIconSvg(avatarSvg({ color, face: "glasses" }, 88, uid), paint) ?? "";
     expect(avatarSvg({ color: "rose", face: "glasses" }, 88, "f_r_2_")).toContain('id="f_r_2_-skin"');
     expect(iconKey(drawn("f_r_2_"))).toBe(iconKey(drawn("f_r_3_")));
-    const styled = (uid: string) => avatarIconSvg(`<svg><defs><radialGradient id="${uid}-skin"/><clipPath id="${uid}-skin-2"/></defs><circle fill="url(&quot;#${uid}-skin&quot;)" clip-path="url(&quot;#${uid}-skin-2&quot;)"/></svg>`, paint) ?? "";
+    const styled = (uid: string) =>
+      avatarIconSvg(
+        `<svg><defs><radialGradient id="${uid}-skin"/><clipPath id="${uid}-skin-2"/></defs><circle fill="url(&quot;#${uid}-skin&quot;)" clip-path="url(&quot;#${uid}-skin-2&quot;)"/></svg>`,
+        paint,
+      ) ?? "";
     expect(iconKey(styled("f_r_2_"))).toBe(iconKey(styled("f_r_7_")));
     const ids = [...styled("f_r_2_").matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(ids).size).toBe(3);
@@ -134,7 +168,13 @@ describe("an agent's own Slack app", () => {
 
 describe("an agent's own app on its host", () => {
   test("is made with that host's workspaces and addresses", () => {
-    const view = { configured: false, workspaces: [{ teamId: "T1", teamName: "Mac's" }], canRedirect: true, publicUrl: "", hosts: { h1: { workspaces: [{ teamId: "T2", teamName: "Server's" }], canRedirect: false, publicUrl: "" } } } as unknown as SlackView;
+    const view = {
+      configured: false,
+      workspaces: [{ teamId: "T1", teamName: "Mac's" }],
+      canRedirect: true,
+      publicUrl: "",
+      hosts: { h1: { workspaces: [{ teamId: "T2", teamName: "Server's" }], canRedirect: false, publicUrl: "" } },
+    } as unknown as SlackView;
     expect(hostSlack(view, "local")?.workspaces?.[0].teamId).toBe("T1");
     expect(hostSlack(view, "h1")?.workspaces?.[0].teamId).toBe("T2");
     expect(tokensNeeded(hostSlack(view, "h1"))).toBe(3);

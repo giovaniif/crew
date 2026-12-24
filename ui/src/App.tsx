@@ -1,9 +1,43 @@
 import { loadDefaults } from "./launchDefaults";
-import { createContext, Fragment, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent as ReactDragEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent as ReactDragEvent,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { createPortal } from "react-dom";
 import type { LoginProvider, LoginState, Question } from "./protocol";
 import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
-import type { AccountEntry, Agent, Attachment, PendingMessage, ChangedFile, Engine, EngineState, EngineStates, Host, HostEntry, Item, ModelInfo, Models, SessionMeta, Status, ToolItem, Usage } from "./protocol";
+import type {
+  AccountEntry,
+  Agent,
+  Attachment,
+  PendingMessage,
+  ChangedFile,
+  Engine,
+  EngineState,
+  EngineStates,
+  Host,
+  HostEntry,
+  Item,
+  ModelInfo,
+  Models,
+  SessionMeta,
+  Status,
+  ToolItem,
+  Usage,
+} from "./protocol";
 import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
 import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
 import { SlackConversationPage } from "./SlackPage";
@@ -12,18 +46,66 @@ import { AnchoredPopover } from "./AnchoredPopover";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
-import { AgentAvatar, AgentBar, AgentForm, AgentPlaces, AgentRequests, AgentRunPickers, AgentsPage, AgentStart, EarlierConversations, NewAgentRedirect, activePlaces, agentSettings, useAgentMove, useAgentSave } from "./AgentsPage";
+import {
+  AgentAvatar,
+  AgentBar,
+  AgentForm,
+  AgentPlaces,
+  AgentRequests,
+  AgentRunPickers,
+  AgentsPage,
+  AgentStart,
+  EarlierConversations,
+  NewAgentRedirect,
+  activePlaces,
+  agentSettings,
+  useAgentMove,
+  useAgentSave,
+} from "./AgentsPage";
 import { matePaint } from "./faces";
 import { SlackIcons } from "./SlackIcon";
 import { mateOfDm, slackPlaceRoute } from "./slackInbox";
 import { AgentSessionsPage } from "./AgentSessionsPage";
 import { ApprovalsPage } from "./ApprovalsPage";
 import { approvalCount } from "./approvals";
-import { agentHost, agentOf, agentStatus, conversationOf, handleOf, insertMention, isAgentConversation, isEarlierConversation, leadingMention, matchAgents, mentionAt, originLabel } from "./agents";
+import {
+  agentHost,
+  agentOf,
+  agentStatus,
+  conversationOf,
+  handleOf,
+  insertMention,
+  isAgentConversation,
+  isEarlierConversation,
+  leadingMention,
+  matchAgents,
+  mentionAt,
+  originLabel,
+} from "./agents";
 import { queueWait, size, stateText } from "./hosts";
 import { SettingsPage } from "./SettingsPage";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
-import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, usageOn, useYard, type Actions, type PromptSkill, type Route, type State, type UploadTarget } from "./store";
+import {
+  accountsOn,
+  branchKey,
+  cleanGroupName,
+  GROUP_NAME_MAX,
+  sidebarLayout,
+  homeOn,
+  loginKey,
+  hostName,
+  hostOf,
+  hostOnline,
+  modelsOn,
+  routeHash,
+  usageOn,
+  useYard,
+  type Actions,
+  type PromptSkill,
+  type Route,
+  type State,
+  type UploadTarget,
+} from "./store";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
 import { SessionPullRequest } from "./SessionPullRequest";
@@ -35,7 +117,20 @@ import { PeekScope, PrLink } from "./PrHoverCard";
 import { PR_URL_SOURCE, prLink, shortLabel } from "./prPeek";
 import { ProcPane } from "./ProcPane";
 import { PressureHistory, StallNote } from "./PressurePanel";
-import { draftOf, fenceSegments, keepDraft, lineCount, onAppend, quoteInComposer, quoteSegments, type Quote, type Snippet, splitComments, splitQuotes, withQuotes } from "./compose";
+import {
+  draftOf,
+  fenceSegments,
+  keepDraft,
+  lineCount,
+  onAppend,
+  quoteInComposer,
+  quoteSegments,
+  type Quote,
+  type Snippet,
+  splitComments,
+  splitQuotes,
+  withQuotes,
+} from "./compose";
 import { blockSegments, fencedBlocks, type MdTable } from "./markdown";
 import { fileTarget } from "./fileLinks";
 import { saveFile } from "./filePreview";
@@ -57,7 +152,23 @@ import { HandbackCard, pickedLabel } from "./DesignHandback";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention, runTime } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
-import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelProvider, modelsForAccount, pickerEngines, queuedHint, shownEffort } from "./engines";
+import {
+  addsProviders,
+  canSteer,
+  ENGINES,
+  ENGINE_ACCOUNT,
+  ENGINE_INSTALL,
+  ENGINE_LABEL,
+  ENGINE_LOGIN,
+  ENGINE_NAME,
+  modelGroups,
+  modelLabel,
+  modelProvider,
+  modelsForAccount,
+  pickerEngines,
+  queuedHint,
+  shownEffort,
+} from "./engines";
 import { handoffLinks, layout, sessionSubagents, stillPinned } from "./thread";
 import { ActivityRow, LiveActivity, StepRow, SubagentRow, type ActivityActor } from "./ToolActivity";
 import { voiceCue, type Cue } from "./voice";
@@ -107,7 +218,16 @@ export const PERMISSIONS: ({ id: Permission; label: string } & Record<Engine, st
     gemini: "Edits are refused; commands ask for approval",
     antigravity: "Antigravity's plan mode: edits are refused",
   },
-  { id: "full", label: "Full access", claude: "Never asks. Runs anything", codex: "No sandbox, never asks", opencode: "Never asks. Runs anything", grok: "Never asks. Runs anything", gemini: "Never asks. Runs anything", antigravity: "Never asks. Runs anything" },
+  {
+    id: "full",
+    label: "Full access",
+    claude: "Never asks. Runs anything",
+    codex: "No sandbox, never asks",
+    opencode: "Never asks. Runs anything",
+    grok: "Never asks. Runs anything",
+    gemini: "Never asks. Runs anything",
+    antigravity: "Never asks. Runs anything",
+  },
 ];
 export const STATUS_LABEL: Record<Status, string> = {
   idle: "Idle",
@@ -134,7 +254,17 @@ export const setupSettings = (model: string, account: string, effort: string, pe
 });
 
 export const Icon = ({ d, size = 14, width = 2 }: { d: string; size?: number; width?: number }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={width}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={d} />
   </svg>
 );
@@ -195,7 +325,9 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
           <AgentBar state={state} agent={agent} actions={actions} host={host} />
           <div className="scroll">
             <div className="column">
-              <div className="note" role="status">{hostOnline(state, host) ? "Loading conversation…" : `Waiting for ${hostName(state, host)} to reconnect.`}</div>
+              <div className="note" role="status">
+                {hostOnline(state, host) ? "Loading conversation…" : `Waiting for ${hostName(state, host)} to reconnect.`}
+              </div>
             </div>
           </div>
         </main>
@@ -203,10 +335,21 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
     );
   }
   const earlier = <EarlierConversations state={state} actions={actions} agent={agent} />;
-  if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={<>
-    <AgentPlaces state={state} actions={actions} agent={agent} />
-    {earlier}
-  </>} />;
+  if (!chat)
+    return (
+      <AgentStart
+        key={agent.id}
+        state={state}
+        actions={actions}
+        agent={agent}
+        earlier={
+          <>
+            <AgentPlaces state={state} actions={actions} agent={agent} />
+            {earlier}
+          </>
+        }
+      />
+    );
   return (
     <PeekScope sessionId={chat.id} peek={actions.peekPr}>
       <SessionView key={chat.id} meta={chat} state={state} actions={actions} before={earlier} />
@@ -220,7 +363,19 @@ const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
 
 export const Cloud = ({ size = 14, label }: { size?: number; label?: string }) =>
   label ? (
-    <svg className="cloud" role="img" aria-label={label} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <svg
+      className="cloud"
+      role="img"
+      aria-label={label}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
       <path d={CLOUD} />
     </svg>
   ) : (
@@ -262,7 +417,11 @@ export function App() {
   const [draftUsageAccount, setDraftUsageAccount] = useState<UsageAccount>();
   const visibleHosts = shownHosts(["local", ...state.hosts.map((host) => host.id)], useHiddenHosts());
   const agentChat = route.page === "agent" ? state.agents.find((a) => a.id === route.id)?.chat : undefined;
-  const seen = useSeen(state.sessions, route.page === "session" ? route.id : route.page === "slack" ? route.work ?? null : agentChat ?? null, state.restore);
+  const seen = useSeen(
+    state.sessions,
+    route.page === "session" ? route.id : route.page === "slack" ? (route.work ?? null) : (agentChat ?? null),
+    state.restore,
+  );
   const markFor = (session: SessionMeta) => rowState(session, seen.seenAt(session.id), hostOnline(state, hostOf(session)), seen.isUnread(session.id));
   const attentionFor = (session: SessionMeta): Attention | undefined => {
     const mark = markFor(session);
@@ -272,10 +431,20 @@ export function App() {
     if (mark === "unread") return "Unread";
   };
   const selectedSession = route.page === "session" ? state.sessions[route.id] : agentChat ? state.sessions[agentChat] : undefined;
-  const selectedUsageAccount = selectedSession ? { host: hostOf(selectedSession), engine: selectedSession.engine, account: accountOf(selectedSession) }
-    : route.page === "new" ? draftUsageAccount : undefined;
+  const selectedUsageAccount = selectedSession
+    ? { host: hostOf(selectedSession), engine: selectedSession.engine, account: accountOf(selectedSession) }
+    : route.page === "new"
+      ? draftUsageAccount
+      : undefined;
   const usage = {
-    sources: visibleHosts.map((host) => ({ host, name: hostName(state, host), usage: usageOn(state, host), accounts: accountsOn(state, host), engines: state.engines[host], online: hostOnline(state, host) })),
+    sources: visibleHosts.map((host) => ({
+      host,
+      name: hostName(state, host),
+      usage: usageOn(state, host),
+      accounts: accountsOn(state, host),
+      engines: state.engines[host],
+      online: hostOnline(state, host),
+    })),
     selected: selectedUsageAccount,
     onManageAccounts: () => actions.go({ page: "connectors" }),
     onManage: (host: string) => actions.go({ page: "hosts", host, tab: "engines" }),
@@ -286,7 +455,8 @@ export function App() {
   const [navigating, setNavigating] = useState(false);
   const navigationOrigin = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    if (!navigating && navigationOrigin.current?.isConnected && document.activeElement === document.body) navigationOrigin.current.focus({ preventScroll: true });
+    if (!navigating && navigationOrigin.current?.isConnected && document.activeElement === document.body)
+      navigationOrigin.current.focus({ preventScroll: true });
   }, [navigating]);
   const nativeMenu = (window as any).__CREW_APP_MENU__ === true;
   const appUpdate = useAppUpdate();
@@ -335,8 +505,12 @@ export function App() {
     const menu = (e: Event) => {
       setDrawer(false);
       switch ((e as CustomEvent).detail) {
-        case "navigation": openNavigation(); break;
-        case "import": openImport(); break;
+        case "navigation":
+          openNavigation();
+          break;
+        case "import":
+          openImport();
+          break;
         case "settings":
           setNavigating(false);
           setImporting(false);
@@ -379,13 +553,16 @@ export function App() {
     errorsSeen.current = state.errorCount;
     if (drawer) closeDrawer();
   }, [state.errorCount]);
-  const drawerCtx = useMemo(() => ({
-    open: drawer,
-    show: (trigger: HTMLButtonElement) => {
-      drawerTrigger.current = trigger;
-      setDrawer(true);
-    },
-  }), [drawer]);
+  const drawerCtx = useMemo(
+    () => ({
+      open: drawer,
+      show: (trigger: HTMLButtonElement) => {
+        drawerTrigger.current = trigger;
+        setDrawer(true);
+      },
+    }),
+    [drawer],
+  );
   const sidebarActions = useMemo<Actions>(
     () => ({
       ...actions,
@@ -410,140 +587,201 @@ export function App() {
   }, []);
   return (
     <HistoryContext.Provider value={navigation}>
-    <DrawerContext.Provider value={drawerCtx}>
-      <div className={`app ${drawer ? "drawer-open" : ""}`} inert={navigating || undefined} style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
-        <Sidebar
-          state={state}
-          seen={seen}
-          actions={sidebarActions}
-          sessions={sidebarSessions}
-          dragRef={draggedSession}
-          layout={sessionLayout}
-          open={drawer}
-          hidden={sidebarHidden}
-          nativeMenu={nativeMenu}
-          onImport={openImport}
-          onNavigate={openNavigation}
-          collapseControl={
-            <button ref={sidebarCollapseButton} className="btn-icon sidebar-collapse" aria-label={sidebarCollapseLabel} title={sidebarCollapseLabel} aria-controls="sidebar" aria-expanded={true} onClick={narrow ? closeDrawer : toggleSidebar}>
-              <Icon d={narrow ? CLOSE : LEFT_PANEL} size={18} />
-            </button>
-          }
-        />
-        {drawer && <div className="drawer-backdrop" aria-hidden="true" onClick={closeDrawer} />}
-        {sidebarHidden ? (
-          <SidebarRail
+      <DrawerContext.Provider value={drawerCtx}>
+        <div className={`app ${drawer ? "drawer-open" : ""}`} inert={navigating || undefined} style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
+          <Sidebar
             state={state}
-            actions={actions}
             seen={seen}
+            actions={sidebarActions}
+            sessions={sidebarSessions}
+            dragRef={draggedSession}
             layout={sessionLayout}
+            open={drawer}
+            hidden={sidebarHidden}
             nativeMenu={nativeMenu}
             onImport={openImport}
-            expand={
-              <button ref={sidebarExpandButton} className="btn-icon rail-expand" aria-label="Expand sessions sidebar" title="Expand sessions sidebar" aria-controls="sidebar" aria-expanded={false} onClick={toggleSidebar}>
-                <Icon d={LEFT_PANEL} size={18} />
+            onNavigate={openNavigation}
+            collapseControl={
+              <button
+                ref={sidebarCollapseButton}
+                className="btn-icon sidebar-collapse"
+                aria-label={sidebarCollapseLabel}
+                title={sidebarCollapseLabel}
+                aria-controls="sidebar"
+                aria-expanded={true}
+                onClick={narrow ? closeDrawer : toggleSidebar}
+              >
+                <Icon d={narrow ? CLOSE : LEFT_PANEL} size={18} />
               </button>
             }
           />
-        ) : (
-          <Resizer
-            width={sidebarW}
-            min={180}
-            max={480}
-            initial={SIDEBAR_W}
-            dir={1}
-            cssVar="--sidebar-w"
-            label="Resize the sessions sidebar"
-            onWidth={setSidebarW}
+          {drawer && <div className="drawer-backdrop" aria-hidden="true" onClick={closeDrawer} />}
+          {sidebarHidden ? (
+            <SidebarRail
+              state={state}
+              actions={actions}
+              seen={seen}
+              layout={sessionLayout}
+              nativeMenu={nativeMenu}
+              onImport={openImport}
+              expand={
+                <button
+                  ref={sidebarExpandButton}
+                  className="btn-icon rail-expand"
+                  aria-label="Expand sessions sidebar"
+                  title="Expand sessions sidebar"
+                  aria-controls="sidebar"
+                  aria-expanded={false}
+                  onClick={toggleSidebar}
+                >
+                  <Icon d={LEFT_PANEL} size={18} />
+                </button>
+              }
+            />
+          ) : (
+            <Resizer
+              width={sidebarW}
+              min={180}
+              max={480}
+              initial={SIDEBAR_W}
+              dir={1}
+              cssVar="--sidebar-w"
+              label="Resize the sessions sidebar"
+              onWidth={setSidebarW}
+            />
+          )}
+          <div className="main" inert={drawer || undefined}>
+            {!state.connected && <div className="banner">yardd is not reachable. Reconnecting.</div>}
+            {state.error && (
+              <div className="banner banner-error">
+                <span>{state.error}</span>
+                <button className="btn-text" onClick={actions.dismissError}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+            {state.notice && !state.error && (
+              <div className="banner banner-notice">
+                <span>{state.notice}</span>
+                <button className="btn-text" onClick={actions.dismissError}>
+                  Dismiss
+                </button>
+              </div>
+            )}
+            {appUpdate.update && (
+              <div className="banner banner-notice app-update" role="status">
+                <span>
+                  Crew {appUpdate.update.version} is {appUpdate.update.ready ? "ready" : "available"}.
+                </span>
+                <span className="app-update-actions">
+                  <button className="btn-text" onClick={() => sendUpdateAction("notes")}>
+                    What's new
+                  </button>
+                  <button className="btn-text" onClick={() => sendUpdateAction(appUpdate.update!.ready ? "restart" : "notes")}>
+                    {appUpdate.update.ready ? "Restart" : "Update"}
+                  </button>
+                  <button className="btn-text" onClick={appUpdate.dismiss}>
+                    Later
+                  </button>
+                </span>
+              </div>
+            )}
+            {route.page === "new" && (
+              <>
+                <header className="bar new-bar">
+                  <MenuButton />
+                  <h2 className="label-narrow">New session</h2>
+                  <span className="spacer" />
+                  <button className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}>
+                    <Icon d={PLUG} size={17} />
+                  </button>
+                  <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
+                </header>
+                {route.parent && !state.sessions[route.parent] ? (
+                  <p className="new muted">{state.connected ? "Parent session unavailable." : "Loading parent session…"}</p>
+                ) : (
+                  <NewSession
+                    key={route.parent ?? "new"}
+                    parent={route.parent ? state.sessions[route.parent] : undefined}
+                    state={state}
+                    actions={actions}
+                    onUsageAccount={setDraftUsageAccount}
+                  />
+                )}
+              </>
+            )}
+            {route.page === "agents" && <AgentsPage state={state} actions={actions} />}
+            {route.page === "agent" && <AgentView state={state} actions={actions} id={route.id} />}
+            {route.page === "agentSessions" && <AgentSessionsPage key={route.id} state={state} actions={actions} id={route.id} />}
+            {route.page === "agentEdit" &&
+              (route.id === "new" ? (
+                <NewAgentRedirect state={state} actions={actions} />
+              ) : state.agents.some((a) => a.id === route.id) ? (
+                <AgentForm key={route.id} state={state} actions={actions} id={route.id} />
+              ) : (
+                <AgentsPage state={state} actions={actions} />
+              ))}
+            {route.page === "hosts" && <Hosts state={state} actions={actions} />}
+            {route.page === "subscriptions" && <SubscriptionsPage state={state} actions={actions} />}
+            {route.page === "sessions" && <SessionsPage state={state} actions={actions} />}
+            {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={sessionLayout.archived} />}
+            {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
+            {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
+            {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
+            {route.page === "slack" && !personal && state.slack && (
+              <button className="btn" onClick={() => actions.go({ page: "agents" })}>
+                Open mates
+              </button>
+            )}
+            {route.page === "slack" && personal && (
+              <SlackConversationPage
+                key={`${route.team}/${route.channel}`}
+                state={state}
+                actions={actions}
+                team={route.team}
+                channel={route.channel}
+                thread={route.thread}
+                focus={route.focus}
+                work={route.work}
+                markFor={markFor}
+                renderWork={(meta) => (
+                  <PeekScope sessionId={meta.id} peek={actions.peekPr}>
+                    <SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded />
+                  </PeekScope>
+                )}
+              />
+            )}
+            {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
+            {route.page === "automation" &&
+              (route.id === "new" || state.automations[route.host]?.some((a) => a.id === route.id) ? (
+                <AutomationForm key={`${route.host}/${route.id}`} state={state} actions={actions} host={route.host} id={route.id} />
+              ) : (
+                <AutomationsPage state={state} actions={actions} />
+              ))}
+            {route.page === "review" && state.sessions[route.id] && (
+              <ReviewPage key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} menu={<MenuButton />} />
+            )}
+            {route.page === "session" && state.sessions[route.id] && (
+              <PeekScope sessionId={route.id} peek={actions.peekPr}>
+                <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} draggedSession={draggedSession} />
+              </PeekScope>
+            )}
+            <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
+          </div>
+        </div>
+        {navigating && (
+          <NavigationPalette
+            state={state}
+            actions={actions}
+            markFor={markFor}
+            attention={attentionFor}
+            onPick={pickNavigation}
+            onClose={() => setNavigating(false)}
           />
         )}
-        <div className="main" inert={drawer || undefined}>
-          {!state.connected && <div className="banner">yardd is not reachable. Reconnecting.</div>}
-          {state.error && (
-            <div className="banner banner-error">
-              <span>{state.error}</span>
-              <button className="btn-text" onClick={actions.dismissError}>
-                Dismiss
-              </button>
-            </div>
-          )}
-          {state.notice && !state.error && (
-            <div className="banner banner-notice">
-              <span>{state.notice}</span>
-              <button className="btn-text" onClick={actions.dismissError}>
-                Dismiss
-              </button>
-            </div>
-          )}
-          {appUpdate.update && (
-            <div className="banner banner-notice app-update" role="status">
-              <span>Crew {appUpdate.update.version} is {appUpdate.update.ready ? "ready" : "available"}.</span>
-              <span className="app-update-actions">
-                <button className="btn-text" onClick={() => sendUpdateAction("notes")}>What's new</button>
-                <button className="btn-text" onClick={() => sendUpdateAction(appUpdate.update!.ready ? "restart" : "notes")}>
-                  {appUpdate.update.ready ? "Restart" : "Update"}
-                </button>
-                <button className="btn-text" onClick={appUpdate.dismiss}>Later</button>
-              </span>
-            </div>
-          )}
-          {route.page === "new" && (
-            <>
-              <header className="bar new-bar">
-                <MenuButton />
-                <h2 className="label-narrow">New session</h2>
-                <span className="spacer" />
-                <button className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}><Icon d={PLUG} size={17} /></button>
-                <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
-              </header>
-              {route.parent && !state.sessions[route.parent] ? (
-                <p className="new muted">{state.connected ? "Parent session unavailable." : "Loading parent session…"}</p>
-              ) : (
-                <NewSession key={route.parent ?? "new"} parent={route.parent ? state.sessions[route.parent] : undefined} state={state} actions={actions} onUsageAccount={setDraftUsageAccount} />
-              )}
-            </>
-          )}
-          {route.page === "agents" && <AgentsPage state={state} actions={actions} />}
-          {route.page === "agent" && <AgentView state={state} actions={actions} id={route.id} />}
-          {route.page === "agentSessions" && <AgentSessionsPage key={route.id} state={state} actions={actions} id={route.id} />}
-          {route.page === "agentEdit" &&
-            (route.id === "new" ? (
-              <NewAgentRedirect state={state} actions={actions} />
-            ) :
-            state.agents.some((a) => a.id === route.id) ? (
-              <AgentForm key={route.id} state={state} actions={actions} id={route.id} />
-            ) : (
-              <AgentsPage state={state} actions={actions} />
-            ))}
-          {route.page === "hosts" && <Hosts state={state} actions={actions} />}
-          {route.page === "subscriptions" && <SubscriptionsPage state={state} actions={actions} />}
-          {route.page === "sessions" && <SessionsPage state={state} actions={actions} />}
-          {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={sessionLayout.archived} />}
-          {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
-          {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
-          {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
-          {route.page === "slack" && !personal && state.slack && <button className="btn" onClick={() => actions.go({ page: "agents" })}>Open mates</button>}
-          {route.page === "slack" && personal && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
-          {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
-          {route.page === "automation" &&
-            (route.id === "new" || state.automations[route.host]?.some((a) => a.id === route.id) ? (
-              <AutomationForm key={`${route.host}/${route.id}`} state={state} actions={actions} host={route.host} id={route.id} />
-            ) : (
-              <AutomationsPage state={state} actions={actions} />
-            ))}
-          {route.page === "review" && state.sessions[route.id] && <ReviewPage key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} menu={<MenuButton />} />}
-          {route.page === "session" && state.sessions[route.id] && (
-            <PeekScope sessionId={route.id} peek={actions.peekPr}>
-              <SessionView key={route.id} meta={state.sessions[route.id]} state={state} actions={actions} draggedSession={draggedSession} />
-            </PeekScope>
-          )}
-          <UsageBar {...usage} hostStatus={visibleHosts.map((id) => <HostStatusChip key={id} state={state} actions={actions} id={id} />)} />
-        </div>
-      </div>
-      {navigating && <NavigationPalette state={state} actions={actions} markFor={markFor} attention={attentionFor} onPick={pickNavigation} onClose={() => setNavigating(false)} />}
-      {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
-      <SlackIcons state={state} actions={actions} />
-    </DrawerContext.Provider>
+        {importing && <ImportDialog state={state} actions={actions} onClose={() => setImporting(false)} />}
+        <SlackIcons state={state} actions={actions} />
+      </DrawerContext.Provider>
     </HistoryContext.Provider>
   );
 }
@@ -552,7 +790,13 @@ export function MenuButton() {
   const { open, show } = useContext(DrawerContext);
   return (
     <div className="bar-lead">
-      <button className="btn-icon menu-button" aria-label="Open sessions" aria-controls="sidebar" aria-expanded={open} onClick={(event) => show(event.currentTarget)}>
+      <button
+        className="btn-icon menu-button"
+        aria-label="Open sessions"
+        aria-controls="sidebar"
+        aria-expanded={open}
+        onClick={(event) => show(event.currentTarget)}
+      >
         <Icon d={MENU} size={18} />
       </button>
       <HistoryControls />
@@ -567,8 +811,26 @@ export function HistoryControls() {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return (
     <nav className="history-controls history-bar" aria-label="Navigation history">
-      <button className="btn-icon" aria-label="Go back" title={`Go back (${mac ? "⌘[" : "Ctrl ["})`} aria-keyshortcuts={mac ? "Meta+[" : "Control+["} disabled={!navigation.back} onClick={() => history.back()}><Icon d="M15 6l-6 6 6 6" size={16} /></button>
-      <button className="btn-icon" aria-label="Go forward" title={`Go forward (${mac ? "⌘]" : "Ctrl ]"})`} aria-keyshortcuts={mac ? "Meta+]" : "Control+]"} disabled={!navigation.forward} onClick={() => history.forward()}><Icon d={CHEVRON_RIGHT} size={16} /></button>
+      <button
+        className="btn-icon"
+        aria-label="Go back"
+        title={`Go back (${mac ? "⌘[" : "Ctrl ["})`}
+        aria-keyshortcuts={mac ? "Meta+[" : "Control+["}
+        disabled={!navigation.back}
+        onClick={() => history.back()}
+      >
+        <Icon d="M15 6l-6 6 6 6" size={16} />
+      </button>
+      <button
+        className="btn-icon"
+        aria-label="Go forward"
+        title={`Go forward (${mac ? "⌘]" : "Ctrl ]"})`}
+        aria-keyshortcuts={mac ? "Meta+]" : "Control+]"}
+        disabled={!navigation.forward}
+        onClick={() => history.forward()}
+      >
+        <Icon d={CHEVRON_RIGHT} size={16} />
+      </button>
     </nav>
   );
 }
@@ -585,8 +847,7 @@ function usePanelCollapsed(key: string): [boolean, (collapsed: boolean) => void]
     setCollapsed(value);
     try {
       localStorage.setItem(key, String(value));
-    } catch {
-    }
+    } catch {}
   };
   return [collapsed, set];
 }
@@ -604,8 +865,7 @@ export function useWidth(key: string, initial: number): [number, (w: number) => 
     setWidth(w);
     try {
       localStorage.setItem(key, String(Math.round(w)));
-    } catch {
-    }
+    } catch {}
   };
   return [width, set];
 }
@@ -697,7 +957,15 @@ function agentRowInfo(state: State, agent: Agent, seen: ReturnType<typeof useSee
   return { host, online, chat, asks, unread, mark, where, detail };
 }
 
-function AgentRow({ state, actions, agent, active, seen, menu, route }: {
+function AgentRow({
+  state,
+  actions,
+  agent,
+  active,
+  seen,
+  menu,
+  route,
+}: {
   route: Route;
   state: State;
   actions: Actions;
@@ -725,7 +993,9 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
             title={`${open ? "Hide" : "Show"} ${threadCount}`}
             onClick={() => setView(open ? "closed" : "recent")}
           >
-            <span className={`tool-chevron ${open ? "open" : ""}`}><Icon d={CHEVRON_RIGHT} size={12} /></span>
+            <span className={`tool-chevron ${open ? "open" : ""}`}>
+              <Icon d={CHEVRON_RIGHT} size={12} />
+            </span>
           </button>
         )}
         <button
@@ -749,20 +1019,37 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
             </span>
           </span>
         </button>
-        {menu(chat ? {
-          marked,
-          toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
-        } : undefined)}
+        {menu(
+          chat
+            ? {
+                marked,
+                toggle: () => (marked ? seen.markRead(chat.id) : seen.markUnread(chat.id)),
+              }
+            : undefined,
+        )}
       </div>
       {open && (
-        <MateThreadList agent={agent} threads={threads} current={current} actions={actions}
-          all={view === "all"} toggle={() => setView(view === "all" ? "recent" : "all")} />
+        <MateThreadList
+          agent={agent}
+          threads={threads}
+          current={current}
+          actions={actions}
+          all={view === "all"}
+          toggle={() => setView(view === "all" ? "recent" : "all")}
+        />
       )}
     </>
   );
 }
 
-function MateThreadList({ agent, threads, current, actions, all, toggle }: {
+function MateThreadList({
+  agent,
+  threads,
+  current,
+  actions,
+  all,
+  toggle,
+}: {
   agent: Agent;
   threads: SlackPlace[];
   current?: string;
@@ -804,7 +1091,29 @@ function MateThreadList({ agent, threads, current, actions, all, toggle }: {
   );
 }
 
-function SessionRow({ state, actions, session: s, active, groups, seenAt, unread, onUnread, onRead, drag }: { state: State; actions: Actions; session: SessionMeta; active: boolean; groups: string[]; seenAt: number; unread: boolean; onUnread(): void; onRead(): void; drag?: RowDrag }) {
+function SessionRow({
+  state,
+  actions,
+  session: s,
+  active,
+  groups,
+  seenAt,
+  unread,
+  onUnread,
+  onRead,
+  drag,
+}: {
+  state: State;
+  actions: Actions;
+  session: SessionMeta;
+  active: boolean;
+  groups: string[];
+  seenAt: number;
+  unread: boolean;
+  onUnread(): void;
+  onRead(): void;
+  drag?: RowDrag;
+}) {
   const host = hostOf(s);
   const online = host === "local" || hostOnline(state, host);
   const mark = rowState(s, seenAt, online, unread);
@@ -831,7 +1140,15 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const parentTitle = s.parent ? state.sessions[s.parent]?.title : handoffSource ? handoffSource.title : undefined;
   const isLinked = !!(s.parent || s.handoffFrom);
   const linkLabel = parentTitle ? `Linked to ${parentTitle}` : "Linked session";
-  const rowDetail = [rowAgent ? rowAgent.name : rowModel, ROW_LABEL[mark], rowAccount, isLinked ? linkLabel : "", host !== "local" ? `Runs on ${hostName(state, host)}` : ""].filter(Boolean).join(" · ");
+  const rowDetail = [
+    rowAgent ? rowAgent.name : rowModel,
+    ROW_LABEL[mark],
+    rowAccount,
+    isLinked ? linkLabel : "",
+    host !== "local" ? `Runs on ${hostName(state, host)}` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const worktree = !!(s.branch && s.repo);
   const remove = (removeWorktree: boolean) => {
     close();
@@ -861,7 +1178,10 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
       <button
         className={`session-row ${active ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
         title={rowDetail}
-        onClick={() => { onRead(); actions.go({ page: "session", id: s.id }); }}
+        onClick={() => {
+          onRead();
+          actions.go({ page: "session", id: s.id });
+        }}
       >
         <span className="row-engine">
           <EngineIcon engine={s.engine} size={16} />
@@ -879,17 +1199,45 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
             {rowPicked && ` · ${rowPicked}`}
           </span>
         </span>
-        {isLinked && s.kind !== "design" && <span className="row-link-mark" role="img" aria-label={linkLabel}><Icon d={BRANCH} size={13} /></span>}
+        {isLinked && s.kind !== "design" && (
+          <span className="row-link-mark" role="img" aria-label={linkLabel}>
+            <Icon d={BRANCH} size={13} />
+          </span>
+        )}
         {rowLimited ? (
-          <span className="row-frames warn" aria-hidden="true">Out of usage</span>
+          <span className="row-frames warn" aria-hidden="true">
+            Out of usage
+          </span>
         ) : rowPicked ? (
-          <span className={`row-frames ${s.design?.picked?.status === "done" ? "ok" : ""}`} aria-hidden="true">{rowPicked}</span>
-        ) : rowFrames && rowFrames.total > 0 && <span className="row-frames" aria-hidden="true">{rowFrames.done}/{rowFrames.total}</span>}
+          <span className={`row-frames ${s.design?.picked?.status === "done" ? "ok" : ""}`} aria-hidden="true">
+            {rowPicked}
+          </span>
+        ) : (
+          rowFrames &&
+          rowFrames.total > 0 && (
+            <span className="row-frames" aria-hidden="true">
+              {rowFrames.done}/{rowFrames.total}
+            </span>
+          )
+        )}
       </button>
-      <button className="btn-icon row-archive" aria-label={`${s.archived ? "Restore" : "Archive"} ${s.title}`} title={s.archived ? "Restore" : "Archive"} disabled={!online} onClick={() => actions.setArchived(s.id, !s.archived)}>
+      <button
+        className="btn-icon row-archive"
+        aria-label={`${s.archived ? "Restore" : "Archive"} ${s.title}`}
+        title={s.archived ? "Restore" : "Archive"}
+        disabled={!online}
+        onClick={() => actions.setArchived(s.id, !s.archived)}
+      >
         <Icon d={ARCHIVE} size={15} />
       </button>
-      <button ref={more} className="btn-icon row-more" aria-label={`Actions for ${s.title}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => (menu ? close() : setMenu(true))}>
+      <button
+        ref={more}
+        className="btn-icon row-more"
+        aria-label={`Actions for ${s.title}`}
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        onClick={() => (menu ? close() : setMenu(true))}
+      >
         <Icon d={MORE} size={16} />
       </button>
       {renaming && <SessionRename anchor={more} title={s.title} onSave={(title) => actions.rename(s.id, title)} onClose={() => setRenaming(false)} />}
@@ -897,7 +1245,15 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
       {menu && (
         <AnchoredPopover anchor={more} label={`Actions for ${s.title}`} variant="row-menu" onClose={close}>
           {groupPage === "links" ? (
-            <SessionLinkMenu session={s} sessions={state.sessions} actions={actions} online={online} close={close} back={() => setGroupPage(null)} hostName={(id) => hostName(state, id)} />
+            <SessionLinkMenu
+              session={s}
+              sessions={state.sessions}
+              actions={actions}
+              online={online}
+              close={close}
+              back={() => setGroupPage(null)}
+              hostName={(id) => hostName(state, id)}
+            />
           ) : groupPage === "list" ? (
             <>
               <div className="row-menu-note">Move to group</div>
@@ -935,11 +1291,27 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
             </form>
           ) : !confirm ? (
             <>
-              <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setRenaming(true); }}>
+              <button
+                className="picker-item menu-item"
+                role="menuitem"
+                disabled={!online}
+                onClick={() => {
+                  close();
+                  setRenaming(true);
+                }}
+              >
                 <Icon d={PENCIL} size={14} />
                 Rename…
               </button>
-              <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => { close(); setHandingOver(true); }}>
+              <button
+                className="picker-item menu-item"
+                role="menuitem"
+                disabled={!online}
+                onClick={() => {
+                  close();
+                  setHandingOver(true);
+                }}
+              >
                 <Icon d="M5 5v8a3 3 0 0 0 3 3h11m-5-5 5 5-5 5" />
                 Handover…
               </button>
@@ -947,7 +1319,14 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
                 <Icon d={BRANCH} size={14} />
                 <span className="menu-label">Linked sessions…</span>
               </button>
-              <button className="picker-item menu-item" role="menuitem" onClick={() => { unread || mark === "answered" ? onRead() : onUnread(); close(); }}>
+              <button
+                className="picker-item menu-item"
+                role="menuitem"
+                onClick={() => {
+                  unread || mark === "answered" ? onRead() : onUnread();
+                  close();
+                }}
+              >
                 <Icon d={unread || mark === "answered" ? CHECK : "M4 6h16v12H4ZM4 6l8 6 8-6"} size={14} />
                 {unread || mark === "answered" ? "Mark as read" : "Mark as unread"}
               </button>
@@ -1051,7 +1430,21 @@ export function SectionToggle({ label, open, onToggle, children }: { label: stri
   );
 }
 
-function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string; count: number; open: boolean; onToggle(): void; onMove(group: string | null): void; mark: "approval" | "working" | null }) {
+function GroupHead({
+  name,
+  count,
+  open,
+  onToggle,
+  onMove,
+  mark,
+}: {
+  name: string;
+  count: number;
+  open: boolean;
+  onToggle(): void;
+  onMove(group: string | null): void;
+  mark: "approval" | "working" | null;
+}) {
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(name);
@@ -1081,8 +1474,8 @@ function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string
           onFocus={(e) => e.target.select()}
           onBlur={rename}
           onKeyDown={(e) => {
-            if (e.key === "Enter") (e.preventDefault(), rename());
-            else if (e.key === "Escape") (done.current = true, setRenaming(false));
+            if (e.key === "Enter") e.preventDefault(), rename();
+            else if (e.key === "Escape") (done.current = true), setRenaming(false);
           }}
         />
       ) : (
@@ -1092,11 +1485,25 @@ function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string
           </span>
           <span className="group-name">{name}</span>
           <span className="muted">{count}</span>
-          {!open && mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} title={GROUP_MARK[mark]} />}
+          {!open && mark && (
+            <span
+              className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`}
+              role="img"
+              aria-label={GROUP_MARK[mark]}
+              title={GROUP_MARK[mark]}
+            />
+          )}
         </button>
       )}
       {!renaming && (
-        <button ref={more} className="btn-icon row-more" aria-label={`Actions for group ${name}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => (menu ? close() : setMenu(true))}>
+        <button
+          ref={more}
+          className="btn-icon row-more"
+          aria-label={`Actions for group ${name}`}
+          aria-haspopup="menu"
+          aria-expanded={menu}
+          onClick={() => (menu ? close() : setMenu(true))}
+        >
           <Icon d={MORE} size={16} />
         </button>
       )}
@@ -1137,7 +1544,14 @@ function FoldedMark({ sessions, count = sessions.length }: { sessions: SessionMe
   return (
     <>
       <span className="muted">{count}</span>
-      {mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} title={GROUP_MARK[mark]} />}
+      {mark && (
+        <span
+          className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`}
+          role="img"
+          aria-label={GROUP_MARK[mark]}
+          title={GROUP_MARK[mark]}
+        />
+      )}
     </>
   );
 }
@@ -1147,7 +1561,13 @@ interface SidebarReadAction {
   toggle(): void;
 }
 
-function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
+function SidebarPlacementMenu({
+  name,
+  placement,
+  groups,
+  read,
+  onPlace,
+}: {
   name: string;
   placement: Placement;
   groups: string[];
@@ -1157,57 +1577,99 @@ function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
   const anchor = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState<"actions" | "groups" | "new" | null>(null);
   const [draft, setDraft] = useState("");
-  const apply = (update: Placement) => { setMenu(null); onPlace(update); };
+  const apply = (update: Placement) => {
+    setMenu(null);
+    onPlace(update);
+  };
   const label = `Actions for ${name}`;
   return (
     <>
-      <button ref={anchor} className="btn-icon row-more" aria-label={label} aria-haspopup="dialog" aria-expanded={!!menu} onClick={() => setMenu(menu ? null : "actions")}>
+      <button
+        ref={anchor}
+        className="btn-icon row-more"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={!!menu}
+        onClick={() => setMenu(menu ? null : "actions")}
+      >
         <Icon d={MORE} size={16} />
       </button>
-      {menu &&
+      {menu && (
         <AnchoredPopover key={menu} anchor={anchor} label={label} variant="sidebar-placement-menu" onClose={() => setMenu(null)}>
           {menu === "actions" ? (
             <div className="choice-menu" role="menu" aria-label={label}>
               {read && (
-                <button className="picker-item menu-item" role="menuitem" onClick={() => { read.toggle(); setMenu(null); }}>
+                <button
+                  className="picker-item menu-item"
+                  role="menuitem"
+                  onClick={() => {
+                    read.toggle();
+                    setMenu(null);
+                  }}
+                >
                   <Icon d={read.marked ? CHECK : "M4 6h16v12H4ZM4 6l8 6 8-6"} size={14} />
                   {read.marked ? "Mark as read" : "Mark as unread"}
                 </button>
               )}
               <button className="picker-item menu-item" role="menuitem" onClick={() => apply({ pinned: !placement.pinned })}>
-                <Icon d={PIN} size={14} />{placement.pinned ? "Unpin" : "Pin"}
+                <Icon d={PIN} size={14} />
+                {placement.pinned ? "Unpin" : "Pin"}
               </button>
               <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("groups")}>
-                <Icon d={FOLDER} size={14} />Move to group…
+                <Icon d={FOLDER} size={14} />
+                Move to group…
               </button>
               {placement.group && (
                 <button className="picker-item menu-item" role="menuitem" onClick={() => apply({ group: null })}>
-                  <Icon d={CLOSE} size={14} />Remove from group
+                  <Icon d={CLOSE} size={14} />
+                  Remove from group
                 </button>
               )}
             </div>
           ) : menu === "groups" ? (
             <div className="choice-menu" role="menu" aria-label="Move to group">
-              {groups.filter((group) => group !== placement.group).map((group) => (
-                <button key={group} className="picker-item menu-item" role="menuitem" onClick={() => apply({ group })}>
-                  <Icon d={FOLDER} size={14} /><span className="menu-label">{group}</span>
-                </button>
-              ))}
-              <button className="picker-item menu-item" role="menuitem" onClick={() => { setDraft(""); setMenu("new"); }}>
-                <Icon d={FOLDER_PLUS} size={14} />New group…
+              {groups
+                .filter((group) => group !== placement.group)
+                .map((group) => (
+                  <button key={group} className="picker-item menu-item" role="menuitem" onClick={() => apply({ group })}>
+                    <Icon d={FOLDER} size={14} />
+                    <span className="menu-label">{group}</span>
+                  </button>
+                ))}
+              <button
+                className="picker-item menu-item"
+                role="menuitem"
+                onClick={() => {
+                  setDraft("");
+                  setMenu("new");
+                }}
+              >
+                <Icon d={FOLDER_PLUS} size={14} />
+                New group…
               </button>
             </div>
           ) : (
-            <form className="row-menu-form" onSubmit={(e) => {
-              e.preventDefault();
-              const group = cleanGroupName(draft);
-              if (group) apply({ group });
-            }}>
-              <input className="field" autoFocus aria-label="Group name" placeholder="Group name" maxLength={GROUP_NAME_MAX} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <form
+              className="row-menu-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const group = cleanGroupName(draft);
+                if (group) apply({ group });
+              }}
+            >
+              <input
+                className="field"
+                autoFocus
+                aria-label="Group name"
+                placeholder="Group name"
+                maxLength={GROUP_NAME_MAX}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+              />
             </form>
           )}
         </AnchoredPopover>
-      }
+      )}
     </>
   );
 }
@@ -1221,18 +1683,59 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
   return (
     <div className={`sidebar-create ${active ? "active" : ""}`}>
       <button className={`nav-row ${active ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
-        <Icon d={PLUS} />New session
+        <Icon d={PLUS} />
+        New session
       </button>
-      <button ref={anchor} className="btn-icon" aria-label="New conversation options" title="New conversation options" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(!menu)}>
+      <button
+        ref={anchor}
+        className="btn-icon"
+        aria-label="New conversation options"
+        title="New conversation options"
+        aria-haspopup="dialog"
+        aria-expanded={menu}
+        onClick={() => setMenu(!menu)}
+      >
         <Icon d={CHEVRON_DOWN} size={14} />
-        {!menu && state.route.page !== "archivedSessions" && mark && <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} />}
+        {!menu && state.route.page !== "archivedSessions" && mark && (
+          <span className={`dot ${mark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={GROUP_MARK[mark]} />
+        )}
       </button>
       {menu && (
         <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
           <div className="choice-menu" role="menu" aria-label="New conversation">
-            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New mate</button>
-            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage mates</button>
-            <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "archivedSessions" }); }}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
+            <button
+              className="picker-item menu-item"
+              role="menuitem"
+              onClick={() => {
+                close();
+                actions.go({ page: "agentEdit", id: "new" });
+              }}
+            >
+              <Icon d={PLUS} size={14} />
+              New mate
+            </button>
+            <button
+              className="picker-item menu-item"
+              role="menuitem"
+              onClick={() => {
+                close();
+                actions.go({ page: "agents" });
+              }}
+            >
+              <Icon d={AT} size={14} />
+              Manage mates
+            </button>
+            <button
+              className="picker-item menu-item"
+              role="menuitem"
+              onClick={() => {
+                close();
+                actions.go({ page: "archivedSessions" });
+              }}
+            >
+              <Icon d={ARCHIVE} size={14} />
+              Archived sessions
+            </button>
           </div>
         </AnchoredPopover>
       )}
@@ -1246,8 +1749,7 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
   for (const session of Object.values(all ?? {})) {
     if (session.handoffKey) handoverSources.set(session.handoffKey, session.id);
   }
-  const parentOf = (session: SessionMeta) =>
-    session.parent ?? (session.handoffFrom ? handoverSources.get(session.handoffFrom) : undefined);
+  const parentOf = (session: SessionMeta) => session.parent ?? (session.handoffFrom ? handoverSources.get(session.handoffFrom) : undefined);
   const manualParents = new Map<string, string>();
   const inferredParents = new Map<string, string>();
   for (const session of sessions) {
@@ -1264,10 +1766,13 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
       }
     }
     const parent = parentId ? byId.get(parentId) : undefined;
-    if (!parent || parent.id === session.id ||
-        !!parent.archived !== !!session.archived ||
-        (!(followsParent && parent.pinned) &&
-          (!!parent.pinned !== !!session.pinned || (parent.group ?? "") !== (session.group ?? "")))) continue;
+    if (
+      !parent ||
+      parent.id === session.id ||
+      !!parent.archived !== !!session.archived ||
+      (!(followsParent && parent.pinned) && (!!parent.pinned !== !!session.pinned || (parent.group ?? "") !== (session.group ?? "")))
+    )
+      continue;
     const candidates = manual ? manualParents : inferredParents;
     candidates.set(session.id, parent.id);
   }
@@ -1291,19 +1796,37 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
     return subsessions?.length ? (
       <Fragment key={session.id}>
         {row(session)}
-        <div className="session-children" role="group"
-          aria-label={subsessions.every((child) => child.kind === "design") ? `Designs for ${session.title}` : `Linked sessions for ${session.title}`}>
+        <div
+          className="session-children"
+          role="group"
+          aria-label={subsessions.every((child) => child.kind === "design") ? `Designs for ${session.title}` : `Linked sessions for ${session.title}`}
+        >
           {subsessions.map(tree)}
         </div>
       </Fragment>
-    ) : row(session);
+    ) : (
+      row(session)
+    );
   };
   const roots = (section: SessionMeta[]) => section.filter((session) => !parents.has(session.id));
   const members = (section: SessionMeta[]): SessionMeta[] => section.flatMap((session) => [session, ...members(children.get(session.id) ?? [])]);
   return { roots, tree, members };
 }
 
-function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, nativeMenu, dragRef, onImport, onNavigate, collapseControl }: {
+function Sidebar({
+  state,
+  seen,
+  actions,
+  sessions: all,
+  layout,
+  open,
+  hidden,
+  nativeMenu,
+  dragRef,
+  onImport,
+  onNavigate,
+  collapseControl,
+}: {
   state: State;
   seen: ReturnType<typeof useSeen>;
   actions: Actions;
@@ -1333,12 +1856,15 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     }
   }
   const groupsByName = new Map(groups.map((group) => [group.name, group.sessions]));
-  const shownGroups = [...new Set([...groupsByName.keys(), ...extraGroups.keys()])]
-    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }) || (a < b ? -1 : 1));
-  const groupNames = [...new Set([
-    ...all.flatMap((s) => s.group && !s.archived ? [s.group] : []),
-    ...sidebarKeys.map((key) => placements[key]?.group).filter((group): group is string => !!group),
-  ])].sort((a, b) => a.localeCompare(b));
+  const shownGroups = [...new Set([...groupsByName.keys(), ...extraGroups.keys()])].sort(
+    (a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }) || (a < b ? -1 : 1),
+  );
+  const groupNames = [
+    ...new Set([
+      ...all.flatMap((s) => (s.group && !s.archived ? [s.group] : [])),
+      ...sidebarKeys.map((key) => placements[key]?.group).filter((group): group is string => !!group),
+    ]),
+  ].sort((a, b) => a.localeCompare(b));
   const unplaced = (key: string) => !placements[key]?.pinned && !placements[key]?.group;
   const agents = state.agents.filter((a) => unplaced(agentKey(a)));
   const [collapsed, toggleGroup] = useCollapsedGroups();
@@ -1433,10 +1959,11 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   );
   const extraRows = new Map(state.agents.map((agent) => [agentKey(agent), agentRow(agent)]));
   const extraSessions = new Map(state.agents.map((agent) => [agentKey(agent), conversationOf(agent, state.sessions)]));
-  const placedChats = (keys: string[]) => keys.flatMap((key) => {
-    const chat = extraSessions.get(key);
-    return chat ? [chat] : [];
-  });
+  const placedChats = (keys: string[]) =>
+    keys.flatMap((key) => {
+      const chat = extraSessions.get(key);
+      return chat ? [chat] : [];
+    });
   const { roots, tree, members } = sessionTrees([...pinned, ...active, ...groups.flatMap((group) => group.sessions)], row, state.sessions);
   const pinnedRoots = roots(pinned);
   const activeRoots = roots(active);
@@ -1451,28 +1978,53 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
         {collapseControl}
       </div>
       <div className="sidebar-top">
-        <button className="command-button" onClick={onNavigate} aria-label="Go to session or page" aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}>
+        <button
+          className="command-button"
+          onClick={onNavigate}
+          aria-label="Go to session or page"
+          aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}
+        >
           <Icon d={SEARCH} size={14} />
           <span className="command-text">Search or jump to</span>
           <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
         </button>
         <NewSessionButton state={state} actions={actions} mark={archivedMark} />
         {(approvals > 0 || route.page === "approvals") && (
-          <button className={`nav-row nav-approvals ${route.page === "approvals" ? "active" : ""}`} aria-current={route.page === "approvals" ? "page" : undefined} onClick={() => actions.go({ page: "approvals" })}>
+          <button
+            className={`nav-row nav-approvals ${route.page === "approvals" ? "active" : ""}`}
+            aria-current={route.page === "approvals" ? "page" : undefined}
+            onClick={() => actions.go({ page: "approvals" })}
+          >
             <Icon d={APPROVE} />
             Approvals
-            {approvals > 0 && <span className="nav-count" aria-label={`${approvals} waiting for you`}>{approvals}</span>}
+            {approvals > 0 && (
+              <span className="nav-count" aria-label={`${approvals} waiting for you`}>
+                {approvals}
+              </span>
+            )}
           </button>
         )}
-        <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
+        <button
+          className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`}
+          onClick={() => actions.go({ page: "automations" })}
+        >
           <Icon d={CLOCK} />
           Automations
-          {runsMark && <span className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={RUNS_MARK[runsMark]} title={RUNS_MARK[runsMark]} />}
+          {runsMark && (
+            <span
+              className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`}
+              role="img"
+              aria-label={RUNS_MARK[runsMark]}
+              title={RUNS_MARK[runsMark]}
+            />
+          )}
         </button>
         <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
           <Icon d={PLUG} />
           Connectors
-          {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />}
+          {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && (
+            <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />
+          )}
         </button>
         {!nativeMenu && (
           <>
@@ -1488,75 +2040,98 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
         )}
       </div>
       <div className="session-list-frame">
-      <div className="session-list" ref={sessionList}>
-        {agents.length > 0 && (
-          <div className="agent-dms" role="group" aria-label="Mates">
-            <SectionToggle label="Mates" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
-              {folded.has("agents") && <span className="muted">{agents.length}</span>}
-            </SectionToggle>
-            {!folded.has("agents") && agents.map(agentRow)}
-          </div>
-        )}
-        {(pinned.length > 0 || extraPinned.length > 0) && (
-          <div {...dropZone("pinned", { kind: "pinned" })}>
-            <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
-              {folded.has("pinned") && <FoldedMark sessions={[...pinnedMembers, ...placedChats(extraPinned)]} count={pinnedMembers.length + extraPinned.length} />}
-            </SectionToggle>
-            {!folded.has("pinned") && <>{pinnedRoots.map(tree)}{extraPinned.map((key) => extraRows.get(key))}</>}
-          </div>
-        )}
-        {(activeRoots.length > 0 || ungroupSlot) && (
-          <div {...dropZone("ungrouped", { kind: "ungrouped" })}>
-            {activeRoots.length > 0 && (
-              <SectionToggle label="Sessions" open={!folded.has("sessions")} onToggle={() => toggleSection("sessions")}>
-                {folded.has("sessions") && <FoldedMark sessions={members(activeRoots)} />}
+        <div className="session-list" ref={sessionList}>
+          {agents.length > 0 && (
+            <div className="agent-dms" role="group" aria-label="Mates">
+              <SectionToggle label="Mates" open={!folded.has("agents")} onToggle={() => toggleSection("agents")}>
+                {folded.has("agents") && <span className="muted">{agents.length}</span>}
               </SectionToggle>
-            )}
-            {!folded.has("sessions") && activeRoots.map(tree)}
-            {ungroupSlot && <div className="drop-slot">{dragged?.group ? "Drop here to remove from group" : "Drop here to unpin"}</div>}
-          </div>
-        )}
-        {all.length === 0 && <div className="empty">No sessions yet.</div>}
-        {shownGroups.map((name) => {
-          const sessions = groupsByName.get(name) ?? [];
-          const keys = extraGroups.get(name) ?? [];
-          const zone = dropZone(`group:${name}`, { kind: "group", name });
-          return (
-            <div key={name} {...zone} className={`${zone.className} group-zone`}>
-              <GroupHead
-                name={name}
-                count={sessions.length + keys.length}
-                open={!collapsed.has(name)}
-                onToggle={() => toggleGroup(name)}
-                mark={runsAttention([...sessions, ...placedChats(keys)])}
-                onMove={(group) => {
-                  for (const session of all) if (session.group === name) actions.setGroup(session.id, group);
-                  place(Object.keys(placements).filter((key) => placements[key].group === name), { group });
-                }}
-              />
-              {!collapsed.has(name) && <>{roots(sessions).map(tree)}{keys.map((key) => extraRows.get(key))}</>}
+              {!folded.has("agents") && agents.map(agentRow)}
             </div>
-          );
-        })}
-      </div>
-      {unreadAbove && (
-        <button type="button" className="unread-pill unread-pill-top" onClick={() => jumpToUnread("above")}>
-          <Icon d={ARROW_UP} size={12} />
-          Unread
-        </button>
-      )}
-      {unreadBelow && (
-        <button type="button" className="unread-pill unread-pill-bottom" onClick={() => jumpToUnread("below")}>
-          <Icon d={ARROW_DOWN} size={12} />
-          Unread
-        </button>
-      )}
+          )}
+          {(pinned.length > 0 || extraPinned.length > 0) && (
+            <div {...dropZone("pinned", { kind: "pinned" })}>
+              <SectionToggle label="Pinned" open={!folded.has("pinned")} onToggle={() => toggleSection("pinned")}>
+                {folded.has("pinned") && (
+                  <FoldedMark sessions={[...pinnedMembers, ...placedChats(extraPinned)]} count={pinnedMembers.length + extraPinned.length} />
+                )}
+              </SectionToggle>
+              {!folded.has("pinned") && (
+                <>
+                  {pinnedRoots.map(tree)}
+                  {extraPinned.map((key) => extraRows.get(key))}
+                </>
+              )}
+            </div>
+          )}
+          {(activeRoots.length > 0 || ungroupSlot) && (
+            <div {...dropZone("ungrouped", { kind: "ungrouped" })}>
+              {activeRoots.length > 0 && (
+                <SectionToggle label="Sessions" open={!folded.has("sessions")} onToggle={() => toggleSection("sessions")}>
+                  {folded.has("sessions") && <FoldedMark sessions={members(activeRoots)} />}
+                </SectionToggle>
+              )}
+              {!folded.has("sessions") && activeRoots.map(tree)}
+              {ungroupSlot && <div className="drop-slot">{dragged?.group ? "Drop here to remove from group" : "Drop here to unpin"}</div>}
+            </div>
+          )}
+          {all.length === 0 && <div className="empty">No sessions yet.</div>}
+          {shownGroups.map((name) => {
+            const sessions = groupsByName.get(name) ?? [];
+            const keys = extraGroups.get(name) ?? [];
+            const zone = dropZone(`group:${name}`, { kind: "group", name });
+            return (
+              <div key={name} {...zone} className={`${zone.className} group-zone`}>
+                <GroupHead
+                  name={name}
+                  count={sessions.length + keys.length}
+                  open={!collapsed.has(name)}
+                  onToggle={() => toggleGroup(name)}
+                  mark={runsAttention([...sessions, ...placedChats(keys)])}
+                  onMove={(group) => {
+                    for (const session of all) if (session.group === name) actions.setGroup(session.id, group);
+                    place(
+                      Object.keys(placements).filter((key) => placements[key].group === name),
+                      { group },
+                    );
+                  }}
+                />
+                {!collapsed.has(name) && (
+                  <>
+                    {roots(sessions).map(tree)}
+                    {keys.map((key) => extraRows.get(key))}
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {unreadAbove && (
+          <button type="button" className="unread-pill unread-pill-top" onClick={() => jumpToUnread("above")}>
+            <Icon d={ARROW_UP} size={12} />
+            Unread
+          </button>
+        )}
+        {unreadBelow && (
+          <button type="button" className="unread-pill unread-pill-bottom" onClick={() => jumpToUnread("below")}>
+            <Icon d={ARROW_DOWN} size={12} />
+            Unread
+          </button>
+        )}
       </div>
     </nav>
   );
 }
 
-function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expand }: {
+function SidebarRail({
+  state,
+  actions,
+  seen,
+  layout,
+  nativeMenu,
+  onImport,
+  expand,
+}: {
   state: State;
   actions: Actions;
   seen: ReturnType<typeof useSeen>;
@@ -1574,7 +2149,13 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
   const ids = new Set(listed.map((s) => s.id));
   const sessions = listed.filter((s) => !s.parent || !ids.has(s.parent));
   const place = (label: string, icon: string, page: Route, active: boolean, mark?: ReactNode) => (
-    <button className={`rail-item ${active ? "active" : ""}`} aria-label={label} title={label} aria-current={active ? "page" : undefined} onClick={() => actions.go(page)}>
+    <button
+      className={`rail-item ${active ? "active" : ""}`}
+      aria-label={label}
+      title={label}
+      aria-current={active ? "page" : undefined}
+      onClick={() => actions.go(page)}
+    >
       <Icon d={icon} size={17} />
       {mark}
     </button>
@@ -1589,15 +2170,36 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
       <div className="rail-places">
         {place("New session", PLUS, { page: "new" }, route.page === "new")}
         {(approvals > 0 || route.page === "approvals") &&
-          place(approvals > 0 ? `Approvals · ${approvals} waiting for you` : "Approvals", APPROVE, { page: "approvals" }, route.page === "approvals",
-            approvals > 0 ? <span className="rail-count" aria-hidden="true">{approvals}</span> : undefined)}
-        {place(runsMark ? `Automations · ${RUNS_MARK[runsMark]}` : "Automations", CLOCK, { page: "automations" }, route.page === "automations" || route.page === "automation" || inRun,
-          runsMark ? dot(runsMark) : undefined)}
-        {place(asksConnector ? "Connectors · A session asks for a connector" : "Connectors", PLUG, { page: "connectors" }, route.page === "connectors",
-          asksConnector ? dot("approval") : undefined)}
+          place(
+            approvals > 0 ? `Approvals · ${approvals} waiting for you` : "Approvals",
+            APPROVE,
+            { page: "approvals" },
+            route.page === "approvals",
+            approvals > 0 ? (
+              <span className="rail-count" aria-hidden="true">
+                {approvals}
+              </span>
+            ) : undefined,
+          )}
+        {place(
+          runsMark ? `Automations · ${RUNS_MARK[runsMark]}` : "Automations",
+          CLOCK,
+          { page: "automations" },
+          route.page === "automations" || route.page === "automation" || inRun,
+          runsMark ? dot(runsMark) : undefined,
+        )}
+        {place(
+          asksConnector ? "Connectors · A session asks for a connector" : "Connectors",
+          PLUG,
+          { page: "connectors" },
+          route.page === "connectors",
+          asksConnector ? dot("approval") : undefined,
+        )}
         {!nativeMenu && (
           <>
-            <button className="rail-item" aria-label="Import" title="Import" onClick={onImport}><Icon d={IMPORT} size={17} /></button>
+            <button className="rail-item" aria-label="Import" title="Import" onClick={onImport}>
+              <Icon d={IMPORT} size={17} />
+            </button>
             {place("Settings", GEAR, { page: "settings" }, route.page === "settings")}
           </>
         )}
@@ -1607,7 +2209,9 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
           <div className="rail-group" role="group" aria-label="Mates">
             {state.agents.map((agent) => {
               const { chat, asks, mark, detail } = agentRowInfo(state, agent, seen);
-              const active = (route.page === "agent" && route.id === agent.id) || (route.page === "session" && (route.id === agent.chat || !!agent.previous?.includes(route.id)));
+              const active =
+                (route.page === "agent" && route.id === agent.id) ||
+                (route.page === "session" && (route.id === agent.chat || !!agent.previous?.includes(route.id)));
               return (
                 <button
                   key={agent.id}
@@ -1643,7 +2247,10 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
                   aria-label={label}
                   title={label}
                   aria-current={active ? "page" : undefined}
-                  onClick={() => { seen.markRead(s.id); actions.go({ page: "session", id: s.id }); }}
+                  onClick={() => {
+                    seen.markRead(s.id);
+                    actions.go({ page: "session", id: s.id });
+                  }}
                 >
                   <span className="row-engine">
                     <EngineIcon engine={s.engine} size={16} />
@@ -1667,7 +2274,12 @@ function HostStatusChip({ state, actions, id }: { state: State; actions: Actions
   const summary = hasStats ? `${pct(stats.cpu)} · ${pct((stats.memUsed / stats.memTotal) * 100)}` : HOST_STATE_LABEL[status];
   const detail = hasStats ? `${HOST_STATE_LABEL[status]} · CPU ${pct(stats.cpu)} · Memory ${pct((stats.memUsed / stats.memTotal) * 100)}` : summary;
   return (
-    <button className="btn-quiet usage-chip host-status-chip" onClick={() => actions.go({ page: "hosts", host: id })} title={detail} aria-label={`${name} status · ${detail}`}>
+    <button
+      className="btn-quiet usage-chip host-status-chip"
+      onClick={() => actions.go({ page: "hosts", host: id })}
+      title={detail}
+      aria-label={`${name} status · ${detail}`}
+    >
       <span className={`dot host-dot-${status}`} aria-hidden="true" />
       <span className="host-name">{name}</span>
       {id !== "local" && <Cloud size={12} />}
@@ -1676,8 +2288,7 @@ function HostStatusChip({ state, actions, id }: { state: State; actions: Actions
   );
 }
 
-const hostPressure = (h: Host) =>
-  h.pressure !== undefined ? !!h.pressure : h.load > h.cores || h.memUsed / h.memTotal > 0.9;
+const hostPressure = (h: Host) => (h.pressure !== undefined ? !!h.pressure : h.load > h.cores || h.memUsed / h.memTotal > 0.9);
 
 export function effortFor(model: ModelInfo | undefined, wanted: string): string {
   if (!model) return wanted;
@@ -1706,7 +2317,9 @@ export function PermissionPicker({ engine, value, onChange }: { engine: Engine; 
       </button>
       {open && (
         <AnchoredPopover anchor={anchor} label="Permissions" onClose={() => setOpen(false)}>
-          <div className="popover-heading"><strong>Permissions</strong></div>
+          <div className="popover-heading">
+            <strong>Permissions</strong>
+          </div>
           <div className="permission-menu choice-menu" role="menu">
             {PERMISSIONS.map((p) => (
               <button
@@ -1748,7 +2361,14 @@ export function EffortPicker({ models, value, onChange }: { models: Models; valu
   if (efforts.length === 0) return null;
   return (
     <div className="picker">
-      <button ref={anchor} className="btn-quiet" aria-haspopup="true" aria-expanded={open} aria-label={`Effort ${capitalize(value.effort)}`} onClick={() => setOpen(!open)}>
+      <button
+        ref={anchor}
+        className="btn-quiet"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={`Effort ${capitalize(value.effort)}`}
+        onClick={() => setOpen(!open)}
+      >
         <span>{capitalize(value.effort)}</span>
         <span className="muted">
           <Icon d={CHEVRON_DOWN} size={12} />
@@ -1756,7 +2376,9 @@ export function EffortPicker({ models, value, onChange }: { models: Models; valu
       </button>
       {open && (
         <AnchoredPopover anchor={anchor} label="Effort" onClose={() => setOpen(false)}>
-          <div className="popover-heading"><strong>Effort</strong></div>
+          <div className="popover-heading">
+            <strong>Effort</strong>
+          </div>
           <div className="effort-menu choice-menu" role="menu" aria-label="Effort">
             {efforts.map((e) => (
               <button
@@ -1817,7 +2439,12 @@ export function AccountPicker({
         onClick={() => setOpen(!open)}
       >
         <span className="account-avatar" aria-hidden="true">
-          {name.trim().split(/\s+/).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("")}
+          {name
+            .trim()
+            .split(/\s+/)
+            .slice(0, 2)
+            .map((word) => word[0]?.toUpperCase())
+            .join("")}
         </span>
         <span className="account-trigger-name">
           {ENGINE_NAME[engine]} · {name}
@@ -1887,7 +2514,13 @@ export function AccountPicker({
 
 const STANDARD_SPEED = { id: "default", name: "Standard", description: "Default speed" };
 
-function SpeedOptions({ options, selected, onChange, onBack, nextTurn }: {
+function SpeedOptions({
+  options,
+  selected,
+  onChange,
+  onBack,
+  nextTurn,
+}: {
   options: NonNullable<ModelInfo["serviceTiers"]>;
   selected: string;
   onChange(value: string): void;
@@ -1897,7 +2530,9 @@ function SpeedOptions({ options, selected, onChange, onBack, nextTurn }: {
   return (
     <>
       <div className="popover-heading speed-heading">
-        <button className="btn-icon" aria-label="Back to models" onClick={onBack}><Icon d="M15 18l-6-6 6-6" /></button>
+        <button className="btn-icon" aria-label="Back to models" onClick={onBack}>
+          <Icon d="M15 18l-6-6 6-6" />
+        </button>
         <strong>Codex speed</strong>
       </div>
       {nextTurn && <p className="muted small speed-note">Applies to the next turn.</p>}
@@ -1947,20 +2582,24 @@ export function ModelPicker(props: {
     models: modelsForAccount(models[engine] ?? [], props.accounts?.[engine], engine === value.engine ? value.model : undefined),
   }));
   const filterable = catalog.reduce((n, entry) => n + entry.models.length, 0) > 12;
-  const matches = filtering ? catalog.flatMap(({ engine, models: list }) => {
-    const found = list.filter((m) => {
-      const names = `${ENGINE_NAME[engine]} ${m.name} ${m.id} ${modelLabel(m, true)}`.toLowerCase();
-      return words.every((word) => names.includes(word));
-    });
-    return found.length ? [{ engine, models: found }] : [];
-  }) : catalog;
+  const matches = filtering
+    ? catalog.flatMap(({ engine, models: list }) => {
+        const found = list.filter((m) => {
+          const names = `${ENGINE_NAME[engine]} ${m.name} ${m.id} ${modelLabel(m, true)}`.toLowerCase();
+          return words.every((word) => names.includes(word));
+        });
+        return found.length ? [{ engine, models: found }] : [];
+      })
+    : catalog;
   const popover = useRef<HTMLDivElement>(null);
   const selectedRow = useRef<HTMLButtonElement>(null);
   const current = models[value.engine]?.find((m) => m.id === value.model);
   const label = modelName(models, value.engine, value.model);
   const currentProvider = value.engine === "opencode" ? modelProvider({ id: value.model }) : "";
-  const speedOptions = value.engine === "codex" && props.speed && current?.serviceTiers?.length
-    ? [STANDARD_SPEED, ...current.serviceTiers.filter((tier) => tier.id !== STANDARD_SPEED.id)] : [];
+  const speedOptions =
+    value.engine === "codex" && props.speed && current?.serviceTiers?.length
+      ? [STANDARD_SPEED, ...current.serviceTiers.filter((tier) => tier.id !== STANDARD_SPEED.id)]
+      : [];
   const selectedSpeed = speedOptions.find((tier) => tier.id === props.speed?.value) ?? STANDARD_SPEED;
   const speedOpen = showSpeed && speedOptions.length > 0;
   useLayoutEffect(() => {
@@ -2000,14 +2639,23 @@ export function ModelPicker(props: {
         </span>
       </button>
       {open && (
-        <AnchoredPopover anchor={anchor} label={speedOpen ? "Codex speed" : "Model"} variant={speedOpen ? "speed-panel" : "model-panel"} onClose={close} onEscape={speedOpen ? backToModel : undefined}>
+        <AnchoredPopover
+          anchor={anchor}
+          label={speedOpen ? "Codex speed" : "Model"}
+          variant={speedOpen ? "speed-panel" : "model-panel"}
+          onClose={close}
+          onEscape={speedOpen ? backToModel : undefined}
+        >
           {speedOpen ? (
             <SpeedOptions
               options={speedOptions}
               selected={selectedSpeed.id}
               nextTurn={props.speed?.nextTurn}
               onBack={backToModel}
-              onChange={(tier) => { props.speed?.onChange(tier); backToModel(); }}
+              onChange={(tier) => {
+                props.speed?.onChange(tier);
+                backToModel();
+              }}
             />
           ) : (
             <>
@@ -2086,15 +2734,29 @@ export function ModelPicker(props: {
                             const providerFolded = engine === "opencode" && !filtering && group.id !== currentProvider && !providersExpanded.includes(group.id);
                             if (providerFolded) {
                               return (
-                                <button key={group.id} className="btn-text picker-fold provider-fold" aria-expanded={false} onClick={() => setProvidersExpanded([...providersExpanded, group.id])}>
-                                  <span>{group.name} · {group.models.length} {group.models.length === 1 ? "model" : "models"}</span>
-                                  <span className="muted"><Icon d={CHEVRON_RIGHT} size={12} /></span>
+                                <button
+                                  key={group.id}
+                                  className="btn-text picker-fold provider-fold"
+                                  aria-expanded={false}
+                                  onClick={() => setProvidersExpanded([...providersExpanded, group.id])}
+                                >
+                                  <span>
+                                    {group.name} · {group.models.length} {group.models.length === 1 ? "model" : "models"}
+                                  </span>
+                                  <span className="muted">
+                                    <Icon d={CHEVRON_RIGHT} size={12} />
+                                  </span>
                                 </button>
                               );
                             }
                             return (
                               <div key={group.id} className="model-provider-group">
-                                {engine === "opencode" && <div className="picker-head model-provider-head"><span>{group.name}</span><span>{group.models.length}</span></div>}
+                                {engine === "opencode" && (
+                                  <div className="picker-head model-provider-head">
+                                    <span>{group.name}</span>
+                                    <span>{group.models.length}</span>
+                                  </div>
+                                )}
                                 {group.models.map((m) => {
                                   const isCurrent = engine === value.engine && m.id === value.model;
                                   return (
@@ -2127,9 +2789,7 @@ export function ModelPicker(props: {
                     </div>
                   );
                 })}
-                {filtering && matches.length === 0 && (
-                  <div className="picker-empty">No models match “{filter}”.</div>
-                )}
+                {filtering && matches.length === 0 && <div className="picker-empty">No models match “{filter}”.</div>}
               </div>
             </>
           )}
@@ -2255,8 +2915,7 @@ export function Composer(props: {
     el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
   }, [text]);
 
-  const patch = (key: string, change: Partial<PendingFile>) =>
-    setFiles((list) => list.map((f) => (f.key === key ? { ...f, ...change } : f)));
+  const patch = (key: string, change: Partial<PendingFile>) => setFiles((list) => list.map((f) => (f.key === key ? { ...f, ...change } : f)));
 
   const settle = (key: string, entry: Upload) =>
     entry.promise.then(
@@ -2412,11 +3071,12 @@ export function Composer(props: {
     void skillScope.load(skillScope.host, skillScope.cwd).then((entries) => {
       if (live) setCatalog({ scope: skillKey, entries });
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+    };
   }, [showSkills, skillKey]);
-  const matchingSkills = showSkills && catalog?.scope === skillKey
-    ? catalog.entries.filter((skill) => skill.name.startsWith(skillQuery ?? "")).slice(0, 8)
-    : [];
+  const matchingSkills =
+    showSkills && catalog?.scope === skillKey ? catalog.entries.filter((skill) => skill.name.startsWith(skillQuery ?? "")).slice(0, 8) : [];
   useEffect(() => setPick(0), [skillQuery, matchingSkills.length]);
   const chooseSkill = (skill: PromptSkill) => {
     const value = `/${skill.name} `;
@@ -2555,7 +3215,8 @@ export function Composer(props: {
       {offered.length > 0 && (
         <div className="mention-list" id="mention-list" role="listbox" aria-label="Mates">
           {offered.map((a, i) => (
-            <button className={`picker-item menu-item ${i === pick ? "active" : ""}`}
+            <button
+              className={`picker-item menu-item ${i === pick ? "active" : ""}`}
               key={a.id}
               id={`mention-${a.id}`}
               role="option"
@@ -2574,9 +3235,16 @@ export function Composer(props: {
       {matchingSkills.length > 0 && (
         <div className="mention-list" id="skill-list" role="listbox" aria-label="Skills">
           {matchingSkills.map((skill, i) => (
-            <button key={skill.name} id={`skill-${skill.name}`} type="button"
-              className={`picker-item menu-item ${i === pick ? "active" : ""}`} role="option" aria-selected={i === pick}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => chooseSkill(skill)}>
+            <button
+              key={skill.name}
+              id={`skill-${skill.name}`}
+              type="button"
+              className={`picker-item menu-item ${i === pick ? "active" : ""}`}
+              role="option"
+              aria-selected={i === pick}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => chooseSkill(skill)}
+            >
               <span className="mention-name">/{skill.name}</span>
               {skill.description && <span className="muted small mention-about">{skill.description}</span>}
             </button>
@@ -2593,7 +3261,13 @@ export function Composer(props: {
         aria-autocomplete={props.mentions || props.skills ? "list" : undefined}
         aria-expanded={props.mentions || props.skills ? offered.length + matchingSkills.length > 0 : undefined}
         aria-controls={matchingSkills.length ? "skill-list" : offered.length ? "mention-list" : undefined}
-        aria-activedescendant={matchingSkills.length ? `skill-${matchingSkills[Math.min(pick, matchingSkills.length - 1)].name}` : offered.length ? `mention-${offered[Math.min(pick, offered.length - 1)].id}` : undefined}
+        aria-activedescendant={
+          matchingSkills.length
+            ? `skill-${matchingSkills[Math.min(pick, matchingSkills.length - 1)].name}`
+            : offered.length
+              ? `mention-${offered[Math.min(pick, offered.length - 1)].id}`
+              : undefined
+        }
         onChange={(e) => {
           setText(e.target.value);
           setCaret(e.target.selectionStart ?? e.target.value.length);
@@ -2612,11 +3286,22 @@ export function Composer(props: {
       />
       <div ref={toolbar} className={`composer-row ${props.settings ? "session-toolbar" : ""}`}>
         <div className="composer-controls">
-          <button className="btn-icon attach-btn" aria-label="Attach files" disabled={!props.upload} title={props.upload ? "Attach files" : "Attachments are not supported here"} onClick={() => picker.current?.click()}>
+          <button
+            className="btn-icon attach-btn"
+            aria-label="Attach files"
+            disabled={!props.upload}
+            title={props.upload ? "Attach files" : "Attachments are not supported here"}
+            onClick={() => picker.current?.click()}
+          >
             <Icon d={PAPERCLIP} size={16} />
           </button>
           {props.onDesign && (
-            <button className="btn-icon attach-btn design-btn" aria-label="New design with Claude" title="New design with Claude: a Claude design sub-session beside this one" onClick={props.onDesign}>
+            <button
+              className="btn-icon attach-btn design-btn"
+              aria-label="New design with Claude"
+              title="New design with Claude: a Claude design sub-session beside this one"
+              onClick={props.onDesign}
+            >
               <EngineIcon engine="claude" size={16} />
             </button>
           )}
@@ -2681,12 +3366,16 @@ export function Composer(props: {
               )}
               {compact && setupOpen && (
                 <AnchoredPopover anchor={setup} label={props.setupTitle ?? "Session setup"} variant="session-setup-popover" onClose={() => setSetupOpen(false)}>
-                  <div className="popover-heading"><strong>{props.setupTitle ?? "Session setup"}</strong></div>
+                  <div className="popover-heading">
+                    <strong>{props.setupTitle ?? "Session setup"}</strong>
+                  </div>
                   <div className="setup-options">{props.children}</div>
                 </AnchoredPopover>
               )}
             </div>
-          ) : props.children}
+          ) : (
+            props.children
+          )}
         </div>
         {!props.settings && <span className="spacer" />}
         <button
@@ -2874,8 +3563,15 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
   useEffect(() => {
     if (!image) return;
     let live = true;
-    load(a).then((u) => { if (live) setUrl(u); }, () => {});
-    return () => { live = false; };
+    load(a).then(
+      (u) => {
+        if (live) setUrl(u);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
   }, [a.id, image]);
   return (
     <>
@@ -2886,9 +3582,13 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
         title={a.name}
         onClick={() => setOpen(true)}
       >
-        {url ? <img src={url} alt={a.name} /> : (
+        {url ? (
+          <img src={url} alt={a.name} />
+        ) : (
           <>
-            <span className="attachment-icon"><Icon d={FILE} size={16} /></span>
+            <span className="attachment-icon">
+              <Icon d={FILE} size={16} />
+            </span>
             <span className="attachment-text">
               <span className="attachment-name">{a.name}</span>
               <span className="attachment-meta">{humanSize(a.size)}</span>
@@ -2896,15 +3596,33 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
           </>
         )}
       </button>
-      {open && <AttachmentPreview key={a.id} name={a.name} image={image && gallery ? attachedImage(a) : undefined} load={() => load(a)} onClose={() => setOpen(false)} />}
+      {open && (
+        <AttachmentPreview
+          key={a.id}
+          name={a.name}
+          image={image && gallery ? attachedImage(a) : undefined}
+          load={() => load(a)}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </>
   );
 }
 
 const NEW_TASK_DRAFT = "new";
 
-function NewSession({ state, actions, parent, onUsageAccount }: { state: State; actions: Actions; parent?: SessionMeta; onUsageAccount(account: UsageAccount): void }) {
-  const [host, setHost] = useState(() => parent ? hostOf(parent) : loadHost());
+function NewSession({
+  state,
+  actions,
+  parent,
+  onUsageAccount,
+}: {
+  state: State;
+  actions: Actions;
+  parent?: SessionMeta;
+  onUsageAccount(account: UsageAccount): void;
+}) {
+  const [host, setHost] = useState(() => (parent ? hostOf(parent) : loadHost()));
   const target = parent ? hostOf(parent) : host === "local" || !state.connected || state.hosts.some((h) => h.id === host) ? host : "local";
   const draftKey = parent ? `new:${parent.id}` : NEW_TASK_DRAFT;
   const online = hostOnline(state, target);
@@ -2914,10 +3632,13 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
   const [loggingIn, setLoggingIn] = useState(false);
   const [choice, setChoice] = useState<Choice>(() => loadChoice(modelsOn(state, target), target, host));
   const choicePicked = useRef(false);
-  const choose = (next: Choice) => { choicePicked.current = true; setChoice(next); };
+  const choose = (next: Choice) => {
+    choicePicked.current = true;
+    setChoice(next);
+  };
   const [speed, setSpeed] = useState(STANDARD_SPEED.id);
   const tiers = choice.engine === "codex" ? models.codex?.find((model) => model.id === choice.model)?.serviceTiers : undefined;
-  const serviceTier = tiers?.length ? tiers.find((tier) => tier.id === speed)?.id ?? STANDARD_SPEED.id : undefined;
+  const serviceTier = tiers?.length ? (tiers.find((tier) => tier.id === speed)?.id ?? STANDARD_SPEED.id) : undefined;
   const accounts = accountsOn(state, target);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const pickKey = (engine: Engine) => `yard.account.${target}.${engine}`;
@@ -2957,7 +3678,8 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
     const changed = previousTarget.current !== target;
     if (changed) choicePicked.current = false;
     setChoice((current) => {
-      const next = changed || (!choicePicked.current && loadDefaults("sessions")?.host === host) ? loadChoice(models, target, host) : validChoice(models, current);
+      const next =
+        changed || (!choicePicked.current && loadDefaults("sessions")?.host === host) ? loadChoice(models, target, host) : validChoice(models, current);
       return next.engine === current.engine && next.model === current.model && next.effort === current.effort ? current : next;
     });
     if (previousTarget.current !== target) setCwd(loadFolder(target) || workspace);
@@ -2997,7 +3719,11 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
     if (routed) {
       if (!routed.rest && !attachments.length) return false;
       setPending(true);
-      const r = await actions.askAgent(routed.agent.id, routed.rest, attachments.map((a) => a.id));
+      const r = await actions.askAgent(
+        routed.agent.id,
+        routed.rest,
+        attachments.map((a) => a.id),
+      );
       setPending(false);
       if (r.error) {
         setAgentError(r.error);
@@ -3032,7 +3758,11 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
     <div className="new">
       <div className="new-inner">
         <h1>{parent ? "New linked session" : "What should we work on?"}</h1>
-        {parent && <button className="btn-text" onClick={() => actions.go({ page: "session", id: parent.id })}>Open parent {parent.title}</button>}
+        {parent && (
+          <button className="btn-text" onClick={() => actions.go({ page: "session", id: parent.id })}>
+            Open parent {parent.title}
+          </button>
+        )}
         <Composer
           placeholder="Describe the task"
           rows={1}
@@ -3042,22 +3772,45 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
           target={uploadTarget}
           skills={{ host: target, cwd, load: actions.listSkills }}
           upload={actions.upload}
-            transcribe={actions.transcribe}
-            voiceReady={actions.voiceReady}
+          transcribe={actions.transcribe}
+          voiceReady={actions.voiceReady}
           onSubmit={start}
           voice={{ scope: draftKey, cue: null, approval: false, carry: true }}
           mentions={parent ? undefined : state.agents}
           mentionHint={toAgent}
-          settings={setupSettings(modelName(models, choice.engine, choice.model), accountName(accounts, choice.engine, selectedAccount), shownEffort(models, choice.engine, choice.model, choice.effort), permission)}
+          settings={setupSettings(
+            modelName(models, choice.engine, choice.model),
+            accountName(accounts, choice.engine, selectedAccount),
+            shownEffort(models, choice.engine, choice.model, choice.effort),
+            permission,
+          )}
           busy={pending || !online || !choice.model || !cwd || gone}
         >
-          <ModelPicker models={models} value={choice} engines={pickerEngines(models, choice.engine)} onChange={choose} speed={{ value: speed, onChange: setSpeed }} accounts={picks} />
-          <AccountPicker state={state} host={target} engine={choice.engine} account={picks[choice.engine]} onPick={pickAccount} onManage={() => actions.go({ page: "hosts", host: target, tab: "engines" })} />
+          <ModelPicker
+            models={models}
+            value={choice}
+            engines={pickerEngines(models, choice.engine)}
+            onChange={choose}
+            speed={{ value: speed, onChange: setSpeed }}
+            accounts={picks}
+          />
+          <AccountPicker
+            state={state}
+            host={target}
+            engine={choice.engine}
+            account={picks[choice.engine]}
+            onPick={pickAccount}
+            onManage={() => actions.go({ page: "hosts", host: target, tab: "engines" })}
+          />
           <EffortPicker models={models} value={choice} onChange={(effort) => choose({ ...choice, effort })} />
           <PermissionPicker engine={choice.engine} value={permission} onChange={setPermission} />
         </Composer>
         <div className="new-chips">
-          {parent ? <span className="muted small">{hostName(state, target)}</span> : <HostPicker state={state} value={target} onChange={setHost} onAddHost={() => actions.go({ page: "hosts" })} />}
+          {parent ? (
+            <span className="muted small">{hostName(state, target)}</span>
+          ) : (
+            <HostPicker state={state} value={target} onChange={setHost} onAddHost={() => actions.go({ page: "hosts" })} />
+          )}
           <FolderPicker
             host={target}
             home={home}
@@ -3068,17 +3821,19 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
             listDirs={actions.listDirs}
             onChange={setCwd}
           />
-          {isRepo && (
-            <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={startBase} onChange={setBase} />
-          )}
+          {isRepo && <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={startBase} onChange={setBase} />}
           <span className="spacer" />
           {target !== "local" && !online ? (
             <span className="muted small">{hostName(state, target)} is offline</span>
-          ) : cwd && branchList && (gone ? (
-            <span className="bad small">This folder no longer exists</span>
           ) : (
-            <span className="muted small">{isRepo ? "New worktree" : "Works in the folder itself"}</span>
-          ))}
+            cwd &&
+            branchList &&
+            (gone ? (
+              <span className="bad small">This folder no longer exists</span>
+            ) : (
+              <span className="muted small">{isRepo ? "New worktree" : "Works in the folder itself"}</span>
+            ))
+          )}
         </div>
         {agentError && (
           <div className="small error-line" role="alert">
@@ -3087,7 +3842,14 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
         )}
         <EngineNotice state={state} host={target} engine={choice.engine} account={picks[choice.engine]} onLogin={() => setLoggingIn(true)} />
         {loggingIn && (
-          <LoginDialog state={state} actions={actions} host={target} engine={choice.engine} account={picks[choice.engine]} onClose={() => setLoggingIn(false)} />
+          <LoginDialog
+            state={state}
+            actions={actions}
+            host={target}
+            engine={choice.engine}
+            account={picks[choice.engine]}
+            onClose={() => setLoggingIn(false)}
+          />
         )}
       </div>
     </div>
@@ -3128,10 +3890,13 @@ function ChipMenu(props: {
         <Icon d={CHEVRON_DOWN} size={12} />
       </button>
       {open && (
-        <AnchoredPopover anchor={anchor} label={props.menuLabel} variant={`chip-popover${props.wide ? " chip-popover-wide" : ""}`} onClose={() => setOpen(false)}>
-          <div className="chip-menu-content">
-            {props.children}
-          </div>
+        <AnchoredPopover
+          anchor={anchor}
+          label={props.menuLabel}
+          variant={`chip-popover${props.wide ? " chip-popover-wide" : ""}`}
+          onClose={() => setOpen(false)}
+        >
+          <div className="chip-menu-content">{props.children}</div>
         </AnchoredPopover>
       )}
     </div>
@@ -3162,7 +3927,12 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
       {state.hosts.map((h) => {
         const online = hostOnline(state, h.id);
         return (
-          <button key={h.id} className={`picker-item menu-item ${value === h.id ? "active" : ""}`} disabled={!online && !props.allowOffline} onClick={() => pick(h.id)}>
+          <button
+            key={h.id}
+            className={`picker-item menu-item ${value === h.id ? "active" : ""}`}
+            disabled={!online && !props.allowOffline}
+            onClick={() => pick(h.id)}
+          >
             <Icon d={CLOUD} />
             <span className="menu-label">{h.name}</span>
             {!online && <span className="muted small menu-aside">{h.status === "error" ? "unreachable" : h.status}</span>}
@@ -3178,8 +3948,7 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
   );
 }
 
-const tauriInvoke = (): ((cmd: string, args: object) => Promise<unknown>) | undefined =>
-  (window as any).__TAURI__?.core?.invoke;
+const tauriInvoke = (): ((cmd: string, args: object) => Promise<unknown>) | undefined => (window as any).__TAURI__?.core?.invoke;
 
 const parentOf = (path: string) => (path.lastIndexOf("/") <= 0 ? "/" : path.slice(0, path.lastIndexOf("/")));
 const joinPath = (dir: string, name: string) => (dir.endsWith("/") ? dir + name : `${dir}/${name}`);
@@ -3287,7 +4056,15 @@ export function FolderPicker(props: {
   };
 
   return (
-    <ChipMenu icon={<Icon d={FOLDER} />} label={value ? baseName(value) : (props.placeholder ?? "Choose a folder")} menuLabel="Folders" title={value} open={open} setOpen={setOpen} wide>
+    <ChipMenu
+      icon={<Icon d={FOLDER} />}
+      label={value ? baseName(value) : (props.placeholder ?? "Choose a folder")}
+      menuLabel="Folders"
+      title={value}
+      open={open}
+      setOpen={setOpen}
+      wide
+    >
       <input
         className="menu-search"
         autoFocus
@@ -3343,7 +4120,13 @@ export function FolderPicker(props: {
         )}
         {browsing && !listing && <div className="picker-empty">Loading…</div>}
         {!browsing && rows.length === 0 && (
-          <div className="picker-empty">{!projects && !query ? "Loading…" : query ? "No folder matches. Start with / or ~ to type a path." : "No folders here yet. Start with / or ~ to type a path."}</div>
+          <div className="picker-empty">
+            {!projects && !query
+              ? "Loading…"
+              : query
+                ? "No folder matches. Start with / or ~ to type a path."
+                : "No folders here yet. Start with / or ~ to type a path."}
+          </div>
         )}
       </div>
       {(!browsing || invoke) && <div className="menu-divider" />}
@@ -3435,7 +4218,14 @@ function useSlackNames(items: Item[], agentId: string | undefined, actions: Acti
   return names;
 }
 
-function SessionView({ meta, state, actions, before, embedded, draggedSession }: {
+function SessionView({
+  meta,
+  state,
+  actions,
+  before,
+  embedded,
+  draggedSession,
+}: {
   meta: SessionMeta;
   state: State;
   actions: Actions;
@@ -3468,7 +4258,10 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   useEffect(() => setWorkspace(false), [wide]);
   const thread = state.threads[meta.id];
   const items = thread?.items ?? [];
-  const imageSession = useMemo(() => ({ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, images: sessionImages(items) }), [meta.id, meta.engine, actions, items]);
+  const imageSession = useMemo(
+    () => ({ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, images: sessionImages(items) }),
+    [meta.id, meta.engine, actions, items],
+  );
   const slackNames = useSlackNames(items, meta.agent ?? undefined, actions);
   const changes = state.changes[meta.id];
   const busy = meta.status === "running" || meta.status === "needs_approval";
@@ -3530,10 +4323,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const place = state.slack?.places?.find((p) => p.sessionId === meta.id);
   const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
-  const actor = useMemo<ActivityActor>(
-    () => (agent ? { kind: "agent", agent } : { kind: "engine", engine: meta.engine }),
-    [agent, meta.engine],
-  );
+  const actor = useMemo<ActivityActor>(() => (agent ? { kind: "agent", agent } : { kind: "engine", engine: meta.engine }), [agent, meta.engine]);
   const mate = !!agent;
   const rows = useMemo(() => layout(items, running, mate), [items, running, mate]);
   const hasLiveWork = working && rows.some((r) => (r.type === "work" && r.live) || (r.type === "activity" && !!r.live));
@@ -3557,9 +4347,14 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const editPending = selectedArtifact?.kind === "artifact" && selectedArtifact.pendingEdit != null;
   const plan = busy ? items.find((item) => item.kind === "artifact" && item.artifact.kind === "todo") : undefined;
   const artifactPrevious = selectedArtifact?.kind === "artifact" ? selectedArtifact.previous : undefined;
-  const boardActivity = artifact?.kind === "board" && running && items.slice(items.findLastIndex(item => item.kind === "turn")).some(item =>
-    item.kind === "tool" && item.state === "running" && item.toolKind === "board")
-    ? `${ENGINE_NAME[meta.engine]} is updating a board` : undefined;
+  const boardActivity =
+    artifact?.kind === "board" &&
+    running &&
+    items
+      .slice(items.findLastIndex((item) => item.kind === "turn"))
+      .some((item) => item.kind === "tool" && item.state === "running" && item.toolKind === "board")
+      ? `${ENGINE_NAME[meta.engine]} is updating a board`
+      : undefined;
   const expanded = wide && canvas && !!artifact;
   const collapseCanvas = () => {
     setCanvas(false);
@@ -3625,13 +4420,21 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     const routed = mentionable ? leadingMention(text, state.agents) : null;
     if (routed && routed.agent.id !== agent?.id) {
       if (!routed.rest && !attachments.length) return false;
-      const r = await actions.askAgent(routed.agent.id, routed.rest, attachments.map((a) => a.id));
+      const r = await actions.askAgent(
+        routed.agent.id,
+        routed.rest,
+        attachments.map((a) => a.id),
+      );
       return r.error ? false : undefined;
     }
     pinned.current = true;
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
-    actions.send(meta.id, text, attachments.map((a) => a.id));
+    actions.send(
+      meta.id,
+      text,
+      attachments.map((a) => a.id),
+    );
   };
   const toAgent = (other: Agent) => (other.id === agent?.id ? null : `Goes to ${other.name}, not this ${agent ? "conversation" : "session"}`);
   const answerKeys = useMemo(() => {
@@ -3659,286 +4462,421 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
           {item.kind === "assistant" && item.at != null && <span className="msg-time">{hourOf(item.at)}</span>}
         </div>
       )}
-    {item.kind === "connector" ? (
-      <ConnectCard item={item} meta={meta} state={state} actions={actions} />
-    ) : item.kind === "design" ? (
-      <DesignCard item={item} meta={meta} state={state} actions={actions} />
-    ) : item.kind === "design_handback" ? (
-      <HandbackCard h={item.handback} meta={meta} actions={actions} />
-    ) : item.kind === "note" && item.session && state.sessions[item.session]?.kind === "design" && state.sessions[item.session]?.parent === meta.id ? (
-      <>
-        <div className="note design-started"><EngineIcon engine="claude" size={13} /> You started a Claude design sub-session.</div>
-        <DesignLive child={state.sessions[item.session]!} state={state} actions={actions} />
-      </>
-    ) : item.kind === "user" && (item.origin?.kind === "connector" || item.origin?.kind === "design") ? null : (
-    <ItemView
-      item={item}
-      link={handoffs[item.key]}
-      onOpen={(id) => actions.go({ page: "session", id })}
-      queued={meta.status === "queued"}
-      starting={starting}
-      loadAttachment={loadAttachment}
-      onStart={() => {
-        if (starting) return;
-        setStarting(true);
-        actions.startNow(meta.id);
-      }}
-      onDecide={(id, d, answers) => actions.approve(meta.id, id, d, answers)}
-      asker={ENGINE_NAME[meta.engine]}
-      agents={state.agents}
-      names={slackNames}
-      mate={mate}
-    />
-    )}
+      {item.kind === "connector" ? (
+        <ConnectCard item={item} meta={meta} state={state} actions={actions} />
+      ) : item.kind === "design" ? (
+        <DesignCard item={item} meta={meta} state={state} actions={actions} />
+      ) : item.kind === "design_handback" ? (
+        <HandbackCard h={item.handback} meta={meta} actions={actions} />
+      ) : item.kind === "note" && item.session && state.sessions[item.session]?.kind === "design" && state.sessions[item.session]?.parent === meta.id ? (
+        <>
+          <div className="note design-started">
+            <EngineIcon engine="claude" size={13} /> You started a Claude design sub-session.
+          </div>
+          <DesignLive child={state.sessions[item.session]!} state={state} actions={actions} />
+        </>
+      ) : item.kind === "user" && (item.origin?.kind === "connector" || item.origin?.kind === "design") ? null : (
+        <ItemView
+          item={item}
+          link={handoffs[item.key]}
+          onOpen={(id) => actions.go({ page: "session", id })}
+          queued={meta.status === "queued"}
+          starting={starting}
+          loadAttachment={loadAttachment}
+          onStart={() => {
+            if (starting) return;
+            setStarting(true);
+            actions.startNow(meta.id);
+          }}
+          onDecide={(id, d, answers) => actions.approve(meta.id, id, d, answers)}
+          asker={ENGINE_NAME[meta.engine]}
+          agents={state.agents}
+          names={slackNames}
+          mate={mate}
+        />
+      )}
     </Fragment>
   );
 
   return (
     <FileLinks.Provider value={openFile}>
-    <SessionImages.Provider value={imageSession}>
-    <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
-    <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
-      <main
-        className={`thread${linkDrop ? " session-link-drop" : ""}`}
-        inert={expanded && !canvasChat}
-        onDragOver={(event) => {
-          const id = draggedSession?.current;
-          const child = id ? state.sessions[id] : undefined;
-          if (!online || !child || !dragHasSession(event.dataTransfer) || !canLinkSession(child, meta, state.sessions)) return;
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-          setLinkDrop(true);
-        }}
-        onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setLinkDrop(false);
-        }}
-        onDrop={(event) => {
-          setLinkDrop(false);
-          const id = event.dataTransfer.getData(SESSION_DRAG_TYPE);
-          const child = state.sessions[id];
-          if (!online || !child || id !== draggedSession?.current || !canLinkSession(child, meta, state.sessions)) return;
-          event.preventDefault();
-          actions.linkSession(child.id, meta.id);
-        }}
-      >
-        {agent ? (
-          <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
-            {busy && online && !meta.slackAccess && (
-              <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
-                Stop
-              </button>
-            )}
-            {!noPane &&
-              (wide ? (
-                <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
-                  <Icon d={RIGHT_PANEL} size={18} />
-                </button>
+      <SessionImages.Provider value={imageSession}>
+        <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
+          <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
+            <main
+              className={`thread${linkDrop ? " session-link-drop" : ""}`}
+              inert={expanded && !canvasChat}
+              onDragOver={(event) => {
+                const id = draggedSession?.current;
+                const child = id ? state.sessions[id] : undefined;
+                if (!online || !child || !dragHasSession(event.dataTransfer) || !canLinkSession(child, meta, state.sessions)) return;
+                event.preventDefault();
+                event.dataTransfer.dropEffect = "move";
+                setLinkDrop(true);
+              }}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setLinkDrop(false);
+              }}
+              onDrop={(event) => {
+                setLinkDrop(false);
+                const id = event.dataTransfer.getData(SESSION_DRAG_TYPE);
+                const child = state.sessions[id];
+                if (!online || !child || id !== draggedSession?.current || !canLinkSession(child, meta, state.sessions)) return;
+                event.preventDefault();
+                actions.linkSession(child.id, meta.id);
+              }}
+            >
+              {agent ? (
+                <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
+                  {busy && online && !meta.slackAccess && (
+                    <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
+                      Stop
+                    </button>
+                  )}
+                  {!noPane &&
+                    (wide ? (
+                      <button
+                        className="btn-icon workspace-toggle-desktop"
+                        aria-label={workspaceLabel}
+                        title={workspaceLabel}
+                        aria-controls="session-workspace"
+                        aria-expanded={workspaceShown}
+                        onClick={() => {
+                          collapseCanvas();
+                          setWorkspaceCollapsed(!workspaceCollapsed);
+                        }}
+                      >
+                        <Icon d={RIGHT_PANEL} size={18} />
+                      </button>
+                    ) : (
+                      <button
+                        className="btn-text workspace-toggle"
+                        ref={workspaceOpenButton}
+                        aria-controls="session-workspace"
+                        aria-expanded={workspaceShown}
+                        onClick={openWorkspace}
+                      >
+                        Workspace
+                      </button>
+                    ))}
+                </AgentBar>
               ) : (
-                <button className="btn-text workspace-toggle" ref={workspaceOpenButton} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={openWorkspace}>Workspace</button>
-              ))}
-          </AgentBar>
-        ) : (
-        <header className="bar">
-          <MenuButton />
-          <h1>{meta.title}</h1>
-          <code className="muted">{meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}</code>
-          <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} onReview={() => actions.go({ page: "review", id: meta.id })} />
-          {sessionAccount && (
-            <span className="muted small session-account" title="The account this session runs under. It can't be changed mid-session.">
-              {sessionAccount}
-            </span>
-          )}
-          {host !== "local" && (
-            <span className="muted small bar-host">
-              <Cloud size={13} />
-              {hostName(state, host)}
-              {!online && " · offline"}
-            </span>
-          )}
-          <span className="spacer" />
-          <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
-          {wide ? (
-            <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
-              <Icon d={RIGHT_PANEL} size={18} />
-            </button>
-          ) : (
-            <button className="btn-icon workspace-toggle" ref={workspaceOpenButton} aria-label="Workspace" title="Workspace" aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={openWorkspace}><Icon d={RIGHT_PANEL} size={18} /></button>
-          )}
-          {busy && online && (
-            <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
-              Stop
-            </button>
-          )}
-          {online && (
-            <DeleteButton
-              key={meta.id}
-              worktree={!!(meta.branch && meta.repo)}
-              onConfirm={(removeWorktree) => actions.remove(meta.id, removeWorktree)}
-            />
-          )}
-          {linkDrop && <div className="session-link-drop-note" role="status">Drop to link to this session</div>}
-        </header>
-        )}
-        <div
-          className="scroll"
-          ref={scroller}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            pinned.current = stillPinned(pinned.current, lastTop.current, el.scrollTop, el.scrollHeight - el.scrollTop - el.clientHeight);
-            lastTop.current = el.scrollTop;
-          }}
-        >
-          <div className={mate ? "column mate-thread" : "column"}
-            style={paint ? { "--mate-bubble-fill": paint.fill, "--mate-bubble-ink": paint.ink } as CSSProperties : undefined}>
-            {place && agent && !embedded && (
-            <div className="note agent-earlier">
-              {place.name}
-              {slackRoute && <button className="btn-text note-link" onClick={() => actions.go(slackRoute)}>Open Slack conversation</button>}
-              <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
-                Back to {agent.name}
-              </button>
-            </div>
-          )}
-          {before}
-            {rows.map((row) => row.type === "artifacts" ? (
-              <div key={row.key} className="artifact-cards">
-                {row.entries.map((entry) => <ArtifactCard key={entry.key} reference={entry.artifact} selected={entry.artifact.id === artifact?.id} actions={actions} onOpen={openArtifact} />)}
+                <header className="bar">
+                  <MenuButton />
+                  <h1>{meta.title}</h1>
+                  <code className="muted">{meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}</code>
+                  <SessionPullRequest
+                    sessionId={meta.id}
+                    online={online}
+                    busy={busy}
+                    pr={state.pr[meta.id]}
+                    load={actions.loadPr}
+                    onReview={() => actions.go({ page: "review", id: meta.id })}
+                  />
+                  {sessionAccount && (
+                    <span className="muted small session-account" title="The account this session runs under. It can't be changed mid-session.">
+                      {sessionAccount}
+                    </span>
+                  )}
+                  {host !== "local" && (
+                    <span className="muted small bar-host">
+                      <Cloud size={13} />
+                      {hostName(state, host)}
+                      {!online && " · offline"}
+                    </span>
+                  )}
+                  <span className="spacer" />
+                  <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
+                  {wide ? (
+                    <button
+                      className="btn-icon workspace-toggle-desktop"
+                      aria-label={workspaceLabel}
+                      title={workspaceLabel}
+                      aria-controls="session-workspace"
+                      aria-expanded={workspaceShown}
+                      onClick={() => {
+                        collapseCanvas();
+                        setWorkspaceCollapsed(!workspaceCollapsed);
+                      }}
+                    >
+                      <Icon d={RIGHT_PANEL} size={18} />
+                    </button>
+                  ) : (
+                    <button
+                      className="btn-icon workspace-toggle"
+                      ref={workspaceOpenButton}
+                      aria-label="Workspace"
+                      title="Workspace"
+                      aria-controls="session-workspace"
+                      aria-expanded={workspaceShown}
+                      onClick={openWorkspace}
+                    >
+                      <Icon d={RIGHT_PANEL} size={18} />
+                    </button>
+                  )}
+                  {busy && online && (
+                    <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
+                      Stop
+                    </button>
+                  )}
+                  {online && (
+                    <DeleteButton
+                      key={meta.id}
+                      worktree={!!(meta.branch && meta.repo)}
+                      onConfirm={(removeWorktree) => actions.remove(meta.id, removeWorktree)}
+                    />
+                  )}
+                  {linkDrop && (
+                    <div className="session-link-drop-note" role="status">
+                      Drop to link to this session
+                    </div>
+                  )}
+                </header>
+              )}
+              <div
+                className="scroll"
+                ref={scroller}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  pinned.current = stillPinned(pinned.current, lastTop.current, el.scrollTop, el.scrollHeight - el.scrollTop - el.clientHeight);
+                  lastTop.current = el.scrollTop;
+                }}
+              >
+                <div
+                  className={mate ? "column mate-thread" : "column"}
+                  style={paint ? ({ "--mate-bubble-fill": paint.fill, "--mate-bubble-ink": paint.ink } as CSSProperties) : undefined}
+                >
+                  {place && agent && !embedded && (
+                    <div className="note agent-earlier">
+                      {place.name}
+                      {slackRoute && (
+                        <button className="btn-text note-link" onClick={() => actions.go(slackRoute)}>
+                          Open Slack conversation
+                        </button>
+                      )}
+                      <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
+                        Back to {agent.name}
+                      </button>
+                    </div>
+                  )}
+                  {before}
+                  {rows.map((row) =>
+                    row.type === "artifacts" ? (
+                      <div key={row.key} className="artifact-cards">
+                        {row.entries.map((entry) => (
+                          <ArtifactCard
+                            key={entry.key}
+                            reference={entry.artifact}
+                            selected={entry.artifact.id === artifact?.id}
+                            actions={actions}
+                            onOpen={openArtifact}
+                          />
+                        ))}
+                      </div>
+                    ) : (
+                      <ActivityRow
+                        key={row.key}
+                        row={row}
+                        render={renderItem}
+                        widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />}
+                        working={working}
+                        since={turnStart}
+                        actor={actor}
+                      />
+                    ),
+                  )}
+                  {meta.claudeResumeAt && (
+                    <div className="note" role="status">
+                      Claude reached its five-hour limit. This session resumes at {hourOf(meta.claudeResumeAt)}.
+                      {online && (
+                        <button className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>
+                          Cancel resume
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {working && !hasLiveWork && <LiveActivity entries={[]} since={turnStart} actor={actor} showWaitingRows={!mate} />}
+                  {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
+                  {!busy && !!meta.background?.length && (
+                    <LiveActivity
+                      entries={[]}
+                      since={null}
+                      actor={actor}
+                      sublabel={meta.background.length === 1 ? "1 subagent still working…" : `${meta.background.length} subagents still working…`}
+                    />
+                  )}
+                </div>
               </div>
-            ) : (
-              <ActivityRow
-                key={row.key}
-                row={row}
-                render={renderItem}
-                widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />}
-                working={working}
-                since={turnStart}
-                actor={actor}
-              />
-            ))}
-            {meta.claudeResumeAt && (
-              <div className="note" role="status">
-                Claude reached its five-hour limit. This session resumes at {hourOf(meta.claudeResumeAt)}.
-                {online && <button className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>Cancel resume</button>}
-              </div>
-            )}
-            {working && !hasLiveWork && <LiveActivity entries={[]} since={turnStart} actor={actor} showWaitingRows={!mate} />}
-            {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
-            {!busy && !!meta.background?.length && (
-              <LiveActivity
-                entries={[]}
-                since={null}
-                actor={actor}
-                sublabel={meta.background.length === 1 ? "1 subagent still working…" : `${meta.background.length} subagents still working…`}
-              />
-            )}
-          </div>
-        </div>
-        {online && !earlier && <QuoteReply sessionId={meta.id} />}
-        {earlier ? (
-          <div className="dock">
-            <div className="muted small offline-note agent-earlier-dock">
-              {agent!.name} moved to {hostName(state, agent!.host || "local")}; this conversation stays here to read.
-              <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent!.id })}>
-                Open its conversation
-              </button>
-            </div>
-          </div>
-        ) : (
-        <div className="dock">
-          {!online && (
-            <div className="muted small offline-note">
-              {agent ? `${agent.name} runs on ${hostName(state, host)}, which is offline. Messages can't be sent until it is back.` : `${hostName(state, host)} is offline. This session comes back when it reconnects.`}
-            </div>
-          )}
-          {online && <EngineNotice state={state} host={host} engine={meta.engine} account={accountOf(meta)} onLogin={() => setLoggingIn(true)} />}
-          {loggingIn && (
-            <LoginDialog state={state} actions={actions} host={host} engine={meta.engine} account={accountOf(meta)} onClose={() => setLoggingIn(false)} />
-          )}
-          {online && (
-            <PendingList
-              pending={meta.pending ?? []}
-              busy={busy}
-              hint={queuedHint(meta.engine)}
-              onSteer={meta.status === "running" && canSteer(meta.engine) ? (id) => actions.steerQueued(meta.id, id) : undefined}
-              onEdit={(id) => actions.unqueue(meta.id, id)}
-              onRemove={(id) => actions.unqueue(meta.id, id, true)}
-            />
-          )}
-          {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
-          {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
-          {agentMove.confirm}
-          {designing && <DesignBriefDialog session={meta} state={state} actions={actions} onClose={() => setDesigning(false)} />}
-          {agentEdit.error && (
-            <div className="small error-line agent-edit-error" role="alert">
-              {agentEdit.error}
-            </div>
-          )}
-          {plan?.kind === "artifact" && <TodoProgress reference={plan.artifact} actions={actions} onOpen={openArtifact} />}
-          <Composer
-            placeholder={!online ? "Offline" : meta.status === "queued" ? "Queued: Start anyway to reply" : busy ? "Queue a message for the mate" : agent ? `Reply to ${agent.name}` : "Reply"}
-            mentions={mentionable ? state.agents : undefined}
-            mentionHint={toAgent}
-            rows={1}
-            busy={meta.status === "queued" || !online}
-            queueing={busy ? sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine) : undefined}
-            onEditLastQueued={() => {
-              const last = meta.pending?.[meta.pending.length - 1];
-              if (!last) return false;
-              actions.unqueue(meta.id, last.id);
-              return true;
-            }}
-            appendFor={meta.id}
-            target={uploadTarget}
-            skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
-            upload={actions.upload}
-            transcribe={actions.transcribe}
-            voiceReady={actions.voiceReady}
-            onSubmit={submit}
-            voice={voice}
-            settings={agent ? agentSettings(state, agent) : setupSettings(modelName(models, meta.engine, meta.model), accountName(accounts, meta.engine, accountOf(meta)), shownEffort(models, meta.engine, meta.model, meta.effort), meta.permission)}
-            setupTitle={agent ? "Mate setup" : undefined}
-            onDesign={!agent && meta.kind !== "design" && online ? () => setDesigning(true) : undefined}
-          >
-            {agent ? (
-              <AgentRunPickers
-                state={state}
+              {online && !earlier && <QuoteReply sessionId={meta.id} />}
+              {earlier ? (
+                <div className="dock">
+                  <div className="muted small offline-note agent-earlier-dock">
+                    {agent!.name} moved to {hostName(state, agent!.host || "local")}; this conversation stays here to read.
+                    <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent!.id })}>
+                      Open its conversation
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="dock">
+                  {!online && (
+                    <div className="muted small offline-note">
+                      {agent
+                        ? `${agent.name} runs on ${hostName(state, host)}, which is offline. Messages can't be sent until it is back.`
+                        : `${hostName(state, host)} is offline. This session comes back when it reconnects.`}
+                    </div>
+                  )}
+                  {online && <EngineNotice state={state} host={host} engine={meta.engine} account={accountOf(meta)} onLogin={() => setLoggingIn(true)} />}
+                  {loggingIn && (
+                    <LoginDialog
+                      state={state}
+                      actions={actions}
+                      host={host}
+                      engine={meta.engine}
+                      account={accountOf(meta)}
+                      onClose={() => setLoggingIn(false)}
+                    />
+                  )}
+                  {online && (
+                    <PendingList
+                      pending={meta.pending ?? []}
+                      busy={busy}
+                      hint={queuedHint(meta.engine)}
+                      onSteer={meta.status === "running" && canSteer(meta.engine) ? (id) => actions.steerQueued(meta.id, id) : undefined}
+                      onEdit={(id) => actions.unqueue(meta.id, id)}
+                      onRemove={(id) => actions.unqueue(meta.id, id, true)}
+                    />
+                  )}
+                  {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
+                  {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
+                  {agentMove.confirm}
+                  {designing && <DesignBriefDialog session={meta} state={state} actions={actions} onClose={() => setDesigning(false)} />}
+                  {agentEdit.error && (
+                    <div className="small error-line agent-edit-error" role="alert">
+                      {agentEdit.error}
+                    </div>
+                  )}
+                  {plan?.kind === "artifact" && <TodoProgress reference={plan.artifact} actions={actions} onOpen={openArtifact} />}
+                  <Composer
+                    placeholder={
+                      !online
+                        ? "Offline"
+                        : meta.status === "queued"
+                          ? "Queued: Start anyway to reply"
+                          : busy
+                            ? "Queue a message for the mate"
+                            : agent
+                              ? `Reply to ${agent.name}`
+                              : "Reply"
+                    }
+                    mentions={mentionable ? state.agents : undefined}
+                    mentionHint={toAgent}
+                    rows={1}
+                    busy={meta.status === "queued" || !online}
+                    queueing={busy ? (sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine)) : undefined}
+                    onEditLastQueued={() => {
+                      const last = meta.pending?.[meta.pending.length - 1];
+                      if (!last) return false;
+                      actions.unqueue(meta.id, last.id);
+                      return true;
+                    }}
+                    appendFor={meta.id}
+                    target={uploadTarget}
+                    skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
+                    upload={actions.upload}
+                    transcribe={actions.transcribe}
+                    voiceReady={actions.voiceReady}
+                    onSubmit={submit}
+                    voice={voice}
+                    settings={
+                      agent
+                        ? agentSettings(state, agent)
+                        : setupSettings(
+                            modelName(models, meta.engine, meta.model),
+                            accountName(accounts, meta.engine, accountOf(meta)),
+                            shownEffort(models, meta.engine, meta.model, meta.effort),
+                            meta.permission,
+                          )
+                    }
+                    setupTitle={agent ? "Mate setup" : undefined}
+                    onDesign={!agent && meta.kind !== "design" && online ? () => setDesigning(true) : undefined}
+                  >
+                    {agent ? (
+                      <AgentRunPickers
+                        state={state}
+                        actions={actions}
+                        agent={agent}
+                        save={agentEdit.save}
+                        onHost={agentMove.pick}
+                        speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
+                      />
+                    ) : (
+                      <>
+                        <ModelPicker
+                          models={models}
+                          value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
+                          engines={pickerEngines(models, meta.engine)}
+                          onChange={(c) => actions.setModel(meta.id, c.model, c.effort)}
+                          speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
+                          handoff={{ blocked: busy, onConfirm: (c) => actions.handoff(meta.id, c.engine, c.model, c.effort) }}
+                          accounts={{ [meta.engine]: accountOf(meta) }}
+                        />
+                        <AccountPicker state={state} host={host} engine={meta.engine} account={accountOf(meta)} onManage={() => actions.go({ page: "new" })} />
+                        <EffortPicker
+                          models={models}
+                          value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
+                          onChange={(effort) => actions.setModel(meta.id, meta.model, effort)}
+                        />
+                        <PermissionPicker engine={meta.engine} value={meta.permission ?? "ask"} onChange={(p) => actions.setPermission(meta.id, p)} />
+                      </>
+                    )}
+                  </Composer>
+                </div>
+              )}
+            </main>
+            {(!noPane || (wide && artifact)) && (
+              <WorkPane
+                key={meta.id}
+                shown={workspaceShown || expanded}
+                connected={online}
                 actions={actions}
-                agent={agent}
-                save={agentEdit.save}
-                onHost={agentMove.pick}
-                speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
+                meta={meta}
+                state={state}
+                items={items}
+                closeButton={workspaceCloseButton}
+                onClose={closeWorkspace}
+                file={openedFile}
+                onOpenFile={openFile}
+                onCloseFile={() => setOpenedFile(null)}
+                artifact={wide ? artifact : undefined}
+                artifactPrevious={artifactPrevious}
+                boardActivity={boardActivity}
+                artifactNonce={artifactTab?.nonce}
+                artifactOnly={noPane}
+                artifactEditPending={editPending}
+                onCloseArtifact={closeArtifact}
+                onOpenArtifact={openArtifact}
+                expanded={expanded}
+                chatOpen={canvasChat}
+                onExpand={() => (expanded ? collapseCanvas() : setCanvas(true))}
+                onChat={() => setCanvasChat(!canvasChat)}
               />
-            ) : (
-            <>
-            <ModelPicker
-              models={models}
-              value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
-              engines={pickerEngines(models, meta.engine)}
-              onChange={(c) => actions.setModel(meta.id, c.model, c.effort)}
-              speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
-              handoff={{ blocked: busy, onConfirm: (c) => actions.handoff(meta.id, c.engine, c.model, c.effort) }}
-              accounts={{ [meta.engine]: accountOf(meta) }}
-            />
-            <AccountPicker state={state} host={host} engine={meta.engine} account={accountOf(meta)} onManage={() => actions.go({ page: "new" })} />
-            <EffortPicker models={models} value={{ engine: meta.engine, model: meta.model, effort: meta.effort }} onChange={(effort) => actions.setModel(meta.id, meta.model, effort)} />
-            <PermissionPicker engine={meta.engine} value={meta.permission ?? "ask"} onChange={(p) => actions.setPermission(meta.id, p)} />
-            </>
             )}
-          </Composer>
-        </div>
-        )}
-      </main>
-      {(!noPane || (wide && artifact)) && <WorkPane
-        key={meta.id} shown={workspaceShown || expanded} connected={online} actions={actions} meta={meta} state={state} items={items}
-        closeButton={workspaceCloseButton} onClose={closeWorkspace} file={openedFile} onOpenFile={openFile} onCloseFile={() => setOpenedFile(null)}
-        artifact={wide ? artifact : undefined} artifactPrevious={artifactPrevious} boardActivity={boardActivity} artifactNonce={artifactTab?.nonce} artifactOnly={noPane} artifactEditPending={editPending}
-        onCloseArtifact={closeArtifact} onOpenArtifact={openArtifact} expanded={expanded} chatOpen={canvasChat}
-        onExpand={() => expanded ? collapseCanvas() : setCanvas(true)} onChat={() => setCanvasChat(!canvasChat)}
-      />}
-      {!wide && artifact && <ArtifactSheet key={artifact.id} reference={artifact} previous={artifactPrevious} activity={boardActivity} editPending={editPending} actions={actions} openArtifact={openArtifact} onClose={closeArtifact} />}
-    </div>
-    </MarkdownSession.Provider>
-    </SessionImages.Provider>
+            {!wide && artifact && (
+              <ArtifactSheet
+                key={artifact.id}
+                reference={artifact}
+                previous={artifactPrevious}
+                activity={boardActivity}
+                editPending={editPending}
+                actions={actions}
+                openArtifact={openArtifact}
+                onClose={closeArtifact}
+              />
+            )}
+          </div>
+        </MarkdownSession.Provider>
+      </SessionImages.Provider>
     </FileLinks.Provider>
   );
 }
@@ -3986,7 +4924,13 @@ function QuoteReply({ sessionId }: { sessionId: string }) {
       if (!box || box !== answerOf(sel!.focusNode) || !text.trim()) return setAt(null);
       const r = sel!.getRangeAt(0).getBoundingClientRect();
       const below = r.top < 48 || window.matchMedia("(hover: none)").matches;
-      setAt({ left: Math.min(Math.max(r.left + r.width / 2, 48), window.innerWidth - 48), top: below ? r.bottom : r.top, below, text, range: sel!.getRangeAt(0).cloneRange() });
+      setAt({
+        left: Math.min(Math.max(r.left + r.width / 2, 48), window.innerWidth - 48),
+        top: below ? r.bottom : r.top,
+        below,
+        text,
+        range: sel!.getRangeAt(0).cloneRange(),
+      });
     };
     document.addEventListener("selectionchange", update);
     window.addEventListener("scroll", update, true);
@@ -4016,7 +4960,14 @@ function QuoteReply({ sessionId }: { sessionId: string }) {
   );
 }
 
-function PendingList({ pending, busy, hint, onSteer, onEdit, onRemove }: {
+function PendingList({
+  pending,
+  busy,
+  hint,
+  onSteer,
+  onEdit,
+  onRemove,
+}: {
   pending: PendingMessage[];
   busy: boolean;
   hint: string;
@@ -4033,9 +4984,23 @@ function PendingList({ pending, busy, hint, onSteer, onEdit, onRemove }: {
         return (
           <div className="pending-row" key={p.id}>
             <span className="pending-text">{text || quotes.map((q) => q.note || q.text).join(" ") || p.attachments?.map((a) => a.name).join(", ")}</span>
-            {quotes.length > 0 && <span className="muted small">{quotes.some((q) => q.note) ? (quotes.length === 1 ? "1 comment" : `${quotes.length} comments`) : quotes.length === 1 ? "1 quote" : `${quotes.length} quotes`}</span>}
+            {quotes.length > 0 && (
+              <span className="muted small">
+                {quotes.some((q) => q.note)
+                  ? quotes.length === 1
+                    ? "1 comment"
+                    : `${quotes.length} comments`
+                  : quotes.length === 1
+                    ? "1 quote"
+                    : `${quotes.length} quotes`}
+              </span>
+            )}
             {!!p.attachments?.length && <span className="muted small">{p.attachments.length === 1 ? "1 file" : `${p.attachments.length} files`}</span>}
-            {onSteer && !(p.origin?.kind === "slack" && p.origin.fromCrew === true) && <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>Steer</button>}
+            {onSteer && !(p.origin?.kind === "slack" && p.origin.fromCrew === true) && (
+              <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>
+                Steer
+              </button>
+            )}
             <button className="btn-text pending-action" aria-label="Edit" title="Back to the reply box (↑)" onClick={() => onEdit(p.id)}>
               Edit
             </button>
@@ -4139,53 +5104,56 @@ export function CopyBlock({ text, className, label = "Copy" }: { text: string; c
 
 type OnDecide = (requestId: string, decision: "allow" | "allow_always" | "deny", answers?: Record<string, string>) => void;
 
-export function ApprovalCard({ item, onDecide, asker }: {
-  item: Extract<Item, {kind: "approval"}>;
-  onDecide: OnDecide;
-  asker?: string;
-}) {
+export function ApprovalCard({ item, onDecide, asker }: { item: Extract<Item, { kind: "approval" }>; onDecide: OnDecide; asker?: string }) {
   if (item.questions?.length) return <QuestionCard item={item} questions={item.questions} onDecide={onDecide} asker={asker ?? "The mate"} />;
   const slackAccess = item.approvalKind === "slackAccess";
   return (
-        <div className="approval">
-          <div className="approval-title">{slackAccess ? "Approve tool access for this Slack request?" : item.approvalKind === "command" ? "Allow this command?" : "Allow this?"}</div>
-          <div className="approval-what-row">
-            {slackAccess ? <span className="approval-what">{item.title}</span> : <code className="approval-what">{item.title}</code>}
-            {item.approvalKind === "command" && item.title.trim() && <CopyButton text={item.title} label="Copy command" />}
-          </div>
-          {item.detail && <div className="muted small">{item.detail}</div>}
-          {slackAccess && item.decision === null && !item.unanswered && (
-            <div className="muted small">Always allow approves this request and grants Plan only for future requests to this mate.</div>
-          )}
-          {item.decision === null && !item.unanswered ? (
-            <div className="row">
-              <button className="btn-primary" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow")}>
-                {slackAccess ? "Approve once" : "Allow once"}
-              </button>
-              <button className="btn" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow_always")}>
-                {slackAccess ? `Always allow ${item.detail}` : "Always allow"}
-              </button>
-              <button className="btn-text" disabled={item.sending} onClick={() => onDecide(item.requestId, "deny")}>
-                Deny
-              </button>
-            </div>
-          ) : (
-            <div className="muted small">
-              {item.decision === null
-                ? "Not answered before the turn ended"
-                : item.decision === "deny"
-                  ? "Denied"
-                  : item.decision === "allow_always"
-                    ? "Always allowed"
-                    : "Allowed"}
-            </div>
-          )}
+    <div className="approval">
+      <div className="approval-title">
+        {slackAccess ? "Approve tool access for this Slack request?" : item.approvalKind === "command" ? "Allow this command?" : "Allow this?"}
+      </div>
+      <div className="approval-what-row">
+        {slackAccess ? <span className="approval-what">{item.title}</span> : <code className="approval-what">{item.title}</code>}
+        {item.approvalKind === "command" && item.title.trim() && <CopyButton text={item.title} label="Copy command" />}
+      </div>
+      {item.detail && <div className="muted small">{item.detail}</div>}
+      {slackAccess && item.decision === null && !item.unanswered && (
+        <div className="muted small">Always allow approves this request and grants Plan only for future requests to this mate.</div>
+      )}
+      {item.decision === null && !item.unanswered ? (
+        <div className="row">
+          <button className="btn-primary" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow")}>
+            {slackAccess ? "Approve once" : "Allow once"}
+          </button>
+          <button className="btn" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow_always")}>
+            {slackAccess ? `Always allow ${item.detail}` : "Always allow"}
+          </button>
+          <button className="btn-text" disabled={item.sending} onClick={() => onDecide(item.requestId, "deny")}>
+            Deny
+          </button>
         </div>
-);
+      ) : (
+        <div className="muted small">
+          {item.decision === null
+            ? "Not answered before the turn ended"
+            : item.decision === "deny"
+              ? "Denied"
+              : item.decision === "allow_always"
+                ? "Always allowed"
+                : "Allowed"}
+        </div>
+      )}
+    </div>
+  );
 }
 
-function QuestionCard({ item, questions, onDecide, asker }: {
-  item: Extract<Item, {kind: "approval"}>;
+function QuestionCard({
+  item,
+  questions,
+  onDecide,
+  asker,
+}: {
+  item: Extract<Item, { kind: "approval" }>;
   questions: Question[];
   onDecide: OnDecide;
   asker: string;
@@ -4208,38 +5176,42 @@ function QuestionCard({ item, questions, onDecide, asker }: {
             </div>
             {open ? (
               <>
-                {q.options.length > 0 && <div className="question-options" role={q.multiSelect ? "group" : "radiogroup"} aria-label={q.question}>
-                  {q.options.map((o) => (
-                    <button
-                      key={o.label}
-                      type="button"
-                      role={q.multiSelect ? "checkbox" : "radio"}
-                      aria-checked={pick.labels.includes(o.label)}
-                      className="question-option"
-                      disabled={item.sending}
-                      onClick={() => set(q, toggle(q, pick, o.label))}
-                    >
-                      <span className={`question-mark ${q.multiSelect ? "question-mark-box" : ""}`} aria-hidden="true" />
-                      <span className="question-option-words">
-                        <span className="question-option-label">{o.label}</span>
-                        {o.description && <span className="muted small">{o.description}</span>}
-                      </span>
-                    </button>
-                  ))}
-                </div>}
-                {q.other !== false && <input
-                  className="field question-other"
-                  type={q.secret ? "password" : "text"}
-                  autoComplete="off"
-                  placeholder={!q.options.length ? "Your answer" : q.multiSelect ? "Something else (optional)" : "Something else"}
-                  aria-label={q.options.length ? `Something else: ${q.question}` : `Answer: ${q.question}`}
-                  value={pick.other}
-                  disabled={item.sending}
-                  onChange={(e) => set(q, typeOther(q, pick, e.target.value))}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && answers && !item.sending) onDecide(item.requestId, "allow", answers);
-                  }}
-                />}
+                {q.options.length > 0 && (
+                  <div className="question-options" role={q.multiSelect ? "group" : "radiogroup"} aria-label={q.question}>
+                    {q.options.map((o) => (
+                      <button
+                        key={o.label}
+                        type="button"
+                        role={q.multiSelect ? "checkbox" : "radio"}
+                        aria-checked={pick.labels.includes(o.label)}
+                        className="question-option"
+                        disabled={item.sending}
+                        onClick={() => set(q, toggle(q, pick, o.label))}
+                      >
+                        <span className={`question-mark ${q.multiSelect ? "question-mark-box" : ""}`} aria-hidden="true" />
+                        <span className="question-option-words">
+                          <span className="question-option-label">{o.label}</span>
+                          {o.description && <span className="muted small">{o.description}</span>}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {q.other !== false && (
+                  <input
+                    className="field question-other"
+                    type={q.secret ? "password" : "text"}
+                    autoComplete="off"
+                    placeholder={!q.options.length ? "Your answer" : q.multiSelect ? "Something else (optional)" : "Something else"}
+                    aria-label={q.options.length ? `Something else: ${q.question}` : `Answer: ${q.question}`}
+                    value={pick.other}
+                    disabled={item.sending}
+                    onChange={(e) => set(q, typeOther(q, pick, e.target.value))}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && answers && !item.sending) onDecide(item.requestId, "allow", answers);
+                    }}
+                  />
+                )}
                 {q.multiSelect && <div className="muted small">Choose any that apply.</div>}
               </>
             ) : (
@@ -4272,11 +5244,13 @@ function QuestionCard({ item, questions, onDecide, asker }: {
   );
 }
 
-export function QueueNotice({ reason, starting, onStart }: {reason: string; starting: boolean; onStart(): void}) {
+export function QueueNotice({ reason, starting, onStart }: { reason: string; starting: boolean; onStart(): void }) {
   return (
     <div className="queued-line">
       <span>Queued: {reason}.</span>
-      <button className="btn" disabled={starting} onClick={onStart}>Start anyway</button>
+      <button className="btn" disabled={starting} onClick={onStart}>
+        Start anyway
+      </button>
     </div>
   );
 }
@@ -4352,16 +5326,19 @@ function ItemView(props: {
       return (
         <div className={notice ? "user-message user-message-notice" : "user-message"}>
           {origin && (
-            <div className={`origin-badge origin-${item.origin!.kind}`} title={item.origin!.kind === "slack" ? "Its answer is posted back to the Slack thread." : undefined}>
+            <div
+              className={`origin-badge origin-${item.origin!.kind}`}
+              title={item.origin!.kind === "slack" ? "Its answer is posted back to the Slack thread." : undefined}
+            >
               {from ? <AgentAvatar agent={from} size="xs" /> : <span className="origin-dot" aria-hidden="true" />}
               {origin.text}
             </div>
           )}
           {item.attachments?.length ? (
             <div className="attachments attachments-sent">
-            {item.attachments.map((a) => (
-              <SentAttachment key={a.id} attachment={a} load={props.loadAttachment} />
-            ))}
+              {item.attachments.map((a) => (
+                <SentAttachment key={a.id} attachment={a} load={props.loadAttachment} />
+              ))}
             </div>
           ) : null}
           {item.text && (notice ? <WatchedNotice notice={notice} names={props.names ?? {}} /> : <UserBubble text={item.text} />)}
@@ -4411,7 +5388,11 @@ function ItemView(props: {
     case "error":
       return <div className="error-line">{item.message}</div>;
     case "queued":
-      return props.queued ? <QueueNotice reason={item.reason} starting={props.starting} onStart={props.onStart} /> : <div className="queued-line">Was queued: {item.reason}.</div>;
+      return props.queued ? (
+        <QueueNotice reason={item.reason} starting={props.starting} onStart={props.onStart} />
+      ) : (
+        <div className="queued-line">Was queued: {item.reason}.</div>
+      );
   }
 }
 
@@ -4443,8 +5424,29 @@ function FileDiff({ file }: { file: ChangedFile }) {
 }
 
 function WorkPane({
-  shown, connected, actions, meta, state, items, closeButton, onClose, file, onOpenFile, onCloseFile,
-  artifact, artifactPrevious, boardActivity, artifactNonce, artifactOnly, artifactEditPending, onCloseArtifact, onOpenArtifact, expanded, chatOpen, onExpand, onChat,
+  shown,
+  connected,
+  actions,
+  meta,
+  state,
+  items,
+  closeButton,
+  onClose,
+  file,
+  onOpenFile,
+  onCloseFile,
+  artifact,
+  artifactPrevious,
+  boardActivity,
+  artifactNonce,
+  artifactOnly,
+  artifactEditPending,
+  onCloseArtifact,
+  onOpenArtifact,
+  expanded,
+  chatOpen,
+  onExpand,
+  onChat,
 }: {
   shown: boolean;
   connected: boolean;
@@ -4482,7 +5484,7 @@ function WorkPane({
       setTab("artifact");
       requestAnimationFrame(() => artifactButton.current?.focus({ preventScroll: true }));
     } else {
-      setTab((value) => value === "artifact" ? (file ? "file" : "terminal") : value);
+      setTab((value) => (value === "artifact" ? (file ? "file" : "terminal") : value));
     }
   }, [artifactId, artifactNonce]);
   const chooseTab = (value: typeof tab) => {
@@ -4494,42 +5496,82 @@ function WorkPane({
     else setTab((t) => (t === "file" ? "terminal" : t));
   }, [file?.path, file?.nonce]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
-  const agents = useMemo(() => tab === "agents" ? sessionSubagents(items) : [], [tab, items]);
+  const agents = useMemo(() => (tab === "agents" ? sessionSubagents(items) : []), [tab, items]);
   useEffect(() => {
     if (shown && tab === "terminal" && !artifactOnly) setTerminalUsed(true);
   }, [shown, tab, artifactOnly]);
   return (
     <section id="session-workspace" className="pane" aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${width}px` } as CSSProperties}>
-      <Resizer width={width} min={300} max={maxWidth} initial={tab === "artifact" ? 780 : PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={tab === "artifact" ? setArtifactW : setPaneW} />
+      <Resizer
+        width={width}
+        min={300}
+        max={maxWidth}
+        initial={tab === "artifact" ? 780 : PANE_W}
+        dir={-1}
+        cssVar="--pane-w"
+        label="Resize the workspace pane"
+        onWidth={tab === "artifact" ? setArtifactW : setPaneW}
+      />
       <header className="bar tabs workspace-tabs">
-        <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}><Icon d={CLOSE} /></button>
-        {!artifactOnly && <>
-          <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} onClick={() => chooseTab("terminal")}>Terminal</button>
-          <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => chooseTab("agents")}>Subagents</button>
-          <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => chooseTab("procs")}>Processes</button>
-          {file && (
-            <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
-              <button className={`tab ${tab === "file" ? "active" : ""}`} aria-pressed={tab === "file"} aria-label={fileLabel(file.path)} title={file.path} onClick={() => chooseTab("file")}>
-                <Icon d={FILE} size={13} />
-                <span className="file-tab-name">{fileLabel(file.path)}</span>
-              </button>
-              <button className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
-                <Icon d={CLOSE} size={12} />
-              </button>
-            </span>
-          )}
-        </>}
+        <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}>
+          <Icon d={CLOSE} />
+        </button>
+        {!artifactOnly && (
+          <>
+            <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} onClick={() => chooseTab("terminal")}>
+              Terminal
+            </button>
+            <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => chooseTab("agents")}>
+              Subagents
+            </button>
+            <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => chooseTab("procs")}>
+              Processes
+            </button>
+            {file && (
+              <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
+                <button
+                  className={`tab ${tab === "file" ? "active" : ""}`}
+                  aria-pressed={tab === "file"}
+                  aria-label={fileLabel(file.path)}
+                  title={file.path}
+                  onClick={() => chooseTab("file")}
+                >
+                  <Icon d={FILE} size={13} />
+                  <span className="file-tab-name">{fileLabel(file.path)}</span>
+                </button>
+                <button className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
+                  <Icon d={CLOSE} size={12} />
+                </button>
+              </span>
+            )}
+          </>
+        )}
         {artifact && (
           <span className={`file-tab ${tab === "artifact" ? "active" : ""}`}>
-            <button ref={artifactButton} className={`tab ${tab === "artifact" ? "active" : ""}`} aria-pressed={tab === "artifact"} title={artifact.title} onClick={() => chooseTab("artifact")}>
+            <button
+              ref={artifactButton}
+              className={`tab ${tab === "artifact" ? "active" : ""}`}
+              aria-pressed={tab === "artifact"}
+              title={artifact.title}
+              onClick={() => chooseTab("artifact")}
+            >
               <Icon d={artifactKinds[artifact.kind]?.icon ?? FILE} size={13} />
-              <span className="file-tab-name">{artifact.title}{artifact.kind === "todo" && artifact.summary && ` · ${artifact.summary}`}</span>
+              <span className="file-tab-name">
+                {artifact.title}
+                {artifact.kind === "todo" && artifact.summary && ` · ${artifact.summary}`}
+              </span>
             </button>
-            <button type="button" className="btn-icon file-tab-close" aria-label="Close artifact tab" onClick={onCloseArtifact}><Icon d={CLOSE} size={12} /></button>
+            <button type="button" className="btn-icon file-tab-close" aria-label="Close artifact tab" onClick={onCloseArtifact}>
+              <Icon d={CLOSE} size={12} />
+            </button>
           </span>
         )}
         <span className="spacer" />
-        {tab === "procs" && <button className="btn-icon" aria-label="Refresh processes" onClick={() => actions.loadProcs(meta.id)}><Icon d={REFRESH} /></button>}
+        {tab === "procs" && (
+          <button className="btn-icon" aria-label="Refresh processes" onClick={() => actions.loadProcs(meta.id)}>
+            <Icon d={REFRESH} />
+          </button>
+        )}
       </header>
       {terminalUsed && <TerminalPane sessionId={meta.id} connected={connected} visible={shown && tab === "terminal"} actions={actions} />}
       {shown && tab === "agents" && (
@@ -4537,10 +5579,14 @@ function WorkPane({
           {agents.length ? (
             <>
               <div className="workspace-summary">
-                <strong>{agents.length} {agents.length === 1 ? "subagent" : "subagents"}</strong>
+                <strong>
+                  {agents.length} {agents.length === 1 ? "subagent" : "subagents"}
+                </strong>
                 <span>{agents.filter((agent) => agent.state === "running").length} running</span>
               </div>
-              {agents.map((agent) => <SubagentRow key={agent.key} entry={agent} card />)}
+              {agents.map((agent) => (
+                <SubagentRow key={agent.key} entry={agent} card />
+              ))}
             </>
           ) : (
             <div className="workspace-empty">
@@ -4551,11 +5597,25 @@ function WorkPane({
         </section>
       )}
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
-      {file && tab === "file" && <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />}
-      {shown && artifact && tab === "artifact" && <ArtifactView
-        key={artifact.id} reference={artifact} previous={artifactPrevious} activity={boardActivity} editPending={artifactEditPending} actions={actions} openArtifact={onOpenArtifact} onClose={onCloseArtifact}
-        mode={expanded ? "canvas" : "workspace"} onExpand={onExpand} onChat={onChat} chatOpen={chatOpen}
-      />}
+      {file && tab === "file" && (
+        <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />
+      )}
+      {shown && artifact && tab === "artifact" && (
+        <ArtifactView
+          key={artifact.id}
+          reference={artifact}
+          previous={artifactPrevious}
+          activity={boardActivity}
+          editPending={artifactEditPending}
+          actions={actions}
+          openArtifact={onOpenArtifact}
+          onClose={onCloseArtifact}
+          mode={expanded ? "canvas" : "workspace"}
+          onExpand={onExpand}
+          onChat={onChat}
+          chatOpen={chatOpen}
+        />
+      )}
     </section>
   );
 }
@@ -4628,7 +5688,13 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
       const label = link?.[1] ?? (pull ? shortLabel(pull) : destination);
       return (
         <Fragment key={i}>
-          {pull ? <PrLink href={href}>{label}</PrLink> : <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>}
+          {pull ? (
+            <PrLink href={href}>{label}</PrLink>
+          ) : (
+            <a href={href} target="_blank" rel="noopener noreferrer">
+              {label}
+            </a>
+          )}
           {!link && part.slice(destination.length)}
         </Fragment>
       );
@@ -4740,9 +5806,7 @@ export function Markdown({ text, quotable, names }: { text: string; quotable?: b
 
 function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return <div className="muted small">Collecting CPU history.</div>;
-  const points = values
-    .map((v, i) => `${((i / (values.length - 1)) * 300).toFixed(1)},${(35 - (Math.min(100, v) / 100) * 34).toFixed(1)}`)
-    .join(" ");
+  const points = values.map((v, i) => `${((i / (values.length - 1)) * 300).toFixed(1)},${(35 - (Math.min(100, v) / 100) * 34).toFixed(1)}`).join(" ");
   return (
     <svg role="img" aria-label="CPU over the last hour" viewBox="0 0 300 36" preserveAspectRatio="none" className="spark">
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
@@ -4791,16 +5855,42 @@ function explainHostError(entry: HostEntry): { title: string; hint?: ReactNode; 
     if (/Could not resolve hostname/i.test(err))
       return { title: `Can't find ${machine}.`, hint: "Check the name. A Tailscale machine also answers to its full name, like box.tailnet.ts.net." };
     if (/Permission denied/i.test(err))
-      return { title: "SSH refused the login.", hint: <>Make <code>ssh {dest}</code> work in Terminal without a password prompt (a key or Tailscale SSH), then wait for the retry.</> };
+      return {
+        title: "SSH refused the login.",
+        hint: (
+          <>
+            Make <code>ssh {dest}</code> work in Terminal without a password prompt (a key or Tailscale SSH), then wait for the retry.
+          </>
+        ),
+      };
     if (/Host key verification failed/i.test(err))
-      return { title: "The host key is not trusted yet.", hint: <>Run <code>ssh {dest}</code> once in Terminal and accept the key.</> };
+      return {
+        title: "The host key is not trusted yet.",
+        hint: (
+          <>
+            Run <code>ssh {dest}</code> once in Terminal and accept the key.
+          </>
+        ),
+      };
     if (/timed out|No route to host|Network is unreachable/i.test(err) && !/os error/i.test(err))
       return { title: `Can't reach ${machine}.`, hint: "Is it on, and on the same network or tailnet?" };
   }
   return { title: err || "Not connected." };
 }
 
-function EngineNotice({ state, host, engine, account = DEFAULT_ACCOUNT, onLogin }: { state: State; host: string; engine: Engine; account?: string; onLogin(): void }) {
+function EngineNotice({
+  state,
+  host,
+  engine,
+  account = DEFAULT_ACCOUNT,
+  onLogin,
+}: {
+  state: State;
+  host: string;
+  engine: Engine;
+  account?: string;
+  onLogin(): void;
+}) {
   const st = account === DEFAULT_ACCOUNT ? state.engines[host]?.[engine] : state.engines[host]?.accounts?.[account];
   if (!st || (st.installed && st.loggedIn !== false)) return null;
   const machine = hostName(state, host);
@@ -4862,8 +5952,7 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
       await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-    } catch {
-    }
+    } catch {}
   };
 
   let body: ReactNode;
@@ -4872,13 +5961,21 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
   } else if (login.state === "terminal") {
     body = (
       <>
-        <p>{engine === "antigravity" ? `Run this in a terminal on ${machine} and sign in with Google:` : `Run this in a terminal on ${machine}, then choose Log in with Google:`}</p>
+        <p>
+          {engine === "antigravity"
+            ? `Run this in a terminal on ${machine} and sign in with Google:`
+            : `Run this in a terminal on ${machine}, then choose Log in with Google:`}
+        </p>
         <div className="login-code login-command">
           <code>{login.command}</code>
-          <button className="btn" onClick={() => copy(login.command ?? ENGINE_LOGIN[engine])}>{copied ? "Copied" : "Copy"}</button>
+          <button className="btn" onClick={() => copy(login.command ?? ENGINE_LOGIN[engine])}>
+            {copied ? "Copied" : "Copy"}
+          </button>
         </div>
         {login.instructions && <p className="muted small">{login.instructions}</p>}
-        <p className="muted small">{engine === "antigravity" ? "Antigravity CLI" : "Gemini CLI"} keeps the login on that machine. After signing in, check it here.</p>
+        <p className="muted small">
+          {engine === "antigravity" ? "Antigravity CLI" : "Gemini CLI"} keeps the login on that machine. After signing in, check it here.
+        </p>
         {checkedFrom && checkedFrom !== login && (
           <p className="small warn" role="status">
             Still not logged in on {machine}. Finish signing in there, then check again.
@@ -4937,7 +6034,9 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
             <a href={login.url} target="_blank" rel="noreferrer">
               {login.url}
             </a>{" "}
-            {engine === "opencode" ? `and sign in to ${login.provider ?? "the provider"}.` : `and sign in with your ${ENGINE_ACCOUNT[engine] ?? ENGINE_NAME[engine]} account.`}
+            {engine === "opencode"
+              ? `and sign in to ${login.provider ?? "the provider"}.`
+              : `and sign in with your ${ENGINE_ACCOUNT[engine] ?? ENGINE_NAME[engine]} account.`}
           </li>
           {login.code ? <li>Enter this code:</li> : login.instructions ? <li>{login.instructions}</li> : null}
         </ol>
@@ -4950,7 +6049,9 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
           </div>
         )}
         <p className="muted small">
-          {engine === "codex" ? "This closes by itself once you've entered the code. It expires after 15 minutes." : "This closes by itself once you've signed in."}
+          {engine === "codex"
+            ? "This closes by itself once you've entered the code. It expires after 15 minutes."
+            : "This closes by itself once you've signed in."}
         </p>
       </>
     );
@@ -4964,7 +6065,11 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
               Open the sign-in page
             </a>
           </li>
-          <li>{engine === "opencode" ? login.instructions || "Sign in and copy the code the page shows." : "Sign in with your Claude account and copy the code it shows."}</li>
+          <li>
+            {engine === "opencode"
+              ? login.instructions || "Sign in and copy the code the page shows."
+              : "Sign in with your Claude account and copy the code it shows."}
+          </li>
           <li>Paste it here:</li>
         </ol>
         <form
@@ -5123,7 +6228,9 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
             <Icon d={CLOSE} size={14} />
           </button>
         </header>
-        <p className="muted small">Sessions you ran with Claude Code on {machine}. An imported session opens in its own folder and its next message continues that conversation.</p>
+        <p className="muted small">
+          Sessions you ran with Claude Code on {machine}. An imported session opens in its own folder and its next message continues that conversation.
+        </p>
         <div className="row">
           {state.hosts.length > 0 && <HostPicker state={state} value={host} onChange={setHost} onAddHost={() => (actions.go({ page: "hosts" }), close())} />}
           <input
@@ -5793,7 +6900,10 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
           <MobileSetup
             mobile={state.mobile}
             targets={phoneTargets(
-              [{ id: "local", name: hostName(state, "local"), mobile: state.mobile }, ...state.hosts.map((h) => ({ id: h.id, name: h.name, mobile: state.hostMobile[h.id] }))],
+              [
+                { id: "local", name: hostName(state, "local"), mobile: state.mobile },
+                ...state.hosts.map((h) => ({ id: h.id, name: h.name, mobile: state.hostMobile[h.id] })),
+              ],
               location.origin,
             )}
           />
@@ -5914,13 +7024,19 @@ function SessionRows({
                 {ENGINE_NAME[s.engine]} · {accountName(accountsOn(state, host), s.engine, accountOf(s))}
                 {showHost ? ` · ${hostName(state, host)}` : ""}
               </span>
-              {wait && <span className={wait.stuck ? "warn small" : "muted small"}>
-                {[wait.stuck && "Stuck", wait.text, queued].filter(Boolean).join(" · ")}
-              </span>}
+              {wait && (
+                <span className={wait.stuck ? "warn small" : "muted small"}>{[wait.stuck && "Stuck", wait.text, queued].filter(Boolean).join(" · ")}</span>
+              )}
             </span>
             <span className={`focused-session-state ${s.status === "needs_approval" ? "warn" : "muted"}`}>
               <span className={`dot dot-${s.status}`} />
-              {!hostOnline(state, host) ? "Offline" : !s.archived ? STATUS_LABEL[s.status] : s.status === "idle" ? "Archived" : `Archived · ${STATUS_LABEL[s.status]}`}
+              {!hostOnline(state, host)
+                ? "Offline"
+                : !s.archived
+                  ? STATUS_LABEL[s.status]
+                  : s.status === "idle"
+                    ? "Archived"
+                    : `Archived · ${STATUS_LABEL[s.status]}`}
             </span>
             <span className="focused-session-resources muted small">
               {usage ? (
@@ -5940,7 +7056,12 @@ function SessionRows({
   );
 }
 
-function ArchivedSessionsPage({ state, actions, seen, sessions }: {
+function ArchivedSessionsPage({
+  state,
+  actions,
+  seen,
+  sessions,
+}: {
   state: State;
   actions: Actions;
   seen: ReturnType<typeof useSeen>;
@@ -5971,7 +7092,9 @@ function ArchivedSessionsPage({ state, actions, seen, sessions }: {
           {sessions.length ? (
             <div className="archived-session-list">{roots(sessions).map(tree)}</div>
           ) : (
-            <div className="focused-empty" role="status">No archived sessions.</div>
+            <div className="focused-empty" role="status">
+              No archived sessions.
+            </div>
           )}
         </main>
       </div>

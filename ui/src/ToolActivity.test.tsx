@@ -37,16 +37,12 @@ const cmdStep = (over: Partial<ToolItem> = {}): ToolItem => ({
 
 describe("ToolActivity reusable components", () => {
   test("LiveActivity renders single-line Cloudflare ticker, step count, and actor mark without a redundant Working label", () => {
-    const emptyHtml = renderToStaticMarkup(
-      <LiveActivity entries={[]} since={null} actor={{ kind: "engine", engine: "claude" }} />,
-    );
+    const emptyHtml = renderToStaticMarkup(<LiveActivity entries={[]} since={null} actor={{ kind: "engine", engine: "claude" }} />);
     expect(emptyHtml).not.toContain("Working");
     expect(emptyHtml).toContain("Thinking…");
     expect(emptyHtml).toContain("activity-actor-engine");
 
-    const sessionHtml = renderToStaticMarkup(
-      <LiveActivity entries={[cmdStep()]} since={null} actor={{ kind: "engine", engine: "claude" }} />,
-    );
+    const sessionHtml = renderToStaticMarkup(<LiveActivity entries={[cmdStep()]} since={null} actor={{ kind: "engine", engine: "claude" }} />);
     expect(sessionHtml).not.toContain("Working");
     expect(sessionHtml).toContain("1 step");
     expect(sessionHtml).toContain("Running");
@@ -100,9 +96,7 @@ describe("ToolActivity reusable components", () => {
       live: false,
       ms: 7_000,
     };
-    const doneHtml = renderToStaticMarkup(
-      <MateActivity row={doneRow} render={() => null} working={false} actor={{ kind: "agent", agent: sampleAgent }} />,
-    );
+    const doneHtml = renderToStaticMarkup(<MateActivity row={doneRow} render={() => null} working={false} actor={{ kind: "agent", agent: sampleAgent }} />);
     expect(doneHtml).toContain("Activity");
     expect(doneHtml).toContain("2 steps");
     expect(doneHtml).toContain("7s");

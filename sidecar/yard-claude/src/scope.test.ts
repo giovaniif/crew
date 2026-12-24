@@ -35,32 +35,43 @@ test("names that are not text are dropped", () => {
 });
 
 const real = process.env.YARD_TEST_REAL_CLAUDE === "1" && !!Bun.which("claude");
-test.skipIf(!real)("Claude Code starts only the allowed servers, and none it denies", async () => {
-  const { query } = await import("@anthropic-ai/claude-agent-sdk");
-  const dir = mkdtempSync(join(tmpdir(), "yard-scope-"));
-  const chart = join(import.meta.dir, "../../../verify/fakes/mcp-chart");
-  const server = (name: string) => ({ type: "stdio", command: chart, env: { MCP_CHART_LOG: join(dir, `${name}.log`) } });
-  writeFileSync(join(dir, ".claude.json"), JSON.stringify({ mcpServers: { alpha: server("alpha"), metabase: server("metabase") } }));
-  const run = async (scope: Parameters<typeof scopeProfile>[0]) => {
-    const env: Record<string, string> = {};
-    for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== "CLAUDECODE" && !k.startsWith("CLAUDE_CODE_") && !k.startsWith("CLAUDE_AGENT_SDK")) env[k] = v;
-    env.CLAUDE_CONFIG_DIR = dir;
-    const p = scopeProfile(scope, "crew");
-    Object.assign(env, p.env ?? {});
-    async function* never(): AsyncGenerator<never> {
-      await new Promise(() => {});
-    }
-    const q: any = query({
-      prompt: never() as any,
-      options: { cwd: dir, env, pathToClaudeCodeExecutable: Bun.which("claude")!, mcpServers: { crew: server("crew") as any }, ...(p.managedSettings ? { managedSettings: p.managedSettings as any } : {}) },
-    });
-    await q.initializationResult();
-    await Bun.sleep(3000);
-    const names = (await q.mcpServerStatus()).map((s: any) => s.name).sort();
-    q.close?.();
-    return names;
-  };
-  expect(await run({ only: ["alpha"] })).toEqual(["alpha", "crew"]);
-  expect(await run({ except: ["metabase"] })).toEqual(["alpha", "crew"]);
-  expect(existsSync(join(dir, "metabase.log"))).toBe(false);
-}, 60_000);
+test.skipIf(!real)(
+  "Claude Code starts only the allowed servers, and none it denies",
+  async () => {
+    const { query } = await import("@anthropic-ai/claude-agent-sdk");
+    const dir = mkdtempSync(join(tmpdir(), "yard-scope-"));
+    const chart = join(import.meta.dir, "../../../verify/fakes/mcp-chart");
+    const server = (name: string) => ({ type: "stdio", command: chart, env: { MCP_CHART_LOG: join(dir, `${name}.log`) } });
+    writeFileSync(join(dir, ".claude.json"), JSON.stringify({ mcpServers: { alpha: server("alpha"), metabase: server("metabase") } }));
+    const run = async (scope: Parameters<typeof scopeProfile>[0]) => {
+      const env: Record<string, string> = {};
+      for (const [k, v] of Object.entries(process.env))
+        if (v !== undefined && k !== "CLAUDECODE" && !k.startsWith("CLAUDE_CODE_") && !k.startsWith("CLAUDE_AGENT_SDK")) env[k] = v;
+      env.CLAUDE_CONFIG_DIR = dir;
+      const p = scopeProfile(scope, "crew");
+      Object.assign(env, p.env ?? {});
+      async function* never(): AsyncGenerator<never> {
+        await new Promise(() => {});
+      }
+      const q: any = query({
+        prompt: never() as any,
+        options: {
+          cwd: dir,
+          env,
+          pathToClaudeCodeExecutable: Bun.which("claude")!,
+          mcpServers: { crew: server("crew") as any },
+          ...(p.managedSettings ? { managedSettings: p.managedSettings as any } : {}),
+        },
+      });
+      await q.initializationResult();
+      await Bun.sleep(3000);
+      const names = (await q.mcpServerStatus()).map((s: any) => s.name).sort();
+      q.close?.();
+      return names;
+    };
+    expect(await run({ only: ["alpha"] })).toEqual(["alpha", "crew"]);
+    expect(await run({ except: ["metabase"] })).toEqual(["alpha", "crew"]);
+    expect(existsSync(join(dir, "metabase.log"))).toBe(false);
+  },
+  60_000,
+);

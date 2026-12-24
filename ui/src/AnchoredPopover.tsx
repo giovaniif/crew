@@ -4,7 +4,14 @@ import { createPortal } from "react-dom";
 const Depth = createContext(0);
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex='0']";
 
-export function AnchoredPopover({ anchor, label, children, onClose, onEscape, variant = "" }: {
+export function AnchoredPopover({
+  anchor,
+  label,
+  children,
+  onClose,
+  onEscape,
+  variant = "",
+}: {
   anchor: RefObject<HTMLElement | null>;
   label: string;
   children: ReactNode;
@@ -37,7 +44,7 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
       const below = topEdge + height - r.bottom - 14;
       const usageBelow = below >= 400 || below >= above;
       const room = Math.max(above, below);
-      el.style.maxHeight = `${phone ? Math.max(0, Math.min(height - 16, height * .88)) : usage ? Math.min(480, Math.max(0, usageBelow ? below : above)) : room >= 96 ? room : height - 16}px`;
+      el.style.maxHeight = `${phone ? Math.max(0, Math.min(height - 16, height * 0.88)) : usage ? Math.min(480, Math.max(0, usageBelow ? below : above)) : room >= 96 ? room : height - 16}px`;
       el.style.maxWidth = `${Math.max(0, width - (phone ? 0 : 16))}px`;
       el.style.width = phone ? `${width}px` : "";
       const box = el.getBoundingClientRect();
@@ -48,15 +55,14 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
       }
       const left = rowMenu || (usage && (r.left + r.right) / 2 > leftEdge + width / 2) ? r.right - box.width : r.left;
       const opensAbove = rowMenu ? below < box.height && above > below : above >= box.height + 2 || above > below;
-      const top = usage ? (usageBelow ? r.bottom + 6 : r.top - box.height - 6)
-        : opensAbove ? r.top - box.height - 8 : r.bottom + 8;
+      const top = usage ? (usageBelow ? r.bottom + 6 : r.top - box.height - 6) : opensAbove ? r.top - box.height - 8 : r.bottom + 8;
       el.style.left = `${Math.max(leftEdge + 8, Math.min(left, leftEdge + width - box.width - 8))}px`;
       el.style.top = `${Math.max(topEdge + 8, Math.min(top, topEdge + height - box.height - 8))}px`;
     };
     position();
     const selected = el.querySelector<HTMLElement>("[aria-checked=true], [aria-current=true]");
     const first = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].find((item) => item.getClientRects().length);
-    (first instanceof HTMLInputElement ? first : selected ?? first ?? el).focus({ preventScroll: true });
+    (first instanceof HTMLInputElement ? first : (selected ?? first ?? el)).focus({ preventScroll: true });
     selected?.scrollIntoView({ block: "nearest" });
     const resize = new ResizeObserver(position);
     resize.observe(el);
@@ -81,7 +87,8 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
       const active = document.activeElement;
       const focusable = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((item) => item.getClientRects().length);
       if (event.key === "Tab") {
-        const first = focusable[0], last = focusable[focusable.length - 1];
+        const first = focusable[0],
+          last = focusable[focusable.length - 1];
         if (event.shiftKey ? active === first || active === el : active === last) {
           event.preventDefault();
           (event.shiftKey ? last : first)?.focus();
@@ -92,8 +99,16 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
       const options = focusable.filter((item) => item.matches("[role=menuitem], [role=menuitemradio], .picker-item, .picker-fold, .setup-options button"));
       if (!options.length) return;
       const index = options.findIndex((item) => item === active);
-      const next = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1
-        : event.key === "ArrowUp" ? (index < 1 ? options.length - 1 : index - 1) : (index + 1) % options.length;
+      const next =
+        event.key === "Home"
+          ? 0
+          : event.key === "End"
+            ? options.length - 1
+            : event.key === "ArrowUp"
+              ? index < 1
+                ? options.length - 1
+                : index - 1
+              : (index + 1) % options.length;
       event.preventDefault();
       options[next].focus();
     };
@@ -111,7 +126,16 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
   return createPortal(
     <>
       <div className="anchored-scrim" style={{ zIndex: layer }} onPointerDown={onClose} />
-      <div ref={panel} data-anchored-panel="" className={`anchored-popover ${variant}`} role={rowMenu ? "menu" : "dialog"} aria-modal={rowMenu ? undefined : true} aria-label={label} tabIndex={-1} style={{ zIndex: layer + 1 }}>
+      <div
+        ref={panel}
+        data-anchored-panel=""
+        className={`anchored-popover ${variant}`}
+        role={rowMenu ? "menu" : "dialog"}
+        aria-modal={rowMenu ? undefined : true}
+        aria-label={label}
+        tabIndex={-1}
+        style={{ zIndex: layer + 1 }}
+      >
         <Depth.Provider value={depth + 1}>{children}</Depth.Provider>
       </div>
     </>,

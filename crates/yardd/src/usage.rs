@@ -88,16 +88,12 @@ fn cycle(v: &Value) -> Option<String> {
 }
 
 pub fn grok_from_billing(answer: &Value) -> Option<Value> {
-    let config = [&answer["config"], &answer["billing"], answer]
-        .into_iter()
-        .find(|c| c["creditUsagePercent"].is_number())?;
+    let config = [&answer["config"], &answer["billing"], answer].into_iter().find(|c| c["creditUsagePercent"].is_number())?;
     let percent = config["creditUsagePercent"].as_f64()?;
     let period = &config["currentPeriod"];
     let start = seconds(&period["start"]).or_else(|| seconds(&config["billingPeriodStart"]));
     let end = seconds(&period["end"]).or_else(|| seconds(&config["billingPeriodEnd"]));
-    let named = cycle(&config["billingCycle"])
-        .or_else(|| cycle(&answer["billingCycle"]))
-        .or_else(|| cycle(&config["history"][0]["billingCycle"]));
+    let named = cycle(&config["billingCycle"]).or_else(|| cycle(&answer["billingCycle"])).or_else(|| cycle(&config["history"][0]["billingCycle"]));
     let days = start.zip(end).map(|(s, e)| (e - s) / 86400.0);
     let (key, label) = match (named.as_deref(), days) {
         (Some(c), _) if c.contains("WEEK") => ("week", "Week"),
@@ -160,7 +156,12 @@ mod tests {
     #[test]
     fn antigravity_usage_without_figures_is_none() {
         assert_eq!(antigravity_from_usage(&json!({ "status": "ERROR", "response": "Please sign in" })), None);
-        assert_eq!(antigravity_from_usage(&json!({ "status": "SUCCESS", "command": { "name": "usage", "data": { "groups": [{ "name": "Gemini Models", "buckets": [{ "id": "gemini-5h", "window": "5h" }] }] } } })), None);
+        assert_eq!(
+            antigravity_from_usage(
+                &json!({ "status": "SUCCESS", "command": { "name": "usage", "data": { "groups": [{ "name": "Gemini Models", "buckets": [{ "id": "gemini-5h", "window": "5h" }] }] } } })
+            ),
+            None
+        );
         assert_eq!(antigravity_from_usage(&json!({})), None);
     }
 

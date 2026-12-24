@@ -19,7 +19,8 @@ const source = (loggedIn: boolean | null, usage = claude(0.47)): SubscriptionSou
   },
 });
 
-const chip = (rows: ReturnType<typeof subscriptionRows>, account: string | null = null) => chipMeter(rows.find((r) => r.engine === "claude" && r.account === account)!);
+const chip = (rows: ReturnType<typeof subscriptionRows>, account: string | null = null) =>
+  chipMeter(rows.find((r) => r.engine === "claude" && r.account === account)!);
 
 describe("chipMeter", () => {
   test("shows the fullest meter of a signed-in account", () => {

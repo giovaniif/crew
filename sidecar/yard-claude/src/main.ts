@@ -20,8 +20,7 @@ const out = (msg: unknown) => process.stdout.write(JSON.stringify(msg) + "\n");
 
 const mode = process.argv[2];
 if (mode === "sessions" || mode === "messages" || mode === "usage" || mode === "models" || mode === "reset") {
-  const done = (msg: unknown, code: number) =>
-    process.stdout.write(JSON.stringify(msg) + "\n", () => process.exit(code));
+  const done = (msg: unknown, code: number) => process.stdout.write(JSON.stringify(msg) + "\n", () => process.exit(code));
   try {
     done(await oneShot(mode, process.argv.slice(3)), 0);
   } catch (error: any) {
@@ -61,7 +60,18 @@ let startMode = "ask";
 let firstTurn = true;
 let userLines: Promise<void> = Promise.resolve();
 
-async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: string; model: string; effort?: string; permission?: string; resume?: string | null; tools?: Record<string, unknown> | null; mcp?: McpScope; design?: { frames: string } | null }) {
+async function run(start: {
+  restricted?: boolean;
+  slackGuest?: boolean;
+  cwd: string;
+  model: string;
+  effort?: string;
+  permission?: string;
+  resume?: string | null;
+  tools?: Record<string, unknown> | null;
+  mcp?: McpScope;
+  design?: { frames: string } | null;
+}) {
   if (start.slackGuest && !readOnly(start)) throw new Error("A Slack guest turn requires the restricted profile.");
   cwd = start.cwd;
   startMode = start.permission ?? "ask";
@@ -242,74 +252,76 @@ async function run(start: { restricted?: boolean; slackGuest?: boolean; cwd: str
   }
 }
 
-createInterface({ input: process.stdin }).on("line", async (line) => {
-  let msg: any;
-  try {
-    msg = JSON.parse(line);
-  } catch {
-    return;
-  }
-  try {
-    switch (msg.type) {
-      case "start":
-        run(msg).then(
-          () => process.exit(0),
-          (error) => {
-            emit({ type: "error", message: String(error?.message ?? error) });
-            emit({ type: "turn_completed", status: "failed" });
-            process.exit(1);
-          },
-        );
-        break;
-      case "user":
-        userLines = userLines.then(async () => {
-          const switchTo = modeFor(msg.permission, startMode, firstTurn);
-          if (typeof msg.permission === "string" && msg.permission) firstTurn = false;
-          if (switchTo) {
-            try {
-              await q?.setPermissionMode(switchTo as any);
-            } catch (error: any) {
-              emit({ type: "error", message: `Could not switch permission to ${msg.permission}: ${String(error?.message ?? error)}` });
+createInterface({ input: process.stdin })
+  .on("line", async (line) => {
+    let msg: any;
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return;
+    }
+    try {
+      switch (msg.type) {
+        case "start":
+          run(msg).then(
+            () => process.exit(0),
+            (error) => {
+              emit({ type: "error", message: String(error?.message ?? error) });
               emit({ type: "turn_completed", status: "failed" });
-              return;
+              process.exit(1);
+            },
+          );
+          break;
+        case "user":
+          userLines = userLines.then(async () => {
+            const switchTo = modeFor(msg.permission, startMode, firstTurn);
+            if (typeof msg.permission === "string" && msg.permission) firstTurn = false;
+            if (switchTo) {
+              try {
+                await q?.setPermissionMode(switchTo as any);
+              } catch (error: any) {
+                emit({ type: "error", message: `Could not switch permission to ${msg.permission}: ${String(error?.message ?? error)}` });
+                emit({ type: "turn_completed", status: "failed" });
+                return;
+              }
             }
+            queue.push(userMessage(String(msg.text ?? ""), Array.isArray(msg.attachments) ? msg.attachments : []));
+            wake?.();
+          });
+          break;
+        case "set_model":
+          await q?.setModel(msg.model);
+          break;
+        case "interrupt":
+          await q?.interrupt();
+          break;
+        case "set_permission":
+          await q?.setPermissionMode((PERMISSION_MODE[msg.permission] ?? "default") as any);
+          break;
+        case "permission":
+          waiting.get(msg.requestId)?.({ decision: msg.decision as Decision, answers: msg.answers });
+          break;
+        case "mcp_reconnect":
+          await q?.reconnectMcpServer(String(msg.server)).catch(() => {});
+          break;
+        case "mcp_call": {
+          const ref = msg.ref;
+          if (!apps) {
+            out({ type: "reply", ref, error: "The session has not started yet." });
+            break;
           }
-          queue.push(userMessage(String(msg.text ?? ""), Array.isArray(msg.attachments) ? msg.attachments : []));
-          wake?.();
-        });
-        break;
-      case "set_model":
-        await q?.setModel(msg.model);
-        break;
-      case "interrupt":
-        await q?.interrupt();
-        break;
-      case "set_permission":
-        await q?.setPermissionMode((PERMISSION_MODE[msg.permission] ?? "default") as any);
-        break;
-      case "permission":
-        waiting.get(msg.requestId)?.({ decision: msg.decision as Decision, answers: msg.answers });
-        break;
-      case "mcp_reconnect":
-        await q?.reconnectMcpServer(String(msg.server)).catch(() => {});
-        break;
-      case "mcp_call": {
-        const ref = msg.ref;
-        if (!apps) {
-          out({ type: "reply", ref, error: "The session has not started yet." });
+          apps.call(String(msg.server), String(msg.tool), msg.arguments).then(
+            (result) => out({ type: "reply", ref, result }),
+            (error) => out({ type: "reply", ref, error: String(error?.message ?? error).slice(0, 1000) }),
+          );
           break;
         }
-        apps.call(String(msg.server), String(msg.tool), msg.arguments).then(
-          (result) => out({ type: "reply", ref, result }),
-          (error) => out({ type: "reply", ref, error: String(error?.message ?? error).slice(0, 1000) }),
-        );
-        break;
       }
+    } catch (error: any) {
+      emit({ type: "error", message: String(error?.message ?? error) });
     }
-  } catch (error: any) {
-    emit({ type: "error", message: String(error?.message ?? error) });
-  }
-}).on("close", () => {
-  closed = true;
-  wake?.();
-});
+  })
+  .on("close", () => {
+    closed = true;
+    wake?.();
+  });

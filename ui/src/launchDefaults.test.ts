@@ -48,10 +48,7 @@ test("explicit session defaults survive different one-off host/model selections"
   expect(loadChoice(models, "server").model).toBe("other");
 });
 test("invalid preferences and unavailable storage do not break launch", () => {
-  localStorage.setItem(
-    "yard.defaults.sessions",
-    '{"host":"all","choice":{"engine":"codex","model":"fast","effort":"low"}}',
-  );
+  localStorage.setItem("yard.defaults.sessions", '{"host":"all","choice":{"engine":"codex","model":"fast","effort":"low"}}');
   expect(loadDefaults("sessions")).toBeNull();
   globalThis.localStorage = {
     getItem() {

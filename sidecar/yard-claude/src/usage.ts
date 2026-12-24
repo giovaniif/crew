@@ -48,7 +48,12 @@ export function mergeUsage(prev: ClaudeUsage | null, info: any): ClaudeUsage {
   return status === undefined ? { windows } : { status, windows };
 }
 
-const slug = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const slug = (s: string) =>
+  s
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
 const GROUPS: Record<string, string> = { session: "Session", weekly: "Week", daily: "Day", monthly: "Monthly" };
 
 export function fromUsageReport(report: any): ClaudeUsage | null {
@@ -64,7 +69,11 @@ export function fromUsageReport(report: any): ClaudeUsage | null {
     if (l.kind === "session") key = "five_hour";
     else if (l.kind === "weekly_all") key = "seven_day";
     else if (l.kind === "weekly_scoped" && typeof model === "string") {
-      const family = model.trim().split(/[\s-]+/)[0].toLowerCase().replace(/[^a-z0-9]+/g, "");
+      const family = model
+        .trim()
+        .split(/[\s-]+/)[0]
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "");
       if (family) key = `seven_day_${family}`;
     } else if (l.kind === "weekly_scoped" && typeof surface === "string" && slug(surface)) {
       key = `seven_day_${slug(surface)}`;
@@ -73,7 +82,7 @@ export function fromUsageReport(report: any): ClaudeUsage | null {
       const scope = typeof model === "string" ? model : typeof surface === "string" ? surface : "";
       key = scope ? `${slug(l.kind)}_${slug(scope)}` : slug(l.kind);
       const words = (s: string) => s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-      const group = typeof l.group === "string" && l.group ? GROUPS[l.group] ?? words(l.group) : words(l.kind);
+      const group = typeof l.group === "string" && l.group ? (GROUPS[l.group] ?? words(l.group)) : words(l.kind);
       label = scope ? `${group} · ${scope.trim()}` : group;
     }
     if (!key || windows[key]) continue;

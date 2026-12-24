@@ -217,7 +217,10 @@ mod tests {
         let mut w = Vec::new();
         assert!(track(&mut w, &json!({ "type": "approval_request", "requestId": "r1", "kind": "command", "title": "ls", "detail": "", "at": 5 })));
         assert!(!track(&mut w, &json!({ "type": "approval_request", "requestId": "r1", "kind": "command", "title": "ls" })));
-        assert!(track(&mut w, &json!({ "type": "approval_request", "requestId": "r2", "kind": "question", "title": "Which?", "questions": [{ "question": "Which?" }] })));
+        assert!(track(
+            &mut w,
+            &json!({ "type": "approval_request", "requestId": "r2", "kind": "question", "title": "Which?", "questions": [{ "question": "Which?" }] })
+        ));
         assert_eq!(w.len(), 2);
         assert_eq!(w[0], json!({ "requestId": "r1", "kind": "command", "title": "ls", "detail": "", "at": 5 }));
         assert_eq!(w[1]["questions"][0]["question"], "Which?");

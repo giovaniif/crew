@@ -7,7 +7,13 @@ import type { Engine, SessionMeta } from "./protocol";
 import { SelectPicker } from "./SelectPicker";
 import { accountsOn, branchKey, homeOn, hostName, hostOf, hostOnline, modelsOn, type Actions, type State } from "./store";
 
-export function SessionHandover({ anchor, session, state, actions, onClose }: {
+export function SessionHandover({
+  anchor,
+  session,
+  state,
+  actions,
+  onClose,
+}: {
   anchor: RefObject<HTMLButtonElement | null>;
   session: SessionMeta;
   state: State;
@@ -38,16 +44,16 @@ export function SessionHandover({ anchor, session, state, actions, onClose }: {
     const available = catalog[next] ?? [];
     setEngine(next);
     setAccount(!acrossHosts && next === session.engine ? accountOf(session) : DEFAULT_ACCOUNT);
-    setModel(available.some((entry) => entry.id === session.model) ? session.model : (available.find((entry) => entry.isDefault) ?? available[0])?.id ?? "");
+    setModel(available.some((entry) => entry.id === session.model) ? session.model : ((available.find((entry) => entry.isDefault) ?? available[0])?.id ?? ""));
   };
   const chooseHost = (next: string) => {
     const nextCatalog = modelsOn(state, next);
-    const nextEngine = nextCatalog[session.engine]?.length ? session.engine : ENGINES.find((id) => nextCatalog[id]?.length) ?? session.engine;
+    const nextEngine = nextCatalog[session.engine]?.length ? session.engine : (ENGINES.find((id) => nextCatalog[id]?.length) ?? session.engine);
     const available = nextCatalog[nextEngine] ?? [];
     setHost(next);
     setEngine(nextEngine);
     setAccount(next === from ? accountOf(session) : DEFAULT_ACCOUNT);
-    setModel(available.some((entry) => entry.id === session.model) ? session.model : (available.find((entry) => entry.isDefault) ?? available[0])?.id ?? "");
+    setModel(available.some((entry) => entry.id === session.model) ? session.model : ((available.find((entry) => entry.isDefault) ?? available[0])?.id ?? ""));
     setCwd("");
     setBase(null);
     setError("");
@@ -58,11 +64,17 @@ export function SessionHandover({ anchor, session, state, actions, onClose }: {
   const branches = state.branches[branchKey(host, cwd)];
   const sourceBranch = session.branch && branches?.branches?.includes(session.branch) ? session.branch : "";
   const startBase = base ?? sourceBranch;
-  const folders = [...new Set(Object.values(state.sessions).filter((s) => hostOf(s) === host && !s.agent).map((s) => s.repo || s.cwd))];
+  const folders = [
+    ...new Set(
+      Object.values(state.sessions)
+        .filter((s) => hostOf(s) === host && !s.agent)
+        .map((s) => s.repo || s.cwd),
+    ),
+  ];
   const destinations = ["local", ...state.hosts.map((h) => h.id)].filter((id) => id === from || hostOnline(state, id));
   const submit = async () => {
     if (!selectedModel || pending) return;
-    const effort = selectedModel.efforts.includes(session.effort) ? session.effort : selectedModel.defaultEffort ?? selectedModel.efforts[0] ?? "";
+    const effort = selectedModel.efforts.includes(session.effort) ? session.effort : (selectedModel.defaultEffort ?? selectedModel.efforts[0] ?? "");
     if (!acrossHosts) {
       actions.handoff(session.id, engine, model, effort, account);
       onClose();
@@ -77,35 +89,78 @@ export function SessionHandover({ anchor, session, state, actions, onClose }: {
   };
   return (
     <AnchoredPopover anchor={anchor} label="Handover session" onClose={onClose}>
-      <div className="popover-heading"><strong>Handover session</strong></div>
-      <p className="muted">{acrossHosts ? "The new session gets a conversation brief. Files, attachments, and uncommitted edits stay on the source host." : "Continue in the same folder. The new session will appear under this one."}</p>
+      <div className="popover-heading">
+        <strong>Handover session</strong>
+      </div>
+      <p className="muted">
+        {acrossHosts
+          ? "The new session gets a conversation brief. Files, attachments, and uncommitted edits stay on the source host."
+          : "Continue in the same folder. The new session will appear under this one."}
+      </p>
       <div className="handover-fields">
-        {destinations.length > 1 && <>
-          <span className="muted">Host</span>
-          <SelectPicker label="Host" value={host} onChange={chooseHost} options={destinations.map((value) => ({ value, label: hostName(state, value) }))} />
-        </>}
+        {destinations.length > 1 && (
+          <>
+            <span className="muted">Host</span>
+            <SelectPicker label="Host" value={host} onChange={chooseHost} options={destinations.map((value) => ({ value, label: hostName(state, value) }))} />
+          </>
+        )}
         <span className="muted">Agent</span>
-        <SelectPicker label="Engine" value={engine} onChange={chooseEngine} options={ENGINES.filter((id) => catalog[id]?.length).map((value) => ({ value, label: ENGINE_NAME[value] }))} />
+        <SelectPicker
+          label="Engine"
+          value={engine}
+          onChange={chooseEngine}
+          options={ENGINES.filter((id) => catalog[id]?.length).map((value) => ({ value, label: ENGINE_NAME[value] }))}
+        />
         <span className="muted">Account</span>
         <SelectPicker label="Account" value={account} onChange={setAccount} options={accounts.map((entry) => ({ value: entry.id, label: entry.name }))} />
         <span className="muted">Model</span>
         <SelectPicker label="Model" value={model} onChange={setModel} options={models.map((entry) => ({ value: entry.id, label: entry.name }))} />
-        {acrossHosts && <>
-          <span className="muted">Project folder</span>
-          <FolderPicker host={host} home={homeOn(state, host)} workspace={state.workspace[host] || homeOn(state, host)} value={cwd} recent={folders} dirs={state.dirs}
-            listDirs={actions.listDirs} onChange={(path) => { setCwd(path); setBase(null); }} placeholder="Choose folder" />
-          {branches?.current && <>
-            <span className="muted">Base branch</span>
-            <BranchPicker current={branches.current} branches={branches.branches ?? []} value={startBase} onChange={setBase} />
-          </>}
-        </>}
+        {acrossHosts && (
+          <>
+            <span className="muted">Project folder</span>
+            <FolderPicker
+              host={host}
+              home={homeOn(state, host)}
+              workspace={state.workspace[host] || homeOn(state, host)}
+              value={cwd}
+              recent={folders}
+              dirs={state.dirs}
+              listDirs={actions.listDirs}
+              onChange={(path) => {
+                setCwd(path);
+                setBase(null);
+              }}
+              placeholder="Choose folder"
+            />
+            {branches?.current && (
+              <>
+                <span className="muted">Base branch</span>
+                <BranchPicker current={branches.current} branches={branches.branches ?? []} value={startBase} onChange={setBase} />
+              </>
+            )}
+          </>
+        )}
       </div>
       {busy && <p className="muted">Stop the current turn or wait for it to finish before handing over.</p>}
-      {acrossHosts && !destinationOnline && <p className="muted" role="status">{hostName(state, host)} is offline.</p>}
-      {error && <p className="bad small" role="alert">{error}</p>}
+      {acrossHosts && !destinationOnline && (
+        <p className="muted" role="status">
+          {hostName(state, host)} is offline.
+        </p>
+      )}
+      {error && (
+        <p className="bad small" role="alert">
+          {error}
+        </p>
+      )}
       <div className="popover-footer">
-        <button className="btn-text" disabled={pending} onClick={onClose}>Cancel</button>
-        <button className="btn-primary" disabled={pending || busy || !changed || !valid || !sourceOnline || !destinationOnline || (acrossHosts && (!cwd || !!branches?.missing))} onClick={submit}>
+        <button className="btn-text" disabled={pending} onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          className="btn-primary"
+          disabled={pending || busy || !changed || !valid || !sourceOnline || !destinationOnline || (acrossHosts && (!cwd || !!branches?.missing))}
+          onClick={submit}
+        >
           {pending ? "Handing over…" : "Handover"}
         </button>
       </div>

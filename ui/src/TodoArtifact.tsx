@@ -43,7 +43,12 @@ export function TodoCard({ artifact }: { artifact: Artifact }) {
   const steps = stepsOf(artifact);
   return (
     <div className="todo-card-list">
-      {steps.slice(0, 4).map((step) => <div key={step.id} className={`todo-card-step todo-step-${step.status}`}><StepMark status={step.status} /><span>{step.text}</span></div>)}
+      {steps.slice(0, 4).map((step) => (
+        <div key={step.id} className={`todo-card-step todo-step-${step.status}`}>
+          <StepMark status={step.status} />
+          <span>{step.text}</span>
+        </div>
+      ))}
       {!steps.length && <span className="muted">No plan items.</span>}
     </div>
   );
@@ -52,12 +57,22 @@ export function TodoCard({ artifact }: { artifact: Artifact }) {
 function TodoMeter({ steps }: { steps: Step[] }) {
   return (
     <span className="todo-meter" aria-hidden="true">
-      {steps.map((step) => <span className={`todo-meter-${step.status}`} key={step.id} />)}
+      {steps.map((step) => (
+        <span className={`todo-meter-${step.status}`} key={step.id} />
+      ))}
     </span>
   );
 }
 
-export function TodoProgress({ reference, actions, onOpen }: { reference: ArtifactRef; actions: Actions; onOpen(id: string, opener: HTMLButtonElement): void }) {
+export function TodoProgress({
+  reference,
+  actions,
+  onOpen,
+}: {
+  reference: ArtifactRef;
+  actions: Actions;
+  onOpen(id: string, opener: HTMLButtonElement): void;
+}) {
   const { artifact } = useArtifact(reference, actions);
   const steps = stepsOf(artifact);
   if (!steps.length) return null;
@@ -65,7 +80,10 @@ export function TodoProgress({ reference, actions, onOpen }: { reference: Artifa
   return (
     <button className="btn todo-progress" type="button" onClick={(event) => onOpen(reference.id, event.currentTarget)}>
       {current && <StepMark status={current.status} />}
-      <span className="todo-progress-label"><strong>{progress(steps)}</strong>{current && ` · ${current.detail || current.text}`}</span>
+      <span className="todo-progress-label">
+        <strong>{progress(steps)}</strong>
+        {current && ` · ${current.detail || current.text}`}
+      </span>
       <TodoMeter steps={steps} />
       <span className="muted">Plan</span>
     </button>
@@ -94,7 +112,10 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
 
   function setStatus(step: Step, status: Status) {
     if (status === step.status) return;
-    void save(steps.map((item) => item.id === step.id ? { ...item, status, user: true } : item), `marked “${step.text}” ${statuses[status].toLowerCase()}`);
+    void save(
+      steps.map((item) => (item.id === step.id ? { ...item, status, user: true } : item)),
+      `marked “${step.text}” ${statuses[status].toLowerCase()}`,
+    );
   }
 
   function move(id: string, to: number) {
@@ -131,7 +152,11 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
   function finishTouchDrag(event: PointerEvent<HTMLButtonElement>, dropped: boolean) {
     const active = touchDrag.current;
     if (!active || active.pointer !== event.pointerId) return;
-    if (dropped && active.over) move(active.id, steps.findIndex((step) => step.id === active.over));
+    if (dropped && active.over)
+      move(
+        active.id,
+        steps.findIndex((step) => step.id === active.over),
+      );
     touchDrag.current = null;
     setDragging(null);
     setOver(null);
@@ -142,7 +167,7 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
     const text = entry.trim();
     if (!text) return;
     const added = { id: `user-${crypto.randomUUID?.() ?? Date.now()}`, text, status: "pending", user: true } as const;
-    if (await save([...steps, added], `added “${text}”`)) setEntry((current) => current === entry ? "" : current);
+    if (await save([...steps, added], `added “${text}”`)) setEntry((current) => (current === entry ? "" : current));
   }
 
   async function sendNow() {
@@ -163,7 +188,10 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
       {steps.length ? (
         <ol className="todo-steps">
           {steps.map((step, index) => (
-            <li key={step.id} data-todo-step={step.id} className={`todo-step todo-step-${step.status}${over === step.id ? " todo-drop-target" : ""}`}
+            <li
+              key={step.id}
+              data-todo-step={step.id}
+              className={`todo-step todo-step-${step.status}${over === step.id ? " todo-drop-target" : ""}`}
               onDragOver={(event) => {
                 if (!dragging || dragging === step.id) return;
                 event.preventDefault();
@@ -171,23 +199,43 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
               }}
               onDrop={(event) => drop(event, index)}
             >
-              <button type="button" className="btn-icon todo-grip" aria-label={`Move ${step.text} with arrow keys`}
-                draggable={!saving} disabled={saving}
+              <button
+                type="button"
+                className="btn-icon todo-grip"
+                aria-label={`Move ${step.text} with arrow keys`}
+                draggable={!saving}
+                disabled={saving}
                 onPointerDown={(event) => startTouchDrag(event, step.id)}
                 onPointerMove={moveTouchDrag}
                 onPointerUp={(event) => finishTouchDrag(event, true)}
                 onPointerCancel={(event) => finishTouchDrag(event, false)}
-                onDragStart={(event) => { event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", step.id); setDragging(step.id); }}
-                onDragEnd={() => { setDragging(null); setOver(null); }}
+                onDragStart={(event) => {
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", step.id);
+                  setDragging(step.id);
+                }}
+                onDragEnd={() => {
+                  setDragging(null);
+                  setOver(null);
+                }}
                 onKeyDown={(event) => {
                   if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
                   event.preventDefault();
                   move(step.id, index + (event.key === "ArrowUp" ? -1 : 1));
                 }}
-              ><Icon d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" size={14} /></button>
-              <button type="button" className="btn-icon todo-check" aria-label={`Mark ${step.text} ${step.status === "done" ? "pending" : "done"}`}
-                aria-pressed={step.status === "done"} disabled={saving} onClick={() => setStatus(step, step.status === "done" ? "pending" : "done")}
-              ><StepMark status={step.status} /></button>
+              >
+                <Icon d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" size={14} />
+              </button>
+              <button
+                type="button"
+                className="btn-icon todo-check"
+                aria-label={`Mark ${step.text} ${step.status === "done" ? "pending" : "done"}`}
+                aria-pressed={step.status === "done"}
+                disabled={saving}
+                onClick={() => setStatus(step, step.status === "done" ? "pending" : "done")}
+              >
+                <StepMark status={step.status} />
+              </button>
               <div className="todo-step-copy">
                 <span>{step.text}</span>
                 {step.detail && <div className={`small ${step.status === "blocked" ? "warn" : "muted"}`}>{step.detail}</div>}
@@ -204,16 +252,26 @@ export function TodoView({ artifact, edit, editPending }: ArtifactViewProps) {
             </li>
           ))}
         </ol>
-      ) : <p className="muted">No plan items yet.</p>}
+      ) : (
+        <p className="muted">No plan items yet.</p>
+      )}
       <form className="todo-add" onSubmit={add}>
         <input aria-label="New plan item" placeholder="Add a step" value={entry} onChange={(event) => setEntry(event.target.value)} maxLength={500} />
-        <button type="submit" className="btn-icon" aria-label="Add step" disabled={saving || !entry.trim()}><Icon d={PLUS} /></button>
+        <button type="submit" className="btn-icon" aria-label="Add step" disabled={saving || !entry.trim()}>
+          <Icon d={PLUS} />
+        </button>
       </form>
       {editPending && (
         <div className="todo-edit-notice">
           <span>Your edits are queued for the next turn.</span>
-          <button type="button" className="btn btn-small" disabled={saving} onClick={sendNow}>Send now</button>
-          {undo?.revision === artifact.revision && <button type="button" className="btn-text" disabled={saving} onClick={() => void save(undo.steps, "undid the last plan edit", false)}>Undo edit</button>}
+          <button type="button" className="btn btn-small" disabled={saving} onClick={sendNow}>
+            Send now
+          </button>
+          {undo?.revision === artifact.revision && (
+            <button type="button" className="btn-text" disabled={saving} onClick={() => void save(undo.steps, "undid the last plan edit", false)}>
+              Undo edit
+            </button>
+          )}
         </div>
       )}
     </div>

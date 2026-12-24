@@ -338,18 +338,11 @@ fn scopes(v: &Value) -> String {
 fn sse_messages(buf: &mut Vec<u8>) -> Vec<Value> {
     let mut out = Vec::new();
     loop {
-        let end = [&b"\r\n\r\n"[..], b"\n\n", b"\r\r"]
-            .iter()
-            .filter_map(|sep| buf.windows(sep.len()).position(|w| w == *sep).map(|i| (i, sep.len())))
-            .min();
+        let end = [&b"\r\n\r\n"[..], b"\n\n", b"\r\r"].iter().filter_map(|sep| buf.windows(sep.len()).position(|w| w == *sep).map(|i| (i, sep.len()))).min();
         let Some((at, sep)) = end else { break };
         let block: Vec<u8> = buf.drain(..at + sep).collect();
         let text = String::from_utf8_lossy(&block[..at]);
-        let data: Vec<&str> = text
-            .lines()
-            .filter_map(|l| l.strip_prefix("data:"))
-            .map(|d| d.strip_prefix(' ').unwrap_or(d))
-            .collect();
+        let data: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("data:")).map(|d| d.strip_prefix(' ').unwrap_or(d)).collect();
         if let Ok(v) = serde_json::from_str::<Value>(&data.join("\n")) {
             match v {
                 Value::Array(l) => out.extend(l),
@@ -944,15 +937,8 @@ pub fn launches(app: &App, sid: &str) -> Vec<Value> {
     let Some(base) = app.held.base.lock().unwrap().clone() else { return Vec::new() };
     let Ok(exe) = std::env::current_exe() else { return Vec::new() };
     let scope = crate::scope::of_session(app, sid);
-    let mut names: Vec<String> = app
-        .held
-        .list
-        .lock()
-        .unwrap()
-        .iter()
-        .filter(|c| c.usable() && scope.as_ref().is_none_or(|s| s.allows(&c.name)))
-        .map(|c| c.name.clone())
-        .collect();
+    let mut names: Vec<String> =
+        app.held.list.lock().unwrap().iter().filter(|c| c.usable() && scope.as_ref().is_none_or(|s| s.allows(&c.name))).map(|c| c.name.clone()).collect();
     names.sort();
     names
         .into_iter()
@@ -999,7 +985,8 @@ async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Val
             up.session = None;
             up.version = None;
             let opened = call(app, name, &up, &init, NOTE_WAIT).await?;
-            let version = opened.answer(&init["id"]).filter(|_| opened.status.is_success()).map(|m| m["result"]["protocolVersion"].as_str().map(str::to_string));
+            let version =
+                opened.answer(&init["id"]).filter(|_| opened.status.is_success()).map(|m| m["result"]["protocolVersion"].as_str().map(str::to_string));
             if let Some(version) = version {
                 up.session = opened.session;
                 up.version = version;
@@ -1184,14 +1171,27 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("yardd-held-{}-{}", std::process::id(), now_ms()));
         std::fs::create_dir_all(&dir).unwrap();
         let h = Held::load(dir.clone());
-        h.edit(|l| l.push(Connector { name: "a".into(), url: "https://a.example/mcp".into(), auth: None, client: None, tokens: Some(Tokens { access: "s3cret".into(), refresh: None, expires_at: None }), open: false, tools: 2 }));
+        h.edit(|l| {
+            l.push(Connector {
+                name: "a".into(),
+                url: "https://a.example/mcp".into(),
+                auth: None,
+                client: None,
+                tokens: Some(Tokens { access: "s3cret".into(), refresh: None, expires_at: None }),
+                open: false,
+                tools: 2,
+            })
+        });
         let mode = std::fs::metadata(dir.join(FILE)).unwrap().permissions().mode() & 0o777;
         assert_eq!(mode, 0o600);
         let again = Held::load(dir.clone());
         assert_eq!(again.get("a").unwrap().tokens.unwrap().access, "s3cret");
 
         h.pending.lock().unwrap().insert("s1".into(), Pending { name: "a".into(), verifier: "v".into(), redirect: "r".into(), at: now_ms() });
-        h.pending.lock().unwrap().insert("old".into(), Pending { name: "a".into(), verifier: "v".into(), redirect: "r".into(), at: now_ms() - SIGN_IN.as_millis() as u64 - 1 });
+        h.pending
+            .lock()
+            .unwrap()
+            .insert("old".into(), Pending { name: "a".into(), verifier: "v".into(), redirect: "r".into(), at: now_ms() - SIGN_IN.as_millis() as u64 - 1 });
         assert!(h.take_pending("old").is_err(), "expired");
         assert!(h.take_pending("nope").is_err());
         assert!(h.take_pending("s1").is_ok());

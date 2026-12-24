@@ -6,10 +6,7 @@ use std::{
 
 pub fn acquire(directory: &Path, port: u16) -> io::Result<Option<File>> {
     fs::create_dir_all(directory)?;
-    let file = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(directory.join(format!("window-{port}.lock")))?;
+    let file = OpenOptions::new().create(true).append(true).open(directory.join(format!("window-{port}.lock")))?;
     match file.try_lock() {
         Ok(()) => Ok(Some(file)),
         Err(TryLockError::WouldBlock) => Ok(None),

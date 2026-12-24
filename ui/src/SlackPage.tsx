@@ -11,7 +11,22 @@ import { SLACK_MARK } from "./SlackSetup";
 import { parseSlack, emojiChar } from "./slackText";
 import { render } from "./SlackMarkup";
 import {
-  applyFormat, applyLink, callableAgents, calledAgents, composerKey, initials, linkUrl, mentionablePeople, mentionedPeople, mentionQuery, pageKey, startsGroup, suggestMentions, topLevel, type CallableAgent, type SlackFormat,
+  applyFormat,
+  applyLink,
+  callableAgents,
+  calledAgents,
+  composerKey,
+  initials,
+  linkUrl,
+  mentionablePeople,
+  mentionedPeople,
+  mentionQuery,
+  pageKey,
+  startsGroup,
+  suggestMentions,
+  topLevel,
+  type CallableAgent,
+  type SlackFormat,
 } from "./slackInbox";
 
 const CLOSE = "M6 6l12 12M18 6L6 18";
@@ -35,26 +50,61 @@ const pictured = (src: string | undefined) => (src && /^(https:\/\/|http:\/\/127
 export function SlackFace({ name, src, className = "" }: { name: string; src?: string; className?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
   const url = pictured(src);
-  if (url && broken !== url) return <img className={`slack-face slack-face-img ${className}`} src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(url)} />;
-  return <span className={`slack-face ${className}`} aria-hidden="true">{initials(name)}</span>;
+  if (url && broken !== url)
+    return (
+      <img className={`slack-face slack-face-img ${className}`} src={url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(url)} />
+    );
+  return (
+    <span className={`slack-face ${className}`} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
 }
 
 function ConversationFace({ c }: { c: SlackConversation }) {
   if (c.kind === "im") return <SlackFace name={c.name} src={c.face} />;
-  return <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">{c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}</span>;
+  return (
+    <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">
+      {c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}
+    </span>
+  );
 }
 
 export function SyncBar({ done, total }: { done: number; total: number }) {
   return (
-    <span className={`slack-sync-bar ${total ? "" : "unknown"}`} role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={total || undefined} aria-valuenow={total ? done : undefined}>
+    <span
+      className={`slack-sync-bar ${total ? "" : "unknown"}`}
+      role="progressbar"
+      aria-label="Import progress"
+      aria-valuemin={0}
+      aria-valuemax={total || undefined}
+      aria-valuenow={total ? done : undefined}
+    >
       <span style={{ width: total ? `${Math.round((done / total) * 100)}%` : undefined }} />
     </span>
   );
 }
 
-export function SlackConversationPage({ state, actions, team, channel, thread, focus, work, markFor, renderWork }: {
-  state: State; actions: Actions; team: string; channel: string; thread?: string; focus?: string; work?: string;
-  markFor(session: SessionMeta): RowState; renderWork(session: SessionMeta): ReactNode;
+export function SlackConversationPage({
+  state,
+  actions,
+  team,
+  channel,
+  thread,
+  focus,
+  work,
+  markFor,
+  renderWork,
+}: {
+  state: State;
+  actions: Actions;
+  team: string;
+  channel: string;
+  thread?: string;
+  focus?: string;
+  work?: string;
+  markFor(session: SessionMeta): RowState;
+  renderWork(session: SessionMeta): ReactNode;
 }) {
   const conversation = state.slackInbox.find((c) => c.team === team && c.id === channel);
   const legacyMutes = useMutedSlackChannels();
@@ -64,18 +114,26 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
   const places = (state.slack?.places ?? []).filter((p) => p.key === `${team}/${channel}/${thread ?? ""}`);
   const picked = places.find((p) => p.sessionId === work);
   const selected = picked && state.sessions[picked.sessionId];
-  const agentWork = places.map((p) => {
-    const agent = state.agents.find((a) => a.id === p.agentId);
-    const session = state.sessions[p.sessionId];
-    if (!agent || !session) return null;
-    const mark = markFor(session);
-    return (
-      <button key={p.sessionId} className="btn" onClick={() => actions.go({ ...slackRoute, work: p.sessionId })}>
-        <RowMark state={mark} />{agent.name} · {ROW_LABEL[mark]}
-      </button>
-    );
-  }).filter(Boolean);
-  const workBar = agentWork.length ? <div className="slack-work-bar"><span className="muted small">Mate work</span>{agentWork}</div> : null;
+  const agentWork = places
+    .map((p) => {
+      const agent = state.agents.find((a) => a.id === p.agentId);
+      const session = state.sessions[p.sessionId];
+      if (!agent || !session) return null;
+      const mark = markFor(session);
+      return (
+        <button key={p.sessionId} className="btn" onClick={() => actions.go({ ...slackRoute, work: p.sessionId })}>
+          <RowMark state={mark} />
+          {agent.name} · {ROW_LABEL[mark]}
+        </button>
+      );
+    })
+    .filter(Boolean);
+  const workBar = agentWork.length ? (
+    <div className="slack-work-bar">
+      <span className="muted small">Mate work</span>
+      {agentWork}
+    </div>
+  ) : null;
   const [threadW, setThreadW] = useWidth("yard.slack.thread.w", THREAD_W);
   const mine = slackMe(state);
   const me = mine?.userId ?? "";
@@ -110,7 +168,11 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
         </header>
         <div className="scroll">
           <p className="muted slack-empty">
-            {importing ? "Your Slack is still importing. This conversation shows once it is loaded." : state.slackInbox.length ? "This conversation is not in your Slack inbox." : "Connect your Slack under Connectors to see your direct messages here."}
+            {importing
+              ? "Your Slack is still importing. This conversation shows once it is loaded."
+              : state.slackInbox.length
+                ? "This conversation is not in your Slack inbox."
+                : "Connect your Slack under Connectors to see your direct messages here."}
           </p>
         </div>
       </div>
@@ -119,70 +181,131 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
   const kind = { im: "Direct message", mpim: "Group direct message", channel: "Channel", group: "Private channel" }[conversation.kind];
   const favorite = !!conversation.favorite;
   return (
-    <div className={`hosts slack-page ${thread ? "slack-has-thread" : ""} ${selected ? "slack-with-agent-work" : ""}`} style={{ "--slack-thread-w": `${threadW}px` } as CSSProperties}>
+    <div
+      className={`hosts slack-page ${thread ? "slack-has-thread" : ""} ${selected ? "slack-with-agent-work" : ""}`}
+      style={{ "--slack-thread-w": `${threadW}px` } as CSSProperties}
+    >
       {selected && (
         <div className="slack-agent-work">
           <div className="slack-work-bar">
-            <button className="btn" onClick={() => actions.go(slackRoute)}>Back to {thread ? "Slack thread" : conversation.name}</button>
+            <button className="btn" onClick={() => actions.go(slackRoute)}>
+              Back to {thread ? "Slack thread" : conversation.name}
+            </button>
             <span className="muted small">Private mate work</span>
           </div>
           {renderWork(selected)}
         </div>
       )}
-      {(!selected || !thread) && <div className="slack-main">
-        <header className="bar slack-conversation-head">
-          <MenuButton />
-          {(conversation.kind === "im" || conversation.kind === "mpim") && <ConversationFace c={conversation} />}
-          <div className="slack-title">
-            <div className="slack-title-line">
-              <h1>{conversation.name}</h1>
-              <button
-                className={`btn-icon slack-favorite ${favorite ? "on" : ""}`}
-                aria-pressed={favorite}
-                aria-label={favorite ? `Remove ${conversation.name} from favorites` : `Add ${conversation.name} to favorites`}
-                title={favorite ? "Remove from favorites" : "Add to favorites"}
-                onClick={() => actions.slackFavorite(team, channel, !favorite)}
-              >
-                <Icon d={STAR} size={14} />
-              </button>
-              {(conversation.kind === "channel" || conversation.kind === "group") && (
+      {(!selected || !thread) && (
+        <div className="slack-main">
+          <header className="bar slack-conversation-head">
+            <MenuButton />
+            {(conversation.kind === "im" || conversation.kind === "mpim") && <ConversationFace c={conversation} />}
+            <div className="slack-title">
+              <div className="slack-title-line">
+                <h1>{conversation.name}</h1>
                 <button
-                  className="btn-icon slack-mute"
-                  aria-pressed={muted}
-                  aria-label={`Mute ${conversation.name} in Crew`}
-                  title={muted ? "Unmute in Crew" : conversation.muted === undefined ? "Hide until mentioned on this device" : "Hide until mentioned in Crew"}
-                  onClick={() => conversation.muted === undefined ? setSlackChannelMuted(team, channel, !muted) : actions.slackMute(team, channel, !muted)}
+                  className={`btn-icon slack-favorite ${favorite ? "on" : ""}`}
+                  aria-pressed={favorite}
+                  aria-label={favorite ? `Remove ${conversation.name} from favorites` : `Add ${conversation.name} to favorites`}
+                  title={favorite ? "Remove from favorites" : "Add to favorites"}
+                  onClick={() => actions.slackFavorite(team, channel, !favorite)}
                 >
-                  <Icon d={muted ? BELL_OFF : BELL} size={14} />
+                  <Icon d={STAR} size={14} />
                 </button>
-              )}
+                {(conversation.kind === "channel" || conversation.kind === "group") && (
+                  <button
+                    className="btn-icon slack-mute"
+                    aria-pressed={muted}
+                    aria-label={`Mute ${conversation.name} in Crew`}
+                    title={muted ? "Unmute in Crew" : conversation.muted === undefined ? "Hide until mentioned on this device" : "Hide until mentioned in Crew"}
+                    onClick={() => (conversation.muted === undefined ? setSlackChannelMuted(team, channel, !muted) : actions.slackMute(team, channel, !muted))}
+                  >
+                    <Icon d={muted ? BELL_OFF : BELL} size={14} />
+                  </button>
+                )}
+              </div>
+              <span className="muted small slack-kind">{kind}</span>
             </div>
-            <span className="muted small slack-kind">{kind}</span>
-          </div>
-        </header>
-        <MessageList
-          page={page}
-          me={me}
-          onOlder={page?.more && page.messages.length ? () => actions.slackLoad(team, channel, { before: page.messages[0].ts }) : undefined}
-          onThread={(ts) => actions.go({ page: "slack", team, channel, thread: ts })}
-          react={(ts, name, add) => actions.slackReact(team, channel, ts, name, add)}
-          filter={topLevel}
-          file={canFiles ? fetchFile : undefined}
-        />
-        {!thread && !selected && workBar}
-        <SlackComposer key={`${team}/${channel}`} placeholder={`Message ${conversation.name}`} disabled={!connected} agents={callable} people={mentionable} send={(text, mentions, who) => actions.slackSend(team, channel, text, undefined, mentions, who)} upload={canFiles ? (files, text, mentions, who) => actions.slackUpload(team, channel, files, text, undefined, mentions, who) : undefined} />
-      </div>}
+          </header>
+          <MessageList
+            page={page}
+            me={me}
+            onOlder={page?.more && page.messages.length ? () => actions.slackLoad(team, channel, { before: page.messages[0].ts }) : undefined}
+            onThread={(ts) => actions.go({ page: "slack", team, channel, thread: ts })}
+            react={(ts, name, add) => actions.slackReact(team, channel, ts, name, add)}
+            filter={topLevel}
+            file={canFiles ? fetchFile : undefined}
+          />
+          {!thread && !selected && workBar}
+          <SlackComposer
+            key={`${team}/${channel}`}
+            placeholder={`Message ${conversation.name}`}
+            disabled={!connected}
+            agents={callable}
+            people={mentionable}
+            send={(text, mentions, who) => actions.slackSend(team, channel, text, undefined, mentions, who)}
+            upload={canFiles ? (files, text, mentions, who) => actions.slackUpload(team, channel, files, text, undefined, mentions, who) : undefined}
+          />
+        </div>
+      )}
       {thread && (
         <aside className="slack-thread" aria-label="Thread">
           <Resizer width={threadW} min={300} max={720} initial={THREAD_W} dir={-1} cssVar="--slack-thread-w" label="Resize the thread" onWidth={setThreadW} />
-          <ThreadPane key={thread} state={state} actions={actions} team={team} channel={channel} ts={thread} focus={focus} workBar={selected ? null : workBar} me={me} connected={connected} canFiles={canFiles} agents={callable} people={mentionable} name={conversation.name} onClose={() => actions.go({ page: "slack", team, channel })} />
+          <ThreadPane
+            key={thread}
+            state={state}
+            actions={actions}
+            team={team}
+            channel={channel}
+            ts={thread}
+            focus={focus}
+            workBar={selected ? null : workBar}
+            me={me}
+            connected={connected}
+            canFiles={canFiles}
+            agents={callable}
+            people={mentionable}
+            name={conversation.name}
+            onClose={() => actions.go({ page: "slack", team, channel })}
+          />
         </aside>
       )}
     </div>
   );
 }
 
-function ThreadPane({ state, actions, team, channel, ts, focus, workBar, me, connected, canFiles, agents, people, name, onClose }: { state: State; actions: Actions; team: string; channel: string; ts: string; focus?: string; workBar?: ReactNode; me: string; connected: boolean; canFiles: boolean; agents: CallableAgent[]; people: CallableAgent[]; name: string; onClose(): void }) {
+function ThreadPane({
+  state,
+  actions,
+  team,
+  channel,
+  ts,
+  focus,
+  workBar,
+  me,
+  connected,
+  canFiles,
+  agents,
+  people,
+  name,
+  onClose,
+}: {
+  state: State;
+  actions: Actions;
+  team: string;
+  channel: string;
+  ts: string;
+  focus?: string;
+  workBar?: ReactNode;
+  me: string;
+  connected: boolean;
+  canFiles: boolean;
+  agents: CallableAgent[];
+  people: CallableAgent[];
+  name: string;
+  onClose(): void;
+}) {
   const page = state.slackPages[pageKey(team, channel, ts)];
   useEffect(() => {
     actions.slackLoad(team, channel, { thread: ts });
@@ -199,14 +322,39 @@ function ThreadPane({ state, actions, team, channel, ts, focus, workBar, me, con
           <Icon d={CLOSE} size={14} />
         </button>
       </header>
-      <MessageList page={page} me={me} focus={focus} react={(m, name, add) => actions.slackReact(team, channel, m, name, add)} thread file={canFiles ? (m, id, thumb) => actions.slackFile(team, channel, m, id, thumb) : undefined} />
+      <MessageList
+        page={page}
+        me={me}
+        focus={focus}
+        react={(m, name, add) => actions.slackReact(team, channel, m, name, add)}
+        thread
+        file={canFiles ? (m, id, thumb) => actions.slackFile(team, channel, m, id, thumb) : undefined}
+      />
       {workBar}
-      <SlackComposer key={ts} placeholder="Reply in the thread" disabled={!connected} agents={agents} people={people} send={(text, mentions, who) => actions.slackSend(team, channel, text, ts, mentions, who)} upload={canFiles ? (files, text, mentions, who) => actions.slackUpload(team, channel, files, text, ts, mentions, who) : undefined} />
+      <SlackComposer
+        key={ts}
+        placeholder="Reply in the thread"
+        disabled={!connected}
+        agents={agents}
+        people={people}
+        send={(text, mentions, who) => actions.slackSend(team, channel, text, ts, mentions, who)}
+        upload={canFiles ? (files, text, mentions, who) => actions.slackUpload(team, channel, files, text, ts, mentions, who) : undefined}
+      />
     </>
   );
 }
 
-function MessageList({ page, me, onOlder, onThread, react, filter, thread, file, focus }: {
+function MessageList({
+  page,
+  me,
+  onOlder,
+  onThread,
+  react,
+  filter,
+  thread,
+  file,
+  focus,
+}: {
   page: Page | undefined;
   me: string;
   onOlder?: () => void;
@@ -269,9 +417,31 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
         const head = startsGroup(prev, m) || (!!thread && i === 1);
         return (
           <Fragment key={m.ts}>
-            {day && <div className="slack-day" role="separator"><span>{dayLabel(m.ts)}</span></div>}
-            {thread && i === 1 && <div className="slack-day slack-reply-count" role="separator"><span>{messages.length === 2 ? "1 reply" : `${messages.length - 1} replies`}</span></div>}
-            <MessageRow m={m} focused={m.ts === focus} head={head} root={!!thread && i === 0} name={name(m)} face={faces[m.user]} users={users} me={me} onThread={onThread} react={react} file={file} picked={picked === m.ts} onPick={() => setPicked(picked === m.ts ? null : m.ts)} />
+            {day && (
+              <div className="slack-day" role="separator">
+                <span>{dayLabel(m.ts)}</span>
+              </div>
+            )}
+            {thread && i === 1 && (
+              <div className="slack-day slack-reply-count" role="separator">
+                <span>{messages.length === 2 ? "1 reply" : `${messages.length - 1} replies`}</span>
+              </div>
+            )}
+            <MessageRow
+              m={m}
+              focused={m.ts === focus}
+              head={head}
+              root={!!thread && i === 0}
+              name={name(m)}
+              face={faces[m.user]}
+              users={users}
+              me={me}
+              onThread={onThread}
+              react={react}
+              file={file}
+              picked={picked === m.ts}
+              onPick={() => setPicked(picked === m.ts ? null : m.ts)}
+            />
           </Fragment>
         );
       })}
@@ -279,7 +449,21 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
   );
 }
 
-function MessageRow({ m, focused, head, root, name, face, users, me, onThread, react, file, picked, onPick }: {
+function MessageRow({
+  m,
+  focused,
+  head,
+  root,
+  name,
+  face,
+  users,
+  me,
+  onThread,
+  react,
+  file,
+  picked,
+  onPick,
+}: {
   m: SlackMessage;
   focused: boolean;
   head: boolean;
@@ -309,7 +493,9 @@ function MessageRow({ m, focused, head, root, name, face, users, me, onThread, r
         if (!(e.target as HTMLElement).closest("button, a")) onPick();
       }}
     >
-      <span className="slack-gutter">{head ? <SlackFace name={name} src={appPost ? m.icon || face : face} /> : <span className="slack-time-hover">{clock(m.ts)}</span>}</span>
+      <span className="slack-gutter">
+        {head ? <SlackFace name={name} src={appPost ? m.icon || face : face} /> : <span className="slack-time-hover">{clock(m.ts)}</span>}
+      </span>
       <div className="slack-content">
         {head && (
           <div className="slack-author">
@@ -328,7 +514,9 @@ function MessageRow({ m, focused, head, root, name, face, users, me, onThread, r
                 {m.edited && <span className="muted small"> (edited)</span>}
               </div>
             )}
-            {m.attachments?.map((a, i) => <Attachment key={i} a={a} users={users} />)}
+            {m.attachments?.map((a, i) => (
+              <Attachment key={i} a={a} users={users} />
+            ))}
           </>
         )}
         {m.files.length > 0 && (
@@ -339,7 +527,9 @@ function MessageRow({ m, focused, head, root, name, face, users, me, onThread, r
           </div>
         )}
         {!file && m.files.some((f) => f.id) && (
-          <a className="small slack-file-permission" href="#/connectors">Manage Slack file access</a>
+          <a className="small slack-file-permission" href="#/connectors">
+            Manage Slack file access
+          </a>
         )}
         {m.reactions.length > 0 && (
           <div className="slack-reactions">
@@ -366,12 +556,22 @@ function MessageRow({ m, focused, head, root, name, face, users, me, onThread, r
             <span className="muted small">View thread</span>
           </button>
         )}
-        {error && <p className="small automation-reason" role="alert">{error}</p>}
+        {error && (
+          <p className="small automation-reason" role="alert">
+            {error}
+          </p>
+        )}
       </div>
       {!m.deleted && (
         <div className="slack-actions" role="group" aria-label="Message actions">
           {(more ? [...QUICK, ...MORE] : QUICK).map((r) => (
-            <button key={r} className="btn-icon slack-action" aria-label={`React ${r}`} title={`:${r}:`} onClick={() => void toggle(r, !m.reactions.some((x) => x.name === r && x.users.includes(me)))}>
+            <button
+              key={r}
+              className="btn-icon slack-action"
+              aria-label={`React ${r}`}
+              title={`:${r}:`}
+              onClick={() => void toggle(r, !m.reactions.some((x) => x.name === r && x.users.includes(me)))}
+            >
               {emojiChar(r)}
             </button>
           ))}
@@ -391,7 +591,8 @@ function MessageRow({ m, focused, head, root, name, face, users, me, onThread, r
   );
 }
 
-const fileWhat = (f: SlackFile) => (f.kind?.startsWith("image/") ? "Image" : f.kind?.startsWith("video/") ? "Video" : f.kind?.startsWith("audio/") ? "Audio" : "File");
+const fileWhat = (f: SlackFile) =>
+  f.kind?.startsWith("image/") ? "Image" : f.kind?.startsWith("video/") ? "Video" : f.kind?.startsWith("audio/") ? "Audio" : "File";
 
 function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Promise<{ url?: string; mime?: string; error?: string }> }) {
   const what = fileWhat(f);
@@ -442,8 +643,12 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
     <span className="slack-file-caption small">
       <span className="slack-file-kind">{what}</span>
       {fetch && what === "File" ? (
-        <button className="btn-text slack-file-name" aria-label={`Open ${f.name}`} onClick={() => setOpen(true)}>{f.name}</button>
-      ) : <span className="slack-file-name">{f.name}</span>}
+        <button className="btn-text slack-file-name" aria-label={`Open ${f.name}`} onClick={() => setOpen(true)}>
+          {f.name}
+        </button>
+      ) : (
+        <span className="slack-file-name">{f.name}</span>
+      )}
       {size && <span className="muted">{size}</span>}
       {fetch && (
         <button className="btn-icon" aria-label={`Save ${f.name}`} title="Save" disabled={busy} onClick={() => void save()}>
@@ -474,7 +679,11 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
       )}
       {(what === "Video" || what === "Audio") &&
         (full ? (
-          what === "Video" ? <video className="slack-file-video" src={full} controls autoPlay aria-label={f.name} /> : <audio src={full} controls autoPlay aria-label={f.name} />
+          what === "Video" ? (
+            <video className="slack-file-video" src={full} controls autoPlay aria-label={f.name} />
+          ) : (
+            <audio src={full} controls autoPlay aria-label={f.name} />
+          )
         ) : (
           <button className="slack-file-play" aria-label={`Play ${f.name}`} disabled={busy} onClick={() => void play()}>
             {busy ? <span className="send-wait" aria-label="Loading" /> : <Icon d={PLAY} size={18} />}
@@ -482,20 +691,37 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
           </button>
         ))}
       {caption}
-      {error && <p className="small automation-reason" role="alert">{error}</p>}
+      {error && (
+        <p className="small automation-reason" role="alert">
+          {error}
+        </p>
+      )}
       {open && (
-        <AttachmentPreview name={f.name} load={async () => {
-          const reply = await fetch(false);
-          if (!reply.url) throw new Error(reply.error ?? "Slack did not send the file.");
-          return reply.url;
-        }} onClose={() => setOpen(false)} />
+        <AttachmentPreview
+          name={f.name}
+          load={async () => {
+            const reply = await fetch(false);
+            if (!reply.url) throw new Error(reply.error ?? "Slack did not send the file.");
+            return reply.url;
+          }}
+          onClose={() => setOpen(false)}
+        />
       )}
     </div>
   );
 }
 
 function Attachment({ a, users }: { a: SlackAttachment; users: Record<string, string> }) {
-  const color = a.color === "good" ? "var(--ok)" : a.color === "warning" ? "var(--warn)" : a.color === "danger" ? "var(--bad-ink)" : a.color && /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : undefined;
+  const color =
+    a.color === "good"
+      ? "var(--ok)"
+      : a.color === "warning"
+        ? "var(--warn)"
+        : a.color === "danger"
+          ? "var(--bad-ink)"
+          : a.color && /^#[0-9a-f]{6}$/i.test(a.color)
+            ? a.color
+            : undefined;
   const link = a.titleLink && /^https?:\/\//i.test(a.titleLink) ? a.titleLink : null;
   return (
     <>
@@ -533,16 +759,31 @@ function Attachment({ a, users }: { a: SlackAttachment; users: Record<string, st
 const FORMATS: { format: SlackFormat; label: string; d: string; keys?: string }[] = [
   { format: "bold", label: "Bold", d: "M7 5h6a3.5 3.5 0 0 1 0 7H7ZM7 12h7a3.5 3.5 0 0 1 0 7H7Z", keys: "b" },
   { format: "italic", label: "Italic", d: "M10 5h8M6 19h8M14 5l-4 14", keys: "i" },
-  { format: "strike", label: "Strikethrough", d: "M4 12h16M16 7.5C15.5 6 14 5 12 5c-2.5 0-4 1.3-4 3 0 1 .5 1.8 1.5 2.5M8 16.500c.5 1.500 2 2.500 4 2.500 2.500 0 4-1.300 4-3 0-.700-.200-1.300-.700-1.800" },
+  {
+    format: "strike",
+    label: "Strikethrough",
+    d: "M4 12h16M16 7.5C15.5 6 14 5 12 5c-2.5 0-4 1.3-4 3 0 1 .5 1.8 1.5 2.5M8 16.500c.5 1.500 2 2.500 4 2.500 2.500 0 4-1.300 4-3 0-.700-.200-1.300-.700-1.800",
+  },
   { format: "code", label: "Code", d: "M8 8l-4 4 4 4M16 8l4 4-4 4" },
   { format: "block", label: "Code block", d: "M4 5h16v14H4ZM9 10l-2 2 2 2M15 10l2 2-2 2" },
   { format: "quote", label: "Quote", d: "M5 5v14M10 8h9M10 12h9M10 16h6" },
   { format: "bullets", label: "Bulleted list", d: "M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01" },
-  { format: "numbers", label: "Numbered list", d: "M10 7h10M10 12h10M10 17h10M4 5.500l1.500-.500v4M4 14.500c0-1 2.500-1 2.500.200 0 .800-2.500 1.800-2.500 3.300h2.500" },
+  {
+    format: "numbers",
+    label: "Numbered list",
+    d: "M10 7h10M10 12h10M10 17h10M4 5.500l1.500-.500v4M4 14.500c0-1 2.500-1 2.500.200 0 .800-2.500 1.800-2.500 3.300h2.500",
+  },
 ];
 const LINK = "M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1";
 
-function SlackComposer({ placeholder, disabled, agents, people, send, upload }: {
+function SlackComposer({
+  placeholder,
+  disabled,
+  agents,
+  people,
+  send,
+  upload,
+}: {
   placeholder: string;
   disabled: boolean;
   agents: CallableAgent[];
@@ -642,9 +883,16 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
     }
   };
   const hint = [
-    called.length ? `Calls ${agents.filter((a) => called.includes(a.id)).map((a) => a.name).join(", ")}: it answers here if its app is in this conversation` : "",
+    called.length
+      ? `Calls ${agents
+          .filter((a) => called.includes(a.id))
+          .map((a) => a.name)
+          .join(", ")}: it answers here if its app is in this conversation`
+      : "",
     mentioned.length ? `Mentions ${mentioned.map((p) => p.name).join(", ")}` : "",
-  ].filter(Boolean).join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <div className="slack-compose">
       {suggestions.length > 0 && (
@@ -698,7 +946,14 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
               </label>
               <label>
                 <span className="muted small">Link</span>
-                <input className="field" autoFocus value={link.url} placeholder="https://" inputMode="url" onChange={(e) => setLink({ ...link, url: e.target.value })} />
+                <input
+                  className="field"
+                  autoFocus
+                  value={link.url}
+                  placeholder="https://"
+                  inputMode="url"
+                  onChange={(e) => setLink({ ...link, url: e.target.value })}
+                />
               </label>
               <div className="composer-row">
                 <span className="spacer" />
@@ -761,7 +1016,13 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
                 <span className="slack-file-kind">{f.type.startsWith("image/") ? "Image" : f.type.startsWith("video/") ? "Video" : "File"}</span>
                 <span className="slack-file-name">{f.name}</span>
                 <span className="muted">{humanSize(f.size)}</span>
-                <button type="button" className="btn-icon" aria-label={`Remove ${f.name}`} disabled={sending} onClick={() => setFiles(files.filter((_, j) => j !== i))}>
+                <button
+                  type="button"
+                  className="btn-icon"
+                  aria-label={`Remove ${f.name}`}
+                  disabled={sending}
+                  onClick={() => setFiles(files.filter((_, j) => j !== i))}
+                >
                   <Icon d={CLOSE} size={12} />
                 </button>
               </li>
@@ -771,15 +1032,41 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
         <div className="composer-row slack-composer-bottom">
           <div className="slack-format" role="toolbar" aria-label="Formatting">
             {FORMATS.map((f) => (
-              <button key={f.format} type="button" className="btn-icon" aria-label={f.label} title={f.label} disabled={disabled} onMouseDown={(e) => e.preventDefault()} onClick={() => format(f.format)}>
+              <button
+                key={f.format}
+                type="button"
+                className="btn-icon"
+                aria-label={f.label}
+                title={f.label}
+                disabled={disabled}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => format(f.format)}
+              >
                 <Icon d={f.d} size={15} />
               </button>
             ))}
-            <button ref={linkButton} type="button" className="btn-icon" aria-label="Link" title="Link" aria-haspopup="dialog" aria-expanded={!!link} disabled={disabled} onClick={openLink}>
+            <button
+              ref={linkButton}
+              type="button"
+              className="btn-icon"
+              aria-label="Link"
+              title="Link"
+              aria-haspopup="dialog"
+              aria-expanded={!!link}
+              disabled={disabled}
+              onClick={openLink}
+            >
               <Icon d={LINK} size={15} />
             </button>
             <span className="slack-format-gap" aria-hidden="true" />
-            <button type="button" className="btn-icon" aria-label="Attach files" title="Attach files, images or videos" disabled={disabled} onClick={() => (upload ? picker.current?.click() : setError("Allow files for your Slack on the Connectors page first."))}>
+            <button
+              type="button"
+              className="btn-icon"
+              aria-label="Attach files"
+              title="Attach files, images or videos"
+              disabled={disabled}
+              onClick={() => (upload ? picker.current?.click() : setError("Allow files for your Slack on the Connectors page first."))}
+            >
               <Icon d={PAPERCLIP} size={15} />
             </button>
             <input
@@ -797,10 +1084,16 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
           <button className="send" aria-label="Send" disabled={disabled || sending || (!text.trim() && !files.length)} onClick={() => void go()}>
             {sending ? <span className="send-wait" aria-label="Sending" /> : <Icon d={ARROW_UP} width={2.5} />}
           </button>
-          <span className="muted small slack-compose-hint">{sending && files.length ? "Sending to Slack…" : hint || "Sends as you, in Slack · @ to mention someone"}</span>
+          <span className="muted small slack-compose-hint">
+            {sending && files.length ? "Sending to Slack…" : hint || "Sends as you, in Slack · @ to mention someone"}
+          </span>
         </div>
       </div>
-      {error && <p className="small automation-reason" role="alert">{error}</p>}
+      {error && (
+        <p className="small automation-reason" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

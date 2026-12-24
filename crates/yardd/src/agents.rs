@@ -325,7 +325,9 @@ impl Agents {
         let extra = next.len().saturating_sub(500);
         next.drain(..extra);
         let tmp = self.ended_file.with_extension("json.tmp");
-        std::fs::write(&tmp, serde_json::to_vec(&next)?).and_then(|_| std::fs::rename(&tmp, &self.ended_file)).with_context(|| format!("cannot save {}", self.ended_file.display()))?;
+        std::fs::write(&tmp, serde_json::to_vec(&next)?)
+            .and_then(|_| std::fs::rename(&tmp, &self.ended_file))
+            .with_context(|| format!("cannot save {}", self.ended_file.display()))?;
         *ended = next;
         Ok(())
     }
@@ -388,7 +390,12 @@ pub fn backup_file(file: &std::path::Path) -> Result<()> {
     let prefix = format!("{}.bak-", file.file_name().and_then(|n| n.to_str()).unwrap_or("file"));
     if let Some(dir) = file.parent() {
         let mut old: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(dir)
-            .map(|it| it.filter_map(|e| e.ok()).filter(|e| e.file_name().to_string_lossy().starts_with(&prefix)).filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect())
+            .map(|it| {
+                it.filter_map(|e| e.ok())
+                    .filter(|e| e.file_name().to_string_lossy().starts_with(&prefix))
+                    .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+                    .collect()
+            })
             .unwrap_or_default();
         old.sort();
         let extra = old.len().saturating_sub(BACKUPS_KEPT);
@@ -423,7 +430,8 @@ pub fn shown(app: &App) -> Value {
         })
         .filter(|a| {
             let host = a["host"].as_str().unwrap_or(LOCAL);
-            host == LOCAL || !hosts.iter().any(|h| h.id == host && h.agents.list.iter().any(|x| x["id"] == a["id"] && x["leaving"].as_str().is_none_or(str::is_empty)))
+            host == LOCAL
+                || !hosts.iter().any(|h| h.id == host && h.agents.list.iter().any(|x| x["id"] == a["id"] && x["leaving"].as_str().is_none_or(str::is_empty)))
         })
         .collect();
     let mut ids: Vec<String> = list.iter().filter_map(|a| a["id"].as_str().map(str::to_string)).collect();
@@ -456,7 +464,12 @@ pub fn shown(app: &App) -> Value {
 }
 
 pub fn everyone(app: &App) -> Vec<Agent> {
-    shown(app).as_array().into_iter().flatten().filter_map(|a| serde_json::from_value(a.clone()).map_err(|e| eprintln!("yardd: cannot read agent {}: {e}", a["id"])).ok()).collect()
+    shown(app)
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| serde_json::from_value(a.clone()).map_err(|e| eprintln!("yardd: cannot read agent {}: {e}", a["id"])).ok())
+        .collect()
 }
 
 struct Far {
@@ -486,7 +499,8 @@ pub fn clean_name(name: &str) -> Result<String> {
     if name.chars().count() > NAME_MAX {
         bail!("A name is at most {NAME_MAX} characters.");
     }
-    if name.chars().any(|c| c.is_control() || matches!(c, '\u{AD}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')) {
+    if name.chars().any(|c| c.is_control() || matches!(c, '\u{AD}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}'))
+    {
         bail!("A name can't hold control or invisible characters.");
     }
     Ok(name)
@@ -544,7 +558,8 @@ fn give_handles(list: &mut [Agent]) -> bool {
         if !list[i].handle.is_empty() {
             continue;
         }
-        let taken: Vec<String> = list.iter().enumerate().filter(|(j, x)| *j != i && !x.hosted && !x.handle.is_empty()).map(|(_, x)| x.handle.to_lowercase()).collect();
+        let taken: Vec<String> =
+            list.iter().enumerate().filter(|(j, x)| *j != i && !x.hosted && !x.handle.is_empty()).map(|(_, x)| x.handle.to_lowercase()).collect();
         let name = list[i].name.clone();
         list[i].handle = if is_handle(&name) && !taken.contains(&name.to_lowercase()) { name } else { handle_for(&name, None, &taken) };
         changed = true;
@@ -589,7 +604,9 @@ async fn save(app: &Arc<App>, input: &Value) -> Result<Agent> {
         None => None,
     };
     let existing = match input["id"].as_str() {
-        Some(id) => Some(app.agents.get(id).filter(|a| !a.hosted).ok_or_else(|| missing(app, id, "editing it, so your change was not saved", "Edit it there."))?),
+        Some(id) => {
+            Some(app.agents.get(id).filter(|a| !a.hosted).ok_or_else(|| missing(app, id, "editing it, so your change was not saved", "Edit it there."))?)
+        }
         None => None,
     };
     if let Some(o) = existing.as_ref().filter(|o| moving_now(app, o)) {
@@ -607,7 +624,9 @@ async fn save(app: &Arc<App>, input: &Value) -> Result<Agent> {
         }
     };
     for (k, v) in obj {
-        if !["id", "handle", "createdAt", "updatedAt", "chat", "previous", "seed", "hosted", "hub", "transfer", "leaving", "setup", "request"].contains(&k.as_str()) {
+        if !["id", "handle", "createdAt", "updatedAt", "chat", "previous", "seed", "hosted", "hub", "transfer", "leaving", "setup", "request"]
+            .contains(&k.as_str())
+        {
             merged[k] = v.clone();
         }
     }
@@ -704,8 +723,12 @@ fn busy(status: &str) -> bool {
 
 fn follow(app: &App, old: &Agent, a: &Agent) -> Result<()> {
     let sessions = conversations(app, old);
-    let changes_run = old.engine != a.engine || old.model != a.model || old.account != a.account || old.cwd != a.cwd
-        || old.effort != a.effort || old.permission != a.permission;
+    let changes_run = old.engine != a.engine
+        || old.model != a.model
+        || old.account != a.account
+        || old.cwd != a.cwd
+        || old.effort != a.effort
+        || old.permission != a.permission;
     if changes_run && sessions.iter().any(|m| busy(&m.status)) {
         bail!("{} is in the middle of a turn. Change how it runs once the turn ends.", old.name);
     }
@@ -716,10 +739,13 @@ fn follow(app: &App, old: &Agent, a: &Agent) -> Result<()> {
 }
 
 fn conversations(app: &App, a: &Agent) -> Vec<crate::state::Meta> {
-    app.sessions.lock().unwrap().values().filter(|s| {
-        a.chat.as_deref() == Some(&s.meta.id)
-            || (a.host == LOCAL && s.meta.agent.as_deref() == Some(&a.id) && s.meta.slack_place.is_some())
-    }).map(|s| s.meta.clone()).collect()
+    app.sessions
+        .lock()
+        .unwrap()
+        .values()
+        .filter(|s| a.chat.as_deref() == Some(&s.meta.id) || (a.host == LOCAL && s.meta.agent.as_deref() == Some(&a.id) && s.meta.slack_place.is_some()))
+        .map(|s| s.meta.clone())
+        .collect()
 }
 
 fn follow_session(app: &App, old: &Agent, a: &Agent, meta: &crate::state::Meta) -> Result<()> {
@@ -1083,7 +1109,8 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             reply(json!({ "op": "agent.hosted.seen", "id": id }));
         }
         "agent.hosted.hub" => {
-            let hub = msg["hub"].as_str().filter(|h| !h.is_empty() && h.len() <= 64 && h.chars().all(|c| c.is_ascii_alphanumeric())).context("invalid hub id")?;
+            let hub =
+                msg["hub"].as_str().filter(|h| !h.is_empty() && h.len() <= 64 && h.chars().all(|c| c.is_ascii_alphanumeric())).context("invalid hub id")?;
             app.tools.hub_connected(hub, direct);
             crate::slack::resume_approvals(app, Some(hub));
         }
@@ -1124,7 +1151,8 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
 }
 
 async fn delete_conversations(app: &Arc<App>, id: &str) {
-    let chats: Vec<crate::state::Meta> = app.sessions.lock().unwrap().values().filter(|s| s.meta.agent.as_deref() == Some(id)).map(|s| s.meta.clone()).collect();
+    let chats: Vec<crate::state::Meta> =
+        app.sessions.lock().unwrap().values().filter(|s| s.meta.agent.as_deref() == Some(id)).map(|s| s.meta.clone()).collect();
     for meta in chats {
         crate::ws::delete_session(app, &meta.id, &meta).await;
     }
@@ -1421,7 +1449,8 @@ pub(crate) fn rank(p: &str) -> u8 {
 pub async fn apply_setup(app: &Arc<App>, id: &str, sid: &str, change: &Value) -> Result<String> {
     let a = app.agents.get(id).filter(|a| !a.hosted).context("no such agent")?;
     let obj = change.as_object().context("the setup is not an object")?;
-    const ORDER: [&str; 13] = ["name", "about", "instructions", "memory", "face", "color", "engine", "model", "effort", "cwd", "permission", "connect", "watch"];
+    const ORDER: [&str; 13] =
+        ["name", "about", "instructions", "memory", "face", "color", "engine", "model", "effort", "cwd", "permission", "connect", "watch"];
     let mut ignored: Vec<String> = obj.keys().filter(|k| !ORDER.contains(&k.as_str())).cloned().collect();
     let (mut now, mut runs) = (serde_json::Map::new(), serde_json::Map::new());
     let (mut changed, mut asked): (Vec<&str>, Vec<String>) = (Vec::new(), Vec::new());
@@ -1519,14 +1548,19 @@ pub async fn apply_setup(app: &Arc<App>, id: &str, sid: &str, change: &Value) ->
         broadcast(app);
         app.update_meta(sid, |m| m.notes_changed = false);
         said.push(if a.setup && !saved.setup {
-            let called = if saved.handle.is_empty() || saved.handle == saved.name { format!("@{}", saved.name) } else { format!("{} (@{})", saved.name, saved.handle) };
+            let called =
+                if saved.handle.is_empty() || saved.handle == saved.name { format!("@{}", saved.name) } else { format!("{} (@{})", saved.name, saved.handle) };
             format!("{} is set up as {called}: {}.", a.name, changed.join(", "))
         } else {
             format!("{} changed its {}.", saved.name, changed.join(", "))
         });
     }
     if !runs.is_empty() {
-        let what: Vec<&str> = runs.keys().filter(|k| *k != "model" || !runs["model"].as_str().unwrap_or("").is_empty() || !runs.contains_key("engine")).map(String::as_str).collect();
+        let what: Vec<&str> = runs
+            .keys()
+            .filter(|k| *k != "model" || !runs["model"].as_str().unwrap_or("").is_empty() || !runs.contains_key("engine"))
+            .map(String::as_str)
+            .collect();
         said.push(format!("It switches its {} when this turn ends.", what.join(", ")));
         app.agents.later.lock().unwrap().entry(a.id.clone()).or_default().extend(runs);
     }
@@ -1623,11 +1657,7 @@ pub async fn edit_memory(app: &App, id: &str, sid: &str, text: &str, append: boo
             Some((_, to)) => anyhow::anyhow!("Not saved: you moved to {to} just now. Save it again there."),
             None => anyhow::anyhow!("no such agent"),
         })?;
-        let memory = if append && !a.memory.is_empty() {
-            format!("{}\n{text}", a.memory)
-        } else {
-            text.to_string()
-        };
+        let memory = if append && !a.memory.is_empty() { format!("{}\n{text}", a.memory) } else { text.to_string() };
         if memory.len() > NOTES_MAX {
             bail!("Memory is at most 20,000 characters; this would make it {}. Shorten it with set_memory first.", memory.len());
         }
@@ -1673,7 +1703,12 @@ async fn send_remote(app: &Arc<App>, a: &Agent, text: &str, attachments: &Value,
     if attached && crate::attachments::resolve(attachments).is_ok() {
         bail!("These files are on {}, not on {name}. Attach them in {}'s conversation instead.", crate::hosts::local_name(), a.name);
     }
-    let owned = app.remotes.agents_of(&a.host).is_some_and(|h| h.agents.list.iter().any(|x| x["id"] == a.id.as_str() && x["transfer"] == (if a.leaving.is_empty() { kept_transfer(app, a) } else { a.leaving.clone() }).as_str()));
+    let owned = app.remotes.agents_of(&a.host).is_some_and(|h| {
+        h.agents
+            .list
+            .iter()
+            .any(|x| x["id"] == a.id.as_str() && x["transfer"] == (if a.leaving.is_empty() { kept_transfer(app, a) } else { a.leaving.clone() }).as_str())
+    });
     if owned {
         let msg = match origin {
             Some(o) => json!({ "op": "agent.deliver", "agentId": a.id, "text": text, "origin": with_hub(app, o) }),
@@ -1741,7 +1776,10 @@ pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<(String, b
     if meta.slack_place.is_none() && turns <= 1 {
         let seed = app.agents.take_seed(&agent.id);
         if let Some(seed) = &seed {
-            app.emit(sid, json!({ "type": "note", "text": format!("Started a fresh context: {}. {} keeps its notes and the latest messages.", seed.why, agent.name) }));
+            app.emit(
+                sid,
+                json!({ "type": "note", "text": format!("Started a fresh context: {}. {} keeps its notes and the latest messages.", seed.why, agent.name) }),
+            );
         }
         return Ok(with_preamble(seed.as_ref().map_or("", |s| s.recap.as_str())));
     }
@@ -1756,11 +1794,7 @@ pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<(String, b
             String::new()
         };
         let style = if add_chat_style { CHAT_STYLE.trim_start() } else { "" };
-        let input = if style.is_empty() && context.is_empty() {
-            text.to_string()
-        } else {
-            format!("{style}{context}\nThe user's message:\n{text}")
-        };
+        let input = if style.is_empty() && context.is_empty() { text.to_string() } else { format!("{style}{context}\nThe user's message:\n{text}") };
         return Ok((input, add_chat_style));
     };
     drop_engine(app, sid, &meta.engine).await;
@@ -1775,7 +1809,11 @@ fn notes_update(a: &Agent) -> String {
     if !a.about.is_empty() {
         out.push_str(&format!(" What you are for: {}", a.about));
     }
-    out.push_str(&format!("\nInstructions now:\n{}\nMemory now:\n{}\n</notes_changed>\n", if a.instructions.is_empty() { "(none)" } else { &a.instructions }, if a.memory.is_empty() { "(none)" } else { &a.memory }));
+    out.push_str(&format!(
+        "\nInstructions now:\n{}\nMemory now:\n{}\n</notes_changed>\n",
+        if a.instructions.is_empty() { "(none)" } else { &a.instructions },
+        if a.memory.is_empty() { "(none)" } else { &a.memory }
+    ));
     out
 }
 
@@ -1823,10 +1861,8 @@ pub fn recap(history: &[(String, String, u64)]) -> String {
 const CHAT_STYLE: &str = "\n<chat_style>\nThe user reads your replies as messages in a chat, often on a phone. Keep each reply short and friendly: a few sentences, like a message to a colleague. Lead with the answer or what you did, in plain sentences; no preamble, recap or wall of text, and no headings, tables or long lists unless the user asks for them. Do the work as thoroughly as it needs: only the reply is short. If there is more worth saying, offer it in one line rather than writing it all out. Follow the user’s instructions where they ask for a different style.\n</chat_style>\n";
 
 pub fn preamble(a: &Agent, earlier: &str, tools: bool, setup: &str, text: &str) -> String {
-    let mut out = format!(
-        "You are {}, an agent the user set up in Crew, the app that runs their coding agents. Keep this role for the whole conversation.\n",
-        who(a)
-    );
+    let mut out =
+        format!("You are {}, an agent the user set up in Crew, the app that runs their coding agents. Keep this role for the whole conversation.\n", who(a));
     if !a.about.is_empty() {
         out.push_str(&format!("What you are for: {}\n", a.about));
     }
@@ -2224,7 +2260,8 @@ async fn offer(app: &Arc<App>, host: &str, a: &Agent, transfer: &str) -> Result<
     record["chat"] = json!(a.chat.as_deref().and_then(on_host));
     record["previous"] = json!(a.previous.iter().filter_map(|s| on_host(s)).collect::<Vec<_>>());
     let slack = crate::slack::export_app(app, &a.id);
-    let reply = call(app, host, &name, json!({ "op": "agent.adopt", "agent": record, "slack": slack, "hub": app.tools.hub_id(), "transfer": transfer })).await?;
+    let reply =
+        call(app, host, &name, json!({ "op": "agent.adopt", "agent": record, "slack": slack, "hub": app.tools.hub_id(), "transfer": transfer })).await?;
     anyhow::ensure!(reply["op"] == "agent.adopted", "the host did not take it");
     let let_go = step(LOCAL, "agent.release", &a.id, transfer);
     owe(app, vec![let_go.clone(), step(host, "agent.settled", &a.id, transfer)]);
@@ -2364,7 +2401,25 @@ async fn transfer(app: &Arc<App>, input: &Value) -> Result<Option<Value>> {
         if let Some(obj) = input.as_object() {
             for (k, v) in obj {
                 let known = fields.contains(k) && !unknown.contains(k);
-                if known && !["id", "handle", "createdAt", "updatedAt", "chat", "previous", "seed", "hosted", "hub", "transfer", "leaving", "setup", "request", "host"].contains(&k.as_str()) {
+                if known
+                    && ![
+                        "id",
+                        "handle",
+                        "createdAt",
+                        "updatedAt",
+                        "chat",
+                        "previous",
+                        "seed",
+                        "hosted",
+                        "hub",
+                        "transfer",
+                        "leaving",
+                        "setup",
+                        "request",
+                        "host",
+                    ]
+                    .contains(&k.as_str())
+                {
                     record[k] = v.clone();
                 }
             }
@@ -2434,7 +2489,9 @@ async fn transfer(app: &Arc<App>, input: &Value) -> Result<Option<Value>> {
             let adopted = if to == LOCAL {
                 adopt(app, &record, &slack, &app.tools.hub_id(), &transfer).map(|a| public(&a))
             } else {
-                match call(app, to, &to_name, json!({ "op": "agent.adopt", "agent": record, "slack": slack, "hub": app.tools.hub_id(), "transfer": transfer })).await {
+                match call(app, to, &to_name, json!({ "op": "agent.adopt", "agent": record, "slack": slack, "hub": app.tools.hub_id(), "transfer": transfer }))
+                    .await
+                {
                     Ok(reply) if reply["op"] == "agent.adopted" => Ok(crate::remote::prefixed_agent(to, &reply["agent"])),
                     Ok(_) => Err(anyhow::anyhow!("{to_name} did not take {name}")),
                     Err(e) => Err(e),

@@ -5,7 +5,16 @@ import { hostOnline, mcpKey, type Actions, type State } from "./store";
 
 const OWN_ENGINES: Engine[] = ["claude", "codex"];
 
-export function ConnectorPicker({ state, actions, host, engine, account, value, onChange, who }: {
+export function ConnectorPicker({
+  state,
+  actions,
+  host,
+  engine,
+  account,
+  value,
+  onChange,
+  who,
+}: {
   state: State;
   actions: Actions;
   host: string;
@@ -32,7 +41,9 @@ export function ConnectorPicker({ state, actions, host, engine, account, value, 
       {status?.loading && !status.servers && <span className="muted small">Loading the account's connectors…</span>}
       {status?.error && !status.servers && <span className="small automation-reason">{shortError(status.error)}</span>}
       {!status && !online && <span className="muted small">The host is offline, so its connectors can't be listed.</span>}
-      {status?.servers && !names.length && <span className="muted small">{own ? "This account has no connectors." : "No connectors yet: add one on the Connectors page."}</span>}
+      {status?.servers && !names.length && (
+        <span className="muted small">{own ? "This account has no connectors." : "No connectors yet: add one on the Connectors page."}</span>
+      )}
       {names.length > 0 && (
         <div className="connector-picks" role="group" aria-label="Connectors">
           {names.map((name) => {

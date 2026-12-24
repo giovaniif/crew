@@ -35,7 +35,10 @@ pub async fn ask(app: &Arc<App>, purpose: &str, engine: &str, model: &str, effor
         "cwd": cwd, "status": "running", "host": "local", "branch": null, "repo": null,
         "permission": "plan", "createdAt": now_ms(), "updatedAt": now_ms(),
     }))?;
-    app.sessions.lock().unwrap().insert(id.clone(), Session { stop_requested: false, meta, events: vec![], backend: Backend::Pending, engine_ref: None, active_at: now_ms(), event_at: now_ms() });
+    app.sessions.lock().unwrap().insert(
+        id.clone(),
+        Session { stop_requested: false, meta, events: vec![], backend: Backend::Pending, engine_ref: None, active_at: now_ms(), event_at: now_ms() },
+    );
     let mut events = app.private.events.subscribe();
     let answer = async {
         if engine == "codex" {

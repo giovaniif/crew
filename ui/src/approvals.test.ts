@@ -2,18 +2,45 @@ import { describe, expect, test } from "bun:test";
 import { approvalCount, approvalItem, askedFor, pendingApprovals, waitedFor } from "./approvals";
 import type { SessionMeta } from "./protocol";
 
-const meta = (id: string, extra: Partial<SessionMeta> = {}): SessionMeta => ({
-  id, title: id, engine: "codex", model: "m", effort: "low", cwd: "/w", status: "idle", host: "local",
-  createdAt: 1, updatedAt: 1, ...extra,
-} as SessionMeta);
+const meta = (id: string, extra: Partial<SessionMeta> = {}): SessionMeta =>
+  ({
+    id,
+    title: id,
+    engine: "codex",
+    model: "m",
+    effort: "low",
+    cwd: "/w",
+    status: "idle",
+    host: "local",
+    createdAt: 1,
+    updatedAt: 1,
+    ...extra,
+  }) as SessionMeta;
 
 const agents = [{ id: "oncall", name: "On-call", chat: "chat-1" }];
 
 describe("Approvals", () => {
   test("lists every waiting request, mates' Slack ones first, then the longest waiting", () => {
     const sessions = {
-      plain: meta("plain", { status: "needs_approval", waiting: [{ requestId: "q", kind: "question", title: "Which port?", questions: [{ question: "Which port?", header: "", multiSelect: false, options: [] }], at: 100 }] }),
-      alert: meta("alert", { status: "needs_approval", agent: "oncall", slackPlace: "T0/C0ALERTS/1.2", title: "#eng-alerts · thread · Triggered", waiting: [{ requestId: "c", kind: "command", title: "aws configure list-profiles", at: 500 }] }),
+      plain: meta("plain", {
+        status: "needs_approval",
+        waiting: [
+          {
+            requestId: "q",
+            kind: "question",
+            title: "Which port?",
+            questions: [{ question: "Which port?", header: "", multiSelect: false, options: [] }],
+            at: 100,
+          },
+        ],
+      }),
+      alert: meta("alert", {
+        status: "needs_approval",
+        agent: "oncall",
+        slackPlace: "T0/C0ALERTS/1.2",
+        title: "#eng-alerts · thread · Triggered",
+        waiting: [{ requestId: "c", kind: "command", title: "aws configure list-profiles", at: 500 }],
+      }),
       quiet: meta("quiet"),
       chat: meta("chat-1", { status: "needs_approval", agent: "oncall", waiting: [{ requestId: "e", kind: "edit", title: "notes.md", at: 50 }] }),
     };
@@ -38,7 +65,13 @@ describe("Approvals", () => {
 
   test("the card is the thread's own approval card", () => {
     expect(approvalItem({ requestId: "c", kind: "command", title: "ls", detail: "why", at: 1 }, false)).toEqual({
-      kind: "approval", key: "c", requestId: "c", approvalKind: "command", title: "ls", detail: "why", decision: null,
+      kind: "approval",
+      key: "c",
+      requestId: "c",
+      approvalKind: "command",
+      title: "ls",
+      detail: "why",
+      decision: null,
     });
     const q = approvalItem({ requestId: "q", kind: "question", questions: [{ question: "A?", header: "", multiSelect: false, options: [] }], at: 1 }, true);
     expect(q.questions?.[0].question).toBe("A?");

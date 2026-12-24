@@ -58,7 +58,10 @@ import { fileError } from "./fileLinks";
 import { relocated } from "./agents";
 import { mergePages } from "./pressure";
 
-export interface PromptSkill { name: string; description: string }
+export interface PromptSkill {
+  name: string;
+  description: string;
+}
 
 export type UploadTarget = { host?: string; sessionId?: string };
 
@@ -154,7 +157,14 @@ export function parseHash(hash: string): Route {
       const thread = query.get("thread");
       const focus = query.get("focus");
       const work = query.get("work");
-      return { page: "slack", team: decodeURIComponent(k[1]), channel: decodeURIComponent(k[2]), ...(thread ? { thread } : {}), ...(focus ? { focus } : {}), ...(work ? { work } : {}) };
+      return {
+        page: "slack",
+        team: decodeURIComponent(k[1]),
+        channel: decodeURIComponent(k[2]),
+        ...(thread ? { thread } : {}),
+        ...(focus ? { focus } : {}),
+        ...(work ? { work } : {}),
+      };
     }
     const a = /^#\/automations\/([^/]+)\/([^/]+)$/.exec(hash);
     if (a) return { page: "automation", host: decodeURIComponent(a[1]), id: decodeURIComponent(a[2]) };
@@ -230,7 +240,23 @@ export interface State {
 }
 
 export type SlackOp = "slack.me.retry" | "slack.allow" | "slack.disallow";
-export type SlackAppOp = "slack.grant" | "slack.me.create" | "slack.me.authorize" | "slack.me.files" | "slack.me.userToken" | "slack.me.appToken" | "slack.me.remove" | "slack.app.create" | "slack.app.authorize" | "slack.app.botToken" | "slack.app.appToken" | "slack.app.allow" | "slack.app.disallow" | "slack.app.remove" | "slack.app.icon" | "slack.publicUrl";
+export type SlackAppOp =
+  | "slack.grant"
+  | "slack.me.create"
+  | "slack.me.authorize"
+  | "slack.me.files"
+  | "slack.me.userToken"
+  | "slack.me.appToken"
+  | "slack.me.remove"
+  | "slack.app.create"
+  | "slack.app.authorize"
+  | "slack.app.botToken"
+  | "slack.app.appToken"
+  | "slack.app.allow"
+  | "slack.app.disallow"
+  | "slack.app.remove"
+  | "slack.app.icon"
+  | "slack.publicUrl";
 
 type Action =
   | { t: "socket"; connected: boolean }
@@ -338,9 +364,7 @@ function reduceAction(state: State, action: Action): State {
     case "deciding": {
       const thread = state.threads[action.sessionId];
       if (!thread) return state;
-      const items = thread.items.map((it) =>
-        it.kind === "approval" && it.requestId === action.requestId ? { ...it, sending: true } : it,
-      );
+      const items = thread.items.map((it) => (it.kind === "approval" && it.requestId === action.requestId ? { ...it, sending: true } : it));
       return { ...state, threads: { ...state.threads, [action.sessionId]: { ...thread, items } } };
     }
     case "server":
@@ -352,9 +376,7 @@ function releaseApprovals(threads: Record<string, Thread>): Record<string, Threa
   const out: Record<string, Thread> = {};
   for (const [id, thread] of Object.entries(threads)) {
     const held = thread.items.some((it) => it.kind === "approval" && it.sending);
-    out[id] = held
-      ? { ...thread, items: thread.items.map((it) => (it.kind === "approval" && it.sending ? { ...it, sending: false } : it)) }
-      : thread;
+    out[id] = held ? { ...thread, items: thread.items.map((it) => (it.kind === "approval" && it.sending ? { ...it, sending: false } : it)) } : thread;
   }
   return out;
 }
@@ -371,9 +393,7 @@ function followAgent(agents: Agent[], route: Route): Route {
 }
 
 function restored(state: State): State {
-  return state.restore && state.sessions[state.restore]
-    ? { ...state, route: { page: "session", id: state.restore }, restore: null }
-    : state;
+  return state.restore && state.sessions[state.restore] ? { ...state, route: { page: "session", id: state.restore }, restore: null } : state;
 }
 
 const EMPTY_MODELS: Models = { claude: [], codex: [] };
@@ -422,15 +442,13 @@ export const modelsOn = (state: State, host: string): Models => state.models[hos
 export const usageOn = (state: State, host: string): Usage => state.usage[host] ?? NO_USAGE;
 export const homeOn = (state: State, host: string): string => state.home[host] ?? "";
 export const hostName = (state: State, host: string): string =>
-  host === "local" ? state.host.local?.name || state.localName || "This Mac" : state.hosts.find((h) => h.id === host)?.name ?? host;
+  host === "local" ? state.host.local?.name || state.localName || "This Mac" : (state.hosts.find((h) => h.id === host)?.name ?? host);
 export const hostErrorText = (state: State, host: string | undefined, message: string): string =>
   host && host !== "local" && message.startsWith("unknown op")
     ? `${hostName(state, host)} runs an older Crew. Use Update Crew on its card in Hosts, then try again.`
     : message;
 export const hostOnline = (state: State, host: string): boolean =>
-  host === "local"
-    ? state.connected
-    : state.connected && !state.linkDown[host] && state.hosts.some((h) => h.id === host && h.status === "connected");
+  host === "local" ? state.connected : state.connected && !state.linkDown[host] && state.hosts.some((h) => h.id === host && h.status === "connected");
 
 export function voiceHostOrder(state: State, own: string): string[] {
   return [...new Set([own, "local", ...state.hosts.map((h) => h.id)])].filter((id) => hostOnline(state, id));
@@ -445,8 +463,7 @@ function replaceHostSessions(state: State, host: string, list: SessionMeta[]): S
   const sessions = without(state.sessions, gone);
   for (const s of list) sessions[s.id] = s;
   const threads = without(state.threads, gone);
-  const route =
-    state.route.page === "session" && !sessions[state.route.id] ? ({ page: "new" } as Route) : state.route;
+  const route = state.route.page === "session" && !sessions[state.route.id] ? ({ page: "new" } as Route) : state.route;
   return { ...state, sessions, threads, route, hostEpoch: state.hostEpoch + 1 };
 }
 
@@ -468,12 +485,24 @@ function reduceServer(state: State, msg: any): State {
     }
     case "slack.inbox.sync": {
       const side = (msg.hostId as string | undefined) ?? "local";
-      return { ...state, slackSides: { ...state.slackSides, [side]: { inbox: state.slackSides[side]?.inbox ?? NO_CONVERSATIONS, sync: (msg.sync as SlackSync | undefined) ?? null } } };
+      return {
+        ...state,
+        slackSides: {
+          ...state.slackSides,
+          [side]: { inbox: state.slackSides[side]?.inbox ?? NO_CONVERSATIONS, sync: (msg.sync as SlackSync | undefined) ?? null },
+        },
+      };
     }
     case "slack.inbox.loading": {
       const key = pageKey(msg.team, msg.channel, msg.thread);
       const old = state.slackPages[key];
-      return { ...state, slackPages: { ...state.slackPages, [key]: { messages: old?.messages ?? [], users: old?.users ?? {}, faces: old?.faces ?? {}, more: old?.more ?? false, loading: true } } };
+      return {
+        ...state,
+        slackPages: {
+          ...state.slackPages,
+          [key]: { messages: old?.messages ?? [], users: old?.users ?? {}, faces: old?.faces ?? {}, more: old?.more ?? false, loading: true },
+        },
+      };
     }
     case "slack.inbox.messages": {
       if (((msg.hostId as string | undefined) ?? null) !== state.slackFrom) return state;
@@ -492,13 +521,15 @@ function reduceServer(state: State, msg: any): State {
         const h = hostOf(next.sessions[id]);
         return h !== "local" && !known.has(h);
       });
-      const route =
-        next.route.page === "session" && !sessions[next.route.id] ? ({ page: "new" } as Route) : next.route;
+      const route = next.route.page === "session" && !sessions[next.route.id] ? ({ page: "new" } as Route) : next.route;
       return {
         ...next,
         mobile: msg.mobile ?? { configured: false },
         slack: (msg.slack as SlackView | undefined) ?? null,
-        slackSides: { ...next.slackSides, local: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null } },
+        slackSides: {
+          ...next.slackSides,
+          local: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null },
+        },
         agents: (msg.agents as Agent[] | undefined) ?? [],
         sessions,
         route,
@@ -529,7 +560,10 @@ function reduceServer(state: State, msg: any): State {
         workspace: { ...state.workspace, [id]: msg.workspace || msg.home || "" },
         engines: without(state.engines, (h) => h === id),
         automations: { ...state.automations, [id]: (msg.automations as Automation[] | undefined) ?? [] },
-        slackSides: { ...state.slackSides, [id]: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null } },
+        slackSides: {
+          ...state.slackSides,
+          [id]: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null },
+        },
       };
     }
     case "accounts":
@@ -545,8 +579,7 @@ function reduceServer(state: State, msg: any): State {
       const known = new Set(["local", ...hosts.map((h) => h.id)]);
       const gone = (id: string) => !known.has(hostOf(state.sessions[id]));
       const sessions = without(state.sessions, gone);
-      const route =
-        state.route.page === "session" && !sessions[state.route.id] ? ({ page: "new" } as Route) : state.route;
+      const route = state.route.page === "session" && !sessions[state.route.id] ? ({ page: "new" } as Route) : state.route;
       return {
         ...state,
         hosts,
@@ -588,13 +621,22 @@ function reduceServer(state: State, msg: any): State {
     case "host.pressure": {
       const id = msg.hostId ?? "local";
       const old = state.pressureOlder[id]?.episodes ?? [];
-      return { ...state, pressureOlder: { ...state.pressureOlder, [id]: { episodes: mergePages(old, (msg.episodes as PressureEpisode[]) ?? []), more: !!msg.more, loading: false } } };
+      return {
+        ...state,
+        pressureOlder: {
+          ...state.pressureOlder,
+          [id]: { episodes: mergePages(old, (msg.episodes as PressureEpisode[]) ?? []), more: !!msg.more, loading: false },
+        },
+      };
     }
     case "error": {
       if (msg.for === "engines.status" || msg.for === "session.procs") return state;
       if (msg.for === "host.pressure") {
         const id = msg.hostId ?? "local";
-        return { ...state, pressureOlder: { ...state.pressureOlder, [id]: { episodes: state.pressureOlder[id]?.episodes ?? [], more: false, loading: false } } };
+        return {
+          ...state,
+          pressureOlder: { ...state.pressureOlder, [id]: { episodes: state.pressureOlder[id]?.episodes ?? [], more: false, loading: false } },
+        };
       }
       if (msg.for === "session.import") return { ...state, importError: msg.message };
       if (msg.for === "mcp.add" || msg.for === "mcp.remove") {
@@ -610,7 +652,9 @@ function reduceServer(state: State, msg: any): State {
       }
       if (typeof msg.for === "string" && msg.for.startsWith("mcp.")) {
         const host = msg.hostId ?? "local";
-        const error = /unknown op/.test(msg.message ?? "") ? "This host's Crew is older and cannot list connectors. Update it from the Hosts page." : msg.message;
+        const error = /unknown op/.test(msg.message ?? "")
+          ? "This host's Crew is older and cannot list connectors. Update it from the Hosts page."
+          : msg.message;
         const mcp = { ...state.mcp };
         const target = typeof msg.engine === "string" ? mcpKey(host, msg.engine, msg.account ?? "default") : null;
         for (const [key, st] of Object.entries(mcp)) {
@@ -761,7 +805,16 @@ export interface Actions {
   setServiceTier(sessionId: string, serviceTier: string): void;
   setPermission(sessionId: string, permission: Permission): void;
   handoff(sessionId: string, engine: Engine, model: string, effort: string, account?: string): void;
-  handoffToHost(input: { sessionId: string; host: string; cwd: string; engine: Engine; model: string; effort: string; account: string; base?: string }): Promise<{ error?: string }>;
+  handoffToHost(input: {
+    sessionId: string;
+    host: string;
+    cwd: string;
+    engine: Engine;
+    model: string;
+    effort: string;
+    account: string;
+    base?: string;
+  }): Promise<{ error?: string }>;
   linkSession(sessionId: string, parent: string | null): void;
   unlinkHandover(sessionId: string): void;
   interrupt(sessionId: string): void;
@@ -769,7 +822,13 @@ export interface Actions {
   approve(sessionId: string, requestId: string, decision: Decision, answers?: Record<string, string>): void;
   connectorResolve(sessionId: string, requestId: string, service: string, outcome: "connected" | "skipped"): void;
   designAccounts(sessionId: string): Promise<{ accounts: DesignAccount[]; suggested: string | null; last: string | null } | { error: string }>;
-  startDesign(sessionId: string, brief: DesignBrief, account: string, requestId?: string, remember?: boolean): Promise<{ sessionId: string } | { error: string }>;
+  startDesign(
+    sessionId: string,
+    brief: DesignBrief,
+    account: string,
+    requestId?: string,
+    remember?: boolean,
+  ): Promise<{ sessionId: string } | { error: string }>;
   declineDesign(sessionId: string, requestId: string): void;
   continueDesign(sessionId: string, account: string): Promise<{ sessionId: string } | { error: string }>;
   pickDesign(sessionId: string, direction: string, round: number): Promise<{ error?: string }>;
@@ -804,7 +863,13 @@ export interface Actions {
   approvePr(sessionId: string, number: number): Promise<{ ok?: boolean; error?: string }>;
   createdPrs(sessionId: string): Promise<string[] | { error: string }>;
   loadProcs(sessionId: string): void;
-  killProc(sessionId: string, pid: number, start: number | undefined, signal: "term" | "kill", tree: boolean): Promise<KillReply | { error: string; hostId?: string }>;
+  killProc(
+    sessionId: string,
+    pid: number,
+    start: number | undefined,
+    signal: "term" | "kill",
+    tree: boolean,
+  ): Promise<KillReply | { error: string; hostId?: string }>;
   peekPr(sessionId: string, url: string): Promise<PeekResult>;
   addHost(input: { name: string; kind: "ssh" | "direct"; destination?: string; remotePort?: number; url?: string }): void;
   removeHost(hostId: string): void;
@@ -842,11 +907,20 @@ export interface Actions {
   openMarkdown(sessionId: string, path: string): Promise<string | undefined>;
   readMarkdown(sessionId: string, path: string): Promise<{ text: string } | { error: string }>;
   saveMarkdown(sessionId: string, path: string, base: string, text: string): Promise<{ error?: string }>;
-  mermaidBoard(reference: ArtifactRef, graph: { nodes: { id: string; label: string }[]; edges: { id: string; from: string; to: string; label?: string; style?: "solid" | "dashed" }[] }): Promise<{ id?: string; error?: string }>;
+  mermaidBoard(
+    reference: ArtifactRef,
+    graph: { nodes: { id: string; label: string }[]; edges: { id: string; from: string; to: string; label?: string; style?: "solid" | "dashed" }[] },
+  ): Promise<{ id?: string; error?: string }>;
   loadArtifact(sessionId: string, id: string, version?: { revision?: number; turn?: number }): Promise<{ artifact?: Artifact; error?: string }>;
   editArtifact(reference: ArtifactRef, patch: ArtifactPatch, options?: { change?: string; sendNow?: boolean }): Promise<{ error?: string }>;
   widget(sessionId: string, id: string): Promise<{ widget?: WidgetRecord; error?: string }>;
-  widgetCall(sessionId: string, id: string, tool: string, args: Record<string, unknown>, allowNotionEmbed?: boolean): Promise<{ result?: unknown; error?: string }>;
+  widgetCall(
+    sessionId: string,
+    id: string,
+    tool: string,
+    args: Record<string, unknown>,
+    allowNotionEmbed?: boolean,
+  ): Promise<{ result?: unknown; error?: string }>;
 }
 
 function socketUrl(): string {
@@ -979,7 +1053,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     const known = voiceHosts.current.get(host);
     if (known && Date.now() - known.at < 60_000) return known.ok;
     const where = host === "local" ? {} : { host };
-    const ok = ask({ op: "voice.status", ...where }, 15_000).then((reply) => !!reply?.voice?.available, () => false);
+    const ok = ask({ op: "voice.status", ...where }, 15_000).then(
+      (reply) => !!reply?.voice?.available,
+      () => false,
+    );
     const entry = { at: Date.now(), ok };
     voiceHosts.current.set(host, entry);
     void ok.then((yes) => {
@@ -998,9 +1075,11 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
 
   const voiceSettings = async (host: string, change?: VoiceChange): Promise<VoiceStatus> => {
     const where = host === "local" ? {} : { host };
-    const op = !change ? { op: "voice.status" }
-      : "download" in change ? { op: "voice.model.get", model: change.download }
-      : { op: "voice.configure", ...change };
+    const op = !change
+      ? { op: "voice.status" }
+      : "download" in change
+        ? { op: "voice.model.get", model: change.download }
+        : { op: "voice.configure", ...change };
     const reply = await ask({ ...op, ...where }, 15_000);
     if (!reply?.voice) throw new Error(reply?.error ?? "The host did not answer.");
     if (change) voiceHosts.current.delete(host);
@@ -1050,7 +1129,14 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
 
   const agentChat = state.route.page === "agent" ? (state.agents.find((a) => a.id === (state.route as { id: string }).id)?.chat ?? null) : null;
   const slackWork = state.route.page === "slack" ? state.route.work : undefined;
-  const routeId = state.route.page === "session" || state.route.page === "review" ? state.route.id : slackWork && state.sessions[slackWork] ? slackWork : agentChat && state.sessions[agentChat] ? agentChat : null;
+  const routeId =
+    state.route.page === "session" || state.route.page === "review"
+      ? state.route.id
+      : slackWork && state.sessions[slackWork]
+        ? slackWork
+        : agentChat && state.sessions[agentChat]
+          ? agentChat
+          : null;
   const routeHost = routeId ? hostOf(state.sessions[routeId]) : "local";
   const online = routeId ? hostOnline(state, routeHost) : false;
   const loaded = routeId ? historyLoaded(state, routeId) : false;
@@ -1073,7 +1159,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       return;
     }
     const shown = parseHash(location.hash);
-    const stale = !location.hash || (shown.page === "session" && !state.sessions[shown.id]) || !!mateOfSlackRoute(shown, state.slackInbox, state.agents, state.slack?.agentApps);
+    const stale =
+      !location.hash ||
+      (shown.page === "session" && !state.sessions[shown.id]) ||
+      !!mateOfSlackRoute(shown, state.slackInbox, state.agents, state.slack?.agentApps);
     if (stale) {
       history.replaceState({ yard: nav }, "", hash);
     } else {
@@ -1153,7 +1242,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       go: (route) => dispatch({ t: "route", route }),
       listSkills: async (host, cwd) => {
         const reply = await ask(onHost(host, { op: "skills.list", cwd }), 10_000);
-        return Array.isArray(reply.skills) ? reply.skills as PromptSkill[] : [];
+        return Array.isArray(reply.skills) ? (reply.skills as PromptSkill[]) : [];
       },
       dismissError: () => dispatch({ t: "dismiss" }),
       create: (input) => post({ op: "session.create", ...input }),
@@ -1205,12 +1294,16 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       startDesign: async (sessionId, brief, account, requestId, remember = true) => {
         const reply = await ask({ op: "design.start", sessionId, account, remember, ...brief, ...(requestId ? { requestId } : {}) }, 120_000);
-        return reply.op === "created" && typeof reply.sessionId === "string" ? { sessionId: reply.sessionId } : { error: reply.error ?? "The design did not start." };
+        return reply.op === "created" && typeof reply.sessionId === "string"
+          ? { sessionId: reply.sessionId }
+          : { error: reply.error ?? "The design did not start." };
       },
       declineDesign: (sessionId, requestId) => post({ op: "design.decline", sessionId, requestId }),
       continueDesign: async (sessionId, account) => {
         const reply = await ask({ op: "design.continue", sessionId, account }, 120_000);
-        return reply.op === "created" && typeof reply.sessionId === "string" ? { sessionId: reply.sessionId } : { error: reply.error ?? "The design did not continue." };
+        return reply.op === "created" && typeof reply.sessionId === "string"
+          ? { sessionId: reply.sessionId }
+          : { error: reply.error ?? "The design did not continue." };
       },
       pickDesign: async (sessionId, direction, round) => {
         const reply = await ask({ op: "design.pick", sessionId, direction, round }, 30_000);
@@ -1228,8 +1321,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       startNow: (sessionId) => post({ op: "session.startNow", sessionId }),
       remove: (sessionId, removeWorktree) =>
         post(removeWorktree ? { op: "session.delete", sessionId, removeWorktree: true } : { op: "session.delete", sessionId }),
-      loadBranches: (cwd, host) =>
-        post(host === "local" ? { op: "git.branches", cwd } : { op: "git.branches", cwd, host }),
+      loadBranches: (cwd, host) => post(host === "local" ? { op: "git.branches", cwd } : { op: "git.branches", cwd, host }),
       listDirs: (path, host) => post(host === "local" ? { op: "fs.dirs", path } : { op: "fs.dirs", path, host }),
       refreshUsage: async (host, engine, account) => {
         const reply = await ask(onHost(host, { op: "usage.refresh", engine, account }), 65_000);
@@ -1240,10 +1332,18 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         return reply.error ? { error: String(reply.error) } : { outcome: typeof reply.outcome === "string" ? reply.outcome : undefined };
       },
       loadPr: (sessionId) => post({ op: "pr.get", sessionId, linkOnly: true }),
-      loadReview: (sessionId) => ask({ op: "pr.review", sessionId }, 90_000).then((r) => (r.review ? { review: r.review } : { error: String(r.error ?? "The pull request could not be read.") })),
-      writeStory: (sessionId) => ask({ op: "pr.story", sessionId }, 300_000).then((r) => (r.story ? { story: r.story } : { error: String(r.error ?? "The story could not be written.") })),
-      mergePr: (sessionId, number, method) => ask({ op: "pr.merge", sessionId, number, method }, 60_000).then((r) => (r.ok ? { ok: true } : { error: String(r.error ?? "The merge failed.") })),
-      approvePr: (sessionId, number) => ask({ op: "pr.approve", sessionId, number }, 60_000).then((r) => (r.ok ? { ok: true } : { error: String(r.error ?? "The approval failed.") })),
+      loadReview: (sessionId) =>
+        ask({ op: "pr.review", sessionId }, 90_000).then((r) =>
+          r.review ? { review: r.review } : { error: String(r.error ?? "The pull request could not be read.") },
+        ),
+      writeStory: (sessionId) =>
+        ask({ op: "pr.story", sessionId }, 300_000).then((r) =>
+          r.story ? { story: r.story } : { error: String(r.error ?? "The story could not be written.") },
+        ),
+      mergePr: (sessionId, number, method) =>
+        ask({ op: "pr.merge", sessionId, number, method }, 60_000).then((r) => (r.ok ? { ok: true } : { error: String(r.error ?? "The merge failed.") })),
+      approvePr: (sessionId, number) =>
+        ask({ op: "pr.approve", sessionId, number }, 60_000).then((r) => (r.ok ? { ok: true } : { error: String(r.error ?? "The approval failed.") })),
       createdPrs: async (sessionId) => {
         const reply = await ask({ op: "pr.created", sessionId }, 10_000);
         return Array.isArray(reply.links) ? reply.links : { error: reply.error ?? "Pull requests could not be read." };
@@ -1308,11 +1408,30 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       slack: (op, fields = {}) => post({ ...fields, op }),
       slackLoad: (team, channel, opts = {}) => {
         dispatch({ t: "server", msg: { op: "slack.inbox.loading", team, channel, thread: opts.thread } });
-        post(inboxOp({ op: "slack.inbox.messages", team, channel, ...(opts.before ? { before: opts.before } : {}), ...(opts.thread ? { thread: opts.thread } : {}) }));
+        post(
+          inboxOp({
+            op: "slack.inbox.messages",
+            team,
+            channel,
+            ...(opts.before ? { before: opts.before } : {}),
+            ...(opts.thread ? { thread: opts.thread } : {}),
+          }),
+        );
       },
       slackRead: (team, channel, ts) => post(inboxOp({ op: "slack.inbox.read", team, channel, ts })),
       slackSend: async (team, channel, text, thread, mentions, people) => {
-        const reply = await ask(inboxOp({ op: "slack.inbox.send", team, channel, text, ...(thread ? { thread } : {}), ...(mentions?.length ? { mentions } : {}), ...(people?.length ? { people } : {}) }), 30_000);
+        const reply = await ask(
+          inboxOp({
+            op: "slack.inbox.send",
+            team,
+            channel,
+            text,
+            ...(thread ? { thread } : {}),
+            ...(mentions?.length ? { mentions } : {}),
+            ...(people?.length ? { people } : {}),
+          }),
+          30_000,
+        );
         return reply.error ? { error: reply.error as string } : {};
       },
       slackFile: (team, channel, ts, id, thumb) => {
@@ -1335,7 +1454,19 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         const big = files.map((f) => tooLarge(f.size)).find(Boolean);
         if (big) return { error: big };
         const sent = await Promise.all(files.map(async (f) => ({ name: f.name, mime: f.type, data: await fileToBase64(f) })));
-        const reply = await ask(inboxOp({ op: "slack.inbox.upload", team, channel, files: sent, text, ...(thread ? { thread } : {}), ...(mentions?.length ? { mentions } : {}), ...(people?.length ? { people } : {}) }), 10 * 60_000);
+        const reply = await ask(
+          inboxOp({
+            op: "slack.inbox.upload",
+            team,
+            channel,
+            files: sent,
+            text,
+            ...(thread ? { thread } : {}),
+            ...(mentions?.length ? { mentions } : {}),
+            ...(people?.length ? { people } : {}),
+          }),
+          10 * 60_000,
+        );
         return reply.error ? { error: reply.error as string } : {};
       },
       slackFavorite: (team, channel, on) => post(inboxOp({ op: "slack.inbox.favorite", team, channel, on })),
@@ -1351,7 +1482,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       slackSearch: async (query) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.search", query }), 10_000);
-        return Array.isArray(reply.matches) ? reply.matches as SlackSearchHit[] : [];
+        return Array.isArray(reply.matches) ? (reply.matches as SlackSearchHit[]) : [];
       },
       slackOpenThread: async (team, channel) => {
         const reply = await ask(inboxOp({ op: "slack.inbox.openThread", team, channel }), 120_000);
@@ -1407,14 +1538,18 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         const key = `${sessionId}\n${id}`;
         let p = widgets.get(key);
         if (!p) {
-          p = ask({ op: "widget.get", sessionId, id }, 60_000).then((r) => (r.widget ? { widget: r.widget as WidgetRecord } : { error: r.error ?? "The widget did not load." }));
+          p = ask({ op: "widget.get", sessionId, id }, 60_000).then((r) =>
+            r.widget ? { widget: r.widget as WidgetRecord } : { error: r.error ?? "The widget did not load." },
+          );
           p.then((r) => r.error && widgets.delete(key));
           widgets.set(key, p);
         }
         return p;
       },
       widgetCall: (sessionId, id, tool, args, allowNotionEmbed) =>
-        ask({ op: "widget.call", sessionId, id, tool, arguments: args, ...(allowNotionEmbed ? { allowNotionEmbed: true } : {}) }, 150_000).then((r) => (r.error ? { error: String(r.error) } : { result: r.result })),
+        ask({ op: "widget.call", sessionId, id, tool, arguments: args, ...(allowNotionEmbed ? { allowNotionEmbed: true } : {}) }, 150_000).then((r) =>
+          r.error ? { error: String(r.error) } : { result: r.result },
+        ),
     }),
     [],
   );

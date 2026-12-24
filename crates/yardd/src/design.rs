@@ -115,7 +115,10 @@ const BRIEF_CHARS: usize = 2000;
 fn request_fields(args: &Value) -> Value {
     let one = crate::agent_tools::one_line;
     let list = |key: &str, items: usize, chars: usize| -> Vec<String> {
-        args[key].as_array().map(|l| l.iter().filter_map(Value::as_str).map(|s| one(s, chars)).filter(|s| !s.is_empty()).take(items).collect()).unwrap_or_default()
+        args[key]
+            .as_array()
+            .map(|l| l.iter().filter_map(Value::as_str).map(|s| one(s, chars)).filter(|s| !s.is_empty()).take(items).collect())
+            .unwrap_or_default()
     };
     let brief: String = args["brief"].as_str().unwrap_or("").trim().chars().filter(|c| *c == '\n' || !c.is_control()).take(BRIEF_CHARS).collect();
     let mut sizes = list("sizes", 4, 40);
@@ -152,7 +155,12 @@ pub fn request(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) {
     event["type"] = json!("design_request");
     app.emit(sid, event);
     app.update_meta(sid, |m| m.needs_design = Some(card));
-    (format!("The user now sees a card offering a Claude design sub-session with your brief. {waiting} A message tells you if they keep the design with you."), false)
+    (
+        format!(
+            "The user now sees a card offering a Claude design sub-session with your brief. {waiting} A message tells you if they keep the design with you."
+        ),
+        false,
+    )
 }
 
 fn open_request(meta: &Meta, id: &str) -> Option<Value> {
@@ -441,7 +449,10 @@ async fn hand_back(app: &Arc<App>, sid: &str) -> Result<()> {
     let Some(spec) = spec else {
         set("failed");
         publish_artifact(app, sid);
-        app.emit(sid, json!({ "type": "note", "text": format!("No spec for direction {letter} was written, so nothing was handed back. Pick it again to retry.") }));
+        app.emit(
+            sid,
+            json!({ "type": "note", "text": format!("No spec for direction {letter} was written, so nothing was handed back. Pick it again to retry.") }),
+        );
         return Ok(());
     };
     let prefix = format!("{letter}-");
@@ -482,19 +493,22 @@ async fn hand_back(app: &Arc<App>, sid: &str) -> Result<()> {
     publish_artifact(app, sid);
     let Some(parent) = meta.parent.clone().filter(|p| app.meta(p).is_some()) else { return Ok(()) };
     app.emit(sid, json!({ "type": "note", "text": format!("Handed back direction {letter}."), "session": parent }));
-    app.emit(&parent, json!({
-        "type": "design_handback",
-        "session": sid,
-        "title": meta.title,
-        "direction": letter,
-        "round": round,
-        "url": d["url"],
-        "frames": names,
-        "spec": spec_sections(&spec),
-        "specPath": rel(&spec_file),
-        "comments": comments.len(),
-        "at": crate::state::now_ms(),
-    }));
+    app.emit(
+        &parent,
+        json!({
+            "type": "design_handback",
+            "session": sid,
+            "title": meta.title,
+            "direction": letter,
+            "round": round,
+            "url": d["url"],
+            "frames": names,
+            "spec": spec_sections(&spec),
+            "specPath": rel(&spec_file),
+            "comments": comments.len(),
+            "at": crate::state::now_ms(),
+        }),
+    );
     let next = crate::sessions::take_message(app, &parent, &text, &[], Some(&json!({ "kind": "design" })))?;
     crate::sessions::follow_up(app, &parent, next).await;
     Ok(())
@@ -685,10 +699,8 @@ fn publish_artifact(app: &Arc<App>, sid: &str) {
                 .collect()
         })
         .unwrap_or_default();
-    let comments = crate::artifacts::latest_data(app, sid, "design")
-        .and_then(|data| data.get("comments").cloned())
-        .filter(Value::is_array)
-        .unwrap_or_else(|| json!([]));
+    let comments =
+        crate::artifacts::latest_data(app, sid, "design").and_then(|data| data.get("comments").cloned()).filter(Value::is_array).unwrap_or_else(|| json!([]));
     let summary = rounds.last().map(|r| format!("R{} · {} frames", r["round"], r["frames"].as_array().map_or(0, Vec::len)));
     let artifact = json!({
         "id": "design",
@@ -875,7 +887,8 @@ mod tests {
 
     #[test]
     fn the_brief_lists_what_the_parent_asked_for() {
-        let msg = json!({ "brief": " Redesign billing ", "screens": ["plans", " "], "sizes": ["desktop", "iphone"], "directions": 3, "files": ["web/billing.tsx"] });
+        let msg =
+            json!({ "brief": " Redesign billing ", "screens": ["plans", " "], "sizes": ["desktop", "iphone"], "directions": 3, "files": ["web/billing.tsx"] });
         assert_eq!(
             first_message(None, &msg),
             "Redesign billing\n\nScreens: plans\nSizes: desktop, iphone\nDirections: 3, as A, B, C…\nRead first: web/billing.tsx"
@@ -887,7 +900,9 @@ mod tests {
     #[test]
     fn a_card_keeps_the_agents_words_short() {
         let long = "x".repeat(3000);
-        let f = request_fields(&json!({ "brief": format!(" {long}\u{7}"), "screens": ["a\nb", "", "c"], "directions": 9, "files": (0..20).map(|i| format!("f{i}")).collect::<Vec<_>>() }));
+        let f = request_fields(
+            &json!({ "brief": format!(" {long}\u{7}"), "screens": ["a\nb", "", "c"], "directions": 9, "files": (0..20).map(|i| format!("f{i}")).collect::<Vec<_>>() }),
+        );
         assert_eq!(f["brief"].as_str().unwrap().chars().count(), BRIEF_CHARS);
         assert_eq!(f["screens"], json!(["a b", "c"]));
         assert_eq!(f["sizes"], json!(["desktop", "iphone"]), "both sizes unless named");

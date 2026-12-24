@@ -1,15 +1,69 @@
 import { describe, expect, test } from "bun:test";
 import type { Agent, SessionMeta } from "./protocol";
-import { AGENT_FACES, FACES, agentChoice, agentOf, blinkDelay, agentStatus, agentWhere, agentsAttention, cleanName, faceOf, handleBase, handleFor, handleOf, hostChange, initial, insertMention, isAgentConversation, isEarlierConversation, keptNote, leadingMention, matchAgents, mentionAt, moveNote, nameProblem, onHost, originLabel, relocated, runsOn } from "./agents";
+import {
+  AGENT_FACES,
+  FACES,
+  agentChoice,
+  agentOf,
+  blinkDelay,
+  agentStatus,
+  agentWhere,
+  agentsAttention,
+  cleanName,
+  faceOf,
+  handleBase,
+  handleFor,
+  handleOf,
+  hostChange,
+  initial,
+  insertMention,
+  isAgentConversation,
+  isEarlierConversation,
+  keptNote,
+  leadingMention,
+  matchAgents,
+  mentionAt,
+  moveNote,
+  nameProblem,
+  onHost,
+  originLabel,
+  relocated,
+  runsOn,
+} from "./agents";
 import { initial as empty, parseHash, reduce, routeHash } from "./store";
 
 const agent = (id: string, name: string, extra: Partial<Agent> = {}): Agent => ({
-  id, name, color: "blue", face: "", about: "", engine: "codex", model: "", effort: "", account: "default", cwd: "", permission: "ask",
-  instructions: "", memory: "", chat: null, createdAt: 0, updatedAt: 0, ...extra,
+  id,
+  name,
+  color: "blue",
+  face: "",
+  about: "",
+  engine: "codex",
+  model: "",
+  effort: "",
+  account: "default",
+  cwd: "",
+  permission: "ask",
+  instructions: "",
+  memory: "",
+  chat: null,
+  createdAt: 0,
+  updatedAt: 0,
+  ...extra,
 });
 const agents = [agent("g0", "Scribe"), agent("g1", "Reviewer"), agent("g2", "Release-bot")];
 const session = (id: string, extra: Partial<SessionMeta> = {}): SessionMeta => ({
-  id, title: id, engine: "codex", model: "fake-fast", effort: "low", cwd: "/w", status: "idle", host: "local", createdAt: 0, updatedAt: 0, ...extra,
+  id,
+  title: id,
+  engine: "codex",
+  model: "fake-fast",
+  effort: "low",
+  cwd: "/w",
+  status: "idle",
+  host: "local",
+  createdAt: 0,
+  updatedAt: 0,
+  ...extra,
 });
 
 describe("mentions", () => {
@@ -134,7 +188,9 @@ test("where it works and what a move does, in words that name the host only when
   expect(moveNote(agent("g1", "A"), "local", name)).toBeNull();
   expect(moveNote(agent("g1", "A", { host: "box" }), "box", name)).toBeNull();
   expect(moveNote(agent("g1", "A"), "box", name)).toBe("It moves to TEST-box.");
-  expect(moveNote(agent("g1", "A", { chat: "s1" }), "box", name)).toBe("Its conversation stays on This Mac, readable. The next message starts a new one on TEST-box with its notes and the latest messages.");
+  expect(moveNote(agent("g1", "A", { chat: "s1" }), "box", name)).toBe(
+    "Its conversation stays on This Mac, readable. The next message starts a new one on TEST-box with its notes and the latest messages.",
+  );
 });
 
 test("the card's status line reads from the one conversation", () => {
@@ -148,7 +204,11 @@ test("the card's status line reads from the one conversation", () => {
   expect(agentStatus(a, { s1: answered }, now, 5 * 60_000).tone).toBe("ok");
   expect(agentStatus(a, { s1: session("s1", { turnEndedAt: now, lastTurn: "failed" }) }, now).text).toBe("Failed just now");
   expect(agentStatus(a, {}, now).text).toBe("No messages yet");
-  expect(agentStatus(a, { s1: session("s1", { status: "running" }) }, now, Infinity, "TEST-box")).toEqual({ tone: "offline", text: "TEST-box is offline", sessionId: "s1" });
+  expect(agentStatus(a, { s1: session("s1", { status: "running" }) }, now, Infinity, "TEST-box")).toEqual({
+    tone: "offline",
+    text: "TEST-box is offline",
+    sessionId: "s1",
+  });
   expect(agentStatus(agent("g1", "Reviewer"), {}, now, Infinity, "TEST-box")).toEqual({ tone: "offline", text: "TEST-box is offline", sessionId: null });
 });
 
@@ -166,7 +226,11 @@ test("an agent that asked for the user says so until they look, on its card and 
   const now = 10 * 60_000;
   const a = agent("g1", "Reviewer", { chat: "s1" });
   const asked = { message: "Need the  deploy\nkey", at: 5 };
-  expect(agentStatus(a, { s1: session("s1", { needsYou: asked }) }, now)).toEqual({ tone: "needsYou", text: "Needs you · Need the deploy key", sessionId: "s1" });
+  expect(agentStatus(a, { s1: session("s1", { needsYou: asked }) }, now)).toEqual({
+    tone: "needsYou",
+    text: "Needs you · Need the deploy key",
+    sessionId: "s1",
+  });
   expect(agentStatus(a, { s1: session("s1", { status: "running", needsYou: asked }) }, now).tone).toBe("needsYou");
   expect(agentStatus(a, { s1: session("s1", { status: "needs_approval", needsYou: asked }) }, now).tone).toBe("approval");
   const two = [a, agent("g2", "B", { chat: "s2" })];
@@ -196,7 +260,12 @@ test("how it runs, in the pickers' words", () => {
 });
 
 test("the box's pickers show the agent's model, or the host's default, and a host change keeps what the new host has", () => {
-  const models = { codex: [{ id: "fake-fast", name: "Fake Fast", efforts: ["low", "high"], defaultEffort: "low" }, { id: "fake-deep", name: "Fake Deep", efforts: ["high"], isDefault: true }] };
+  const models = {
+    codex: [
+      { id: "fake-fast", name: "Fake Fast", efforts: ["low", "high"], defaultEffort: "low" },
+      { id: "fake-deep", name: "Fake Deep", efforts: ["high"], isDefault: true },
+    ],
+  };
   expect(agentChoice(agent("g", "A", { model: "fake-fast", effort: "high" }), models)).toEqual({ engine: "codex", model: "fake-fast", effort: "high" });
   expect(agentChoice(agent("g", "A", { model: "fake-fast", effort: "max" }), models)).toEqual({ engine: "codex", model: "fake-fast", effort: "low" });
   expect(agentChoice(agent("g", "A"), models)).toEqual({ engine: "codex", model: "fake-deep", effort: "high" });
@@ -249,6 +318,8 @@ describe("agents that live on their host", () => {
     expect(keptNote(far, hosts)).toBeNull();
     expect(keptNote(agent("g6", "Here"), hosts)).toBeNull();
     const refused = agent("g7", "On-call", { host: "h1", handOverError: "box runs On-call for another Mac, which keeps its record." });
-    expect(keptNote(refused, [{ ...hosts[0], ownAgents: true }])).toBe("On-call could not move to box: box runs On-call for another Mac, which keeps its record.");
+    expect(keptNote(refused, [{ ...hosts[0], ownAgents: true }])).toBe(
+      "On-call could not move to box: box runs On-call for another Mac, which keeps its record.",
+    );
   });
 });

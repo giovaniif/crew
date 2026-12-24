@@ -1,7 +1,10 @@
 use std::{
     collections::VecDeque,
     path::Path,
-    sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
     time::Duration,
 };
 
@@ -128,7 +131,14 @@ impl Inbox {
                 None
             }
         };
-        Inbox { db: Mutex::new(db), syncing: AtomicBool::new(false), due: AtomicBool::new(true), changed: Mutex::new(None), progress: Mutex::new(Progress::default()), publishers: Mutex::default() }
+        Inbox {
+            db: Mutex::new(db),
+            syncing: AtomicBool::new(false),
+            due: AtomicBool::new(true),
+            changed: Mutex::new(None),
+            progress: Mutex::new(Progress::default()),
+            publishers: Mutex::default(),
+        }
     }
 
     fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Option<T> {
@@ -205,11 +215,14 @@ impl Inbox {
     }
 
     fn name_of(&self, team: &str, user: &str) -> Option<String> {
-        self.with(|c| c.query_row("SELECT name FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional()).flatten()
+        self.with(|c| c.query_row("SELECT name FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional())
+            .flatten()
     }
 
     fn face_of(&self, team: &str, user: &str) -> Option<String> {
-        self.with(|c| c.query_row("SELECT image FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional()).flatten().filter(|s| !s.is_empty())
+        self.with(|c| c.query_row("SELECT image FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, String>(0)).optional())
+            .flatten()
+            .filter(|s| !s.is_empty())
     }
 
     fn search(&self, team: &str, query: &str) -> Result<Vec<Value>> {
@@ -246,13 +259,15 @@ impl Inbox {
                 }))
             })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()
-        }).context("Could not search Slack messages.")
+        })
+        .context("Could not search Slack messages.")
     }
 
     fn threads(&self, team: &str, me: &str, offset: u64) -> Result<Vec<Value>> {
-        let mut rows = self.with(|c| {
-            let mut stmt = c.prepare(
-                "WITH activity AS (
+        let mut rows = self
+            .with(|c| {
+                let mut stmt = c.prepare(
+                    "WITH activity AS (
                     SELECT channel, CASE WHEN thread_ts = '' THEN ts ELSE thread_ts END AS root,
                            ts, reply_count, thread_ts,
                            CASE WHEN user != ?2 AND (instr(text, '<@' || ?2 || '>') > 0
@@ -274,27 +289,28 @@ impl Inbox {
                     (SELECT p.ts FROM slack_messages p WHERE p.team = ?1 AND p.channel = t.channel
                         AND p.ts = t.root AND p.deleted = 0), t.latest)
                 ORDER BY t.latest DESC, t.channel DESC, t.root DESC LIMIT ?3 OFFSET ?4",
-            )?;
-            let rows = stmt.query_map(params![team, me, PAGE as i64 + 1, offset], |r| {
-                let text: String = r.get(5)?;
-                let text = if text.is_empty() { attachment_line(&r.get::<_, String>(6)?) } else { text };
-                Ok(json!({
-                    "team": team,
-                    "channel": r.get::<_, String>(0)?,
-                    "conversation": r.get::<_, String>(1)?,
-                    "thread": r.get::<_, String>(2)?,
-                    "latest": r.get::<_, String>(3)?,
-                    "mention": r.get::<_, Option<String>>(4)?,
-                    "preview": preview(&text),
-                    "previewRaw": super::clip_line(&text, 300),
-                    "replies": r.get::<_, i64>(7)?,
-                    "authorId": r.get::<_, String>(8)?,
-                    "author": r.get::<_, String>(9)?,
-                    "face": r.get::<_, String>(10)?,
-                }))
-            })?;
-            rows.collect::<rusqlite::Result<Vec<_>>>()
-        }).context("Could not read Slack threads.")?;
+                )?;
+                let rows = stmt.query_map(params![team, me, PAGE as i64 + 1, offset], |r| {
+                    let text: String = r.get(5)?;
+                    let text = if text.is_empty() { attachment_line(&r.get::<_, String>(6)?) } else { text };
+                    Ok(json!({
+                        "team": team,
+                        "channel": r.get::<_, String>(0)?,
+                        "conversation": r.get::<_, String>(1)?,
+                        "thread": r.get::<_, String>(2)?,
+                        "latest": r.get::<_, String>(3)?,
+                        "mention": r.get::<_, Option<String>>(4)?,
+                        "preview": preview(&text),
+                        "previewRaw": super::clip_line(&text, 300),
+                        "replies": r.get::<_, i64>(7)?,
+                        "authorId": r.get::<_, String>(8)?,
+                        "author": r.get::<_, String>(9)?,
+                        "face": r.get::<_, String>(10)?,
+                    }))
+                })?;
+                rows.collect::<rusqlite::Result<Vec<_>>>()
+            })
+            .context("Could not read Slack threads.")?;
         for entry in &mut rows {
             let id = entry["authorId"].as_str().unwrap_or("").to_string();
             let name = self.name_of(team, &id);
@@ -363,9 +379,11 @@ impl Inbox {
     }
 
     fn face_known(&self, team: &str, user: &str) -> bool {
-        self.with(|c| c.query_row("SELECT image IS NOT NULL FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, bool>(0)).optional())
-            .flatten()
-            .unwrap_or(false)
+        self.with(|c| {
+            c.query_row("SELECT image IS NOT NULL FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, bool>(0)).optional()
+        })
+        .flatten()
+        .unwrap_or(false)
     }
 
     fn put_user(&self, team: &str, id: &str, name: &str, image: &str, bot: bool, gone: bool) {
@@ -407,14 +425,18 @@ impl Inbox {
                      AND m.user != ?2 AND m.deleted = 0 AND (m.thread_ts = '' OR m.thread_ts = m.ts OR m.subtype = 'thread_broadcast'))
                  ORDER BY last_ts DESC LIMIT ?3",
             )?;
-            let rows = stmt.query_map(params![team, me, READ_CHECK_MOST as i64], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>();
+            let rows = stmt
+                .query_map(params![team, me, READ_CHECK_MOST as i64], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>();
             rows
         })
         .unwrap_or_default()
     }
 
     fn conversation_name(&self, team: &str, id: &str) -> String {
-        self.with(|c| c.query_row("SELECT name FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |r| r.get::<_, String>(0)).optional()).flatten().unwrap_or_default()
+        self.with(|c| c.query_row("SELECT name FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |r| r.get::<_, String>(0)).optional())
+            .flatten()
+            .unwrap_or_default()
     }
 
     fn put_message(&self, team: &str, channel: &str, m: &Value, live: bool) {
@@ -426,15 +448,22 @@ impl Inbox {
             t => t.to_string(),
         };
         let icon = face_url(
-            [&m["bot_profile"]["icons"]["image_72"], &m["bot_profile"]["icons"]["image_48"], &m["icons"]["image_72"], &m["icons"]["image_64"], &m["icons"]["image_48"]]
-                .iter()
-                .find_map(|v| v.as_str())
-                .unwrap_or(""),
+            [
+                &m["bot_profile"]["icons"]["image_72"],
+                &m["bot_profile"]["icons"]["image_48"],
+                &m["icons"]["image_72"],
+                &m["icons"]["image_64"],
+                &m["icons"]["image_48"],
+            ]
+            .iter()
+            .find_map(|v| v.as_str())
+            .unwrap_or(""),
         );
-        let files: Vec<Value> = m["files"].as_array().into_iter().flatten()
-            .map(stored_file).collect();
-        let reactions: Vec<Value> = m["reactions"].as_array().map(|r| r.iter().map(|r| json!({ "name": r["name"], "users": r["users"] })).collect()).unwrap_or_default();
-        let username = m["user_profile"]["display_name"].as_str().filter(|s| !s.is_empty()).or(m["username"].as_str()).or(m["bot_profile"]["name"].as_str()).unwrap_or("");
+        let files: Vec<Value> = m["files"].as_array().into_iter().flatten().map(stored_file).collect();
+        let reactions: Vec<Value> =
+            m["reactions"].as_array().map(|r| r.iter().map(|r| json!({ "name": r["name"], "users": r["users"] })).collect()).unwrap_or_default();
+        let username =
+            m["user_profile"]["display_name"].as_str().filter(|s| !s.is_empty()).or(m["username"].as_str()).or(m["bot_profile"]["name"].as_str()).unwrap_or("");
         self.with(|c| {
             let new = c.query_row("SELECT 1 FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3", params![team, channel, ts], |_| Ok(())).optional()?.is_none();
             c.execute(
@@ -501,7 +530,12 @@ impl Inbox {
         let (mut names, mut faces) = (serde_json::Map::new(), serde_json::Map::new());
         for id in ids {
             let Some((name, image)) = self
-                .with(|c| c.query_row("SELECT name, COALESCE(image, '') FROM slack_users WHERE team = ?1 AND id = ?2", params![team, id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).optional())
+                .with(|c| {
+                    c.query_row("SELECT name, COALESCE(image, '') FROM slack_users WHERE team = ?1 AND id = ?2", params![team, id], |r| {
+                        Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+                    })
+                    .optional()
+                })
                 .flatten()
             else {
                 continue;
@@ -515,7 +549,8 @@ impl Inbox {
     }
 }
 
-const SELECT: &str = "SELECT ts, thread_ts, user, username, text, subtype, edited, deleted, reply_count, reactions, files, icon, attachments, team, channel FROM slack_messages";
+const SELECT: &str =
+    "SELECT ts, thread_ts, user, username, text, subtype, edited, deleted, reply_count, reactions, files, icon, attachments, team, channel FROM slack_messages";
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
     let ts: String = r.get(0)?;
@@ -578,9 +613,7 @@ async fn file_info(app: &App, token: &str, id: &str) -> Result<Value> {
 }
 
 fn partial_file(file: &Value) -> bool {
-    file["id"].as_str().is_some_and(|id| !id.is_empty())
-        && file["external"] != true
-        && file["private"].as_str().is_none_or(str::is_empty)
+    file["id"].as_str().is_some_and(|id| !id.is_empty()) && file["external"] != true && file["private"].as_str().is_none_or(str::is_empty)
 }
 
 fn missing_metadata(message: &Value) -> bool {
@@ -589,7 +622,9 @@ fn missing_metadata(message: &Value) -> bool {
 
 fn queue_file_metadata(app: &Arc<App>, team: String, channel: String, messages: Vec<String>) {
     static LOOKUPS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
-    if messages.is_empty() { return }
+    if messages.is_empty() {
+        return;
+    }
     let Some(owner) = ready(app).filter(|owner| owner.files && owner.team_id == team) else { return };
     let app = app.clone();
     tokio::spawn(async move {
@@ -604,26 +639,43 @@ fn queue_file_metadata(app: &Arc<App>, team: String, channel: String, messages: 
 
 async fn refresh_file_metadata(app: &App, token: &str, team: &str, channel: &str, ts: &str) -> bool {
     let inbox = &app.slack.inbox;
-    let Some(stored) = inbox.with(|c| c.query_row(
-        "SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0 AND files != '[]'",
-        params![team, channel, ts], |r| r.get::<_, String>(0),
-    ).optional()).flatten() else { return false };
+    let Some(stored) = inbox
+        .with(|c| {
+            c.query_row(
+                "SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0 AND files != '[]'",
+                params![team, channel, ts],
+                |r| r.get::<_, String>(0),
+            )
+            .optional()
+        })
+        .flatten()
+    else {
+        return false;
+    };
     let Ok(mut files) = serde_json::from_str::<Vec<Value>>(&stored) else { return false };
     let mut changed = false;
     for file in files.iter_mut().filter(|file| partial_file(file)) {
         let Some(id) = file["id"].as_str() else { continue };
         if let Ok(info) = file_info(app, token, id).await {
-            if partial_file(&info) { continue }
+            if partial_file(&info) {
+                continue;
+            }
             *file = info;
             changed = true;
         }
     }
-    if !changed { return false }
+    if !changed {
+        return false;
+    }
     let encoded = Value::Array(files).to_string();
-    let saved = inbox.with(|c| c.execute(
-        "UPDATE slack_messages SET files = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND files = ?5 AND deleted = 0",
-        params![team, channel, ts, encoded, stored],
-    )).unwrap_or(0);
+    let saved = inbox
+        .with(|c| {
+            c.execute(
+                "UPDATE slack_messages SET files = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND files = ?5 AND deleted = 0",
+                params![team, channel, ts, encoded, stored],
+            )
+        })
+        .unwrap_or(0);
     saved > 0
 }
 
@@ -635,7 +687,9 @@ fn public_files(kept: &str, team: &str, channel: &str) -> Value {
             let name = f["name"].as_str().filter(|name| !name.is_empty() && (*name != "file" || !partial_file(f))).unwrap_or("Shared file");
             let url = f["url"].as_str().filter(|url| !url.is_empty()).unwrap_or(&fallback);
             let mut v = json!({ "name": name, "url": url, "kind": f["kind"].as_str().unwrap_or("") });
-            if partial_file(f) { v["pending"] = json!(true); }
+            if partial_file(f) {
+                v["pending"] = json!(true);
+            }
             if f["id"].as_str().is_some_and(|id| !id.is_empty()) && f["external"] != true {
                 v["id"] = f["id"].clone();
                 v["size"] = f["size"].clone();
@@ -852,9 +906,10 @@ struct Publisher {
 
 impl Publisher {
     fn valid(&self) -> bool {
-        super::user_id_ok(&self.user_id) && [(&self.team_id, 'T'), (&self.app_id, 'A')].into_iter().all(|(id, prefix)| {
-            (3..=32).contains(&id.len()) && id.starts_with(prefix) && id.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
-        })
+        super::user_id_ok(&self.user_id)
+            && [(&self.team_id, 'T'), (&self.app_id, 'A')]
+                .into_iter()
+                .all(|(id, prefix)| (3..=32).contains(&id.len()) && id.starts_with(prefix) && id.bytes().all(|b| b.is_ascii_uppercase() || b.is_ascii_digit()))
     }
 }
 
@@ -864,8 +919,8 @@ pub(super) async fn from_owner_app(app: &App, team: &str, token: &str, event: &V
         return false;
     }
     let slack = &app.slack;
-    let mut ids: Vec<String> = slack.inbox.publishers.lock().unwrap().iter()
-        .filter(|p| p.team_id == team && p.user_id == user).map(|p| p.app_id.clone()).collect();
+    let mut ids: Vec<String> =
+        slack.inbox.publishers.lock().unwrap().iter().filter(|p| p.team_id == team && p.user_id == user).map(|p| p.app_id.clone()).collect();
     if let Some(me) = slack.cfg.lock().unwrap().me.as_ref().filter(|m| m.team_id == team && m.user_id == user && !m.app_id.is_empty()) {
         ids.push(me.app_id.clone());
     }
@@ -892,9 +947,15 @@ async fn share_publisher(app: &Arc<App>, me: &MyApp) {
     }
     let update = json!({ "op": "slack.inbox.publisher", "teamId": me.team_id, "userId": me.user_id, "appId": me.app_id });
     let hosts = app.remotes.host_agents();
-    let requests = hosts.iter().filter(|h| h.connected && h.agents.slack["agentApps"].as_object().is_some_and(|apps| {
-        apps.iter().any(|(id, a)| !id.contains(crate::remote::SEP) && a["teamId"] == me.team_id)
-    })).map(|h| crate::remote::request(app, &h.id, update.clone()));
+    let requests = hosts
+        .iter()
+        .filter(|h| {
+            h.connected
+                && h.agents.slack["agentApps"]
+                    .as_object()
+                    .is_some_and(|apps| apps.iter().any(|(id, a)| !id.contains(crate::remote::SEP) && a["teamId"] == me.team_id))
+        })
+        .map(|h| crate::remote::request(app, &h.id, update.clone()));
     let _ = tokio::time::timeout(Duration::from_secs(2), futures_util::future::join_all(requests)).await;
 }
 
@@ -926,7 +987,15 @@ async fn follow_reads(app: Arc<App>) {
             let Ok(v) = app.slack.api(&me.user_token, "conversations.info", &[("channel", &id)]).await else { continue };
             let theirs = v["channel"]["last_read"].as_str().unwrap_or("");
             if theirs > kept.as_str() {
-                moved |= inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![me.team_id, id, theirs])).unwrap_or(0) > 0;
+                moved |= inbox
+                    .with(|c| {
+                        c.execute(
+                            "UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3",
+                            params![me.team_id, id, theirs],
+                        )
+                    })
+                    .unwrap_or(0)
+                    > 0;
             }
         }
         if moved {
@@ -1192,7 +1261,11 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
     let ids = || imported.iter().map(|(id, _)| id.as_str()).chain(found.iter().filter_map(|c| c["id"].as_str()));
     let total = ids().count();
     let fresh = ids().filter(|id| app.slack.inbox.conversation(&team, id).is_none_or(|c| !c.2)).count();
-    let kept = app.slack.inbox.with(|c| c.query_row("SELECT COUNT(*) FROM slack_conversations WHERE team = ?1 AND last_ts != ''", [&team], |r| r.get::<_, i64>(0))).unwrap_or(0);
+    let kept = app
+        .slack
+        .inbox
+        .with(|c| c.query_row("SELECT COUNT(*) FROM slack_conversations WHERE team = ?1 AND last_ts != ''", [&team], |r| r.get::<_, i64>(0)))
+        .unwrap_or(0);
     set_progress(app, |p| {
         p.total = total;
         p.first = fresh * 2 > total && kept == 0;
@@ -1227,9 +1300,9 @@ async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Resu
     let (_, last_ts, synced, _) = inbox.conversation(team, id).unwrap_or_default();
     let oldest = if synced && !last_ts.is_empty() { last_ts.clone() } else { window_start() };
     let newest = load_since(app, token, team, id, &oldest).await?;
-    let kept: String = inbox.with(|c| {
-        c.query_row("SELECT last_read FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |row| row.get(0))
-    }).unwrap_or_default();
+    let kept: String = inbox
+        .with(|c| c.query_row("SELECT last_read FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |row| row.get(0)))
+        .unwrap_or_default();
     let last_read = if last_ts.max(newest) <= kept {
         String::new()
     } else {
@@ -1238,7 +1311,9 @@ async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Resu
             Err(_) => String::new(),
         }
     };
-    app.slack.inbox.with(|c| c.execute("UPDATE slack_conversations SET synced = 1, last_read = MAX(last_read, ?3) WHERE team = ?1 AND id = ?2", params![team, id, last_read]));
+    app.slack.inbox.with(|c| {
+        c.execute("UPDATE slack_conversations SET synced = 1, last_read = MAX(last_read, ?3) WHERE team = ?1 AND id = ?2", params![team, id, last_read])
+    });
     Ok(())
 }
 
@@ -1286,14 +1361,21 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                 }
                 Some("message_deleted") => {
                     let ts = ev["deleted_ts"].as_str().unwrap_or("").to_string();
-                    inbox.with(|c| c.execute("UPDATE slack_messages SET deleted = 1, text = '' WHERE team = ?1 AND channel = ?2 AND ts = ?3", params![team, channel, ts]));
+                    inbox.with(|c| {
+                        c.execute("UPDATE slack_messages SET deleted = 1, text = '' WHERE team = ?1 AND channel = ?2 AND ts = ?3", params![team, channel, ts])
+                    });
                     Some(ts)
                 }
                 Some("message_replied") => {
                     let m = &ev["message"];
                     let ts = m["ts"].as_str().unwrap_or("").to_string();
                     let n = m["reply_count"].as_i64().unwrap_or(0);
-                    inbox.with(|c| c.execute("UPDATE slack_messages SET reply_count = MAX(reply_count, ?4) WHERE team = ?1 AND channel = ?2 AND ts = ?3", params![team, channel, ts, n]));
+                    inbox.with(|c| {
+                        c.execute(
+                            "UPDATE slack_messages SET reply_count = MAX(reply_count, ?4) WHERE team = ?1 AND channel = ?2 AND ts = ?3",
+                            params![team, channel, ts, n],
+                        )
+                    });
                     Some(ts)
                 }
                 Some("channel_join") | Some("channel_leave") | Some("group_join") | Some("group_leave") => None,
@@ -1325,12 +1407,21 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
         }
         kind @ ("reaction_added" | "reaction_removed") => {
             let item = &ev["item"];
-            let (Some(channel), Some(ts), Some(name), Some(user)) = (item["channel"].as_str(), item["ts"].as_str(), ev["reaction"].as_str(), ev["user"].as_str()) else { return Ok(()) };
+            let (Some(channel), Some(ts), Some(name), Some(user)) =
+                (item["channel"].as_str(), item["ts"].as_str(), ev["reaction"].as_str(), ev["user"].as_str())
+            else {
+                return Ok(());
+            };
             let Some(m) = inbox.message(&team, channel, ts) else { return Ok(()) };
             let mut list: Vec<Value> = m["reactions"].as_array().cloned().unwrap_or_default();
             toggle(&mut list, name, user, kind == "reaction_added");
             learn_user(app, token, &team, user).await;
-            inbox.with(|c| c.execute("UPDATE slack_messages SET reactions = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3", params![team, channel, ts, Value::Array(list).to_string()]));
+            inbox.with(|c| {
+                c.execute(
+                    "UPDATE slack_messages SET reactions = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3",
+                    params![team, channel, ts, Value::Array(list).to_string()],
+                )
+            });
             let dm = inbox.conversation(&team, channel).is_some_and(|(kind, ..)| kind == "im" || kind == "mpim");
             if dm || inbox.imported(&team, channel) || inbox.opened(&team, channel) {
                 send_message(app, &team, channel, ts);
@@ -1397,18 +1488,20 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                         }
                     }
                 }
-                inbox.with(|c| {
-                    let mut stmt = c.prepare(&format!("{SELECT} WHERE team = ?1 AND channel = ?2 AND (ts = ?3 OR thread_ts = ?3) ORDER BY ts"))?;
-                    let rows = stmt.query_map(params![team, channel, thread], row)?.collect::<rusqlite::Result<Vec<_>>>();
-                    rows
-                })
-                .unwrap_or_default()
+                inbox
+                    .with(|c| {
+                        let mut stmt = c.prepare(&format!("{SELECT} WHERE team = ?1 AND channel = ?2 AND (ts = ?3 OR thread_ts = ?3) ORDER BY ts"))?;
+                        let rows = stmt.query_map(params![team, channel, thread], row)?.collect::<rusqlite::Result<Vec<_>>>();
+                        rows
+                    })
+                    .unwrap_or_default()
             } else {
                 let page = |inbox: &Inbox| {
                     inbox
                         .with(|c| {
                             let top = "(thread_ts = '' OR thread_ts = ts OR subtype = 'thread_broadcast')";
-                            let mut stmt = c.prepare(&format!("{SELECT} WHERE team = ?1 AND channel = ?2 AND {top} AND (?3 = '' OR ts < ?3) ORDER BY ts DESC LIMIT ?4"))?;
+                            let mut stmt =
+                                c.prepare(&format!("{SELECT} WHERE team = ?1 AND channel = ?2 AND {top} AND (?3 = '' OR ts < ?3) ORDER BY ts DESC LIMIT ?4"))?;
                             let rows = stmt.query_map(params![team, channel, before, PAGE as i64 + 1], row)?.collect::<rusqlite::Result<Vec<_>>>();
                             rows
                         })
@@ -1435,8 +1528,7 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 rows.reverse();
                 rows
             };
-            let partial = messages.iter().filter(|message| missing_metadata(message))
-                .filter_map(|message| message["ts"].as_str().map(str::to_owned)).collect();
+            let partial = messages.iter().filter(|message| missing_metadata(message)).filter_map(|message| message["ts"].as_str().map(str::to_owned)).collect();
             pending_files = Some((team.clone(), channel.clone(), partial));
             let (users, faces) = inbox.users_for(&team, &messages);
             json!({ "op": "slack.inbox.messages", "team": team, "channel": channel, "thread": if thread.is_empty() { Value::Null } else { json!(thread) }, "before": if before.is_empty() { Value::Null } else { json!(before) }, "messages": messages, "users": users, "faces": faces, "more": more })
@@ -1444,7 +1536,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "slack.inbox.read" => {
             let (team, channel, ts) = (s("team"), s("channel"), s("ts"));
             anyhow::ensure!(!ts.is_empty(), "missing `ts`");
-            let moved = inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![team, channel, ts])).unwrap_or(0) > 0;
+            let moved = inbox
+                .with(|c| c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![team, channel, ts]))
+                .unwrap_or(0)
+                > 0;
             inbox.touched();
             let dm = inbox.conversation(&team, &channel).is_some_and(|(kind, ..)| kind == "im" || kind == "mpim");
             if let (true, true, Some(m)) = (moved, dm, me) {
@@ -1458,7 +1553,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "slack.inbox.favorite" => {
             let (team, channel) = (s("team"), s("channel"));
             let on = msg["on"].as_bool().unwrap_or(true);
-            let found = inbox.with(|c| c.execute("UPDATE slack_conversations SET favorite = ?3 WHERE team = ?1 AND id = ?2", params![team, channel, on as i64])).unwrap_or(0) > 0;
+            let found = inbox
+                .with(|c| c.execute("UPDATE slack_conversations SET favorite = ?3 WHERE team = ?1 AND id = ?2", params![team, channel, on as i64]))
+                .unwrap_or(0)
+                > 0;
             anyhow::ensure!(found, "no such conversation");
             inbox.touched();
             json!({ "op": "slack.inbox.favorited", "team": team, "channel": channel, "on": on })
@@ -1511,9 +1609,14 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             anyhow::ensure!(team == m.team_id, "That Slack workspace is not connected here.");
             inbox.conversation(&team, &channel).context("no such conversation")?;
             load_conversation(app, &m.user_token, &team, &channel).await?;
-            anyhow::ensure!(ready(app).is_some_and(|current| current.team_id == team && current.user_id == m.user_id), "Your Slack account changed while opening the thread.");
-            inbox.with(|c| c.execute("UPDATE slack_conversations SET opened = 1 WHERE team = ?1 AND id = ?2", params![team, channel]))
-                .filter(|updated| *updated > 0).context("Could not save the Slack conversation.")?;
+            anyhow::ensure!(
+                ready(app).is_some_and(|current| current.team_id == team && current.user_id == m.user_id),
+                "Your Slack account changed while opening the thread."
+            );
+            inbox
+                .with(|c| c.execute("UPDATE slack_conversations SET opened = 1 WHERE team = ?1 AND id = ?2", params![team, channel]))
+                .filter(|updated| *updated > 0)
+                .context("Could not save the Slack conversation.")?;
             broadcast_list(app);
             json!({ "op": "slack.inbox.threadOpened", "team": team, "channel": channel })
         }
@@ -1527,9 +1630,14 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let name = inbox.name_of(&team, &user).unwrap_or_else(|| user.clone());
             inbox.put_conversation(&team, channel, "im", &name, &user);
             load_conversation(app, &m.user_token, &team, channel).await?;
-            anyhow::ensure!(ready(app).is_some_and(|current| current.team_id == team && current.user_id == m.user_id), "Your Slack account changed while opening the conversation.");
-            inbox.with(|c| c.execute("UPDATE slack_conversations SET opened = 1 WHERE team = ?1 AND id = ?2", params![team, channel]))
-                .filter(|updated| *updated > 0).context("Could not save the Slack conversation.")?;
+            anyhow::ensure!(
+                ready(app).is_some_and(|current| current.team_id == team && current.user_id == m.user_id),
+                "Your Slack account changed while opening the conversation."
+            );
+            inbox
+                .with(|c| c.execute("UPDATE slack_conversations SET opened = 1 WHERE team = ?1 AND id = ?2", params![team, channel]))
+                .filter(|updated| *updated > 0)
+                .context("Could not save the Slack conversation.")?;
             broadcast_list(app);
             json!({ "op": "slack.inbox.dmOpened", "team": team, "channel": channel })
         }
@@ -1573,7 +1681,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         "slack.inbox.import" => {
             let m = me.context("Your Slack is not connected.")?;
             let channel = s("channel");
-            anyhow::ensure!(channel.starts_with(['C', 'G']) && channel.len() <= 20 && channel.chars().all(|c| c.is_ascii_alphanumeric()), "That is not a Slack channel.");
+            anyhow::ensure!(
+                channel.starts_with(['C', 'G']) && channel.len() <= 20 && channel.chars().all(|c| c.is_ascii_alphanumeric()),
+                "That is not a Slack channel."
+            );
             let team = m.team_id.clone();
             if msg["on"].as_bool().unwrap_or(true) {
                 let info = app.slack.api(&m.user_token, "conversations.info", &[("channel", &channel)]).await?;
@@ -1634,7 +1745,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             if !thread.is_empty() {
                 send_message(app, &team, &channel, &thread);
             } else {
-                inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![team, channel, ts]));
+                inbox.with(|c| {
+                    c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![team, channel, ts])
+                });
             }
             inbox.touched();
             json!({ "op": "slack.inbox.sent", "team": team, "channel": channel, "ts": ts })
@@ -1644,17 +1757,20 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let (team, channel, ts, id) = (s("team"), s("channel"), s("ts"), s("id"));
             let thumb = msg["thumb"] == true;
             let kept = inbox
-                .with(|c| c.query_row("SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0", params![team, channel, ts], |r| r.get::<_, String>(0)).optional())
+                .with(|c| {
+                    c.query_row(
+                        "SELECT files FROM slack_messages WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND deleted = 0",
+                        params![team, channel, ts],
+                        |r| r.get::<_, String>(0),
+                    )
+                    .optional()
+                })
                 .flatten()
                 .context("no such message")?;
             let list: Vec<Value> = serde_json::from_str(&kept).unwrap_or_default();
             let stored = list.into_iter().find(|f| !id.is_empty() && f["id"] == id.as_str()).context("no such file")?;
             anyhow::ensure!(team == m.team_id, "This file belongs to a different Slack workspace.");
-            let f = if stored["private"].as_str().is_none_or(str::is_empty) {
-                file_info(app, &m.user_token, &id).await?
-            } else {
-                stored
-            };
+            let f = if stored["private"].as_str().is_none_or(str::is_empty) { file_info(app, &m.user_token, &id).await? } else { stored };
             let private = f["private"].as_str().filter(|u| !u.is_empty()).context("Open this file in Slack to see it.")?;
             let preview = f["preview"].as_str().filter(|u| thumb && !u.is_empty());
             let (sent, bytes) = match preview {
@@ -1680,8 +1796,16 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 let name: String = f["name"].as_str().unwrap_or("").chars().filter(|c| !c.is_control() && !matches!(c, '/' | '\\')).take(200).collect();
                 let name = if name.trim().is_empty() { "file".to_string() } else { name.trim().to_string() };
                 use base64::Engine;
-                let bytes = base64::engine::general_purpose::STANDARD.decode(f["data"].as_str().unwrap_or("")).ok().filter(|b| !b.is_empty()).with_context(|| format!("{name} did not arrive whole."))?;
-                anyhow::ensure!(bytes.len() <= crate::attachments::MAX_BYTES, "{name} is too large: the limit is {}.", crate::attachments::human_size(crate::attachments::MAX_BYTES as u64));
+                let bytes = base64::engine::general_purpose::STANDARD
+                    .decode(f["data"].as_str().unwrap_or(""))
+                    .ok()
+                    .filter(|b| !b.is_empty())
+                    .with_context(|| format!("{name} did not arrive whole."))?;
+                anyhow::ensure!(
+                    bytes.len() <= crate::attachments::MAX_BYTES,
+                    "{name} is too large: the limit is {}.",
+                    crate::attachments::human_size(crate::attachments::MAX_BYTES as u64)
+                );
                 let id = app.slack.file_put(&m.user_token, &name, bytes).await.map_err(|e| anyhow::anyhow!("Slack did not take {name} ({e:#})."))?;
                 shared.push(json!({ "id": id, "title": name }));
             }
@@ -1716,7 +1840,12 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             }
             let mut list: Vec<Value> = current["reactions"].as_array().cloned().unwrap_or_default();
             toggle(&mut list, &name, &m.user_id, add);
-            inbox.with(|c| c.execute("UPDATE slack_messages SET reactions = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3", params![team, channel, ts, Value::Array(list).to_string()]));
+            inbox.with(|c| {
+                c.execute(
+                    "UPDATE slack_messages SET reactions = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3",
+                    params![team, channel, ts, Value::Array(list).to_string()],
+                )
+            });
             send_message(app, &team, &channel, &ts);
             json!({ "op": "slack.inbox.reacted", "team": team, "channel": channel, "ts": ts })
         }
@@ -1762,7 +1891,10 @@ mod tests {
 
     #[test]
     fn a_written_link_becomes_slacks_and_nothing_else_does() {
-        assert_eq!(link_markup("see [the docs](https://example.com/a?b=1&amp;c=2) and [x](javascript:alert(1)) [y]"), "see <https://example.com/a?b=1&amp;c=2|the docs> and [x](javascript:alert(1)) [y]");
+        assert_eq!(
+            link_markup("see [the docs](https://example.com/a?b=1&amp;c=2) and [x](javascript:alert(1)) [y]"),
+            "see <https://example.com/a?b=1&amp;c=2|the docs> and [x](javascript:alert(1)) [y]"
+        );
         assert_eq!(link_markup("[a|b](https://example.com) [ok](https://e.com/&lt;x)"), "[a|b](https://example.com) <https://e.com/&lt;x|ok>");
     }
 
@@ -1774,7 +1906,10 @@ mod tests {
         ])
         .to_string();
         let shown = public_files(&kept, "T1", "D1");
-        assert_eq!(shown[0], json!({ "id": "F1", "name": "a.png", "url": "https://x.slack.com/files/U1/F1/a.png", "kind": "image/png", "size": 10, "thumb": true, "w": 800, "h": 600 }));
+        assert_eq!(
+            shown[0],
+            json!({ "id": "F1", "name": "a.png", "url": "https://x.slack.com/files/U1/F1/a.png", "kind": "image/png", "size": 10, "thumb": true, "w": 800, "h": 600 })
+        );
         assert_eq!(shown[1], json!({ "name": "old.pdf", "url": "https://x.slack.com/files/U1/F2/old.pdf", "kind": "application/pdf" }));
         assert!(!shown.to_string().contains("files-pri") && !shown.to_string().contains("files-tmb"));
     }
@@ -1794,7 +1929,10 @@ mod tests {
         ] });
         let kept = attachments(&m);
         assert_eq!(kept.len(), 2);
-        assert_eq!(kept[0], json!({ "color": "#36a64f", "title": "Recovered", "titleLink": "https://example.com/m", "text": "all *good*", "fields": [{ "title": "Value", "value": "0.002", "short": true }], "footer": "Datadog" }));
+        assert_eq!(
+            kept[0],
+            json!({ "color": "#36a64f", "title": "Recovered", "titleLink": "https://example.com/m", "text": "all *good*", "fields": [{ "title": "Value", "value": "0.002", "short": true }], "footer": "Datadog" })
+        );
         assert_eq!(kept[1], json!({ "text": "only a fallback" }));
         assert_eq!(attachment_line(&Value::Array(kept).to_string()), "Recovered");
         assert_eq!(face_url("javascript:alert(1)"), "");
@@ -1874,7 +2012,10 @@ mod tests {
         let threads = inbox.threads("T", "U1ABC", 0).unwrap();
         assert_eq!(threads.len(), 2, "{threads:?}");
         let root = threads.iter().find(|t| t["thread"] == "1.000100").unwrap();
-        assert_eq!((root["preview"].as_str(), root["previewRaw"].as_str(), root["mention"].as_str()), (Some("*hello* root"), Some("*hello* root"), Some("2.000100")));
+        assert_eq!(
+            (root["preview"].as_str(), root["previewRaw"].as_str(), root["mention"].as_str()),
+            (Some("*hello* root"), Some("*hello* root"), Some("2.000100"))
+        );
         assert_eq!((root["author"].as_str(), root["face"].as_str()), (Some("Ana"), Some("https://example.com/ana.png")));
         assert_eq!(threads[0]["mention"], "3.000100", "an attachment mention is a thread entry too: {threads:?}");
         assert_eq!(threads[0]["previewRaw"], "<@U1ABC> alert");

@@ -2,7 +2,10 @@ use std::{sync::Arc, time::Duration};
 
 use serde_json::{json, Value};
 
-use crate::{acp, claude, codex, state::{App, Backend, Delivery}};
+use crate::{
+    acp, claude, codex,
+    state::{App, Backend, Delivery},
+};
 
 const STOP_GRACE: Duration = Duration::from_secs(5);
 
@@ -363,9 +366,8 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         }
     };
     let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
-    let needs_engine = app.sessions.lock().unwrap().get(sid).is_some_and(|s| {
-        s.meta.slack_place.is_some() && s.engine_ref.is_none() && matches!(s.backend, Backend::Pending)
-    });
+    let needs_engine =
+        app.sessions.lock().unwrap().get(sid).is_some_and(|s| s.meta.slack_place.is_some() && s.engine_ref.is_none() && matches!(s.backend, Backend::Pending));
     if needs_engine {
         if let Err(e) = start_engine(app, sid).await {
             fail_turn(app, sid, &e);
@@ -379,7 +381,10 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
             let recap = crate::agents::recap_before(app, sid);
             sent = match crate::codex::restart(app, sid).await {
                 Ok(()) => {
-                    app.emit(sid, json!({ "type": "note", "text": "Codex lost this conversation's thread. It carries on in a new one, with the conversation so far." }));
+                    app.emit(
+                        sid,
+                        json!({ "type": "note", "text": "Codex lost this conversation's thread. It carries on in a new one, with the conversation so far." }),
+                    );
                     send_to(app, sid, &engine, &format!("{recap}{original}"), attachments).await
                 }
                 Err(e) => Err(e.context("could not open a new Codex thread")),
@@ -507,8 +512,7 @@ pub async fn send_artifact_now(app: &Arc<App>, sid: &str) -> anyhow::Result<()> 
                 tokio::time::sleep(Duration::from_millis(50)).await;
             }
         };
-        tokio::time::timeout(STOP_GRACE + Duration::from_secs(1), wait)
-            .await.map_err(|_| anyhow::anyhow!("the running turn did not stop"))?;
+        tokio::time::timeout(STOP_GRACE + Duration::from_secs(1), wait).await.map_err(|_| anyhow::anyhow!("the running turn did not stop"))?;
         if running_turn(app, sid).is_some() {
             return Ok(());
         }

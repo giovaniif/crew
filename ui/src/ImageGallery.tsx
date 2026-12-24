@@ -29,7 +29,12 @@ const marks = {
 } as const;
 const palette = { Red: "--bad-ink", Amber: "--warn-ink", Blue: "--info" } as const;
 
-function usePicture(asset: SessionImage | undefined, initial: { key: string; data: Uint8Array } | undefined, session: ImageSession | null, attempt = 0): Picture {
+function usePicture(
+  asset: SessionImage | undefined,
+  initial: { key: string; data: Uint8Array } | undefined,
+  session: ImageSession | null,
+  attempt = 0,
+): Picture {
   const key = asset?.key;
   const identity = `${key ?? ""}:${attempt}`;
   const [state, setState] = useState<{ identity: string; value: Picture }>();
@@ -86,12 +91,17 @@ function Thumbnail({ asset, session, initial }: { asset: SessionImage; session: 
     return () => observer.disconnect();
   }, []);
   const { image } = usePicture(visible ? asset : undefined, initial, session);
-  return <span className="image-thumb" ref={frame}>{image && <img src={image.src} alt="" draggable={false} />}</span>;
+  return (
+    <span className="image-thumb" ref={frame}>
+      {image && <img src={image.src} alt="" draggable={false} />}
+    </span>
+  );
 }
 
 function drawMarks(ctx: CanvasRenderingContext2D, list: Mark[], scale: number) {
   for (const { kind, points, text, color } of list) {
-    const first = points[0], last = points[points.length - 1];
+    const first = points[0],
+      last = points[points.length - 1];
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.lineWidth = 3 * scale;
     ctx.lineJoin = ctx.lineCap = "round";
@@ -121,15 +131,23 @@ function inside(point: Point, width: number, height: number) {
   return point.x >= 0 && point.x <= width && point.y >= 0 && point.y <= height;
 }
 
-function drawPicture(ctx: CanvasRenderingContext2D, image: HTMLImageElement, comparison: HTMLImageElement | undefined, split: number, width: number, height: number) {
+function drawPicture(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  comparison: HTMLImageElement | undefined,
+  split: number,
+  width: number,
+  height: number,
+) {
   ctx.drawImage(image, 0, 0, width, height);
   if (!comparison) return;
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 0, width * split / 100, height);
+  ctx.rect(0, 0, (width * split) / 100, height);
   ctx.clip();
   const fit = Math.min(width / comparison.naturalWidth, height / comparison.naturalHeight);
-  const w = comparison.naturalWidth * fit, h = comparison.naturalHeight * fit;
+  const w = comparison.naturalWidth * fit,
+    h = comparison.naturalHeight * fit;
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(comparison, (width - w) / 2, (height - h) / 2, w, h);
   ctx.restore();
@@ -163,7 +181,8 @@ export function ImageGallery({ initial: defaultImage, pixels, extra = [] }: { in
   const canvas = useRef<HTMLCanvasElement>(null);
   const pointers = useRef(new Map<number, Point>());
   const divider = useRef<number | null>(null);
-  const width = a.image?.naturalWidth ?? 1, height = a.image?.naturalHeight ?? 1;
+  const width = a.image?.naturalWidth ?? 1,
+    height = a.image?.naturalHeight ?? 1;
   const fit = Math.min((size.width - 32) / width, (size.height - 32) / height, 1);
   const scale = Math.max(0.01, zoom ?? fit);
   const pos = { x: (size.width - width * scale) / 2 + pan.x, y: (size.height - height * scale) / 2 + pan.y };
@@ -188,9 +207,9 @@ export function ImageGallery({ initial: defaultImage, pixels, extra = [] }: { in
     drawPicture(ctx, a.image, b.image, split, width, height);
     if (b.image) {
       ctx.fillStyle = getComputedStyle(canvas.current!).getPropertyValue("--ink");
-      ctx.fillRect(width * split / 100, 0, 2 / scale, height);
+      ctx.fillRect((width * split) / 100, 0, 2 / scale, height);
       ctx.beginPath();
-      ctx.arc(width * split / 100, height / 2, 9 / scale, 0, 2 * Math.PI);
+      ctx.arc((width * split) / 100, height / 2, 9 / scale, 0, 2 * Math.PI);
       ctx.fill();
     }
     drawMarks(ctx, draft ? [...list, draft] : list, Math.max(1, 1 / fit));
@@ -225,7 +244,7 @@ export function ImageGallery({ initial: defaultImage, pixels, extra = [] }: { in
     if (!a.image || event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const origin = point(event);
-    if (b.image && inside(origin, width, height) && Math.abs(origin.x - width * split / 100) * scale < 14) {
+    if (b.image && inside(origin, width, height) && Math.abs(origin.x - (width * split) / 100) * scale < 14) {
       divider.current = event.pointerId;
       return;
     }
@@ -245,7 +264,7 @@ export function ImageGallery({ initial: defaultImage, pixels, extra = [] }: { in
 
   function move(event: PointerEvent<HTMLCanvasElement>) {
     if (divider.current === event.pointerId) {
-      setSplit(Math.max(0, Math.min(100, Math.round(point(event).x / width * 100))));
+      setSplit(Math.max(0, Math.min(100, Math.round((point(event).x / width) * 100))));
       return;
     }
     const old = pointers.current.get(event.pointerId);
@@ -305,77 +324,169 @@ export function ImageGallery({ initial: defaultImage, pixels, extra = [] }: { in
       <div className="image-bar">
         <strong title={active.name}>{active.name}</strong>
         <div className="image-zoom" role="group" aria-label="Image zoom">
-          <button type="button" className="btn-icon" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>−</button>
-          <button type="button" className="btn-text" aria-pressed={zoom === null} onClick={() => reset()}>Fit</button>
-          <button type="button" className="btn-text" aria-pressed={zoom === 1} onClick={() => reset(1)}>1:1</button>
-          <button type="button" className="btn-icon" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>+</button>
+          <button type="button" className="btn-icon" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)}>
+            −
+          </button>
+          <button type="button" className="btn-text" aria-pressed={zoom === null} onClick={() => reset()}>
+            Fit
+          </button>
+          <button type="button" className="btn-text" aria-pressed={zoom === 1} onClick={() => reset(1)}>
+            1:1
+          </button>
+          <button type="button" className="btn-icon" aria-label="Zoom in" onClick={() => zoomBy(1.25)}>
+            +
+          </button>
         </div>
         <output className="small muted">{Math.round(scale * 100)}%</output>
-        <button className="btn btn-small" type="button" disabled={files.length < 2} aria-pressed={!!comparison}
-          onClick={() => setBefore(comparison ? undefined : files.find((item) => item.key !== active.key)?.key)}>Compare</button>
+        <button
+          className="btn btn-small"
+          type="button"
+          disabled={files.length < 2}
+          aria-pressed={!!comparison}
+          onClick={() => setBefore(comparison ? undefined : files.find((item) => item.key !== active.key)?.key)}
+        >
+          Compare
+        </button>
       </div>
-      {comparison && <div className="image-compare">
-        <SelectPicker
-          label="Compare with"
-          value={before}
-          onChange={setBefore}
-          options={files.filter((item) => item.key !== active.key).map((item) => ({ value: item.key, label: item.name }))}
-        />
-        <input type="range" min="0" max="100" step="1" value={split} onChange={(event) => setSplit(Number(event.target.value))} aria-label="Compare divider" />
-      </div>}
+      {comparison && (
+        <div className="image-compare">
+          <SelectPicker
+            label="Compare with"
+            value={before}
+            onChange={setBefore}
+            options={files.filter((item) => item.key !== active.key).map((item) => ({ value: item.key, label: item.name }))}
+          />
+          <input
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={split}
+            onChange={(event) => setSplit(Number(event.target.value))}
+            aria-label="Compare divider"
+          />
+        </div>
+      )}
       <div ref={frame} className={`image-stage image-tool-${tool}`}>
-        <canvas ref={canvas} width={Math.round(size.width * dpr)} height={Math.round(size.height * dpr)}
-          role="img" aria-label={comparison ? `${comparison.name} compared with ${active.name}` : active.name}
-          onPointerDown={start} onPointerMove={move} onPointerUp={(event) => end(event.pointerId, true)}
+        <canvas
+          ref={canvas}
+          width={Math.round(size.width * dpr)}
+          height={Math.round(size.height * dpr)}
+          role="img"
+          aria-label={comparison ? `${comparison.name} compared with ${active.name}` : active.name}
+          onPointerDown={start}
+          onPointerMove={move}
+          onPointerUp={(event) => end(event.pointerId, true)}
           onPointerCancel={(event) => end(event.pointerId, false)}
         />
-        {(a.error || b.error) ? (
+        {a.error || b.error ? (
           <div className="image-stage-state" role="alert">
             <p>{a.error || b.error}</p>
-            <button className="btn btn-small" type="button" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
+            <button className="btn btn-small" type="button" onClick={() => setAttempt((n) => n + 1)}>
+              Retry
+            </button>
           </div>
-        ) : !a.image && <p className="image-stage-state muted" role="status">Opening image…</p>}
+        ) : (
+          !a.image && (
+            <p className="image-stage-state muted" role="status">
+              Opening image…
+            </p>
+          )
+        )}
       </div>
       <div className="image-filmstrip" aria-label="Images in this session">
-        {files.map((item) => <button type="button" className="btn image-tile" key={item.key} aria-pressed={item.key === active.key}
-          aria-label={`View ${item.name}`} onClick={() => select(item.key)}>
-          <Thumbnail asset={item} session={session} initial={initial} />
-          <span title={item.name}>{item.name}</span>
-          <small>{item.key === comparison?.key ? "Comparing" : "attachment" in item ? "Attached" : "Session file"}</small>
-        </button>)}
+        {files.map((item) => (
+          <button
+            type="button"
+            className="btn image-tile"
+            key={item.key}
+            aria-pressed={item.key === active.key}
+            aria-label={`View ${item.name}`}
+            onClick={() => select(item.key)}
+          >
+            <Thumbnail asset={item} session={session} initial={initial} />
+            <span title={item.name}>{item.name}</span>
+            <small>{item.key === comparison?.key ? "Comparing" : "attachment" in item ? "Attached" : "Session file"}</small>
+          </button>
+        ))}
       </div>
       <div className="image-markup" role="group" aria-label="Markup">
-        {Object.entries(marks).map(([mode, [name, path]]) => <button type="button" key={mode} className="btn-icon" aria-label={name} title={name} aria-pressed={mode === tool}
-          onClick={() => setTool(mode as Tool)}><Icon d={path} size={18} /></button>)}
-        {Object.keys(palette).map((hue) => <button type="button" key={hue} className={`btn-icon image-swatch image-swatch-${hue.toLowerCase()}`}
-          aria-label={hue} title={hue} aria-pressed={color === hue} onClick={() => setColor(hue as keyof typeof palette)} />)}
-        <button className="btn-text" type="button" disabled={!list.length} onClick={() => setMarks(list.slice(0, -1))}>Undo</button>
-        <button className="btn-text" type="button" disabled={!list.length} onClick={() => setMarks([])}>Clear</button>
-        {tool === "text" && <input aria-label="Markup text" placeholder="Text to place" value={label} onChange={(event) => setLabel(event.target.value)} maxLength={120} />}
+        {Object.entries(marks).map(([mode, [name, path]]) => (
+          <button
+            type="button"
+            key={mode}
+            className="btn-icon"
+            aria-label={name}
+            title={name}
+            aria-pressed={mode === tool}
+            onClick={() => setTool(mode as Tool)}
+          >
+            <Icon d={path} size={18} />
+          </button>
+        ))}
+        {Object.keys(palette).map((hue) => (
+          <button
+            type="button"
+            key={hue}
+            className={`btn-icon image-swatch image-swatch-${hue.toLowerCase()}`}
+            aria-label={hue}
+            title={hue}
+            aria-pressed={color === hue}
+            onClick={() => setColor(hue as keyof typeof palette)}
+          />
+        ))}
+        <button className="btn-text" type="button" disabled={!list.length} onClick={() => setMarks(list.slice(0, -1))}>
+          Undo
+        </button>
+        <button className="btn-text" type="button" disabled={!list.length} onClick={() => setMarks([])}>
+          Clear
+        </button>
+        {tool === "text" && (
+          <input aria-label="Markup text" placeholder="Text to place" value={label} onChange={(event) => setLabel(event.target.value)} maxLength={120} />
+        )}
       </div>
       {session && (
         <div className="image-send">
-          <input aria-label={`Note for ${session.engine}`} placeholder={`Note for ${session.engine}`} value={note} onChange={(event) => setNote(event.target.value)} />
+          <input
+            aria-label={`Note for ${session.engine}`}
+            placeholder={`Note for ${session.engine}`}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
           <button className="btn-primary" type="button" disabled={!list.length || !a.image || sending} onClick={() => void send()}>
             {sending ? "Sending…" : `Send to ${session.engine} with markup`}
           </button>
         </div>
       )}
-      {notice && <p className="image-feedback muted" role="status">{notice}</p>}
-      {error && <p className="image-feedback bad" role="alert">{error}</p>}
+      {notice && (
+        <p className="image-feedback muted" role="status">
+          {notice}
+        </p>
+      )}
+      {error && (
+        <p className="image-feedback bad" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
 
 function artifactImages(artifact: Artifact) {
   const paths = artifact.data.paths;
-  return Array.isArray(paths) ? paths.flatMap((path) => typeof path === "string" ? linkedImage(path) ?? [] : []) : [];
+  return Array.isArray(paths) ? paths.flatMap((path) => (typeof path === "string" ? (linkedImage(path) ?? []) : [])) : [];
 }
 
 export function ImagesCard({ artifact }: { artifact: Artifact }) {
   const session = useContext(SessionImages);
   const paths = artifactImages(artifact);
-  return paths.length ? <div className="image-card-strip">{paths.slice(0, 4).map((asset) => <Thumbnail key={asset.key} asset={asset} session={session} />)}</div> : null;
+  return paths.length ? (
+    <div className="image-card-strip">
+      {paths.slice(0, 4).map((asset) => (
+        <Thumbnail key={asset.key} asset={asset} session={session} />
+      ))}
+    </div>
+  ) : null;
 }
 
 export function ImagesView({ artifact }: ArtifactViewProps) {

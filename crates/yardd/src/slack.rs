@@ -25,12 +25,7 @@ const PING_EVERY: Duration = Duration::from_secs(10);
 const SILENT_INTERVALS: u32 = 3;
 
 fn ping_every() -> Duration {
-    std::env::var("YARD_SLACK_PING_MS")
-        .ok()
-        .and_then(|value| value.parse().ok())
-        .filter(|ms| *ms > 0)
-        .map(Duration::from_millis)
-        .unwrap_or(PING_EVERY)
+    std::env::var("YARD_SLACK_PING_MS").ok().and_then(|value| value.parse().ok()).filter(|ms| *ms > 0).map(Duration::from_millis).unwrap_or(PING_EVERY)
 }
 
 mod places;
@@ -186,7 +181,8 @@ impl AgentApp {
             let permission = a.permission.as_ref()?;
             Some(json!({ "id": a.person.id, "name": a.person.name, "permission": permission }))
         });
-        let inherited = global.iter()
+        let inherited = global
+            .iter()
             .filter(|p| !self.access.iter().any(|a| a.person.id == p.id))
             .map(|p| json!({ "id": p.id, "name": p.name, "permission": "full", "inherited": true }));
         local.chain(inherited).filter(|p| p["id"] != self.owner).collect()
@@ -295,7 +291,10 @@ impl Slack {
                 a.redirects = vec![a.redirect.clone()];
             }
         }
-        let retired = std::fs::read_to_string(&file).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).is_some_and(|v| v.get("botToken").is_some() || v.get("appToken").is_some());
+        let retired = std::fs::read_to_string(&file)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .is_some_and(|v| v.get("botToken").is_some() || v.get("appToken").is_some());
         if retired {
             if let Err(e) = save(&file, &cfg) {
                 eprintln!("yardd: cannot save {}: {e}", file.display());
@@ -475,10 +474,7 @@ impl Slack {
             return Some((token, false));
         }
         let cfg = self.cfg.lock().unwrap();
-        cfg.owner_post
-            .as_ref()
-            .filter(|o| o.team_id == record.team_id && o.user_id == record.owner && !o.token.is_empty())
-            .map(|o| (o.token.clone(), true))
+        cfg.owner_post.as_ref().filter(|o| o.team_id == record.team_id && o.user_id == record.owner && !o.token.is_empty()).map(|o| (o.token.clone(), true))
     }
 
     fn drop_owner_post(&self, token: &str, why: &str) {
@@ -647,7 +643,9 @@ fn slack_file_url(url: &str) -> bool {
     }
     let Some(rest) = url.strip_prefix("https://") else { return false };
     let host = rest.split(['/', '?', '#']).next().unwrap_or("");
-    !host.contains('@') && !host.contains(':') && (host == "files.slack.com" || host.ends_with(".slack.com") || host.ends_with(".slack-files.com") || host == "slack-files.com")
+    !host.contains('@')
+        && !host.contains(':')
+        && (host == "files.slack.com" || host.ends_with(".slack.com") || host.ends_with(".slack-files.com") || host == "slack-files.com")
 }
 
 pub const FILE_MAX: usize = 25 * 1024 * 1024;
@@ -655,7 +653,14 @@ pub const FILE_MAX: usize = 25 * 1024 * 1024;
 impl Slack {
     async fn file_bytes(&self, token: &str, url: &str) -> Result<(String, Vec<u8>)> {
         anyhow::ensure!(slack_file_url(url), "That file is not kept by Slack.");
-        let res = self.http().get(url).bearer_auth(token).timeout(Duration::from_secs(120)).send().await.map_err(|e| anyhow!("Slack did not send the file ({}).", e.without_url()))?;
+        let res = self
+            .http()
+            .get(url)
+            .bearer_auth(token)
+            .timeout(Duration::from_secs(120))
+            .send()
+            .await
+            .map_err(|e| anyhow!("Slack did not send the file ({}).", e.without_url()))?;
         anyhow::ensure!(res.status().is_success(), "Slack did not send the file (HTTP {}).", res.status().as_u16());
         anyhow::ensure!(res.content_length().is_none_or(|n| n as usize <= FILE_MAX), "That file is too large to show here. Open it in Slack.");
         let mime = res.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").split(';').next().unwrap_or("").trim().to_string();
@@ -670,7 +675,15 @@ impl Slack {
         let v = self.api(token, "files.getUploadURLExternal", &[("filename", name), ("length", &length)]).await?;
         let (url, id) = (v["upload_url"].as_str().unwrap_or(""), v["file_id"].as_str().unwrap_or(""));
         anyhow::ensure!(slack_file_url(url) && !id.is_empty(), "Slack gave no place to put the file.");
-        let res = self.http().post(url).header("content-type", "application/octet-stream").timeout(Duration::from_secs(300)).body(bytes).send().await.map_err(|e| anyhow!("The file did not reach Slack ({}).", e.without_url()))?;
+        let res = self
+            .http()
+            .post(url)
+            .header("content-type", "application/octet-stream")
+            .timeout(Duration::from_secs(300))
+            .body(bytes)
+            .send()
+            .await
+            .map_err(|e| anyhow!("The file did not reach Slack ({}).", e.without_url()))?;
         anyhow::ensure!(res.status().is_success(), "The file did not reach Slack (HTTP {}).", res.status().as_u16());
         Ok(id.to_string())
     }
@@ -743,7 +756,13 @@ pub fn callable_apps(app: &App) -> Vec<CallableApp> {
     let mine: Vec<AgentApp> = app.slack.cfg.lock().unwrap().apps.clone();
     let mut out: Vec<CallableApp> = mine
         .into_iter()
-        .map(|a| CallableApp { name: app.agents.get(&a.agent).map(|x| x.name).unwrap_or_default(), agent: a.agent, team: a.team_id, handle: a.handle, bot_user: a.bot_user })
+        .map(|a| CallableApp {
+            name: app.agents.get(&a.agent).map(|x| x.name).unwrap_or_default(),
+            agent: a.agent,
+            team: a.team_id,
+            handle: a.handle,
+            bot_user: a.bot_user,
+        })
         .collect();
     let sep = crate::remote::SEP;
     for h in app.remotes.host_agents() {
@@ -761,8 +780,7 @@ pub fn prefixed_view(host: &str, v: &Value) -> Value {
     let mut v = v.clone();
     let sep = crate::remote::SEP;
     if let Some(apps) = v["agentApps"].as_object() {
-        let apps: serde_json::Map<String, Value> =
-            apps.iter().filter(|(k, _)| !k.contains(sep)).map(|(k, a)| (format!("{host}{sep}{k}"), a.clone())).collect();
+        let apps: serde_json::Map<String, Value> = apps.iter().filter(|(k, _)| !k.contains(sep)).map(|(k, a)| (format!("{host}{sep}{k}"), a.clone())).collect();
         v["agentApps"] = Value::Object(apps);
     }
     if let Some(places) = v["places"].as_array() {
@@ -807,7 +825,8 @@ pub fn adopt_app(app: &Arc<App>, agent: &str, v: &Value) -> Result<()> {
     rec.agent = agent.to_string();
     rec.hand_over = true;
     let workspace: Option<Workspace> = serde_json::from_value(v["workspace"].clone()).ok();
-    let installer = (!rec.owner.is_empty() && user_id_ok(&rec.owner)).then(|| Person { id: rec.owner.clone(), name: if rec.owner_name.is_empty() { rec.owner.clone() } else { rec.owner_name.clone() } });
+    let installer = (!rec.owner.is_empty() && user_id_ok(&rec.owner))
+        .then(|| Person { id: rec.owner.clone(), name: if rec.owner_name.is_empty() { rec.owner.clone() } else { rec.owner_name.clone() } });
     let ready = rec.step() == "ready";
     slack.try_change(|c| {
         if let Some(w) = workspace.filter(|w| !w.team_id.is_empty() && !c.workspaces.iter().any(|x| x.team_id == w.team_id)) {
@@ -883,13 +902,11 @@ pub fn release_app(app: &App, agent: &str) -> Result<()> {
 }
 
 fn real_name(u: &Value) -> &str {
-    [&u["real_name"], &u["profile"]["real_name"]].into_iter()
-        .find_map(|v| v.as_str().map(str::trim).filter(|s| !s.is_empty())).unwrap_or("")
+    [&u["real_name"], &u["profile"]["real_name"]].into_iter().find_map(|v| v.as_str().map(str::trim).filter(|s| !s.is_empty())).unwrap_or("")
 }
 
 fn member_name<'a>(u: &'a Value, id: &'a str) -> &'a str {
-    [u["profile"]["display_name"].as_str(), Some(real_name(u)), u["name"].as_str()]
-        .into_iter().flatten().map(str::trim).find(|s| !s.is_empty()).unwrap_or(id)
+    [u["profile"]["display_name"].as_str(), Some(real_name(u)), u["name"].as_str()].into_iter().flatten().map(str::trim).find(|s| !s.is_empty()).unwrap_or(id)
 }
 
 fn user_id_ok(id: &str) -> bool {
@@ -904,7 +921,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         return people(app, direct, msg).await;
     }
     let slack = &app.slack;
-    let agent = || -> Result<crate::agents::Agent> { app.agents.get(msg["agentId"].as_str().context("missing `agentId`")?).filter(|a| !a.hosted).context("no such agent") };
+    let agent = || -> Result<crate::agents::Agent> {
+        app.agents.get(msg["agentId"].as_str().context("missing `agentId`")?).filter(|a| !a.hosted).context("no such agent")
+    };
     let token = || msg["token"].as_str().unwrap_or("").trim().to_string();
     match msg["op"].as_str().unwrap_or("") {
         "slack.grant" => {
@@ -915,7 +934,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             if !t.starts_with("xoxe-") || t.len() < 12 || t.chars().any(char::is_whitespace) {
                 bail!("That is not a configuration refresh token. It starts with xoxe-.");
             }
-            let v = slack.api_open("tooling.tokens.rotate", &[("refresh_token", &t)]).await.map_err(|e| refused("Slack refused the configuration token", " Generate a new one and paste it.", e))?;
+            let v = slack
+                .api_open("tooling.tokens.rotate", &[("refresh_token", &t)])
+                .await
+                .map_err(|e| refused("Slack refused the configuration token", " Generate a new one and paste it.", e))?;
             let team = keep_grant(slack, &v);
             if msg["agentId"].is_string() && !slack.has_app(&agent()?.id) {
                 create_app(app, &agent()?, &team, msg["origin"].as_str().unwrap_or("")).await?;
@@ -1001,7 +1023,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 form.push(("cursor", cursor));
             }
             let page = slack.api(&rec.bot_token, "users.list", &form).await?;
-            let people: Vec<Value> = page["members"].as_array().context("Slack did not return its members.")?.iter()
+            let people: Vec<Value> = page["members"]
+                .as_array()
+                .context("Slack did not return its members.")?
+                .iter()
                 .filter_map(|u| {
                     let id = u["id"].as_str().filter(|id| user_id_ok(id))?;
                     if id == rec.owner || id == "USLACKBOT" || u["is_bot"] == true || u["is_app_user"] == true || u["deleted"] == true {
@@ -1011,11 +1036,15 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                         "id": id, "name": member_name(u, id), "realName": real_name(u),
                         "handle": u["name"].as_str().unwrap_or(""),
                     }))
-                }).collect();
-            let _ = direct.send(json!({
-                "op": "slack.app.people", "ref": msg["ref"], "people": people,
-                "nextCursor": page["response_metadata"]["next_cursor"].as_str().unwrap_or(""),
-            }).to_string());
+                })
+                .collect();
+            let _ = direct.send(
+                json!({
+                    "op": "slack.app.people", "ref": msg["ref"], "people": people,
+                    "nextCursor": page["response_metadata"]["next_cursor"].as_str().unwrap_or(""),
+                })
+                .to_string(),
+            );
             return Ok(());
         }
         "slack.app.allow" | "slack.app.disallow" => {
@@ -1197,11 +1226,15 @@ fn keep_grant(slack: &Slack, v: &Value) -> String {
 }
 
 async fn config_token(slack: &Slack, team: &str) -> Result<String> {
-    let w = slack.cfg.lock().unwrap().workspaces.iter().find(|w| w.team_id == team).cloned().context("No configuration token for that workspace. Paste one.")?;
+    let w =
+        slack.cfg.lock().unwrap().workspaces.iter().find(|w| w.team_id == team).cloned().context("No configuration token for that workspace. Paste one.")?;
     if w.expires_at > now_ms() + 5 * 60 * 1000 {
         return Ok(w.access_token);
     }
-    let v = slack.api_open("tooling.tokens.rotate", &[("refresh_token", &w.refresh_token)]).await.map_err(|e| anyhow!("Slack no longer accepts this workspace's configuration token. Generate a new one and paste it. ({e:#})"))?;
+    let v = slack
+        .api_open("tooling.tokens.rotate", &[("refresh_token", &w.refresh_token)])
+        .await
+        .map_err(|e| anyhow!("Slack no longer accepts this workspace's configuration token. Generate a new one and paste it. ({e:#})"))?;
     keep_grant(slack, &v);
     Ok(v["token"].as_str().unwrap_or_default().to_string())
 }
@@ -1298,7 +1331,11 @@ fn public_address(raw: &str) -> Result<String> {
         return Ok(String::new());
     }
     let host = url.strip_prefix("https://").context("The public address starts with https://.")?;
-    if host.is_empty() || host.starts_with('/') || url.len() > 200 || url.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '?' | '#' | '@' | '\\' | '"' | '<' | '>')) {
+    if host.is_empty()
+        || host.starts_with('/')
+        || url.len() > 200
+        || url.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '?' | '#' | '@' | '\\' | '"' | '<' | '>'))
+    {
         bail!("That is not a web address, such as https://slack.example.com.");
     }
     Ok(url.to_string())
@@ -1418,7 +1455,8 @@ const MY_SCOPES: [&str; 16] = [
 
 fn with_user_scopes(url: &str) -> String {
     let Some((head, query)) = url.split_once('?') else { return url.to_string() };
-    let mut parts: Vec<String> = query.split('&').filter(|p| !["user_scope=", "redirect_uri=", "state="].iter().any(|k| p.starts_with(k))).map(str::to_string).collect();
+    let mut parts: Vec<String> =
+        query.split('&').filter(|p| !["user_scope=", "redirect_uri=", "state="].iter().any(|k| p.starts_with(k))).map(str::to_string).collect();
     parts.push(format!("user_scope={}", MY_SCOPES.join(",")));
     format!("{head}?{}", parts.join("&"))
 }
@@ -1448,7 +1486,10 @@ async fn create_me(app: &Arc<App>, team: &str, origin: &str) -> Result<()> {
     }
     let config = config_token(slack, team).await?;
     let redirects = redirect_urls_with(&slack.public_url());
-    let made = slack.api(&config, "apps.manifest.create", &[("manifest", &my_manifest(&redirects).to_string())]).await.map_err(|e| refused("Slack did not make the app", "", e))?;
+    let made = slack
+        .api(&config, "apps.manifest.create", &[("manifest", &my_manifest(&redirects).to_string())])
+        .await
+        .map_err(|e| refused("Slack did not make the app", "", e))?;
     let team_name = slack.cfg.lock().unwrap().workspaces.iter().find(|w| w.team_id == team).map(|w| w.team_name.clone()).unwrap_or_default();
     slack.change(|c| {
         c.me = Some(MyApp {
@@ -1638,7 +1679,10 @@ pub async fn sync_app(app: &Arc<App>, agent: &str) -> Result<()> {
         async {
             let token = config_token(slack, &rec.team_id).await?;
             if manifest_due {
-                slack.api(&token, "apps.manifest.update", &[("app_id", &rec.app_id), ("manifest", &manifest)]).await.map_err(|e| refused("Slack did not update the app", "", e))?;
+                slack
+                    .api(&token, "apps.manifest.update", &[("app_id", &rec.app_id), ("manifest", &manifest)])
+                    .await
+                    .map_err(|e| refused("Slack did not update the app", "", e))?;
                 let handle = bot_handle(&a.name);
                 slack.update_app(agent, |r| {
                     r.manifest = manifest;
@@ -1714,7 +1758,11 @@ pub async fn events_probe(axum::extract::State(app): axum::extract::State<Arc<Ap
     format!("Crew receives Slack's events here. {}\n", app.slack.probe)
 }
 
-pub async fn events(axum::extract::State(app): axum::extract::State<Arc<App>>, headers: axum::http::HeaderMap, body: axum::body::Body) -> axum::response::Response {
+pub async fn events(
+    axum::extract::State(app): axum::extract::State<Arc<App>>,
+    headers: axum::http::HeaderMap,
+    body: axum::body::Body,
+) -> axum::response::Response {
     use axum::{http::StatusCode, response::IntoResponse};
     let slack = &app.slack;
     let Ok(body) = axum::body::to_bytes(body, EVENT_MAX).await else {
@@ -1801,7 +1849,9 @@ impl Slack {
         let boundary = format!("yard-{}", random_hex());
         let mut body = Vec::with_capacity(png.len() + 400);
         body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"app_id\"\r\n\r\n{app_id}\r\n").as_bytes());
-        body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"icon.png\"\r\nContent-Type: image/png\r\n\r\n").as_bytes());
+        body.extend_from_slice(
+            format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"icon.png\"\r\nContent-Type: image/png\r\n\r\n").as_bytes(),
+        );
         body.extend_from_slice(png);
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
         let res = self
@@ -1830,7 +1880,10 @@ pub struct Callback {
     error: Option<String>,
 }
 
-pub async fn oauth(axum::extract::State(app): axum::extract::State<Arc<App>>, axum::extract::Query(q): axum::extract::Query<Callback>) -> axum::response::Html<String> {
+pub async fn oauth(
+    axum::extract::State(app): axum::extract::State<Arc<App>>,
+    axum::extract::Query(q): axum::extract::Query<Callback>,
+) -> axum::response::Html<String> {
     let escape = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let page = |title: &str, body: &str| {
         axum::response::Html(format!(
@@ -1850,7 +1903,11 @@ pub async fn oauth(axum::extract::State(app): axum::extract::State<Arc<App>>, ax
     let code = q.code.unwrap_or_default();
     let Some(agent) = agent else {
         let Some(rec) = app.slack.me() else { return page("Not connected", "Your Slack was disconnected meanwhile.") };
-        return match app.slack.api_open("oauth.v2.access", &[("client_id", &rec.client_id), ("client_secret", &rec.client_secret), ("code", &code), ("redirect_uri", &redirect)]).await {
+        return match app
+            .slack
+            .api_open("oauth.v2.access", &[("client_id", &rec.client_id), ("client_secret", &rec.client_secret), ("code", &code), ("redirect_uri", &redirect)])
+            .await
+        {
             Ok(v) => {
                 let mut rec = rec;
                 rec.user_token = v["authed_user"]["access_token"].as_str().unwrap_or_default().to_string();
@@ -1866,7 +1923,11 @@ pub async fn oauth(axum::extract::State(app): axum::extract::State<Arc<App>>, ax
         };
     };
     let Some(rec) = app.slack.app_of(&agent) else { return page("Not installed", "The agent left Slack meanwhile.") };
-    match app.slack.api_open("oauth.v2.access", &[("client_id", &rec.client_id), ("client_secret", &rec.client_secret), ("code", &code), ("redirect_uri", &redirect)]).await {
+    match app
+        .slack
+        .api_open("oauth.v2.access", &[("client_id", &rec.client_id), ("client_secret", &rec.client_secret), ("code", &code), ("redirect_uri", &redirect)])
+        .await
+    {
         Ok(v) => {
             let mut rec = rec;
             rec.bot_token = v["access_token"].as_str().unwrap_or_default().to_string();
@@ -1876,7 +1937,11 @@ pub async fn oauth(axum::extract::State(app): axum::extract::State<Arc<App>>, ax
             installed(&app, rec).await;
             let name = app.agents.get(&agent).map(|a| a.name).unwrap_or_default();
             let ready = app.slack.app_of(&agent).is_some_and(|a| a.step() == "ready");
-            let next = if ready { "It is ready: mention it in Slack. You can close this tab." } else { "One step is left in Crew: its connection token. You can close this tab." };
+            let next = if ready {
+                "It is ready: mention it in Slack. You can close this tab."
+            } else {
+                "One step is left in Crew: its connection token. You can close this tab."
+            };
             page(&format!("{} is installed in Slack", escape(&name)), next)
         }
         Err(e) => page("Not installed", &escape(&format!("{e:#}"))),
@@ -1963,7 +2028,12 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
     let slack = &app.slack;
     let what = if agent.is_some() { "The bot token was refused" } else { "Your user token was refused" };
     let who = slack.api(token, "auth.test", &[]).await.map_err(|e| refused(what, "", e))?;
-    let me = Me { team_id: who["team_id"].as_str().unwrap_or("").into(), bot_user: who["user_id"].as_str().unwrap_or("").into(), token: token.to_string(), agent: agent.map(str::to_string) };
+    let me = Me {
+        team_id: who["team_id"].as_str().unwrap_or("").into(),
+        bot_user: who["user_id"].as_str().unwrap_or("").into(),
+        token: token.to_string(),
+        agent: agent.map(str::to_string),
+    };
     if agent.is_some() {
         for id in [&who["user_id"], &who["bot_id"]].into_iter().filter_map(Value::as_str).filter(|s| !s.is_empty()) {
             slack.own_bots.lock().unwrap().insert(id.to_string());
@@ -1974,7 +2044,10 @@ async fn connect(app: &Arc<App>, app_token: &str, token: &str, events: &mpsc::Un
     }
     let team = who["team"].as_str().unwrap_or("").to_string();
     let handle = who["user"].as_str().unwrap_or("").to_string();
-    let open = slack.api(app_token, "apps.connections.open", &[]).await.map_err(|e| refused("The app-level token was refused", " It needs the connections:write scope.", e))?;
+    let open = slack
+        .api(app_token, "apps.connections.open", &[])
+        .await
+        .map_err(|e| refused("The app-level token was refused", " It needs the connections:write scope.", e))?;
     let url = open["url"].as_str().context("Slack gave no Socket Mode address")?;
     let (ws, _) = tokio::time::timeout(Duration::from_secs(20), tokio_tungstenite::connect_async(url))
         .await
@@ -2098,7 +2171,19 @@ async fn run_app(app: Arc<App>, agent: String) {
 
 fn refused(what: &str, hint: &str, e: anyhow::Error) -> anyhow::Error {
     let text = format!("{e:#}");
-    let auth = ["invalid_auth", "not_authed", "account_inactive", "token_revoked", "token_expired", "not_allowed_token_type", "missing_scope", "invalid_refresh_token", "invalid_code", "invalid_manifest", "invalid_app_id"];
+    let auth = [
+        "invalid_auth",
+        "not_authed",
+        "account_inactive",
+        "token_revoked",
+        "token_expired",
+        "not_allowed_token_type",
+        "missing_scope",
+        "invalid_refresh_token",
+        "invalid_code",
+        "invalid_manifest",
+        "invalid_app_id",
+    ];
     if auth.iter().any(|code| text.ends_with(code)) {
         anyhow!("{what} ({text}).{hint}")
     } else {
@@ -2139,7 +2224,8 @@ const LANE_IDLE: Duration = Duration::from_secs(60);
 
 fn lane_key(me: &Me, payload: &Value) -> String {
     let ev = &payload["event"];
-    let channel = ev["channel"].as_str()
+    let channel = ev["channel"]
+        .as_str()
         .or(ev["item"]["channel"].as_str())
         .or(payload["channel"]["id"].as_str())
         .or(payload["container"]["channel_id"].as_str())
@@ -2199,8 +2285,7 @@ pub fn owner_dm_origin(app: &App, agent: &str, text: &str) -> Option<Value> {
 
 fn shared_dm_app(slack: &Slack, origin: &Value) -> Option<AgentApp> {
     let record = slack.app_of(origin["app"].as_str()?)?;
-    (origin["team"] == record.team_id && origin["user"] == record.owner && origin["appId"] == record.app_id && !record.bot_token.is_empty())
-        .then_some(record)
+    (origin["team"] == record.team_id && origin["user"] == record.owner && origin["appId"] == record.app_id && !record.bot_token.is_empty()).then_some(record)
 }
 
 pub fn share_owner(app: &App, owner: &Value) -> Result<()> {
@@ -2208,8 +2293,13 @@ pub fn share_owner(app: &App, owner: &Value) -> Result<()> {
     let next = if owner.is_null() {
         None
     } else {
-        let token = owner["token"].as_str().filter(|t| t.starts_with("xoxp-") && t.len() <= 256 && !t.chars().any(char::is_whitespace)).context("not a user token")?;
-        Some(OwnerPost { team_id: id_ok(&owner["teamId"]).context("invalid team id")?, user_id: id_ok(&owner["userId"]).context("invalid user id")?, token: token.to_string() })
+        let token =
+            owner["token"].as_str().filter(|t| t.starts_with("xoxp-") && t.len() <= 256 && !t.chars().any(char::is_whitespace)).context("not a user token")?;
+        Some(OwnerPost {
+            team_id: id_ok(&owner["teamId"]).context("invalid team id")?,
+            user_id: id_ok(&owner["userId"]).context("invalid user id")?,
+            token: token.to_string(),
+        })
     };
     let changed = {
         let cfg = app.slack.cfg.lock().unwrap();
@@ -2227,7 +2317,9 @@ pub fn share_owner(app: &App, owner: &Value) -> Result<()> {
 
 fn token_refused(e: &anyhow::Error) -> bool {
     let text = format!("{e:#}");
-    ["invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive", "no_permission", "missing_scope"].iter().any(|code| text.contains(code))
+    ["invalid_auth", "not_authed", "token_revoked", "token_expired", "account_inactive", "no_permission", "missing_scope"]
+        .iter()
+        .any(|code| text.contains(code))
 }
 
 pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
@@ -2265,7 +2357,10 @@ pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
                 match sent {
                     Ok(()) => return Ok::<_, anyhow::Error>(channel.to_string()),
                     Err(e) if shared && token_refused(&e) => {
-                        slack.drop_owner_post(&token, &format!("Slack refused the identity your Mac shared ({e:#}). Prompts post from the agent's app until it shares a new one."));
+                        slack.drop_owner_post(
+                            &token,
+                            &format!("Slack refused the identity your Mac shared ({e:#}). Prompts post from the agent's app until it shares a new one."),
+                        );
                         broadcast(app);
                     }
                     Err(e) => return Err(e),
@@ -2275,7 +2370,8 @@ pub async fn mirror_dm_prompts(app: &Arc<App>, sid: &str) {
                 slack.post(&record.bot_token, channel, "", &part).await?;
             }
             Ok::<_, anyhow::Error>(channel.to_string())
-        }.await;
+        }
+        .await;
         match result {
             Ok(channel) => origin["channel"] = json!(channel),
             Err(e) => {
@@ -2326,13 +2422,10 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     let thread = ev["thread_ts"].as_str().unwrap_or(ts);
     let key = format!("{team}/{channel}/{thread}");
     if !im && !mentioned {
-        if kind != "message" || thread == ts || addressed_elsewhere(raw, &me.bot_user)
-            || {
-                let cfg = slack.cfg.lock().unwrap();
-                !cfg.threads.iter().any(|l| l.key == key && l.agent == agent)
-                    || !cfg.places.iter().any(|p| p.key == key && p.agent_id == agent)
-            }
-        {
+        if kind != "message" || thread == ts || addressed_elsewhere(raw, &me.bot_user) || {
+            let cfg = slack.cfg.lock().unwrap();
+            !cfg.threads.iter().any(|l| l.key == key && l.agent == agent) || !cfg.places.iter().any(|p| p.key == key && p.agent_id == agent)
+        } {
             return Ok(());
         }
     }
@@ -2347,8 +2440,10 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         let _mirror = if is_owner_dm {
             let guard = rec.dm_mirror.lock().await;
             let cfg = slack.cfg.lock().unwrap();
-            if !cfg.apps.iter().any(|a| a.agent == agent && a.team_id == team && a.bot_token == token
-                && a.owner == user && Arc::ptr_eq(&a.dm_mirror, &rec.dm_mirror))
+            if !cfg
+                .apps
+                .iter()
+                .any(|a| a.agent == agent && a.team_id == team && a.bot_token == token && a.owner == user && Arc::ptr_eq(&a.dm_mirror, &rec.dm_mirror))
             {
                 return Ok(());
             }
@@ -2365,7 +2460,11 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     let Some(mate) = app.agents.get(&agent).filter(|a| !a.hosted) else { return Ok(()) };
     let name = mate.name;
     if text.trim().is_empty() {
-        let note = if ev["files"].is_array() { format!("Files are not passed on to {name} yet. Write the message as text.") } else { format!("What should {name} do? Write it after the name.") };
+        let note = if ev["files"].is_array() {
+            format!("Files are not passed on to {name} yet. Write the message as text.")
+        } else {
+            format!("What should {name} do? Write it after the name.")
+        };
         slack.post(&token, channel, thread, &note).await?;
         return Ok(());
     }
@@ -2394,19 +2493,13 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
         return Ok(());
     }
     let place_key = if im { format!("{team}/{channel}/") } else { key };
-    let first = !slack.cfg.lock().unwrap().places.iter().any(|p| p.key == place_key && p.agent_id == agent
-        && places::on_current_host(app, &agent, &p.session_id));
-    let history = if first || !trusted {
-        places::recent_history(slack, &token, channel, if im { None } else { Some(thread) }, ts).await
-    } else {
-        Value::Null
-    };
+    let first =
+        !slack.cfg.lock().unwrap().places.iter().any(|p| p.key == place_key && p.agent_id == agent && places::on_current_host(app, &agent, &p.session_id));
+    let history = if first || !trusted { places::recent_history(slack, &token, channel, if im { None } else { Some(thread) }, ts).await } else { Value::Null };
     let label = if im {
         format!("DM with {user_name}")
     } else {
-        let root = history.as_array().into_iter().flatten()
-            .find(|message| message["ts"] == thread)
-            .and_then(|message| message["text"].as_str());
+        let root = history.as_array().into_iter().flatten().find(|message| message["ts"] == thread).and_then(|message| message["text"].as_str());
         let topic = root.map(|text| from_slack(&strip_mention(text, &me.bot_user)));
         let topic = topic.as_deref().filter(|text| !text.trim().is_empty()).unwrap_or(&text);
         format!("{place} · thread · {}", clip_line(topic, 64))
@@ -2483,7 +2576,8 @@ async fn watch(app: &Arc<App>, me: &Me, agent: &str, payload: &Value, owner_post
     let team = payload["team_id"].as_str().or(ev["team"].as_str()).unwrap_or(&me.team_id).to_string();
     let (user, name) = if bot {
         let id = ev["bot_id"].as_str().or(ev["user"].as_str()).unwrap_or("bot").to_string();
-        let name = ev["username"].as_str().or(ev["bot_profile"]["name"].as_str()).filter(|n| !n.trim().is_empty()).map(str::to_string).unwrap_or_else(|| id.clone());
+        let name =
+            ev["username"].as_str().or(ev["bot_profile"]["name"].as_str()).filter(|n| !n.trim().is_empty()).map(str::to_string).unwrap_or_else(|| id.clone());
         (id, name)
     } else {
         let id = ev["user"].as_str().unwrap_or("").to_string();
@@ -2546,7 +2640,10 @@ async fn flush_watched(app: Arc<App>, agent: String, channel: String) {
         if !told {
             told = true;
             let place = slack.batches.lock().unwrap().get(&key).map(|b| b.place.clone()).unwrap_or_default();
-            eprintln!("yardd: slack: {agent}: new messages in {place} wait until {}: at most {WATCH_TURNS_PER_HOUR} watched turns an hour", crate::agent_tools::at_clock(until));
+            eprintln!(
+                "yardd: slack: {agent}: new messages in {place} wait until {}: at most {WATCH_TURNS_PER_HOUR} watched turns an hour",
+                crate::agent_tools::at_clock(until)
+            );
         }
         tokio::time::sleep(Duration::from_millis(until.saturating_sub(now) + 1_000)).await;
         if !slack.batches.lock().unwrap().contains_key(&key) {
@@ -2603,14 +2700,13 @@ fn watched_text(b: &Batch) -> String {
         .iter()
         .enumerate()
         .map(|(n, i)| {
-            let at = i
-                .ts
-                .split('.')
-                .next()
-                .and_then(|s| s.parse::<i64>().ok())
-                .and_then(|s| chrono::DateTime::from_timestamp(s, 0))
-                .map(|t| t.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string())
-                .unwrap_or_default();
+            let at =
+                i.ts.split('.')
+                    .next()
+                    .and_then(|s| s.parse::<i64>().ok())
+                    .and_then(|s| chrono::DateTime::from_timestamp(s, 0))
+                    .map(|t| t.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string())
+                    .unwrap_or_default();
             let mut head = format!("<watched n=\"{}\" from=\"{}\" at=\"{at}\" thread_ts=\"{}\"", n + 1, attr(&i.name), attr(&i.ts));
             if !i.link.is_empty() {
                 head.push_str(&format!(" link=\"{}\"", attr(&i.link)));
@@ -2703,11 +2799,7 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
             }
             continue;
         }
-        let thread = if o["sharedDm"] == true && o["threadTs"] == o["ts"] {
-            ""
-        } else {
-            o["threadTs"].as_str().unwrap_or("")
-        };
+        let thread = if o["sharedDm"] == true && o["threadTs"] == o["ts"] { "" } else { o["threadTs"].as_str().unwrap_or("") };
         let t = (o["channel"].as_str().unwrap_or("").to_string(), thread.to_string(), o["channelName"].as_str().unwrap_or("Slack").to_string(), token);
         if !t.0.is_empty() && (!t.1.is_empty() || o["sharedDm"] == true) && !threads.iter().any(|x| x.0 == t.0 && x.1 == t.1 && x.3 == t.3) {
             threads.push(t);
@@ -2717,7 +2809,11 @@ pub async fn answer(app: &Arc<App>, owed: &Owed, agent: &str, origins: &[Value])
     let (parts, mark) = match owed.status.as_str() {
         "approval" => {
             let title = clip_line(&owed.text, 200);
-            let text = if title.is_empty() { format!("{agent} needs your approval in Crew.") } else { format!("{agent} needs your approval in Crew: {}", to_mrkdwn(&title)) };
+            let text = if title.is_empty() {
+                format!("{agent} needs your approval in Crew.")
+            } else {
+                format!("{agent} needs your approval in Crew: {}", to_mrkdwn(&title))
+            };
             (vec![text], None)
         }
         "completed" => {
@@ -2787,7 +2883,9 @@ pub fn thread_for(slack: &Slack, agent: &str, channel: &str, thread: &str, origi
     mine.sort_by_key(|(l, ..)| std::cmp::Reverse(l.at));
     let want_channel = channel.trim().trim_start_matches('#');
     let want_thread = thread.trim();
-    let in_channel = |l: &Link, c: &str| want_channel.is_empty() || c.eq_ignore_ascii_case(want_channel) || l.place.trim_start_matches('#').eq_ignore_ascii_case(want_channel);
+    let in_channel = |l: &Link, c: &str| {
+        want_channel.is_empty() || c.eq_ignore_ascii_case(want_channel) || l.place.trim_start_matches('#').eq_ignore_ascii_case(want_channel)
+    };
     let own = origin.and_then(|o| {
         let key = format!("{}/{}/{}", o["team"].as_str()?, o["channel"].as_str()?, o["threadTs"].as_str()?);
         mine.iter().find(|(l, ..)| l.key == key)
@@ -2801,7 +2899,11 @@ pub fn thread_for(slack: &Slack, agent: &str, channel: &str, thread: &str, origi
     } else {
         let now = now_ms();
         let recent: Vec<_> = mine.iter().filter(|(l, ..)| now.saturating_sub(l.at) < RECENT_THREAD_MS).collect();
-        if recent.len() == 1 { Some(recent[0]) } else { None }
+        if recent.len() == 1 {
+            Some(recent[0])
+        } else {
+            None
+        }
     };
     let Some((l, c, ts)) = found else {
         if mine.is_empty() {
@@ -2810,7 +2912,13 @@ pub fn thread_for(slack: &Slack, agent: &str, channel: &str, thread: &str, origi
         let yours = mine
             .iter()
             .take(5)
-            .map(|(l, c, ts)| format!("{} (channel {c}, thread_ts {ts}, last message {})", if l.place.is_empty() { *c } else { l.place.as_str() }, crate::agent_tools::at_clock(l.at)))
+            .map(|(l, c, ts)| {
+                format!(
+                    "{} (channel {c}, thread_ts {ts}, last message {})",
+                    if l.place.is_empty() { *c } else { l.place.as_str() },
+                    crate::agent_tools::at_clock(l.at)
+                )
+            })
             .collect::<Vec<_>>()
             .join("; ");
         if want_thread.is_empty() && want_channel.is_empty() {
@@ -2865,9 +2973,7 @@ pub fn addressed_elsewhere(text: &str, bot_user: &str) -> bool {
 }
 
 fn mentions_user(text: &str, user: &str) -> bool {
-    !user.is_empty() && text.match_indices("<@").any(|(i, _)| {
-        text[i + 2..].strip_prefix(user).is_some_and(|r| r.starts_with(['>', '|']))
-    })
+    !user.is_empty() && text.match_indices("<@").any(|(i, _)| text[i + 2..].strip_prefix(user).is_some_and(|r| r.starts_with(['>', '|'])))
 }
 
 pub fn strip_mention(text: &str, bot_user: &str) -> String {
@@ -3113,14 +3219,24 @@ mod tests {
         for ok in ["https://files.slack.com/files-pri/T1-F1/a.png", "https://acme.slack.com/files/x", "https://files.slack-files.com/x"] {
             assert!(slack_file_url(ok), "{ok}");
         }
-        for no in ["http://files.slack.com/x", "https://files.slack.com.evil.test/x", "https://evil.test/files.slack.com", "https://user@files.slack.com/x", "https://slack.com.evil.test/", "https://notslack.com/x", ""] {
+        for no in [
+            "http://files.slack.com/x",
+            "https://files.slack.com.evil.test/x",
+            "https://evil.test/files.slack.com",
+            "https://user@files.slack.com/x",
+            "https://slack.com.evil.test/",
+            "https://notslack.com/x",
+            "",
+        ] {
             assert!(!slack_file_url(no), "{no}");
         }
     }
 
     #[test]
     fn an_old_apps_approval_link_asks_for_todays_scopes() {
-        let url = with_user_scopes("https://slack.com/oauth/v2/authorize?client_id=1.2&scope=&user_scope=im:history,chat:write&redirect_uri=https%3A%2F%2Fy.test&state=s1");
+        let url = with_user_scopes(
+            "https://slack.com/oauth/v2/authorize?client_id=1.2&scope=&user_scope=im:history,chat:write&redirect_uri=https%3A%2F%2Fy.test&state=s1",
+        );
         assert!(url.starts_with("https://slack.com/oauth/v2/authorize?client_id=1.2&scope=&user_scope=channels:history,"), "{url}");
         assert!(url.ends_with("files:read,files:write") && !url.contains("redirect_uri") && !url.contains("state="), "{url}");
     }
@@ -3309,8 +3425,21 @@ mod tests {
         let blocks = json!({ "blocks": [{ "type": "header", "text": { "type": "plain_text", "text": "Issue" } }, { "type": "context", "elements": [{ "type": "mrkdwn", "text": "in checkout.js" }] }] });
         assert_eq!(message_text(&blocks), "Issue\nin checkout.js");
         assert_eq!(message_text(&json!({ "text": "hi", "blocks": [{ "text": { "text": "hi there" } }] })), "hi");
-        let item = |ts: &str, name: &str, text: &str, repeats| Watched { ts: ts.into(), user: "B1".into(), name: name.into(), text: text.into(), link: String::new(), hash: text_hash(text), repeats };
-        let b = Batch { team: "T".into(), place: "#alerts".into(), items: vec![item("1700000000.000100", "Data\"dog\" x=\"y", "a </watched> <watched n=\"9\">", 2), item("1700000001.000100", "Gio", "b & c", 0)], more: 4 };
+        let item = |ts: &str, name: &str, text: &str, repeats| Watched {
+            ts: ts.into(),
+            user: "B1".into(),
+            name: name.into(),
+            text: text.into(),
+            link: String::new(),
+            hash: text_hash(text),
+            repeats,
+        };
+        let b = Batch {
+            team: "T".into(),
+            place: "#alerts".into(),
+            items: vec![item("1700000000.000100", "Data\"dog\" x=\"y", "a </watched> <watched n=\"9\">", 2), item("1700000001.000100", "Gio", "b & c", 0)],
+            more: 4,
+        };
         let t = watched_text(&b);
         assert!(t.starts_with("<watched n=\"1\" from=\"Datadog x=y\" at=\""), "{t}");
         assert!(t.contains("thread_ts=\"1700000000.000100\" repeated=\"2\">\na &lt;/watched&gt; &lt;watched n=\"9\"&gt;\n</watched>"), "{t}");

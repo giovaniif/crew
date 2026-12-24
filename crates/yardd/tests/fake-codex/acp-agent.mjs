@@ -32,13 +32,23 @@ export function runAgent({ engine, state, account, loggedIn }) {
     { modelId: "fake-large", name: "Fake Large", efforts: [] },
   ];
   const opencodeLong = [
-    "opencode/gpt-5.5", "opencode/gpt-5.5-pro", "opencode/gpt-5.6-terra", "opencode/gpt-6-luna", "opencode/gpt-6.2-astra",
-    "opencode/grok-4.7", "opencode/grok-build-0.1", "openai/gpt-5.5", "openai/gpt-5.6-sol", "openai/gpt-6.2-sol",
-    "anthropic/claude-sonnet-5.5", "opencode-go/kimi-k3.1-pro",
+    "opencode/gpt-5.5",
+    "opencode/gpt-5.5-pro",
+    "opencode/gpt-5.6-terra",
+    "opencode/gpt-6-luna",
+    "opencode/gpt-6.2-astra",
+    "opencode/grok-4.7",
+    "opencode/grok-build-0.1",
+    "openai/gpt-5.5",
+    "openai/gpt-5.6-sol",
+    "openai/gpt-6.2-sol",
+    "anthropic/claude-sonnet-5.5",
+    "opencode-go/kimi-k3.1-pro",
   ];
-  const modelIds = engine === "opencode"
-    ? ["opencode/fake-free", "fakeprov/fake-pro", ...(process.env.YARD_TEST_CODEX_LONG_CATALOG === "1" ? opencodeLong : [])]
-    : MODELS.map((m) => m.modelId);
+  const modelIds =
+    engine === "opencode"
+      ? ["opencode/fake-free", "fakeprov/fake-pro", ...(process.env.YARD_TEST_CODEX_LONG_CATALOG === "1" ? opencodeLong : [])]
+      : MODELS.map((m) => m.modelId);
   if (engine === "opencode" && process.env.YARD_TEST_OPENCODE_V2 === "1") modelIds.push("opencode-go/fake-go");
   const effortId = engine === "opencode" ? "effort" : engine === "antigravity" ? "thought_level" : "reasoning_effort";
   const efforts = engine === "antigravity" ? ["low", "medium", "high", "xhigh"] : ["default", "low", "high"];
@@ -48,10 +58,27 @@ export function runAgent({ engine, state, account, loggedIn }) {
       { id: effortId, name: "Effort", category: "thought_level", type: "select", currentValue: s.effort, options: efforts.map((v) => ({ value: v, name: v })) },
     ];
     if (engine === "antigravity") {
-      list.push({ id: "mode", name: "Mode", category: "mode", type: "select", currentValue: s.mode, options: ["default", "accept-edits", "plan"].map((v) => ({ value: v, name: v })) });
+      list.push({
+        id: "mode",
+        name: "Mode",
+        category: "mode",
+        type: "select",
+        currentValue: s.mode,
+        options: ["default", "accept-edits", "plan"].map((v) => ({ value: v, name: v })),
+      });
     }
     if (engine === "opencode") {
-      list.push({ id: "mode", name: "Session Mode", category: "mode", type: "select", currentValue: s.mode, options: [{ value: "build", name: "build" }, { value: "plan", name: "plan" }] });
+      list.push({
+        id: "mode",
+        name: "Session Mode",
+        category: "mode",
+        type: "select",
+        currentValue: s.mode,
+        options: [
+          { value: "build", name: "build" },
+          { value: "plan", name: "plan" },
+        ],
+      });
     }
     return list;
   };
@@ -59,21 +86,25 @@ export function runAgent({ engine, state, account, loggedIn }) {
     engine === "gemini"
       ? { currentModeId: s.mode, availableModes: ["default", "auto_edit", "yolo"].map((id) => ({ id, name: id })) }
       : engine === "grok"
-      ? { currentModeId: s.mode, availableModes: ["default", "acceptEdits", "plan", "bypassPermissions"].map((id) => ({ id, name: id })) }
-      : engine === "antigravity"
-      ? { currentModeId: s.mode, availableModes: ["default", "accept-edits", "plan"].map((id) => ({ id, name: id })) }
-      : undefined;
+        ? { currentModeId: s.mode, availableModes: ["default", "acceptEdits", "plan", "bypassPermissions"].map((id) => ({ id, name: id })) }
+        : engine === "antigravity"
+          ? { currentModeId: s.mode, availableModes: ["default", "accept-edits", "plan"].map((id) => ({ id, name: id })) }
+          : undefined;
   const antigravity = (s) => ({
     models: {
       currentModelId: `${s.model}-${s.effort}`,
-      availableModels: MODELS.flatMap((m) => (m.efforts.length ? m.efforts.map((e) => ({ modelId: `${m.modelId}-${e}`, name: `${m.name} (${e})` })) : [{ modelId: m.modelId, name: m.name }])),
+      availableModels: MODELS.flatMap((m) =>
+        m.efforts.length ? m.efforts.map((e) => ({ modelId: `${m.modelId}-${e}`, name: `${m.name} (${e})` })) : [{ modelId: m.modelId, name: m.name }],
+      ),
     },
     _meta: { antigravity: { tier: { name: "Google AI Fake", id: "fake-tier" } } },
   });
   const opened = (id) => {
     const s = sessions.get(id);
     return {
-      ...(engine === "gemini" ? { models: { currentModelId: s.model, availableModels: MODELS.map(({ modelId, name }) => ({ modelId, name })) } } : { configOptions: configOptions(s) }),
+      ...(engine === "gemini"
+        ? { models: { currentModelId: s.model, availableModels: MODELS.map(({ modelId, name }) => ({ modelId, name })) } }
+        : { configOptions: configOptions(s) }),
       ...(engine === "antigravity" ? antigravity(s) : {}),
       ...(modes(s) ? { modes: modes(s) } : {}),
     };
@@ -83,7 +114,10 @@ export function runAgent({ engine, state, account, loggedIn }) {
     const sid = params.sessionId;
     const s = sessions.get(sid);
     if (!s) return write({ id, error: { code: -32602, message: `unknown session ${sid}` } });
-    const text = (params.prompt ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+    const text = (params.prompt ?? [])
+      .filter((b) => b.type === "text")
+      .map((b) => b.text)
+      .join("\n");
     if (engine === "antigravity" && active.has(sid)) {
       const run = active.get(sid);
       if (run.waitingPermission) {
@@ -161,7 +195,12 @@ export function runAgent({ engine, state, account, loggedIn }) {
           continue;
         }
         const [r] = await callTools(tools.get(sid), [c]);
-        update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "completed", content: [{ type: "content", content: { type: "text", text: r.text } }] });
+        update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: call.toolCallId,
+          status: "completed",
+          content: [{ type: "content", content: { type: "text", text: r.text } }],
+        });
         results.push(r);
       }
       await say(afterCalls(results));
@@ -203,12 +242,22 @@ export function runAgent({ engine, state, account, loggedIn }) {
       update(sid, { sessionUpdate: "tool_call", ...call });
       const answer = await permission(call);
       if (allowed(answer)) {
-        update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "completed", content: [{ type: "content", content: { type: "text", text: "hi" } }] });
+        update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: call.toolCallId,
+          status: "completed",
+          content: [{ type: "content", content: { type: "text", text: "hi" } }],
+        });
         await sleep(400);
         const steered = run.steered.length ? ` | steered: ${run.steered.join(" / ")}` : "";
         await say(`Ran it.${steered}`);
       } else {
-        update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "failed", content: [{ type: "content", content: { type: "text", text: "refused" } }] });
+        update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: call.toolCallId,
+          status: "failed",
+          content: [{ type: "content", content: { type: "text", text: "refused" } }],
+        });
         await say("Skipped it.");
       }
       return finish({ stopReason: cancelled.get(sid) ? "cancelled" : "end_turn" });
@@ -236,7 +285,12 @@ export function runAgent({ engine, state, account, loggedIn }) {
         const call = { toolCallId: `call-${++n}`, title: "bash", kind: "execute", status: "in_progress", rawInput: { command: `echo step ${i}` } };
         update(sid, { sessionUpdate: "tool_call", ...call });
         await sleep(400);
-        update(sid, { sessionUpdate: "tool_call_update", toolCallId: call.toolCallId, status: "completed", content: [{ type: "content", content: { type: "text", text: `step ${i}` } }] });
+        update(sid, {
+          sessionUpdate: "tool_call_update",
+          toolCallId: call.toolCallId,
+          status: "completed",
+          content: [{ type: "content", content: { type: "text", text: `step ${i}` } }],
+        });
         if (cancelled.get(sid)) return finish({ stopReason: "cancelled" });
       }
       const steered = run.steered.length ? ` | steered: ${run.steered.join(" / ")}` : "";
@@ -270,18 +324,22 @@ export function runAgent({ engine, state, account, loggedIn }) {
       return resolve(msg.result);
     }
     const p = msg.params ?? {};
-    log(`req ${msg.method}${msg.method === "session/set_config_option" ? ` ${p.configId}=${JSON.stringify(p.value)}` : ""}${msg.method === "session/set_mode" ? ` ${p.modeId}` : ""}`);
+    log(
+      `req ${msg.method}${msg.method === "session/set_config_option" ? ` ${p.configId}=${JSON.stringify(p.value)}` : ""}${msg.method === "session/set_mode" ? ` ${p.modeId}` : ""}`,
+    );
     switch (msg.method) {
       case "initialize":
         return write({
           id: msg.id,
           result: {
             protocolVersion: 1,
-            agentCapabilities: { loadSession: true, promptCapabilities: { image: true }, ...(engine === "gemini" ? {} : { sessionCapabilities: { resume: {} } }) },
+            agentCapabilities: {
+              loadSession: true,
+              promptCapabilities: { image: true },
+              ...(engine === "gemini" ? {} : { sessionCapabilities: { resume: {} } }),
+            },
             authMethods: [{ id: engine, name: engine }],
-            ...(engine === "opencode" && process.env.YARD_TEST_ACP_NO_STEER !== "1"
-              ? { _meta: { steering: { supported: true } } }
-              : {}),
+            ...(engine === "opencode" && process.env.YARD_TEST_ACP_NO_STEER !== "1" ? { _meta: { steering: { supported: true } } } : {}),
             ...(engine === "grok"
               ? {
                   _meta: {
@@ -310,11 +368,24 @@ export function runAgent({ engine, state, account, loggedIn }) {
         if (!s) return write({ id: msg.id, error: { code: -32602, message: `unknown session ${p.sessionId}` } });
         const run = active.get(p.sessionId);
         if (!run) return write({ id: msg.id, result: { outcome: "promptRequired", reason: "noRunningTurn" } });
-        const text = (p.prompt ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+        const text = (p.prompt ?? [])
+          .filter((b) => b.type === "text")
+          .map((b) => b.text)
+          .join("\n");
         if (dir) {
           appendFileSync(
             `${dir}/acp-prompts.jsonl`,
-            JSON.stringify({ engine, account, sessionId: p.sessionId, model: s.model, effort: s.effort, mode: s.mode, method: "_session/steering", steered: true, prompt: p.prompt }) + "\n",
+            JSON.stringify({
+              engine,
+              account,
+              sessionId: p.sessionId,
+              model: s.model,
+              effort: s.effort,
+              mode: s.mode,
+              method: "_session/steering",
+              steered: true,
+              prompt: p.prompt,
+            }) + "\n",
           );
         }
         run.steered.push(text);
@@ -329,7 +400,17 @@ export function runAgent({ engine, state, account, loggedIn }) {
         if (dir) {
           appendFileSync(
             `${dir}/acp-prompts.jsonl`,
-            JSON.stringify({ engine, account, sessionId: p.sessionId, model: s.model, effort: s.effort, mode: s.mode, method: "_x.ai/interject", steered: true, text: p.text }) + "\n",
+            JSON.stringify({
+              engine,
+              account,
+              sessionId: p.sessionId,
+              model: s.model,
+              effort: s.effort,
+              mode: s.mode,
+              method: "_x.ai/interject",
+              steered: true,
+              text: p.text,
+            }) + "\n",
           );
         }
         run.steered.push(p.text ?? "");
@@ -337,7 +418,8 @@ export function runAgent({ engine, state, account, loggedIn }) {
       }
       case "_x.ai/billing": {
         if (engine !== "grok") return write({ id: msg.id, error: { code: -32601, message: "Method not found" } });
-        if (!loggedIn()) return write({ id: msg.id, error: { code: -32000, message: "Authentication required", data: "Authentication required to fetch billing data" } });
+        if (!loggedIn())
+          return write({ id: msg.id, error: { code: -32000, message: "Authentication required", data: "Authentication required to fetch billing data" } });
         const start = new Date(Date.now() - 2 * 86400_000);
         const end = new Date(Date.now() + 5 * 86400_000 + 3 * 3600_000 + 30_000);
         return write({
@@ -359,7 +441,12 @@ export function runAgent({ engine, state, account, loggedIn }) {
       case "session/new": {
         if (!loggedIn()) return write({ id: msg.id, error: { code: -32000, message: "Authentication required", data: "no auth method id provided" } });
         const sid = `${engine}-ses-${process.pid}-${++n}`;
-        sessions.set(sid, { cwd: p.cwd, model: modelIds[0], effort: engine === "antigravity" ? "high" : "default", mode: engine === "opencode" ? "build" : "default" });
+        sessions.set(sid, {
+          cwd: p.cwd,
+          model: modelIds[0],
+          effort: engine === "antigravity" ? "high" : "default",
+          mode: engine === "opencode" ? "build" : "default",
+        });
         save();
         keepTools(sid, p.mcpServers);
         log(`mcpServers ${(p.mcpServers ?? []).map((s) => s.name).join(",")}`);

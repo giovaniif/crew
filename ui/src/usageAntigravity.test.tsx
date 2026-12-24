@@ -69,10 +69,10 @@ describe("Antigravity's limits", () => {
   });
 
   test("the newest report wins across hosts, as for the other engines", () => {
-    const rows = subscriptionRows([
-      source({ usage: { antigravity: agy(0.2) } as any }),
-      source({ host: "box", usage: { antigravity: agy(0.6, at(NOW + 4 * HOUR)) } as any }),
-    ], NOW);
+    const rows = subscriptionRows(
+      [source({ usage: { antigravity: agy(0.2) } as any }), source({ host: "box", usage: { antigravity: agy(0.6, at(NOW + 4 * HOUR)) } as any })],
+      NOW,
+    );
     const agyRows = rows.filter((r) => r.engine === "antigravity");
     expect(agyRows).toHaveLength(1);
     expect(agyRows[0].host).toBe("box");
@@ -96,7 +96,9 @@ describe("Antigravity's limits", () => {
 
   test("scheduled runs do not use Antigravity's figures (yardd's automations read none)", () => {
     expect(A.usageCaps("antigravity", true)).toMatchObject({
-      fiveHour: false, week: false, note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it.",
+      fiveHour: false,
+      week: false,
+      note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it.",
     });
   });
 });

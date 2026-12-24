@@ -26,8 +26,7 @@ export function useSidebarPlacement() {
       }
       try {
         localStorage.setItem(PLACEMENT_KEY, JSON.stringify(next));
-      } catch {
-      }
+      } catch {}
       return next;
     });
   };

@@ -26,7 +26,13 @@ export function panCamera(camera: Camera, dx: number, dy: number): Camera {
   return { ...camera, x: camera.x + dx, y: camera.y + dy };
 }
 
-export function wheelCamera(camera: Camera, at: CameraPoint, event: { deltaX: number; deltaY: number; ctrlKey: boolean; metaKey: boolean }, min = BOARD_MIN_SCALE, max = MAX_SCALE): Camera {
+export function wheelCamera(
+  camera: Camera,
+  at: CameraPoint,
+  event: { deltaX: number; deltaY: number; ctrlKey: boolean; metaKey: boolean },
+  min = BOARD_MIN_SCALE,
+  max = MAX_SCALE,
+): Camera {
   if (event.ctrlKey || event.metaKey) return zoomCamera(camera, at, 2 ** (-event.deltaY / 200), min, max);
   return panCamera(camera, -event.deltaX, -event.deltaY);
 }

@@ -27,7 +27,11 @@ const DISMISSED = "yard.updateDismissed";
 export function useAppUpdate(): { update: AppUpdate | null; dismiss: () => void } {
   const [update, setUpdate] = useState(() => readAppUpdate((window as any).__CREW_UPDATE__));
   const [dismissed, setDismissed] = useState(() => {
-    try { return localStorage.getItem(DISMISSED); } catch { return null; }
+    try {
+      return localStorage.getItem(DISMISSED);
+    } catch {
+      return null;
+    }
   });
   useEffect(() => {
     const heard = (e: Event) => setUpdate(readAppUpdate((e as CustomEvent).detail));
@@ -38,7 +42,9 @@ export function useAppUpdate(): { update: AppUpdate | null; dismiss: () => void 
   const dismiss = () => {
     if (!update) return;
     const key = updateKey(update);
-    try { localStorage.setItem(DISMISSED, key); } catch {}
+    try {
+      localStorage.setItem(DISMISSED, key);
+    } catch {}
     setDismissed(key);
   };
   return { update: update && updateKey(update) !== dismissed ? update : null, dismiss };

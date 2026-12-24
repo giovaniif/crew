@@ -42,10 +42,9 @@ const region = (voice: VoiceLike) => voice.lang.replace("_", "-").toLowerCase();
 
 export function voicesFor<V extends VoiceLike>(voices: readonly V[], language: string): V[] {
   const wanted = !language || language === "auto" ? voices : voices.filter((v) => voiceLanguage(v) === language);
-  return [...wanted].sort((a, b) =>
-    Number(b.localService !== false) - Number(a.localService !== false)
-    || region(a).localeCompare(region(b))
-    || a.name.localeCompare(b.name));
+  return [...wanted].sort(
+    (a, b) => Number(b.localService !== false) - Number(a.localService !== false) || region(a).localeCompare(region(b)) || a.name.localeCompare(b.name),
+  );
 }
 
 export function readingFor<V extends VoiceLike>(voices: readonly V[], choice: ReadingChoice): { voice?: V; lang?: string } {

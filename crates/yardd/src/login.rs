@@ -135,9 +135,7 @@ async fn start_codex(app: &Arc<App>, account: &str) -> Result<()> {
     if let Some(old) = old {
         let _ = client.request("account/login/cancel", json!({ "loginId": old })).await;
     }
-    let res = client
-        .request("account/login/start", json!({ "type": "chatgptDeviceCode" }))
-        .await?;
+    let res = client.request("account/login/start", json!({ "type": "chatgptDeviceCode" })).await?;
     let login_id = res["loginId"].as_str().context("Codex sent no login id")?.to_string();
     app.logins.codex.lock().unwrap().insert(account.to_string(), login_id);
     report(app, "codex", account, "code", json!({ "url": res["verificationUrl"], "code": res["userCode"] }));
@@ -187,10 +185,7 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
             cmd.env_remove(&key);
         }
     }
-    let mut child = pair
-        .slave
-        .spawn_command(cmd)
-        .context("could not start `claude auth login`: is Claude Code installed here?")?;
+    let mut child = pair.slave.spawn_command(cmd).context("could not start `claude auth login`: is Claude Code installed here?")?;
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader()?;
     let writer = pair.master.take_writer()?;
@@ -370,11 +365,7 @@ fn sign_in_url(text: &str) -> Option<String> {
 }
 
 pub fn last_line(text: &str) -> Option<String> {
-    text.lines()
-        .map(str::trim)
-        .filter(|l| !l.is_empty() && !l.starts_with("Paste code"))
-        .last()
-        .map(str::to_string)
+    text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("Paste code")).last().map(str::to_string)
 }
 
 #[cfg(test)]

@@ -2,7 +2,24 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Args, DEFAULT_ISO, BUILD_PATHS, ensureDir, freePort, git, headState, LIVE_PORT, readJson, ROOT, run, sleep, STATE, str, VERIFY, writeJson } from "./common";
+import {
+  type Args,
+  DEFAULT_ISO,
+  BUILD_PATHS,
+  ensureDir,
+  freePort,
+  git,
+  headState,
+  LIVE_PORT,
+  readJson,
+  ROOT,
+  run,
+  sleep,
+  STATE,
+  str,
+  VERIFY,
+  writeJson,
+} from "./common";
 import { fail, Usage, type Result } from "./out";
 import { connect } from "./ws";
 
@@ -103,7 +120,8 @@ export function loadIso(name = DEFAULT_ISO): Iso {
   const f = isoFile(name);
   if (!existsSync(f)) fail("iso-not-running", `no isolated environment named ${name}`, `verify/yv iso up${name === "default" ? "" : ` --name ${name}`}`);
   const iso: Iso = readJson(f);
-  if (!alive(iso.pid)) fail("iso-dead", `isolated environment ${name} (pid ${iso.pid}) is not running`, `verify/yv iso down --name ${name} && verify/yv iso up --name ${name}`);
+  if (!alive(iso.pid))
+    fail("iso-dead", `isolated environment ${name} (pid ${iso.pid}) is not running`, `verify/yv iso down --name ${name} && verify/yv iso up --name ${name}`);
   return iso;
 }
 
@@ -143,7 +161,8 @@ export async function isoUp(a: Args): Promise<Result> {
   if (scripted && engines !== "real") throw new Usage("--scripted-claude runs the scripted Claude engine beside real Codex: use --engines real");
   if (existsSync(isoFile(name))) {
     const old: Iso = readJson(isoFile(name));
-    if (alive(old.pid)) fail("iso-exists", `isolated environment ${name} is already running on port ${old.port}`, `verify/yv iso down --name ${name}`, { iso: old });
+    if (alive(old.pid))
+      fail("iso-exists", `isolated environment ${name} is already running on port ${old.port}`, `verify/yv iso down --name ${name}`, { iso: old });
     rmSync(join(ISO_DIR, name), { recursive: true, force: true });
   }
   let buildResult: Result | null = null;
@@ -203,14 +222,27 @@ export async function isoUp(a: Args): Promise<Result> {
   const readings = join(root, "readings.json");
   writeFileSync(readings, JSON.stringify(CALM_READINGS));
   env.YARD_TEST_READINGS = readings;
-  for (const kv of String(str(a, "env", "")).split(",").filter(Boolean)) {
+  for (const kv of String(str(a, "env", ""))
+    .split(",")
+    .filter(Boolean)) {
     const [k, ...v] = kv.split("=");
     if (!k.startsWith("YARD_")) throw new Usage("--env only takes YARD_* settings");
     env[k] = v.join("=");
   }
 
   const { pid, body } = await startDaemon(root, dirs.data, port, env);
-  const iso: Iso = { name, port, pid, root, ...dirs, engines, scriptedClaude: scripted, build: stamp, startedAt: new Date().toISOString(), url: `http://127.0.0.1:${port}` };
+  const iso: Iso = {
+    name,
+    port,
+    pid,
+    root,
+    ...dirs,
+    engines,
+    scriptedClaude: scripted,
+    build: stamp,
+    startedAt: new Date().toISOString(),
+    url: `http://127.0.0.1:${port}`,
+  };
   ensureDir(join(ISO_DIR, name));
   writeJson(isoFile(name), iso);
   writeJson(join(ISO_DIR, name, "env.json"), env);
@@ -319,7 +351,16 @@ export function isoLs(): Result {
         .filter((n) => existsSync(isoFile(n)))
         .map((n) => {
           const iso: Iso = readJson(isoFile(n));
-          return { name: n, port: iso.port, pid: iso.pid, alive: alive(iso.pid), engines: iso.engines, scriptedClaude: !!iso.scriptedClaude, build: iso.build.short + (iso.build.dirty ? "+dirty" : ""), url: iso.url };
+          return {
+            name: n,
+            port: iso.port,
+            pid: iso.pid,
+            alive: alive(iso.pid),
+            engines: iso.engines,
+            scriptedClaude: !!iso.scriptedClaude,
+            build: iso.build.short + (iso.build.dirty ? "+dirty" : ""),
+            url: iso.url,
+          };
         })
     : [];
   return { ok: true, isos: list };
@@ -338,7 +379,7 @@ function repo(dir: string, files: Record<string, string>) {
 const DEMO_FILES = {
   "README.md": "# TEST-demo-app\n\nSynthetic repository for Crew verification.\n",
   "package.json": '{ "name": "test-demo-app", "private": true }\n',
-  "src/greet.ts": 'export const greet = (name: string) => `Hello, ${name}`;\n',
+  "src/greet.ts": "export const greet = (name: string) => `Hello, ${name}`;\n",
   "src/lib.rs": "fn kept() {}\n",
 };
 

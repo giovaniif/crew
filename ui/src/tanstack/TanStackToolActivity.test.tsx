@@ -103,7 +103,7 @@ describe("TanStack AI createChatUI components", () => {
     expect(html).toContain("Did not edit");
     expect(html).toContain("denied");
     expect(html).toContain("not answered");
-    expect(html).not.toContain("class=\"bad");
+    expect(html).not.toContain('class="bad');
 
     const pillHtml = renderToStaticMarkup(<LifecyclePill state="failed" label="Failed step" />);
     expect(pillHtml).toContain("tsai-pill-failed");

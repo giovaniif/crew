@@ -49,7 +49,31 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
   selftest [--smoke]
 `;
 
-const BOOLS = ["force", "all", "keep", "logged-out", "pressure", "no-build", "full", "crash", "video", "show-scrollbars", "dry-run", "resolve", "smoke", "allow-spend", "help", "json", "fix-hint", "keep-open", "allow-errors", "no-fetch", "no-checkout", "apply", "scripted-claude"];
+const BOOLS = [
+  "force",
+  "all",
+  "keep",
+  "logged-out",
+  "pressure",
+  "no-build",
+  "full",
+  "crash",
+  "video",
+  "show-scrollbars",
+  "dry-run",
+  "resolve",
+  "smoke",
+  "allow-spend",
+  "help",
+  "json",
+  "fix-hint",
+  "keep-open",
+  "allow-errors",
+  "no-fetch",
+  "no-checkout",
+  "apply",
+  "scripted-claude",
+];
 
 async function main(argv: string[]): Promise<[string, Result]> {
   const [cmd, ...rest] = argv;

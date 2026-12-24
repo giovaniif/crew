@@ -213,8 +213,7 @@ export function useVoice(opts: VoiceOptions) {
         stopping.current = r;
         r.stop();
       }
-    } catch {
-    }
+    } catch {}
   };
 
   const say = (text: string) => {
@@ -234,8 +233,7 @@ export function useVoice(opts: VoiceOptions) {
     let reading: { voice?: SpeechSynthesisVoice; lang?: string } = {};
     try {
       reading = readingFor(synth.getVoices?.() ?? [], loadReading());
-    } catch {
-    }
+    } catch {}
     utterances.current = chunks.map((chunk, i) => {
       const u: SpeechSynthesisUtterance = new Utterance(chunk);
       if (reading.voice) u.voice = reading.voice;
@@ -255,8 +253,7 @@ export function useVoice(opts: VoiceOptions) {
     utterances.current = [];
     try {
       synthesis()?.cancel();
-    } catch {
-    }
+    } catch {}
   };
 
   const stopAll = () => {
@@ -290,7 +287,9 @@ export function useVoice(opts: VoiceOptions) {
       setMode(VOICE_OFF);
       setDictating(false);
     };
-    const hidden = () => { if (document.hidden) pause(); };
+    const hidden = () => {
+      if (document.hidden) pause();
+    };
     window.addEventListener("yard:pause", pause);
     document.addEventListener("visibilitychange", hidden);
     return () => {

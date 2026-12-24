@@ -6,12 +6,12 @@ import type { Board } from "./model";
 const crew = data as Board;
 
 function node(layout: BoardLayout, id: string) {
-  return layout.nodes.find(item => item.node.id === id)!;
+  return layout.nodes.find((item) => item.node.id === id)!;
 }
 
 function expectNoOverlaps(layout: BoardLayout) {
   for (const [index, item] of layout.nodes.entries()) {
-    const collision = layout.nodes.slice(index + 1).find(other => overlaps(item, other));
+    const collision = layout.nodes.slice(index + 1).find((other) => overlaps(item, other));
     expect(collision?.node.id).toBeUndefined();
   }
 }
@@ -19,15 +19,17 @@ function expectNoOverlaps(layout: BoardLayout) {
 function expectClearRoutes(layout: BoardLayout) {
   for (const { edge, points } of layout.edges) {
     expect(points.length).toBeGreaterThanOrEqual(2);
-    const obstacles = layout.nodes.filter(item => item.node.id !== edge.from && item.node.id !== edge.to);
+    const obstacles = layout.nodes.filter((item) => item.node.id !== edge.from && item.node.id !== edge.to);
     for (const [i, end] of points.slice(1).entries()) {
       const start = points[i];
       expect(end.x === start.x || end.y === start.y).toBe(true);
       const segment = {
-        x: Math.min(start.x, end.x), y: Math.min(start.y, end.y),
-        width: Math.abs(end.x - start.x), height: Math.abs(end.y - start.y),
+        x: Math.min(start.x, end.x),
+        y: Math.min(start.y, end.y),
+        width: Math.abs(end.x - start.x),
+        height: Math.abs(end.y - start.y),
       };
-      expect(obstacles.find(item => overlaps(segment, item))?.node.id).toBeUndefined();
+      expect(obstacles.find((item) => overlaps(segment, item))?.node.id).toBeUndefined();
     }
   }
 }
@@ -47,14 +49,14 @@ describe("architecture board layout", () => {
     expect(node(layout, "hub").x + node(layout, "hub").width).toBeLessThan(yard.x);
     expect(node(layout, "events").x).toBeGreaterThan(yard.x + yard.width);
     const engines = ["claude", "codex", "opencode", "grok", "gemini"];
-    const paths = engines.map(id => layout.edges.find(({ edge }) => edge.id === id)!.points);
+    const paths = engines.map((id) => layout.edges.find(({ edge }) => edge.id === id)!.points);
     const trunk = paths[0][0];
     for (const [i, id] of engines.entries()) {
       expect(node(layout, id).y).toBe(node(layout, "claude").y);
       expect(node(layout, id).y).toBeGreaterThan(yard.y + yard.height);
       expect(paths[i][0]).toEqual(trunk);
     }
-    const group = layout.groups.find(item => item.id === "harnesses")!;
+    const group = layout.groups.find((item) => item.id === "harnesses")!;
     expect(group.y).toBeLessThan(node(layout, "claude").y);
     expect(group.y + group.height).toBeGreaterThan(node(layout, "sdk").y + node(layout, "sdk").height);
     expect(node(layout, "sdk").x).toBe(node(layout, "claude").x);
@@ -85,14 +87,20 @@ describe("architecture board layout", () => {
 
   test("routes around pinned obstacles and keeps return and self edges", () => {
     const layout = layoutBoard({
-      nodes: [{ id: "a", label: "A" }, { id: "block", label: "Pinned" }, { id: "b", label: "B" }],
+      nodes: [
+        { id: "a", label: "A" },
+        { id: "block", label: "Pinned" },
+        { id: "b", label: "B" },
+      ],
       edges: [
         { id: "forward", from: "a", to: "b", label: "request" },
         { id: "return", from: "b", to: "a", style: "dashed" },
         { id: "self", from: "a", to: "a" },
       ],
       positions: [
-        { id: "a", x: 0, y: 0 }, { id: "block", x: 180, y: 0 }, { id: "b", x: 360, y: 0 },
+        { id: "a", x: 0, y: 0 },
+        { id: "block", x: 180, y: 0 },
+        { id: "b", x: 360, y: 0 },
       ],
     });
     expect(layout.edges.every(({ points }) => points.length > 2)).toBe(true);
@@ -106,8 +114,15 @@ describe("architecture board layout", () => {
     expect(empty.nodes).toEqual([]);
     expect(empty.bounds.width).toBeGreaterThan(0);
     const cycle = layoutBoard({
-      nodes: [{ id: "a", label: "A" }, { id: "b", label: "B" }, { id: "off", label: "Offline" }],
-      edges: [{ id: "ab", from: "a", to: "b" }, { id: "ba", from: "b", to: "a" }],
+      nodes: [
+        { id: "a", label: "A" },
+        { id: "b", label: "B" },
+        { id: "off", label: "Offline" },
+      ],
+      edges: [
+        { id: "ab", from: "a", to: "b" },
+        { id: "ba", from: "b", to: "a" },
+      ],
     });
     expectNoOverlaps(cycle);
     expect(cycle.edges).toHaveLength(2);

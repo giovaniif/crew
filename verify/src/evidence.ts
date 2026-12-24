@@ -77,7 +77,12 @@ function init(dir: string, a: Args): Result {
   mkdirSync(dir, { recursive: true });
   const b: Bundle = { v: 1, claim, repo: ROOT, base, head, changed, ui: changed.some((c) => isUiPath(c.path)), createdAt: nowIso(), proofs: [] };
   save(dir, b);
-  return { ok: true, dir: resolve(dir), bundle: b, hint: "record a base repro next: check out the base, `verify/yv iso up`, drive it, then `evidence add --ref base --kind repro --file <shot.json>`" };
+  return {
+    ok: true,
+    dir: resolve(dir),
+    bundle: b,
+    hint: "record a base repro next: check out the base, `verify/yv iso up`, drive it, then `evidence add --ref base --kind repro --file <shot.json>`",
+  };
 }
 
 function keep(dir: string, src: string, id: number): Artifact {
@@ -110,7 +115,15 @@ function readYvJson(path: string) {
   for (const rec of j.records ?? []) {
     for (const r of rec.results ?? []) (r.status === "fail" ? failing : r.status === "pass" ? passing : []).push(`${rec.area}/${r.label}`);
   }
-  return { j, pngs: pngs.filter((p) => existsSync(p)), viewports: [...viewports], failedApi, failing, passing, build: j.build as { sha: string; dirty: boolean } | undefined };
+  return {
+    j,
+    pngs: pngs.filter((p) => existsSync(p)),
+    viewports: [...viewports],
+    failedApi,
+    failing,
+    passing,
+    build: j.build as { sha: string; dirty: boolean } | undefined,
+  };
 }
 
 function add(dir: string, a: Args): Result {
@@ -144,7 +157,8 @@ function add(dir: string, a: Args): Result {
       }
       proof.artifacts.push(keep(dir, f, id));
       for (const p of y.pngs) proof.artifacts.push(keep(dir, p, id));
-      if (kind === "fix" && y.j.ok === false) warnings.push({ code: "fix-not-clean", msg: `${f} reports ok:false: ${(y.j.problems ?? []).map((p: any) => p.msg).join("; ")}` });
+      if (kind === "fix" && y.j.ok === false)
+        warnings.push({ code: "fix-not-clean", msg: `${f} reports ok:false: ${(y.j.problems ?? []).map((p: any) => p.msg).join("; ")}` });
     } else {
       proof.artifacts.push(keep(dir, f, id));
     }
@@ -187,16 +201,28 @@ function add(dir: string, a: Args): Result {
     proof.artifacts.push({ path: basename(log), sha256: sha256File(log) });
   }
 
-  if (kind !== "note" && !proof.cmd && proof.artifacts.length === 0) throw new Usage(`a ${kind} proof needs --file, --cmd${kind === "design" ? "" : ""} or (for design/regression) nothing to run it now`);
+  if (kind !== "note" && !proof.cmd && proof.artifacts.length === 0)
+    throw new Usage(`a ${kind} proof needs --file, --cmd${kind === "design" ? "" : ""} or (for design/regression) nothing to run it now`);
   if (kind === "note" && !proof.text) throw new Usage('a note needs --text (e.g. "no-repro: <why>")');
 
   if (kind !== "note") {
     if (ref === "head") {
-      if (proof.at !== b.head) fail("wrong-ref", `this proof was taken at ${proof.at.slice(0, 12)}, the bundle's head is ${b.head.slice(0, 12)}`, "check out the head commit, rebuild (`verify/yv iso restart` builds), and take it again");
-      if (proof.dirty) fail("dirty", "head proofs need a clean checkout: uncommitted changes would not be in the PR", "commit or stash, rebuild, take it again");
+      if (proof.at !== b.head)
+        fail(
+          "wrong-ref",
+          `this proof was taken at ${proof.at.slice(0, 12)}, the bundle's head is ${b.head.slice(0, 12)}`,
+          "check out the head commit, rebuild (`verify/yv iso restart` builds), and take it again",
+        );
+      if (proof.dirty)
+        fail("dirty", "head proofs need a clean checkout: uncommitted changes would not be in the PR", "commit or stash, rebuild, take it again");
     } else {
       const anc = git(["merge-base", "--is-ancestor", proof.at, b.head]).code === 0;
-      if (!anc || proof.at === b.head) fail("wrong-ref", `a base proof must be taken at the base or a commit before the fix (got ${proof.at.slice(0, 12)})`, `git checkout ${b.base.slice(0, 12)} (or the test-only commit), rebuild, take it again`);
+      if (!anc || proof.at === b.head)
+        fail(
+          "wrong-ref",
+          `a base proof must be taken at the base or a commit before the fix (got ${proof.at.slice(0, 12)})`,
+          `git checkout ${b.base.slice(0, 12)} (or the test-only commit), rebuild, take it again`,
+        );
       if (proof.dirty) fail("dirty", "base proofs need a clean checkout");
     }
   }
@@ -218,7 +244,11 @@ export function verifyBundle(dir: string, b: Bundle, checkoutHead: string | null
   const P = (ref: Ref, kind: Kind) => b.proofs.filter((p) => p.ref === ref && p.kind === kind);
 
   const repro = P("base", "repro");
-  checks.push({ rule: "base-repro", ok: repro.length > 0 || hasNote(b, "no-repro:"), msg: repro.length ? `${repro.length} base repro(s)` : hasNote(b, "no-repro:") ? "no-repro note" : "no base repro and no `no-repro: <why>` note" });
+  checks.push({
+    rule: "base-repro",
+    ok: repro.length > 0 || hasNote(b, "no-repro:"),
+    msg: repro.length ? `${repro.length} base repro(s)` : hasNote(b, "no-repro:") ? "no-repro note" : "no base repro and no `no-repro: <why>` note",
+  });
 
   const fixes = P("head", "fix");
   const need = b.ui ? ["mobile", "desktop"] : [];
@@ -227,7 +257,12 @@ export function verifyBundle(dir: string, b: Bundle, checkoutHead: string | null
   checks.push({
     rule: "head-fix",
     ok: fixes.length > 0 && missing.length === 0,
-    msg: fixes.length === 0 ? "no head fix proof" : missing.length ? `UI change: no head fix at ${missing.join(", ")}` : `${fixes.length} head fix proof(s)${b.ui ? " at both viewports" : ""}`,
+    msg:
+      fixes.length === 0
+        ? "no head fix proof"
+        : missing.length
+          ? `UI change: no head fix at ${missing.join(", ")}`
+          : `${fixes.length} head fix proof(s)${b.ui ? " at both viewports" : ""}`,
   });
 
   const baseApi = new Set(b.proofs.filter((p) => p.ref === "base").flatMap((p) => p.failedApi ?? []));
@@ -242,24 +277,57 @@ export function verifyBundle(dir: string, b: Bundle, checkoutHead: string | null
   const excused = headApi.filter((f) => expectedOps.has(f.split(":")[0]));
   const newApi = headApi.filter((f) => !excused.includes(f));
   const excusedMsg = excused.length ? ` (expected by a note: ${excused.join(" | ")})` : "";
-  checks.push({ rule: "api-failures", ok: newApi.length === 0, msg: newApi.length ? `failed API calls only on head: ${newApi.join(" | ")}` : `no failed API call that base does not also have${excusedMsg}` });
+  checks.push({
+    rule: "api-failures",
+    ok: newApi.length === 0,
+    msg: newApi.length ? `failed API calls only on head: ${newApi.join(" | ")}` : `no failed API call that base does not also have${excusedMsg}`,
+  });
 
   const tests = P("head", "test");
   const passed = tests.filter((p) => p.exit === 0);
   const failedHead = tests.filter((p) => p.exit !== 0);
-  checks.push({ rule: "head-tests", ok: passed.length > 0 && failedHead.length === 0, msg: passed.length === 0 ? "no passing head test run" : failedHead.length ? `${failedHead.length} head test run(s) failed` : `${passed.length} passing head test run(s)` });
+  checks.push({
+    rule: "head-tests",
+    ok: passed.length > 0 && failedHead.length === 0,
+    msg:
+      passed.length === 0
+        ? "no passing head test run"
+        : failedHead.length
+          ? `${failedHead.length} head test run(s) failed`
+          : `${passed.length} passing head test run(s)`,
+  });
 
   const red = P("base", "test").filter((p) => p.exit !== undefined && p.exit !== 0);
-  checks.push({ rule: "failing-test-first", ok: red.length > 0 || hasNote(b, "no-failing-test:"), msg: red.length ? "the regression test failed before the fix" : hasNote(b, "no-failing-test:") ? "no-failing-test note" : "no base test run that failed, and no `no-failing-test: <why>` note" });
+  checks.push({
+    rule: "failing-test-first",
+    ok: red.length > 0 || hasNote(b, "no-failing-test:"),
+    msg: red.length
+      ? "the regression test failed before the fix"
+      : hasNote(b, "no-failing-test:")
+        ? "no-failing-test note"
+        : "no base test run that failed, and no `no-failing-test: <why>` note",
+  });
 
   if (b.ui) {
     const d = P("head", "design");
-    checks.push({ rule: "design-check", ok: d.length > 0 && d.every((p) => p.exit === 0 || p.exit === undefined), msg: d.length === 0 ? "UI change without a design check" : d.some((p) => p.exit) ? "design check failed" : "design check recorded" });
+    checks.push({
+      rule: "design-check",
+      ok: d.length > 0 && d.every((p) => p.exit === 0 || p.exit === undefined),
+      msg: d.length === 0 ? "UI change without a design check" : d.some((p) => p.exit) ? "design check failed" : "design check recorded",
+    });
   }
 
   const baseFail = new Set(b.proofs.filter((p) => p.ref === "base").flatMap((p) => p.failingRecipes ?? []));
   const headOnly = [...new Set(P("head", "regression").flatMap((p) => p.failingRecipes ?? []))].filter((r) => !baseFail.has(r));
-  checks.push({ rule: "regressions", ok: headOnly.length === 0, msg: headOnly.length ? `recipes failing only on head: ${headOnly.join(", ")}` : P("head", "regression").length ? "no head-only regression" : "no regression run recorded (allowed)" });
+  checks.push({
+    rule: "regressions",
+    ok: headOnly.length === 0,
+    msg: headOnly.length
+      ? `recipes failing only on head: ${headOnly.join(", ")}`
+      : P("head", "regression").length
+        ? "no head-only regression"
+        : "no regression run recorded (allowed)",
+  });
 
   const bad: string[] = [];
   for (const p of b.proofs)
@@ -267,9 +335,21 @@ export function verifyBundle(dir: string, b: Bundle, checkoutHead: string | null
       const f = join(dir, art.path);
       if (!existsSync(f) || sha256File(f) !== art.sha256) bad.push(art.path);
     }
-  checks.push({ rule: "artifacts", ok: bad.length === 0, msg: bad.length ? `changed or missing since recorded: ${bad.join(", ")}` : "every artifact matches its hash" });
+  checks.push({
+    rule: "artifacts",
+    ok: bad.length === 0,
+    msg: bad.length ? `changed or missing since recorded: ${bad.join(", ")}` : "every artifact matches its hash",
+  });
 
-  if (checkoutHead !== null) checks.push({ rule: "checkout", ok: checkoutHead === b.head, msg: checkoutHead === b.head ? "the checkout is at the recorded head" : `the checkout is at ${checkoutHead.slice(0, 12)}, the bundle's head is ${b.head.slice(0, 12)}` });
+  if (checkoutHead !== null)
+    checks.push({
+      rule: "checkout",
+      ok: checkoutHead === b.head,
+      msg:
+        checkoutHead === b.head
+          ? "the checkout is at the recorded head"
+          : `the checkout is at ${checkoutHead.slice(0, 12)}, the bundle's head is ${b.head.slice(0, 12)}`,
+    });
   return checks;
 }
 
@@ -302,7 +382,10 @@ export function markdown(dir: string, urls: Record<string, string> = {}): string
     "",
     "| # | Ref | Kind | At | Viewports | Command / note |",
     "|---|---|---|---|---|---|",
-    ...b.proofs.map((p) => `| ${p.id} | ${p.ref} | ${p.kind} | \`${p.at.slice(0, 7)}\` | ${p.viewports.join(", ") || "-"} | ${(p.cmd ? `\`${p.cmd}\` → exit ${p.exit}` : "") + (p.text ? ` ${p.text}` : "")} |`),
+    ...b.proofs.map(
+      (p) =>
+        `| ${p.id} | ${p.ref} | ${p.kind} | \`${p.at.slice(0, 7)}\` | ${p.viewports.join(", ") || "-"} | ${(p.cmd ? `\`${p.cmd}\` → exit ${p.exit}` : "") + (p.text ? ` ${p.text}` : "")} |`,
+    ),
   ];
   return lines.join("\n");
 }
@@ -311,7 +394,12 @@ function retarget(dir: string, a: Args): Result {
   const b = load(dir);
   const head = gitOut(["rev-parse", str(a, "head", "HEAD")!]);
   const base = mergeBase(head);
-  if (base !== b.base && !a.flags.force) fail("base-moved", `the merge-base moved (${b.base.slice(0, 7)} → ${base.slice(0, 7)}): base proofs no longer apply`, "start a new bundle, or --force to keep them anyway");
+  if (base !== b.base && !a.flags.force)
+    fail(
+      "base-moved",
+      `the merge-base moved (${b.base.slice(0, 7)} → ${base.slice(0, 7)}): base proofs no longer apply`,
+      "start a new bundle, or --force to keep them anyway",
+    );
   const dropped = b.proofs.filter((p) => p.ref === "head").length;
   b.proofs = b.proofs.filter((p) => p.ref === "base");
   b.head = head;
@@ -332,7 +420,13 @@ function publish(dir: string, a: Args): Result {
   const urls: Record<string, string> = {};
   for (const [f, u] of Object.entries(j.urls as Record<string, string>)) urls[basename(f)] = u;
   writeJson(join(dir, "published.json"), { label, commit: j.commit, urls });
-  return { ok: true, bundleUrl: urls["bundle.json"], commit: j.commit, markdown: markdown(dir, urls), hint: "put `markdown` in the PR body's Verification section; the verifier fetches bundleUrl" };
+  return {
+    ok: true,
+    bundleUrl: urls["bundle.json"],
+    commit: j.commit,
+    markdown: markdown(dir, urls),
+    hint: "put `markdown` in the PR body's Verification section; the verifier fetches bundleUrl",
+  };
 }
 
 export function pickArtifact<T extends { path: string }>(tree: T[], prefix: string, art: { path: string; sha256: string }): T | undefined {

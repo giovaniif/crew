@@ -1,7 +1,26 @@
 import { createElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Agent, AgentColor, AgentFace, AgentRequest, Attachment, Engine, Permission } from "./protocol";
 import { accountsOn, hostName, hostOf, hostOnline, homeOn, modelsOn, type Actions, type State, type UploadTarget } from "./store";
-import { AGENT_COLORS, AGENT_NAME_MAX, agentChoice, agentHost, agentStatus, agentWhere, cleanName, conversationOf, handleFor, handleOf, hostChange, keptNote, leadingMention, moveNote, nameProblem, onHost, runsOn, type AgentTone } from "./agents";
+import {
+  AGENT_COLORS,
+  AGENT_NAME_MAX,
+  agentChoice,
+  agentHost,
+  agentStatus,
+  agentWhere,
+  cleanName,
+  conversationOf,
+  handleFor,
+  handleOf,
+  hostChange,
+  keptNote,
+  leadingMention,
+  moveNote,
+  nameProblem,
+  onHost,
+  runsOn,
+  type AgentTone,
+} from "./agents";
 import { isCustomColor, matePaint } from "./faces";
 import { AGENT_FACES, blinkDelay, detailFor, faceOf, faceTree, type SvgNode } from "./faces";
 import { DEFAULT_ACCOUNT, accountChoices, accountLabel, accountName, choiceOnEngine } from "./accounts";
@@ -33,8 +52,21 @@ import {
 } from "./App";
 
 const PENCIL = "M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4";
-const MARK: Record<AgentTone, string> = { live: "working", approval: "approval", needsYou: "approval", answered: "answered", ok: "done", bad: "failed", quiet: "idle", offline: "idle" };
-const FIRST_IDEAS = ["Review my pull requests and say what to fix", "Watch my deploys and tell me in Slack when one fails", "Answer questions about this codebase"];
+const MARK: Record<AgentTone, string> = {
+  live: "working",
+  approval: "approval",
+  needsYou: "approval",
+  answered: "answered",
+  ok: "done",
+  bad: "failed",
+  quiet: "idle",
+  offline: "idle",
+};
+const FIRST_IDEAS = [
+  "Review my pull requests and say what to fix",
+  "Watch my deploys and tell me in Slack when one fails",
+  "Answer questions about this codebase",
+];
 
 export const permissionLabel = (p: Permission) => PERMISSIONS.find((x) => x.id === p)?.label ?? p;
 
@@ -96,7 +128,17 @@ function useFollowPointer(ref: React.RefObject<HTMLElement | null>, on: boolean)
   }, [ref, on]);
 }
 
-export function AgentAvatar({ agent, size = "md", busy = false, still = false }: { agent: Pick<Agent, "color"> & Partial<Pick<Agent, "face" | "id">>; size?: keyof typeof AVATAR_PX; busy?: boolean; still?: boolean }) {
+export function AgentAvatar({
+  agent,
+  size = "md",
+  busy = false,
+  still = false,
+}: {
+  agent: Pick<Agent, "color"> & Partial<Pick<Agent, "face" | "id">>;
+  size?: keyof typeof AVATAR_PX;
+  busy?: boolean;
+  still?: boolean;
+}) {
   const face = faceOf({ face: agent.face ?? "", id: agent.id ?? "" });
   const px = AVATAR_PX[size];
   const uid = "f" + useId().replace(/[^\w-]/g, "");
@@ -167,7 +209,14 @@ export function useAgentMove(state: State, agent: Agent | undefined, save: (patc
   return { pick, confirm: confirm || null };
 }
 
-export function AgentRunPickers({ state, actions, agent, save, onHost, speed }: {
+export function AgentRunPickers({
+  state,
+  actions,
+  agent,
+  save,
+  onHost,
+  speed,
+}: {
   state: State;
   actions: Actions;
   agent: Agent;
@@ -204,7 +253,11 @@ export function AgentRunPickers({ state, actions, agent, save, onHost, speed }: 
         />
       )}
       <EffortPicker models={models} value={choice} onChange={(effort) => effort !== choice.effort && void save({ effort })} />
-      <PermissionPicker engine={choice.engine} value={agent.permission} onChange={(permission) => permission !== agent.permission && void save({ permission })} />
+      <PermissionPicker
+        engine={choice.engine}
+        value={agent.permission}
+        onChange={(permission) => permission !== agent.permission && void save({ permission })}
+      />
     </>
   );
 }
@@ -218,12 +271,32 @@ export function agentSettings(state: State, agent: Agent) {
   return setupSettings(modelName(models, c.engine, c.model), account, shownEffort(models, c.engine, c.model, c.effort), agent.permission);
 }
 
-export function AgentFaceButton({ actions, agent, size, busy = false, className = "" }: { actions: Actions; agent: Agent; size: "sm" | "lg" | "xl"; busy?: boolean; className?: string }) {
+export function AgentFaceButton({
+  actions,
+  agent,
+  size,
+  busy = false,
+  className = "",
+}: {
+  actions: Actions;
+  agent: Agent;
+  size: "sm" | "lg" | "xl";
+  busy?: boolean;
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   return (
     <>
-      <button ref={anchor} className={`btn-quiet agent-face-button ${className}`} aria-label={`Face and colour of ${agent.name}`} title="Change its face and colour" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        ref={anchor}
+        className={`btn-quiet agent-face-button ${className}`}
+        aria-label={`Face and colour of ${agent.name}`}
+        title="Change its face and colour"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <AgentAvatar agent={agent} size={size} busy={busy} />
       </button>
       {open && <AgentLook actions={actions} agent={agent} anchor={anchor} onClose={() => setOpen(false)} />}
@@ -231,7 +304,17 @@ export function AgentFaceButton({ actions, agent, size, busy = false, className 
   );
 }
 
-function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agent: Agent; anchor: React.RefObject<HTMLButtonElement | null>; onClose(): void }) {
+function AgentLook({
+  actions,
+  agent,
+  anchor,
+  onClose,
+}: {
+  actions: Actions;
+  agent: Agent;
+  anchor: React.RefObject<HTMLButtonElement | null>;
+  onClose(): void;
+}) {
   const [look, setLook] = useState<{ face: AgentFace; color: AgentColor }>(() => ({ face: faceOf(agent), color: agent.color }));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -259,22 +342,49 @@ function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agen
       </div>
       <div className="agent-look-grid" role="group" aria-label="Face">
         {AGENT_FACES.map((f) => (
-          <button key={f} type="button" className="btn-icon agent-face-option agent-look-option" aria-label={`Face: ${f}`} aria-pressed={look.face === f} title={f} disabled={saving} onClick={() => void pick({ ...look, face: f })}>
+          <button
+            key={f}
+            type="button"
+            className="btn-icon agent-face-option agent-look-option"
+            aria-label={`Face: ${f}`}
+            aria-pressed={look.face === f}
+            title={f}
+            disabled={saving}
+            onClick={() => void pick({ ...look, face: f })}
+          >
             <AgentAvatar agent={{ id: `${agent.id}-${f}`, color: look.color, face: f }} size="md" still={look.face !== f} />
           </button>
         ))}
       </div>
       <div className="agent-look-grid" role="group" aria-label="Colour">
         {AGENT_COLORS.map((c) => (
-          <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={look.color === c} title={c} disabled={saving} onClick={() => { setCustom(matePaint(c).accent); void pick({ ...look, color: c }); }}>
+          <button
+            key={c}
+            type="button"
+            className="btn-icon agent-swatch"
+            aria-label={`Colour: ${c}`}
+            aria-pressed={look.color === c}
+            title={c}
+            disabled={saving}
+            onClick={() => {
+              setCustom(matePaint(c).accent);
+              void pick({ ...look, color: c });
+            }}
+          >
             <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).accent }} />
           </button>
         ))}
       </div>
       <div className="agent-custom-colour">
         <CustomColour value={custom} disabled={saving} onChange={setCustom} />
-        <button type="button" className="btn btn-quiet" disabled={saving || !isCustomColor(custom) || custom === look.color}
-          onClick={() => { if (isCustomColor(custom)) void pick({ ...look, color: custom }); }}>
+        <button
+          type="button"
+          className="btn btn-quiet"
+          disabled={saving || !isCustomColor(custom) || custom === look.color}
+          onClick={() => {
+            if (isCustomColor(custom)) void pick({ ...look, color: custom });
+          }}
+        >
           Apply custom colour
         </button>
       </div>
@@ -287,25 +397,31 @@ function AgentLook({ actions, agent, anchor, onClose }: { actions: Actions; agen
   );
 }
 
-function CustomColour({ value, disabled, onChange }: {
-  value: string;
-  disabled?: boolean;
-  onChange(color: `#${string}`): void;
-}) {
+function CustomColour({ value, disabled, onChange }: { value: string; disabled?: boolean; onChange(color: `#${string}`): void }) {
   return (
     <label className="btn btn-quiet">
       <input
         type="color"
         value={value}
         disabled={disabled}
-        onChange={(event) => { if (isCustomColor(event.target.value)) onChange(event.target.value); }}
+        onChange={(event) => {
+          if (isCustomColor(event.target.value)) onChange(event.target.value);
+        }}
       />
       Custom colour
     </label>
   );
 }
 
-export function InPlace({ value, label, empty, problem, maxLength, onSave, className = "" }: {
+export function InPlace({
+  value,
+  label,
+  empty,
+  problem,
+  maxLength,
+  onSave,
+  className = "",
+}: {
   value: string;
   label: string;
   empty?: string;
@@ -491,10 +607,12 @@ export function EarlierConversations({ state, actions, agent }: { state: State; 
 }
 
 export function activePlaces(state: State, agent: Agent) {
-  return (state.slack?.places ?? []).filter((place) => {
-    const session = state.sessions[place.sessionId];
-    return session ? hostOf(session) === agentHost(agent) : place.sessionId.startsWith(`${agentHost(agent)}~`);
-  }).filter((place) => place.agentId === agent.id);
+  return (state.slack?.places ?? [])
+    .filter((place) => {
+      const session = state.sessions[place.sessionId];
+      return session ? hostOf(session) === agentHost(agent) : place.sessionId.startsWith(`${agentHost(agent)}~`);
+    })
+    .filter((place) => place.agentId === agent.id);
 }
 
 export function AgentPlaces({ state, actions, agent }: { state: State; actions: Actions; agent: Agent }) {
@@ -524,14 +642,14 @@ export function AgentPlaces({ state, actions, agent }: { state: State; actions: 
 }
 
 function hasSlackSessions(state: State, agent: Agent): boolean {
-  return state.slack?.agentApps?.[agent.id]?.step === "ready" ||
-    !!state.slack?.places?.some((place) => place.agentId === agent.id);
+  return state.slack?.agentApps?.[agent.id]?.step === "ready" || !!state.slack?.places?.some((place) => place.agentId === agent.id);
 }
 
 function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actions: Actions; agent: Agent; now: number; seenAt(id: string): number }) {
   const chat = conversationOf(agent, state.sessions);
   const waiting = activePlaces(state, agent).some((p) => state.sessions[p.sessionId]?.status === "needs_approval");
-  const status = waiting ? { tone: "approval" as const, text: "Slack request needs approval" }
+  const status = waiting
+    ? { tone: "approval" as const, text: "Slack request needs approval" }
     : agentStatus(agent, state.sessions, now, chat ? seenAt(chat.id) : Infinity, offlineHost(state, agent));
   const asks = !!(agent.request?.cwd || agent.request?.permission || agent.request?.slack);
   const tone: AgentTone = asks && status.tone !== "approval" ? "needsYou" : status.tone;
@@ -546,7 +664,11 @@ function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actio
           <span className="muted small">{agent.setup ? "Setting up" : `@${handleOf(agent)}`}</span>
         </span>
       </button>
-      {agent.about ? <p className="agent-about small">{agent.about}</p> : agent.setup && <p className="agent-about small muted">Tell it what it is for in its conversation.</p>}
+      {agent.about ? (
+        <p className="agent-about small">{agent.about}</p>
+      ) : (
+        agent.setup && <p className="agent-about small muted">Tell it what it is for in its conversation.</p>
+      )}
       <RunsLine state={state} agent={agent} className="automation-when muted small" />
       {inSlack && (
         <div className="agent-card-slack muted small" title={`People can @mention ${agent.name} in Slack`}>
@@ -609,7 +731,9 @@ export function AgentsPage({ state, actions }: { state: State; actions: Actions 
                 <Icon d={PLUS} size={16} />
                 <span>
                   <strong>Make a mate</strong>
-                  <span className="muted small">Tell it what it is for and it sets itself up. Type @ and its name in any message, or in Slack, to reach it.</span>
+                  <span className="muted small">
+                    Tell it what it is for and it sets itself up. Type @ and its name in any message, or in Slack, to reach it.
+                  </span>
                 </span>
               </button>
             )}
@@ -620,7 +744,21 @@ export function AgentsPage({ state, actions }: { state: State; actions: Actions 
   );
 }
 
-export function AgentBar({ state, agent, actions, host = agentHost(agent), busy = false, children }: { state: State; agent: Agent; actions: Actions; host?: string; busy?: boolean; children?: React.ReactNode }) {
+export function AgentBar({
+  state,
+  agent,
+  actions,
+  host = agentHost(agent),
+  busy = false,
+  children,
+}: {
+  state: State;
+  agent: Agent;
+  actions: Actions;
+  host?: string;
+  busy?: boolean;
+  children?: React.ReactNode;
+}) {
   const [slackOpen, setSlackOpen] = useState(false);
   const slack = state.slack?.agentApps?.[agent.id];
   const slackLabel = slack?.step === "ready" ? "In Slack" : slack ? "Finish Slack" : "Add to Slack";
@@ -639,7 +777,10 @@ export function AgentBar({ state, agent, actions, host = agentHost(agent), busy 
       {host !== "local" && (
         <span className="muted small bar-host">
           <Cloud size={13} />
-          <span title={hostName(state, host)}>{hostName(state, host)}{!hostOnline(state, host) && " · offline"}</span>
+          <span title={hostName(state, host)}>
+            {hostName(state, host)}
+            {!hostOnline(state, host) && " · offline"}
+          </span>
         </span>
       )}
       <span className="spacer" />
@@ -673,7 +814,13 @@ export function AgentRequests({ state, actions, agent }: { state: State; actions
   if (!r || (!r.cwd && !r.permission && !r.slack)) return dialog || null;
   const answer = (part: keyof AgentRequest, allow: boolean) => actions.answerRequest(agent.id, part, allow);
   const rows: { part: keyof AgentRequest; text: string; allow: string; onAllow(): void }[] = [];
-  if (r.cwd) rows.push({ part: "cwd", text: `${agent.name} asks to work in ${tilde(r.cwd, homeOn(state, agentHost(agent)))}.`, allow: "Allow", onAllow: () => answer("cwd", true) });
+  if (r.cwd)
+    rows.push({
+      part: "cwd",
+      text: `${agent.name} asks to work in ${tilde(r.cwd, homeOn(state, agentHost(agent)))}.`,
+      allow: "Allow",
+      onAllow: () => answer("cwd", true),
+    });
   if (r.permission)
     rows.push({
       part: "permission",
@@ -729,7 +876,11 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
     if (!body && !attachments.length) return false;
     setSending(true);
     setError(null);
-    const r = await actions.askAgent(to.id, body, attachments.map((a) => a.id));
+    const r = await actions.askAgent(
+      to.id,
+      body,
+      attachments.map((a) => a.id),
+    );
     setSending(false);
     if (r.error) {
       setError(r.error);
@@ -753,8 +904,8 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
             <>
               <h1>Hi! What should I do?</h1>
               <p className="agent-start-about muted">
-                Tell me in your own words. I'll pick a name, write my own instructions and set myself up. Later, just tell me to change anything: my name, look, model,
-                folder or access.
+                Tell me in your own words. I'll pick a name, write my own instructions and set myself up. Later, just tell me to change anything: my name, look,
+                model, folder or access.
               </p>
             </>
           ) : (
@@ -880,7 +1031,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
   const [picked, setPicked] = useState(existing?.account ?? DEFAULT_ACCOUNT);
   const accounts = accountsOn(state, host);
   const account = accountChoices(accounts, choice.engine).some((a) => a.id === picked) ? picked : DEFAULT_ACCOUNT;
-  const [mcp, setMcp] = useState<string[] | null>(existing ? existing.mcp ?? null : []);
+  const [mcp, setMcp] = useState<string[] | null>(existing ? (existing.mcp ?? null) : []);
   const [mcpTouched, setMcpTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -928,7 +1079,10 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
       ...(!existing || memory !== memoryBase.current ? { memory } : {}),
       engine: choice.engine,
       model: choice.model,
-      effort: effortFor(models[choice.engine]?.find((m) => m.id === choice.model), choice.effort),
+      effort: effortFor(
+        models[choice.engine]?.find((m) => m.id === choice.model),
+        choice.effort,
+      ),
       account,
       cwd,
       permission,
@@ -983,7 +1137,15 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <label htmlFor="agent-name" className="sr-only">
                 Name
               </label>
-              <input id="agent-name" className="field agent-name-input" value={name} maxLength={AGENT_NAME_MAX + 8} onChange={(e) => setName(e.target.value)} placeholder="Mate name" autoFocus={!existing} />
+              <input
+                id="agent-name"
+                className="field agent-name-input"
+                value={name}
+                maxLength={AGENT_NAME_MAX + 8}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Mate name"
+                autoFocus={!existing}
+              />
               {nameIssue ? (
                 <span className="small automation-reason" role="alert">
                   {nameIssue}
@@ -1003,7 +1165,15 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <span className="automation-label">Face</span>
               <div className="agent-faces" role="group" aria-label="Face">
                 {AGENT_FACES.map((f) => (
-                  <button key={f} type="button" className="btn-icon agent-face-option" aria-label={`Face: ${f}`} aria-pressed={face === f} title={f} onClick={() => setFace(f)}>
+                  <button
+                    key={f}
+                    type="button"
+                    className="btn-icon agent-face-option"
+                    aria-label={`Face: ${f}`}
+                    aria-pressed={face === f}
+                    title={f}
+                    onClick={() => setFace(f)}
+                  >
                     <AgentAvatar agent={{ id: `${existing?.id ?? "new"}-${f}`, color, face: f }} size="lg" still={face !== f} />
                   </button>
                 ))}
@@ -1013,7 +1183,15 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <span className="automation-label">Colour</span>
               <div className="agent-colors" role="group" aria-label="Colour">
                 {AGENT_COLORS.map((c) => (
-                  <button key={c} type="button" className="btn-icon agent-swatch" aria-label={`Colour: ${c}`} aria-pressed={color === c} title={c} onClick={() => setColor(c)}>
+                  <button
+                    key={c}
+                    type="button"
+                    className="btn-icon agent-swatch"
+                    aria-label={`Colour: ${c}`}
+                    aria-pressed={color === c}
+                    title={c}
+                    onClick={() => setColor(c)}
+                  >
                     <span className="agent-swatch-dot" style={{ backgroundColor: matePaint(c).accent }} />
                   </button>
                 ))}
@@ -1030,16 +1208,37 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
             </div>
             <div className="automation-field">
               <label htmlFor="agent-about">What it is for</label>
-              <input id="agent-about" className="field" value={about} maxLength={160} onChange={(e) => setAbout(e.target.value)} placeholder="Reviews my pull requests" />
+              <input
+                id="agent-about"
+                className="field"
+                value={about}
+                maxLength={160}
+                onChange={(e) => setAbout(e.target.value)}
+                placeholder="Reviews my pull requests"
+              />
             </div>
             <div className="automation-field">
               <label htmlFor="agent-instructions">Instructions</label>
-              <textarea id="agent-instructions" className="field automation-prompt" rows={5} value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="Who it is and how it works: tone, what to check, what never to do" />
+              <textarea
+                id="agent-instructions"
+                className="field automation-prompt"
+                rows={5}
+                value={instructions}
+                onChange={(e) => setInstructions(e.target.value)}
+                placeholder="Who it is and how it works: tone, what to check, what never to do"
+              />
               <span className="muted small">Given at the start of its conversation.</span>
             </div>
             <div className="automation-field">
               <label htmlFor="agent-memory">Memory</label>
-              <textarea id="agent-memory" className="field automation-prompt" rows={4} value={memory} onChange={(e) => setMemory(e.target.value)} placeholder="Facts to keep in mind: names, conventions, where things live" />
+              <textarea
+                id="agent-memory"
+                className="field automation-prompt"
+                rows={4}
+                value={memory}
+                onChange={(e) => setMemory(e.target.value)}
+                placeholder="Facts to keep in mind: names, conventions, where things live"
+              />
               <span className="muted small">Facts it keeps in mind.</span>
             </div>
           </section>
@@ -1056,7 +1255,17 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
             <div className="agent-form-where">
               <div className="new-chips">
                 <HostPicker state={state} value={host} onChange={pickHost} onAddHost={() => actions.go({ page: "hosts" })} />
-                <FolderPicker host={host} home={home} workspace={workspace} value={cwd} recent={recent} dirs={state.dirs} listDirs={actions.listDirs} onChange={setCwd} placeholder="Its own folder" />
+                <FolderPicker
+                  host={host}
+                  home={home}
+                  workspace={workspace}
+                  value={cwd}
+                  recent={recent}
+                  dirs={state.dirs}
+                  listDirs={actions.listDirs}
+                  onChange={setCwd}
+                  placeholder="Its own folder"
+                />
                 {cwd && (
                   <button className="btn-text" onClick={() => setCwd("")}>
                     Use its own folder
@@ -1066,7 +1275,15 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <div className="automation-pickers">
                 <ModelPicker models={models} value={choice} engines={engines} onChange={setChoice} accounts={{ [choice.engine]: account }} />
                 {accountChoices(accounts, choice.engine).length > 1 && (
-                  <AccountPicker state={state} host={host} engine={choice.engine} account={account} engines={engines} onPick={pickAccount} onManage={() => actions.go({ page: "hosts", host, tab: "engines" })} />
+                  <AccountPicker
+                    state={state}
+                    host={host}
+                    engine={choice.engine}
+                    account={account}
+                    engines={engines}
+                    onPick={pickAccount}
+                    onManage={() => actions.go({ page: "hosts", host, tab: "engines" })}
+                  />
                 )}
                 <EffortPicker models={models} value={choice} onChange={(effort) => setChoice({ ...choice, effort })} />
                 <PermissionPicker engine={choice.engine} value={permission} onChange={setPermission} />
@@ -1078,7 +1295,19 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
               <h2 id="agent-form-connectors">Connectors</h2>
               <p className="muted small">Only you can change which servers this mate can use.</p>
             </div>
-            <ConnectorPicker state={state} actions={actions} host={host} engine={choice.engine} account={account} value={mcp} who="It" onChange={(list) => { setMcp(list); setMcpTouched(true); }} />
+            <ConnectorPicker
+              state={state}
+              actions={actions}
+              host={host}
+              engine={choice.engine}
+              account={account}
+              value={mcp}
+              who="It"
+              onChange={(list) => {
+                setMcp(list);
+                setMcpTouched(true);
+              }}
+            />
           </section>
           {(error || (name && problem && !nameIssue)) && (
             <div className="small automation-reason" role="alert">

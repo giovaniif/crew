@@ -107,21 +107,11 @@ fn valid_point(x: f64, y: f64) -> bool {
     x.abs() <= 1_000_000. && y.abs() <= 1_000_000.
 }
 
-fn ids<'a>(
-    kind: &str,
-    values: impl Iterator<Item = &'a String>,
-) -> Result<HashSet<&'a str>, String> {
+fn ids<'a>(kind: &str, values: impl Iterator<Item = &'a String>) -> Result<HashSet<&'a str>, String> {
     let mut ids = HashSet::new();
     for id in values {
-        if id.is_empty()
-            || id.len() > 80
-            || !id
-                .bytes()
-                .all(|ch| ch.is_ascii_alphanumeric() || b"_.-".contains(&ch))
-        {
-            return Err(format!(
-                "Invalid {kind} id: use 1–80 letters, digits, dots, underscores or hyphens."
-            ));
+        if id.is_empty() || id.len() > 80 || !id.bytes().all(|ch| ch.is_ascii_alphanumeric() || b"_.-".contains(&ch)) {
+            return Err(format!("Invalid {kind} id: use 1–80 letters, digits, dots, underscores or hyphens."));
         }
         if !ids.insert(id.as_str()) {
             return Err(format!("Duplicate {kind} id: {id}."));
@@ -145,10 +135,7 @@ impl Board {
         let nodes = ids("node", self.nodes.iter().map(|node| &node.id))?;
         let groups = ids("group", self.groups.iter().map(|group| &group.id))?;
         ids("edge", self.edges.iter().map(|edge| &edge.id))?;
-        ids(
-            "position",
-            self.positions.iter().map(|position| &position.id),
-        )?;
+        ids("position", self.positions.iter().map(|position| &position.id))?;
         for group in &self.groups {
             validate_label(&group.label)?;
         }
@@ -159,11 +146,7 @@ impl Board {
                     return Err(format!("Node {} refers to missing group {group}.", node.id));
                 }
             }
-            if node
-                .note
-                .as_ref()
-                .is_some_and(|note| note.chars().count() > 2000)
-            {
+            if node.note.as_ref().is_some_and(|note| note.chars().count() > 2000) {
                 return Err("Board notes support up to 2,000 characters.".into());
             }
         }
@@ -186,17 +169,9 @@ impl Board {
             }
         }
         if self.strokes.len() > 100
-            || self.strokes.iter().any(|stroke| {
-                !(2..=200).contains(&stroke.points.len())
-                    || stroke
-                        .points
-                        .iter()
-                        .any(|point| !valid_point(point.x, point.y))
-            })
+            || self.strokes.iter().any(|stroke| !(2..=200).contains(&stroke.points.len()) || stroke.points.iter().any(|point| !valid_point(point.x, point.y)))
         {
-            return Err(
-                "A board supports up to 100 strokes of 2 to 200 points within ±1,000,000.".into(),
-            );
+            return Err("A board supports up to 100 strokes of 2 to 200 points within ±1,000,000.".into());
         }
         Ok(())
     }
@@ -213,25 +188,10 @@ pub struct BoardPatch {
     pub remove_groups: Vec<String>,
 }
 
-fn patch_records<T: Clone>(
-    previous: &[T],
-    replacements: Vec<T>,
-    remove: HashSet<&str>,
-    id: fn(&T) -> &String,
-) -> Vec<T> {
-    let mut replacements: std::collections::BTreeMap<_, _> = replacements
-        .into_iter()
-        .map(|item| (id(&item).clone(), item))
-        .collect();
-    let mut result: Vec<_> = previous
-        .iter()
-        .filter(|item| !remove.contains(id(item).as_str()))
-        .map(|item| {
-            replacements
-                .remove(id(item))
-                .unwrap_or_else(|| item.clone())
-        })
-        .collect();
+fn patch_records<T: Clone>(previous: &[T], replacements: Vec<T>, remove: HashSet<&str>, id: fn(&T) -> &String) -> Vec<T> {
+    let mut replacements: std::collections::BTreeMap<_, _> = replacements.into_iter().map(|item| (id(&item).clone(), item)).collect();
+    let mut result: Vec<_> =
+        previous.iter().filter(|item| !remove.contains(id(item).as_str())).map(|item| replacements.remove(id(item)).unwrap_or_else(|| item.clone())).collect();
     result.extend(replacements.into_values());
     result
 }
@@ -244,25 +204,15 @@ impl Board {
         let replace_nodes = ids("node", patch.nodes.iter().map(|node| &node.id))?;
         let replace_edges = ids("edge", patch.edges.iter().map(|edge| &edge.id))?;
         let replace_groups = ids("group", patch.groups.iter().map(|group| &group.id))?;
-        if !remove_nodes.is_disjoint(&replace_nodes)
-            || !remove_edges.is_disjoint(&replace_edges)
-            || !remove_groups.is_disjoint(&replace_groups)
-        {
+        if !remove_nodes.is_disjoint(&replace_nodes) || !remove_edges.is_disjoint(&replace_edges) || !remove_groups.is_disjoint(&replace_groups) {
             return Err("A patch cannot replace and remove the same id.".into());
         }
 
         let mut next = self.clone();
-        next.edges.retain(|edge| {
-            !remove_nodes.contains(edge.from.as_str()) && !remove_nodes.contains(edge.to.as_str())
-        });
-        next.positions
-            .retain(|pin| !remove_nodes.contains(pin.id.as_str()));
+        next.edges.retain(|edge| !remove_nodes.contains(edge.from.as_str()) && !remove_nodes.contains(edge.to.as_str()));
+        next.positions.retain(|pin| !remove_nodes.contains(pin.id.as_str()));
         for node in &mut next.nodes {
-            if node
-                .group
-                .as_ref()
-                .is_some_and(|group| remove_groups.contains(group.as_str()))
-            {
+            if node.group.as_ref().is_some_and(|group| remove_groups.contains(group.as_str())) {
                 node.group = None;
             }
         }
@@ -288,10 +238,7 @@ mod tests {
         assert_eq!(board.nodes.len(), 16);
         assert!(board.positions.is_empty());
         assert_eq!(board.validate(), Ok(()));
-        assert_eq!(
-            serde_json::from_value::<Board>(serde_json::to_value(&board).unwrap()).unwrap(),
-            board
-        );
+        assert_eq!(serde_json::from_value::<Board>(serde_json::to_value(&board).unwrap()).unwrap(), board);
     }
 
     #[test]
@@ -306,11 +253,7 @@ mod tests {
         board.edges[0].to = "absent".into();
         assert!(board.validate().unwrap_err().contains("missing node"));
         board.edges.remove(0);
-        board.positions.push(Position {
-            id: board.nodes[0].id.clone(),
-            x: f64::INFINITY,
-            y: 0.,
-        });
+        board.positions.push(Position { id: board.nodes[0].id.clone(), x: f64::INFINITY, y: 0. });
         assert!(board.validate().unwrap_err().contains("finite"));
     }
 }
@@ -344,9 +287,7 @@ mod patch_tests {
         }))
         .unwrap();
         current.strokes.push(stroke);
-        let next = current
-            .apply(patch(serde_json::json!({ "removeNodes": ["db"] })))
-            .unwrap();
+        let next = current.apply(patch(serde_json::json!({ "removeNodes": ["db"] }))).unwrap();
         assert_eq!(next.strokes, current.strokes);
         current.strokes[0].points[0].x = 1_000_001.;
         assert!(current.validate().unwrap_err().contains("strokes"));

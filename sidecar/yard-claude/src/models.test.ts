@@ -4,13 +4,48 @@ import { pickerModels } from "./models";
 const ALL = ["low", "medium", "high", "xhigh", "max"];
 
 const reported = [
-  { value: "default", resolvedModel: "claude-opus-5-5", displayName: "Default (recommended)", description: "Opus 5.5 · Best for everyday, complex tasks", supportsEffort: true, supportedEffortLevels: ALL },
-  { value: "opus", resolvedModel: "claude-opus-5-5", displayName: "Opus 5.5", description: "For complex work", supportsEffort: true, supportedEffortLevels: ALL },
-  { value: "fable", resolvedModel: "claude-fable-5-2", displayName: "Fable 5.2", description: "For your toughest challenges", supportsEffort: true, supportedEffortLevels: ALL },
-  { value: "sonnet", resolvedModel: "claude-sonnet-5-5", displayName: "Sonnet 5.5", description: "Most efficient", supportsEffort: true, supportedEffortLevels: ALL },
+  {
+    value: "default",
+    resolvedModel: "claude-opus-5-5",
+    displayName: "Default (recommended)",
+    description: "Opus 5.5 · Best for everyday, complex tasks",
+    supportsEffort: true,
+    supportedEffortLevels: ALL,
+  },
+  {
+    value: "opus",
+    resolvedModel: "claude-opus-5-5",
+    displayName: "Opus 5.5",
+    description: "For complex work",
+    supportsEffort: true,
+    supportedEffortLevels: ALL,
+  },
+  {
+    value: "fable",
+    resolvedModel: "claude-fable-5-2",
+    displayName: "Fable 5.2",
+    description: "For your toughest challenges",
+    supportsEffort: true,
+    supportedEffortLevels: ALL,
+  },
+  {
+    value: "sonnet",
+    resolvedModel: "claude-sonnet-5-5",
+    displayName: "Sonnet 5.5",
+    description: "Most efficient",
+    supportsEffort: true,
+    supportedEffortLevels: ALL,
+  },
   { value: "haiku", resolvedModel: "claude-haiku-5-5", displayName: "Haiku 5.5", description: "Fastest", supportsEffort: true, supportedEffortLevels: ALL },
   { value: "claude-haiku-4-5-20251001", resolvedModel: "claude-haiku-4-5-20251001", displayName: "Haiku 4.5", description: "Fastest" },
-  { value: "claude-opus-4-6", resolvedModel: "claude-opus-4-6", displayName: "Opus 4.6", description: "Older", supportsEffort: true, supportedEffortLevels: ["low", "medium", "high", "max"] },
+  {
+    value: "claude-opus-4-6",
+    resolvedModel: "claude-opus-4-6",
+    displayName: "Opus 4.6",
+    description: "Older",
+    supportsEffort: true,
+    supportedEffortLevels: ["low", "medium", "high", "max"],
+  },
 ];
 
 test("every model Claude reports, by its full id and name, the plan's default marked", () => {
@@ -25,7 +60,15 @@ test("every model Claude reports, by its full id and name, the plan's default ma
 });
 
 test("a default row with no row of its own takes its name from the description", () => {
-  const only = [{ value: "default", resolvedModel: "claude-opus-5-5", displayName: "Default (recommended)", description: "Opus 5.5 · Best for everyday, complex tasks", supportsEffort: true }];
+  const only = [
+    {
+      value: "default",
+      resolvedModel: "claude-opus-5-5",
+      displayName: "Default (recommended)",
+      description: "Opus 5.5 · Best for everyday, complex tasks",
+      supportsEffort: true,
+    },
+  ];
   expect(pickerModels(only as any)).toEqual([{ id: "claude-opus-5-5", name: "Opus 5.5", efforts: ALL, defaultEffort: "high", isDefault: true }]);
 });
 

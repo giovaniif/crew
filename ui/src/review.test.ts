@@ -1,9 +1,31 @@
 import { describe, expect, test } from "bun:test";
 import type { Item, ReviewHunk, ReviewMoment } from "./protocol";
-import { AFTER_REVIEW, areaOf, buildOrder, chaptersOf, commentPrompt, groupMoments, momentLabel, questionPrompt, replyTo, REVIEW_MARK, shortLabel, shownMoment } from "./review";
+import {
+  AFTER_REVIEW,
+  areaOf,
+  buildOrder,
+  chaptersOf,
+  commentPrompt,
+  groupMoments,
+  momentLabel,
+  questionPrompt,
+  replyTo,
+  REVIEW_MARK,
+  shortLabel,
+  shownMoment,
+} from "./review";
 
 const hunk = (id: string, file: string, add = 1, del = 0, moment?: number): ReviewHunk => ({
-  id, file, status: "modified", header: "", oldStart: 1, newStart: 1, lines: ["+x"], add, del, ...(moment != null ? { moment } : {}),
+  id,
+  file,
+  status: "modified",
+  header: "",
+  oldStart: 1,
+  newStart: 1,
+  lines: ["+x"],
+  add,
+  del,
+  ...(moment != null ? { moment } : {}),
 });
 
 const hunks = [
@@ -22,10 +44,13 @@ describe("chapters", () => {
   });
 
   test("a story keeps its order; what it missed goes to Other changes or tests", () => {
-    const story = { summary: "s", chapters: [
-      { title: "Review page", why: "w", kind: "main" as const, hunks: ["h1"], cites: [12] },
-      { title: "Entry point", why: "", kind: "main" as const, hunks: ["h0"], cites: [] },
-    ] };
+    const story = {
+      summary: "s",
+      chapters: [
+        { title: "Review page", why: "w", kind: "main" as const, hunks: ["h1"], cites: [12] },
+        { title: "Entry point", why: "", kind: "main" as const, hunks: ["h0"], cites: [] },
+      ],
+    };
     const c = chaptersOf({ hunks, story });
     expect(c.map((x) => x.title)).toEqual(["Review page", "Entry point", "Tests and fixtures", "Routine changes"]);
   });
@@ -39,11 +64,18 @@ describe("chapters", () => {
   test("build order follows the first moment that wrote each chapter", () => {
     const c = chaptersOf({ hunks, story: null });
     expect(buildOrder(c).map((x) => x.title)).toEqual(["ui/src", "Tests and fixtures", "Routine changes"]);
-    const story = { summary: "", chapters: [
-      { title: "A", why: "", kind: "main" as const, hunks: ["h0"], cites: [] },
-      { title: "B", why: "", kind: "main" as const, hunks: ["h1"], cites: [] },
-    ] };
-    expect(buildOrder(chaptersOf({ hunks, story })).map((x) => x.title).slice(0, 2)).toEqual(["B", "A"]);
+    const story = {
+      summary: "",
+      chapters: [
+        { title: "A", why: "", kind: "main" as const, hunks: ["h0"], cites: [] },
+        { title: "B", why: "", kind: "main" as const, hunks: ["h1"], cites: [] },
+      ],
+    };
+    expect(
+      buildOrder(chaptersOf({ hunks, story }))
+        .map((x) => x.title)
+        .slice(0, 2),
+    ).toEqual(["B", "A"]);
   });
 
   test("areas", () => {
@@ -55,11 +87,20 @@ describe("chapters", () => {
 });
 
 describe("timeline", () => {
-  const m = (id: number, kind: ReviewMoment["kind"], extra: Partial<ReviewMoment> = {}): ReviewMoment => ({ id, kind, at: id * 1000, label: `m${id}`, ...extra });
-  const story = { summary: "", chapters: [
-    { title: "Review page", why: "", kind: "main" as const, hunks: ["h1"], cites: [10] },
-    { title: "Entry point", why: "", kind: "main" as const, hunks: ["h0"], cites: [] },
-  ] };
+  const m = (id: number, kind: ReviewMoment["kind"], extra: Partial<ReviewMoment> = {}): ReviewMoment => ({
+    id,
+    kind,
+    at: id * 1000,
+    label: `m${id}`,
+    ...extra,
+  });
+  const story = {
+    summary: "",
+    chapters: [
+      { title: "Review page", why: "", kind: "main" as const, hunks: ["h1"], cites: [10] },
+      { title: "Entry point", why: "", kind: "main" as const, hunks: ["h0"], cites: [] },
+    ],
+  };
   const chapters = chaptersOf({ hunks, story });
   const moments = [
     m(10, "you", { text: "Build a review page" }),
@@ -105,7 +146,10 @@ describe("talking to the session", () => {
     expect(q.startsWith(`${REVIEW_MARK}636`)).toBe(true);
     expect(q).toContain("`a.swift` line 12");
     expect(q).toContain("Why this change?");
-    const c = commentPrompt(636, [{ target: { chapter: "Filters" }, text: "Keep the old padding" }, { target: { chapter: "X", file: "b.ts" }, text: "Rename" }]);
+    const c = commentPrompt(636, [
+      { target: { chapter: "Filters" }, text: "Keep the old padding" },
+      { target: { chapter: "X", file: "b.ts" }, text: "Rename" },
+    ]);
     expect(c).toContain('1. "Filters":');
     expect(c).toContain("2. `b.ts`");
   });

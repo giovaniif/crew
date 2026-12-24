@@ -215,7 +215,13 @@ fn pick<T: Clone>(rows: &[T], cpu: impl Fn(&T) -> f64, mem: impl Fn(&T) -> u64, 
     out
 }
 
-fn contributors(app: &Arc<App>, sys: &System, usage: &HashMap<String, (f32, u64)>, listed: &HashSet<u32>, injected: &Injected) -> (Vec<SessionTop>, Vec<ProcTop>) {
+fn contributors(
+    app: &Arc<App>,
+    sys: &System,
+    usage: &HashMap<String, (f32, u64)>,
+    listed: &HashSet<u32>,
+    injected: &Injected,
+) -> (Vec<SessionTop>, Vec<ProcTop>) {
     let mut used: HashMap<&str, (f32, u64)> = usage.iter().map(|(sid, u)| (sid.as_str(), *u)).collect();
     for (sid, u) in &injected.sessions {
         used.insert(sid.as_str(), (u.cpu, u.mem));
@@ -309,7 +315,15 @@ fn notice(name: &str, ep: &Episode) -> Value {
     note
 }
 
-pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static str>, usage: &HashMap<String, (f32, u64)>, listed: &HashSet<u32>, injected: &Injected) -> Value {
+pub fn observe(
+    app: &Arc<App>,
+    sys: &System,
+    r: &Readings,
+    reasons: Vec<&'static str>,
+    usage: &HashMap<String, (f32, u64)>,
+    listed: &HashSet<u32>,
+    injected: &Injected,
+) -> Value {
     let p = &app.pressure;
     let now = now_ms();
     let under = !reasons.is_empty();
@@ -323,7 +337,15 @@ pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static
         let mut log = p.log.lock().unwrap();
         if let Some(top) = top {
             log.calm_since = None;
-            let peak = Peak { cpu: Some(r.cpu), load: r.load, cores: r.cores, mem_used: r.mem_used, mem_total: r.mem_total, swap_used: r.swap_used, swap_total: r.swap_total };
+            let peak = Peak {
+                cpu: Some(r.cpu),
+                load: r.load,
+                cores: r.cores,
+                mem_used: r.mem_used,
+                mem_total: r.mem_total,
+                swap_used: r.swap_used,
+                swap_total: r.swap_total,
+            };
             let opened = log.open.is_none();
             let ep = log.open.get_or_insert_with(|| Episode {
                 id: now.to_string(),
@@ -430,7 +452,16 @@ mod tests {
     use super::*;
 
     fn episode(start: u64, end: Option<u64>) -> Episode {
-        Episode { id: start.to_string(), start, end, last_seen: start + 5, reasons: vec!["load".into()], peak: Peak::default(), top: Top::default(), notified: false }
+        Episode {
+            id: start.to_string(),
+            start,
+            end,
+            last_seen: start + 5,
+            reasons: vec!["load".into()],
+            peak: Peak::default(),
+            top: Top::default(),
+            notified: false,
+        }
     }
 
     #[test]
@@ -459,7 +490,8 @@ mod tests {
     #[test]
     fn the_top_by_cpu_and_by_memory_once_each() {
         const MB: u64 = 1024 * 1024;
-        let rows: Vec<(u32, f64, u64)> = vec![(1, 9.0, 70 * MB), (2, 0.1, 900 * MB), (3, 5.0, 5), (4, 4.0, 4), (5, 0.0, 800 * MB), (6, 3.0, 3), (7, 0.0, 700 * MB), (8, 0.01, 10 * MB)];
+        let rows: Vec<(u32, f64, u64)> =
+            vec![(1, 9.0, 70 * MB), (2, 0.1, 900 * MB), (3, 5.0, 5), (4, 4.0, 4), (5, 0.0, 800 * MB), (6, 3.0, 3), (7, 0.0, 700 * MB), (8, 0.01, 10 * MB)];
         let got: Vec<u32> = pick(&rows, |r| r.1, |r| r.2, |a, b| a.0 == b.0).iter().map(|r| r.0).collect();
         assert_eq!(got, vec![2, 5, 7, 1, 3, 4], "8 uses next to nothing");
     }

@@ -192,8 +192,7 @@ async fn change(app: &Arc<App>, engine: &str, account: &str, name: &str, url: Op
             _ => {}
         }
         let value = url.map_or(Value::Null, |u| json!({ "url": u }));
-        c.request("config/value/write", json!({ "keyPath": format!("mcp_servers.{name}"), "value": value, "mergeStrategy": "replace" }))
-            .await?;
+        c.request("config/value/write", json!({ "keyPath": format!("mcp_servers.{name}"), "value": value, "mergeStrategy": "replace" })).await?;
         let _ = c.request("config/mcpServer/reload", json!({})).await;
         return Ok(());
     }
@@ -244,9 +243,7 @@ async fn status(app: &Arc<App>, engine: &str, account: &str) -> Result<Vec<Value
     let mut rows = Vec::new();
     let mut cursor = Value::Null;
     for _ in 0..20 {
-        let page = c
-            .request("mcpServerStatus/list", json!({ "detail": "toolsAndAuthOnly", "cursor": cursor }))
-            .await?;
+        let page = c.request("mcpServerStatus/list", json!({ "detail": "toolsAndAuthOnly", "cursor": cursor })).await?;
         rows.extend(page["data"].as_array().into_iter().flatten().map(codex_row));
         cursor = page["nextCursor"].clone();
         if cursor.is_null() {
@@ -280,10 +277,7 @@ pub(crate) fn clip(s: &str, max: usize) -> String {
 }
 
 pub fn ui_resource(meta: &Value) -> Option<&str> {
-    meta["ui"]["resourceUri"]
-        .as_str()
-        .or_else(|| meta["ui/resourceUri"].as_str())
-        .filter(|u| u.starts_with("ui://"))
+    meta["ui"]["resourceUri"].as_str().or_else(|| meta["ui/resourceUri"].as_str()).filter(|u| u.starts_with("ui://"))
 }
 
 fn codex_row(s: &Value) -> Value {
@@ -451,13 +445,7 @@ async fn start_probe(app: &Arc<App>, account: &str) -> Result<Arc<Probe>> {
     }
     let mut cmd = crate::claude::sidecar_command(app)?;
     let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
-    cmd.arg("connectors")
-        .arg(&home)
-        .current_dir(&home)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .kill_on_drop(true);
+    cmd.arg("connectors").arg(&home).current_dir(&home).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
     if let Some(dir) = app.accounts.config_dir("claude", account)? {
         cmd.env(crate::accounts::env_var("claude"), dir);
     }
@@ -631,7 +619,10 @@ mod tests {
     fn installed_apps_say_whether_codex_can_call_them() {
         let app = |enabled: bool, callable: bool| json!({ "id": "a", "runtimeName": "Linear", "enabled": enabled, "callable": callable });
         let row = codex_installed_row(&app(true, true), Some("https://chatgpt.com/apps/linear/a"));
-        assert_eq!((row["name"].as_str(), row["status"].as_str(), row["installUrl"].as_str()), (Some("Linear"), Some("connected"), Some("https://chatgpt.com/apps/linear/a")));
+        assert_eq!(
+            (row["name"].as_str(), row["status"].as_str(), row["installUrl"].as_str()),
+            (Some("Linear"), Some("connected"), Some("https://chatgpt.com/apps/linear/a"))
+        );
         assert_eq!(codex_installed_row(&app(true, false), None)["status"], "needs-auth");
         assert_eq!(codex_installed_row(&app(false, true), None)["status"], "disabled");
         assert!(codex_installed_row(&app(true, false), Some("javascript:alert(1)"))["installUrl"].is_null());

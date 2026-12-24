@@ -13,10 +13,7 @@ fn start(sb: &Sandbox) -> Daemon {
 }
 
 async fn ready(c: &mut Client) {
-    c.wait_for("models ready", |m| {
-        (m["op"] == "models" || m["op"] == "snapshot") && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())
-    })
-    .await;
+    c.wait_for("models ready", |m| (m["op"] == "models" || m["op"] == "snapshot") && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())).await;
 }
 
 async fn ask(c: &mut Client, agent: &str, text: &str) -> String {
@@ -45,7 +42,8 @@ async fn chat_of(c: &mut Client, id: &str) -> String {
     let id = id.to_string();
     let m = c
         .wait_for("the agent's conversation", |m| {
-            (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().is_some_and(|l| l.iter().any(|a| a["id"] == id.as_str() && a["chat"].is_string()))
+            (m["op"] == "agents" || m["op"] == "snapshot")
+                && m["agents"].as_array().is_some_and(|l| l.iter().any(|a| a["id"] == id.as_str() && a["chat"].is_string()))
         })
         .await;
     m["agents"].as_array().unwrap().iter().find(|a| a["id"] == id.as_str()).unwrap()["chat"].as_str().unwrap().to_string()
@@ -56,11 +54,7 @@ fn marker(tool: &str, args: Value) -> String {
 }
 
 fn calls(sb: &Sandbox) -> Vec<Value> {
-    std::fs::read_to_string(sb.fake_state().join("agent-tools.jsonl"))
-        .unwrap_or_default()
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect()
+    std::fs::read_to_string(sb.fake_state().join("agent-tools.jsonl")).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
 fn results(sb: &Sandbox, tool: &str) -> Vec<Value> {
@@ -68,11 +62,7 @@ fn results(sb: &Sandbox, tool: &str) -> Vec<Value> {
 }
 
 fn thread_starts(sb: &Sandbox) -> Vec<Value> {
-    std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl"))
-        .unwrap_or_default()
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect()
+    std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
 async fn from_kind(c: &mut Client, sid: &str, kind: &str) -> Value {
@@ -108,7 +98,8 @@ async fn an_agent_reaches_the_owner_a_few_times_an_hour_and_is_marked_until_seen
     assert_eq!(steps.len(), 4);
     assert_eq!(steps[0]["title"], "Asked for you");
     assert_eq!(steps[0]["detail"], "Need the deploy key 1");
-    c.wait_for("needs you", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["needsYou"]["message"] == "Need the deploy key 3").await;
+    c.wait_for("needs you", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["needsYou"]["message"] == "Need the deploy key 3")
+        .await;
 
     let from = c.mark();
     c.send(json!({ "op": "agent.seen", "agentId": ada })).await;
@@ -129,7 +120,23 @@ async fn a_message_to_another_agent_comes_back_as_its_answer() {
     assert_eq!(sent["isError"], false, "{sent}");
     assert!(sent["text"].as_str().unwrap().starts_with("Sent to @Bea (hop 1 of 3)."), "{sent}");
     let listed = calls(&sb).into_iter().find(|r| r["listed"].is_array()).unwrap();
-    assert_eq!(listed["listed"], json!(["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", "request_connector", "design_with_claude", "board_create", "board_update", "board_read"]));
+    assert_eq!(
+        listed["listed"],
+        json!([
+            "notify_owner",
+            "message_agent",
+            "list_agents",
+            "remember",
+            "set_memory",
+            "update_setup",
+            "slack_reply",
+            "request_connector",
+            "design_with_claude",
+            "board_create",
+            "board_update",
+            "board_read"
+        ])
+    );
     assert!(listed["messageAgent"].as_str().unwrap().contains("Agents: @Bea."), "{listed}");
     assert_eq!(c.events(&ada_chat).iter().find(|e| e["type"] == "tool_started").unwrap()["title"], "Messaged @bea");
 
@@ -225,7 +232,11 @@ async fn chains_stop_at_three_hops_and_an_agent_cannot_message_itself() {
     let to_self = results(&sb, "message_agent").into_iter().find(|r| r["args"]["to"] == "ada").unwrap();
     assert_eq!(to_self["isError"], true);
     assert!(to_self["text"].as_str().unwrap().contains("that is you"), "{to_self}");
-    let hops: Vec<u64> = results(&sb, "message_agent").iter().filter(|r| r["isError"] == false).map(|r| r["text"].as_str().unwrap()[r["text"].as_str().unwrap().find("(hop ").unwrap() + 5..].chars().next().unwrap().to_digit(10).unwrap() as u64).collect();
+    let hops: Vec<u64> = results(&sb, "message_agent")
+        .iter()
+        .filter(|r| r["isError"] == false)
+        .map(|r| r["text"].as_str().unwrap()[r["text"].as_str().unwrap().find("(hop ").unwrap() + 5..].chars().next().unwrap().to_digit(10).unwrap() as u64)
+        .collect();
     assert_eq!(hops, [1, 2, 3]);
     c.drain_for(Duration::from_millis(800)).await;
     assert!(!c.events(&ada_chat).iter().any(|e| e["origin"]["kind"] == "agent"));
@@ -250,14 +261,19 @@ async fn a_failed_or_stopped_answer_still_reaches_the_sender() {
     let seq = c.next_seq(&ada_chat);
     ask(&mut c, &ada, &marker("message_agent", json!({ "to": "Bea", "text": "are you there?" }))).await;
     c.wait_for("Ada's message queued for Bea", |m| {
-        m["op"] == "session" && m["session"]["id"] == bea_chat.as_str() && m["session"]["pending"].as_array().is_some_and(|p| p.iter().any(|i| i["origin"]["name"] == "Ada"))
+        m["op"] == "session"
+            && m["session"]["id"] == bea_chat.as_str()
+            && m["session"]["pending"].as_array().is_some_and(|p| p.iter().any(|i| i["origin"]["name"] == "Ada"))
     })
     .await;
     let from = c.mark();
     c.send(json!({ "op": "session.interrupt", "sessionId": bea_chat })).await;
     let unread = c
         .wait_after(from, "Ada told Bea stopped", |m| {
-            is_event(m, &ada_chat) && m["seq"].as_u64() >= Some(seq) && m["event"]["origin"]["kind"] == "agentReply" && m["event"]["text"].as_str().is_some_and(|t| t.contains("before it read"))
+            is_event(m, &ada_chat)
+                && m["seq"].as_u64() >= Some(seq)
+                && m["event"]["origin"]["kind"] == "agentReply"
+                && m["event"]["text"].as_str().is_some_and(|t| t.contains("before it read"))
         })
         .await;
     assert_eq!(unread["event"]["text"], "Bea was stopped before it read your message.");
@@ -280,7 +296,12 @@ async fn a_claude_agent_edits_its_own_memory() {
     );
     let sid = ask(&mut c, &ada, &text).await;
     c.wait_turn_done(&sid, 0).await;
-    let saved = c.wait_for("memory", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == ada.as_str() && a["memory"].as_str().is_some_and(|t| t.contains("Fridays")))).await;
+    let saved = c
+        .wait_for("memory", |m| {
+            m["op"] == "agents"
+                && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == ada.as_str() && a["memory"].as_str().is_some_and(|t| t.contains("Fridays")))
+        })
+        .await;
     let me = saved["agents"].as_array().unwrap().iter().find(|a| a["id"] == ada.as_str()).unwrap().clone();
     assert_eq!(me["memory"], "The main branch is trunk.\nDeploys go out on Fridays.");
     assert!(std::fs::read_to_string(sb.data().join("agents.json")).unwrap().contains("Deploys go out on Fridays."));
@@ -300,7 +321,10 @@ async fn a_claude_agent_edits_its_own_memory() {
     assert_eq!(r[0]["isError"], false);
     assert_eq!(r[1]["isError"], true);
     assert!(r[1]["text"].as_str().unwrap().contains("at most 20,000 characters"));
-    c.wait_for("memory replaced", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == ada.as_str() && a["memory"] == "Only this.")).await;
+    c.wait_for("memory replaced", |m| {
+        m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == ada.as_str() && a["memory"] == "Only this.")
+    })
+    .await;
 }
 
 #[tokio::test]
@@ -309,7 +333,8 @@ async fn an_opencode_agent_calls_its_tools_without_asking() {
     let daemon = sb.start();
     let mut c = daemon.client().await;
     ready(&mut c).await;
-    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty())).await;
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
     let ada = agent(&mut c, "Ada", "opencode", "opencode/fake-free").await;
     let sid = ask(&mut c, &ada, &marker("remember", json!({ "text": "Use pnpm? No, bun." }))).await;
     assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
@@ -339,7 +364,8 @@ async fn the_owners_own_sessions_get_session_tools() {
     let claude = c.create(&sb.folder("proj2"), "hi", json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
     c.wait_turn_done(&claude, 0).await;
     assert!(std::fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap().contains("tools="));
-    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty())).await;
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
     let oc = c.create(&sb.folder("proj3"), "hi", json!({ "engine": "opencode", "model": "opencode/fake-free", "effort": "default" })).await;
     c.wait_turn_done(&oc, 0).await;
     assert!(std::fs::read_to_string(sb.fake_state().join("acp.log")).unwrap().contains("opencode mcpServers crew\n"));
@@ -386,33 +412,53 @@ async fn a_session_asks_for_a_connector_and_hears_the_owners_answer() {
     assert_eq!(resolved["outcome"], "connected");
     c.wait_for("the mark gone", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["needsConnector"].is_null()).await;
 
-    let claude = c.create(&sb.folder("proj2"), &marker("request_connector", json!({ "service": "Sentry", "reason": "The stack trace." })), json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
+    let claude = c
+        .create(
+            &sb.folder("proj2"),
+            &marker("request_connector", json!({ "service": "Sentry", "reason": "The stack trace." })),
+            json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" }),
+        )
+        .await;
     c.wait_turn_done(&claude, 0).await;
     let asked = c.events(&claude).into_iter().find(|e| e["type"] == "connector_request").expect("Claude's connector_request");
     c.send(json!({ "op": "connector.resolve", "sessionId": claude, "requestId": asked["requestId"], "service": "Sentry", "outcome": "skipped" })).await;
     let word = from_kind(&mut c, &claude, "connector").await;
     assert!(word["text"].as_str().unwrap().starts_with("The user chose not to connect Sentry"), "{word}");
 
-    let both = format!("{} {}", marker("request_connector", json!({ "service": "Notion", "reason": "The plan." })), marker("request_connector", json!({ "service": "Vercel", "reason": "The deploy." })));
+    let both = format!(
+        "{} {}",
+        marker("request_connector", json!({ "service": "Notion", "reason": "The plan." })),
+        marker("request_connector", json!({ "service": "Vercel", "reason": "The deploy." }))
+    );
     let two = c.create(&sb.folder("proj3"), &both, json!({})).await;
     c.wait_turn_done(&two, 0).await;
     let asked: Vec<Value> = c.events(&two).into_iter().filter(|e| e["type"] == "connector_request").collect();
     assert_eq!(asked.len(), 2, "{asked:?}");
     c.send(json!({ "op": "connector.resolve", "sessionId": two, "requestId": asked[0]["requestId"], "service": "Notion", "outcome": "connected" })).await;
-    let half = c.wait_for("one answered", |m| m["op"] == "session" && m["session"]["id"] == two.as_str() && m["session"]["needsConnector"][0]["outcome"] == "connected").await;
+    let half = c
+        .wait_for("one answered", |m| m["op"] == "session" && m["session"]["id"] == two.as_str() && m["session"]["needsConnector"][0]["outcome"] == "connected")
+        .await;
     assert!(half["session"]["needsConnector"][1]["outcome"].is_null(), "{half}");
     c.drain_for(Duration::from_millis(300)).await;
     assert!(!c.events(&two).iter().any(|e| e["type"] == "user_message" && e["origin"]["kind"] == "connector"), "it waits for the other card");
     c.send(json!({ "op": "connector.resolve", "sessionId": two, "requestId": asked[0]["requestId"], "service": "Notion", "outcome": "skipped" })).await;
     c.send(json!({ "op": "connector.resolve", "sessionId": two, "requestId": asked[1]["requestId"], "service": "Vercel", "outcome": "skipped" })).await;
     let word = from_kind(&mut c, &two, "connector").await;
-    assert_eq!(word["text"], "Notion is connected now. Its tools are available: continue with what you were doing. The user chose not to connect Vercel for now.");
+    assert_eq!(
+        word["text"],
+        "Notion is connected now. Its tools are available: continue with what you were doing. The user chose not to connect Vercel for now."
+    );
     assert_eq!(c.events(&two).iter().filter(|e| e["type"] == "connector_resolved").count(), 2);
 }
 
 fn post(port: u16, headers: &str, body: &str) -> String {
     let mut s = std::net::TcpStream::connect(("127.0.0.1", port)).unwrap();
-    write!(s, "POST /agent-tools HTTP/1.1\r\nHost: 127.0.0.1\r\n{headers}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
+    write!(
+        s,
+        "POST /agent-tools HTTP/1.1\r\nHost: 127.0.0.1\r\n{headers}Content-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    )
+    .unwrap();
     let mut out = String::new();
     s.read_to_string(&mut out).unwrap();
     out
@@ -446,11 +492,15 @@ async fn the_tools_endpoint_answers_only_a_key_it_made() {
 async fn add_remote(c: &mut Client, remote: &Daemon, name: &str) -> String {
     c.send(json!({ "op": "host.add", "name": name, "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the remote connected", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == name && h["status"] == "connected")))
+        .wait_for("the remote connected", |m| {
+            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == name && h["status"] == "connected"))
+        })
         .await;
     let host = hosts["hosts"].as_array().unwrap().iter().find(|h| h["name"] == name).unwrap()["id"].as_str().unwrap().to_string();
-    c.wait_for("the remote's models", |m| (m["op"] == "host.snapshot" || m["op"] == "models") && m["hostId"] == host.as_str() && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty()))
-        .await;
+    c.wait_for("the remote's models", |m| {
+        (m["op"] == "host.snapshot" || m["op"] == "models") && m["hostId"] == host.as_str() && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())
+    })
+    .await;
     host
 }
 
@@ -470,7 +520,8 @@ async fn an_agent_on_a_host_uses_its_tools_there_and_agents_reach_each_other_acr
     let host = add_remote(&mut c, &remote, "TEST-box").await;
     let bea = codex_agent(&mut c, "Bea").await;
     let from = c.mark();
-    c.send(json!({ "op": "agent.save", "agent": { "name": "Far", "engine": "codex", "model": MODEL, "host": host, "memory": "TEST-old line" }, "ref": "far" })).await;
+    c.send(json!({ "op": "agent.save", "agent": { "name": "Far", "engine": "codex", "model": MODEL, "host": host, "memory": "TEST-old line" }, "ref": "far" }))
+        .await;
     let far = c.wait_after(from, "Far saved", |m| m["ref"] == "far").await["agent"]["id"].as_str().unwrap().to_string();
     let far_own = far.split_once('~').unwrap().1.to_string();
     let from = c.mark();
@@ -490,7 +541,15 @@ async fn an_agent_on_a_host_uses_its_tools_there_and_agents_reach_each_other_acr
     let r = &results(&remote_sb, "remember")[0];
     assert_eq!(r["text"], "Saved. Your memory now:\nTEST-old line\nTEST-deploys on Fridays");
     assert_eq!(saved_agent(&remote_sb, &far_own)["memory"], "TEST-old line\nTEST-deploys on Fridays");
-    c.wait_for("Far's memory listed on the hub", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == far.as_str() && a["memory"].as_str().is_some_and(|t| t.ends_with("TEST-deploys on Fridays")))).await;
+    c.wait_for("Far's memory listed on the hub", |m| {
+        m["op"] == "agents"
+            && m["agents"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|a| a["id"] == far.as_str() && a["memory"].as_str().is_some_and(|t| t.ends_with("TEST-deploys on Fridays")))
+    })
+    .await;
     let sent = &results(&remote_sb, "message_agent")[0];
     assert!(sent["text"].as_str().unwrap().starts_with("Sent to @Near (hop 1 of 3)."), "{sent}");
     let near_chat = chat_of(&mut c, &near).await;
@@ -512,7 +571,9 @@ async fn an_agent_on_a_host_uses_its_tools_there_and_agents_reach_each_other_acr
     assert_eq!(got["event"]["origin"]["agentId"], bea.as_str());
     assert_eq!(got["event"]["origin"]["name"], "Bea");
     let answer = c
-        .wait_for("Far's answer at Bea", |m| is_event(m, &bea_chat) && m["event"]["origin"]["kind"] == "agentReply" && m["event"]["origin"]["agentId"] == far.as_str())
+        .wait_for("Far's answer at Bea", |m| {
+            is_event(m, &bea_chat) && m["event"]["origin"]["kind"] == "agentReply" && m["event"]["origin"]["agentId"] == far.as_str()
+        })
         .await;
     assert!(answer["event"]["text"].as_str().unwrap().contains("TEST-ping far"), "{answer}");
     let listed = calls(&hub_sb).into_iter().find(|r| r["listed"].is_array()).unwrap();
@@ -536,7 +597,11 @@ async fn a_kept_agents_tools_act_on_the_hub_while_its_host_is_older() {
     ready(&mut c).await;
     c.wait_for("the older host connected", |m| (m["op"] == "hosts" || m["op"] == "snapshot") && m["hosts"][0]["ownAgents"] == false).await;
     let bea = codex_agent(&mut c, "Bea").await;
-    let text = format!("{} {}", marker("remember", json!({ "text": "TEST-deploys on Fridays" })), marker("message_agent", json!({ "to": "Bea", "text": "TEST-what is 2+2?" })));
+    let text = format!(
+        "{} {}",
+        marker("remember", json!({ "text": "TEST-deploys on Fridays" })),
+        marker("message_agent", json!({ "to": "Bea", "text": "TEST-what is 2+2?" }))
+    );
     let far_chat = ask(&mut c, "g-far", &text).await;
     assert!(far_chat.starts_with(&format!("{host}~")), "{far_chat}");
     c.wait_turn_done(&far_chat, 0).await;
@@ -648,10 +713,14 @@ async fn a_new_agent_sets_itself_up_with_its_tool() {
     assert!(text.contains("It switches its model when this turn ends."), "{text}");
     assert!(text.contains(&format!("It asks for the folder {folder}, full access (runs anything without asking) and a place in Slack")), "{text}");
     assert!(text.contains("Ignored: mood."), "{text}");
-    let m = c.wait_for("the agent set up", |m| m["op"] == "agents" && agent_in(m, &id)["request"].is_object() && agent_in(m, &id)["model"] == "fake-deep").await;
+    let m =
+        c.wait_for("the agent set up", |m| m["op"] == "agents" && agent_in(m, &id)["request"].is_object() && agent_in(m, &id)["model"] == "fake-deep").await;
     let a = agent_in(&m, &id);
     assert_eq!((a["name"].as_str(), a["setup"].as_bool()), (Some("Deployer"), None));
-    assert_eq!((a["about"].as_str(), a["instructions"].as_str(), a["face"].as_str(), a["color"].as_str()), (Some("Watches deploys"), Some("Be brief."), Some("bot"), Some("rose")));
+    assert_eq!(
+        (a["about"].as_str(), a["instructions"].as_str(), a["face"].as_str(), a["color"].as_str()),
+        (Some("Watches deploys"), Some("Be brief."), Some("bot"), Some("rose"))
+    );
     assert_eq!((a["permission"].as_str(), a["cwd"].as_str()), (Some("ask"), Some("")));
     assert_eq!(a["request"], json!({ "cwd": folder, "permission": "full", "slack": true }));
     let notes: Vec<String> = c.history(&sid).await.into_iter().filter(|e| e["type"] == "note").map(|e| e["text"].as_str().unwrap().to_string()).collect();
@@ -662,7 +731,9 @@ async fn a_new_agent_sets_itself_up_with_its_tool() {
     for (part, allow) in [("permission", true), ("cwd", false), ("slack", false)] {
         c.send(json!({ "op": "agent.request", "id": id, "part": part, "allow": allow })).await;
     }
-    let m = c.wait_after(from, "the requests answered", |m| m["op"] == "agents" && agent_in(m, &id)["request"].is_null() && agent_in(m, &id)["permission"] == "full").await;
+    let m = c
+        .wait_after(from, "the requests answered", |m| m["op"] == "agents" && agent_in(m, &id)["request"].is_null() && agent_in(m, &id)["permission"] == "full")
+        .await;
     assert_eq!(agent_in(&m, &id)["cwd"], "");
     let notes: Vec<String> = c.history(&sid).await.into_iter().filter(|e| e["type"] == "note").map(|e| e["text"].as_str().unwrap().to_string()).collect();
     assert!(notes.iter().any(|n| n.starts_with("Gave Deployer full access")), "{notes:?}");
@@ -673,7 +744,10 @@ async fn a_new_agent_sets_itself_up_with_its_tool() {
     ask(&mut c, &id, "TEST-thanks").await;
     c.wait_turn_done(&sid, seq).await;
     let next = sb.turn_inputs().last().unwrap()[0]["text"].as_str().unwrap().to_string();
-    assert!(next.starts_with("You are Deployer,") && next.contains("model fake-deep;") && next.contains("permission full,") && !next.contains("<first_run>"), "{next}");
+    assert!(
+        next.starts_with("You are Deployer,") && next.contains("model fake-deep;") && next.contains("permission full,") && !next.contains("<first_run>"),
+        "{next}"
+    );
     assert_eq!(thread_starts(&sb).last().unwrap()["model"], "fake-deep");
     let notes: Vec<String> = c.history(&sid).await.into_iter().filter(|e| e["type"] == "note").map(|e| e["text"].as_str().unwrap().to_string()).collect();
     assert!(notes.iter().any(|n| n.starts_with("Started a fresh context: its model changed.")), "{notes:?}");

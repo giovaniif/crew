@@ -18,8 +18,7 @@ function resumeShared() {
   if (!ctx || ctx.state === "running") return;
   try {
     void ctx.resume().catch(() => {});
-  } catch {
-  }
+  } catch {}
 }
 
 export const PAUSE_MS = 700;
@@ -37,8 +36,7 @@ function recordingType(): string {
   for (const type of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/ogg;codecs=opus"]) {
     try {
       if (MR.isTypeSupported?.(type)) return type;
-    } catch {
-    }
+    } catch {}
   }
   return "";
 }

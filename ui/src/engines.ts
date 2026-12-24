@@ -2,9 +2,23 @@ import type { Engine, ModelInfo, Models } from "./protocol";
 
 export const ENGINES: Engine[] = ["claude", "codex", "opencode", "grok", "gemini", "antigravity"];
 
-export const ENGINE_NAME: Record<Engine, string> = { claude: "Claude", codex: "Codex", opencode: "OpenCode", grok: "Grok", gemini: "Gemini", antigravity: "Antigravity" };
+export const ENGINE_NAME: Record<Engine, string> = {
+  claude: "Claude",
+  codex: "Codex",
+  opencode: "OpenCode",
+  grok: "Grok",
+  gemini: "Gemini",
+  antigravity: "Antigravity",
+};
 
-export const ENGINE_LABEL: Record<Engine, string> = { claude: "Claude Code", codex: "Codex", opencode: "OpenCode", grok: "Grok", gemini: "Gemini", antigravity: "Antigravity" };
+export const ENGINE_LABEL: Record<Engine, string> = {
+  claude: "Claude Code",
+  codex: "Codex",
+  opencode: "OpenCode",
+  grok: "Grok",
+  gemini: "Gemini",
+  antigravity: "Antigravity",
+};
 
 export const ENGINE_INSTALL: Record<Engine, string> = {
   claude: "npm i -g @anthropic-ai/claude-code",
@@ -24,14 +38,19 @@ export const ENGINE_LOGIN: Record<Engine, string> = {
   antigravity: "agy login",
 };
 
-export const ENGINE_ACCOUNT: Partial<Record<Engine, string>> = { codex: "ChatGPT", grok: "Grok (x.ai)", claude: "Claude", gemini: "Google", antigravity: "Google" };
+export const ENGINE_ACCOUNT: Partial<Record<Engine, string>> = {
+  codex: "ChatGPT",
+  grok: "Grok (x.ai)",
+  claude: "Claude",
+  gemini: "Google",
+  antigravity: "Google",
+};
 
 export const addsProviders = (engine: Engine) => engine === "opencode";
 
 export const canSteer = (_engine: Engine) => true;
 
-export const queuedHint = (engine: Engine) =>
-  engine === "gemini" ? "sent when the current turn ends" : "the mate reads it after its current step";
+export const queuedHint = (engine: Engine) => (engine === "gemini" ? "sent when the current turn ends" : "the mate reads it after its current step");
 
 const ALWAYS: Engine[] = ["claude", "codex"];
 
@@ -67,13 +86,31 @@ const PROVIDER_NAMES: Record<string, string> = {
   xai: "xAI",
 };
 
-const titleWords = (id: string) => id.split("-").filter(Boolean).map((word) => {
-  const known: Record<string, string> = { ai: "AI", gpt: "GPT", claude: "Claude", codex: "Codex", deepseek: "DeepSeek", gemini: "Gemini", grok: "Grok", kimi: "Kimi", llama: "Llama", mistral: "Mistral", oss: "OSS", qwen: "Qwen" };
-  if (/^\d+(?:\.\d+)*[a-z]$/i.test(word)) return word.toUpperCase();
-  return known[word.toLowerCase()] ?? (word ? word[0].toUpperCase() + word.slice(1) : word);
-}).join(" ");
+const titleWords = (id: string) =>
+  id
+    .split("-")
+    .filter(Boolean)
+    .map((word) => {
+      const known: Record<string, string> = {
+        ai: "AI",
+        gpt: "GPT",
+        claude: "Claude",
+        codex: "Codex",
+        deepseek: "DeepSeek",
+        gemini: "Gemini",
+        grok: "Grok",
+        kimi: "Kimi",
+        llama: "Llama",
+        mistral: "Mistral",
+        oss: "OSS",
+        qwen: "Qwen",
+      };
+      if (/^\d+(?:\.\d+)*[a-z]$/i.test(word)) return word.toUpperCase();
+      return known[word.toLowerCase()] ?? (word ? word[0].toUpperCase() + word.slice(1) : word);
+    })
+    .join(" ");
 
-export const modelProvider = (model: Pick<ModelInfo, "id">) => model.id.includes("/") ? model.id.split("/")[0] : "";
+export const modelProvider = (model: Pick<ModelInfo, "id">) => (model.id.includes("/") ? model.id.split("/")[0] : "");
 export const providerName = (id: string) => PROVIDER_NAMES[id] ?? titleWords(id);
 
 export function modelLabel(model: Pick<ModelInfo, "id" | "name">, withProvider = false): string {

@@ -27,11 +27,7 @@ export function promptText(text: string, attachments: Attachment[], notes: Map<s
   return `${head ? head + "\n\n" : ""}Attached files:\n${lines.join("\n")}`;
 }
 
-export function userMessage(
-  text: string,
-  attachments: Attachment[] = [],
-  read: (path: string) => Buffer = (p) => readFileSync(p),
-) {
+export function userMessage(text: string, attachments: Attachment[] = [], read: (path: string) => Buffer = (p) => readFileSync(p)) {
   const wrap = (content: unknown) => ({
     type: "user" as const,
     message: { role: "user" as const, content },

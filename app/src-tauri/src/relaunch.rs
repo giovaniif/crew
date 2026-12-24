@@ -10,21 +10,11 @@ use std::{
 pub fn schedule(bundle: &Path) -> io::Result<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
     let args: Vec<_> = args.iter().map(|arg| arg.as_os_str()).collect();
-    launch_after_exit(
-        Path::new("/usr/bin/open"),
-        std::process::id(),
-        bundle,
-        &args,
-    )?;
+    launch_after_exit(Path::new("/usr/bin/open"), std::process::id(), bundle, &args)?;
     Ok(())
 }
 
-fn launch_after_exit(
-    open: &Path,
-    old_pid: u32,
-    bundle: &Path,
-    args: &[&OsStr],
-) -> io::Result<Child> {
+fn launch_after_exit(open: &Path, old_pid: u32, bundle: &Path, args: &[&OsStr]) -> io::Result<Child> {
     let mut command = Command::new("/bin/sh");
     command
         .args([
@@ -47,12 +37,7 @@ fn launch_after_exit(
     if !args.is_empty() {
         command.arg("--args").args(args);
     }
-    command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .process_group(0)
-        .spawn()
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).process_group(0).spawn()
 }
 
 #[cfg(test)]
@@ -66,19 +51,11 @@ mod tests {
         fs::create_dir(&dir).unwrap();
         let open = dir.join("open");
         let recorded = dir.join("arguments");
-        fs::write(
-            &open,
-            "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.arguments\"\n",
-        )
-        .unwrap();
+        fs::write(&open, "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$0.arguments\"\n").unwrap();
         fs::set_permissions(&open, fs::Permissions::from_mode(0o700)).unwrap();
         let bundle = dir.join("Crew With Spaces.app");
-        let mut old = Command::new("/bin/sh")
-            .args(["-c", "exec sleep 10"])
-            .spawn()
-            .unwrap();
-        let mut relaunch =
-            launch_after_exit(&open, old.id(), &bundle, &[OsStr::new("an argument")]).unwrap();
+        let mut old = Command::new("/bin/sh").args(["-c", "exec sleep 10"]).spawn().unwrap();
+        let mut relaunch = launch_after_exit(&open, old.id(), &bundle, &[OsStr::new("an argument")]).unwrap();
         std::thread::sleep(Duration::from_millis(250));
         let early = relaunch.try_wait().unwrap().is_some();
         old.kill().unwrap();

@@ -274,11 +274,7 @@ impl Spec {
                 }
             }
         }
-        let cwd = std
-            .get_current_dir()
-            .map(Path::to_path_buf)
-            .or_else(|| std::env::current_dir().ok())
-            .map(|d| d.to_string_lossy().into_owned());
+        let cwd = std.get_current_dir().map(Path::to_path_buf).or_else(|| std::env::current_dir().ok()).map(|d| d.to_string_lossy().into_owned());
         Spec {
             program: std.get_program().to_string_lossy().into_owned(),
             args: std.get_args().map(|a| a.to_string_lossy().into_owned()).collect(),
@@ -483,13 +479,7 @@ fn launch(data: &Path, socket: &Path) -> Result<()> {
     }
     let log = std::fs::OpenOptions::new().create(true).append(true).open(data.join("keeper.log"))?;
     let mut cmd = std::process::Command::new(&exe);
-    cmd.arg("keeper")
-        .arg("--socket")
-        .arg(socket)
-        .current_dir("/")
-        .stdin(std::process::Stdio::null())
-        .stdout(log.try_clone()?)
-        .stderr(log);
+    cmd.arg("keeper").arg("--socket").arg(socket).current_dir("/").stdin(std::process::Stdio::null()).stdout(log.try_clone()?).stderr(log);
     unsafe {
         use std::os::unix::process::CommandExt;
         cmd.pre_exec(|| {

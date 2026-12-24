@@ -39,7 +39,10 @@ async fn a_phone_connection_updates_other_clients_and_survives_restart() {
 
 #[tokio::test]
 async fn push_registration_is_private_revocable_and_survives_reconnects() {
-    use ring::{rand::SystemRandom, signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING}};
+    use ring::{
+        rand::SystemRandom,
+        signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING},
+    };
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
 
@@ -61,13 +64,13 @@ async fn push_registration_is_private_revocable_and_survives_reconnects() {
     assert!(!error.to_string().contains(&token));
     phone.send(json!({"op":"mobile.connected","device":"TEST-Phone"})).await;
     phone.send(register.clone()).await;
-    let ack = phone.wait_for("subscribed", |m| m["op"]=="mobile.push" && m["enabled"]==true).await;
+    let ack = phone.wait_for("subscribed", |m| m["op"] == "mobile.push" && m["enabled"] == true).await;
     assert!(!ack.to_string().contains(&token));
     let file = sandbox.data().join("push-devices.json");
     assert_eq!(fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o600);
     assert!(fs::read_to_string(&file).unwrap().contains(&token));
     let mut desktop = daemon.client().await;
-    let visible = desktop.wait_for("snapshot", |m| m["op"]=="snapshot").await.to_string();
+    let visible = desktop.wait_for("snapshot", |m| m["op"] == "snapshot").await.to_string();
     assert!(!visible.contains(&token) && !visible.contains(install) && !visible.contains("keyPath"));
     assert!(!fs::read_to_string(sandbox.data().join("mobile.json")).unwrap().contains(&token));
     drop(phone);
@@ -78,14 +81,14 @@ async fn push_registration_is_private_revocable_and_survives_reconnects() {
     let mut phone = daemon.client().await;
     phone.send(json!({"op":"mobile.connected","device":"TEST-Phone"})).await;
     phone.send(json!({"op":"mobile.push","registration":install,"token":"bad"})).await;
-    phone.wait_for("invalid token refused", |m| m["op"]=="error" && m["for"]=="mobile.push").await;
+    phone.wait_for("invalid token refused", |m| m["op"] == "error" && m["for"] == "mobile.push").await;
     assert!(fs::read_to_string(&file).unwrap().contains(&token));
     let mut rotate = register;
     rotate["token"] = json!("cd".repeat(32));
     phone.send(rotate).await;
-    phone.wait_for("rotated", |m| m["op"]=="mobile.push" && m["enabled"]==true).await;
+    phone.wait_for("rotated", |m| m["op"] == "mobile.push" && m["enabled"] == true).await;
     assert!(!fs::read_to_string(&file).unwrap().contains(&token));
     phone.send(json!({"op":"mobile.push","registration":install,"token":null})).await;
-    phone.wait_for("removed", |m| m["op"]=="mobile.push" && m["enabled"]==false).await;
+    phone.wait_for("removed", |m| m["op"] == "mobile.push" && m["enabled"] == false).await;
     assert!(!fs::read_to_string(file).unwrap().contains(install));
 }

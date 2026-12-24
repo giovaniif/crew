@@ -10,7 +10,7 @@ test("accept or reject changed paragraphs without changing adjacent source bytes
     { before: "Keep me\n\n", after: "Keep me\n\n" },
     { before: "Remove me", after: "" },
   ]);
-  expect(blocks.map((block, index) => index === 0 ? block.before : block.after).join("")).toBe("Old paragraph\n\nKeep me\n\n");
+  expect(blocks.map((block, index) => (index === 0 ? block.before : block.after)).join("")).toBe("Old paragraph\n\nKeep me\n\n");
 });
 
 test("a proposal may contain a shorter Markdown fence, or remove the whole selection", () => {

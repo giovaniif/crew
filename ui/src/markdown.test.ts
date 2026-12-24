@@ -10,9 +10,7 @@ describe("fencedBlocks", () => {
     ]);
   });
   test("waits for the closing fence while streaming, including an empty block", () => {
-    expect(fencedBlocks("```mermaid\nflowchart LR\nA -->")).toEqual([
-      { kind: "code", language: "mermaid", body: "flowchart LR\nA -->", complete: false },
-    ]);
+    expect(fencedBlocks("```mermaid\nflowchart LR\nA -->")).toEqual([{ kind: "code", language: "mermaid", body: "flowchart LR\nA -->", complete: false }]);
     expect(fencedBlocks("```mermaid\n")).toEqual([{ kind: "code", language: "mermaid", body: "", complete: false }]);
     expect(fencedBlocks("```mermaid\n```\n")).toEqual([{ kind: "code", language: "mermaid", body: "", complete: true }]);
   });

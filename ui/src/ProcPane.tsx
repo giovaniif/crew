@@ -39,14 +39,15 @@ export function ProcPane(props: { meta: SessionMeta; state: State; actions: Acti
   };
 
   const blank = procsBlank(rows, connected);
-  if (blank !== null || !rows) return (
-    <div className="scroll pane-body" style={{ display: visible ? "flex" : "none" }}>
-      <div className="workspace-empty" role="status">
-        <Icon d="M3 12h4l3-8 4 16 3-8h4" size={20} />
-        <p>{blank}</p>
+  if (blank !== null || !rows)
+    return (
+      <div className="scroll pane-body" style={{ display: visible ? "flex" : "none" }}>
+        <div className="workspace-empty" role="status">
+          <Icon d="M3 12h4l3-8 4 16 3-8h4" size={20} />
+          <p>{blank}</p>
+        </div>
       </div>
-    </div>
-  );
+    );
   const tree = procTree(rows);
   return (
     <div className="scroll pane-body" style={{ display: visible ? "flex" : "none" }}>

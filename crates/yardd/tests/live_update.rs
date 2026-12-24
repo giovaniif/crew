@@ -75,7 +75,10 @@ async fn codex_turn_goes_on(how: How) {
     let sid = c.create(&sb.folder("proj"), "[steps] TEST-long job", json!({})).await;
     c.wait_event(&sid, "tool_started", 0).await;
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-also this" })).await;
-    c.wait_for("the message queued", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())).await;
+    c.wait_for("the message queued", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())
+    })
+    .await;
     wait_saved_pending(&sb, &sid);
     drop(c);
     let d = restart(&sb, d, how);
@@ -208,7 +211,10 @@ async fn opencode_turn_goes_on(how: How) {
     let delta = c.wait_event(&sid, "assistant_delta", 0).await;
     assert_eq!(delta["text"], "Echo: ");
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-queued" })).await;
-    c.wait_for("the message queued", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())).await;
+    c.wait_for("the message queued", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_some_and(|p| !p.is_empty())
+    })
+    .await;
     wait_saved_pending(&sb, &sid);
     drop(c);
     let d = restart(&sb, d, how);

@@ -117,7 +117,9 @@ describe("metersFor", () => {
 
   test("Claude: a window with no utilization is not a meter; overage windows are not shown", () => {
     const meters = metersFor("claude", {
-      claude: { windows: { five_hour: { utilization: null, resetsAt: 1 }, overage: { utilization: 0.9, resetsAt: 1 }, seven_day: { utilization: 0.2, resetsAt: 1 } } },
+      claude: {
+        windows: { five_hour: { utilization: null, resetsAt: 1 }, overage: { utilization: 0.9, resetsAt: 1 }, seven_day: { utilization: 0.2, resetsAt: 1 } },
+      },
     });
     expect(meters.map((m) => m.label)).toEqual(["Week"]);
   });
@@ -131,7 +133,9 @@ describe("metersFor", () => {
   });
 
   test("meters carry their threshold level", () => {
-    const meters = metersFor("claude", { claude: { windows: { five_hour: { utilization: 0.95, resetsAt: null }, seven_day: { utilization: 0.75, resetsAt: null } } } });
+    const meters = metersFor("claude", {
+      claude: { windows: { five_hour: { utilization: 0.95, resetsAt: null }, seven_day: { utilization: 0.75, resetsAt: null } } },
+    });
     expect(meters.map((m) => m.level)).toEqual(["high", "warn"]);
   });
 });
@@ -245,13 +249,23 @@ describe("stripGroups", () => {
   });
 });
 
-
 test("OpenCode and Grok accounts are listed with or without reports", () => {
-  expect(stripGroups([{ host: "local", usage: {}, accounts: [
-    { id: "g", engine: "gemini", name: "Work" },
-    { id: "o", engine: "opencode", name: "Work" },
-    { id: "x", engine: "grok", name: "Work" },
-  ] }], ["claude", "codex", "opencode", "grok", "gemini"]).map((g) => `${g.engine}:${g.account ?? "Default"}:${g.reported}`)).toEqual(["opencode:Default:false", "opencode:Work:false", "grok:Default:false", "grok:Work:false"]);
+  expect(
+    stripGroups(
+      [
+        {
+          host: "local",
+          usage: {},
+          accounts: [
+            { id: "g", engine: "gemini", name: "Work" },
+            { id: "o", engine: "opencode", name: "Work" },
+            { id: "x", engine: "grok", name: "Work" },
+          ],
+        },
+      ],
+      ["claude", "codex", "opencode", "grok", "gemini"],
+    ).map((g) => `${g.engine}:${g.account ?? "Default"}:${g.reported}`),
+  ).toEqual(["opencode:Default:false", "opencode:Work:false", "grok:Default:false", "grok:Work:false"]);
 });
 
 test("the Subscriptions note names every engine without plan limits", () => {

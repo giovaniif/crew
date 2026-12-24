@@ -9,9 +9,16 @@ const models: Models = {
 };
 beforeEach(() => {
   const values = new Map<string, string>();
-  globalThis.localStorage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } } as Storage;
+  globalThis.localStorage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  } as Storage;
 });
-afterEach(() => { globalThis.localStorage = original; });
+afterEach(() => {
+  globalThis.localStorage = original;
+});
 
 describe("session defaults", () => {
   test("remembers a remote host, source repository, model and effort together", () => {

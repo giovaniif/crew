@@ -1,5 +1,20 @@
 import { describe, expect, test } from "bun:test";
-import { canSteer, ENGINES, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelsForAccount, pickerEngines, providerName, queuedHint, reviewEngine, shownEffort } from "./engines";
+import {
+  canSteer,
+  ENGINES,
+  ENGINE_INSTALL,
+  ENGINE_LABEL,
+  ENGINE_LOGIN,
+  ENGINE_NAME,
+  modelGroups,
+  modelLabel,
+  modelsForAccount,
+  pickerEngines,
+  providerName,
+  queuedHint,
+  reviewEngine,
+  shownEffort,
+} from "./engines";
 import type { ModelInfo, Models } from "./protocol";
 
 const m = (id: string): ModelInfo => ({ id, name: id, efforts: [] });
@@ -50,7 +65,6 @@ describe("engines", () => {
   });
 });
 
-
 test("Gemini and Antigravity are offered on hosts that have them and support steering", () => {
   expect(ENGINES).toContain("gemini");
   expect(ENGINES.at(-1)).toBe("antigravity");
@@ -83,7 +97,10 @@ describe("OpenCode model labels", () => {
 
   test("the catalog groups by provider without changing model order", () => {
     const models = [m("opencode/gpt-5.5"), m("openai/gpt-5.5"), m("opencode/grok-4.7")];
-    expect(modelGroups("opencode", models).map((g) => [g.name, g.models.length])).toEqual([["OpenCode", 2], ["OpenAI", 1]]);
+    expect(modelGroups("opencode", models).map((g) => [g.name, g.models.length])).toEqual([
+      ["OpenCode", 2],
+      ["OpenAI", 1],
+    ]);
     expect(modelGroups("codex", models)[0].models).toEqual(models);
   });
 });

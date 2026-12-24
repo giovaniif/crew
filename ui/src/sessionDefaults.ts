@@ -8,15 +8,21 @@ export interface Choice {
   effort: string;
 }
 
-export const cwdKey = (host: string) => host === "local" ? "yard.cwd" : `yard.cwd.${host}`;
+export const cwdKey = (host: string) => (host === "local" ? "yard.cwd" : `yard.cwd.${host}`);
 const choiceKey = (host: string) => `yard.choice.${host}`;
 const recentKey = (host: string) => `yard.recent.${host}`;
 
 function read(key: string): string | null {
-  try { return localStorage.getItem(key); } catch { return null; }
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 function write(key: string, value: string) {
-  try { localStorage.setItem(key, value); } catch { }
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
 }
 
 export const loadHost = () => loadDefaults("sessions")?.host || read("yard.host") || "local";
@@ -31,14 +37,16 @@ export function readRecent(host: string): string[] {
   try {
     const list = JSON.parse(read(recentKey(host)) ?? "[]");
     return Array.isArray(list) ? list.filter((p) => typeof p === "string" && !isAgentHome(p)) : [];
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 }
 
 export function validChoice(models: Models, wanted: Choice): Choice {
   if (!Object.values(models).some((list) => list?.length)) return wanted;
   const engine = models[wanted.engine]?.length ? wanted.engine : ENGINES.find((e) => models[e]?.length)!;
   const model = models[engine]!.find((m) => m.id === wanted.model) ?? models[engine]![0];
-  const effort = wanted.model && model.efforts.includes(wanted.effort) ? wanted.effort : model.defaultEffort ?? model.efforts[0] ?? "";
+  const effort = wanted.model && model.efforts.includes(wanted.effort) ? wanted.effort : (model.defaultEffort ?? model.efforts[0] ?? "");
   return { engine, model: model.id, effort };
 }
 
@@ -49,7 +57,7 @@ export function loadChoice(models: Models, host = "local", wanted = host): Choic
     try {
       const saved = JSON.parse(read(key) ?? "null");
       if (saved && ENGINES.includes(saved.engine) && typeof saved.model === "string" && typeof saved.effort === "string") return validChoice(models, saved);
-    } catch { }
+    } catch {}
   }
   return validChoice(models, { engine: "claude", model: "", effort: "medium" });
 }

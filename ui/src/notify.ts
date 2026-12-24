@@ -138,8 +138,7 @@ export interface Note {
 const KEY = "yard.notifications";
 export const isEnabled = () => localStorage.getItem(KEY) === "on";
 
-const tauriInvoke = (): ((cmd: string, args?: object) => Promise<unknown>) | undefined =>
-  (window as any).__TAURI__?.core?.invoke;
+const tauriInvoke = (): ((cmd: string, args?: object) => Promise<unknown>) | undefined => (window as any).__TAURI__?.core?.invoke;
 
 export async function enable(): Promise<"on" | "blocked" | "unsupported"> {
   if (inMobileApp()) {
@@ -246,7 +245,9 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
     if (invoke) {
       try {
         const clicks = await listen();
-        await invoke("plugin:notification|notify", { options: { title: note.title, body: note.body, extra: note.sessionId ? { sessionId: note.sessionId } : {} } });
+        await invoke("plugin:notification|notify", {
+          options: { title: note.title, body: note.body, extra: note.sessionId ? { sessionId: note.sessionId } : {} },
+        });
         lastDesktop = !clicks && note.sessionId ? { sessionId: note.sessionId, at: Date.now() } : null;
       } catch (err) {
         console.error("notification failed", err);

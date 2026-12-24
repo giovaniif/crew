@@ -18,11 +18,7 @@ fn root() -> PathBuf {
 
 pub fn sanitize(name: &str) -> String {
     let last = name.rsplit(['/', '\\']).find(|s| !s.trim().is_empty()).unwrap_or("");
-    let cleaned: String = last
-        .chars()
-        .filter(|c| !c.is_control())
-        .map(|c| if c == ':' { '_' } else { c })
-        .collect();
+    let cleaned: String = last.chars().filter(|c| !c.is_control()).map(|c| if c == ':' { '_' } else { c }).collect();
     let cleaned = cleaned.trim().trim_start_matches(['.', '-', ' ']);
     let mut out: String = cleaned.chars().take(120).collect();
     if cleaned.chars().count() > 120 {
@@ -72,11 +68,7 @@ pub fn is_inline_image(attachment: &Value) -> bool {
 }
 
 fn over_cap(name: &str, size: usize) -> anyhow::Error {
-    anyhow::anyhow!(
-        "{name} is too large to attach ({}). The limit is {}.",
-        human_size(size as u64),
-        human_size(MAX_BYTES as u64)
-    )
+    anyhow::anyhow!("{name} is too large to attach ({}). The limit is {}.", human_size(size as u64), human_size(MAX_BYTES as u64))
 }
 
 pub fn human_size(bytes: u64) -> String {
@@ -96,9 +88,7 @@ pub fn put(app: &App, msg: &Value) -> Result<Value> {
     if approx > MAX_BYTES + 3 {
         return Err(over_cap(&name, approx));
     }
-    let bytes = base64::engine::general_purpose::STANDARD
-        .decode(data)
-        .context("the file data is not valid base64")?;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(data).context("the file data is not valid base64")?;
     if bytes.len() > MAX_BYTES {
         return Err(over_cap(&name, bytes.len()));
     }
@@ -182,10 +172,7 @@ pub fn get(app: &App, sid: &str, id: &str) -> Result<Value> {
     let known = {
         let map = app.sessions.lock().unwrap();
         let s = map.get(sid).context("no such session")?;
-        s.events.iter().any(|e| {
-            e["type"] == "user_message"
-                && e["attachments"].as_array().is_some_and(|l| l.iter().any(|a| a["id"] == id))
-        })
+        s.events.iter().any(|e| e["type"] == "user_message" && e["attachments"].as_array().is_some_and(|l| l.iter().any(|a| a["id"] == id)))
     };
     if !known {
         bail!("this session has no attachment {id}");

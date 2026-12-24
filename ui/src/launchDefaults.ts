@@ -32,10 +32,7 @@ export function loadDefaults(target: DefaultTarget): LaunchDefaults | null {
   }
 }
 
-export function saveDefaults(
-  target: DefaultTarget,
-  value: LaunchDefaults | null,
-): boolean {
+export function saveDefaults(target: DefaultTarget, value: LaunchDefaults | null): boolean {
   try {
     if (value) localStorage.setItem(key(target), JSON.stringify(value));
     else localStorage.removeItem(key(target));

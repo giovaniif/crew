@@ -8,7 +8,21 @@ import { slackMe, type Actions, type State } from "./store";
 import type { SlackSearchHit, SessionMeta } from "./protocol";
 import { navigationEntries, selectedIndex, type Attention, type NavigationEntry } from "./navigation";
 
-export function NavigationPalette({ state, actions, markFor, attention, onPick, onClose }: { state: State; actions: Actions; markFor(session: SessionMeta): RowState; attention(session: SessionMeta): Attention | undefined; onPick(entry: NavigationEntry): void; onClose(): void }) {
+export function NavigationPalette({
+  state,
+  actions,
+  markFor,
+  attention,
+  onPick,
+  onClose,
+}: {
+  state: State;
+  actions: Actions;
+  markFor(session: SessionMeta): RowState;
+  attention(session: SessionMeta): Attention | undefined;
+  onPick(entry: NavigationEntry): void;
+  onClose(): void;
+}) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -19,7 +33,9 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; };
+    return () => {
+      alive.current = false;
+    };
   }, []);
   const connected = state.slack?.personalInbox && state.connected && slackMe(state)?.step === "ready";
   const search = query.trim();
@@ -27,19 +43,26 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
     if (!connected || search.length < 2) return;
     let live = true;
     const timer = setTimeout(() => {
-      void actions.slackSearch(search).then((messages) => { if (live) setResults({ query: search, messages }); });
+      void actions.slackSearch(search).then((messages) => {
+        if (live) setResults({ query: search, messages });
+      });
     }, 180);
-    return () => { live = false; clearTimeout(timer); };
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, [search, connected, state.slackFrom]);
   const rows = navigationEntries(Object.values(state.sessions), state, query, attention, markFor);
   if (connected && search.length >= 2 && results?.query === search) {
-    const slackRows = results.messages.map((m): NavigationEntry => ({
-      id: `slack-message-${m.team}/${m.channel}/${m.latest}`,
-      title: m.preview,
-      detail: [m.conversation, m.author, "Slack message"].filter(Boolean).join(" · "),
-      group: "Slack",
-      route: { page: "slack", team: m.team, channel: m.channel, thread: m.thread, focus: m.latest },
-    }));
+    const slackRows = results.messages.map(
+      (m): NavigationEntry => ({
+        id: `slack-message-${m.team}/${m.channel}/${m.latest}`,
+        title: m.preview,
+        detail: [m.conversation, m.author, "Slack message"].filter(Boolean).join(" · "),
+        group: "Slack",
+        route: { page: "slack", team: m.team, channel: m.channel, thread: m.thread, focus: m.latest },
+      }),
+    );
     const index = rows.findIndex((r) => r.group === "Slack");
     rows.splice(index < 0 ? Math.min(3, rows.length) : index, 0, ...slackRows);
   }
@@ -51,7 +74,10 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
       const reply = await actions.slackOpenThread(route.team, route.channel);
       if (!alive.current) return;
       setOpening(false);
-      if (reply.error) { setError(reply.error); return; }
+      if (reply.error) {
+        setError(reply.error);
+        return;
+      }
     }
     onPick(entry);
   };
@@ -80,7 +106,8 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
     } else if (e.key === "Tab") {
       const controls = dialog.current?.querySelectorAll<HTMLElement>("input, button[aria-label=Close]");
       if (!controls?.length) return;
-      const first = controls[0], last = controls[controls.length - 1];
+      const first = controls[0],
+        last = controls[controls.length - 1];
       if ((e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
         e.preventDefault();
         (e.shiftKey ? last : first).focus();
@@ -103,14 +130,24 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
             placeholder="Search Crew…"
             spellCheck={false}
             value={query}
-            onChange={(e) => { setQuery(e.target.value); setActive(null); }}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(null);
+            }}
           />
-          <button type="button" className="btn-text" aria-label="Close" onClick={onClose}><span className="navigation-esc">Esc</span><span className="navigation-cancel">Cancel</span></button>
+          <button type="button" className="btn-text" aria-label="Close" onClick={onClose}>
+            <span className="navigation-esc">Esc</span>
+            <span className="navigation-cancel">Cancel</span>
+          </button>
         </header>
         <div id={listId} className="navigation-results" role="listbox" aria-label="Sessions and pages">
           {rows.map((entry, i) => (
             <div key={entry.id}>
-              {rows[i - 1]?.group !== entry.group && <div className="list-head" aria-hidden="true">{entry.group}</div>}
+              {rows[i - 1]?.group !== entry.group && (
+                <div className="list-head" aria-hidden="true">
+                  {entry.group}
+                </div>
+              )}
               <button
                 type="button"
                 className={`picker-item navigation-option ${selected === i ? "active" : ""}`}
@@ -130,18 +167,44 @@ export function NavigationPalette({ state, actions, markFor, attention, onPick, 
                 )}
                 <span className="navigation-copy">
                   <span className="navigation-title">{entry.title}</span>
-                  <span className="navigation-detail muted small">{entry.detail}{entry.mark && entry.mark !== "idle" ? ` · ${ROW_LABEL[entry.mark]}` : ""}</span>
+                  <span className="navigation-detail muted small">
+                    {entry.detail}
+                    {entry.mark && entry.mark !== "idle" ? ` · ${ROW_LABEL[entry.mark]}` : ""}
+                  </span>
                 </span>
               </button>
             </div>
           ))}
         </div>
-        {error && <p className="navigation-empty bad" role="alert">{error}</p>}
-        {opening && <p className="navigation-empty muted" role="status">Opening Slack…</p>}
-        {connected && search.length >= 2 && results?.query !== search && <p className="navigation-empty muted" role="status">Searching Slack…</p>}
-        {!rows.length && !(connected && search.length >= 2 && results?.query !== search) && <p className="navigation-empty muted" role="status">No results.</p>}
-        {!state.connected && <p className="muted small" role="status">Connecting to sessions…</p>}
-        <footer className="navigation-footer muted small"><span>↑ ↓ to navigate</span><span>Enter to open</span></footer>
+        {error && (
+          <p className="navigation-empty bad" role="alert">
+            {error}
+          </p>
+        )}
+        {opening && (
+          <p className="navigation-empty muted" role="status">
+            Opening Slack…
+          </p>
+        )}
+        {connected && search.length >= 2 && results?.query !== search && (
+          <p className="navigation-empty muted" role="status">
+            Searching Slack…
+          </p>
+        )}
+        {!rows.length && !(connected && search.length >= 2 && results?.query !== search) && (
+          <p className="navigation-empty muted" role="status">
+            No results.
+          </p>
+        )}
+        {!state.connected && (
+          <p className="muted small" role="status">
+            Connecting to sessions…
+          </p>
+        )}
+        <footer className="navigation-footer muted small">
+          <span>↑ ↓ to navigate</span>
+          <span>Enter to open</span>
+        </footer>
       </div>
     </div>,
     document.body,

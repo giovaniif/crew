@@ -116,17 +116,12 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
         </div>
       ) : record && notionPanel && !notionConsent ? (
         <div className="widget-note">
-          <button type="button" className="btn" onClick={() => setNotionConsent(true)}>Open Notion preview</button>
+          <button type="button" className="btn" onClick={() => setNotionConsent(true)}>
+            Open Notion preview
+          </button>
         </div>
       ) : source ? (
-        <iframe
-          ref={frame}
-          title={label}
-          className="widget-frame"
-          {...source}
-          referrerPolicy="no-referrer"
-          style={{ height }}
-        />
+        <iframe ref={frame} title={label} className="widget-frame" {...source} referrerPolicy="no-referrer" style={{ height }} />
       ) : (
         <div className="widget-note muted small" style={{ height: START_HEIGHT }}>
           Loading {label}…

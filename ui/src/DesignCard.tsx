@@ -72,10 +72,17 @@ export function accountFacts(account: string, engines: EngineStates | undefined,
   const e = account === DEFAULT_ACCOUNT ? engines?.claude : engines?.accounts?.[account];
   const meters = metersFor("claude", usageForAccount(usage, "claude", account), now)
     .filter((m) => m.key === "five_hour" || m.key === "seven_day")
-    .map((m) => ({ label: m.key === "five_hour" ? ("5h" as const) : ("Week" as const), left: Math.round(100 - m.percent), level: m.level, resetsAt: m.resetsAt }));
+    .map((m) => ({
+      label: m.key === "five_hour" ? ("5h" as const) : ("Week" as const),
+      left: Math.round(100 - m.percent),
+      level: m.level,
+      resetsAt: m.resetsAt,
+    }));
   const tight = meters.find((m) => m.level !== "ok");
-  const low = tight ? `Low on ${tight.label === "5h" ? "5-hour" : "weekly"} usage${tight.resetsAt ? `, resets ${timeOfDay.format(tight.resetsAt)}` : ""}` : null;
-  return { plan: planName(e?.plan), login: e?.loggedIn ? e.account ?? null : null, loggedOut: e?.loggedIn === false, meters, low };
+  const low = tight
+    ? `Low on ${tight.label === "5h" ? "5-hour" : "weekly"} usage${tight.resetsAt ? `, resets ${timeOfDay.format(tight.resetsAt)}` : ""}`
+    : null;
+  return { plan: planName(e?.plan), login: e?.loggedIn ? (e.account ?? null) : null, loggedOut: e?.loggedIn === false, meters, low };
 }
 
 const repoName = (meta: SessionMeta) => (meta.repo || meta.cwd).replace(/\/+$/, "").split("/").pop() || meta.cwd;
@@ -90,12 +97,25 @@ function AccountList({ accounts, meta, state, actions, onPick }: { accounts: Acc
         const off = a.available === false || f.loggedOut;
         return (
           <label key={a.account} className={`design-account ${off ? "off" : ""}`}>
-            <input type="radio" name={`design-account-${meta.id}`} value={a.account} checked={accounts.account === a.account} disabled={off}
-              onChange={() => { accounts.setAccount(a.account); onPick?.(); }} />
+            <input
+              type="radio"
+              name={`design-account-${meta.id}`}
+              value={a.account}
+              checked={accounts.account === a.account}
+              disabled={off}
+              onChange={() => {
+                accounts.setAccount(a.account);
+                onPick?.();
+              }}
+            />
             <span className="design-account-main">
               <span className="design-account-top">
                 <span className="design-account-name">{a.name}</span>
-                {f.login && <span className="muted small mono design-login" title={f.login}>{f.login}</span>}
+                {f.login && (
+                  <span className="muted small mono design-login" title={f.login}>
+                    {f.login}
+                  </span>
+                )}
                 {f.plan && <span className="design-plan small">{f.plan}</span>}
               </span>
               {f.meters.length > 0 && !f.loggedOut && (
@@ -103,14 +123,21 @@ function AccountList({ accounts, meta, state, actions, onPick }: { accounts: Acc
                   {f.meters.map((m) => (
                     <span key={m.label} className="design-meter">
                       <span className="muted">{m.label}</span>
-                      <span className={`design-bar ${m.level}`} aria-hidden="true"><span style={{ width: `${m.left}%` }} /></span>
+                      <span className={`design-bar ${m.level}`} aria-hidden="true">
+                        <span style={{ width: `${m.left}%` }} />
+                      </span>
                       <span>{m.left}% left</span>
                     </span>
                   ))}
                 </span>
               )}
               {f.loggedOut ? (
-                <span className="bad small">Not logged in · <button type="button" className="btn-text btn-small design-relogin" onClick={() => actions.go({ page: "hosts", tab: "engines" })}>Log in</button></span>
+                <span className="bad small">
+                  Not logged in ·{" "}
+                  <button type="button" className="btn-text btn-small design-relogin" onClick={() => actions.go({ page: "hosts", tab: "engines" })}>
+                    Log in
+                  </button>
+                </span>
               ) : a.available === false ? (
                 <span className="muted small">Can't make Claude Design projects</span>
               ) : a.available === true ? (
@@ -145,7 +172,15 @@ function AccountPicker({ accounts, meta, state, actions }: { accounts: Accounts;
   const plan = row ? accountFacts(row.account, state.engines[hostOf(meta)], {}, 0).plan : null;
   return (
     <>
-      <button ref={anchor} type="button" className="btn select-trigger design-pick" aria-label="Design account" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        ref={anchor}
+        type="button"
+        className="btn select-trigger design-pick"
+        aria-label="Design account"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
         <EngineIcon engine="claude" size={14} />
         <span>{row ? `${row.name}${plan ? ` · ${plan}` : ""}` : "Pick an account"}</span>
         <Icon d="m6 9 6 6 6-6" size={12} />
@@ -211,7 +246,9 @@ function OpenCard({ item, meta, state, actions }: { item: Card; meta: SessionMet
   return (
     <div className="connect design-card" role="group" aria-label="Design with Claude">
       <div className="connect-head">
-        <span className="design-mark" aria-hidden="true"><EngineIcon engine="claude" size={18} /></span>
+        <span className="design-mark" aria-hidden="true">
+          <EngineIcon engine="claude" size={18} />
+        </span>
         <div className="connect-title">
           <strong>This is design work</strong>
           <span className="muted">Claude has the design taste: start a Claude design sub-session?</span>
@@ -220,40 +257,80 @@ function OpenCard({ item, meta, state, actions }: { item: Card; meta: SessionMet
       <div className="design-brief">
         <div className="design-brief-head">
           <span className="muted small">Brief, drafted by {engine}</span>
-          <button className="btn-text btn-small" onClick={() => setEditing(true)}>Edit</button>
+          <button className="btn-text btn-small" onClick={() => setEditing(true)}>
+            Edit
+          </button>
         </div>
         <p className="design-brief-text">{item.brief}</p>
         <span className="muted small">{briefSummary(brief)}</span>
       </div>
       {item.files.length > 0 && (
         <div className="design-files" aria-label="Files for the designer">
-          {item.files.map((f) => <code key={f} className="design-file" title={f}>{f.split("/").pop()}</code>)}
+          {item.files.map((f) => (
+            <code key={f} className="design-file" title={f}>
+              {f.split("/").pop()}
+            </code>
+          ))}
         </div>
       )}
       <div className="design-run">
-        {accounts.rows === null && !accounts.error && <span className="muted small" role="status">Checking Claude accounts…</span>}
-        {accounts.error && <span className="bad small" role="alert">{accounts.error}</span>}
+        {accounts.rows === null && !accounts.error && (
+          <span className="muted small" role="status">
+            Checking Claude accounts…
+          </span>
+        )}
+        {accounts.error && (
+          <span className="bad small" role="alert">
+            {accounts.error}
+          </span>
+        )}
         {accounts.usable.length > 0 && <AccountPicker accounts={accounts} meta={meta} state={state} actions={actions} />}
         {none && <span className="muted small">No Claude account here can make Claude Design projects.</span>}
         <span className="muted small">Opus 5.5</span>
       </div>
-      {error && <div className="small error-line" role="alert">{error}</div>}
+      {error && (
+        <div className="small error-line" role="alert">
+          {error}
+        </div>
+      )}
       <div className="connect-actions">
         <button className="btn-primary btn-claude" disabled={busy || !accounts.account || none} onClick={() => void start()}>
           {busy ? "Starting…" : "Design with Claude"}
         </button>
-        <button className="btn" disabled={busy} onClick={() => actions.declineDesign(meta.id, item.requestId)}>Keep it in {engine}</button>
+        <button className="btn" disabled={busy} onClick={() => actions.declineDesign(meta.id, item.requestId)}>
+          Keep it in {engine}
+        </button>
       </div>
       {editing && (
-        <DesignBriefDialog session={meta} state={state} actions={actions} initial={brief} requestId={item.requestId} drafter={engine} onClose={() => setEditing(false)} />
+        <DesignBriefDialog
+          session={meta}
+          state={state}
+          actions={actions}
+          initial={brief}
+          requestId={item.requestId}
+          drafter={engine}
+          onClose={() => setEditing(false)}
+        />
       )}
     </div>
   );
 }
 
-const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+const lines = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
 
-export function DesignBriefDialog({ session, state, actions, initial, requestId, drafter, onClose }: {
+export function DesignBriefDialog({
+  session,
+  state,
+  actions,
+  initial,
+  requestId,
+  drafter,
+  onClose,
+}: {
   session: SessionMeta;
   state: State;
   actions: Actions;
@@ -277,16 +354,26 @@ export function DesignBriefDialog({ session, state, actions, initial, requestId,
     if (!ready) return;
     setBusy(true);
     setError(null);
-    const r = await actions.startDesign(session.id, { brief: goal.trim(), screens: lines(screens), sizes, directions, files: lines(files) }, accounts.account, requestId, accounts.remember);
+    const r = await actions.startDesign(
+      session.id,
+      { brief: goal.trim(), screens: lines(screens), sizes, directions, files: lines(files) },
+      accounts.account,
+      requestId,
+      accounts.remember,
+    );
     setBusy(false);
     if ("error" in r) setError(r.error);
     else onClose();
   };
-  const toggleSize = (id: string) => setSizes((now) => (now.includes(id) ? now.filter((s) => s !== id) : DESIGN_SIZES.map((s) => s.id).filter((s) => s === id || now.includes(s))));
+  const toggleSize = (id: string) =>
+    setSizes((now) => (now.includes(id) ? now.filter((s) => s !== id) : DESIGN_SIZES.map((s) => s.id).filter((s) => s === id || now.includes(s))));
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
-        className="modal design-dialog" role="dialog" aria-modal="true" aria-label="Brief for Claude"
+        className="modal design-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Brief for Claude"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -296,25 +383,51 @@ export function DesignBriefDialog({ session, state, actions, initial, requestId,
           <EngineIcon engine="claude" size={18} />
           <div className="design-dialog-title">
             <h2>Brief for Claude</h2>
-            <span className="muted small">A new design sub-session under {session.title}{drafter ? `, from ${drafter}'s draft` : ""}</span>
+            <span className="muted small">
+              A new design sub-session under {session.title}
+              {drafter ? `, from ${drafter}'s draft` : ""}
+            </span>
           </div>
         </div>
         <div className="design-field">
           <span className="muted small">Account</span>
-          {accounts.rows === null && !accounts.error && <span className="muted small" role="status">Checking Claude accounts…</span>}
-          {accounts.error && <span className="bad small" role="alert">{accounts.error}</span>}
+          {accounts.rows === null && !accounts.error && (
+            <span className="muted small" role="status">
+              Checking Claude accounts…
+            </span>
+          )}
+          {accounts.error && (
+            <span className="bad small" role="alert">
+              {accounts.error}
+            </span>
+          )}
           {accounts.rows && <AccountList accounts={accounts} meta={session} state={state} actions={actions} />}
           {accounts.rows && <RememberBox accounts={accounts} meta={session} />}
           <span className="muted small">{ORG_NOTE} The account cannot change during the design.</span>
         </div>
         <label className="design-field">
           <span className="muted small">Goal</span>
-          <textarea className="field" aria-label="Goal" rows={4} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="What to design, for whom, and what good looks like. Name what must not change." autoFocus />
+          <textarea
+            className="field"
+            aria-label="Goal"
+            rows={4}
+            value={goal}
+            onChange={(e) => setGoal(e.target.value)}
+            placeholder="What to design, for whom, and what good looks like. Name what must not change."
+            autoFocus
+          />
         </label>
         <div className="design-two">
           <label className="design-field">
             <span className="muted small">Screens, one per line</span>
-            <textarea className="field" aria-label="Screens" rows={3} value={screens} onChange={(e) => setScreens(e.target.value)} placeholder={"Billing overview\nInvoices, empty state"} />
+            <textarea
+              className="field"
+              aria-label="Screens"
+              rows={3}
+              value={screens}
+              onChange={(e) => setScreens(e.target.value)}
+              placeholder={"Billing overview\nInvoices, empty state"}
+            />
           </label>
           <div className="design-field">
             <span className="muted small">Sizes</span>
@@ -330,21 +443,40 @@ export function DesignBriefDialog({ session, state, actions, initial, requestId,
             <span className="muted small">Directions</span>
             <div className="segmented design-directions" role="group" aria-label="Directions">
               {[1, 2, 3, 4].map((n) => (
-                <button key={n} type="button" aria-pressed={directions === n} onClick={() => setDirections(n)}>{n}</button>
+                <button key={n} type="button" aria-pressed={directions === n} onClick={() => setDirections(n)}>
+                  {n}
+                </button>
               ))}
             </div>
           </div>
         </div>
         <label className="design-field">
           <span className="muted small">Files to read first, one per line</span>
-          <textarea className="field mono" aria-label="Files to read first" rows={2} value={files} onChange={(e) => setFiles(e.target.value)} placeholder="src/routes/billing/BillingPage.tsx" />
+          <textarea
+            className="field mono"
+            aria-label="Files to read first"
+            rows={2}
+            value={files}
+            onChange={(e) => setFiles(e.target.value)}
+            placeholder="src/routes/billing/BillingPage.tsx"
+          />
         </label>
-        {error && <div className="small error-line" role="alert">{error}</div>}
+        {error && (
+          <div className="small error-line" role="alert">
+            {error}
+          </div>
+        )}
         <div className="row design-foot">
-          <span className="muted small">The result comes back to {session.title} for {engine} to build.</span>
+          <span className="muted small">
+            The result comes back to {session.title} for {engine} to build.
+          </span>
           <span className="spacer" />
-          <button type="button" className="btn-text" onClick={onClose}>Cancel</button>
-          <button className="btn-primary btn-claude" disabled={!ready}>{busy ? "Starting…" : "Start design"}</button>
+          <button type="button" className="btn-text" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn-primary btn-claude" disabled={!ready}>
+            {busy ? "Starting…" : "Start design"}
+          </button>
         </div>
       </form>
     </div>
@@ -368,10 +500,9 @@ export function frameLabel(name: string): string {
 export function designProgress(d: DesignState, running: boolean) {
   const last = d.rounds[d.rounds.length - 1];
   const saved = new Set(last?.frames.map((f) => f.name) ?? []);
-  const ready = new Set(running ? d.ready ?? [] : []);
+  const ready = new Set(running ? (d.ready ?? []) : []);
   const grid: string[] = [];
-  if (d.directions && d.sizes?.length)
-    for (const letter of "ABCD".slice(0, d.directions)) for (const size of d.sizes) grid.push(`${letter}-${size}.html`);
+  if (d.directions && d.sizes?.length) for (const letter of "ABCD".slice(0, d.directions)) for (const size of d.sizes) grid.push(`${letter}-${size}.html`);
   const extra = [...(last?.frames.map((f) => f.name) ?? []), ...ready].filter((n, i, all) => !grid.includes(n) && all.indexOf(n) === i);
   const names = [...grid, ...extra];
   let drafting = false;
@@ -428,7 +559,19 @@ export function continueOn(rows: DesignAccount[], current: string): DesignAccoun
   return rows.filter((a) => a.account !== current && a.available !== false).sort((a, b) => left(a) - left(b))[0] ?? null;
 }
 
-function OutOfUsage({ child, account, progress, state, actions }: { child: SessionMeta; account: string; progress: ReturnType<typeof designProgress>; state: State; actions: Actions }) {
+function OutOfUsage({
+  child,
+  account,
+  progress,
+  state,
+  actions,
+}: {
+  child: SessionMeta;
+  account: string;
+  progress: ReturnType<typeof designProgress>;
+  state: State;
+  actions: Actions;
+}) {
   const limit = child.design!.limit!;
   const accounts = useDesignAccounts(child.id, actions);
   const [waiting, setWaiting] = useState(false);
@@ -450,7 +593,8 @@ function OutOfUsage({ child, account, progress, state, actions }: { child: Sessi
       <strong>{limitTitle(account, limit)}</strong>
       {progress.total > 0 && (
         <span className="small">
-          Paused at {progress.done} of {progress.total} frames.{missing.length > 0 && ` ${missing.join(", ")} ${missing.length === 1 ? "was" : "were"} not started.`}
+          Paused at {progress.done} of {progress.total} frames.
+          {missing.length > 0 && ` ${missing.join(", ")} ${missing.length === 1 ? "was" : "were"} not started.`}
         </span>
       )}
       {waiting ? (
@@ -468,12 +612,15 @@ function OutOfUsage({ child, account, progress, state, actions }: { child: Sessi
             </span>
           )}
           <span className="spacer" />
-          <button className="btn" onClick={() => setWaiting(true)}>Wait for reset</button>
+          <button className="btn" onClick={() => setWaiting(true)}>
+            Wait for reset
+          </button>
         </div>
       )}
       {to && !waiting && (
         <span className="muted small">
-          Starts a new design sub-session on {to.name} with the brief and the frames so far. Claude Design starts a new project in {to.name}'s claude.ai; {account}'s stays where it is.
+          Starts a new design sub-session on {to.name} with the brief and the frames so far. Claude Design starts a new project in {to.name}'s claude.ai;{" "}
+          {account}'s stays where it is.
         </span>
       )}
       {accounts.rows && !to && !waiting && <span className="muted small">No other Claude account here can design. Wait for the reset.</span>}
@@ -489,8 +636,18 @@ export function DesignLive({ child, state, actions }: { child: SessionMeta; stat
   const account = accountName(state.accounts[hostOf(child)], "claude", accountOf(child));
   const open = () => actions.go({ page: "session", id: child.id });
   const headline = running
-    ? p.round ? `Revising, round ${p.round + 1}…` : d.directions ? `Drafting ${d.directions === 1 ? "1 direction" : `${d.directions} directions`}…` : "Designing…"
-    : d.limit ? "Out of usage" : child.status === "error" ? "Stopped" : p.round ? `Round ${p.round} ready` : "No frames yet";
+    ? p.round
+      ? `Revising, round ${p.round + 1}…`
+      : d.directions
+        ? `Drafting ${d.directions === 1 ? "1 direction" : `${d.directions} directions`}…`
+        : "Designing…"
+    : d.limit
+      ? "Out of usage"
+      : child.status === "error"
+        ? "Stopped"
+        : p.round
+          ? `Round ${p.round} ready`
+          : "No frames yet";
   return (
     <div className={`connect design-live ${d.limit && !running && !d.continuedIn ? "limited" : ""}`} role="group" aria-label={`Design: ${child.title}`}>
       <div className="design-live-head">
@@ -500,7 +657,9 @@ export function DesignLive({ child, state, actions }: { child: SessionMeta; stat
         <span className="muted small">Claude · Opus 5.5 · {account}</span>
         <span className="spacer" />
         {d.url && (
-          <a className="small design-out" href={d.url} target="_blank" rel="noopener noreferrer">Open in Claude Design ↗</a>
+          <a className="small design-out" href={d.url} target="_blank" rel="noopener noreferrer">
+            Open in Claude Design ↗
+          </a>
         )}
       </div>
       <div className="design-live-status">
@@ -517,24 +676,34 @@ export function DesignLive({ child, state, actions }: { child: SessionMeta; stat
       {d.continuedIn ? (
         <div className="design-continued small">
           <span>Continued on {accountName(state.accounts[hostOf(child)], "claude", accountOf(state.sessions[d.continuedIn]))} in a new design session.</span>
-          <button className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: d.continuedIn! })}>Open it</button>
+          <button className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: d.continuedIn! })}>
+            Open it
+          </button>
         </div>
       ) : d.limit && !running ? (
         <OutOfUsage child={child} account={account} progress={p} state={state} actions={actions} />
       ) : null}
       {p.total > 0 && (
         <div className="design-steps" aria-hidden="true">
-          {Array.from({ length: p.total }, (_, i) => <span key={i} className={i < p.done ? "done" : ""} />)}
+          {Array.from({ length: p.total }, (_, i) => (
+            <span key={i} className={i < p.done ? "done" : ""} />
+          ))}
         </div>
       )}
       {p.slots.length > 0 && (
         <div className="design-thumbs">
-          {p.slots.map((s) => <Thumb key={s.name} child={child} slot={s} actions={actions} />)}
+          {p.slots.map((s) => (
+            <Thumb key={s.name} child={child} slot={s} actions={actions} />
+          ))}
         </div>
       )}
       <div className="design-live-foot">
-        <button className="btn btn-small" onClick={open}>{running ? "Review so far" : "Review"}</button>
-        <button className="btn-text btn-small" onClick={open}>Message Claude</button>
+        <button className="btn btn-small" onClick={open}>
+          {running ? "Review so far" : "Review"}
+        </button>
+        <button className="btn-text btn-small" onClick={open}>
+          Message Claude
+        </button>
         <span className="spacer" />
         {running && p.total > 0 && <span className="muted small">You'll get a card here when all {p.total} are ready</span>}
       </div>

@@ -7,10 +7,7 @@ import type { BoardLayout } from "./layout";
 import type { Board, BoardPoint } from "./model";
 
 type Camera = BoardPoint & { scale: number };
-type Drag = { mode: "node"; id: string; start: BoardPoint }
-  | { mode: "pan" }
-  | { mode: "stroke"; points: BoardPoint[] }
-  | { mode: "note"; start: BoardPoint };
+type Drag = { mode: "node"; id: string; start: BoardPoint } | { mode: "pan" } | { mode: "stroke"; points: BoardPoint[] } | { mode: "note"; start: BoardPoint };
 
 const ZERO = { x: 0, y: 0 };
 const delta = (point: BoardPoint, from: BoardPoint) => ({ x: point.x - from.x, y: point.y - from.y });
@@ -19,11 +16,18 @@ const distance = (a: BoardPoint, b: BoardPoint) => Math.hypot(a.x - b.x, a.y - b
 
 function zoom(camera: Camera, from: BoardPoint, to: BoardPoint, factor: number, minScale: number): Camera {
   const scale = Math.max(minScale, Math.min(4, camera.scale * factor));
-  return { x: camera.x + from.x / camera.scale - to.x / scale,
-    y: camera.y + from.y / camera.scale - to.y / scale, scale };
+  return { x: camera.x + from.x / camera.scale - to.x / scale, y: camera.y + from.y / camera.scale - to.y / scale, scale };
 }
 
-export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, changes }: {
+export function BoardEditor({
+  board,
+  layout,
+  artifact,
+  edit,
+  actions,
+  readOnly,
+  changes,
+}: {
   board: Board;
   layout: BoardLayout;
   artifact: ArtifactViewProps["artifact"];
@@ -46,7 +50,7 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
   const [ask, setAsk] = useState("");
   const pointers = useRef(new Map<number, BoardPoint>());
   const drag = useRef<Drag | undefined>(undefined);
-  const selected = layout.nodes.find(item => item.node.id === selection);
+  const selected = layout.nodes.find((item) => item.node.id === selection);
   const bounds = layout.bounds;
 
   useLayoutEffect(() => {
@@ -64,7 +68,7 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
     y: bounds.y + (bounds.height - size.height / scale) / 2,
     scale,
   };
-  const minScale = Math.min(.2, scale);
+  const minScale = Math.min(0.2, scale);
   const view = camera ?? initial;
   const local = (event: ReactPointerEvent): BoardPoint => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -128,14 +132,14 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
       if (previousGap > 0) {
         const from = midpoint(before, other);
         const to = midpoint(after, other);
-        setCamera(current => zoom(current ?? view, from, to, distance(after, other) / previousGap, minScale));
+        setCamera((current) => zoom(current ?? view, from, to, distance(after, other) / previousGap, minScale));
       }
       return;
     }
     const gesture = drag.current;
     if (gesture?.mode === "pan") {
       const shift = delta(after, before);
-      setCamera(current => zoom(current ?? view, ZERO, shift, 1, minScale));
+      setCamera((current) => zoom(current ?? view, ZERO, shift, 1, minScale));
     } else if (gesture?.mode === "node") {
       const shift = delta(after, gesture.start);
       setOffset({ x: shift.x / view.scale, y: shift.y / view.scale });
@@ -161,11 +165,11 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
     if (gesture.mode === "stroke" && gesture.points.length > 1) {
       void save({ strokes: [...(board.strokes ?? []), { points: gesture.points }] }, "drew on the board");
     } else if (gesture.mode === "node" && distance(point, gesture.start) >= 4) {
-      const node = layout.nodes.find(item => item.node.id === gesture.id);
+      const node = layout.nodes.find((item) => item.node.id === gesture.id);
       if (!node) return;
       const shift = delta(point, gesture.start);
       const position = { id: gesture.id, x: Math.round(node.x + shift.x / view.scale), y: Math.round(node.y + shift.y / view.scale) };
-      void save({ positions: [...(board.positions ?? []).filter(pin => pin.id !== gesture.id), position] }, `moved ${node.node.label}`);
+      void save({ positions: [...(board.positions ?? []).filter((pin) => pin.id !== gesture.id), position] }, `moved ${node.node.label}`);
     } else if (gesture.mode === "note" && distance(point, gesture.start) < 6) {
       setNoteAt(world(point));
     }
@@ -180,10 +184,15 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
     const label = note.trim();
     if (!label || !noteAt) return;
     const id = `note-${crypto.randomUUID()}`;
-    if (await save({
-      nodes: [...board.nodes, { id, label, kind: "note" }],
-      positions: [...(board.positions ?? []), { ...noteAt, id }],
-    }, `added note ${label}`)) {
+    if (
+      await save(
+        {
+          nodes: [...board.nodes, { id, label, kind: "note" }],
+          positions: [...(board.positions ?? []), { ...noteAt, id }],
+        },
+        `added note ${label}`,
+      )
+    ) {
       setNote("");
       setNoteAt(undefined);
       setTool("select");
@@ -191,55 +200,126 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
     }
   }
 
-  return <>
-    <div className="board-tools" role="toolbar" aria-label="Board tools">
-      <button className="btn btn-small" type="button" aria-pressed={style === "sketch"} onClick={() => setStyle("sketch")}>Sketch</button>
-      <button className="btn btn-small" type="button" aria-pressed={style === "clean"} onClick={() => setStyle("clean")}>Clean</button>
-      {(["select", "pan", "draw", "note"] as const).map(mode => (
-        <button key={mode} className="btn btn-small board-mode" type="button" aria-pressed={tool === mode}
-          disabled={(saving || readOnly) && (mode === "draw" || mode === "note")}
-          onClick={() => { setTool(mode); setNoteAt(undefined); }}>{mode === "note" ? "Sticky note" : mode}</button>
-      ))}
-      <button className="btn btn-small" type="button" aria-label="Zoom out" onClick={() => changeZoom(.8)}>−</button>
-      <button className="btn btn-small" type="button" aria-label="Reset zoom" onClick={() => setCamera(undefined)}>{Math.round(view.scale * 100)}%</button>
-      <button className="btn btn-small" type="button" aria-label="Zoom in" onClick={() => changeZoom(1.25)}>+</button>
-      <button className="btn btn-small" type="button" onClick={event => {
-        const name = artifact.title.replace(/[\\/:*?"<>|]/g, "-").trim() || "Board";
-        const colors = getComputedStyle(event.currentTarget);
-        const scene = excalidrawScene(board, layout, style, {
-          ink: colors.getPropertyValue("--board-export-ink").trim(),
-          paper: colors.getPropertyValue("--board-export-paper").trim(),
-          noteFill: colors.getPropertyValue("--board-export-note").trim(),
-        });
-        const data = new TextEncoder().encode(JSON.stringify(scene, null, 2));
-        saveFile(`${name}.excalidraw`, data);
-      }}>Export Excalidraw</button>
-    </div>
-    <div ref={surface} className="board-surface" data-tool={tool} role="region" aria-label="Architecture diagram"
-      onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
-      <BoardDrawing layout={layout} title={artifact.title} style={style} selection={selection} offset={offset}
-        strokes={board.strokes} draftStroke={draftStroke} onSelect={id => { select(id); setAsk(""); }} changes={changes}
-        viewport={{ x: view.x, y: view.y, width: size.width / view.scale, height: size.height / view.scale }} />
-      {!layout.nodes.length && <p className="board-empty">This board is empty.</p>}
-    </div>
-    {noteAt && !readOnly && <form className="board-selection" onSubmit={event => { event.preventDefault(); void addNote(); }}>
-      <input autoFocus className="field" maxLength={160} aria-label="Sticky note text" value={note} onChange={event => setNote(event.target.value)} />
-      <button className="btn btn-small" type="submit" disabled={saving || !note.trim()}>Add note</button>
-      <button className="btn btn-small" type="button" onClick={() => setNoteAt(undefined)}>Cancel</button>
-    </form>}
-    {selected && !noteAt && !readOnly && <div className="board-selection">
-      <strong>{selected.node.label}</strong>
-      <button className="btn btn-small" type="button" onClick={() => setAsk(`Tell me about ${selected.node.label} on ${artifact.title}.`)}>Ask the agent about this</button>
-      {ask && <form onSubmit={event => {
-        event.preventDefault();
-        if (!ask.trim()) return;
-        const context = JSON.stringify({ board: artifact.id, node: selected.node.id });
-        actions.send(artifact.sessionId, `${ask.trim()}\n\nBoard selection: ${context}`);
-        setAsk("");
-      }}>
-        <input autoFocus className="field" aria-label="Question about selected node" value={ask} onChange={event => setAsk(event.target.value)} />
-        <button className="btn btn-small" type="submit" disabled={!ask.trim()}>Send question</button>
-      </form>}
-    </div>}
-  </>;
+  return (
+    <>
+      <div className="board-tools" role="toolbar" aria-label="Board tools">
+        <button className="btn btn-small" type="button" aria-pressed={style === "sketch"} onClick={() => setStyle("sketch")}>
+          Sketch
+        </button>
+        <button className="btn btn-small" type="button" aria-pressed={style === "clean"} onClick={() => setStyle("clean")}>
+          Clean
+        </button>
+        {(["select", "pan", "draw", "note"] as const).map((mode) => (
+          <button
+            key={mode}
+            className="btn btn-small board-mode"
+            type="button"
+            aria-pressed={tool === mode}
+            disabled={(saving || readOnly) && (mode === "draw" || mode === "note")}
+            onClick={() => {
+              setTool(mode);
+              setNoteAt(undefined);
+            }}
+          >
+            {mode === "note" ? "Sticky note" : mode}
+          </button>
+        ))}
+        <button className="btn btn-small" type="button" aria-label="Zoom out" onClick={() => changeZoom(0.8)}>
+          −
+        </button>
+        <button className="btn btn-small" type="button" aria-label="Reset zoom" onClick={() => setCamera(undefined)}>
+          {Math.round(view.scale * 100)}%
+        </button>
+        <button className="btn btn-small" type="button" aria-label="Zoom in" onClick={() => changeZoom(1.25)}>
+          +
+        </button>
+        <button
+          className="btn btn-small"
+          type="button"
+          onClick={(event) => {
+            const name = artifact.title.replace(/[\\/:*?"<>|]/g, "-").trim() || "Board";
+            const colors = getComputedStyle(event.currentTarget);
+            const scene = excalidrawScene(board, layout, style, {
+              ink: colors.getPropertyValue("--board-export-ink").trim(),
+              paper: colors.getPropertyValue("--board-export-paper").trim(),
+              noteFill: colors.getPropertyValue("--board-export-note").trim(),
+            });
+            const data = new TextEncoder().encode(JSON.stringify(scene, null, 2));
+            saveFile(`${name}.excalidraw`, data);
+          }}
+        >
+          Export Excalidraw
+        </button>
+      </div>
+      <div
+        ref={surface}
+        className="board-surface"
+        data-tool={tool}
+        role="region"
+        aria-label="Architecture diagram"
+        onPointerDown={start}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+      >
+        <BoardDrawing
+          layout={layout}
+          title={artifact.title}
+          style={style}
+          selection={selection}
+          offset={offset}
+          strokes={board.strokes}
+          draftStroke={draftStroke}
+          onSelect={(id) => {
+            select(id);
+            setAsk("");
+          }}
+          changes={changes}
+          viewport={{ x: view.x, y: view.y, width: size.width / view.scale, height: size.height / view.scale }}
+        />
+        {!layout.nodes.length && <p className="board-empty">This board is empty.</p>}
+      </div>
+      {noteAt && !readOnly && (
+        <form
+          className="board-selection"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void addNote();
+          }}
+        >
+          <input autoFocus className="field" maxLength={160} aria-label="Sticky note text" value={note} onChange={(event) => setNote(event.target.value)} />
+          <button className="btn btn-small" type="submit" disabled={saving || !note.trim()}>
+            Add note
+          </button>
+          <button className="btn btn-small" type="button" onClick={() => setNoteAt(undefined)}>
+            Cancel
+          </button>
+        </form>
+      )}
+      {selected && !noteAt && !readOnly && (
+        <div className="board-selection">
+          <strong>{selected.node.label}</strong>
+          <button className="btn btn-small" type="button" onClick={() => setAsk(`Tell me about ${selected.node.label} on ${artifact.title}.`)}>
+            Ask the agent about this
+          </button>
+          {ask && (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!ask.trim()) return;
+                const context = JSON.stringify({ board: artifact.id, node: selected.node.id });
+                actions.send(artifact.sessionId, `${ask.trim()}\n\nBoard selection: ${context}`);
+                setAsk("");
+              }}
+            >
+              <input autoFocus className="field" aria-label="Question about selected node" value={ask} onChange={(event) => setAsk(event.target.value)} />
+              <button className="btn btn-small" type="submit" disabled={!ask.trim()}>
+                Send question
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+    </>
+  );
 }

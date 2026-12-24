@@ -23,7 +23,11 @@ function timeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([p, new Promise<null>((resolve) => setTimeout(() => resolve(null), ms))]);
 }
 
-export function createApps(q: { mcpServerStatus(): Promise<any[]>; readMcpResource(server: string, uri: string): Promise<any>; request?: (r: object) => Promise<any> }) {
+export function createApps(q: {
+  mcpServerStatus(): Promise<any[]>;
+  readMcpResource(server: string, uri: string): Promise<any>;
+  request?: (r: object) => Promise<any>;
+}) {
   let tools = new Map<string, ToolInfo>();
   let refreshedAt = 0;
   const resources = new Map<string, Promise<WidgetResource | null>>();

@@ -1,5 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { appendToComposer, cleanQuote, COMMENTS_HEADER, draftOf, keepDraft, onAppend, quoteInComposer, quoteSegments, returnToComposer, SELECTION_CAP, splitComments, splitQuotes, withQuotes, type Addition, snippetBlock, fenceSegments } from "./compose";
+import {
+  appendToComposer,
+  cleanQuote,
+  COMMENTS_HEADER,
+  draftOf,
+  keepDraft,
+  onAppend,
+  quoteInComposer,
+  quoteSegments,
+  returnToComposer,
+  SELECTION_CAP,
+  splitComments,
+  splitQuotes,
+  withQuotes,
+  type Addition,
+  snippetBlock,
+  fenceSegments,
+} from "./compose";
 
 describe("cleanQuote", () => {
   test("keeps a selection's lines as they are", () => {
@@ -45,7 +62,10 @@ describe("splitQuotes", () => {
   });
   test("round-trips what withQuotes sends", () => {
     const quotes = ["one\n\ntwo", "  indented", "> nested"];
-    expect(splitQuotes(withQuotes(quotes, "reply\n> not a leading quote"))).toEqual({ quotes: quotes.map((text) => ({ text })), text: "reply\n> not a leading quote" });
+    expect(splitQuotes(withQuotes(quotes, "reply\n> not a leading quote"))).toEqual({
+      quotes: quotes.map((text) => ({ text })),
+      text: "reply\n> not a leading quote",
+    });
   });
   test("a quote with no space after > still counts", () => {
     expect(splitQuotes(">a\n>b\n\nok")).toEqual({ quotes: [{ text: "a\nb" }], text: "ok" });
@@ -158,7 +178,10 @@ describe("composer additions", () => {
     returnToComposer("s5", "Look", [file]);
     returnToComposer("s5", "", [file]);
     stop();
-    expect(got).toEqual([{ text: "Look", attachments: [file] }, { text: "", attachments: [file] }]);
+    expect(got).toEqual([
+      { text: "Look", attachments: [file] },
+      { text: "", attachments: [file] },
+    ]);
   });
   test("only the session's own composer hears it", () => {
     const { got, stop } = listen("s4");

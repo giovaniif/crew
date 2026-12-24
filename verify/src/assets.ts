@@ -85,7 +85,11 @@ function check(a: Args): Result {
     ok: bad.length === 0,
     base,
     media: bad,
-    problems: bad.map((b) => ({ code: "committed-media", msg: `${b.path} is committed to the PR branch`, hint: "git rm it, push it with `verify/yv assets push`, and link the URL in the PR body" })),
+    problems: bad.map((b) => ({
+      code: "committed-media",
+      msg: `${b.path} is committed to the PR branch`,
+      hint: "git rm it, push it with `verify/yv assets push`, and link the URL in the PR body",
+    })),
   };
 }
 

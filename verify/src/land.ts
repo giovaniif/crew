@@ -57,7 +57,8 @@ const DATA_LOSS: [RegExp, string][] = [
 
 const SECURITY: [RegExp, string][] = [[/YARD_BIND|YARD_ALLOW_ORIGIN|allow_origin|Origin|0\.0\.0\.0|\bHost\b.*header/i, "bind address or Origin check"]];
 
-const SECRET_TEXT = /-----BEGIN [A-Z ]*PRIVATE KEY-----|\bghp_[A-Za-z0-9]{30,}|\bgho_[A-Za-z0-9]{30,}|\bsk-[A-Za-z0-9]{32,}|\bAKIA[0-9A-Z]{16}\b|xox[bp]-[A-Za-z0-9-]{20,}/;
+const SECRET_TEXT =
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----|\bghp_[A-Za-z0-9]{30,}|\bgho_[A-Za-z0-9]{30,}|\bsk-[A-Za-z0-9]{32,}|\bAKIA[0-9A-Z]{16}\b|xox[bp]-[A-Za-z0-9-]{20,}/;
 
 export function addedNonTest(filename: string, patch: string | undefined): string[] {
   if (/(^|\/)tests?\//.test(filename)) return [];
@@ -107,7 +108,8 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
       const real = addedNonTest(f.filename, f.patch).join("\n");
       for (const [re, what] of DATA_LOSS) if (re.test(real)) add("data-loss", `${f.filename}: ${what}`);
     }
-    if (/^crates\/yardd\/src\/(ws|main)\.rs$/.test(f.filename)) for (const [re, what] of SECURITY) if (re.test(joined + "\n" + minus.join("\n"))) add("security-boundary", `${f.filename}: touches the ${what}`);
+    if (/^crates\/yardd\/src\/(ws|main)\.rs$/.test(f.filename))
+      for (const [re, what] of SECURITY) if (re.test(joined + "\n" + minus.join("\n"))) add("security-boundary", `${f.filename}: touches the ${what}`);
     if (SECRET_TEXT.test(joined)) add("secret", `${f.filename}: an added line looks like a credential`);
     if (/^verify\/features\/.*\.md$/.test(f.filename)) {
       const gone = minus.filter((l) => l.startsWith("### ")).filter((l) => !plus.includes(l));
@@ -161,7 +163,9 @@ function requiredChecks(base: string): { names: string[] | null; source: string 
   }
   const rules = run(["gh", "api", `repos/${REPO}/rules/branches/${base}`]);
   if (rules.code === 0) {
-    const names = (JSON.parse(rules.out) as any[]).filter((x) => x.type === "required_status_checks").flatMap((x) => x.parameters.required_status_checks.map((c: any) => c.context));
+    const names = (JSON.parse(rules.out) as any[])
+      .filter((x) => x.type === "required_status_checks")
+      .flatMap((x) => x.parameters.required_status_checks.map((c: any) => c.context));
     if (names.length) return { names, source: "rulesets" };
   }
   const cfg = landConfig();
@@ -173,7 +177,18 @@ function guards(): Blocker[] {
   const cfg = landConfig().guards ?? {};
   const out: Blocker[] = [];
   for (const wf of cfg.deployWorkflows ?? []) {
-    const runs = ghJson(["run", "list", "--repo", REPO, "--workflow", wf, "--limit", "5", "--json", "status,conclusion,headBranch,event,createdAt,url"]) as any[];
+    const runs = ghJson([
+      "run",
+      "list",
+      "--repo",
+      REPO,
+      "--workflow",
+      wf,
+      "--limit",
+      "5",
+      "--json",
+      "status,conclusion,headBranch,event,createdAt,url",
+    ]) as any[];
     const inflight = runs.find((r) => r.status !== "completed");
     if (inflight) out.push({ code: "deploy-in-flight", msg: `${wf} is running (${inflight.url})` });
     const last = runs.find((r) => r.status === "completed" && r.conclusion !== "cancelled" && r.conclusion !== "skipped");
@@ -234,7 +249,8 @@ export function check(n: number) {
   const declared = recipesDeclaredRemoved(String(pr.body ?? ""));
   blockers.push(...scan.blockers.filter((b) => b.code !== "recipe-removed" || !declared.some((r) => b.msg.includes(`"${r}"`))));
 
-  const skillAtBase = git(["cat-file", "-e", `origin/${pr.baseRefName}:.claude/skills/verify/SKILL.md`]).code === 0 || existsSync(join(ROOT, ".claude/skills/verify/SKILL.md"));
+  const skillAtBase =
+    git(["cat-file", "-e", `origin/${pr.baseRefName}:.claude/skills/verify/SKILL.md`]).code === 0 || existsSync(join(ROOT, ".claude/skills/verify/SKILL.md"));
   if (!skillAtBase) add("no-verification-skill", "this repository has no verification skill");
 
   const g = guards();
@@ -284,7 +300,12 @@ function postVerdict(n: number, a: Args): Result {
     const local = gitOut(["rev-parse", "HEAD"]);
     const checks = verifyBundle(bundleDir!, b, local);
     const bad = checks.filter((c) => !c.ok);
-    if (bad.length) fail("bundle-fails", `the evidence does not verify: ${bad.map((c) => `${c.rule}: ${c.msg}`).join("; ")}`, "give FAIL or HUMAN, or ask the author for the missing proof");
+    if (bad.length)
+      fail(
+        "bundle-fails",
+        `the evidence does not verify: ${bad.map((c) => `${c.rule}: ${c.msg}`).join("; ")}`,
+        "give FAIL or HUMAN, or ask the author for the missing proof",
+      );
     bundleNote = `\n\nEvidence: ${checks.length} rules pass for \`${head.slice(0, 7)}\` (${b.proofs.length} proofs).`;
   }
   if (!notes && v !== "PASS") throw new Usage(`${v} needs --notes explaining it`);
@@ -301,7 +322,17 @@ function merge(n: number, a: Args): Result {
   const mode = a.flags["dry-run"] ? "shadow" : cfg.mode;
   const live: string[] = cfg.liveCategories ?? [];
   const liveForCategory = live.includes("*") || live.includes(c.category);
-  const entry = { kind: "decision", pr: n, head: c.head, mode, category: c.category, landable: c.landable, blockers: c.blockers.map((b) => b.code), guards: c.guards.map((g) => g.code), size: c.size };
+  const entry = {
+    kind: "decision",
+    pr: n,
+    head: c.head,
+    mode,
+    category: c.category,
+    landable: c.landable,
+    blockers: c.blockers.map((b) => b.code),
+    guards: c.guards.map((g) => g.code),
+    size: c.size,
+  };
   if (mode === "off") return { ok: true, ...c, action: "none (mode off)" };
   if (mode === "shadow" || (mode === "live" && !liveForCategory)) {
     ledger({ ...entry, action: c.landable ? "would-land" : "would-not-land", why: mode === "live" ? `category ${c.category} is not live` : "shadow mode" });
@@ -340,7 +371,9 @@ async function watch(n: number, a: Args): Promise<Result> {
   const runs = (ghJson(["api", `repos/${REPO}/actions/runs?head_sha=${sha}&per_page=50`]).workflow_runs ?? []) as any[];
   const watched = runs.filter((r) => (cfg.guards?.watchWorkflows ?? []).includes(r.name));
   const bad = watched.filter((r) => r.status === "completed" && !["success", "skipped", "neutral", "cancelled"].includes(r.conclusion));
-  const failed = bad.filter((r) => regressionAfterRetry(r.run_attempt ?? 1, regressedJobs(ghJson(["api", `repos/${REPO}/actions/runs/${r.id}/jobs?per_page=100`]).jobs ?? [])));
+  const failed = bad.filter((r) =>
+    regressionAfterRetry(r.run_attempt ?? 1, regressedJobs(ghJson(["api", `repos/${REPO}/actions/runs/${r.id}/jobs?per_page=100`]).jobs ?? [])),
+  );
   const rerun = bad.filter((r) => !failed.includes(r));
   if (!a.flags["dry-run"]) for (const r of rerun) run(["gh", "run", "rerun", String(r.id), "--failed", "--repo", REPO]);
   const pending = [...watched.filter((r) => r.status !== "completed"), ...rerun];
@@ -358,14 +391,28 @@ async function watch(n: number, a: Args): Promise<Result> {
     if (add.code === 0) {
       const rv = run(["git", "-C", wt, "revert", "--no-edit", sha]);
       if (rv.code === 0 && run(["git", "-C", wt, "push", "-q", "-u", "origin", branch]).code === 0) {
-        revert = gh(["pr", "create", "--repo", REPO, "--head", branch, "--base", "main", "--title", `Revert "${pr.title}" (#${n})`, "--body-file", "-"], `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${AGENT_MARK}`).trim();
+        revert = gh(
+          ["pr", "create", "--repo", REPO, "--head", branch, "--base", "main", "--title", `Revert "${pr.title}" (#${n})`, "--body-file", "-"],
+          `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${AGENT_MARK}`,
+        ).trim();
       }
       run(["git", "worktree", "remove", "--force", wt]);
     }
-    await notify(`#${n} regressed after merge: ${failed.map((f) => f.name).join(", ")} failed. ${revert ? `Revert PR: ${revert}` : "Revert PR could not be opened."}`, { title: "Crew: regression after merge", priority: 4 });
+    await notify(
+      `#${n} regressed after merge: ${failed.map((f) => f.name).join(", ")} failed. ${revert ? `Revert PR: ${revert}` : "Revert PR could not be opened."}`,
+      { title: "Crew: regression after merge", priority: 4 },
+    );
   }
   ledger({ kind: "watch", pr: n, sha, result: "regression", failed: failed.map((f) => f.name), revert });
-  return { ok: false, pr: n, sha, result: "regression", runs: summary, revert, problems: failed.map((f) => ({ code: "regression", msg: `${f.name} failed on the merge commit`, hint: f.html_url })) };
+  return {
+    ok: false,
+    pr: n,
+    sha,
+    result: "regression",
+    runs: summary,
+    revert,
+    problems: failed.map((f) => ({ code: "regression", msg: `${f.name} failed on the merge commit`, hint: f.html_url })),
+  };
 }
 
 function review(a: Args): Result {
@@ -377,8 +424,18 @@ function review(a: Args): Result {
   const rows = [...last.values()].map((d) => {
     const pr = prView(d.pr);
     const headMoved = pr.headRefOid !== d.head;
-    const reverted = (ghJson(["pr", "list", "--repo", REPO, "--state", "all", "--search", `Revert in:title "#${d.pr}"`, "--json", "number,state"]) as any[]).length > 0;
-    const human = pr.state === "MERGED" ? (headMoved ? "merged-after-changes" : reverted ? "merged-then-reverted" : "merged-as-is") : pr.state === "CLOSED" ? "closed" : "open";
+    const reverted =
+      (ghJson(["pr", "list", "--repo", REPO, "--state", "all", "--search", `Revert in:title "#${d.pr}"`, "--json", "number,state"]) as any[]).length > 0;
+    const human =
+      pr.state === "MERGED"
+        ? headMoved
+          ? "merged-after-changes"
+          : reverted
+            ? "merged-then-reverted"
+            : "merged-as-is"
+        : pr.state === "CLOSED"
+          ? "closed"
+          : "open";
     const gateLands = d.action === "would-land" || d.action === "merged";
     const falseAccept = gateLands && ["closed", "merged-after-changes", "merged-then-reverted"].includes(human);
     const falseReject = !gateLands && human === "merged-as-is";
@@ -394,7 +451,14 @@ function review(a: Args): Result {
   const goLive = Object.entries(byCategory)
     .filter(([, c]) => c.falseAccepts === 0 && c.prs >= 3)
     .map(([k]) => k);
-  return { ok: true, days, rows, byCategory, candidatesForLive: goLive, hint: "one false accept in a category means no-go for that category; go live per category in verify/land.json (liveCategories) only with a human's yes" };
+  return {
+    ok: true,
+    days,
+    rows,
+    byCategory,
+    candidatesForLive: goLive,
+    hint: "one false accept in a category means no-go for that category; go live per category in verify/land.json (liveCategories) only with a human's yes",
+  };
 }
 
 function requireMainGate() {

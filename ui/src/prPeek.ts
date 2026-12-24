@@ -8,8 +8,7 @@ export interface PrLinkParts {
   number: number;
 }
 
-export const PR_URL_SOURCE =
-  "https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/pull/[1-9][0-9]{0,8}(?![0-9])(?:/[A-Za-z0-9_-]+)*(?:#[A-Za-z0-9_-]+)?";
+export const PR_URL_SOURCE = "https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9._-]+/pull/[1-9][0-9]{0,8}(?![0-9])(?:/[A-Za-z0-9_-]+)*(?:#[A-Za-z0-9_-]+)?";
 
 const OWNER = /^(?!-)[A-Za-z0-9-]{1,39}$/;
 const REPO = /^[A-Za-z0-9._-]{1,100}$/;

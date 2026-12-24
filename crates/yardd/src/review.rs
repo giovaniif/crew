@@ -143,9 +143,7 @@ pub fn parse_diff(text: &str) -> Vec<Value> {
             }
         }
     };
-    let bare = |file: &str, status: &str, n: usize, note: &str| {
-        json!({ "id": format!("h{n}"), "file": file, "status": status, "header": "", "oldStart": 0, "newStart": 0, "lines": [], "add": 0, "del": 0, "note": note })
-    };
+    let bare = |file: &str, status: &str, n: usize, note: &str| json!({ "id": format!("h{n}"), "file": file, "status": status, "header": "", "oldStart": 0, "newStart": 0, "lines": [], "add": 0, "del": 0, "note": note });
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("diff --git ") {
             push(&mut hunks, current.take());
@@ -241,17 +239,29 @@ fn same_file(edited: &str, pr_file: &str) -> bool {
 }
 
 fn added_lines(diff: &str) -> Vec<String> {
-    diff.lines()
-        .filter(|l| l.starts_with('+') && !l.starts_with("+++"))
-        .filter_map(|l| meaningful(&l[1..]))
-        .collect()
+    diff.lines().filter(|l| l.starts_with('+') && !l.starts_with("+++")).filter_map(|l| meaningful(&l[1..])).collect()
 }
 
 fn is_test_command(cmd: &str) -> bool {
     let c = cmd.to_lowercase();
-    ["cargo test", "bun test", "npm test", "npm run test", "pnpm test", "yarn test", "pytest", "go test", "vitest", "jest", "yv map", "yv selftest", "swift test", "xcodebuild test"]
-        .iter()
-        .any(|p| c.contains(p))
+    [
+        "cargo test",
+        "bun test",
+        "npm test",
+        "npm run test",
+        "pnpm test",
+        "yarn test",
+        "pytest",
+        "go test",
+        "vitest",
+        "jest",
+        "yv map",
+        "yv selftest",
+        "swift test",
+        "xcodebuild test",
+    ]
+    .iter()
+    .any(|p| c.contains(p))
 }
 
 fn is_commit_command(cmd: &str) -> bool {
@@ -318,7 +328,8 @@ pub fn history(events: &[Value], cwd: &str, hunks: &[Value]) -> History {
                 if text.trim().is_empty() {
                     continue;
                 }
-                moments.push(json!({ "id": i, "kind": "agent", "at": clock, "label": first_line(text, LABEL_CHARS), "text": clip(text.trim(), EXCERPT_CHARS) }));
+                moments
+                    .push(json!({ "id": i, "kind": "agent", "at": clock, "label": first_line(text, LABEL_CHARS), "text": clip(text.trim(), EXCERPT_CHARS) }));
             }
             "tool_started" if e["kind"] == "command" => {
                 let cmd = e["detail"].as_str().unwrap_or("");
@@ -355,9 +366,12 @@ pub fn history(events: &[Value], cwd: &str, hunks: &[Value]) -> History {
                         if h["file"].as_str() != Some(*pr_file) {
                             continue;
                         }
-                        let writes = h["lines"].as_array().into_iter().flatten().filter_map(Value::as_str).any(|l| {
-                            l.strip_prefix('+').and_then(meaningful).is_some_and(|m| survived.contains(&&m))
-                        });
+                        let writes = h["lines"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(Value::as_str)
+                            .any(|l| l.strip_prefix('+').and_then(meaningful).is_some_and(|m| survived.contains(&&m)));
                         if writes {
                             hunk_moment[n] = Some(i);
                             linked.push(n);

@@ -3,7 +3,19 @@ import type { SessionMeta } from "./protocol";
 import { ROW_LABEL, markSeen, rowState } from "./rowState";
 
 const meta = (patch: Partial<SessionMeta>): SessionMeta =>
-  ({ id: "s", title: "t", engine: "codex", model: "m", effort: "low", cwd: "/x", status: "idle", host: "local", createdAt: 0, updatedAt: 0, ...patch }) as SessionMeta;
+  ({
+    id: "s",
+    title: "t",
+    engine: "codex",
+    model: "m",
+    effort: "low",
+    cwd: "/x",
+    status: "idle",
+    host: "local",
+    createdAt: 0,
+    updatedAt: 0,
+    ...patch,
+  }) as SessionMeta;
 
 describe("rowState", () => {
   test("live states come from the status", () => {
@@ -14,7 +26,18 @@ describe("rowState", () => {
     expect(rowState(meta({ needsConnector: asked }), 0, true)).toBe("connector");
     expect(rowState(meta({ status: "running", needsConnector: asked }), 0, true)).toBe("working");
     expect(rowState(meta({ needsConnector: asked }), 0, false)).toBe("offline");
-    expect(rowState(meta({ needsConnector: [{ ...asked[0], outcome: "connected" }, { requestId: "r2", service: "Sentry" }] }), 0, true)).toBe("connector");
+    expect(
+      rowState(
+        meta({
+          needsConnector: [
+            { ...asked[0], outcome: "connected" },
+            { requestId: "r2", service: "Sentry" },
+          ],
+        }),
+        0,
+        true,
+      ),
+    ).toBe("connector");
     expect(rowState(meta({ needsConnector: [{ ...asked[0], outcome: "connected" }] }), 0, true)).toBe("idle");
     expect(ROW_LABEL.connector).toBe("Needs connector");
     expect(rowState(meta({ status: "error" }), 0, true)).toBe("failed");
@@ -51,10 +74,14 @@ describe("markSeen", () => {
   });
 });
 
-
 describe("manual unread", () => {
   test("marks stopped, failed and older chats unread independently of the turn end", () => {
-    for (const patch of [{}, { turnEndedAt: 200, lastTurn: "completed" }, { turnEndedAt: 200, lastTurn: "interrupted" }, { status: "error" }] as Partial<SessionMeta>[]) {
+    for (const patch of [
+      {},
+      { turnEndedAt: 200, lastTurn: "completed" },
+      { turnEndedAt: 200, lastTurn: "interrupted" },
+      { status: "error" },
+    ] as Partial<SessionMeta>[]) {
       expect(rowState(meta(patch), 500, true, true)).toBe("unread");
     }
   });
@@ -72,7 +99,21 @@ describe("manual unread", () => {
 });
 
 test("a session whose turn ended with a subagent still at work reads as working", () => {
-  const s = { id: "s", title: "t", engine: "claude", model: "m", effort: "", cwd: "/w", status: "idle", host: "local", createdAt: 0, updatedAt: 0, turnEndedAt: 5, lastTurn: "completed", background: ["tool-1"] } as any;
+  const s = {
+    id: "s",
+    title: "t",
+    engine: "claude",
+    model: "m",
+    effort: "",
+    cwd: "/w",
+    status: "idle",
+    host: "local",
+    createdAt: 0,
+    updatedAt: 0,
+    turnEndedAt: 5,
+    lastTurn: "completed",
+    background: ["tool-1"],
+  } as any;
   expect(rowState(s, 10, true)).toBe("working");
   expect(rowState({ ...s, background: [] }, 10, true)).not.toBe("working");
 });

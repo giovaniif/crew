@@ -195,7 +195,10 @@ fn download_state() -> &'static Mutex<Option<Download>> {
 }
 
 fn models_url() -> String {
-    std::env::var("YARD_WHISPER_MODELS_URL").ok().filter(|u| !u.is_empty()).unwrap_or_else(|| "https://huggingface.co/ggerganov/whisper.cpp/resolve/main".into())
+    std::env::var("YARD_WHISPER_MODELS_URL")
+        .ok()
+        .filter(|u| !u.is_empty())
+        .unwrap_or_else(|| "https://huggingface.co/ggerganov/whisper.cpp/resolve/main".into())
 }
 
 pub fn download(msg: &Value) -> Result<()> {
@@ -236,11 +239,7 @@ async fn fetch(file: &str) -> Result<()> {
     use tokio::io::AsyncWriteExt;
     let dir = models_dir();
     tokio::fs::create_dir_all(&dir).await.context("could not make the models folder")?;
-    let client = reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(20))
-        .read_timeout(Duration::from_secs(60))
-        .build()
-        .context("no HTTP client")?;
+    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(60)).build().context("no HTTP client")?;
     let url = format!("{}/{file}", models_url().trim_end_matches('/'));
     let mut res = client.get(&url).send().await.with_context(|| format!("could not reach {url}"))?;
     if !res.status().is_success() {

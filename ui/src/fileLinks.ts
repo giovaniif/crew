@@ -1,7 +1,10 @@
 const SCHEME = /^[a-z][a-z0-9+-]*:(?!\d)/i;
 
 export function fileTarget(destination: string): string | null {
-  const dest = destination.trim().replace(/^<(.*)>$/, "$1").trim();
+  const dest = destination
+    .trim()
+    .replace(/^<(.*)>$/, "$1")
+    .trim();
   if (!dest || dest.length > 4096 || dest.startsWith("#") || dest.startsWith("?") || dest.startsWith("//")) return null;
   if (/^file:/i.test(dest)) return /^file:\/\/(localhost)?\//i.test(dest) ? dest : null;
   if (/^sandbox:\/./i.test(dest)) return dest;

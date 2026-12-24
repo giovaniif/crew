@@ -11,10 +11,7 @@ pub fn publish(app: &App, sid: &str, source: &str, entries: &Value) {
     let items: Vec<Value> = entries
         .iter()
         .filter_map(|entry| {
-            let text = entry["step"]
-                .as_str()
-                .or_else(|| entry["content"].as_str())?
-                .trim();
+            let text = entry["step"].as_str().or_else(|| entry["content"].as_str())?.trim();
             let status = match entry["status"].as_str()? {
                 "pending" => "pending",
                 "inProgress" | "in_progress" => "in_progress",
@@ -29,11 +26,7 @@ pub fn publish(app: &App, sid: &str, source: &str, entries: &Value) {
             let id = format!("{}:{text}", *occurrence);
             *occurrence += 1;
             let mut item = json!({ "id": id, "text": text, "status": status });
-            if let Some(detail) = entry["reason"].as_str().or_else(|| {
-                entry["activeForm"]
-                    .as_str()
-                    .filter(|_| status == "in_progress")
-            }) {
+            if let Some(detail) = entry["reason"].as_str().or_else(|| entry["activeForm"].as_str().filter(|_| status == "in_progress")) {
                 item["detail"] = json!(detail);
             }
             Some(item)
@@ -54,11 +47,9 @@ fn summary(items: &[Value]) -> String {
 }
 
 fn reconcile(previous: &Value, next: &mut Value) {
-    let (Some(edited), Some(base), Some(incoming)) = (
-        previous["data"]["items"].as_array(),
-        previous["data"]["engineItems"].as_array(),
-        next["data"]["engineItems"].as_array(),
-    ) else {
+    let (Some(edited), Some(base), Some(incoming)) =
+        (previous["data"]["items"].as_array(), previous["data"]["engineItems"].as_array(), next["data"]["engineItems"].as_array())
+    else {
         return;
     };
     let find = |list: &[Value], id: &Value| list.iter().position(|item| item["id"] == *id);
@@ -82,12 +73,7 @@ fn reconcile(previous: &Value, next: &mut Value) {
             _ => {}
         }
     }
-    items.extend(
-        incoming
-            .iter()
-            .filter(|item| find(base, &item["id"]).is_none() && find(edited, &item["id"]).is_none())
-            .cloned(),
-    );
+    items.extend(incoming.iter().filter(|item| find(base, &item["id"]).is_none() && find(edited, &item["id"]).is_none()).cloned());
     next["summary"] = json!(summary(&items));
     next["data"]["items"] = json!(items);
 }

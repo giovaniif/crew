@@ -5,7 +5,15 @@ const CANON = "https://github.com/acme-co/my.repo_1/pull/42";
 
 describe("prLink", () => {
   test("a PR link, with a tab, anchor or query, is that PR", () => {
-    for (const raw of [CANON, `${CANON}/`, `${CANON}/files`, `${CANON}/commits/0a1b2c3`, `${CANON}#issuecomment-1`, `${CANON}?w=1`, `${CANON}/files?diff=split#r9`]) {
+    for (const raw of [
+      CANON,
+      `${CANON}/`,
+      `${CANON}/files`,
+      `${CANON}/commits/0a1b2c3`,
+      `${CANON}#issuecomment-1`,
+      `${CANON}?w=1`,
+      `${CANON}/files?diff=split#r9`,
+    ]) {
       expect(prLink(raw)).toEqual({ url: CANON, repo: "acme-co/my.repo_1", number: 42 });
     }
   });

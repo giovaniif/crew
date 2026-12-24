@@ -67,7 +67,9 @@ describe("captureError", () => {
   });
 
   test("a failed transcription says why", () => {
-    expect(recognitionProblem("transcription", "This host has no speech-to-text")).toBe("Voice input could not be transcribed: This host has no speech-to-text");
+    expect(recognitionProblem("transcription", "This host has no speech-to-text")).toBe(
+      "Voice input could not be transcribed: This host has no speech-to-text",
+    );
   });
 });
 

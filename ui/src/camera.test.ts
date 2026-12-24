@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 import { BOARD_MIN_SCALE, MAX_SCALE, START_CAMERA, cameraTransform, keyCamera, panCamera, wheelCamera, zoomCamera } from "./camera";
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
-const under = (camera: { x: number; y: number; scale: number }, x: number, y: number) => ({ x: (x - camera.x) / camera.scale, y: (y - camera.y) / camera.scale });
+const under = (camera: { x: number; y: number; scale: number }, x: number, y: number) => ({
+  x: (x - camera.x) / camera.scale,
+  y: (y - camera.y) / camera.scale,
+});
 
 test("zooming keeps what sits under the pointer under it", () => {
   const before = { x: -120, y: 40, scale: 1.5 };

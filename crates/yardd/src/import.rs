@@ -62,12 +62,7 @@ async fn one_shot(app: &App, args: &[&str]) -> Result<Value> {
 }
 
 fn imported_as(app: &App, claude_id: &str) -> Option<String> {
-    app.sessions
-        .lock()
-        .unwrap()
-        .values()
-        .find(|s| s.meta.engine == "claude" && s.engine_ref.as_deref() == Some(claude_id))
-        .map(|s| s.meta.id.clone())
+    app.sessions.lock().unwrap().values().find(|s| s.meta.engine == "claude" && s.engine_ref.as_deref() == Some(claude_id)).map(|s| s.meta.id.clone())
 }
 
 pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {

@@ -1,11 +1,52 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackConversation, SlackMessage } from "./protocol";
-import { applyFormat, applyLink, applyMessage, callableAgents, calledAgents, composerKey, initials, linkUrl, mateOfDm, mateOfSlackRoute, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, slackImportConversations, startsGroup, suggestAgents, suggestMentions, withoutMateDms } from "./slackInbox";
+import {
+  applyFormat,
+  applyLink,
+  applyMessage,
+  callableAgents,
+  calledAgents,
+  composerKey,
+  initials,
+  linkUrl,
+  mateOfDm,
+  mateOfSlackRoute,
+  mentionablePeople,
+  mentionedPeople,
+  mentionQuery,
+  mergePage,
+  pageKey,
+  slackImportConversations,
+  startsGroup,
+  suggestAgents,
+  suggestMentions,
+  withoutMateDms,
+} from "./slackInbox";
 import { initial, parseHash, reduce, routeHash } from "./store";
 import handleCalls from "../../crates/yardd/src/slack/handle-calls.json";
 
-const msg = (ts: string, extra: Partial<SlackMessage> = {}): SlackMessage => ({ ts, user: "U1", text: `m${ts}`, edited: false, deleted: false, replyCount: 0, reactions: [], files: [], ...extra });
-const conv = (id: string, extra: Partial<SlackConversation> = {}): SlackConversation => ({ team: "T", id, kind: "im", name: id, peer: "", lastTs: "1", lastRead: "1", unread: 0, ...extra });
+const msg = (ts: string, extra: Partial<SlackMessage> = {}): SlackMessage => ({
+  ts,
+  user: "U1",
+  text: `m${ts}`,
+  edited: false,
+  deleted: false,
+  replyCount: 0,
+  reactions: [],
+  files: [],
+  ...extra,
+});
+const conv = (id: string, extra: Partial<SlackConversation> = {}): SlackConversation => ({
+  team: "T",
+  id,
+  kind: "im",
+  name: id,
+  peer: "",
+  lastTs: "1",
+  lastRead: "1",
+  unread: 0,
+  ...extra,
+});
 
 describe("the Slack inbox's pages", () => {
   test("merge by ts, oldest first; Load older sets whether more is left", () => {
@@ -48,7 +89,10 @@ describe("the Slack inbox's pages", () => {
 });
 
 describe("calling an agent from the reply box", () => {
-  const agents = [{ id: "g1", name: "Reviewer", handle: "reviewer" }, { id: "g2", name: "Deploy Bot", handle: "deploy-bot" }];
+  const agents = [
+    { id: "g1", name: "Reviewer", handle: "reviewer" },
+    { id: "g2", name: "Deploy Bot", handle: "deploy-bot" },
+  ];
   test("suggests while an @handle is typed at the caret", () => {
     expect(mentionQuery("hi @rev", 7)).toBe("rev");
     expect(mentionQuery("@", 1)).toBe("");
@@ -61,7 +105,17 @@ describe("calling an agent from the reply box", () => {
     expect(calledAgents("thanks @reviewer.", agents)).toEqual(["g1"]);
   });
   test("offers agents whose app yardd can mention in this workspace, here or on a remote host", () => {
-    const app = (extra: Partial<SlackAgentApp>): SlackAgentApp => ({ step: "ready", appId: "A1", teamId: "T0", teamName: "Acme", handle: "x", ownerName: "", canRedirect: false, botUser: "U1", ...extra });
+    const app = (extra: Partial<SlackAgentApp>): SlackAgentApp => ({
+      step: "ready",
+      appId: "A1",
+      teamId: "T0",
+      teamName: "Acme",
+      handle: "x",
+      ownerName: "",
+      canRedirect: false,
+      botUser: "U1",
+      ...extra,
+    });
     const listed = [
       { id: "g1", name: "Reviewer" },
       { id: "h1~g2", name: "Far" },
@@ -129,7 +183,10 @@ describe("the Slack inbox in the store", () => {
     s = reduce(s, { t: "server", msg: { op: "slack.inbox", conversations: [conv("B"), conv("A")] } });
     expect(s.slackInbox.map((c) => c.id)).toEqual(["B", "A"]);
     expect(reduce(s, { t: "server", msg: { op: "slack.inbox", hostId: "h1", conversations: [] } }).slackInbox).toHaveLength(2);
-    s = reduce(s, { t: "server", msg: { op: "slack.inbox.messages", team: "T", channel: "A", thread: null, before: null, messages: [msg("1")], users: {}, more: true } });
+    s = reduce(s, {
+      t: "server",
+      msg: { op: "slack.inbox.messages", team: "T", channel: "A", thread: null, before: null, messages: [msg("1")], users: {}, more: true },
+    });
     s = reduce(s, { t: "server", msg: { op: "slack.inbox.message", team: "T", channel: "A", message: msg("2"), users: {} } });
     expect(s.slackPages["T/A"].messages.map((m) => m.ts)).toEqual(["1", "2"]);
   });
@@ -176,7 +233,12 @@ describe("the reply box's formatting", () => {
 });
 
 describe("mentioning people from the reply box", () => {
-  const people = mentionablePeople([{ id: "U1", name: "Hugo Alves", face: "" }, { id: "U2", name: "Hugo", face: "https://x/y.png" }, { id: "U3", name: "Marc", face: "" }, { id: "U4", name: "Marc", face: "" }]);
+  const people = mentionablePeople([
+    { id: "U1", name: "Hugo Alves", face: "" },
+    { id: "U2", name: "Hugo", face: "https://x/y.png" },
+    { id: "U3", name: "Marc", face: "" },
+    { id: "U4", name: "Marc", face: "" },
+  ]);
   const agent = { id: "a1", name: "Reviewer", handle: "reviewer" };
 
   test("@ offers agents first, then people by any part of their name", () => {
@@ -232,7 +294,17 @@ describe("his Slack from another device", () => {
 
 describe("a mate's Slack DM", () => {
   const apps = {
-    g1: { step: "ready", appId: "A1", teamId: "T", teamName: "W", handle: "reviewer", botUser: "UBOT1", ownerName: "Gio", ownerDmSync: true, canRedirect: true },
+    g1: {
+      step: "ready",
+      appId: "A1",
+      teamId: "T",
+      teamName: "W",
+      handle: "reviewer",
+      botUser: "UBOT1",
+      ownerName: "Gio",
+      ownerDmSync: true,
+      canRedirect: true,
+    },
     g2: { step: "ready", appId: "A2", teamId: "T", teamName: "W", handle: "old", botUser: "UBOT2", ownerName: "Gio", canRedirect: true },
   } satisfies Record<string, SlackAgentApp>;
   const agents = [{ id: "g1" }, { id: "g2" }];

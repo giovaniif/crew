@@ -48,7 +48,11 @@ export function scheduleProblem(s: Schedule, window?: AutomationWindow | null): 
   if (s.kind !== "interval") return "An active window requires an interval schedule.";
   if (badTime(window.start) || badTime(window.end)) return "Enter window times as HH:MM.";
   if (window.start === window.end) return "The window start and end must differ.";
-  if (window.days && (!window.days.length || new Set(window.days).size !== window.days.length || window.days.some((d) => !Number.isInteger(d) || d < 0 || d > 6))) return "Pick unique window days from Sunday to Saturday.";
+  if (
+    window.days &&
+    (!window.days.length || new Set(window.days).size !== window.days.length || window.days.some((d) => !Number.isInteger(d) || d < 0 || d > 6))
+  )
+    return "Pick unique window days from Sunday to Saturday.";
   return null;
 }
 
@@ -136,7 +140,7 @@ export function runOutcome(s: SessionMeta): RunOutcome {
 const isLive = (s: SessionMeta) => s.status === "running" || s.status === "needs_approval" || s.status === "queued";
 
 export function runTook(s: SessionMeta, now: number): number {
-  return Math.max(0, (isLive(s) ? now : s.finishedAt ?? s.updatedAt) - s.createdAt);
+  return Math.max(0, (isLive(s) ? now : (s.finishedAt ?? s.updatedAt)) - s.createdAt);
 }
 
 export function runTag(s: SessionMeta, name: string): string {
@@ -169,9 +173,27 @@ function shortReason(reason: string): string {
 
 export function usageCaps(engine: Engine, reported: boolean): { fiveHour: boolean; week: boolean; weekLabel: string; note: string } {
   const name = ENGINE_NAME[engine];
-  if (engine === "opencode") return { fiveHour: false, week: false, weekLabel: "When weekly usage is above", note: "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it." };
-  if (engine === "antigravity") return { fiveHour: false, week: false, weekLabel: "When weekly usage is above", note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it." };
-  if (!reportsLimits(engine)) return { fiveHour: false, week: false, weekLabel: "When weekly usage is above", note: `${name} doesn't report usage limits, so these can't skip its runs.` };
+  if (engine === "opencode")
+    return {
+      fiveHour: false,
+      week: false,
+      weekLabel: "When weekly usage is above",
+      note: "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it.",
+    };
+  if (engine === "antigravity")
+    return {
+      fiveHour: false,
+      week: false,
+      weekLabel: "When weekly usage is above",
+      note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it.",
+    };
+  if (!reportsLimits(engine))
+    return {
+      fiveHour: false,
+      week: false,
+      weekLabel: "When weekly usage is above",
+      note: `${name} doesn't report usage limits, so these can't skip its runs.`,
+    };
   const applies = "Applies to scheduled runs; Run now always starts one.";
   if (engine === "grok") {
     return {
@@ -201,7 +223,8 @@ export function cardStatus(a: Automation, runs: SessionMeta[], now: number): Car
   if (live) {
     const since = runTime(live.createdAt, now);
     const took = duration(runTook(live, now));
-    if (live.status === "needs_approval") return { tone: "approval", text: `Needs approval · ${took}`, title: `Waiting for approval, started ${since}`, runId: live.id };
+    if (live.status === "needs_approval")
+      return { tone: "approval", text: `Needs approval · ${took}`, title: `Waiting for approval, started ${since}`, runId: live.id };
     if (live.status === "queued") return { tone: "live", text: "Queued", title: `Queued since ${since}`, runId: live.id };
     return { tone: "live", text: `Running · ${took}`, title: `Running since ${since}`, runId: live.id };
   }
@@ -209,7 +232,12 @@ export function cardStatus(a: Automation, runs: SessionMeta[], now: number): Car
   if (last && last.outcome !== "started") {
     const when = ago(last.at, now);
     if (last.outcome === "skipped") {
-      return { tone: "warn", text: last.reason ? `Skipped ${when} · ${shortReason(last.reason)}` : `Skipped ${when}`, title: last.reason ? `Skipped ${when}: ${last.reason}` : `Skipped ${when}`, runId: null };
+      return {
+        tone: "warn",
+        text: last.reason ? `Skipped ${when} · ${shortReason(last.reason)}` : `Skipped ${when}`,
+        title: last.reason ? `Skipped ${when}: ${last.reason}` : `Skipped ${when}`,
+        runId: null,
+      };
     }
     return { tone: "bad", text: `Failed · ${last.reason ?? "could not start"}`, title: `Failed ${when}: ${last.reason ?? "could not start"}`, runId: null };
   }

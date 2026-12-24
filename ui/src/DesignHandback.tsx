@@ -55,15 +55,21 @@ export function HandbackCard({ h, meta, actions }: { h: DesignHandback; meta: Se
       <div className="design-live-head">
         <EngineIcon engine="claude" size={16} />
         <strong>Design handed back</strong>
-        <span className="design-picked">picked {h.direction} · R{h.round}</span>
+        <span className="design-picked">
+          picked {h.direction} · R{h.round}
+        </span>
         <span className="spacer" />
         {h.url && /^https:\/\/claude\.ai\//.test(h.url) && (
-          <a className="small design-out" href={h.url} target="_blank" rel="noopener noreferrer">Open in Claude Design ↗</a>
+          <a className="small design-out" href={h.url} target="_blank" rel="noopener noreferrer">
+            Open in Claude Design ↗
+          </a>
         )}
       </div>
       {h.frames.length > 0 && (
         <div className="design-thumbs">
-          {h.frames.map((name) => <PickedFrame key={name} h={h} name={name} actions={actions} />)}
+          {h.frames.map((name) => (
+            <PickedFrame key={name} h={h} name={name} actions={actions} />
+          ))}
         </div>
       )}
       {sections.length > 0 && (
@@ -79,7 +85,9 @@ export function HandbackCard({ h, meta, actions }: { h: DesignHandback; meta: Se
       <div className="design-live-foot">
         <span className="muted small">{handbackLine(h, ENGINE_NAME[meta.engine] ?? "the agent")}</span>
         <span className="spacer" />
-        <button type="button" className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: h.session })}>Open design</button>
+        <button type="button" className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: h.session })}>
+          Open design
+        </button>
       </div>
     </section>
   );

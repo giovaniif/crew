@@ -13,12 +13,13 @@ function mateOf<A extends Pick<Agent, "id" | "chat" | "previous" | "name">>(agen
   return agentOf(agents, s) ?? (s.agent ? agents.find((a) => a.id === s.agent) : undefined);
 }
 
-export function pendingApprovals<A extends Pick<Agent, "id" | "chat" | "previous" | "name">>(sessions: Record<string, SessionMeta>, agents: A[]): PendingApproval[] {
+export function pendingApprovals<A extends Pick<Agent, "id" | "chat" | "previous" | "name">>(
+  sessions: Record<string, SessionMeta>,
+  agents: A[],
+): PendingApproval[] {
   const rows: PendingApproval[] = [];
   for (const session of Object.values(sessions)) {
-    const requests = session.waiting?.length
-      ? session.waiting
-      : session.status === "needs_approval" ? [{ requestId: "", at: session.updatedAt }] : [];
+    const requests = session.waiting?.length ? session.waiting : session.status === "needs_approval" ? [{ requestId: "", at: session.updatedAt }] : [];
     const agent = mateOf(agents, session);
     for (const request of requests) {
       rows.push({

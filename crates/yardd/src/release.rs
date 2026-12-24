@@ -5,11 +5,7 @@ use crate::state::{now_ms, App, Backend, Meta};
 const DEFAULT_WINDOW: Duration = Duration::from_secs(5 * 60);
 
 pub fn window() -> Duration {
-    std::env::var("YARD_RELEASE_IDLE_MS")
-        .ok()
-        .and_then(|v| v.trim().parse::<u64>().ok())
-        .map(Duration::from_millis)
-        .unwrap_or(DEFAULT_WINDOW)
+    std::env::var("YARD_RELEASE_IDLE_MS").ok().and_then(|v| v.trim().parse::<u64>().ok()).map(Duration::from_millis).unwrap_or(DEFAULT_WINDOW)
 }
 
 pub fn quiet(m: &Meta) -> bool {

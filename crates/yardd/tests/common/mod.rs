@@ -24,10 +24,7 @@ pub const EFFORT: &str = "low";
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
 pub fn repo_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../..")
-        .canonicalize()
-        .unwrap()
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
 }
 
 pub fn fake_bin() -> PathBuf {
@@ -36,11 +33,7 @@ pub fn fake_bin() -> PathBuf {
 
 pub fn free_port() -> u16 {
     loop {
-        let port = std::net::TcpListener::bind("127.0.0.1:0")
-            .unwrap()
-            .local_addr()
-            .unwrap()
-            .port();
+        let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
         if port != 47717 && !(4510..=4559).contains(&port) {
             return port;
         }
@@ -54,8 +47,7 @@ pub struct Sandbox {
 impl Sandbox {
     pub fn new(tag: &str) -> Sandbox {
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
-        let root =
-            std::env::temp_dir().join(format!("yardd-test-{}-{tag}-{n}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("yardd-test-{}-{tag}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         for sub in ["data", "home", "fake", "work"] {
             fs::create_dir_all(root.join(sub)).unwrap();
@@ -137,16 +129,8 @@ impl Daemon {
     fn try_start(sandbox: &Sandbox, env: &[(&str, &str)]) -> Option<Daemon> {
         let port = free_port();
         let log = sandbox.data().join("yardd.log");
-        let stderr = fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&log)
-            .unwrap();
-        let path = format!(
-            "{}:{}",
-            fake_bin().display(),
-            std::env::var("PATH").unwrap_or_default()
-        );
+        let stderr = fs::OpenOptions::new().create(true).append(true).open(&log).unwrap();
+        let path = format!("{}:{}", fake_bin().display(), std::env::var("PATH").unwrap_or_default());
         let mut cmd = Command::new(env!("CARGO_BIN_EXE_yardd"));
         cmd.current_dir(&sandbox.root)
             .env("YARD_PORT", port.to_string())
@@ -188,12 +172,7 @@ impl Daemon {
         }
         let from = fs::metadata(&log).map(|m| m.len() as usize).unwrap_or(0);
         let child = cmd.spawn().expect("could not start yardd");
-        let mut daemon = Daemon {
-            child: Some(child),
-            port,
-            log,
-            data: sandbox.data(),
-        };
+        let mut daemon = Daemon { child: Some(child), port, log, data: sandbox.data() };
         daemon.wait_ready(from).then_some(daemon)
     }
 
@@ -212,10 +191,7 @@ impl Daemon {
     fn wait_ready(&mut self, from: usize) -> bool {
         let deadline = Instant::now() + WAIT;
         let port = format!(":{}", self.port);
-        let listening = |text: &str| {
-            text.lines()
-                .any(|l| l.starts_with("yardd: http://") && l.ends_with(&port))
-        };
+        let listening = |text: &str| text.lines().any(|l| l.starts_with("yardd: http://") && l.ends_with(&port));
         let ours = |d: &Daemon| d.log_text().get(from..).unwrap_or_default().to_string();
         loop {
             if let Some(status) = self.child.as_mut().unwrap().try_wait().unwrap() {
@@ -234,10 +210,7 @@ impl Daemon {
                 }
             }
             if Instant::now() > deadline {
-                panic!(
-                    "yardd on port {} did not answer /health within {WAIT:?}",
-                    self.port
-                );
+                panic!("yardd on port {} did not answer /health within {WAIT:?}", self.port);
             }
             std::thread::sleep(Duration::from_millis(20));
         }
@@ -281,10 +254,7 @@ impl Daemon {
 
     fn term_yardd(&mut self) {
         let mut child = self.child.take().unwrap();
-        let _ = Command::new("kill")
-            .arg("-TERM")
-            .arg(child.id().to_string())
-            .status();
+        let _ = Command::new("kill").arg("-TERM").arg(child.id().to_string()).status();
         let deadline = Instant::now() + WAIT;
         while child.try_wait().unwrap().is_none() {
             if Instant::now() > deadline {
@@ -327,25 +297,12 @@ fn stop_keeper(pid: Option<String>, signal: &str) {
 }
 
 fn children(pid: u32) -> Vec<String> {
-    let out = Command::new("pgrep")
-        .arg("-P")
-        .arg(pid.to_string())
-        .output();
-    out.map(|o| {
-        String::from_utf8_lossy(&o.stdout)
-            .split_whitespace()
-            .map(str::to_string)
-            .collect()
-    })
-    .unwrap_or_default()
+    let out = Command::new("pgrep").arg("-P").arg(pid.to_string()).output();
+    out.map(|o| String::from_utf8_lossy(&o.stdout).split_whitespace().map(str::to_string).collect()).unwrap_or_default()
 }
 
 fn alive(pid: &str) -> bool {
-    Command::new("kill")
-        .args(["-0", pid])
-        .stderr(Stdio::null())
-        .status()
-        .is_ok_and(|s| s.success())
+    Command::new("kill").args(["-0", pid]).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
 }
 
 fn reap(kids: &[String]) {
@@ -365,10 +322,7 @@ fn reap(kids: &[String]) {
 pub fn http_get(port: u16, path: &str) -> std::io::Result<String> {
     let mut s = StdTcpStream::connect(("127.0.0.1", port))?;
     s.set_read_timeout(Some(Duration::from_secs(2)))?;
-    write!(
-        s,
-        "GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n"
-    )?;
+    write!(s, "GET {path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")?;
     let mut out = String::new();
     s.read_to_string(&mut out)?;
     Ok(out)
@@ -385,21 +339,13 @@ impl Client {
             .await
             .unwrap_or_else(|_| panic!("timed out connecting to {url}"))
             .unwrap_or_else(|e| panic!("could not connect to {url}: {e}"));
-        let mut client = Client {
-            ws,
-            log: Vec::new(),
-        };
-        client
-            .wait_for("the first snapshot", |m| m["op"] == "snapshot")
-            .await;
+        let mut client = Client { ws, log: Vec::new() };
+        client.wait_for("the first snapshot", |m| m["op"] == "snapshot").await;
         client
     }
 
     pub async fn send(&mut self, msg: Value) {
-        self.ws
-            .send(Message::Text(msg.to_string()))
-            .await
-            .expect("send failed");
+        self.ws.send(Message::Text(msg.to_string())).await.expect("send failed");
     }
 
     pub async fn send_burst(&mut self, msgs: &[Value]) {
@@ -417,12 +363,7 @@ impl Client {
         self.wait_after(0, what, pred).await
     }
 
-    pub async fn wait_after(
-        &mut self,
-        from: usize,
-        what: &str,
-        pred: impl Fn(&Value) -> bool,
-    ) -> Value {
+    pub async fn wait_after(&mut self, from: usize, what: &str, pred: impl Fn(&Value) -> bool) -> Value {
         let deadline = tokio::time::Instant::now() + WAIT;
         let mut checked = from;
         loop {
@@ -434,15 +375,10 @@ impl Client {
             }
             let next = tokio::time::timeout_at(deadline, self.ws.next()).await;
             match next {
-                Err(_) => panic!(
-                    "timed out after {WAIT:?} waiting for {what}; last messages:\n{}",
-                    self.tail(12)
-                ),
+                Err(_) => panic!("timed out after {WAIT:?} waiting for {what}; last messages:\n{}", self.tail(12)),
                 Ok(None) => panic!("socket closed while waiting for {what}"),
                 Ok(Some(Err(e))) => panic!("socket error while waiting for {what}: {e}"),
-                Ok(Some(Ok(Message::Text(text)))) => self
-                    .log
-                    .push(serde_json::from_str(&text).expect("yardd sent invalid JSON")),
+                Ok(Some(Ok(Message::Text(text)))) => self.log.push(serde_json::from_str(&text).expect("yardd sent invalid JSON")),
                 Ok(Some(Ok(_))) => {}
             }
         }
@@ -474,12 +410,7 @@ impl Client {
             .join("\n")
     }
 
-    pub async fn try_create(
-        &mut self,
-        cwd: &str,
-        text: &str,
-        extra: Value,
-    ) -> Result<String, String> {
+    pub async fn try_create(&mut self, cwd: &str, text: &str, extra: Value) -> Result<String, String> {
         let mut msg = json!({
             "op": "session.create",
             "engine": "codex",
@@ -494,9 +425,7 @@ impl Client {
         let from = self.mark();
         self.send(msg).await;
         let reply = self
-            .wait_after(from, "`created` or an error for session.create", |m| {
-                m["op"] == "created" || (m["op"] == "error" && m["for"] == "session.create")
-            })
+            .wait_after(from, "`created` or an error for session.create", |m| m["op"] == "created" || (m["op"] == "error" && m["for"] == "session.create"))
             .await;
         match reply["op"].as_str() {
             Some("created") => Ok(reply["sessionId"].as_str().unwrap().to_string()),
@@ -505,19 +434,12 @@ impl Client {
     }
 
     pub async fn create(&mut self, cwd: &str, text: &str, extra: Value) -> String {
-        let sid = self
-            .try_create(cwd, text, extra)
-            .await
-            .unwrap_or_else(|e| panic!("session.create failed: {e}"));
+        let sid = self.try_create(cwd, text, extra).await.unwrap_or_else(|e| panic!("session.create failed: {e}"));
         let first = self
-            .wait_for("the first turn to start or queue", |m| {
-                is_event(m, &sid)
-                    && (m["event"]["type"] == "turn_started" || m["event"]["type"] == "queued")
-            })
+            .wait_for("the first turn to start or queue", |m| is_event(m, &sid) && (m["event"]["type"] == "turn_started" || m["event"]["type"] == "queued"))
             .await;
         if first["event"]["type"] == "queued" {
-            self.send(json!({ "op": "session.startNow", "sessionId": sid }))
-                .await;
+            self.send(json!({ "op": "session.startNow", "sessionId": sid })).await;
             self.wait_event(&sid, "turn_started", 0).await;
         }
         sid
@@ -525,11 +447,7 @@ impl Client {
 
     pub async fn wait_event(&mut self, sid: &str, ty: &str, from_seq: u64) -> Value {
         let what = format!("event `{ty}` (seq >= {from_seq}) in {sid}");
-        let msg = self
-            .wait_for(&what, |m| {
-                is_event(m, sid) && m["event"]["type"] == ty && m["seq"].as_u64() >= Some(from_seq)
-            })
-            .await;
+        let msg = self.wait_for(&what, |m| is_event(m, sid) && m["event"]["type"] == ty && m["seq"].as_u64() >= Some(from_seq)).await;
         let mut ev = msg["event"].clone();
         ev["seq"] = msg["seq"].clone();
         ev
@@ -540,49 +458,28 @@ impl Client {
     }
 
     pub fn next_seq(&self, sid: &str) -> u64 {
-        self.log
-            .iter()
-            .filter(|m| is_event(m, sid))
-            .filter_map(|m| m["seq"].as_u64())
-            .max()
-            .map_or(0, |s| s + 1)
+        self.log.iter().filter(|m| is_event(m, sid)).filter_map(|m| m["seq"].as_u64()).max().map_or(0, |s| s + 1)
     }
 
     pub async fn wait_status(&mut self, sid: &str, status: &str) -> Value {
         let what = format!("{sid} to have status `{status}`");
-        self.wait_for(&what, |m| {
-            m["op"] == "session" && m["session"]["id"] == sid && m["session"]["status"] == status
-        })
-        .await["session"]
-            .clone()
+        self.wait_for(&what, |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["status"] == status).await["session"].clone()
     }
 
     pub async fn wait_error(&mut self, from: usize, op: &str) -> String {
         let what = format!("an error for `{op}`");
-        self.wait_after(from, &what, |m| m["op"] == "error" && m["for"] == op)
-            .await["message"]
-            .as_str()
-            .unwrap_or("")
-            .to_string()
+        self.wait_after(from, &what, |m| m["op"] == "error" && m["for"] == op).await["message"].as_str().unwrap_or("").to_string()
     }
 
     pub fn events(&self, sid: &str) -> Vec<Value> {
-        let mut evs: Vec<(u64, Value)> = self
-            .log
-            .iter()
-            .filter(|m| is_event(m, sid))
-            .map(|m| (m["seq"].as_u64().unwrap(), m["event"].clone()))
-            .collect();
+        let mut evs: Vec<(u64, Value)> = self.log.iter().filter(|m| is_event(m, sid)).map(|m| (m["seq"].as_u64().unwrap(), m["event"].clone())).collect();
         evs.sort_by_key(|(s, _)| *s);
         evs.dedup_by_key(|(s, _)| *s);
         evs.into_iter().map(|(_, e)| e).collect()
     }
 
     pub fn event_types(&self, sid: &str) -> Vec<String> {
-        self.events(sid)
-            .iter()
-            .map(|e| e["type"].as_str().unwrap_or("").to_string())
-            .collect()
+        self.events(sid).iter().map(|e| e["type"].as_str().unwrap_or("").to_string()).collect()
     }
 
     pub fn statuses(&self, sid: &str) -> Vec<String> {
@@ -598,13 +495,7 @@ impl Client {
         out
     }
 
-    pub async fn upload(
-        &mut self,
-        name: &str,
-        mime: &str,
-        bytes: &[u8],
-        target: Value,
-    ) -> Result<Value, String> {
+    pub async fn upload(&mut self, name: &str, mime: &str, bytes: &[u8], target: Value) -> Result<Value, String> {
         let r = format!("r{}", NEXT.fetch_add(1, Ordering::Relaxed));
         let mut msg = json!({
             "op": "attach.put",
@@ -618,11 +509,7 @@ impl Client {
         }
         let from = self.mark();
         self.send(msg).await;
-        let reply = self
-            .wait_after(from, "the reply to attach.put", |m| {
-                (m["op"] == "attach.stored" || m["op"] == "error") && m["ref"] == r.as_str()
-            })
-            .await;
+        let reply = self.wait_after(from, "the reply to attach.put", |m| (m["op"] == "attach.stored" || m["op"] == "error") && m["ref"] == r.as_str()).await;
         if let Some(e) = reply["error"].as_str().or(reply["message"].as_str()) {
             return Err(e.to_string());
         }
@@ -635,53 +522,38 @@ impl Client {
 
     pub async fn fetch(&mut self, sid: &str, id: &str) -> Result<Vec<u8>, String> {
         let from = self.mark();
-        self.send(json!({ "op": "attach.get", "sessionId": sid, "id": id }))
-            .await;
+        self.send(json!({ "op": "attach.get", "sessionId": sid, "id": id })).await;
         let reply = self
             .wait_after(from, "the reply to attach.get", |m| {
-                (m["op"] == "attach.data" && m["sessionId"] == sid && m["id"] == id)
-                    || (m["op"] == "error" && m["for"] == "attach.get")
+                (m["op"] == "attach.data" && m["sessionId"] == sid && m["id"] == id) || (m["op"] == "error" && m["for"] == "attach.get")
             })
             .await;
         if let Some(e) = reply["error"].as_str().or(reply["message"].as_str()) {
             return Err(e.to_string());
         }
-        Ok(base64::engine::general_purpose::STANDARD
-            .decode(reply["data"].as_str().unwrap())
-            .unwrap())
+        Ok(base64::engine::general_purpose::STANDARD.decode(reply["data"].as_str().unwrap()).unwrap())
     }
 
     pub async fn file(&mut self, sid: &str, path: &str) -> Result<(String, Vec<u8>), String> {
         let from = self.mark();
-        self.send(json!({ "op": "file.get", "sessionId": sid, "path": path }))
-            .await;
+        self.send(json!({ "op": "file.get", "sessionId": sid, "path": path })).await;
         let reply = self
             .wait_after(from, "the reply to file.get", |m| {
-                (m["op"] == "file.data" && m["sessionId"] == sid && m["path"].is_string())
-                    || (m["op"] == "error" && m["for"] == "file.get")
+                (m["op"] == "file.data" && m["sessionId"] == sid && m["path"].is_string()) || (m["op"] == "error" && m["for"] == "file.get")
             })
             .await;
         if let Some(e) = reply["error"].as_str().or(reply["message"].as_str()) {
             return Err(e.to_string());
         }
-        let data = base64::engine::general_purpose::STANDARD
-            .decode(reply["data"].as_str().unwrap())
-            .unwrap();
+        let data = base64::engine::general_purpose::STANDARD.decode(reply["data"].as_str().unwrap()).unwrap();
         Ok((reply["name"].as_str().unwrap().to_string(), data))
     }
 
     pub async fn history(&mut self, sid: &str) -> Vec<Value> {
         let from = self.mark();
-        self.send(json!({ "op": "session.open", "sessionId": sid }))
-            .await;
+        self.send(json!({ "op": "session.open", "sessionId": sid })).await;
         let what = format!("history of {sid}");
-        self.wait_after(from, &what, |m| {
-            m["op"] == "history" && m["sessionId"] == sid
-        })
-        .await["events"]
-            .as_array()
-            .unwrap()
-            .clone()
+        self.wait_after(from, &what, |m| m["op"] == "history" && m["sessionId"] == sid).await["events"].as_array().unwrap().clone()
     }
 }
 
@@ -690,22 +562,12 @@ pub fn is_event(m: &Value, sid: &str) -> bool {
 }
 
 pub fn types(events: &[Value]) -> Vec<&str> {
-    events
-        .iter()
-        .map(|e| e["type"].as_str().unwrap_or(""))
-        .collect()
+    events.iter().map(|e| e["type"].as_str().unwrap_or("")).collect()
 }
 
 pub fn git(dir: &str, args: &[&str], home: &Path) -> String {
     let out = Command::new("git")
-        .args([
-            "-c",
-            "user.name=Yard Test",
-            "-c",
-            "user.email=yard@test.invalid",
-            "-c",
-            "commit.gpgsign=false",
-        ])
+        .args(["-c", "user.name=Yard Test", "-c", "user.email=yard@test.invalid", "-c", "commit.gpgsign=false"])
         .args(["-c", "init.defaultBranch=main"])
         .args(args)
         .current_dir(dir)
@@ -713,11 +575,7 @@ pub fn git(dir: &str, args: &[&str], home: &Path) -> String {
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .output()
         .expect("could not run git");
-    assert!(
-        out.status.success(),
-        "git {args:?} failed in {dir}: {}",
-        String::from_utf8_lossy(&out.stderr)
-    );
+    assert!(out.status.success(), "git {args:?} failed in {dir}: {}", String::from_utf8_lossy(&out.stderr));
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }
 
@@ -737,21 +595,11 @@ pub fn make_repo(sandbox: &Sandbox, name: &str) -> String {
 }
 
 pub fn saved_status(sandbox: &Sandbox, sid: &str) -> Option<String> {
-    saved_meta(sandbox, sid)?["status"]
-        .as_str()
-        .map(str::to_string)
+    saved_meta(sandbox, sid)?["status"].as_str().map(str::to_string)
 }
 
 pub fn saved_meta(sandbox: &Sandbox, sid: &str) -> Option<Value> {
-    let conn = rusqlite::Connection::open_with_flags(
-        sandbox.data().join("yard.db"),
-        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )
-    .ok()?;
-    let meta: String = conn
-        .query_row("SELECT meta FROM sessions WHERE id = ?1", [sid], |r| {
-            r.get(0)
-        })
-        .ok()?;
+    let conn = rusqlite::Connection::open_with_flags(sandbox.data().join("yard.db"), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+    let meta: String = conn.query_row("SELECT meta FROM sessions WHERE id = ?1", [sid], |r| r.get(0)).ok()?;
     serde_json::from_str(&meta).ok()
 }

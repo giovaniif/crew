@@ -10,11 +10,16 @@ interface Peeker {
 
 const PeekContext = createContext<Peeker | null>(null);
 
-export function PeekScope({ sessionId, peek, children }: { sessionId: string; peek(sessionId: string, url: string): Promise<PeekResult>; children: ReactNode }) {
-  const value = useMemo<Peeker>(
-    () => ({ peek: (url) => peek(sessionId, url), cached: (url) => prPeeks.settled(peekKey(sessionId, url)) }),
-    [sessionId, peek],
-  );
+export function PeekScope({
+  sessionId,
+  peek,
+  children,
+}: {
+  sessionId: string;
+  peek(sessionId: string, url: string): Promise<PeekResult>;
+  children: ReactNode;
+}) {
+  const value = useMemo<Peeker>(() => ({ peek: (url) => peek(sessionId, url), cached: (url) => prPeeks.settled(peekKey(sessionId, url)) }), [sessionId, peek]);
   return <PeekContext.Provider value={value}>{children}</PeekContext.Provider>;
 }
 

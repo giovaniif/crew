@@ -3,10 +3,7 @@ use common::*;
 use serde_json::{json, Value};
 
 async fn ready(c: &mut Client) {
-    c.wait_for("models ready", |m| {
-        (m["op"] == "models" || m["op"] == "snapshot") && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())
-    })
-    .await;
+    c.wait_for("models ready", |m| (m["op"] == "models" || m["op"] == "snapshot") && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())).await;
 }
 
 async fn ask(c: &mut Client, agent: &str, text: &str, extra: Value) -> Result<String, String> {
@@ -36,18 +33,16 @@ async fn save(c: &mut Client, agent: Value) -> Result<Value, String> {
 }
 
 fn thread_starts(sb: &Sandbox) -> Vec<Value> {
-    std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl"))
-        .unwrap_or_default()
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect()
+    std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
 fn agent_of(c: &Client, id: &str) -> Value {
     c.log
         .iter()
         .rev()
-        .find_map(|m| (m["op"] == "agents" || m["op"] == "snapshot").then(|| m["agents"].as_array().and_then(|l| l.iter().find(|a| a["id"] == id).cloned())).flatten())
+        .find_map(|m| {
+            (m["op"] == "agents" || m["op"] == "snapshot").then(|| m["agents"].as_array().and_then(|l| l.iter().find(|a| a["id"] == id).cloned())).flatten()
+        })
         .unwrap_or(Value::Null)
 }
 
@@ -88,7 +83,10 @@ async fn an_agents_first_turn_carries_its_preamble_and_every_message_goes_to_its
     assert!(first.ends_with("The user's message:\nTEST-look at the diff"));
     assert_eq!(inputs[1][0]["text"], "TEST-and the tests");
     assert!(c.events(&sid).iter().any(|e| e["type"] == "assistant_message" && e["text"] == "Echo: TEST-look at the diff"));
-    let meta = c.wait_for("the chat's metadata", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["permission"] == "acceptEdits").await["session"].clone();
+    let meta = c
+        .wait_for("the chat's metadata", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["permission"] == "acceptEdits")
+        .await["session"]
+        .clone();
     assert_eq!(meta["agent"], id.as_str());
     assert_eq!(meta["cwd"], folder.as_str());
     assert_eq!(meta["permission"], "acceptEdits");
@@ -115,7 +113,10 @@ async fn a_mate_is_asked_for_short_chat_replies_and_a_coding_session_is_not() {
     ready(&mut c).await;
     let plain = c.create(&sb.folder("TEST-proj"), "TEST-a coding task", json!({})).await;
     c.wait_turn_done(&plain, 0).await;
-    let id = save(&mut c, json!({ "name": "Buddy", "engine": "codex", "model": MODEL, "effort": EFFORT, "instructions": "TEST-be kind" })).await.unwrap()["id"].as_str().unwrap().to_string();
+    let id = save(&mut c, json!({ "name": "Buddy", "engine": "codex", "model": MODEL, "effort": EFFORT, "instructions": "TEST-be kind" })).await.unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
     let sid = ask(&mut c, &id, "TEST-hi", json!({})).await.unwrap();
     c.wait_turn_done(&sid, 0).await;
     let seq = c.next_seq(&sid);
@@ -176,7 +177,9 @@ async fn opencode_mate_refreshes_a_large_context_between_turns() {
     use std::os::unix::fs::PermissionsExt;
     let bin = sb.folder("protocol");
     let cli = std::path::Path::new(&bin).join("opencode");
-    std::fs::write(&cli, r#"#!/bin/bash
+    std::fs::write(
+        &cli,
+        r#"#!/bin/bash
 if [ "$1" != acp ]; then exec "$SCRIPTED_OPENCODE" "$@"; fi
 "$SCRIPTED_OPENCODE" "$@" | python3 -u -c '
 import json, sys
@@ -190,7 +193,9 @@ for line in sys.stdin:
         print(json.dumps(dict(jsonrpc="2.0", method="session/update", params=dict(sessionId=sid, update=update))))
     print(line, end="")
 '
-"#).unwrap();
+"#,
+    )
+    .unwrap();
     std::fs::set_permissions(&cli, std::fs::Permissions::from_mode(0o700)).unwrap();
     let path = format!("{bin}:{}:{}", fake_bin().display(), std::env::var("PATH").unwrap_or_default());
     let daemon = sb.start_with(&[("PATH", &path), ("SCRIPTED_OPENCODE", fake_bin().join("opencode").to_str().unwrap())]);
@@ -205,15 +210,18 @@ for line in sys.stdin:
         assert_eq!(ask(&mut c, id, text, json!({})).await.unwrap(), sid);
         assert_eq!(c.wait_turn_done(&sid, seq).await["status"], "completed");
     }
-    let prompts: Vec<Value> = std::fs::read_to_string(sb.fake_state().join("acp-prompts.jsonl")).unwrap()
-        .lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let prompts: Vec<Value> =
+        std::fs::read_to_string(sb.fake_state().join("acp-prompts.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(prompts.len(), 4);
     assert_eq!(prompts[0]["sessionId"], prompts[1]["sessionId"]);
     assert_ne!(prompts[1]["sessionId"], prompts[2]["sessionId"]);
     assert_eq!(prompts[2]["sessionId"], prompts[3]["sessionId"]);
     let input = prompts[2]["prompt"][0]["text"].as_str().unwrap();
     assert!(input.contains("TEST-remember") && input.contains("User: TEST-limit") && input.ends_with("TEST-after"), "{input}");
-    assert_eq!(c.events(&sid).iter().filter(|e| e["type"] == "note" && e["text"].as_str().is_some_and(|t| t.starts_with("Started a fresh context"))).count(), 1);
+    assert_eq!(
+        c.events(&sid).iter().filter(|e| e["type"] == "note" && e["text"].as_str().is_some_and(|t| t.starts_with("Started a fresh context"))).count(),
+        1
+    );
 }
 
 #[tokio::test]
@@ -256,11 +264,13 @@ async fn a_fresh_context_continues_the_same_conversation() {
     assert_eq!(std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap().lines().count(), 2);
 
     save(&mut c, json!({ "id": id, "model": "fake-deep" })).await.unwrap();
-    c.wait_for("the conversation on the new model", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["model"] == "fake-deep").await;
+    c.wait_for("the conversation on the new model", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["model"] == "fake-deep")
+        .await;
     let seq = c.next_seq(&sid);
     ask(&mut c, &id, "TEST-on the new model", json!({})).await.unwrap();
     c.wait_turn_done(&sid, seq).await;
-    let starts: Vec<Value> = std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let starts: Vec<Value> =
+        std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(starts.last().unwrap()["model"], "fake-deep");
     assert!(c.events(&sid).iter().any(|e| e["type"] == "note" && e["text"].as_str().unwrap().contains("its model changed")));
     assert!(texts(&sb).last().unwrap().starts_with("You are Keeper,"));
@@ -282,7 +292,9 @@ async fn add_account(c: &mut Client, engine: &str, name: &str) -> String {
     let from = c.mark();
     c.send(json!({ "op": "account.add", "engine": engine, "name": name })).await;
     let list = c
-        .wait_after(from, "the accounts list with the new account", |m| m["op"] == "accounts" && m["accounts"].as_array().is_some_and(|a| a.iter().any(|x| x["name"] == name)))
+        .wait_after(from, "the accounts list with the new account", |m| {
+            m["op"] == "accounts" && m["accounts"].as_array().is_some_and(|a| a.iter().any(|x| x["name"] == name))
+        })
         .await;
     list["accounts"].as_array().unwrap().iter().find(|a| a["name"] == name).unwrap()["id"].as_str().unwrap().to_string()
 }
@@ -311,7 +323,10 @@ async fn a_new_account_in_edit_continues_the_conversation_in_a_fresh_context() {
 
     let saved = save(&mut c, json!({ "id": id, "account": work })).await.unwrap();
     assert_eq!(saved["account"], work.as_str());
-    c.wait_for("the conversation on the new account", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["account"] == work.as_str()).await;
+    c.wait_for("the conversation on the new account", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["account"] == work.as_str()
+    })
+    .await;
     let seq = c.next_seq(&sid);
     assert_eq!(ask(&mut c, &id, "TEST-on work", json!({})).await.unwrap(), sid);
     assert_eq!(c.wait_turn_done(&sid, seq).await["status"], "completed");
@@ -328,11 +343,15 @@ async fn a_new_account_in_edit_continues_the_conversation_in_a_fresh_context() {
 async fn add_remote(c: &mut Client, remote: &Daemon, name: &str) -> String {
     c.send(json!({ "op": "host.add", "name": name, "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the remote connected", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == name && h["status"] == "connected")))
+        .wait_for("the remote connected", |m| {
+            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == name && h["status"] == "connected"))
+        })
         .await;
     let host = hosts["hosts"].as_array().unwrap().iter().find(|h| h["name"] == name).unwrap()["id"].as_str().unwrap().to_string();
-    c.wait_for("the remote's models", |m| (m["op"] == "host.snapshot" || m["op"] == "models") && m["hostId"] == host.as_str() && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty()))
-        .await;
+    c.wait_for("the remote's models", |m| {
+        (m["op"] == "host.snapshot" || m["op"] == "models") && m["hostId"] == host.as_str() && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())
+    })
+    .await;
     host
 }
 
@@ -354,9 +373,17 @@ async fn an_agent_belongs_to_the_host_it_runs_on_and_the_hub_lists_it() {
     let host = add_remote(&mut c, &remote, "TEST-box").await;
 
     let folder = remote_sb.folder("TEST-far-project");
-    assert!(save(&mut c, json!({ "name": "Far", "engine": "codex", "model": MODEL, "host": host, "cwd": "/TEST-no/such" })).await.unwrap_err().contains("not a folder"));
+    assert!(save(&mut c, json!({ "name": "Far", "engine": "codex", "model": MODEL, "host": host, "cwd": "/TEST-no/such" }))
+        .await
+        .unwrap_err()
+        .contains("not a folder"));
     assert!(save(&mut c, json!({ "name": "Far", "engine": "codex", "model": MODEL, "host": host, "account": "TEST-nobody" })).await.is_err());
-    let agent = save(&mut c, json!({ "name": "Far", "engine": "codex", "model": MODEL, "effort": EFFORT, "host": host, "instructions": "TEST-be far", "memory": "TEST-far memory" })).await.unwrap();
+    let agent = save(
+        &mut c,
+        json!({ "name": "Far", "engine": "codex", "model": MODEL, "effort": EFFORT, "host": host, "instructions": "TEST-be far", "memory": "TEST-far memory" }),
+    )
+    .await
+    .unwrap();
     let id = agent["id"].as_str().unwrap().to_string();
     let (prefix, own_id) = id.split_once('~').expect("a host's agent is named like its sessions");
     assert_eq!(prefix, host);
@@ -367,7 +394,11 @@ async fn an_agent_belongs_to_the_host_it_runs_on_and_the_hub_lists_it() {
     let direct = remote.client().await;
     assert!(direct.log[0]["agents"].as_array().unwrap().iter().any(|a| a["id"] == own_id));
     drop(direct);
-    c.wait_for("the hub lists it", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str() && a["host"] == host.as_str() && a["memory"] == "TEST-far memory")).await;
+    c.wait_for("the hub lists it", |m| {
+        m["op"] == "agents"
+            && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str() && a["host"] == host.as_str() && a["memory"] == "TEST-far memory")
+    })
+    .await;
 
     let sid = ask(&mut c, &id, "TEST-hello far", json!({})).await.unwrap();
     assert!(sid.starts_with(&format!("{host}~")), "{sid}");
@@ -380,7 +411,10 @@ async fn an_agent_belongs_to_the_host_it_runs_on_and_the_hub_lists_it() {
     let home = remote_sb.data().join("agents").join(own_id);
     assert_eq!(meta["cwd"], home.to_str().unwrap());
     assert!(home.is_dir());
-    c.wait_for("the hub's list names its conversation", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str() && a["chat"] == sid.as_str())).await;
+    c.wait_for("the hub's list names its conversation", |m| {
+        m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str() && a["chat"] == sid.as_str())
+    })
+    .await;
 
     let seq = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-straight" })).await;
@@ -402,15 +436,20 @@ async fn an_agent_belongs_to_the_host_it_runs_on_and_the_hub_lists_it() {
     }
 
     save(&mut c, json!({ "id": id, "model": "fake-deep", "cwd": folder })).await.unwrap();
-    c.wait_for("the conversation on the new model", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["model"] == "fake-deep" && m["session"]["cwd"] == folder.as_str())
-        .await;
+    c.wait_for("the conversation on the new model", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["model"] == "fake-deep" && m["session"]["cwd"] == folder.as_str()
+    })
+    .await;
 
     let att = c.upload("TEST-note.txt", "text/plain", b"hi", json!({})).await.unwrap();
     let err = ask(&mut c, &id, "TEST-with a file", json!({ "attachments": [att["id"]] })).await.unwrap_err();
     assert!(err.contains("not on TEST-box"), "{err}");
 
     remote.stop();
-    c.wait_for("the remote offline", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["id"] == host.as_str() && h["status"] != "connected"))).await;
+    c.wait_for("the remote offline", |m| {
+        m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["id"] == host.as_str() && h["status"] != "connected"))
+    })
+    .await;
     let err = ask(&mut c, &id, "TEST-anyone?", json!({})).await.unwrap_err();
     assert!(err.contains("Far runs on TEST-box, which is offline") && err.contains("not sent"), "{err}");
     assert!(save(&mut c, json!({ "id": id, "memory": "TEST-while away" })).await.unwrap_err().contains("offline"));
@@ -433,7 +472,8 @@ async fn a_second_hub_sees_the_hosts_agents_and_can_ask_edit_and_delete_them() {
     let mut a = first.client().await;
     ready(&mut a).await;
     let host_a = add_remote(&mut a, &remote, "TEST-box").await;
-    let made = save(&mut a, json!({ "name": "On-call", "engine": "codex", "model": MODEL, "effort": EFFORT, "host": host_a, "memory": "TEST-pager" })).await.unwrap();
+    let made =
+        save(&mut a, json!({ "name": "On-call", "engine": "codex", "model": MODEL, "effort": EFFORT, "host": host_a, "memory": "TEST-pager" })).await.unwrap();
     let own_id = made["id"].as_str().unwrap().split_once('~').unwrap().1.to_string();
     let chat = ask(&mut a, made["id"].as_str().unwrap(), "TEST-from the first Mac", json!({})).await.unwrap();
     a.wait_turn_done(&chat, 0).await;
@@ -444,7 +484,11 @@ async fn a_second_hub_sees_the_hosts_agents_and_can_ask_edit_and_delete_them() {
     ready(&mut b).await;
     let host_b = add_remote(&mut b, &remote, "TEST-server").await;
     let id = format!("{host_b}~{own_id}");
-    let listed = b.wait_for("the second Mac lists it", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|x| x["id"] == id.as_str() && x["chat"].is_string())).await;
+    let listed = b
+        .wait_for("the second Mac lists it", |m| {
+            m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|x| x["id"] == id.as_str() && x["chat"].is_string())
+        })
+        .await;
     let seen = listed["agents"].as_array().unwrap().iter().find(|x| x["id"] == id.as_str()).unwrap().clone();
     let remote_chat = chat.split_once('~').unwrap().1;
     assert_eq!(seen["chat"], format!("{host_b}~{remote_chat}"));
@@ -460,14 +504,18 @@ async fn a_second_hub_sees_the_hosts_agents_and_can_ask_edit_and_delete_them() {
     assert_eq!(edited["id"], id.as_str());
     assert_eq!(saved_agents(&remote_sb).into_iter().find(|x| x["id"] == own_id.as_str()).unwrap()["memory"], "TEST-pager, edited");
     let first_id = made["id"].as_str().unwrap().to_string();
-    a.wait_for("the first Mac sees the edit", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|x| x["id"] == first_id.as_str() && x["memory"] == "TEST-pager, edited")).await;
+    a.wait_for("the first Mac sees the edit", |m| {
+        m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|x| x["id"] == first_id.as_str() && x["memory"] == "TEST-pager, edited")
+    })
+    .await;
 
     let from = b.mark();
     b.send(json!({ "op": "agent.delete", "id": id, "ref": "gone" })).await;
     let done = b.wait_after(from, "the delete answered", |m| m["ref"] == "gone").await;
     assert_eq!((done["op"].as_str(), done["id"].as_str()), (Some("agent.deleted"), Some(id.as_str())), "{done}");
     assert!(!saved_agents(&remote_sb).iter().any(|x| x["id"] == own_id.as_str()));
-    a.wait_for("the first Mac's list without it", |m| m["op"] == "agents" && !m["agents"].as_array().unwrap().iter().any(|x| x["id"] == first_id.as_str())).await;
+    a.wait_for("the first Mac's list without it", |m| m["op"] == "agents" && !m["agents"].as_array().unwrap().iter().any(|x| x["id"] == first_id.as_str()))
+        .await;
     b.wait_for("the second Mac's list without it", |m| m["op"] == "agents" && !m["agents"].as_array().unwrap().iter().any(|x| x["id"] == id.as_str())).await;
 }
 
@@ -480,7 +528,12 @@ async fn an_agent_moves_between_hosts_and_its_next_conversation_starts_where_the
     let mut c = hub.client().await;
     ready(&mut c).await;
     let host = add_remote(&mut c, &remote, "TEST-box").await;
-    let agent = save(&mut c, json!({ "name": "Mover", "engine": "codex", "model": MODEL, "effort": EFFORT, "memory": "TEST-mover memory", "instructions": "TEST-move well" })).await.unwrap();
+    let agent = save(
+        &mut c,
+        json!({ "name": "Mover", "engine": "codex", "model": MODEL, "effort": EFFORT, "memory": "TEST-mover memory", "instructions": "TEST-move well" }),
+    )
+    .await
+    .unwrap();
     let id = agent["id"].as_str().unwrap().to_string();
     let here = ask(&mut c, &id, "TEST-said here", json!({})).await.unwrap();
     c.wait_turn_done(&here, 0).await;
@@ -495,7 +548,10 @@ async fn an_agent_moves_between_hosts_and_its_next_conversation_starts_where_the
     let there_record = saved_agents(&remote_sb).into_iter().find(|a| a["id"] == id.as_str()).expect("the remote owns it");
     assert_eq!((there_record["memory"].as_str(), there_record["instructions"].as_str()), (Some("TEST-mover memory"), Some("TEST-move well")));
     assert!(there_record["hosted"].is_null());
-    c.wait_for("the old conversation is an ordinary session", |m| m["op"] == "session" && m["session"]["id"] == here.as_str() && m["session"]["agent"].is_null()).await;
+    c.wait_for("the old conversation is an ordinary session", |m| {
+        m["op"] == "session" && m["session"]["id"] == here.as_str() && m["session"]["agent"].is_null()
+    })
+    .await;
     assert_eq!(oldest_backup(&hub_sb, "agents.json").as_array().unwrap().iter().find(|a| a["id"] == id.as_str()).unwrap()["host"], "local");
     assert!(!c.history(&here).await.is_empty(), "the old conversation stays readable");
     let there = ask(&mut c, &far_id, "TEST-said there", json!({})).await.unwrap();
@@ -503,7 +559,10 @@ async fn an_agent_moves_between_hosts_and_its_next_conversation_starts_where_the
     c.wait_turn_done(&there, 0).await;
     let input = texts(&remote_sb)[0].clone();
     assert!(input.starts_with("You are Mover,") && input.contains("TEST-mover memory"), "{input}");
-    assert!(input.contains("<earlier_in_this_conversation>") && input.contains("User: TEST-said here") && input.contains("You: Echo: TEST-said here"), "{input}");
+    assert!(
+        input.contains("<earlier_in_this_conversation>") && input.contains("User: TEST-said here") && input.contains("You: Echo: TEST-said here"),
+        "{input}"
+    );
     assert!(input.ends_with("The user's message:\nTEST-said there"), "{input}");
     let note = c.events(&there).into_iter().find(|e| e["type"] == "note").expect("a note");
     assert!(note["text"].as_str().unwrap().starts_with("Started a fresh context: it moved to TEST-box."), "{note}");
@@ -521,7 +580,11 @@ async fn an_agent_moves_between_hosts_and_its_next_conversation_starts_where_the
     let before_back = backups(&hub_sb, "agents.json");
     let back = save(&mut c, json!({ "id": far_id, "host": "local" })).await.unwrap();
     assert_eq!(back["id"], id.as_str());
-    let mut found: Vec<std::path::PathBuf> = std::fs::read_dir(hub_sb.data()).unwrap().map(|e| e.unwrap().path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("agents.json.bak-")).collect();
+    let mut found: Vec<std::path::PathBuf> = std::fs::read_dir(hub_sb.data())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("agents.json.bak-"))
+        .collect();
     found.sort();
     assert!(found.len() > before_back);
     let taken: Value = serde_json::from_str(&std::fs::read_to_string(found.last().unwrap()).unwrap()).unwrap();
@@ -537,7 +600,10 @@ async fn an_agent_moves_between_hosts_and_its_next_conversation_starts_where_the
     assert!(input.contains("User: TEST-said there") && input.ends_with("The user's message:\nTEST-home again"), "{input}");
 
     remote.stop();
-    c.wait_for("the remote offline", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["id"] == host.as_str() && h["status"] != "connected"))).await;
+    c.wait_for("the remote offline", |m| {
+        m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["id"] == host.as_str() && h["status"] != "connected"))
+    })
+    .await;
     let err = save(&mut c, json!({ "id": id, "host": host })).await.unwrap_err();
     assert!(err.contains("offline"), "{err}");
     assert!(saved_agents(&hub_sb).iter().any(|a| a["id"] == id.as_str()));
@@ -595,7 +661,11 @@ async fn eventually(what: &str, cond: impl Fn() -> bool) {
 }
 
 fn oldest_backup(sb: &Sandbox, name: &str) -> Value {
-    let mut found: Vec<std::path::PathBuf> = std::fs::read_dir(sb.data()).unwrap().map(|e| e.unwrap().path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with(&format!("{name}.bak-"))).collect();
+    let mut found: Vec<std::path::PathBuf> = std::fs::read_dir(sb.data())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.file_name().unwrap().to_string_lossy().starts_with(&format!("{name}.bak-")))
+        .collect();
     found.sort();
     let first = found.first().unwrap_or_else(|| panic!("no backup of {name}"));
     serde_json::from_str(&std::fs::read_to_string(first).unwrap()).unwrap()
@@ -630,10 +700,19 @@ async fn a_hub_hands_the_agents_it_kept_to_their_host_once_and_safely() {
     let hub = hub_sb.start_with(NO_SLACK);
     let mut c = hub.client().await;
     let id = format!("{host}~g-oncall");
-    let listed = c.wait_for("the agent listed from its host", |m| (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str())).await;
-    c.wait_for("the hub's own record gone", |m| (m["op"] == "agents" || m["op"] == "snapshot") && !m["agents"].as_array().unwrap().iter().any(|a| a["id"] == "g-oncall")).await;
+    let listed = c
+        .wait_for("the agent listed from its host", |m| {
+            (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str())
+        })
+        .await;
+    c.wait_for("the hub's own record gone", |m| {
+        (m["op"] == "agents" || m["op"] == "snapshot") && !m["agents"].as_array().unwrap().iter().any(|a| a["id"] == "g-oncall")
+    })
+    .await;
     let a = listed["agents"].as_array().unwrap().iter().find(|a| a["id"] == id.as_str()).unwrap().clone();
-    for (k, v) in [("instructions", "TEST-be calm"), ("memory", "TEST-the pager is loud"), ("about", "TEST-watches the pager"), ("face", "glasses"), ("color", "teal")] {
+    for (k, v) in
+        [("instructions", "TEST-be calm"), ("memory", "TEST-the pager is loud"), ("about", "TEST-watches the pager"), ("face", "glasses"), ("color", "teal")]
+    {
         assert_eq!(a[k], v, "{k}: {a}");
     }
     assert_eq!(a["chat"], format!("{host}~{chat}"));
@@ -675,12 +754,21 @@ async fn a_hub_hands_the_agents_it_kept_to_their_host_once_and_safely() {
 
     drop(c);
     hub.stop();
-    let old = std::fs::read_dir(hub_sb.data()).unwrap().map(|e| e.unwrap().path()).find(|p| p.file_name().unwrap().to_string_lossy().starts_with("agents.json.bak-")).unwrap();
+    let old = std::fs::read_dir(hub_sb.data())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|p| p.file_name().unwrap().to_string_lossy().starts_with("agents.json.bak-"))
+        .unwrap();
     std::fs::copy(&old, hub_sb.data().join("agents.json")).unwrap();
     let memory_before = saved_agents(&remote_sb).into_iter().find(|x| x["id"] == "g-oncall").unwrap()["memory"].clone();
     let hub = hub_sb.start_with(NO_SLACK);
     let mut c = hub.client().await;
-    c.wait_for("the kept record gone again", |m| (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str()) && !m["agents"].as_array().unwrap().iter().any(|a| a["id"] == "g-oncall")).await;
+    c.wait_for("the kept record gone again", |m| {
+        (m["op"] == "agents" || m["op"] == "snapshot")
+            && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == id.as_str())
+            && !m["agents"].as_array().unwrap().iter().any(|a| a["id"] == "g-oncall")
+    })
+    .await;
     eventually("the hub's record removed again", || saved_agents(&hub_sb).is_empty()).await;
     let after = saved_agents(&remote_sb);
     assert_eq!(after.iter().filter(|x| x["id"] == "g-oncall").count(), 1);
@@ -787,7 +875,10 @@ async fn the_retired_host_agent_leaves_with_its_conversation() {
     daemon.stop();
     let file = sb.data().join("agents.json");
     let mut list: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
-    list.insert(0, json!({ "id": "scout", "name": "Scout", "engine": "codex", "builtin": true, "scope": "all", "chat": plain, "createdAt": 1, "updatedAt": 1 }));
+    list.insert(
+        0,
+        json!({ "id": "scout", "name": "Scout", "engine": "codex", "builtin": true, "scope": "all", "chat": plain, "createdAt": 1, "updatedAt": 1 }),
+    );
     std::fs::write(&file, serde_json::to_string(&list).unwrap()).unwrap();
     let mut meta = saved_meta(&sb, &plain).unwrap();
     meta["agent"] = json!("scout");
@@ -915,7 +1006,10 @@ async fn an_edit_made_while_a_refused_hand_over_is_tried_again_waits_for_the_ans
     seed_old_hub(&hub_sb, &remote, host, &chat);
     let hub = hub_sb.start_with(&[("YARD_SLACK_API", "http://127.0.0.1:9/api/"), ("YARD_SETTLE_MS", "200")]);
     let mut c = hub.client().await;
-    eventually("a try waiting for the host's answer", || saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall" && a["leaving"].as_str().is_some_and(|l| !l.is_empty()))).await;
+    eventually("a try waiting for the host's answer", || {
+        saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall" && a["leaving"].as_str().is_some_and(|l| !l.is_empty()))
+    })
+    .await;
     let saved = save(&mut c, json!({ "id": "g-oncall", "memory": "TEST-mid-try" })).await;
     assert_eq!(saved.map(|a| a["memory"].clone()), Ok(json!("TEST-mid-try")));
     assert!(saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall" && a["memory"] == "TEST-mid-try"));
@@ -937,7 +1031,11 @@ async fn a_host_shows_connected_once_the_hub_knows_it_can_own_agents() {
     ready(&mut c).await;
     let agent = save(&mut c, json!({ "name": "Pager", "engine": "codex", "model": MODEL, "effort": EFFORT })).await.unwrap();
     c.send(json!({ "op": "host.add", "name": "TEST-box", "kind": "direct", "url": remote.url() })).await;
-    let hosts = c.wait_for("the host shown connected", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-box" && h["status"] == "connected"))).await;
+    let hosts = c
+        .wait_for("the host shown connected", |m| {
+            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-box" && h["status"] == "connected"))
+        })
+        .await;
     let shown = hosts["hosts"].as_array().unwrap().iter().find(|h| h["name"] == "TEST-box").unwrap().clone();
     assert_eq!(shown["ownAgents"], true, "{shown}");
     let moved = save(&mut c, json!({ "id": agent["id"], "host": shown["id"] })).await;
@@ -972,10 +1070,16 @@ async fn an_edit_made_while_a_hand_over_succeeds_says_where_the_agent_went() {
     seed_old_hub(&hub_sb, &remote, host, &chat);
     let hub = hub_sb.start_with(NO_SLACK);
     let mut c = hub.client().await;
-    eventually("a try waiting for the host's answer", || saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall" && a["leaving"].as_str().is_some_and(|l| !l.is_empty()))).await;
+    eventually("a try waiting for the host's answer", || {
+        saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall" && a["leaving"].as_str().is_some_and(|l| !l.is_empty()))
+    })
+    .await;
     let saved = save(&mut c, json!({ "id": "g-oncall", "memory": "TEST-mid-move" })).await;
     assert_eq!(saved, Err("On-call moved to TEST-box while you were editing it, so your change was not saved. Edit it there.".to_string()));
-    assert_eq!(delete(&mut c, "g-oncall").await, Err("On-call moved to TEST-box while you were deleting it, so it was not deleted. Delete it there.".to_string()));
+    assert_eq!(
+        delete(&mut c, "g-oncall").await,
+        Err("On-call moved to TEST-box while you were deleting it, so it was not deleted. Delete it there.".to_string())
+    );
     let own = saved_agents(&remote_sb).into_iter().find(|a| a["id"] == "g-oncall").unwrap();
     assert!(own["hosted"].is_null() && own["memory"] == "TEST-the pager is loud", "{own}");
     assert_eq!(delete(&mut c, "g-TEST-never").await, Err("no such agent".to_string()));
@@ -997,7 +1101,10 @@ async fn an_edit_waits_for_a_hand_over_s_answer_not_for_the_steps_after_it() {
     seed_old_hub(&hub_sb, &remote, host, &chat);
     let hub = hub_sb.start_with(&[("YARD_SLACK_API", "http://127.0.0.1:9/api/"), ("YARD_REQUEST_TIMEOUT_MS", "15000")]);
     let mut c = hub.client().await;
-    eventually("a try waiting for the host's answer", || saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall" && a["leaving"].as_str().is_some_and(|l| !l.is_empty()))).await;
+    eventually("a try waiting for the host's answer", || {
+        saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall" && a["leaving"].as_str().is_some_and(|l| !l.is_empty()))
+    })
+    .await;
     let sent = std::time::Instant::now();
     let saved = save(&mut c, json!({ "id": "g-oncall", "memory": "TEST-mid-move" })).await;
     let waited = sent.elapsed();
@@ -1014,7 +1121,11 @@ async fn a_refusal_is_told_by_its_code_never_by_the_agents_name() {
     let mut r = remote.client().await;
     ready(&mut r).await;
     let hub_id = "0123456789abcdef0123456789abcdef";
-    save_hosted(&mut r, json!({ "id": "g-oncall", "name": name, "engine": "codex", "model": MODEL, "effort": EFFORT, "createdAt": 1, "updatedAt": 1, "hub": hub_id })).await;
+    save_hosted(
+        &mut r,
+        json!({ "id": "g-oncall", "name": name, "engine": "codex", "model": MODEL, "effort": EFFORT, "createdAt": 1, "updatedAt": 1, "hub": hub_id }),
+    )
+    .await;
     let chat = ask_hosted(&mut r, "g-oncall", "[slow] TEST-a long answer").await;
     r.wait_event(&chat, "assistant_delta", 0).await;
 
@@ -1027,7 +1138,8 @@ async fn a_refusal_is_told_by_its_code_never_by_the_agents_name() {
     let hub = hub_sb.start_with(&[("YARD_SLACK_API", "http://127.0.0.1:9/api/"), ("YARD_SETTLE_MS", "200")]);
     let mut c = hub.client().await;
     c.wait_for("the host can own agents", |m| (m["op"] == "hosts" || m["op"] == "snapshot") && m["hosts"][0]["ownAgents"] == true).await;
-    eventually("the host refused it", || hub.log_text().contains("waits to go to its host") || !saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall")).await;
+    eventually("the host refused it", || hub.log_text().contains("waits to go to its host") || !saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall"))
+        .await;
     c.drain_for(std::time::Duration::from_millis(1000)).await;
     assert!(saved_agents(&hub_sb).iter().any(|a| a["id"] == "g-oncall"), "the Mac dropped its record");
     assert!(saved_slack(&hub_sb)["apps"].as_array().unwrap().iter().any(|a| a["agent"] == "g-oncall"), "the Mac dropped its Slack app");
@@ -1053,7 +1165,12 @@ async fn a_hidden_copy_another_mac_runs_is_left_alone_and_its_page_says_why() {
     seed_old_hub(&hub_sb, &remote, host, &chat);
     let hub = hub_sb.start_with(&[("YARD_SLACK_API", "http://127.0.0.1:9/api/"), ("YARD_SETTLE_MS", "200")]);
     let mut c = hub.client().await;
-    let why = c.wait_for("the refusal on its page", |m| (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == "g-oncall" && a["handOverError"].is_string())).await;
+    let why = c
+        .wait_for("the refusal on its page", |m| {
+            (m["op"] == "agents" || m["op"] == "snapshot")
+                && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == "g-oncall" && a["handOverError"].is_string())
+        })
+        .await;
     let shown = why["agents"].as_array().unwrap().iter().find(|a| a["id"] == "g-oncall").unwrap().clone();
     assert!(shown["handOverError"].as_str().unwrap().contains("for another Mac"), "{shown}");
     c.drain_for(std::time::Duration::from_millis(1500)).await;
@@ -1135,7 +1252,11 @@ async fn an_owed_release_from_another_hand_over_never_drops_an_agent() {
     let own = far["id"].as_str().unwrap().split_once('~').unwrap().1.to_string();
     drop(c);
     hub.stop();
-    std::fs::write(hub_sb.data().join("agents-pending.json"), json!([{ "host": host, "op": "agent.release", "id": own, "transfer": "TEST-some-other-move" }]).to_string()).unwrap();
+    std::fs::write(
+        hub_sb.data().join("agents-pending.json"),
+        json!([{ "host": host, "op": "agent.release", "id": own, "transfer": "TEST-some-other-move" }]).to_string(),
+    )
+    .unwrap();
     let hub = hub_sb.start_with(&[("YARD_SETTLE_MS", "200")]);
     let mut c = hub.client().await;
     eventually("the step done", || std::fs::read_to_string(hub_sb.data().join("agents-pending.json")).is_ok_and(|t| t.trim() == "[]")).await;
@@ -1169,7 +1290,8 @@ async fn an_agent_moved_back_before_its_old_host_let_go_is_never_lost() {
     back["leaving"] = json!("");
     back["host"] = json!("local");
     std::fs::write(hub_sb.data().join("agents.json"), json!([back]).to_string()).unwrap();
-    std::fs::write(hub_sb.data().join("agents-pending.json"), json!([{ "host": host, "op": "agent.release", "id": id, "transfer": "TEST-back" }]).to_string()).unwrap();
+    std::fs::write(hub_sb.data().join("agents-pending.json"), json!([{ "host": host, "op": "agent.release", "id": id, "transfer": "TEST-back" }]).to_string())
+        .unwrap();
     let hub = hub_sb.start_with(&[("YARD_SETTLE_MS", "600000")]);
     let mut c = hub.client().await;
     ready(&mut c).await;
@@ -1183,7 +1305,10 @@ async fn an_agent_moved_back_before_its_old_host_let_go_is_never_lost() {
     hub.stop();
     let hub = hub_sb.start_with(&[("YARD_SETTLE_MS", "200")]);
     let _c = hub.client().await;
-    eventually("the box owns it", || saved_agents(&remote_sb).iter().any(|a| a["id"] == id.as_str() && a["leaving"].is_null()) && saved_agents(&hub_sb).is_empty()).await;
+    eventually("the box owns it", || {
+        saved_agents(&remote_sb).iter().any(|a| a["id"] == id.as_str() && a["leaving"].is_null()) && saved_agents(&hub_sb).is_empty()
+    })
+    .await;
     eventually("nothing owed", || std::fs::read_to_string(hub_sb.data().join("agents-pending.json")).is_ok_and(|t| t.trim() == "[]")).await;
     tokio::time::sleep(std::time::Duration::from_millis(800)).await;
     let there = saved_agents(&remote_sb).into_iter().find(|a| a["id"] == id.as_str()).expect("the agent is still on the box");
@@ -1235,12 +1360,20 @@ async fn a_message_to_a_kept_record_its_host_took_reaches_the_host_s_own() {
     let hub_sb = Sandbox::new("agents-window-owner-hub");
     std::fs::write(hub_sb.data().join("hosts.json"), json!([{ "id": host, "name": "TEST-box", "kind": "direct", "url": remote.url() }]).to_string()).unwrap();
     std::fs::write(hub_sb.data().join("hub-id"), hub_id).unwrap();
-    std::fs::write(hub_sb.data().join("agents.json"), json!([{ "id": "g-mid", "name": "Mid", "engine": "codex", "model": MODEL, "effort": EFFORT, "host": host, "createdAt": 1, "updatedAt": 5 }]).to_string()).unwrap();
+    std::fs::write(
+        hub_sb.data().join("agents.json"),
+        json!([{ "id": "g-mid", "name": "Mid", "engine": "codex", "model": MODEL, "effort": EFFORT, "host": host, "createdAt": 1, "updatedAt": 5 }])
+            .to_string(),
+    )
+    .unwrap();
     std::fs::create_dir_all(hub_sb.data().join("agents.json.tmp")).unwrap();
     let hub = hub_sb.start_with(&[("YARD_SETTLE_MS", "600000")]);
     let mut c = hub.client().await;
     ready(&mut c).await;
-    c.wait_for("the host's agent listed", |m| (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == format!("{host}~g-mid").as_str())).await;
+    c.wait_for("the host's agent listed", |m| {
+        (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == format!("{host}~g-mid").as_str())
+    })
+    .await;
     let sid = ask(&mut c, "g-mid", "TEST-who answers?", json!({})).await.expect("the host's own agent answers");
     assert!(sid.starts_with(&format!("{host}~")), "{sid}");
     c.wait_turn_done(&sid, 0).await;
@@ -1262,10 +1395,15 @@ async fn fields_this_build_does_not_know_survive_saves_and_hand_overs() {
 
     save(&mut c, json!({ "id": "g-tooled", "memory": "TEST-edited" })).await.unwrap();
     let here = kept(&hub_sb);
-    assert_eq!((here["skills"].clone(), here["future"].clone(), here["memory"].clone()), (json!(["TEST-github"]), json!({ "x": 1 }), json!("TEST-edited")), "{here}");
+    assert_eq!(
+        (here["skills"].clone(), here["future"].clone(), here["memory"].clone()),
+        (json!(["TEST-github"]), json!({ "x": 1 }), json!("TEST-edited")),
+        "{here}"
+    );
     let from = c.mark();
     c.send(json!({ "op": "agent.list", "ref": "l" })).await;
-    let listed = c.wait_after(from, "the list", |m| m["ref"] == "l").await["agents"].as_array().unwrap().iter().find(|a| a["id"] == "g-tooled").unwrap().clone();
+    let listed =
+        c.wait_after(from, "the list", |m| m["ref"] == "l").await["agents"].as_array().unwrap().iter().find(|a| a["id"] == "g-tooled").unwrap().clone();
     assert_eq!(listed["skills"], json!(["TEST-github"]));
     for stripped in ["seed", "hosted", "hub"] {
         assert!(listed.get(stripped).is_none(), "{stripped} in {listed}");
@@ -1276,7 +1414,8 @@ async fn fields_this_build_does_not_know_survive_saves_and_hand_overs() {
     let there = kept(&remote_sb);
     assert_eq!((there["skills"].clone(), there["future"].clone()), (json!(["TEST-github"]), json!({ "x": 1 })), "{there}");
     assert_eq!(there["mcp"], json!(["TEST-metabase"]), "{there}");
-    let shown = c.wait_for("the host's agent listed", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == far_id.as_str())).await;
+    let shown =
+        c.wait_for("the host's agent listed", |m| m["op"] == "agents" && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == far_id.as_str())).await;
     let far = shown["agents"].as_array().unwrap().iter().find(|a| a["id"] == far_id.as_str()).unwrap().clone();
     assert_eq!(far["skills"], json!(["TEST-github"]));
     for stripped in ["seed", "hosted", "hub"] {
@@ -1286,12 +1425,21 @@ async fn fields_this_build_does_not_know_survive_saves_and_hand_overs() {
     assert_eq!(kept(&remote_sb)["future"], json!({ "x": 1 }));
     save(&mut c, json!({ "id": far_id, "host": "local" })).await.unwrap();
     let back = kept(&hub_sb);
-    assert_eq!((back["skills"].clone(), back["future"].clone(), back["about"].clone()), (json!(["TEST-github"]), json!({ "x": 1 }), json!("TEST-there")), "{back}");
+    assert_eq!(
+        (back["skills"].clone(), back["future"].clone(), back["about"].clone()),
+        (json!(["TEST-github"]), json!({ "x": 1 }), json!("TEST-there")),
+        "{back}"
+    );
 }
 
 fn seed_app_agent(hub_sb: &Sandbox, id: &str) {
     std::fs::write(hub_sb.data().join("hub-id"), "0123456789abcdef0123456789abcdef").unwrap();
-    std::fs::write(hub_sb.data().join("agents.json"), json!([{ "id": id, "name": "Pager", "handle": "Pager", "engine": "codex", "model": MODEL, "effort": EFFORT, "createdAt": 1, "updatedAt": 1 }]).to_string()).unwrap();
+    std::fs::write(
+        hub_sb.data().join("agents.json"),
+        json!([{ "id": id, "name": "Pager", "handle": "Pager", "engine": "codex", "model": MODEL, "effort": EFFORT, "createdAt": 1, "updatedAt": 1 }])
+            .to_string(),
+    )
+    .unwrap();
     std::fs::write(
         hub_sb.data().join("slack.json"),
         json!({ "apps": [{ "agent": id, "teamId": "T1", "appId": "A-TEST-pager", "botToken": "xoxb-TEST-pager", "manifest": "{}" }] }).to_string(),
@@ -1388,12 +1536,17 @@ async fn an_agents_slack_app_moves_between_hosts_whole_and_once() {
     let thread = json!({ "key": "T1/C1/1.0", "agent": "g-watch", "at": 1, "app": true, "place": "#ops" });
     r.send(json!({ "op": "agent.adopt", "hub": "fedcba9876543210fedcba9876543210", "transfer": "t-first",
         "agent": { "id": "g-watch", "name": "Watcher", "engine": "codex", "model": MODEL, "effort": EFFORT, "createdAt": 1, "updatedAt": 1 },
-        "slack": { "app": app, "threads": [thread] }, "ref": "a" })).await;
+        "slack": { "app": app, "threads": [thread] }, "ref": "a" }))
+        .await;
     assert_eq!(r.wait_after(from, "adopted", |m| m["ref"] == "a").await["op"], "agent.adopted");
     drop(r);
     let far = format!("{host}~g-watch");
-    c.wait_for("the hub lists it", |m| (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == far.as_str())).await;
-    let apps_of = |sb: &Sandbox| saved_slack(sb)["apps"].as_array().cloned().unwrap_or_default().into_iter().filter(|a| a["agent"] == "g-watch").collect::<Vec<_>>();
+    c.wait_for("the hub lists it", |m| {
+        (m["op"] == "agents" || m["op"] == "snapshot") && m["agents"].as_array().unwrap().iter().any(|a| a["id"] == far.as_str())
+    })
+    .await;
+    let apps_of =
+        |sb: &Sandbox| saved_slack(sb)["apps"].as_array().cloned().unwrap_or_default().into_iter().filter(|a| a["agent"] == "g-watch").collect::<Vec<_>>();
     let threads_of = |sb: &Sandbox| saved_slack(sb)["threads"].as_array().cloned().unwrap_or_default().into_iter().filter(|l| l["agent"] == "g-watch").count();
     assert_eq!(threads_of(&remote_sb), 0);
     save(&mut c, json!({ "id": far, "host": "local" })).await.unwrap();

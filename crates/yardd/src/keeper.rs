@@ -29,10 +29,7 @@ fn b64(bytes: &[u8]) -> String {
 }
 
 fn now_ms() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
 enum Input {
@@ -243,11 +240,7 @@ impl Core {
         let args: Vec<String> = msg["args"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string)).collect()).unwrap_or_default();
         let env: Vec<(String, String)> = msg["env"]
             .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|pair| Some((pair[0].as_str()?.to_string(), pair[1].as_str()?.to_string())))
-                    .collect()
-            })
+            .map(|a| a.iter().filter_map(|pair| Some((pair[0].as_str()?.to_string(), pair[1].as_str()?.to_string()))).collect())
             .unwrap_or_default();
         let cwd = msg["cwd"].as_str().filter(|c| !c.is_empty()).map(str::to_string);
         let tag = msg["tag"].clone();
@@ -264,14 +257,22 @@ impl Core {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn spawn_pipes(self: &Arc<Self>, id: &str, program: &str, args: &[String], env: &[(String, String)], cwd: Option<&str>, inherit: bool, tag: Value) -> Result<u32> {
+    fn spawn_pipes(
+        self: &Arc<Self>,
+        id: &str,
+        program: &str,
+        args: &[String],
+        env: &[(String, String)],
+        cwd: Option<&str>,
+        inherit: bool,
+        tag: Value,
+    ) -> Result<u32> {
         let mut cmd = tokio::process::Command::new(program);
-        cmd.args(args)
-            .env_clear()
-            .envs(env.iter().cloned())
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(if inherit { std::process::Stdio::inherit() } else { std::process::Stdio::null() });
+        cmd.args(args).env_clear().envs(env.iter().cloned()).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(if inherit {
+            std::process::Stdio::inherit()
+        } else {
+            std::process::Stdio::null()
+        });
         if let Some(cwd) = cwd {
             cmd.current_dir(cwd);
         }
@@ -281,7 +282,10 @@ impl Core {
         let mut stdout = child.stdout.take().context("no stdout")?;
         let (input, mut inputs) = mpsc::unbounded_channel::<Input>();
         let room = Arc::new(Notify::new());
-        self.insert(id, Proc { pid, tag, pty: None, buf: VecDeque::new(), start: 0, exit: None, attached: true, input: Some(input), room: room.clone(), started: now_ms() });
+        self.insert(
+            id,
+            Proc { pid, tag, pty: None, buf: VecDeque::new(), start: 0, exit: None, attached: true, input: Some(input), room: room.clone(), started: now_ms() },
+        );
         tokio::spawn(async move {
             while let Some(i) = inputs.recv().await {
                 match i {
@@ -320,7 +324,17 @@ impl Core {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn spawn_pty(self: &Arc<Self>, id: &str, program: &str, args: &[String], env: &[(String, String)], cwd: Option<&str>, cols: u16, rows: u16, tag: Value) -> Result<u32> {
+    fn spawn_pty(
+        self: &Arc<Self>,
+        id: &str,
+        program: &str,
+        args: &[String],
+        env: &[(String, String)],
+        cwd: Option<&str>,
+        cols: u16,
+        rows: u16,
+        tag: Value,
+    ) -> Result<u32> {
         let pair = native_pty_system().openpty(size(cols, rows))?;
         let mut cmd = CommandBuilder::new(program);
         cmd.args(args);
@@ -337,7 +351,21 @@ impl Core {
         let mut reader = pair.master.try_clone_reader()?;
         let mut writer = pair.master.take_writer()?;
         let (input, mut inputs) = mpsc::unbounded_channel::<Input>();
-        self.insert(id, Proc { pid, tag, pty: Some(Pty { master: pair.master }), buf: VecDeque::new(), start: 0, exit: None, attached: true, input: Some(input), room: Arc::new(Notify::new()), started: now_ms() });
+        self.insert(
+            id,
+            Proc {
+                pid,
+                tag,
+                pty: Some(Pty { master: pair.master }),
+                buf: VecDeque::new(),
+                start: 0,
+                exit: None,
+                attached: true,
+                input: Some(input),
+                room: Arc::new(Notify::new()),
+                started: now_ms(),
+            },
+        );
         std::thread::spawn(move || {
             while let Some(i) = inputs.blocking_recv() {
                 match i {
@@ -636,7 +664,10 @@ mod tests {
     async fn output_is_kept_until_acknowledged_and_replayed_to_the_next_client() {
         let core = Core::new(false);
         let (tx, mut rx) = core.connect();
-        tx.send(json!({ "op": "spawn", "ref": 1, "cmd": "sh", "args": ["-c", "echo one; read x; echo two $x"], "env": env(), "tag": { "kind": "t" } }).to_string()).unwrap();
+        tx.send(
+            json!({ "op": "spawn", "ref": 1, "cmd": "sh", "args": ["-c", "echo one; read x; echo two $x"], "env": env(), "tag": { "kind": "t" } }).to_string(),
+        )
+        .unwrap();
         let spawned = next(&mut rx, "spawned").await;
         let id = spawned["id"].as_str().unwrap().to_string();
         let first = next(&mut rx, "out").await;

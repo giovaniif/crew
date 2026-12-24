@@ -103,9 +103,7 @@ async fn frames_without_a_publish_are_captured_at_the_turns_end() {
     c.send(json!({ "op": "design.start", "cwd": repo, "brief": "TEST-settings [design-quiet]" })).await;
     let created = c.wait_after(from, "the design session", |m| m["op"] == "created").await;
     let sid = created["sessionId"].as_str().unwrap().to_string();
-    let meta = c
-        .wait_for("a round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1)))
-        .await;
+    let meta = c.wait_for("a round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1))).await;
     assert!(meta["session"]["design"]["version"].is_null(), "nothing was published: {meta}");
     assert!(meta["session"]["parent"].is_null());
 }
@@ -178,11 +176,14 @@ async fn a_codex_session_offers_a_claude_design_and_the_owner_decides() {
     let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
     let mut c = d.client().await;
     let repo = sb.folder("TEST-app");
-    let offer = marker("design_with_claude", json!({
-        "brief": "TEST-billing page: plans easy to compare.\nKeep the tokens.",
-        "screens": ["Billing overview", "Invoices\nempty state"], "sizes": ["desktop", "iphone"], "directions": 3,
-        "files": ["web/BillingPage.tsx"],
-    }));
+    let offer = marker(
+        "design_with_claude",
+        json!({
+            "brief": "TEST-billing page: plans easy to compare.\nKeep the tokens.",
+            "screens": ["Billing overview", "Invoices\nempty state"], "sizes": ["desktop", "iphone"], "directions": 3,
+            "files": ["web/BillingPage.tsx"],
+        }),
+    );
     let parent = c.create(&repo, &offer, json!({})).await;
     c.wait_turn_done(&parent, 0).await;
     let card = c.events(&parent).into_iter().find(|e| e["type"] == "design_request").expect("a design_request card");
@@ -204,7 +205,12 @@ async fn a_codex_session_offers_a_claude_design_and_the_owner_decides() {
     assert_eq!(c.events(&parent).iter().filter(|e| e["type"] == "design_request").count(), 1);
     assert!(tool_results(&sb, "design_with_claude")[1]["text"].as_str().unwrap().contains("already has a design card"));
 
-    let out = ask(&mut c, json!({ "op": "design.start", "sessionId": parent, "requestId": id, "brief": "TEST-billing, edited", "sizes": ["iphone"], "directions": 2 }), "created").await;
+    let out = ask(
+        &mut c,
+        json!({ "op": "design.start", "sessionId": parent, "requestId": id, "brief": "TEST-billing, edited", "sizes": ["iphone"], "directions": 2 }),
+        "created",
+    )
+    .await;
     let sid = out["sessionId"].as_str().unwrap_or_else(|| panic!("{out}")).to_string();
     let resolved = c.wait_for("the card resolved", |m| is_event(m, &parent) && m["event"]["type"] == "design_resolved").await;
     assert_eq!(resolved["event"]["outcome"], "started");
@@ -225,7 +231,8 @@ async fn a_codex_session_offers_a_claude_design_and_the_owner_decides() {
     assert_eq!(card["directions"], 2);
     let id2 = card["requestId"].as_str().unwrap().to_string();
     c.send(json!({ "op": "design.decline", "sessionId": parent, "requestId": id2 })).await;
-    let word = c.wait_for("the agent hears", |m| is_event(m, &parent) && m["event"]["type"] == "user_message" && m["event"]["origin"]["kind"] == "design").await;
+    let word =
+        c.wait_for("the agent hears", |m| is_event(m, &parent) && m["event"]["type"] == "user_message" && m["event"]["origin"]["kind"] == "design").await;
     assert!(word["event"]["text"].as_str().unwrap().starts_with("The user chose to keep the design with you"), "{word}");
     let resolved: Vec<Value> = c.events(&parent).into_iter().filter(|e| e["type"] == "design_resolved").collect();
     assert_eq!(resolved.last().unwrap()["outcome"], "declined");
@@ -241,7 +248,13 @@ async fn claude_sessions_are_not_offered_a_claude_design() {
     let sidecar = fake_bin().join("yard-claude");
     let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
     let mut c = d.client().await;
-    let claude = c.create(&sb.folder("p"), &marker("design_with_claude", json!({ "brief": "x" })), json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
+    let claude = c
+        .create(
+            &sb.folder("p"),
+            &marker("design_with_claude", json!({ "brief": "x" })),
+            json!({ "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" }),
+        )
+        .await;
     c.wait_turn_done(&claude, 0).await;
     let refused = &tool_results(&sb, "design_with_claude")[0];
     assert!(refused["isError"] == true || refused["missing"] == true, "{refused}");
@@ -287,9 +300,7 @@ async fn frames_count_as_they_are_written() {
     assert_eq!(out["op"], "error", "a link out of the folder is not a frame: {out}");
 
     c.wait_for("two frames ready", ready(2)).await;
-    let done = c
-        .wait_for("the round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1)))
-        .await;
+    let done = c.wait_for("the round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1))).await;
     let names: Vec<&str> = done["session"]["design"]["rounds"][0]["frames"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["A-desktop.html", "A-iphone.html", "B-desktop.html", "B-iphone.html"]);
     assert_eq!(done["session"]["design"]["ready"], json!([]), "{done}");
@@ -352,9 +363,11 @@ async fn each_round_is_a_design_artifact_and_comments_carry_over() {
     let mut c = d.client().await;
     let repo = sb.folder("TEST-app");
 
-    let created = ask(&mut c, json!({ "op": "design.start", "cwd": repo, "brief": "TEST-billing", "sizes": ["desktop", "iphone"], "directions": 1 }), "created").await;
+    let created =
+        ask(&mut c, json!({ "op": "design.start", "cwd": repo, "brief": "TEST-billing", "sizes": ["desktop", "iphone"], "directions": 1 }), "created").await;
     let sid = created["sessionId"].as_str().unwrap_or_else(|| panic!("{created}")).to_string();
-    let artifact_rev = |c: &Client, n: u64| c.events(&sid).iter().any(|e| e["type"] == "artifact" && e["artifact"]["id"] == "design" && e["artifact"]["revision"] == n);
+    let artifact_rev =
+        |c: &Client, n: u64| c.events(&sid).iter().any(|e| e["type"] == "artifact" && e["artifact"]["id"] == "design" && e["artifact"]["revision"] == n);
     for _ in 0..100 {
         if artifact_rev(&c, 1) {
             break;
@@ -406,7 +419,9 @@ async fn picking_a_direction_hands_its_spec_and_frames_back_to_the_parent() {
     let parent = c.create(&repo, "TEST-billing", json!({})).await;
     c.wait_turn_done(&parent, 0).await;
 
-    let created = ask(&mut c, json!({ "op": "design.start", "sessionId": parent, "brief": "TEST-billing", "sizes": ["desktop", "iphone"], "directions": 2 }), "created").await;
+    let created =
+        ask(&mut c, json!({ "op": "design.start", "sessionId": parent, "brief": "TEST-billing", "sizes": ["desktop", "iphone"], "directions": 2 }), "created")
+            .await;
     let sid = created["sessionId"].as_str().unwrap_or_else(|| panic!("{created}")).to_string();
     c.wait_turn_done(&sid, 0).await;
     c.wait_for("the first round", |m| design_of(m, &sid).is_some_and(|s| s["design"]["rounds"].as_array().is_some_and(|r| r.len() == 1))).await;
@@ -443,7 +458,13 @@ async fn picking_a_direction_hands_its_spec_and_frames_back_to_the_parent() {
     let told = c.events(&parent).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
     let text = told["text"].as_str().unwrap();
     assert_eq!(told["origin"]["kind"], "design", "{told}");
-    for part in ["handed back direction B", "https://claude.ai/artifact/TESTdesign1", &format!(".crew/design/{sid}/picked/B-desktop.html"), "TEST-build", "B · desktop (R1): TEST-quieter total"] {
+    for part in [
+        "handed back direction B",
+        "https://claude.ai/artifact/TESTdesign1",
+        &format!(".crew/design/{sid}/picked/B-desktop.html"),
+        "TEST-build",
+        "B · desktop (R1): TEST-quieter total",
+    ] {
         assert!(text.contains(part), "{part} in {text}");
     }
     let meta = last_meta(&c, &sid);

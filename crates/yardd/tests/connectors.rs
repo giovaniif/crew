@@ -6,10 +6,7 @@ use common::*;
 use serde_json::{json, Value};
 
 fn row<'a>(status: &'a Value, name: &str) -> &'a Value {
-    status["servers"]
-        .as_array()
-        .and_then(|l| l.iter().find(|s| s["name"] == name))
-        .unwrap_or_else(|| panic!("no server {name} in {status}"))
+    status["servers"].as_array().and_then(|l| l.iter().find(|s| s["name"] == name)).unwrap_or_else(|| panic!("no server {name} in {status}"))
 }
 
 async fn status(c: &mut Client, engine: &str) -> Value {
@@ -41,7 +38,10 @@ async fn codex_servers_are_listed_and_a_pasted_redirect_signs_one_in() {
     let oauth = row(&st, "fake-oauth");
     assert_eq!((oauth["status"].as_str(), oauth["origin"].as_str()), (Some("needs-auth"), Some("https://mcp.fake-oauth.example")));
     let app = row(&st, "GitHub");
-    assert_eq!((app["status"].as_str(), app["installUrl"].as_str(), app["source"].as_str()), (Some("needs-auth"), Some("https://chatgpt.com/apps/github"), Some("chatgpt")));
+    assert_eq!(
+        (app["status"].as_str(), app["installUrl"].as_str(), app["source"].as_str()),
+        (Some("needs-auth"), Some("https://chatgpt.com/apps/github"), Some("chatgpt"))
+    );
     assert!(st["servers"].as_array().unwrap().iter().all(|s| s["name"] != "00Todo"), "a marketplace app is not a connector: {st}");
 
     let from = c.mark();
@@ -105,7 +105,8 @@ async fn claude_connectors_sign_in_and_running_sessions_dial_again() {
     let failed = auth_state(&mut c, from, "plugin:engineering:sentry", "failed").await;
     assert!(failed["error"].as_str().unwrap().contains("missing authorization code"), "{failed}");
     let from = c.mark();
-    c.send(json!({ "op": "mcp.callback", "engine": "claude", "server": "plugin:engineering:sentry", "url": "http://localhost:39999/callback?code=TEST" })).await;
+    c.send(json!({ "op": "mcp.callback", "engine": "claude", "server": "plugin:engineering:sentry", "url": "http://localhost:39999/callback?code=TEST" }))
+        .await;
     auth_state(&mut c, from, "plugin:engineering:sentry", "done").await;
 
     let from = c.mark();
@@ -138,7 +139,9 @@ async fn check_widget(c: &mut Client, sid: &str, id: &str, refused: &str) {
     assert_eq!(w["input"]["metric"], "p95 latency");
     assert_eq!(w["result"]["structuredContent"]["data"].as_array().unwrap().len(), 8);
 
-    let more = ask(c, json!({ "op": "widget.call", "sessionId": sid, "id": id, "tool": "refresh_chart", "arguments": { "metric": "p95 latency", "points": 12 } })).await;
+    let more =
+        ask(c, json!({ "op": "widget.call", "sessionId": sid, "id": id, "tool": "refresh_chart", "arguments": { "metric": "p95 latency", "points": 12 } }))
+            .await;
     assert_eq!(more["result"]["structuredContent"]["data"].as_array().map(Vec::len), Some(12), "{more}");
     let no = ask(c, json!({ "op": "widget.call", "sessionId": sid, "id": id, "tool": "delete_everything", "arguments": {} })).await;
     assert!(no["error"].as_str().unwrap_or("").contains(refused), "{no}");
@@ -175,10 +178,12 @@ async fn a_hosted_notion_panel_resolves_short_callbacks_and_checks_embed_consent
     let sid = c.create(&sb.folder("proj"), "[notion-panel] TEST-hosted widget", json!({})).await;
     let id = widget_turn(&mut c, &sid, "codex_apps", "notion.notion-page-panel").await;
     c.wait_turn_done(&sid, 0).await;
-    let call = |tool: &str, page: &str, consent: bool| json!({
-        "op": "widget.call", "sessionId": sid, "id": id, "tool": tool,
-        "arguments": { "page_id": page }, "allowNotionEmbed": consent,
-    });
+    let call = |tool: &str, page: &str, consent: bool| {
+        json!({
+            "op": "widget.call", "sessionId": sid, "id": id, "tool": tool,
+            "arguments": { "page_id": page }, "allowNotionEmbed": consent,
+        })
+    };
     let report = ask(&mut c, call("notion-report-page-load", "TEST-page", false)).await;
     assert_eq!(report["result"]["structuredContent"]["tool"], "notion.notion-report-page-load");
     let prepare = "notion-prepare-embed-session";
@@ -289,7 +294,9 @@ async fn every_claude_account_has_its_limits_without_running_a_turn() {
 
     let got = c
         .wait_for("both accounts' limits", |m| {
-            m["op"] == "usage" && m["usage"]["claude"]["windows"]["five_hour"]["utilization"] == 0.47 && m["usage"]["accounts"][id.as_str()]["windows"]["five_hour"]["utilization"] == 0.91
+            m["op"] == "usage"
+                && m["usage"]["claude"]["windows"]["five_hour"]["utilization"] == 0.47
+                && m["usage"]["accounts"][id.as_str()]["windows"]["five_hour"]["utilization"] == 0.91
         })
         .await;
     assert_eq!(got["usage"]["accounts"][id.as_str()]["windows"]["seven_day"]["utilization"], 0.4);
@@ -297,7 +304,12 @@ async fn every_claude_account_has_its_limits_without_running_a_turn() {
     let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap();
     assert!(log.contains(&format!("usage config={}", sb.data().join("accounts").join(&id).display())), "{log}");
 
-    let reads = |sb: &Sandbox| fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap().matches(&format!("usage config={}", sb.data().join("accounts").join(&id).display())).count();
+    let reads = |sb: &Sandbox| {
+        fs::read_to_string(sb.fake_state().join("sidecar.log"))
+            .unwrap()
+            .matches(&format!("usage config={}", sb.data().join("accounts").join(&id).display()))
+            .count()
+    };
     let before = reads(&sb);
     let from = c.mark();
     c.send(json!({ "op": "login.start", "engine": "claude", "account": id })).await;

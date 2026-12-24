@@ -34,7 +34,10 @@ export async function notify(message: string, opts: { title?: string; priority?:
       }
       if (m.op === "error" && m.for === "notify") {
         const unknown = /unknown op/.test(String(m.message));
-        finish({ sent: false, why: unknown ? "this yardd is too old to know `notify`: update Crew on the server (nothing was sent)" : `yardd refused it: ${m.message}` });
+        finish({
+          sent: false,
+          why: unknown ? "this yardd is too old to know `notify`: update Crew on the server (nothing was sent)" : `yardd refused it: ${m.message}`,
+        });
       }
     };
   });

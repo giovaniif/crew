@@ -25,16 +25,7 @@ pub struct Create {
 
 impl Create {
     pub fn into_board(self) -> (String, Board) {
-        (
-            self.title,
-            Board {
-                nodes: self.nodes,
-                edges: self.edges,
-                groups: self.groups,
-                positions: vec![],
-                strokes: vec![],
-            },
-        )
+        (self.title, Board { nodes: self.nodes, edges: self.edges, groups: self.groups, positions: vec![], strokes: vec![] })
     }
 }
 
@@ -57,9 +48,7 @@ pub fn writes_board(tool: &str) -> bool {
 
 pub fn thread_label(tool: &str, args: &Value) -> Option<(String, String)> {
     let count = |key: &str| args["patch"][key].as_array().map_or(0, Vec::len);
-    let quantity = |n: usize, noun: &str| {
-        format!("{n} {noun}{}", if n == 1 { "" } else { "s" })
-    };
+    let quantity = |n: usize, noun: &str| format!("{n} {noun}{}", if n == 1 { "" } else { "s" });
     Some(match tool {
         CREATE => {
             let title = args["title"].as_str().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
@@ -136,10 +125,7 @@ pub fn definitions() -> [Value; 3] {
         }),
         &["id", "from", "to"],
     ));
-    let groups = array(object(
-        json!({ "id": id, "label": string }),
-        &["id", "label"],
-    ));
+    let groups = array(object(json!({ "id": id, "label": string }), &["id", "label"]));
     let removals = array(id);
     [
         json!({
@@ -172,8 +158,7 @@ pub fn definitions() -> [Value; 3] {
 pub fn call(app: &App, sid: &str, tool: &str, args: &Value) -> Result<Value> {
     match tool {
         CREATE => {
-            let create: Create =
-                serde_json::from_value(args.clone()).context("invalid board_create arguments")?;
+            let create: Create = serde_json::from_value(args.clone()).context("invalid board_create arguments")?;
             let (title, board) = create.into_board();
             let id = format!("board-{}", crate::agent_tools::random_key());
             artifacts::publish(
@@ -186,14 +171,12 @@ pub fn call(app: &App, sid: &str, tool: &str, args: &Value) -> Result<Value> {
             Ok(json!({ "id": id, "title": title }))
         }
         UPDATE => {
-            let Update { id, patch } =
-                serde_json::from_value(args.clone()).context("invalid board_update arguments")?;
+            let Update { id, patch } = serde_json::from_value(args.clone()).context("invalid board_update arguments")?;
             artifacts::update_board(app, sid, &id, patch)?;
             Ok(json!({ "id": id }))
         }
         READ => {
-            let Read { id } =
-                serde_json::from_value(args.clone()).context("invalid board_read arguments")?;
+            let Read { id } = serde_json::from_value(args.clone()).context("invalid board_read arguments")?;
             artifacts::read_board(app, sid, &id)
         }
         _ => anyhow::bail!("unknown board tool"),

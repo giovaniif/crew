@@ -84,7 +84,11 @@ function cap(text: string, max: number): string {
 }
 
 export function speechChunks(text: string, max = 200): string[] {
-  const sentences = text.match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
+  const sentences =
+    text
+      .match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g)
+      ?.map((s) => s.trim())
+      .filter(Boolean) ?? [];
   const pieces = sentences.flatMap((s) => {
     if (s.length <= max) return [s];
     const out: string[] = [];
@@ -242,13 +246,7 @@ export type VoiceInput =
   | { type: "failed" };
 
 export type VoiceEffect =
-  | { do: "listen" }
-  | { do: "unlisten" }
-  | { do: "speak"; text: string }
-  | { do: "hush" }
-  | { do: "arm" }
-  | { do: "disarm" }
-  | { do: "send" };
+  { do: "listen" } | { do: "unlisten" } | { do: "speak"; text: string } | { do: "hush" } | { do: "arm" } | { do: "disarm" } | { do: "send" };
 
 const GREETING = "Voice mode on.";
 

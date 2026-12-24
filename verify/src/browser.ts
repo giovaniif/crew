@@ -108,7 +108,21 @@ async function settle(page: Page, w: Watch): Promise<boolean> {
   return false;
 }
 
-export type Target = string | { role?: string; name?: string; exact?: boolean; text?: string; label?: string; placeholder?: string; testId?: string; css?: string; hasText?: string; within?: Target; nth?: number };
+export type Target =
+  | string
+  | {
+      role?: string;
+      name?: string;
+      exact?: boolean;
+      text?: string;
+      label?: string;
+      placeholder?: string;
+      testId?: string;
+      css?: string;
+      hasText?: string;
+      within?: Target;
+      nth?: number;
+    };
 
 export function parseTarget(t: Target): Exclude<Target, string> {
   if (typeof t !== "string") return t;
@@ -185,7 +199,10 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
       await page.getByRole("button", { name: "Manage hosts" }).click();
     }
   } else if (route === "approvals") {
-    await page.getByRole("button", { name: /^Approvals/ }).first().click();
+    await page
+      .getByRole("button", { name: /^Approvals/ })
+      .first()
+      .click();
   } else if (route === "subscriptions" || route === "sessions") {
     if (drawer) await page.getByRole("button", { name: "Go to session or page" }).click();
     else await page.keyboard.press("Meta+k");
@@ -220,10 +237,12 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     if (byId) {
       const want = `#/s/${encodeURIComponent(key)}`;
       const opened = () =>
-        page.waitForFunction((h) => location.hash === h, want, { timeout: 2000 }).then(
-          () => true,
-          () => false,
-        );
+        page
+          .waitForFunction((h) => location.hash === h, want, { timeout: 2000 })
+          .then(
+            () => true,
+            () => false,
+          );
       let found = await opened();
       for (let i = 1; !found && i < (await row.count()); i++) {
         if (drawer) await openDrawer(page);
@@ -242,7 +261,9 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     if ((await row.count()) === 0) fail("no-session", `no Slack conversation ${name} in the sidebar`, "verify/yv state");
     await row.first().click();
   } else if (route !== "") {
-    throw new Usage(`unknown route ${route}: new | hosts | subscriptions | sessions | approvals | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`);
+    throw new Usage(
+      `unknown route ${route}: new | hosts | subscriptions | sessions | approvals | settings | connectors | agents | automations | session:<id or title> | slack:<conversation name>`,
+    );
   }
   if (drawer) await page.locator(".sidebar").waitFor({ state: "hidden", timeout: 5000 });
   await settle(page, w);
@@ -280,7 +301,10 @@ export function pngSize(path: string): { width: number; height: number } {
 }
 
 async function bannerTexts(page: Page): Promise<string[]> {
-  return page.locator(".banner").allInnerTexts().catch(() => []);
+  return page
+    .locator(".banner")
+    .allInnerTexts()
+    .catch(() => []);
 }
 
 interface Capture {
@@ -302,7 +326,12 @@ async function snap(page: Page, dir: string, label: string, vp: ViewportName, pr
 function fakeAudioArgs(): string[] {
   const file = process.env.YV_FAKE_AUDIO?.trim();
   if (!file) return [];
-  return ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${file}`, "--autoplay-policy=no-user-gesture-required"];
+  return [
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+    `--use-file-for-fake-audio-capture=${file}`,
+    "--autoplay-policy=no-user-gesture-required",
+  ];
 }
 
 async function withBrowser<T>(fn: (b: Browser) => Promise<T>, showScrollbars = false): Promise<T> {
@@ -330,7 +359,12 @@ export async function shot(a: Args): Promise<Result> {
   const runs: Record<string, unknown>[] = [];
   await withBrowser(async (browser) => {
     for (const vp of viewports(a)) {
-      const ctx = await browser.newContext({ viewport: { width: VIEWPORTS[vp].width, height: VIEWPORTS[vp].height }, deviceScaleFactor: 2, isMobile: VIEWPORTS[vp].isMobile, hasTouch: VIEWPORTS[vp].hasTouch });
+      const ctx = await browser.newContext({
+        viewport: { width: VIEWPORTS[vp].width, height: VIEWPORTS[vp].height },
+        deviceScaleFactor: 2,
+        isMobile: VIEWPORTS[vp].isMobile,
+        hasTouch: VIEWPORTS[vp].hasTouch,
+      });
       await isolate(ctx, iso);
       const page = await ctx.newPage();
       const w = watch(page, iso.url);
@@ -343,20 +377,37 @@ export async function shot(a: Args): Promise<Result> {
         const cap = await snap(page, dir, label, vp, problems);
         const rec = { ...cap, settled, banners, ms: Date.now() - t0, ...summary(w) };
         runs.push(rec);
-        if (dirty(w)) problems.push({ code: "errors", msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors` });
+        if (dirty(w))
+          problems.push({
+            code: "errors",
+            msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors`,
+          });
       } finally {
         await ctx.close();
       }
     }
   });
-  const result: Result = { ok: problems.length === 0 || (!!a.flags["allow-errors"] && problems.every((p) => p.code === "errors")), route, build: iso.build, dir, shots: runs, problems };
+  const result: Result = {
+    ok: problems.length === 0 || (!!a.flags["allow-errors"] && problems.every((p) => p.code === "errors")),
+    route,
+    build: iso.build,
+    dir,
+    shots: runs,
+    problems,
+  };
   writeFileSync(join(dir, `${label}.json`), JSON.stringify(result, null, 2));
   return result;
 }
 
 export type Step = Record<string, any>;
 
-async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: string; vp: ViewportName; captures: Capture[]; notes: any[]; problems: NonNullable<Result["problems"]>; idx: number }) {
+async function runStep(
+  page: Page,
+  iso: Iso,
+  step: Step,
+  w: Watch,
+  ctx: { dir: string; vp: ViewportName; captures: Capture[]; notes: any[]; problems: NonNullable<Result["problems"]>; idx: number },
+) {
   const timeout = step.timeout ?? 10000;
   if (step.goto !== undefined) return goRoute(page, iso, step.goto, w);
   if (step.resize) {
@@ -419,7 +470,10 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
   }
   if (step.upload) {
     const files = (Array.isArray(step.files) ? step.files : [step.files]).map(String);
-    await page.locator(typeof step.upload === "string" && step.upload.startsWith("css:") ? step.upload.slice(4) : 'input[type="file"]').first().setInputFiles(files, { timeout });
+    await page
+      .locator(typeof step.upload === "string" && step.upload.startsWith("css:") ? step.upload.slice(4) : 'input[type="file"]')
+      .first()
+      .setInputFiles(files, { timeout });
     return settle(page, w);
   }
   if (step.press) {
@@ -480,8 +534,7 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
         await page.waitForTimeout(100);
         box = await loc.boundingBox();
       }
-      if (!inside(box))
-        throw new Error(`expected ${JSON.stringify(step.expect)} inside the ${vp.width}x${vp.height} viewport, box ${JSON.stringify(box)}`);
+      if (!inside(box)) throw new Error(`expected ${JSON.stringify(step.expect)} inside the ${vp.width}x${vp.height} viewport, box ${JSON.stringify(box)}`);
     }
     return;
   }
@@ -550,13 +603,32 @@ export async function drive(a: Args): Promise<Result> {
             if (e instanceof Usage) throw e;
             const shotFile = join(dir, `fail-${vp}-step${i}.png`);
             await page.screenshot({ path: shotFile }).catch(() => {});
-            const aria = await page.locator("body").ariaSnapshot().catch(() => "");
-            failed = { step: i, action: steps[i], reason: String(e?.message ?? e).split("\n")[0].slice(0, 500), screenshot: shotFile, aria: aria.slice(0, 6000) };
-            problems.push({ code: "step-failed", msg: `${vp}: step ${i} ${JSON.stringify(steps[i])}: ${failed.reason}`, hint: `see ${shotFile} and the aria snapshot` });
+            const aria = await page
+              .locator("body")
+              .ariaSnapshot()
+              .catch(() => "");
+            failed = {
+              step: i,
+              action: steps[i],
+              reason: String(e?.message ?? e)
+                .split("\n")[0]
+                .slice(0, 500),
+              screenshot: shotFile,
+              aria: aria.slice(0, 6000),
+            };
+            problems.push({
+              code: "step-failed",
+              msg: `${vp}: step ${i} ${JSON.stringify(steps[i])}: ${failed.reason}`,
+              hint: `see ${shotFile} and the aria snapshot`,
+            });
             break;
           }
         }
-        if (dirty(w) && !allowErrors) problems.push({ code: "errors", msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors` });
+        if (dirty(w) && !allowErrors)
+          problems.push({
+            code: "errors",
+            msg: `${vp}: ${w.consoleErrors.length} console, ${w.pageErrors.length} page, ${w.failedApi.length} API, ${w.httpFailures.length} HTTP errors`,
+          });
       } catch (e) {
         if (e instanceof Usage) throw e;
         failed = failed ?? { step: st.idx, reason: String((e as any)?.message ?? e).slice(0, 500) };

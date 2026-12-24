@@ -19,11 +19,7 @@ struct Limits {
 }
 
 fn gb_env(key: &str, default: f64) -> u64 {
-    let gb = std::env::var(key)
-        .ok()
-        .and_then(|v| v.trim().parse::<f64>().ok())
-        .filter(|v| v.is_finite() && *v >= 0.0)
-        .unwrap_or(default);
+    let gb = std::env::var(key).ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(default);
     (gb * GB) as u64
 }
 
@@ -107,10 +103,7 @@ impl Guard {
     pub fn command_started(&self, sid: &str, item: &str, cwd: &str) {
         let command = Command {
             cwd: std::fs::canonicalize(cwd).unwrap_or_else(|_| PathBuf::from(cwd)),
-            since: SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0),
+            since: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
         };
         let mut inner = self.inner.lock().unwrap();
         inner.commands.entry(sid.to_string()).or_default().insert(item.to_string(), command);
@@ -250,11 +243,7 @@ pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings
         reasons.push(format!("CPU is {:.0}% busy", readings.cpu));
     }
     if kinds.contains(&"memory") {
-        reasons.push(format!(
-            "{:.2} GB of memory free, needs {} GB",
-            readings.mem_free as f64 / GB,
-            gb_text(limits.min_free)
-        ));
+        reasons.push(format!("{:.2} GB of memory free, needs {} GB", readings.mem_free as f64 / GB, gb_text(limits.min_free)));
     }
 
     guard.inner.lock().unwrap().pressure = (!reasons.is_empty()).then(|| reasons.join("; "));
@@ -284,16 +273,9 @@ pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings
 
     let mut rows: Vec<(String, SessionUse)> = usage.into_iter().collect();
     rows.sort_by(|a, b| b.1.mem.cmp(&a.1.mem));
-    let rows: Vec<Value> = rows
-        .iter()
-        .map(|(sid, u)| json!({ "id": sid, "cpuCores": u.cpu / 100.0, "memBytes": u.mem }))
-        .collect();
+    let rows: Vec<Value> = rows.iter().map(|(sid, u)| json!({ "id": sid, "cpuCores": u.cpu / 100.0, "memBytes": u.mem })).collect();
     let inner = guard.inner.lock().unwrap();
-    let queued: Vec<Value> = inner
-        .queue
-        .iter()
-        .map(|(sid, reason)| json!({ "id": sid, "reason": reason }))
-        .collect();
+    let queued: Vec<Value> = inner.queue.iter().map(|(sid, reason)| json!({ "id": sid, "reason": reason })).collect();
     let mut out = json!({
         "sessions": rows,
         "queued": queued,
@@ -486,9 +468,7 @@ fn targets(
 fn alive(sys: &mut System, pid: u32, start: u64) -> bool {
     let pid = Pid::from_u32(pid);
     sys.refresh_process_specifics(pid, ProcessRefreshKind::new())
-        && sys
-            .process(pid)
-            .is_some_and(|p| p.start_time() == start && !matches!(p.status(), ProcessStatus::Zombie | ProcessStatus::Dead))
+        && sys.process(pid).is_some_and(|p| p.start_time() == start && !matches!(p.status(), ProcessStatus::Zombie | ProcessStatus::Dead))
 }
 
 pub async fn kill(app: &Arc<App>, sid: &str, pid: u32, start: Option<u64>, sig: Sig, tree: bool) -> Value {
@@ -513,9 +493,7 @@ pub async fn kill(app: &Arc<App>, sid: &str, pid: u32, start: Option<u64>, sig: 
         let sid = sid.to_string();
         tokio::task::spawn_blocking(move || {
             let mut sys = System::new();
-            sys.refresh_processes_specifics(
-                ProcessRefreshKind::new().with_cmd(UpdateKind::Always).with_cwd(UpdateKind::Always),
-            );
+            sys.refresh_processes_specifics(ProcessRefreshKind::new().with_cmd(UpdateKind::Always).with_cwd(UpdateKind::Always));
             let (listed, _, engines) = attribute(&app, &sys);
             let picked = targets(&listed, &engines, std::process::id(), &sid, pid, start, tree)?;
             let signal = match sig {
@@ -577,7 +555,14 @@ mod tests {
         let mut listed = HashMap::new();
         listed.insert(
             "s1".to_string(),
-            vec![row(10, 1, 100, true), row(11, 10, 101, true), row(12, 11, 102, false), row(13, 12, 103, false), row(14, 12, 104, false), row(20, 5, 200, false)],
+            vec![
+                row(10, 1, 100, true),
+                row(11, 10, 101, true),
+                row(12, 11, 102, false),
+                row(13, 12, 103, false),
+                row(14, 12, 104, false),
+                row(20, 5, 200, false),
+            ],
         );
         listed.insert("s2".to_string(), vec![row(30, 1, 300, false)]);
         (listed, [10, 11, 99].into_iter().collect())
@@ -598,7 +583,13 @@ mod tests {
         };
         set(vec![sidecar.clone(), cli.clone(), mcp.clone(), mcp_kid.clone()]);
         assert_eq!(guard.agent_work("s1"), None, "only the engine and an MCP server");
-        set(vec![sidecar.clone(), cli.clone(), mcp.clone(), with_cmd(14, 11, "/bin/bash -c -l source snapshot.sh && eval 'gh pr checks --watch'", false), with_cmd(15, 14, "gh pr checks --watch", false)]);
+        set(vec![
+            sidecar.clone(),
+            cli.clone(),
+            mcp.clone(),
+            with_cmd(14, 11, "/bin/bash -c -l source snapshot.sh && eval 'gh pr checks --watch'", false),
+            with_cmd(15, 14, "gh pr checks --watch", false),
+        ]);
         assert!(guard.agent_work("s1").is_some_and(|w| w.contains("pid 14") || w.contains("pid 15")));
         set(vec![sidecar.clone(), cli.clone(), with_cmd(16, 10, "sleep 30", false)]);
         assert!(guard.agent_work("s1").is_some());
@@ -619,9 +610,8 @@ mod tests {
     #[test]
     fn refuses_what_is_not_the_sessions_to_kill() {
         let (mut listed, engines) = fixture();
-        let refused = |listed: &HashMap<String, Vec<ProcRow>>, pid: u32, start: Option<u64>| {
-            targets(listed, &engines, 7, "s1", pid, start, false).expect_err("refused")
-        };
+        let refused =
+            |listed: &HashMap<String, Vec<ProcRow>>, pid: u32, start: Option<u64>| targets(listed, &engines, 7, "s1", pid, start, false).expect_err("refused");
         assert!(refused(&listed, 1, None).contains("system"));
         assert!(refused(&listed, 0, None).contains("system"));
         assert!(refused(&listed, 7, None).contains("own daemon"));

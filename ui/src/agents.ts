@@ -103,13 +103,17 @@ export function keptNote(agent: Pick<Agent, "id" | "host" | "name" | "handOverEr
   return `${agent.name} still lives on this Mac because ${h.name} runs an older Crew. Use Update Crew on ${h.name}'s card in Hosts so it lives there and answers from any Mac.`;
 }
 
-export function agentOf<A extends Pick<Agent, "id" | "chat" | "previous">>(agents: A[], s: Pick<SessionMeta, "id" | "agent" | "host"> | undefined): A | undefined {
+export function agentOf<A extends Pick<Agent, "id" | "chat" | "previous">>(
+  agents: A[],
+  s: Pick<SessionMeta, "id" | "agent" | "host"> | undefined,
+): A | undefined {
   if (!s) return undefined;
   if (s.host && s.host !== "local") return agents.find((a) => a.chat === s.id || a.previous?.includes(s.id));
   return s.agent ? agents.find((a) => a.id === s.agent) : undefined;
 }
 
-export const isAgentConversation = (s: Pick<SessionMeta, "id" | "agent" | "host">, agents: Pick<Agent, "id" | "chat" | "previous">[]): boolean => !!agentOf(agents, s);
+export const isAgentConversation = (s: Pick<SessionMeta, "id" | "agent" | "host">, agents: Pick<Agent, "id" | "chat" | "previous">[]): boolean =>
+  !!agentOf(agents, s);
 
 export const isEarlierConversation = (agent: Agent, sessionId: string): boolean => agent.chat !== sessionId && !!agent.previous?.includes(sessionId);
 
@@ -140,7 +144,13 @@ const ago = (ms: number) => {
 
 export type AgentTone = "live" | "approval" | "needsYou" | "answered" | "ok" | "bad" | "quiet" | "offline";
 
-export function agentStatus(agent: Agent, sessions: Record<string, SessionMeta>, now: number, seenAt = Infinity, offline?: string): { tone: AgentTone; text: string; sessionId: string | null } {
+export function agentStatus(
+  agent: Agent,
+  sessions: Record<string, SessionMeta>,
+  now: number,
+  seenAt = Infinity,
+  offline?: string,
+): { tone: AgentTone; text: string; sessionId: string | null } {
   const chat = conversationOf(agent, sessions);
   if (offline) return { tone: "offline", text: `${offline} is offline`, sessionId: chat?.id ?? null };
   if (!chat) return { tone: "quiet", text: "No messages yet", sessionId: null };
@@ -156,7 +166,11 @@ export function agentStatus(agent: Agent, sessions: Record<string, SessionMeta>,
   return { tone: unseen ? "answered" : "ok", text: `Answered ${when}${chat.lastMessage ? ` · ${chat.lastMessage}` : ""}`, ...at };
 }
 
-export function agentsAttention(agents: Agent[], sessions: Record<string, SessionMeta>, seenAt: (id: string) => number): "approval" | "needsYou" | "working" | "failed" | null {
+export function agentsAttention(
+  agents: Agent[],
+  sessions: Record<string, SessionMeta>,
+  seenAt: (id: string) => number,
+): "approval" | "needsYou" | "working" | "failed" | null {
   const tones = agents.map((a) => agentStatus(a, sessions, 0, conversationOf(a, sessions) ? seenAt(a.chat!) : Infinity).tone);
   const failedUnseen = agents.some((a) => {
     const c = conversationOf(a, sessions);

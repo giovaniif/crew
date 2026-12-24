@@ -36,13 +36,13 @@ and stores no engine credentials.
 
 ## Code
 
-| Folder | What |
-| --- | --- |
-| `Crew/Core` | `JSON` (lenient decoding), `Models`, `Thread` (`applyEvent` ported from `ui/src/protocol.ts`), `Transport` (the WebSocket), `Yard` (the store, like `ui/src/store.ts`), `Workspace` (changes, PR, processes and terminal replies), `Markdown` |
-| `Crew/Voice` | `VoiceRules` (ported from `ui/src/voice.ts`), `SpeechIO` (microphone, recognizer, voice), `VoiceController` (the state machine's effects) |
-| `Crew/UI` | The screens |
-| `Crew/Demo` | `demo.json` and a pretend yardd for the demo and screenshots |
-| `CrewTests` | Unit tests; `Fixtures/yardd-capture.json` is a snapshot and histories recorded from a yardd with scripted engines |
+| Folder       | What                                                                                                                                                                                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Crew/Core`  | `JSON` (lenient decoding), `Models`, `Thread` (`applyEvent` ported from `ui/src/protocol.ts`), `Transport` (the WebSocket), `Yard` (the store, like `ui/src/store.ts`), `Workspace` (changes, PR, processes and terminal replies), `Markdown` |
+| `Crew/Voice` | `VoiceRules` (ported from `ui/src/voice.ts`), `SpeechIO` (microphone, recognizer, voice), `VoiceController` (the state machine's effects)                                                                                                     |
+| `Crew/UI`    | The screens                                                                                                                                                                                                                                   |
+| `Crew/Demo`  | `demo.json` and a pretend yardd for the demo and screenshots                                                                                                                                                                                  |
+| `CrewTests`  | Unit tests; `Fixtures/yardd-capture.json` is a snapshot and histories recorded from a yardd with scripted engines                                                                                                                             |
 
 Message shapes live in `ui/src/protocol.ts` and yardd. When they change, change
 `Core/Models.swift` and `Core/Thread.swift` too; the fixture test reads real

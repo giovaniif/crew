@@ -32,7 +32,8 @@ const COMMENT_KINDS: Partial<Record<Language, string[]>> = {
 
 const kindsOf = (language: Language) => COMMENT_KINDS[language] ?? ["comment"];
 
-const nodesOf = (root: SgNode, kinds: string[]): SgNode[] => root.findAll({ rule: { any: kinds.map((kind) => ({ kind })) } } as unknown as Parameters<SgNode["findAll"]>[0]);
+const nodesOf = (root: SgNode, kinds: string[]): SgNode[] =>
+  root.findAll({ rule: { any: kinds.map((kind) => ({ kind })) } } as unknown as Parameters<SgNode["findAll"]>[0]);
 
 export const parseSource = (language: Language, source: string): SgNode => parse(GRAMMAR[language] as Lang, source).root();
 
@@ -50,7 +51,8 @@ function wholeLines(source: string): Span[] {
   return spans;
 }
 
-const markup = (source: string): Span[] => [...source.matchAll(/<!--[\s\S]*?-->/g)].map((match) => ({ start: match.index, end: match.index + match[0].length }));
+const markup = (source: string): Span[] =>
+  [...source.matchAll(/<!--[\s\S]*?-->/g)].map((match) => ({ start: match.index, end: match.index + match[0].length }));
 
 function emptyJsxAround(comment: SgNode): SgNode | null {
   const parent = comment.parent();
@@ -88,7 +90,8 @@ export function findComments(language: Language, source: string): Span[] {
     if (span.start === 0 && text.startsWith("#!")) continue;
     found.set(span.start, { start: span.start, end: span.start + text.length });
   }
-  const nested = language === "html" ? nodesOf(root, ["raw_text"]).flatMap(embeddedHtml) : language === "yaml" ? nodesOf(root, ["block_scalar"]).flatMap(embeddedShell) : [];
+  const nested =
+    language === "html" ? nodesOf(root, ["raw_text"]).flatMap(embeddedHtml) : language === "yaml" ? nodesOf(root, ["block_scalar"]).flatMap(embeddedShell) : [];
   for (const span of nested) found.set(span.start, span);
   return [...found.values()].sort((a, b) => a.start - b.start);
 }
@@ -144,8 +147,14 @@ export function tokensOf(language: Language, source: string): string[] {
       .split("\n")
       .filter((line, index) => line.trim() !== "" && (!/^\s*#/.test(line) || (index === 0 && line.startsWith("#!"))))
       .map((line) => line.trimEnd());
-  if (language === "xml") return source.replace(/<!--[\s\S]*?-->/g, "").split(/\s+/).filter(Boolean);
-  const blanked = [...findComments(language, source)].reverse().reduce((text, span) => text.slice(0, span.start) + text.slice(span.start, span.end).replace(/[^\n]/g, " ") + text.slice(span.end), source);
+  if (language === "xml")
+    return source
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .split(/\s+/)
+      .filter(Boolean);
+  const blanked = [...findComments(language, source)]
+    .reverse()
+    .reduce((text, span) => text.slice(0, span.start) + text.slice(span.start, span.end).replace(/[^\n]/g, " ") + text.slice(span.end), source);
   if (language === "yaml")
     return blanked
       .split("\n")

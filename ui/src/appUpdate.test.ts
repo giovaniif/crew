@@ -15,10 +15,22 @@ test("dismissing a found release does not hide it once it is installed", () => {
 
 test("actions go to the app as a Tauri event, and nowhere in a browser", () => {
   const sent: unknown[][] = [];
-  const app = { __TAURI__: { event: { emit: (...args: unknown[]) => { sent.push(args); return Promise.resolve(); } } } };
+  const app = {
+    __TAURI__: {
+      event: {
+        emit: (...args: unknown[]) => {
+          sent.push(args);
+          return Promise.resolve();
+        },
+      },
+    },
+  };
   expect(sendUpdateAction("notes", app)).toBe(true);
   expect(sendUpdateAction("restart", app)).toBe(true);
-  expect(sent).toEqual([["crew:update-action", "notes"], ["crew:update-action", "restart"]]);
+  expect(sent).toEqual([
+    ["crew:update-action", "notes"],
+    ["crew:update-action", "restart"],
+  ]);
   expect(sendUpdateAction("notes", {})).toBe(false);
   expect(sendUpdateAction("notes", { __TAURI__: {} })).toBe(false);
 });

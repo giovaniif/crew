@@ -19,7 +19,14 @@ describe("summarize", () => {
       },
       { name: "broken", status: "failed", error: "x".repeat(900) },
     ]);
-    expect(rows[0]).toEqual({ name: "claude.ai Datadog", status: "needs-auth", source: "claudeai", tools: 0, appTools: 0, origin: "https://mcp-proxy.anthropic.com" });
+    expect(rows[0]).toEqual({
+      name: "claude.ai Datadog",
+      status: "needs-auth",
+      source: "claudeai",
+      tools: 0,
+      appTools: 0,
+      origin: "https://mcp-proxy.anthropic.com",
+    });
     expect(rows[1]).toMatchObject({ name: "chart", source: "dynamic", tools: 2, appTools: 1 });
     expect(rows[2].error!.length).toBe(500);
   });
@@ -42,7 +49,12 @@ test("a widget is a ui:// resource, under the current or the flat key", () => {
 test("widgetResource takes the HTML item and its sandbox meta", () => {
   const r = widgetResource([
     { uri: "ui://x", mimeType: "application/json", text: "{}" },
-    { uri: "ui://x", mimeType: "text/html;profile=mcp-app", text: "<p>hi</p>", _meta: { ui: { csp: { connectDomains: ["https://api.example"] }, prefersBorder: false } } },
+    {
+      uri: "ui://x",
+      mimeType: "text/html;profile=mcp-app",
+      text: "<p>hi</p>",
+      _meta: { ui: { csp: { connectDomains: ["https://api.example"] }, prefersBorder: false } },
+    },
   ]);
   expect(r).toEqual({ html: "<p>hi</p>", csp: { connectDomains: ["https://api.example"] }, prefersBorder: false });
   expect(widgetResource([{ mimeType: "text/html", blob: Buffer.from("<b>b</b>").toString("base64") }])?.html).toBe("<b>b</b>");

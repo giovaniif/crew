@@ -12,18 +12,31 @@ export async function doctor(a: Args): Promise<Result> {
   const checks: Record<string, unknown> = {};
 
   const tools: Record<string, string | null> = {};
-  for (const [t, args] of [["bun", ["--version"]], ["cargo", ["--version"]], ["git", ["--version"]], ["gh", ["--version"]], ["ffmpeg", ["-version"]]] as const) {
+  for (const [t, args] of [
+    ["bun", ["--version"]],
+    ["cargo", ["--version"]],
+    ["git", ["--version"]],
+    ["gh", ["--version"]],
+    ["ffmpeg", ["-version"]],
+  ] as const) {
     const r = run([t, ...args]);
     tools[t] = r.code === 0 ? r.out.split("\n")[0].trim() : null;
   }
   checks.tools = tools;
-  for (const t of ["bun", "cargo", "git"]) if (!tools[t]) problems.push({ code: "missing-tool", msg: `${t} is not on PATH`, hint: process.platform === "darwin" && t === "cargo" ? "export PATH=/opt/homebrew/opt/rustup/bin:$PATH" : `install ${t}` });
+  for (const t of ["bun", "cargo", "git"])
+    if (!tools[t])
+      problems.push({
+        code: "missing-tool",
+        msg: `${t} is not on PATH`,
+        hint: process.platform === "darwin" && t === "cargo" ? "export PATH=/opt/homebrew/opt/rustup/bin:$PATH" : `install ${t}`,
+      });
   if (!tools.gh) warnings.push({ code: "missing-tool", msg: "gh is not installed: pr, land and assets need it" });
   if (!tools.ffmpeg) warnings.push({ code: "missing-tool", msg: "ffmpeg is not installed: drive --video keeps webm instead of mp4" });
 
   const exe = chromium.executablePath();
   checks.chromium = existsSync(exe) ? exe : null;
-  if (!existsSync(exe)) problems.push({ code: "no-chromium", msg: "Playwright's Chromium is not installed", hint: "cd verify && bunx playwright install chromium" });
+  if (!existsSync(exe))
+    problems.push({ code: "no-chromium", msg: "Playwright's Chromium is not installed", hint: "cd verify && bunx playwright install chromium" });
 
   for (const d of ["ui", "sidecar/yard-claude", "verify"]) {
     if (!existsSync(join(ROOT, d, "node_modules"))) problems.push({ code: "no-deps", msg: `${d}/node_modules is missing`, hint: `(cd ${d} && bun install)` });
@@ -37,10 +50,23 @@ export async function doctor(a: Args): Promise<Result> {
   const fetched = a.flags["no-fetch"] ? null : git(["fetch", "-q", "origin", "main"]);
   const behind = Number(git(["rev-list", "--count", "HEAD..origin/main"]).out.trim() || "0");
   const ahead = Number(git(["rev-list", "--count", "origin/main..HEAD"]).out.trim() || "0");
-  checks.checkout = { branch: branch || "(detached)", behindMain: behind, aheadOfMain: ahead, dirty: fresh.head.dirty, fetched: fetched ? fetched.code === 0 : "skipped" };
+  checks.checkout = {
+    branch: branch || "(detached)",
+    behindMain: behind,
+    aheadOfMain: ahead,
+    dirty: fresh.head.dirty,
+    fetched: fetched ? fetched.code === 0 : "skipped",
+  };
   if (fetched && fetched.code !== 0) warnings.push({ code: "fetch-failed", msg: `git fetch origin main failed: ${fetched.err.trim().slice(0, 200)}` });
-  if (behind > 0) warnings.push({ code: "behind-main", msg: `this checkout is ${behind} commits behind origin/main`, hint: branch === "main" ? "git pull --ff-only" : "git rebase origin/main" });
-  const main = git(["worktree", "list", "--porcelain"]).out.split("\n\n")[0]?.match(/^worktree (.*)$/m)?.[1];
+  if (behind > 0)
+    warnings.push({
+      code: "behind-main",
+      msg: `this checkout is ${behind} commits behind origin/main`,
+      hint: branch === "main" ? "git pull --ff-only" : "git rebase origin/main",
+    });
+  const main = git(["worktree", "list", "--porcelain"])
+    .out.split("\n\n")[0]
+    ?.match(/^worktree (.*)$/m)?.[1];
   if (main && main !== ROOT) {
     const mainBehind = Number(git(["rev-list", "--count", "main..origin/main"], main).out.trim() || "0");
     checks.mainCheckout = { path: main, branch: git(["branch", "--show-current"], main).out.trim(), behindOrigin: mainBehind };
@@ -52,11 +78,23 @@ export async function doctor(a: Args): Promise<Result> {
   const freeGb = freemem() / 2 ** 30;
   const fs = statfsSync(ROOT);
   const diskFreeGb = (fs.bavail * fs.bsize) / 2 ** 30;
-  checks.machine = { cores, load1: +load1.toFixed(2), memFreeGb: +freeGb.toFixed(1), memTotalGb: +(totalmem() / 2 ** 30).toFixed(1), diskFreeGb: +diskFreeGb.toFixed(1) };
-  if (load1 > cores) problems.push({ code: "overloaded", msg: `1-minute load ${load1.toFixed(1)} is above ${cores} cores`, hint: "wait, or stop your own heavy jobs (never other sessions)" });
+  checks.machine = {
+    cores,
+    load1: +load1.toFixed(2),
+    memFreeGb: +freeGb.toFixed(1),
+    memTotalGb: +(totalmem() / 2 ** 30).toFixed(1),
+    diskFreeGb: +diskFreeGb.toFixed(1),
+  };
+  if (load1 > cores)
+    problems.push({
+      code: "overloaded",
+      msg: `1-minute load ${load1.toFixed(1)} is above ${cores} cores`,
+      hint: "wait, or stop your own heavy jobs (never other sessions)",
+    });
   else if (load1 > cores * 0.7) warnings.push({ code: "busy", msg: `1-minute load ${load1.toFixed(1)} on ${cores} cores` });
   if (freeGb < 1.5) warnings.push({ code: "low-memory", msg: `${freeGb.toFixed(1)} GB free memory` });
-  if (diskFreeGb < 5) problems.push({ code: "low-disk", msg: `${diskFreeGb.toFixed(1)} GB free disk`, hint: "remove stale target/ dirs in finished worktrees" });
+  if (diskFreeGb < 5)
+    problems.push({ code: "low-disk", msg: `${diskFreeGb.toFixed(1)} GB free disk`, hint: "remove stale target/ dirs in finished worktrees" });
 
   const live = await fetch(`http://127.0.0.1:${LIVE_PORT}/health`, { signal: AbortSignal.timeout(800) })
     .then((r) => r.text())

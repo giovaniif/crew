@@ -7,12 +7,24 @@ let generation = 0;
 let activeImage;
 
 const light = {
-  bg: "#ffffff", fg: "#202124", muted: "#5e616a", line: "#5e616a",
-  surface: "#f2f2f7", "surface-alt": "#e6e6eb", border: "#8e8e93", accent: "#005bc0",
+  bg: "#ffffff",
+  fg: "#202124",
+  muted: "#5e616a",
+  line: "#5e616a",
+  surface: "#f2f2f7",
+  "surface-alt": "#e6e6eb",
+  border: "#8e8e93",
+  accent: "#005bc0",
 };
 const dark = {
-  bg: "#1c1c1e", fg: "#f2f2f7", muted: "#aeaeb2", line: "#aeaeb2",
-  surface: "#2c2c2e", "surface-alt": "#3a3a3c", border: "#8e8e93", accent: "#64aeff",
+  bg: "#1c1c1e",
+  fg: "#f2f2f7",
+  muted: "#aeaeb2",
+  line: "#aeaeb2",
+  surface: "#2c2c2e",
+  "surface-alt": "#3a3a3c",
+  border: "#8e8e93",
+  accent: "#64aeff",
 };
 
 globalThis.renderDiagram = async function (source, darkMode) {
@@ -21,9 +33,14 @@ globalThis.renderDiagram = async function (source, darkMode) {
   try {
     const { svg, type } = pele.render(source, {
       ...mermaidLimits,
-      fontFamily: "system-ui", fontSize: 14, links: false, images: false,
+      fontFamily: "system-ui",
+      fontSize: 14,
+      links: false,
+      images: false,
     });
-    const theme = Object.entries(darkMode ? dark : light).map(([name, value]) => `--pele-${name}:${value}`).join(";");
+    const theme = Object.entries(darkMode ? dark : light)
+      .map(([name, value]) => `--pele-${name}:${value}`)
+      .join(";");
     const themed = svg.replace(/^<svg\b[^>]*>/, (root) => `${root}<style>:root{${theme}}</style>`);
     url = URL.createObjectURL(new Blob([themed], { type: "image/svg+xml" }));
     const image = new Image();

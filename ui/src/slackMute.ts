@@ -44,8 +44,7 @@ export function setSlackChannelMuted(team: string, channel: string, muted: boole
     const raw = JSON.stringify([...channels]);
     localStorage.setItem(KEY, raw);
     saved = raw;
-  } catch {
-  }
+  } catch {}
   cached = { raw: saved, channels };
   for (const listener of listeners) listener();
 }

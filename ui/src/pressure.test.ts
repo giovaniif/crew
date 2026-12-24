@@ -43,7 +43,9 @@ describe("the stalled note", () => {
     const h = host({ stalled: [{ id: "s1", quietSecs: 312 }] });
     expect(stallNote(h, "s1")).toBe("No progress for 5 min: the host is overloaded (load 140).");
     expect(stallNote(h, "s2")).toBeNull();
-    expect(stallNote(host({ stalled: [{ id: "s1", quietSecs: 42 }], episode: episode({ reasons: ["memory"] }), memUsed: 22.4 * GB }), "s1")).toBe("No progress for 42 s: the host is overloaded (1.0 GB free).");
+    expect(stallNote(host({ stalled: [{ id: "s1", quietSecs: 42 }], episode: episode({ reasons: ["memory"] }), memUsed: 22.4 * GB }), "s1")).toBe(
+      "No progress for 42 s: the host is overloaded (1.0 GB free).",
+    );
     expect(stallNote(host({ stalled: [] }), "s1")).toBeNull();
     expect(stallNote(undefined, "s1")).toBeNull();
   });

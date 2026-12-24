@@ -3,9 +3,7 @@ import { fileTarget } from "./fileLinks";
 import { imageMime } from "./filePreview";
 import type { Attachment, Item } from "./protocol";
 
-export type SessionImage =
-  | { key: string; name: string; attachment: Attachment }
-  | { key: string; name: string; path: string };
+export type SessionImage = { key: string; name: string; attachment: Attachment } | { key: string; name: string; path: string };
 
 export function linkedImage(path: string): SessionImage | undefined {
   const target = fileTarget(path);

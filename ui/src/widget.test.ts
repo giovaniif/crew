@@ -19,16 +19,16 @@ describe("the frame's CSP", () => {
   });
 
   test("a declared value cannot add a directive or a wildcard", () => {
-    expect(origins(["https://ok.example; script-src *", "*", "http://plain.example", "javascript:alert(1)", "https://ok.example", "HTTPS://OK.example"])).toEqual([
-      "https://ok.example",
-    ]);
+    expect(
+      origins(["https://ok.example; script-src *", "*", "http://plain.example", "javascript:alert(1)", "https://ok.example", "HTTPS://OK.example"]),
+    ).toEqual(["https://ok.example"]);
     expect(cspFor({ connectDomains: ["https://a.example; default-src *"] })).toContain("connect-src 'none'");
     expect(origins("https://a.example")).toEqual([]);
   });
 });
 
 test("the policy comes before anything the widget wrote", () => {
-  const doc = frameDocument({ html: '<!-- <head> --><!doctype html><html><head><script>x()</script>', csp: null });
+  const doc = frameDocument({ html: "<!-- <head> --><!doctype html><html><head><script>x()</script>", csp: null });
   expect(doc.startsWith('<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src')).toBe(true);
   expect(doc.indexOf("<script>")).toBeGreaterThan(doc.indexOf("Content-Security-Policy"));
   expect(frameDocument({ html: "", csp: { connectDomains: ['https://a.example"><script>'] } })).not.toContain("<script>");
@@ -49,7 +49,8 @@ test("only the official Notion panel can embed a child with its real origin", ()
 });
 
 describe("messages from the widget", () => {
-  const msg = (method: string, params?: unknown, id: number | null = 1) => (id === null ? { jsonrpc: "2.0", method, params } : { jsonrpc: "2.0", id, method, params });
+  const msg = (method: string, params?: unknown, id: number | null = 1) =>
+    id === null ? { jsonrpc: "2.0", method, params } : { jsonrpc: "2.0", id, method, params };
 
   test("initialize answers with the host and its context", () => {
     const step = route(msg("ui/initialize", { appInfo: { name: "x" }, protocolVersion: "2026-01-26" }), env, 100);
@@ -62,7 +63,11 @@ describe("messages from the widget", () => {
   });
 
   test("tool calls, links, sizes", () => {
-    expect(route(msg("tools/call", { name: "refresh_chart", arguments: { points: 3 } }), env, 100)).toEqual({ kind: "call", tool: "refresh_chart", args: { points: 3 } });
+    expect(route(msg("tools/call", { name: "refresh_chart", arguments: { points: 3 } }), env, 100)).toEqual({
+      kind: "call",
+      tool: "refresh_chart",
+      args: { points: 3 },
+    });
     expect(route(msg("tools/call", { arguments: {} }), env, 100).kind).toBe("error");
     expect(route(msg("ui/open-link", { url: "https://docs.example.com" }), env, 100)).toEqual({ kind: "open", url: "https://docs.example.com" });
     expect(route(msg("ui/open-link", { url: "javascript:alert(1)" }), env, 100).kind).toBe("error");
@@ -85,6 +90,9 @@ test("heights stay within bounds", () => {
 });
 
 test("a stored result becomes the CallToolResult the widget expects", () => {
-  expect(toolResult({ content: [{ type: "text", text: "x" }], structuredContent: { a: 1 }, _meta: null })).toEqual({ content: [{ type: "text", text: "x" }], structuredContent: { a: 1 } });
+  expect(toolResult({ content: [{ type: "text", text: "x" }], structuredContent: { a: 1 }, _meta: null })).toEqual({
+    content: [{ type: "text", text: "x" }],
+    structuredContent: { a: 1 },
+  });
   expect(toolResult(null)).toEqual({ content: [] });
 });

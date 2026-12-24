@@ -37,16 +37,14 @@ fn slug(text: &str) -> String {
         }
         out.push_str(&word.to_ascii_lowercase());
     }
-    if out.is_empty() { "session".to_string() } else { out }
+    if out.is_empty() {
+        "session".to_string()
+    } else {
+        out
+    }
 }
 
-pub async fn add_worktree(
-    folder: &str,
-    branch: Option<&str>,
-    base: Option<&str>,
-    title: &str,
-    suffix: &str,
-) -> Result<NewWorktree> {
+pub async fn add_worktree(folder: &str, branch: Option<&str>, base: Option<&str>, title: &str, suffix: &str) -> Result<NewWorktree> {
     let (is_repo, top) = git(folder, &["rev-parse", "--show-toplevel"]).await?;
     if !is_repo {
         bail!("{folder} is not a git repository, so it cannot have a worktree");
@@ -75,11 +73,7 @@ pub async fn add_worktree(
         bail!("branch `{branch}` already exists");
     }
 
-    let repo_name = Path::new(&top)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("repo")
-        .to_string();
+    let repo_name = Path::new(&top).file_name().and_then(|n| n.to_str()).unwrap_or("repo").to_string();
     let path: PathBuf = worktree_root().join(&repo_name).join(branch.replace('/', "-"));
     if path.exists() {
         bail!("{} already exists", path.display());
@@ -89,12 +83,7 @@ pub async fn add_worktree(
     }
     let path_str = path.to_str().context("worktree path is not valid UTF-8")?;
 
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(&top)
-        .args(["worktree", "add", "-b", &branch, path_str, &start])
-        .output()
-        .await?;
+    let out = Command::new("git").arg("-C").arg(&top).args(["worktree", "add", "-b", &branch, path_str, &start]).output().await?;
     if !out.status.success() {
         bail!("git worktree add failed: {}", String::from_utf8_lossy(&out.stderr).trim());
     }
@@ -108,12 +97,7 @@ pub async fn add_worktree(
     };
 
     let cwd = path.join(prefix.trim());
-    Ok(NewWorktree {
-        cwd: cwd.to_str().unwrap_or(path_str).trim_end_matches('/').to_string(),
-        branch,
-        repo: top,
-        setup,
-    })
+    Ok(NewWorktree { cwd: cwd.to_str().unwrap_or(path_str).trim_end_matches('/').to_string(), branch, repo: top, setup })
 }
 
 async fn resolve_base(top: &str, base: &str) -> Result<String> {
@@ -230,17 +214,8 @@ pub async fn branches(cwd: &str) -> Result<Value> {
         "" => git(top, &["rev-parse", "--short", "HEAD"]).await?.1.trim().to_string(),
         name => name.to_string(),
     };
-    let (_, list) = git(
-        top,
-        &["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin"],
-    )
-    .await?;
-    let branches: Vec<&str> = list
-        .lines()
-        .map(str::trim)
-        .filter(|b| !b.is_empty() && *b != "origin" && !b.ends_with("/HEAD"))
-        .take(MAX_BRANCHES)
-        .collect();
+    let (_, list) = git(top, &["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin"]).await?;
+    let branches: Vec<&str> = list.lines().map(str::trim).filter(|b| !b.is_empty() && *b != "origin" && !b.ends_with("/HEAD")).take(MAX_BRANCHES).collect();
     Ok(json!({ "current": current, "branches": branches }))
 }
 
@@ -273,10 +248,7 @@ pub async fn removable_worktree(cwd: &str, repo: &str) -> Result<String> {
     }
     let dirty = status.lines().filter(|l| !l.trim().is_empty()).count();
     if dirty > 0 {
-        bail!(
-            "the worktree has uncommitted or untracked changes ({dirty} file{}). Commit or discard them first.",
-            if dirty == 1 { "" } else { "s" }
-        );
+        bail!("the worktree has uncommitted or untracked changes ({dirty} file{}). Commit or discard them first.", if dirty == 1 { "" } else { "s" });
     }
     Ok(top)
 }

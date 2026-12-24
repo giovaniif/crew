@@ -1,7 +1,8 @@
 import type { AccountEntry, CodexLimit, Engine, LimitWindow, Usage } from "./protocol";
 import { ENGINES, ENGINE_NAME } from "./engines";
 
-export const reportsLimits = (engine: Engine) => engine === "claude" || engine === "codex" || engine === "grok" || engine === "opencode" || engine === "antigravity";
+export const reportsLimits = (engine: Engine) =>
+  engine === "claude" || engine === "codex" || engine === "grok" || engine === "opencode" || engine === "antigravity";
 
 const addedAccountsReport = (engine: Engine) => engine !== "antigravity";
 
@@ -177,7 +178,10 @@ export function resetGroups(engine: Engine, usage: Usage, now: number): { groups
     const live = (usage.codex?.resetCredits?.credits ?? [])
       .filter((c) => c && (c.status ?? "available") === "available" && (toMs(c.expiresAt) ?? Infinity) > now)
       .sort((a, b) => (toMs(a.expiresAt) ?? Infinity) - (toMs(b.expiresAt) ?? Infinity));
-    return { groups: [{ key: "codex", name: r.title, count: r.count, id: live[0]?.id ?? null, expiresAt: r.expiresAt, clears: ["primary", "secondary"] }], spent: 0 };
+    return {
+      groups: [{ key: "codex", name: r.title, count: r.count, id: live[0]?.id ?? null, expiresAt: r.expiresAt, clears: ["primary", "secondary"] }],
+      spent: 0,
+    };
   }
   if (engine !== "claude") return { groups: [], spent: 0 };
   const grants = usage.claude?.resets ?? [];
@@ -191,7 +195,9 @@ export function resetGroups(engine: Engine, usage: Usage, now: number): { groups
     if (had) had.count += g.left;
     else byName.set(g.name, { key: `claude:${g.name}`, name: g.name, count: g.left, id: g.id, expiresAt: toMs(g.endsAt), clears: [...g.clears] });
   }
-  const groups = [...byName.values()].sort((a, b) => Number(b.clears.includes("seven_day")) - Number(a.clears.includes("seven_day")) || a.name.localeCompare(b.name));
+  const groups = [...byName.values()].sort(
+    (a, b) => Number(b.clears.includes("seven_day")) - Number(a.clears.includes("seven_day")) || a.name.localeCompare(b.name),
+  );
   return { groups, spent };
 }
 

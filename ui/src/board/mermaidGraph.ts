@@ -7,7 +7,9 @@ type DraftEdge = Omit<BoardEdge, "id">;
 type StateStatement = Extract<StateModel["rootDoc"][number], { stmt: "state" }>;
 
 function boardLabel(value: string | undefined, fallback: string) {
-  return Array.from(value?.trim() || fallback).slice(0, 160).join("");
+  return Array.from(value?.trim() || fallback)
+    .slice(0, 160)
+    .join("");
 }
 
 function addStateGraph(doc: StateModel["rootDoc"], nodes: Map<string, string>, edges: DraftEdge[]) {
@@ -42,8 +44,7 @@ export function boardGraphFromMermaid(diagram: ReturnType<typeof parse>): Board 
     case "flowchart":
       for (const [id, node] of diagram.nodes) nodes.set(id, boardLabel(node.text, id));
       for (const edge of diagram.edges) {
-        edges.push({ from: edge.start, to: edge.end, label: boardLabel(edge.text, ""),
-          style: edge.stroke === "dotted" ? "dashed" : undefined });
+        edges.push({ from: edge.start, to: edge.end, label: boardLabel(edge.text, ""), style: edge.stroke === "dotted" ? "dashed" : undefined });
       }
       break;
     case "sequence":
@@ -65,7 +66,8 @@ export function boardGraphFromMermaid(diagram: ReturnType<typeof parse>): Board 
   return {
     nodes: Array.from(nodes, ([id, label]) => ({ id: ids.get(id)!, label })),
     edges: edges.flatMap(({ from, to, label, style }, index) => {
-      const start = ids.get(from), end = ids.get(to);
+      const start = ids.get(from),
+        end = ids.get(to);
       return start && end ? [{ id: `edge-${index + 1}`, from: start, to: end, label: label || undefined, style }] : [];
     }),
   };

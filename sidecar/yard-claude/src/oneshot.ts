@@ -47,8 +47,7 @@ function cliVersion(bin: string | null): string {
   return r.stdout.toString().match(/^\s*(\d+\.\d+\.\d+)/)?.[1] ?? "2.1.0";
 }
 
-const models = () =>
-  withClaude(async (q, init) => ({ models: pickerModels(await q.supportedModels()), design: designAvailable(init?.commands) }), DESIGN_ENV);
+const models = () => withClaude(async (q, init) => ({ models: pickerModels(await q.supportedModels()), design: designAvailable(init?.commands) }), DESIGN_ENV);
 
 export async function oneShot(mode: string, args: string[]): Promise<unknown> {
   if (mode === "usage") return usage();

@@ -30,15 +30,8 @@ struct Inner {
 
 impl Mobile {
     pub fn load(data: PathBuf) -> Self {
-        let saved = std::fs::read(data.join("mobile.json"))
-            .ok()
-            .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
-            .unwrap_or(Value::Null);
-        let inner = Inner {
-            configured: saved["configured"] == true,
-            devices: saved["devices"].as_array().cloned().unwrap_or_default(),
-            live: Vec::new(),
-        };
+        let saved = std::fs::read(data.join("mobile.json")).ok().and_then(|b| serde_json::from_slice::<Value>(&b).ok()).unwrap_or(Value::Null);
+        let inner = Inner { configured: saved["configured"] == true, devices: saved["devices"].as_array().cloned().unwrap_or_default(), live: Vec::new() };
         Self { push: crate::push::Push::load(&data), data, inner: Mutex::new(inner) }
     }
 
@@ -115,10 +108,17 @@ mod tests {
 
     #[test]
     fn only_https_addresses_a_phone_can_reach_are_offered() {
-        let allowed: Vec<String> = ["https://crew.example.ts.net", "http://100.64.0.1:47717", "https://localhost:8443", "https://127.0.0.1", "https://yard.test:8443", "https://[::1]"]
-            .into_iter()
-            .map(String::from)
-            .collect();
+        let allowed: Vec<String> = [
+            "https://crew.example.ts.net",
+            "http://100.64.0.1:47717",
+            "https://localhost:8443",
+            "https://127.0.0.1",
+            "https://yard.test:8443",
+            "https://[::1]",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect();
         assert_eq!(phone_origins(&allowed), ["https://crew.example.ts.net", "https://yard.test:8443"]);
     }
 }

@@ -63,4 +63,5 @@ function gitLines(args: string[]): string[] {
   return run.stdout.toString().split("\0").filter(Boolean);
 }
 
-export const trackedFiles = () => gitLines(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).filter((path) => Bun.file(join(ROOT, path)).size > 0);
+export const trackedFiles = () =>
+  gitLines(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).filter((path) => Bun.file(join(ROOT, path)).size > 0);

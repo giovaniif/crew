@@ -91,7 +91,9 @@ impl Tools {
         self.hub_id
             .get_or_init(|| {
                 let file = crate::store::data_dir().join("hub-id");
-                if let Some(id) = std::fs::read_to_string(&file).ok().map(|s| s.trim().to_string()).filter(|s| s.len() == 32 && s.chars().all(|c| c.is_ascii_hexdigit())) {
+                if let Some(id) =
+                    std::fs::read_to_string(&file).ok().map(|s| s.trim().to_string()).filter(|s| s.len() == 32 && s.chars().all(|c| c.is_ascii_hexdigit()))
+                {
                     return id;
                 }
                 let id = random_key()[..32].to_string();
@@ -248,14 +250,11 @@ pub fn launch(app: &App, sid: &str) -> Option<Launch> {
     if !crate::private::internal(sid) {
         app.store.live(&format!("toolkey:{key}"), Some(json!(sid)));
     }
-    Some(Launch {
-        command,
-        args: vec!["agent-tools".into()],
-        env: vec![("YARD_TOOLS_URL".into(), url), ("YARD_TOOLS_KEY".into(), key)],
-    })
+    Some(Launch { command, args: vec!["agent-tools".into()], env: vec![("YARD_TOOLS_URL".into(), url), ("YARD_TOOLS_KEY".into(), key)] })
 }
 
-pub const TOOLS: [&str; 9] = ["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", CONNECTOR_TOOL, crate::design::TOOL];
+pub const TOOLS: [&str; 9] =
+    ["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", CONNECTOR_TOOL, crate::design::TOOL];
 pub const CONNECTOR_TOOL: &str = "request_connector";
 
 pub fn own_tool(shown: &str) -> Option<&'static str> {
@@ -263,7 +262,10 @@ pub fn own_tool(shown: &str) -> Option<&'static str> {
     if !shown.contains(SERVER) {
         return None;
     }
-    TOOLS.into_iter().chain(crate::board_tools::NAMES).find(|t| shown.ends_with(t) && !shown[..shown.len() - t.len()].ends_with(|c: char| c.is_ascii_alphanumeric()))
+    TOOLS
+        .into_iter()
+        .chain(crate::board_tools::NAMES)
+        .find(|t| shown.ends_with(t) && !shown[..shown.len() - t.len()].ends_with(|c: char| c.is_ascii_alphanumeric()))
 }
 
 pub fn label(tool: &str, args: &Value) -> Option<(String, String)> {
@@ -431,7 +433,10 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 bail!("Not sent: the message is empty.");
             }
             if let Err(until) = app.tools.take(&me.id, tool, NOTIFY_PER_HOUR, now_ms()) {
-                bail!("Not sent: you already reached the user {NOTIFY_PER_HOUR} times in the last hour. Try again after {}, or put it in your answer.", at_clock(until));
+                bail!(
+                    "Not sent: you already reached the user {NOTIFY_PER_HOUR} times in the last hour. Try again after {}, or put it in your answer.",
+                    at_clock(until)
+                );
             }
             let message = clip(&message, 400);
             let windows = crate::ws::notify(app, &json!({ "title": format!("{} needs you", me.name), "body": message, "sessionId": sid }))?;
@@ -455,7 +460,10 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                     bail!("Not sent: that is you. message_agent sends to another agent.");
                 }
                 let names = others.iter().map(crate::agents::who_at).collect::<Vec<_>>().join(", ");
-                bail!("Not sent: no agent is called {to}. {}", if names.is_empty() { "There are no other agents.".to_string() } else { format!("Agents: {names}.") });
+                bail!(
+                    "Not sent: no agent is called {to}. {}",
+                    if names.is_empty() { "There are no other agents.".to_string() } else { format!("Agents: {names}.") }
+                );
             };
             let hops = origins::next_hops(&caller.answering);
             if hops > origins::MAX_HOPS {
@@ -479,7 +487,8 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
             let (app2, target2, me) = (app.clone(), target.clone(), me.clone());
             tokio::spawn(async move {
                 if let Err(e) = crate::agents::deliver(&app2, &target2.id, &text, &origin).await {
-                    let back = json!({ "kind": "agentReply", "agentId": target2.id, "name": target2.name, "handle": crate::agents::mention(&target2), "hops": hops });
+                    let back =
+                        json!({ "kind": "agentReply", "agentId": target2.id, "name": target2.name, "handle": crate::agents::mention(&target2), "hops": hops });
                     let note = origins::answer_text(&target2.name, "undelivered", &format!("{e:#}"));
                     if let Err(e) = origins::deliver_agent_reply(&app2, &me.id, reply_session.as_deref(), &note, &back).await {
                         eprintln!("yardd: could not tell {} its message failed: {e:#}", me.name);
@@ -522,7 +531,10 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
             let origin = caller.answering.iter().find(|o| origins::kind(o) == "slack" && o["fromCrew"] != true);
             let thread = crate::slack::thread_for(&app.slack, &me.id, &arg("channel"), &arg("thread_ts"), origin)?;
             if let Err(until) = app.tools.take(&me.id, tool, SLACK_PER_HOUR, now_ms()) {
-                bail!("Not posted: you already posted {SLACK_PER_HOUR} times in Slack in the last hour. Try again after {}, or put it in your answer.", at_clock(until));
+                bail!(
+                    "Not posted: you already posted {SLACK_PER_HOUR} times in Slack in the last hour. Try again after {}, or put it in your answer.",
+                    at_clock(until)
+                );
             }
             Ok(crate::slack::post_in(app, &thread, &clip(&text, MESSAGE_BYTES)).await?.into())
         }
@@ -558,7 +570,8 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
     }
     let design = app.meta(&sid).is_some_and(|m| crate::design::offered(&m));
     if req["method"] == "tools/call" && req["params"]["name"] == crate::design::TOOL {
-        let (text, error) = if design { crate::design::request(&app, &sid, &req["params"]["arguments"]) } else { ("This conversation has no such tool.".to_string(), true) };
+        let (text, error) =
+            if design { crate::design::request(&app, &sid, &req["params"]["arguments"]) } else { ("This conversation has no such tool.".to_string(), true) };
         return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": error })).into_response();
     }
     if req["method"] == "tools/call" {
@@ -585,7 +598,9 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
     let Some(me) = tool_agent(&app, &sid) else {
         return match req["method"].as_str() {
             Some("tools/list") => Json(json!({ "tools": with_session_tools(json!([])) })).into_response(),
-            Some("tools/call") => Json(json!({ "content": [{ "type": "text", "text": "This conversation has no such tool." }], "isError": true })).into_response(),
+            Some("tools/call") => {
+                Json(json!({ "content": [{ "type": "text", "text": "This conversation has no such tool." }], "isError": true })).into_response()
+            }
             _ => refuse(StatusCode::BAD_REQUEST, "unknown method"),
         };
     };
@@ -727,7 +742,8 @@ pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Option<crate::se
         app.update_meta(sid, |m| m.needs_connector = Some(json!(requests)));
         return Ok(None);
     }
-    let named = |outcome: &str| requests.iter().filter(|c| c["outcome"] == outcome).filter_map(|c| c["service"].as_str().map(str::to_string)).collect::<Vec<_>>();
+    let named =
+        |outcome: &str| requests.iter().filter(|c| c["outcome"] == outcome).filter_map(|c| c["service"].as_str().map(str::to_string)).collect::<Vec<_>>();
     let (connected, skipped) = (named("connected"), named("skipped"));
     app.update_meta(sid, |m| m.needs_connector = None);
     let origin = json!({ "kind": "connector", "connected": connected, "skipped": skipped });

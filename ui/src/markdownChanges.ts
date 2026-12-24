@@ -12,14 +12,14 @@ export function changeBlocks(before: string, after: string): ChangeBlock[] {
   const table = new Uint16Array((a.length + 1) * length);
   for (let x = a.length - 1; x >= 0; x--) {
     for (let y = b.length - 1; y >= 0; y--) {
-      table[x * length + y] = a[x] === b[y]
-        ? table[(x + 1) * length + y + 1] + 1
-        : Math.max(table[(x + 1) * length + y], table[x * length + y + 1]);
+      table[x * length + y] = a[x] === b[y] ? table[(x + 1) * length + y + 1] + 1 : Math.max(table[(x + 1) * length + y], table[x * length + y + 1]);
     }
   }
   const result: ChangeBlock[] = [];
-  let x = 0, y = 0;
-  let removed: string[] = [], added: string[] = [];
+  let x = 0,
+    y = 0;
+  let removed: string[] = [],
+    added: string[] = [];
   const flush = () => {
     for (let i = 0; i < Math.max(removed.length, added.length); i++) {
       result.push({ before: removed[i] ?? "", after: added[i] ?? "" });
@@ -45,5 +45,5 @@ export function changeBlocks(before: string, after: string): ChangeBlock[] {
 
 export function proposedRewrite(text: string): string | undefined {
   const match = text.match(/(?:^|\n)[ \t]*(`{3,}|~{3,})crew-rewrite[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?[ \t]*\1[ \t]*(?:\r?\n|$)/i);
-  return match ? match[2] ?? "" : undefined;
+  return match ? (match[2] ?? "") : undefined;
 }

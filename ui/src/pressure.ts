@@ -46,7 +46,5 @@ export const episodeStart = (ep: PressureEpisode) =>
 
 export function mergePages(recent: PressureEpisode[], older: PressureEpisode[]): PressureEpisode[] {
   const seen = new Set<string>();
-  return [...recent, ...older]
-    .filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)))
-    .sort((a, b) => b.start - a.start);
+  return [...recent, ...older].filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => b.start - a.start);
 }

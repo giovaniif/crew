@@ -1,6 +1,24 @@
 import { describe, expect, test } from "bun:test";
 import type { Automation, SessionMeta } from "./protocol";
-import { describeSchedule, describeNext, describeLast, runsOf, hiddenFromSidebar, runsAttention, scheduleProblem, runTime, runOutcome, RUN_LABEL, runSummary, runTag, runLabel, stripRuns, scheduleLine, scheduleParts, cardStatus } from "./automations";
+import {
+  describeSchedule,
+  describeNext,
+  describeLast,
+  runsOf,
+  hiddenFromSidebar,
+  runsAttention,
+  scheduleProblem,
+  runTime,
+  runOutcome,
+  RUN_LABEL,
+  runSummary,
+  runTag,
+  runLabel,
+  stripRuns,
+  scheduleLine,
+  scheduleParts,
+  cardStatus,
+} from "./automations";
 import * as A from "./automations";
 import { initial, reduce } from "./store";
 
@@ -20,12 +38,19 @@ describe("the schedule in words", () => {
     expect(describeSchedule(s, { start: "21:00", end: "09:00", days: [5, 3, 1, 4, 2] })).toBe("Every hour · 21:00–09:00, Mon–Fri");
     expect(describeSchedule(s, { start: "09:00", end: "17:00", days: [1, 3, 5] })).toBe("Every hour · 09:00–17:00, Mon, Wed, Fri");
     expect(describeSchedule(s, { start: "21:00", end: "09:00", days: [0, 6] })).toBe("Every hour · 21:00–09:00, Sat–Sun");
-    expect(describeSchedule(s, { start: "21:00", end: "09:00", days: [0,1,2,3,4,5,6] })).toBe("Every hour · 21:00–09:00");
+    expect(describeSchedule(s, { start: "21:00", end: "09:00", days: [0, 1, 2, 3, 4, 5, 6] })).toBe("Every hour · 21:00–09:00");
     expect(describeSchedule(s, null)).toBe("Every hour");
   });
   test("window validation agrees with the daemon", () => {
     const s = { kind: "interval", every: 1, unit: "hours" } as const;
-    for (const window of [{ start: "9:00", end: "17:00" }, { start: "09:00", end: "09:00" }, { start: "09:00", end: "17:00", days: [1,1] }, { start: "09:00", end: "17:00", days: [7] }, { start: "09:00", end: "17:00", days: [] }]) expect(scheduleProblem(s, window)).not.toBeNull();
+    for (const window of [
+      { start: "9:00", end: "17:00" },
+      { start: "09:00", end: "09:00" },
+      { start: "09:00", end: "17:00", days: [1, 1] },
+      { start: "09:00", end: "17:00", days: [7] },
+      { start: "09:00", end: "17:00", days: [] },
+    ])
+      expect(scheduleProblem(s, window)).not.toBeNull();
     expect(scheduleProblem(s, { start: "21:00", end: "09:00" })).toBeNull();
     expect(scheduleProblem({ kind: "manual" }, { start: "21:00", end: "09:00" })).toContain("interval");
   });
@@ -197,7 +222,9 @@ describe("the card at a glance", () => {
 
   test("the schedule line: when it runs and when next, or off", () => {
     expect(scheduleLine(a({ schedule: { kind: "interval", every: 1, unit: "hours" }, nextRun: now + 30 * MIN }), now)).toBe("Every hour · next in 30 min");
-    expect(scheduleLine(a({ schedule: { kind: "interval", every: 1, unit: "hours" }, window: { start: "21:00", end: "09:00" }, nextRun: at(21) }), now)).toBe("Every hour · 21:00–09:00 · next today 21:00");
+    expect(scheduleLine(a({ schedule: { kind: "interval", every: 1, unit: "hours" }, window: { start: "21:00", end: "09:00" }, nextRun: at(21) }), now)).toBe(
+      "Every hour · 21:00–09:00 · next today 21:00",
+    );
     expect(scheduleLine(a({ schedule: { kind: "daily", time: "03:30" }, nextRun: at(3, 30, 17) }), now)).toBe("Daily at 03:30 · next tomorrow 03:30");
     expect(scheduleLine(a({ enabled: false, nextRun: null }), now)).toBe("Daily at 09:00 · off");
   });
@@ -205,7 +232,12 @@ describe("the card at a glance", () => {
   test("a manual automation has no next run: it runs when started", () => {
     expect(scheduleLine(a({ schedule: { kind: "manual" }, nextRun: null }), now)).toBe("Manual · runs when started");
     expect(scheduleLine(a({ schedule: { kind: "manual" }, enabled: false, nextRun: null }), now)).toBe("Manual · off");
-    expect(scheduleParts(a({ schedule: { kind: "interval", every: 5, unit: "minutes" }, window: { start: "21:00", end: "09:00", days: [1, 3, 5] }, nextRun: at(21) }), now)).toEqual(["Every 5 minutes · 21:00–09:00, Mon, Wed, Fri", "next today 21:00"]);
+    expect(
+      scheduleParts(
+        a({ schedule: { kind: "interval", every: 5, unit: "minutes" }, window: { start: "21:00", end: "09:00", days: [1, 3, 5] }, nextRun: at(21) }),
+        now,
+      ),
+    ).toEqual(["Every 5 minutes · 21:00–09:00, Mon, Wed, Fri", "next today 21:00"]);
     expect(scheduleParts(a({ schedule: { kind: "manual" }, nextRun: null }), now)).toEqual(["Manual", "runs when started"]);
   });
 
@@ -223,9 +255,17 @@ describe("the card at a glance", () => {
 
   test("a working run is what the card says first, with how long it has run, and it opens that run", () => {
     const running = r("b", { status: "running", createdAt: now - 3 * MIN - 12_000 });
-    const s = cardStatus(a({ lastRun: { at: now - 3 * MIN, outcome: "skipped", reason: "the previous run is still going: Loop patrol · b" } }), [running, r("a", { createdAt: 1 })], now);
+    const s = cardStatus(
+      a({ lastRun: { at: now - 3 * MIN, outcome: "skipped", reason: "the previous run is still going: Loop patrol · b" } }),
+      [running, r("a", { createdAt: 1 })],
+      now,
+    );
     expect(s).toEqual({ tone: "live", text: "Running · 3m 12s", title: "Running since 09:56", runId: "b" });
-    expect(cardStatus(a(), [r("b", { status: "needs_approval", createdAt: now - 60_000 })], now)).toMatchObject({ tone: "approval", text: "Needs approval · 1m 0s", runId: "b" });
+    expect(cardStatus(a(), [r("b", { status: "needs_approval", createdAt: now - 60_000 })], now)).toMatchObject({
+      tone: "approval",
+      text: "Needs approval · 1m 0s",
+      runId: "b",
+    });
     expect(cardStatus(a(), [r("b", { status: "queued", createdAt: now - 60_000 })], now)).toMatchObject({ tone: "live", text: "Queued", runId: "b" });
   });
 
@@ -238,23 +278,42 @@ describe("the card at a glance", () => {
       runId: "a",
     });
     const failed = { ...last, lastTurn: "failed" as const };
-    expect(cardStatus(a({ lastRun: { at: now - 60 * MIN, outcome: "started", sessionId: "a" } }), [failed], now)).toMatchObject({ tone: "bad", text: "Failed · 22m 33s · 1 h ago", runId: "a" });
+    expect(cardStatus(a({ lastRun: { at: now - 60 * MIN, outcome: "started", sessionId: "a" } }), [failed], now)).toMatchObject({
+      tone: "bad",
+      text: "Failed · 22m 33s · 1 h ago",
+      runId: "a",
+    });
     const stopped = { ...last, lastTurn: "interrupted" as const };
     expect(cardStatus(a(), [stopped], now)).toMatchObject({ tone: "quiet", text: "Stopped · 22m 33s · 1 h ago", runId: "a" });
-    expect(cardStatus(a({ lastRun: { at: now - 5 * MIN, outcome: "started", sessionId: "gone" } }), [], now)).toEqual({ tone: "ok", text: "Last: 5 min ago", title: "Last run 09:55", runId: null });
+    expect(cardStatus(a({ lastRun: { at: now - 5 * MIN, outcome: "started", sessionId: "gone" } }), [], now)).toEqual({
+      tone: "ok",
+      text: "Last: 5 min ago",
+      title: "Last run 09:55",
+      runId: null,
+    });
   });
 
   test("a skip or a failure to start says why on one line, the whole reason in the tooltip", () => {
-    const skipped = cardStatus(a({ lastRun: { at: now - 29 * MIN, outcome: "skipped", reason: "the previous run is still going: Loop patrol · 2026-11-17 04:38" } }), [], now);
+    const skipped = cardStatus(
+      a({ lastRun: { at: now - 29 * MIN, outcome: "skipped", reason: "the previous run is still going: Loop patrol · 2026-11-17 04:38" } }),
+      [],
+      now,
+    );
     expect(skipped).toEqual({
       tone: "warn",
       text: "Skipped 29 min ago · previous run busy",
       title: "Skipped 29 min ago: the previous run is still going: Loop patrol · 2026-11-17 04:38",
       runId: null,
     });
-    expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Claude 5-hour usage 47% is above 10%" } }), [], now).text).toBe("Skipped 3 h ago · 5-hour usage 47%");
-    expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Grok monthly usage 60% is above 50%" } }), [], now).text).toBe("Skipped 3 h ago · monthly usage 60%");
-    expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Grok billing-period usage 60% is above 50%" } }), [], now).text).toBe("Skipped 3 h ago · billing-period usage 60%");
+    expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Claude 5-hour usage 47% is above 10%" } }), [], now).text).toBe(
+      "Skipped 3 h ago · 5-hour usage 47%",
+    );
+    expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Grok monthly usage 60% is above 50%" } }), [], now).text).toBe(
+      "Skipped 3 h ago · monthly usage 60%",
+    );
+    expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Grok billing-period usage 60% is above 50%" } }), [], now).text).toBe(
+      "Skipped 3 h ago · billing-period usage 60%",
+    );
     const failed = cardStatus(a({ lastRun: { at: now - 20_000, outcome: "failed", reason: "/w/moved is not a folder" } }), [], now);
     expect(failed).toEqual({ tone: "bad", text: "Failed · /w/moved is not a folder", title: "Failed just now: /w/moved is not a folder", runId: null });
   });
@@ -269,12 +328,19 @@ const usageCaps = (...args: unknown[]) => (A as any).usageCaps(...args);
 describe("usage limits name the engine's figures, or say they cannot apply", () => {
   const SKIP = "Applies to scheduled runs; Run now always starts one.";
   test("Claude and Codex: both limits apply to their plan usage", () => {
-    expect(usageCaps("claude", true)).toEqual({ fiveHour: true, week: true, weekLabel: "When weekly usage is above", note: `${SKIP} The limits read the Claude plan usage.` });
+    expect(usageCaps("claude", true)).toEqual({
+      fiveHour: true,
+      week: true,
+      weekLabel: "When weekly usage is above",
+      note: `${SKIP} The limits read the Claude plan usage.`,
+    });
     expect(usageCaps("codex", true).note).toBe(`${SKIP} The limits read the Codex plan usage.`);
   });
 
   test("not reported yet: they skip nothing until it is", () => {
-    expect(usageCaps("codex", false).note).toBe(`${SKIP} The limits read the Codex plan usage, which it has not reported yet, so until it does they skip nothing.`);
+    expect(usageCaps("codex", false).note).toBe(
+      `${SKIP} The limits read the Codex plan usage, which it has not reported yet, so until it does they skip nothing.`,
+    );
   });
 
   test("Grok: only its credit allowance, no 5-hour window", () => {
@@ -286,13 +352,19 @@ describe("usage limits name the engine's figures, or say they cannot apply", () 
 
   test("OpenCode Go and Antigravity usage is display-only and Gemini has no usage figures", () => {
     expect(usageCaps("opencode", true)).toMatchObject({
-      fiveHour: false, week: false, note: "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it.",
+      fiveHour: false,
+      week: false,
+      note: "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it.",
     });
     expect(usageCaps("gemini", false)).toMatchObject({
-      fiveHour: false, week: false, note: "Gemini doesn't report usage limits, so these can't skip its runs.",
+      fiveHour: false,
+      week: false,
+      note: "Gemini doesn't report usage limits, so these can't skip its runs.",
     });
     expect(usageCaps("antigravity", false)).toMatchObject({
-      fiveHour: false, week: false, note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it.",
+      fiveHour: false,
+      week: false,
+      note: "Antigravity usage is shown in the bottom bar. Scheduled runs do not use it.",
     });
   });
 });

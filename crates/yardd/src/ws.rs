@@ -1,4 +1,8 @@
-use std::{collections::HashMap, path::{Path, PathBuf}, sync::Arc};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 use anyhow::{bail, Context, Result};
 use axum::{
@@ -27,9 +31,7 @@ pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, State(app): State
     let agent = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("none");
     eprintln!("yardd: client connected, origin {origin}, agent {agent}");
     let browser = headers.contains_key("origin");
-    ws.max_message_size(attachments::WS_MAX_MESSAGE)
-        .max_frame_size(attachments::WS_MAX_MESSAGE)
-        .on_upgrade(move |socket| client(socket, app, browser))
+    ws.max_message_size(attachments::WS_MAX_MESSAGE).max_frame_size(attachments::WS_MAX_MESSAGE).on_upgrade(move |socket| client(socket, app, browser))
 }
 
 fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
@@ -51,11 +53,7 @@ pub fn allowed_origins() -> Vec<String> {
 }
 
 fn parse_origins(list: &str) -> Vec<String> {
-    list.split(',')
-        .map(|o| o.trim().trim_end_matches('/'))
-        .filter(|o| !o.is_empty())
-        .map(str::to_string)
-        .collect()
+    list.split(',').map(|o| o.trim().trim_end_matches('/')).filter(|o| !o.is_empty()).map(str::to_string).collect()
 }
 
 async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
@@ -208,7 +206,9 @@ fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
     if text.is_empty() && files.is_empty() {
         bail!("the message is empty");
     }
-    let origin = app.meta(sid).and_then(|meta| meta.agent)
+    let origin = app
+        .meta(sid)
+        .and_then(|meta| meta.agent)
         .and_then(|id| app.agents.get(&id))
         .filter(|agent| agent.chat.as_deref() == Some(sid))
         .and_then(|agent| crate::slack::owner_dm_origin(app, &agent.id, text));
@@ -405,7 +405,9 @@ pub async fn create_session(
             m.group = parent.group.clone();
         }
         m.slack_place = place.map(str::to_string);
-        if place.is_some() { m.title_source = Some("user".into()); }
+        if place.is_some() {
+            m.title_source = Some("user".into());
+        }
         m.service_tier = service_tier.map(str::to_string);
         if let Some(source) = handoff {
             m.handoff_from = Some(source.key.clone());
@@ -544,7 +546,8 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         }
         "account.remove" => {
             let id = str_field(msg, "id")?;
-            let used: Vec<(String, bool)> = app.sessions.lock().unwrap().values().filter(|s| s.meta.account == id).map(|s| (s.meta.title.clone(), s.meta.archived)).collect();
+            let used: Vec<(String, bool)> =
+                app.sessions.lock().unwrap().values().filter(|s| s.meta.account == id).map(|s| (s.meta.title.clone(), s.meta.archived)).collect();
             if !used.is_empty() {
                 bail!(crate::accounts::in_use(&used));
             }
@@ -608,16 +611,16 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "attach.get" => {
             let sid = str_field(msg, "sessionId")?;
             let id = str_field(msg, "id")?;
-            let mut reply = attachments::get(app, sid, id)
-                .unwrap_or_else(|e| json!({ "op": "attach.data", "sessionId": sid, "id": id, "error": format!("{e:#}") }));
+            let mut reply =
+                attachments::get(app, sid, id).unwrap_or_else(|e| json!({ "op": "attach.data", "sessionId": sid, "id": id, "error": format!("{e:#}") }));
             reply["ref"] = msg["ref"].clone();
             let _ = direct.send(reply.to_string());
         }
         "file.get" => {
             let sid = str_field(msg, "sessionId")?;
             let path = str_field(msg, "path")?;
-            let mut reply = crate::files::get(app, sid, path)
-                .unwrap_or_else(|e| json!({ "op": "file.data", "sessionId": sid, "path": path, "error": format!("{e:#}") }));
+            let mut reply =
+                crate::files::get(app, sid, path).unwrap_or_else(|e| json!({ "op": "file.data", "sessionId": sid, "path": path, "error": format!("{e:#}") }));
             reply["ref"] = msg["ref"].clone();
             let _ = direct.send(reply.to_string());
         }
@@ -633,7 +636,8 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 bail!("Use Deny on the Slack access card to decline this request.");
             }
             let items = app.take_all_queued(sid, |_| true);
-            let (theirs, items): (Vec<Value>, Vec<Value>) = items.into_iter().partition(|i| crate::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromCrew"] != true);
+            let (theirs, items): (Vec<Value>, Vec<Value>) =
+                items.into_iter().partition(|i| crate::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromCrew"] != true);
             if !theirs.is_empty() {
                 let origins = theirs.iter().map(|i| i["origin"].clone()).collect();
                 app.owe(crate::origins::Owed { sid: sid.to_string(), origins, status: "unread".into(), text: String::new() });
@@ -673,13 +677,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let top = git::removable_worktree(&meta.cwd, &repo).await.with_context(refused)?;
             let real = |p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| p.into());
             let top_real = real(&top);
-            let others = app
-                .sessions
-                .lock()
-                .unwrap()
-                .values()
-                .filter(|s| s.meta.id != sid && real(&s.meta.cwd).starts_with(&top_real))
-                .count();
+            let others = app.sessions.lock().unwrap().values().filter(|s| s.meta.id != sid && real(&s.meta.cwd).starts_with(&top_real)).count();
             if others > 0 {
                 bail!("{}: another session still uses its worktree. Delete that one first, or keep the worktree.", refused());
             }
@@ -847,9 +845,7 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
         "session.rename" => {
             let sid = str_field(msg, "sessionId")?;
             let title = str_field(msg, "title")?.trim();
-            if title.is_empty()
-                || title.chars().count() > SESSION_TITLE_LIMIT
-                || title.chars().any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
+            if title.is_empty() || title.chars().count() > SESSION_TITLE_LIMIT || title.chars().any(|c| c.is_control() || matches!(c, '\u{2028}' | '\u{2029}'))
             {
                 bail!("Enter a session name on one line with 1 to {SESSION_TITLE_LIMIT} characters.");
             }

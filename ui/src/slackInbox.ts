@@ -11,7 +11,14 @@ function upsert(list: SlackMessage[], m: SlackMessage): SlackMessage[] {
   return [...list, m].sort(byTs);
 }
 
-export function mergePage(old: SlackPage | undefined, messages: SlackMessage[], users: Record<string, string>, more: boolean, older: boolean, faces: Record<string, string> = {}): SlackPage {
+export function mergePage(
+  old: SlackPage | undefined,
+  messages: SlackMessage[],
+  users: Record<string, string>,
+  more: boolean,
+  older: boolean,
+  faces: Record<string, string> = {},
+): SlackPage {
   let list = old?.messages ?? [];
   for (const m of messages) list = upsert(list, m);
   const known = !!old?.messages.length;
@@ -20,8 +27,17 @@ export function mergePage(old: SlackPage | undefined, messages: SlackMessage[], 
 
 export const topLevel = (m: SlackMessage) => !m.threadTs || m.subtype === "thread_broadcast";
 
-export function applyMessage(pages: Record<string, SlackPage>, team: string, channel: string, m: SlackMessage, users: Record<string, string>, faces: Record<string, string> = {}): Record<string, SlackPage> {
-  const keys = [topLevel(m) ? pageKey(team, channel) : null, m.threadTs ? pageKey(team, channel, m.threadTs) : null, pageKey(team, channel, m.ts)].filter((k): k is string => !!k);
+export function applyMessage(
+  pages: Record<string, SlackPage>,
+  team: string,
+  channel: string,
+  m: SlackMessage,
+  users: Record<string, string>,
+  faces: Record<string, string> = {},
+): Record<string, SlackPage> {
+  const keys = [topLevel(m) ? pageKey(team, channel) : null, m.threadTs ? pageKey(team, channel, m.threadTs) : null, pageKey(team, channel, m.ts)].filter(
+    (k): k is string => !!k,
+  );
   let next = pages;
   for (const key of keys) {
     const page = next[key];
@@ -35,7 +51,11 @@ export function slackImportConversations(list: SlackConversation[]): SlackConver
   return list.filter((c) => c.kind === "im" || c.kind === "mpim" || c.imported !== false || c.favorite);
 }
 
-export function mateOfDm(c: Pick<SlackConversation, "kind" | "team" | "peer">, agents: { id: string }[], apps: Record<string, SlackAgentApp> | undefined): string | undefined {
+export function mateOfDm(
+  c: Pick<SlackConversation, "kind" | "team" | "peer">,
+  agents: { id: string }[],
+  apps: Record<string, SlackAgentApp> | undefined,
+): string | undefined {
   if (c.kind !== "im" || !c.peer) return undefined;
   return agents.find((a) => {
     const app = apps?.[a.id];
@@ -43,11 +63,20 @@ export function mateOfDm(c: Pick<SlackConversation, "kind" | "team" | "peer">, a
   })?.id;
 }
 
-export function withoutMateDms<C extends Pick<SlackConversation, "kind" | "team" | "peer">>(list: C[], agents: { id: string }[], apps: Record<string, SlackAgentApp> | undefined): C[] {
+export function withoutMateDms<C extends Pick<SlackConversation, "kind" | "team" | "peer">>(
+  list: C[],
+  agents: { id: string }[],
+  apps: Record<string, SlackAgentApp> | undefined,
+): C[] {
   return list.filter((c) => !mateOfDm(c, agents, apps));
 }
 
-export function mateOfSlackRoute(route: Route, inbox: SlackConversation[], agents: { id: string }[], apps: Record<string, SlackAgentApp> | undefined): string | undefined {
+export function mateOfSlackRoute(
+  route: Route,
+  inbox: SlackConversation[],
+  agents: { id: string }[],
+  apps: Record<string, SlackAgentApp> | undefined,
+): string | undefined {
   if (route.page !== "slack" || route.thread) return undefined;
   const c = inbox.find((x) => x.team === route.team && x.id === route.channel);
   return c ? mateOfDm(c, agents, apps) : undefined;
@@ -160,7 +189,12 @@ export function suggestAgents(agents: CallableAgent[], query: string): CallableA
 }
 
 export type ComposerKey = { do: "move"; to: number } | { do: "pick"; agent: CallableAgent } | { do: "close" } | { do: "send" } | null;
-export function composerKey(e: { key: string; shiftKey: boolean; composing: boolean }, offered: CallableAgent[], active: number, query: string | null): ComposerKey {
+export function composerKey(
+  e: { key: string; shiftKey: boolean; composing: boolean },
+  offered: CallableAgent[],
+  active: number,
+  query: string | null,
+): ComposerKey {
   if (e.composing) return null;
   const enter = e.key === "Enter" && !e.shiftKey;
   if (offered.length) {
@@ -174,11 +208,16 @@ export function composerKey(e: { key: string; shiftKey: boolean; composing: bool
 }
 
 export function calledAgents(text: string, agents: CallableAgent[]): string[] {
-  return agents.filter((a) => !a.person && new RegExp(`(^|[^a-z0-9._-])@${a.handle.replace(/[.]/g, "\\.")}(?![a-z0-9_-])(?!\\.[a-z0-9_-])`, "i").test(text)).map((a) => a.id);
+  return agents
+    .filter((a) => !a.person && new RegExp(`(^|[^a-z0-9._-])@${a.handle.replace(/[.]/g, "\\.")}(?![a-z0-9_-])(?!\\.[a-z0-9_-])`, "i").test(text))
+    .map((a) => a.id);
 }
 
 export function initials(name: string): string {
-  const words = name.replace(/^[@#]/, "").split(/[\s._-]+/).filter(Boolean);
+  const words = name
+    .replace(/^[@#]/, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean);
   const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2);
   return letters.toUpperCase();
 }

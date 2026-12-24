@@ -74,7 +74,10 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
   let lastMarker: Extract<Item, { kind: "turn" }> | undefined;
   const isCard = (it: Item) => it.kind === "connector" || it.kind === "design";
   turns.forEach((all, n) => {
-    lay(all.filter((it) => !isCard(it)), n);
+    lay(
+      all.filter((it) => !isCard(it)),
+      n,
+    );
     for (const it of all) if (isCard(it)) rows.push({ type: "item", key: it.key, item: it });
   });
   return rows;
@@ -93,18 +96,22 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
     const from = own?.start ?? (steered && head?.kind === "user" ? head.at : undefined);
     const to = cut ?? marker?.end;
     const ms = from != null && to != null ? to - from - waited(turn, from, to) : null;
-    const stoppedMark = (): Row[] => (!live && marker && cut === undefined && marker.status === "interrupted" ? [{ type: "stopped", key: `stopped-${marker.key}`, ms }] : []);
+    const stoppedMark = (): Row[] =>
+      !live && marker && cut === undefined && marker.status === "interrupted" ? [{ type: "stopped", key: `stopped-${marker.key}`, ms }] : [];
     if (mate) {
       const activity = body.filter(isActivity);
       const visible = body.filter((it) => !isActivity(it) || (it.kind === "tool" && it.app));
       rows.push(...group(visible, false).filter((row) => row.type !== "work"), ...stoppedMark());
       const first = activity[0];
-      if (first) rows.push({
-        type: "activity", key: `activity-${first.key}`, entries: activity,
-        failed: activity.some((it) => it.kind === "tool" && failedTool(it)),
-        live,
-        ms,
-      });
+      if (first)
+        rows.push({
+          type: "activity",
+          key: `activity-${first.key}`,
+          entries: activity,
+          failed: activity.some((it) => it.kind === "tool" && failedTool(it)),
+          live,
+          ms,
+        });
       return;
     }
     if (live || !body.some(isWork)) {
@@ -127,7 +134,16 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
       return;
     }
     if (folded.some((it) => it.kind === "assistant")) {
-      rows.push({ type: "fold", key: `fold-${folded[0]?.key ?? body[0].key}`, rows: [], ms, status: marker?.status ?? "completed", summary: summarize(work), steps: work.length, inline: true });
+      rows.push({
+        type: "fold",
+        key: `fold-${folded[0]?.key ?? body[0].key}`,
+        rows: [],
+        ms,
+        status: marker?.status ?? "completed",
+        summary: summarize(work),
+        steps: work.length,
+        inline: true,
+      });
       rows.push(...group(body, false));
       return;
     }
@@ -257,8 +273,7 @@ export function liveStatus(entries: ActivityItem[]): LiveStatus {
     }
   }
   const active =
-    [...work].reverse().find((e) => (e.kind === "tool" && e.state === "running") || (e.kind === "reasoning" && e.streaming)) ??
-    work[work.length - 1];
+    [...work].reverse().find((e) => (e.kind === "tool" && e.state === "running") || (e.kind === "reasoning" && e.streaming)) ?? work[work.length - 1];
   if (active.kind === "reasoning") {
     if (active.streaming) {
       const line = thoughtLine(active.text);
@@ -274,7 +289,8 @@ export function liveStatus(entries: ActivityItem[]): LiveStatus {
   if (active.state === "running") {
     if (active.agent) {
       const nested = active.steps?.[active.steps.length - 1];
-      const subDetail = nested && nested.state === "running" && nested.detail ? `${active.detail ? `${active.detail} · ` : ""}${nested.detail}` : active.detail || undefined;
+      const subDetail =
+        nested && nested.state === "running" && nested.detail ? `${active.detail ? `${active.detail} · ` : ""}${nested.detail}` : active.detail || undefined;
       return {
         key: nested ? `${active.key}-${nested.key}` : active.key,
         label: "Running subagent",
@@ -299,7 +315,8 @@ export function summaryNamesSteps(summary: string): boolean {
 }
 
 export function toolLabel(entry: ToolItem): string {
-  const verbs = entry.title === "Ran" ? ["Waiting to run", "Did not run", "Running"] : entry.title === "Edited" ? ["Waiting to edit", "Did not edit", "Editing"] : null;
+  const verbs =
+    entry.title === "Ran" ? ["Waiting to run", "Did not run", "Running"] : entry.title === "Edited" ? ["Waiting to edit", "Did not edit", "Editing"] : null;
   if (!verbs) return entry.title;
   if (entry.asked === "waiting") return verbs[0];
   if (didNotRun(entry)) return verbs[1];

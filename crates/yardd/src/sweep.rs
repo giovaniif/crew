@@ -72,28 +72,14 @@ fn worktrees(root: &Path) -> Vec<PathBuf> {
 fn busy_folders(app: &App) -> Vec<PathBuf> {
     let (mut busy, resting): (Vec<PathBuf>, Vec<String>) = {
         let map = app.sessions.lock().unwrap();
-        let busy = map
-            .values()
-            .filter(|s| !at_rest(&s.meta.status))
-            .map(|s| canon(Path::new(&s.meta.cwd)))
-            .collect();
+        let busy = map.values().filter(|s| !at_rest(&s.meta.status)).map(|s| canon(Path::new(&s.meta.cwd))).collect();
         (busy, map.values().filter(|s| at_rest(&s.meta.status)).map(|s| s.meta.id.clone()).collect())
     };
-    let idle_engines: HashSet<u64> = resting
-        .iter()
-        .flat_map(|sid| app.guard.procs(sid))
-        .filter(|p| p["engine"] == true)
-        .filter_map(|p| p["pid"].as_u64())
-        .collect();
+    let idle_engines: HashSet<u64> =
+        resting.iter().flat_map(|sid| app.guard.procs(sid)).filter(|p| p["engine"] == true).filter_map(|p| p["pid"].as_u64()).collect();
     let mut sys = System::new();
     sys.refresh_processes_specifics(ProcessRefreshKind::new().with_cwd(UpdateKind::Always));
-    busy.extend(
-        sys.processes()
-            .iter()
-            .filter(|(pid, _)| !idle_engines.contains(&(pid.as_u32() as u64)))
-            .filter_map(|(_, p)| p.cwd())
-            .map(canon),
-    );
+    busy.extend(sys.processes().iter().filter(|(pid, _)| !idle_engines.contains(&(pid.as_u32() as u64))).filter_map(|(_, p)| p.cwd()).map(canon));
     busy
 }
 
@@ -122,9 +108,7 @@ async fn spent(wt: &str) -> bool {
         Some((true, r)) => r.trim().to_string(),
         _ => String::new(),
     };
-    let Some((true, refs)) =
-        git(wt, &["for-each-ref", "--contains", "HEAD", "--format=%(refname)", "refs/heads", "refs/remotes"]).await
-    else {
+    let Some((true, refs)) = git(wt, &["for-each-ref", "--contains", "HEAD", "--format=%(refname)", "refs/heads", "refs/remotes"]).await else {
         return false;
     };
     refs.lines().map(str::trim).any(|r| !r.is_empty() && r != own && !r.ends_with("/HEAD"))
@@ -189,13 +173,7 @@ async fn remove(app: &Arc<App>, wt: &str, why: Why) {
 
 fn sessions_in(app: &App, wt: &str) -> Vec<String> {
     let root = Path::new(wt);
-    app.sessions
-        .lock()
-        .unwrap()
-        .values()
-        .filter(|s| canon(Path::new(&s.meta.cwd)).starts_with(root))
-        .map(|s| s.meta.id.clone())
-        .collect()
+    app.sessions.lock().unwrap().values().filter(|s| canon(Path::new(&s.meta.cwd)).starts_with(root)).map(|s| s.meta.id.clone()).collect()
 }
 
 fn canon(p: &Path) -> PathBuf {

@@ -95,7 +95,12 @@ async fn probe(app: &Arc<App>, engine: &str, account: &str) -> Result<Value> {
                 break;
             }
             if !msg["id"].is_null() && msg["method"].is_string() {
-                input.write_all(format!("{}\n", json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Crew" } })).as_bytes()).await?;
+                input
+                    .write_all(
+                        format!("{}\n", json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Crew" } }))
+                            .as_bytes(),
+                    )
+                    .await?;
                 input.flush().await?;
             }
         }
@@ -111,7 +116,9 @@ pub fn needs_login(message: &str) -> bool {
 pub async fn status(app: &Arc<App>, engine: &str, account: &str) -> Value {
     let label = crate::engines::name(engine);
     match tokio::time::timeout(Duration::from_secs(30), probe(app, engine, account)).await {
-        Err(_) => json!({ "installed": true, "loggedIn": null, "error": format!("{label}'s login check timed out. Run {} in a terminal on this host to check its login.", binary(engine)) }),
+        Err(_) => {
+            json!({ "installed": true, "loggedIn": null, "error": format!("{label}'s login check timed out. Run {} in a terminal on this host to check its login.", binary(engine)) })
+        }
         Ok(Err(e)) => {
             if e.downcast_ref::<std::io::Error>().is_some_and(|e| e.kind() == std::io::ErrorKind::NotFound) {
                 return json!({ "installed": false, "loggedIn": false });
@@ -123,7 +130,11 @@ pub async fn status(app: &Arc<App>, engine: &str, account: &str) -> Value {
                 let message = answer["error"]["message"].as_str().unwrap_or("the login check failed");
                 let needs_login = needs_login(message);
                 if engine == "gemini" && needs_login && !app.has_models("gemini") {
-                    publish_models(app, engine, &json!({ "models": { "currentModelId": "auto", "availableModels": [{ "modelId": "auto", "name": "Auto (Gemini)" }] } }));
+                    publish_models(
+                        app,
+                        engine,
+                        &json!({ "models": { "currentModelId": "auto", "availableModels": [{ "modelId": "auto", "name": "Auto (Gemini)" }] } }),
+                    );
                 }
                 return json!({ "installed": true, "loggedIn": if needs_login { json!(false) } else { Value::Null }, "error": message });
             }
@@ -154,7 +165,8 @@ pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
         .await
         .map_err(|_| anyhow::anyhow!("Antigravity did not report its limits within 30 s"))?
         .context("could not start agy: is Antigravity installed here?")?;
-    let answer: Value = serde_json::from_slice(&out.stdout).map_err(|_| anyhow::anyhow!("agy printed no usage report: Antigravity 1.5.22 or newer reports its limits"))?;
+    let answer: Value =
+        serde_json::from_slice(&out.stdout).map_err(|_| anyhow::anyhow!("agy printed no usage report: Antigravity 1.5.22 or newer reports its limits"))?;
     let usage = crate::usage::antigravity_from_usage(&answer).with_context(|| match answer["response"].as_str().map(str::trim).filter(|r| !r.is_empty()) {
         Some(why) => format!("Antigravity reported no limits: {why}"),
         None => "Antigravity reported no limits".to_string(),
@@ -224,7 +236,9 @@ pub async fn start(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
     }
     if status["installed"] == false {
         match engine {
-            "antigravity" => bail!("Antigravity CLI is not installed on this host. Install it first: curl -fsSL https://antigravity.google/cli/install.sh | bash"),
+            "antigravity" => {
+                bail!("Antigravity CLI is not installed on this host. Install it first: curl -fsSL https://antigravity.google/cli/install.sh | bash")
+            }
             _ => bail!("Gemini CLI is not installed on this host. Run npm i -g @google/gemini-cli first."),
         }
     }

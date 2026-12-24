@@ -37,7 +37,17 @@ const EXITED_LINE = "\r\n\x1b[2m[shell exited, close this tab to remove it]\x1b[
 const decode = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
 const Glyph = ({ d, size = 12 }: { d: string; size?: number }) => (
-  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
     <path d={d} />
   </svg>
 );
@@ -164,7 +174,14 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
         <span className="spacer" />
         {active && (
           <span className="term-attach">
-            <button ref={menuAnchor} className="btn-text" aria-haspopup="dialog" aria-expanded={menu} title="Attach terminal output to your reply" onClick={() => setMenu(!menu)}>
+            <button
+              ref={menuAnchor}
+              className="btn-text"
+              aria-haspopup="dialog"
+              aria-expanded={menu}
+              title="Attach terminal output to your reply"
+              onClick={() => setMenu(!menu)}
+            >
               Attach
               <Glyph d={CHEVRON} size={11} />
             </button>
@@ -175,7 +192,11 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
                     <button
                       className="picker-item menu-item"
                       role="menuitem"
-                      title={cut ? `The selection is ${selection.length.toLocaleString()} characters; only the first ${SELECTION_CAP.toLocaleString()} are attached.` : undefined}
+                      title={
+                        cut
+                          ? `The selection is ${selection.length.toLocaleString()} characters; only the first ${SELECTION_CAP.toLocaleString()} are attached.`
+                          : undefined
+                      }
                       onClick={() => attach(selection)}
                     >
                       Selection
@@ -200,7 +221,11 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
         <div className="pane-body terminal-error" role="status">
           <strong>Terminal unavailable</strong>
           <p className="muted">{openError}</p>
-          <div><button className="btn" disabled={!connected} onClick={newTerminal}>Try again</button></div>
+          <div>
+            <button className="btn" disabled={!connected} onClick={newTerminal}>
+              Try again
+            </button>
+          </div>
         </div>
       )}
       {tabs?.length === 0 && !awaiting.current && !pending && !openError && (
@@ -214,16 +239,7 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
         </div>
       )}
       {pending && (
-        <TermView
-          key="pending"
-          termId=""
-          connected={connected}
-          visible={visible}
-          actions={actions}
-          onSize={() => {}}
-          onReader={() => {}}
-          onOpen={openFitted}
-        />
+        <TermView key="pending" termId="" connected={connected} visible={visible} actions={actions} onSize={() => {}} onReader={() => {}} onOpen={openFitted} />
       )}
       {(tabs ?? []).map((t) => (
         <TermView
@@ -293,8 +309,7 @@ function TermView(props: {
           fit.fit();
           ok = true;
         }
-      } catch {
-      }
+      } catch {}
       if (sized.current) return;
       if (ok || ++tries > 120) {
         sized.current = true;
@@ -316,8 +331,12 @@ function TermView(props: {
       if (end <= written.current) return;
       const unread = msg.offset < written.current ? bytes.subarray(written.current - msg.offset) : bytes;
       if (replay) {
-        term.write("", () => { term.options.disableStdin = true; });
-        term.write(unread, () => { term.options.disableStdin = false; });
+        term.write("", () => {
+          term.options.disableStdin = true;
+        });
+        term.write(unread, () => {
+          term.options.disableStdin = false;
+        });
       } else {
         term.write(unread);
       }

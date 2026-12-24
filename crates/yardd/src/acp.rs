@@ -400,8 +400,7 @@ impl Client {
             }
             "tool_call" | "tool_call_update" => self.on_tool(app, sid, u),
             "config_option_update" => {
-                self.options.lock().unwrap().entry(acp_sid.to_string()).or_insert_with(|| json!({}))["configOptions"] =
-                    u["configOptions"].clone();
+                self.options.lock().unwrap().entry(acp_sid.to_string()).or_insert_with(|| json!({}))["configOptions"] = u["configOptions"].clone();
                 self.save_session(acp_sid);
             }
             "current_mode_update" => {
@@ -452,14 +451,9 @@ impl Client {
         }
         self.diffs(app, sid, id, &u["content"], &cwd);
         let status = u["status"].as_str().unwrap_or("");
-        if matches!(status, "completed" | "failed")
-            && self.streams.lock().unwrap().entry(sid.to_string()).or_default().done.insert(id.to_string())
-        {
+        if matches!(status, "completed" | "failed") && self.streams.lock().unwrap().entry(sid.to_string()).or_default().done.insert(id.to_string()) {
             app.guard.command_done(sid, id);
-            app.emit(
-                sid,
-                json!({ "type": "tool_completed", "itemId": id, "ok": status == "completed", "output": output_text(u) }),
-            );
+            app.emit(sid, json!({ "type": "tool_completed", "itemId": id, "ok": status == "completed", "output": output_text(u) }));
         }
     }
 
@@ -598,22 +592,13 @@ impl Client {
     }
 
     async fn set_option(&self, acp_sid: &str, config_id: &str, value: &str) -> Result<()> {
-        let first = self
-            .request("session/set_config_option", json!({ "sessionId": acp_sid, "configId": config_id, "value": value }))
-            .await;
+        let first = self.request("session/set_config_option", json!({ "sessionId": acp_sid, "configId": config_id, "value": value })).await;
         let res = match first {
             Ok(v) => v,
-            Err(_) => {
-                self.request(
-                    "session/set_config_option",
-                    json!({ "sessionId": acp_sid, "configId": config_id, "value": { "value": value } }),
-                )
-                .await?
-            }
+            Err(_) => self.request("session/set_config_option", json!({ "sessionId": acp_sid, "configId": config_id, "value": { "value": value } })).await?,
         };
         if res["configOptions"].is_array() {
-            self.options.lock().unwrap().entry(acp_sid.to_string()).or_insert_with(|| json!({}))["configOptions"] =
-                res["configOptions"].clone();
+            self.options.lock().unwrap().entry(acp_sid.to_string()).or_insert_with(|| json!({}))["configOptions"] = res["configOptions"].clone();
             self.save_session(acp_sid);
         }
         Ok(())
@@ -621,14 +606,10 @@ impl Client {
 
     async fn apply(&self, acp_sid: &str, model: &str, effort: &str, permission: &str) -> Result<()> {
         let opts = self.options.lock().unwrap().get(acp_sid).cloned().unwrap_or(Value::Null);
-        let config = |category: &str| -> Option<Value> {
-            opts["configOptions"].as_array()?.iter().find(|o| o["category"] == category || o["id"] == category).cloned()
-        };
+        let config =
+            |category: &str| -> Option<Value> { opts["configOptions"].as_array()?.iter().find(|o| o["category"] == category || o["id"] == category).cloned() };
         let values = |o: &Value| -> Vec<String> {
-            o["options"]
-                .as_array()
-                .map(|l| l.iter().filter_map(|x| x["value"].as_str().or(x["id"].as_str()).map(str::to_string)).collect())
-                .unwrap_or_default()
+            o["options"].as_array().map(|l| l.iter().filter_map(|x| x["value"].as_str().or(x["id"].as_str()).map(str::to_string)).collect()).unwrap_or_default()
         };
         if !model.is_empty() {
             match config("model") {
@@ -637,9 +618,7 @@ impl Client {
                 }
                 Some(_) => {}
                 None => {
-                    self.request("session/set_model", json!({ "sessionId": acp_sid, "modelId": model }))
-                        .await
-                        .context("could not switch the model")?;
+                    self.request("session/set_model", json!({ "sessionId": acp_sid, "modelId": model })).await.context("could not switch the model")?;
                 }
             }
         }
@@ -664,9 +643,7 @@ impl Client {
             let offered: Vec<&str> = modes.iter().filter_map(|m| m["id"].as_str()).collect();
             if let Some(mode) = wanted.iter().find(|m| offered.contains(m)) {
                 if opts["modes"]["currentModeId"].as_str() != Some(mode) {
-                    self.request("session/set_mode", json!({ "sessionId": acp_sid, "modeId": mode }))
-                        .await
-                        .context("could not set the agent's mode")?;
+                    self.request("session/set_mode", json!({ "sessionId": acp_sid, "modeId": mode })).await.context("could not set the agent's mode")?;
                     if let Some(o) = self.options.lock().unwrap().get_mut(acp_sid) {
                         o["modes"]["currentModeId"] = json!(mode);
                     }
@@ -820,9 +797,12 @@ pub fn running(app: &App, engine: &str, account: &str) -> Option<Arc<Client>> {
 }
 
 pub fn restart_when_idle(app: &App, engine: &str, account: &str) {
-    let busy = app.sessions.lock().unwrap().values().any(|s| {
-        s.meta.engine == engine && s.meta.account == account && matches!(s.meta.status.as_str(), "running" | "needs_approval")
-    });
+    let busy = app
+        .sessions
+        .lock()
+        .unwrap()
+        .values()
+        .any(|s| s.meta.engine == engine && s.meta.account == account && matches!(s.meta.status.as_str(), "running" | "needs_approval"));
     if busy {
         return;
     }
@@ -950,8 +930,7 @@ pub async fn send(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Res
 }
 
 fn supports_acp_steering(info: &Value) -> bool {
-    info["_meta"]["steering"]["supported"].as_bool() == Some(true)
-        || info["agentCapabilities"]["_meta"]["steering"]["supported"].as_bool() == Some(true)
+    info["_meta"]["steering"]["supported"].as_bool() == Some(true) || info["agentCapabilities"]["_meta"]["steering"]["supported"].as_bool() == Some(true)
 }
 
 fn is_method_not_found(err: &anyhow::Error) -> bool {
@@ -1332,7 +1311,8 @@ mod tests {
         assert_eq!(question_of("antigravity", &call).as_deref(), Some("Which file?"));
         assert_eq!(question_of("gemini", &call), None);
         assert_eq!(question_of("antigravity", &json!({ "toolCallId": "call_1", "title": "Run ls?" })), None);
-        let options = vec![json!({ "optionId": "o1", "name": "a.rs", "kind": "allow_once" }), json!({ "optionId": "o2", "name": "b.rs", "kind": "allow_once" })];
+        let options =
+            vec![json!({ "optionId": "o1", "name": "a.rs", "kind": "allow_once" }), json!({ "optionId": "o2", "name": "b.rs", "kind": "allow_once" })];
         assert_eq!(chosen(&options, Some("b.rs")), json!({ "outcome": "selected", "optionId": "o2" }));
         assert_eq!(chosen(&options, Some("something else")), json!({ "outcome": "cancelled" }));
         assert_eq!(chosen(&options, None), json!({ "outcome": "cancelled" }));

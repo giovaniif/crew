@@ -13,7 +13,10 @@ export function loadRenderer() {
 }
 
 export class MermaidRenderError extends Error {
-  constructor(message: string, readonly line: number) {
+  constructor(
+    message: string,
+    readonly line: number,
+  ) {
     super(message);
   }
 }
@@ -32,8 +35,9 @@ const theme = {
 export async function renderMermaid(source: string) {
   const pele = await loadRenderer();
   const computed = getComputedStyle(document.documentElement);
-  const variables = Object.entries(theme).map(([name, token]) =>
-    `--pele-${name}:${computed.getPropertyValue(token).trim()}`).join(";");
+  const variables = Object.entries(theme)
+    .map(([name, token]) => `--pele-${name}:${computed.getPropertyValue(token).trim()}`)
+    .join(";");
   try {
     const { svg, width, height, type } = pele.render(source, {
       ...diagramLimits,
@@ -42,8 +46,7 @@ export async function renderMermaid(source: string) {
       links: false,
       images: false,
     });
-    const themed = svg.replace(/^<svg\b[^>]*>/, (root) =>
-      `${root}<style>:root{${variables}}</style>`);
+    const themed = svg.replace(/^<svg\b[^>]*>/, (root) => `${root}<style>:root{${variables}}</style>`);
     return { url: URL.createObjectURL(new Blob([themed], { type: "image/svg+xml" })), width, height, diagramType: type };
   } catch (error) {
     if (error instanceof pele.PeleError) throw new MermaidRenderError(error.message, error.line);
@@ -61,20 +64,30 @@ export function MermaidDiagram({ source, complete }: { source: string; complete:
     if (!complete || empty) return;
     let live = true;
     let url: string | undefined;
-    renderMermaid(source).then((rendered) => {
-      url = rendered.url;
-      if (live) setResult({ source, ...rendered });
-      else URL.revokeObjectURL(url);
-    }).catch(() => {
-      if (live) setResult({ source, error: true });
-    });
+    renderMermaid(source)
+      .then((rendered) => {
+        url = rendered.url;
+        if (live) setResult({ source, ...rendered });
+        else URL.revokeObjectURL(url);
+      })
+      .catch(() => {
+        if (live) setResult({ source, error: true });
+      });
     return () => {
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
   }, [source, complete, empty]);
 
-  const status = !complete ? "Waiting for the diagram to finish…" : empty ? "Empty Mermaid diagram." : current?.error ? "Could not render diagram. Source is shown below." : !current?.url ? "Drawing diagram…" : null;
+  const status = !complete
+    ? "Waiting for the diagram to finish…"
+    : empty
+      ? "Empty Mermaid diagram."
+      : current?.error
+        ? "Could not render diagram. Source is shown below."
+        : !current?.url
+          ? "Drawing diagram…"
+          : null;
   return (
     <div className="mermaid">
       <div className="mermaid-bar">
@@ -85,7 +98,11 @@ export function MermaidDiagram({ source, complete }: { source: string; complete:
           </button>
         )}
       </div>
-      {status && <div className="mermaid-note muted small" role="status">{status}</div>}
+      {status && (
+        <div className="mermaid-note muted small" role="status">
+          {status}
+        </div>
+      )}
       {current?.url && !showSource ? (
         <div className="mermaid-image">
           <img src={current.url} width={current.width} alt="Mermaid diagram" onError={() => setResult({ source, error: true })} />

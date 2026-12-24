@@ -89,8 +89,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
             setVoice(reply.voice);
             return;
           }
-        } catch {
-        }
+        } catch {}
       }
       if (first === asked.current) void load("local");
     })();
@@ -136,29 +135,19 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
     <section className="host-card voice-settings" aria-labelledby="settings-voice">
       <div className="settings-text">
         <h2 id="settings-voice">Voice</h2>
-        <span className="muted small">
-          Whisper transcribes speech on the selected host. Choose its language and model here.
-        </span>
+        <span className="muted small">Whisper transcribes speech on the selected host. Choose its language and model here.</span>
       </div>
       <div className="row" role="group" aria-label="Voice host and language">
         <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />
         {knowsSettings && voice.fixed.language && <span>{languages.find((l) => l.value === language)?.label}</span>}
-        {knowsSettings && !voice.fixed.language && (
-          <SelectPicker label="Spoken language" value={language} options={languages} onChange={changeLanguage} />
-        )}
+        {knowsSettings && !voice.fixed.language && <SelectPicker label="Spoken language" value={language} options={languages} onChange={changeLanguage} />}
       </div>
       {!voice && !problem && <span className="muted small">Asking {hostName(state, host)}…</span>}
       {voice && !knowsSettings && (
         <span className="muted small">{hostName(state, host)} runs an older Crew: update it to choose its voice model and language.</span>
       )}
-      {knowsSettings && voice.fixed.language && (
-        <span className="muted small">YARD_VOICE_LANGUAGE sets the language on this host.</span>
-      )}
-      {missing.length > 0 && (
-        <span className="muted small">
-          This host is missing {missing.join(" and ")}: run scripts/install-whisper.sh on it.
-        </span>
-      )}
+      {knowsSettings && voice.fixed.language && <span className="muted small">YARD_VOICE_LANGUAGE sets the language on this host.</span>}
+      {missing.length > 0 && <span className="muted small">This host is missing {missing.join(" and ")}: run scripts/install-whisper.sh on it.</span>}
       {knowsSettings && (
         <div className="settings-list voice-models" role="list" aria-label="Speech-to-text models">
           {models.map((m) => {
@@ -170,13 +159,22 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
               <div key={m.file} role="listitem" className={`settings-row voice-model${active ? " active" : ""}`}>
                 <span className="settings-text">
                   <span className="voice-model-name">{m.name}</span>
-                  <span className="muted small">
-                    {[size(m.sizeMb), m.hint, m.englishOnly ? "English only" : null].filter(Boolean).join(" · ")}
-                  </span>
-                  {failed && <span className="voice-model-error small" role="alert">Download failed: {failed}</span>}
+                  <span className="muted small">{[size(m.sizeMb), m.hint, m.englishOnly ? "English only" : null].filter(Boolean).join(" · ")}</span>
+                  {failed && (
+                    <span className="voice-model-error small" role="alert">
+                      Download failed: {failed}
+                    </span>
+                  )}
                 </span>
                 {fetching ? (
-                  <span className="voice-progress" role="progressbar" aria-label={`Downloading ${m.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? undefined}>
+                  <span
+                    className="voice-progress"
+                    role="progressbar"
+                    aria-label={`Downloading ${m.name}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={pct ?? undefined}
+                  >
                     <span className="voice-progress-bar" style={{ width: `${pct ?? 0}%` }} />
                     <span className="muted small">{pct === null ? "Starting…" : `${pct}%`}</span>
                   </span>
@@ -212,7 +210,11 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
           onChange={(uri) => changeReading({ ...(reading.lang ? { lang: reading.lang } : {}), ...(uri ? { voice: uri } : {}) })}
         />
       </div>
-      {problem && <span className="muted small" role="status">{problem}</span>}
+      {problem && (
+        <span className="muted small" role="status">
+          {problem}
+        </span>
+      )}
     </section>
   );
 }

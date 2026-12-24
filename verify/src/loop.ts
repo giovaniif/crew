@@ -62,7 +62,9 @@ function usageOf(ws: Live): any {
 function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg: any, force: boolean, paused = PAUSED()): string | null {
   if (existsSync(paused)) return `loops are paused (${paused}); verify/yv loop resume`;
   if (force) return null;
-  const busy = sessions.find((s) => s.title.startsWith(TITLE(kind)) && ["running", "needs_approval", "queued"].includes(s.status) && Date.now() - s.createdAt < 3 * 3600_000);
+  const busy = sessions.find(
+    (s) => s.title.startsWith(TITLE(kind)) && ["running", "needs_approval", "queued"].includes(s.status) && Date.now() - s.createdAt < 3 * 3600_000,
+  );
   if (busy && kind !== "verify" && kind !== "babysit") return `a ${kind} run is still going: "${busy.title}" (${busy.status})`;
   if (kind === "verify" || kind === "babysit") return null;
   const per = loadavg()[0] / cpus().length;
@@ -158,7 +160,10 @@ function automationSpec(kind: Kind, cfg: any, checkout: string, model: string, l
 function changed(want: Record<string, unknown>, have: any): string[] {
   const canon = (v: unknown): string =>
     v && typeof v === "object" && !Array.isArray(v)
-      ? `{${Object.keys(v).sort().map((k) => `${k}:${canon((v as any)[k])}`).join(",")}}`
+      ? `{${Object.keys(v)
+          .sort()
+          .map((k) => `${k}:${canon((v as any)[k])}`)
+          .join(",")}}`
       : JSON.stringify(v ?? null);
   return Object.keys(want).filter((k) => canon(want[k]) !== canon(have?.[k]));
 }
@@ -182,20 +187,34 @@ function requester(ws: Live, url: string): Request {
 
 function planFor(list: any[], spec: Record<string, unknown>): { have: any; action: "create" | "update" | "unchanged"; changes: string[] } {
   const same = list.filter((x) => x.name === spec.name);
-  if (same.length > 1) fail("duplicate-automations", `${same.length} automations are named "${spec.name}": ${same.map((x) => x.id).join(", ")}`, "delete the extras on the Automations page");
+  if (same.length > 1)
+    fail(
+      "duplicate-automations",
+      `${same.length} automations are named "${spec.name}": ${same.map((x) => x.id).join(", ")}`,
+      "delete the extras on the Automations page",
+    );
   const have = same[0];
   const changes = have ? changed(spec, have) : [];
   return { have, changes, action: !have ? "create" : changes.length ? "update" : "unchanged" };
 }
 
-async function ensure(request: Request, list: any[], spec: Record<string, unknown>): Promise<{ automation: any; action: string; changes: string[]; refused?: string }> {
+async function ensure(
+  request: Request,
+  list: any[],
+  spec: Record<string, unknown>,
+): Promise<{ automation: any; action: string; changes: string[]; refused?: string }> {
   const p = planFor(list, spec);
   if (p.action === "unchanged") return { automation: p.have, action: "unchanged", changes: [] };
   const automation = p.have ? { id: p.have.id, ...spec } : { ...spec, enabled: true };
   const r = await request({ op: "automation.save", automation }, "automation.saved");
   if (r.op === "error") return { automation: p.have ?? null, action: "refused", changes: p.changes, refused: String(r.message) };
   if (spec.window && changed({ window: spec.window }, r.automation).length) {
-    return { automation: r.automation, action: "refused", changes: p.changes, refused: "yardd does not support active windows (automation.save discarded window)" };
+    return {
+      automation: r.automation,
+      action: "refused",
+      changes: p.changes,
+      refused: "yardd does not support active windows (automation.save discarded window)",
+    };
   }
   return { automation: r.automation, action: p.have ? "updated" : "created", changes: p.changes };
 }
@@ -204,9 +223,7 @@ function tidy(ws: Live, sessions: any[], keep: number): { archived: string[]; pr
   const archived: string[] = [];
   const pruned: string[] = [];
   for (const kind of KINDS) {
-    const done = sessions
-      .filter((s) => s.title.startsWith(TITLE(kind)) && s.status === "idle" && !s.pinned)
-      .sort((a, b) => b.createdAt - a.createdAt);
+    const done = sessions.filter((s) => s.title.startsWith(TITLE(kind)) && s.status === "idle" && !s.pinned).sort((a, b) => b.createdAt - a.createdAt);
     for (const s of done.slice(keep)) {
       if (!s.archived) {
         ws.send({ op: "session.update", sessionId: s.id, archived: true });
@@ -306,15 +323,41 @@ async function runLoop(a: Args): Promise<Result> {
     const text = prompt(kind, l, start, pr, !!auto);
     if (auto) {
       const msg = { op: "automation.run", id: auto.id, force: true, prompt: text, title: `#${pr}` };
-      if (a.flags["dry-run"]) return { ok: true, dryRun: true, url, automation: { name: TITLE(kind), id: auto.id, action: auto.action, changes: auto.changes }, would: msg, fellBack, usage, tidied };
+      if (a.flags["dry-run"])
+        return {
+          ok: true,
+          dryRun: true,
+          url,
+          automation: { name: TITLE(kind), id: auto.id, action: auto.action, changes: auto.changes },
+          would: msg,
+          fellBack,
+          usage,
+          tidied,
+        };
       const r = await request(msg as { op: string }, "automation.ran", 120000);
       if (r.op === "error") fail("run-failed", `automation.run: ${r.message}`);
       if (r.outcome !== "started") fail("run-failed", `${TITLE(kind)} did not start: ${r.outcome}${r.reason ? `: ${r.reason}` : ""}`);
       record({ started: r.sessionId, via: "automation", automation: auto.id, model, effort: l.effort, engine: l.engine, pr, fellBack });
-      return { ok: true, started: { sessionId: r.sessionId, kind, engine: l.engine, model, effort: l.effort, pr, automation: auto.id }, via: "automation", fellBack, tidied };
+      return {
+        ok: true,
+        started: { sessionId: r.sessionId, kind, engine: l.engine, model, effort: l.effort, pr, automation: auto.id },
+        via: "automation",
+        fellBack,
+        tidied,
+      };
     }
 
-    const create = { op: "session.create", engine: l.engine, model, effort: l.effort, cwd: checkout, worktree: true, base: "origin/main", permission: "full", text };
+    const create = {
+      op: "session.create",
+      engine: l.engine,
+      model,
+      effort: l.effort,
+      cwd: checkout,
+      worktree: true,
+      base: "origin/main",
+      permission: "full",
+      text,
+    };
     if (a.flags["dry-run"]) return { ok: true, dryRun: true, url, would: create, fellBack, usage, tidied };
     const from = ws.log.length;
     ws.send(create);
@@ -328,7 +371,14 @@ async function runLoop(a: Args): Promise<Result> {
     if (reply.op === "error") fail("create-failed", reply.message);
     await sleep(300);
     record({ started: reply.sessionId, via: "session", model, effort: l.effort, engine: l.engine, pr, fellBack, ...(oldYardd ? { oldYardd } : {}) });
-    return { ok: true, started: { sessionId: reply.sessionId, kind, engine: l.engine, model, effort: l.effort, pr }, via: "session", ...(oldYardd ? { oldYardd } : {}), fellBack, tidied };
+    return {
+      ok: true,
+      started: { sessionId: reply.sessionId, kind, engine: l.engine, model, effort: l.effort, pr },
+      via: "session",
+      ...(oldYardd ? { oldYardd } : {}),
+      fellBack,
+      tidied,
+    };
   } finally {
     ws.close();
   }
@@ -387,7 +437,10 @@ async function installAutomations(a: Args): Promise<Result> {
         continue;
       }
       if (e.refused && p.spec.window && OLD_WINDOW.test(e.refused)) {
-        fail("old-yardd", `automation.save ${p.spec.name}: ${e.refused}`, "Update yardd, then rerun verify/yv loop automations --apply", { oldYardd: true, automations: saved });
+        fail("old-yardd", `automation.save ${p.spec.name}: ${e.refused}`, "Update yardd, then rerun verify/yv loop automations --apply", {
+          oldYardd: true,
+          automations: saved,
+        });
       }
       if (e.refused) fail("automation-error", `automation.save ${p.spec.name}: ${e.refused}`, undefined, { automations: saved });
       saved.push({ ...show(e.automation), action: e.action, ...(e.changes.length ? { changes: e.changes } : {}) });
@@ -401,7 +454,11 @@ async function installAutomations(a: Args): Promise<Result> {
         })
       : "left alone (--iso)";
     const stuck = Array.isArray(timers) ? timers.filter((t: any) => t.error) : [];
-    if (stuck.length) fail("timers", `could not turn off ${stuck.map((t: any) => t.timer).join(", ")}`, "systemctl --user disable --now <timer>", { automations: saved, timers });
+    if (stuck.length)
+      fail("timers", `could not turn off ${stuck.map((t: any) => t.timer).join(", ")}`, "systemctl --user disable --now <timer>", {
+        automations: saved,
+        timers,
+      });
     return { ok: true, url, automations: saved, timers };
   } finally {
     ws.close();
@@ -417,11 +474,23 @@ async function status(): Promise<Result> {
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((s) => ({ id: s.id, title: s.title, status: s.status, archived: !!s.archived, branch: s.branch, cwd: s.cwd }));
     const dir = join(SHARED, "loops");
-    const last = existsSync(dir) ? Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".last.json")).map((f) => [f.replace(".last.json", ""), readJson(join(dir, f))])) : {};
+    const last = existsSync(dir)
+      ? Object.fromEntries(
+          readdirSync(dir)
+            .filter((f) => f.endsWith(".last.json"))
+            .map((f) => [f.replace(".last.json", ""), readJson(join(dir, f))]),
+        )
+      : {};
     const names: string[] = KINDS.map(TITLE);
     const automations = (snap.automations ?? [])
       .filter((x: any) => names.includes(x.name))
-      .map((x: any) => ({ id: x.id, name: x.name, enabled: x.enabled, nextRun: x.nextRun ? new Date(x.nextRun).toISOString() : null, lastRun: x.lastRun ?? null }));
+      .map((x: any) => ({
+        id: x.id,
+        name: x.name,
+        enabled: x.enabled,
+        nextRun: x.nextRun ? new Date(x.nextRun).toISOString() : null,
+        lastRun: x.lastRun ?? null,
+      }));
     return { ok: true, paused: existsSync(PAUSED()), usage: usageOf(ws), automations, sessions, last };
   } finally {
     ws.close();
@@ -488,7 +557,9 @@ export async function loop(a: Args): Promise<Result> {
     if (existsSync(PAUSED())) unlinkSync(PAUSED());
     return { ok: true, paused: false };
   }
-  throw new Usage("loop run <kind> [--pr N] [--engine e --model m --effort x] [--dry-run] [--force] [--iso n] [--checkout dir] | loop automations [--apply] [--iso n] [--checkout dir] | loop status | loop log <sessionId> [--last n] | loop tidy | loop pause | loop resume");
+  throw new Usage(
+    "loop run <kind> [--pr N] [--engine e --model m --effort x] [--dry-run] [--force] [--iso n] [--checkout dir] | loop automations [--apply] [--iso n] [--checkout dir] | loop status | loop log <sessionId> [--last n] | loop tidy | loop pause | loop resume",
+  );
 }
 
 export const _test = { skipReason, prompt, automationPrompt, automationSpec, manualPrompt, changed, planFor, ensure, OLD_YARDD, OLD_WINDOW, matches, statSync };

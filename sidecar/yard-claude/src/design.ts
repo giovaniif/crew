@@ -15,15 +15,15 @@ export function designPrompt(frames: string): string {
 }
 
 export type DesignLine =
-  | { type: "design"; link: { url: string; title: string; updatedAt?: string } }
-  | { type: "design"; published: { url?: string; version?: string } };
+  { type: "design"; link: { url: string; title: string; updatedAt?: string } } | { type: "design"; published: { url?: string; version?: string } };
 
 export function designAvailable(commands: { name?: string }[] | undefined): boolean {
   return (commands ?? []).some((c) => typeof c?.name === "string" && c.name.startsWith("artifact-"));
 }
 
 function resultJson(content: unknown): Record<string, any> | null {
-  const texts = typeof content === "string" ? [content] : Array.isArray(content) ? content.map((b: any) => (b?.type === "text" ? String(b.text ?? "") : "")) : [];
+  const texts =
+    typeof content === "string" ? [content] : Array.isArray(content) ? content.map((b: any) => (b?.type === "text" ? String(b.text ?? "") : "")) : [];
   for (const text of texts) {
     try {
       const v = JSON.parse(text);

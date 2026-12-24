@@ -3,9 +3,31 @@ import { EngineIcon } from "./EngineIcon";
 import { SelectPicker } from "./SelectPicker";
 import { accountChoices, DEFAULT_ACCOUNT } from "./accounts";
 import {
-  accountKey, accountText, availablePage, availableToAdd, connectorOn, displayName, entryFor, groupServices, KNOWN, knownFor, newServerProblem, pickableConnectors, removable, searchServices, sectionOf,
-  serviceAccounts, serviceId, shortError, STATUS_LABEL, targetFor, whereText,
-  type ConnectorAccount, type ConnectTarget, type Service, type ServiceSection,
+  accountKey,
+  accountText,
+  availablePage,
+  availableToAdd,
+  connectorOn,
+  displayName,
+  entryFor,
+  groupServices,
+  KNOWN,
+  knownFor,
+  newServerProblem,
+  pickableConnectors,
+  removable,
+  searchServices,
+  sectionOf,
+  serviceAccounts,
+  serviceId,
+  shortError,
+  STATUS_LABEL,
+  targetFor,
+  whereText,
+  type ConnectorAccount,
+  type ConnectTarget,
+  type Service,
+  type ServiceSection,
 } from "./connectors";
 import { BRAND_MARKS } from "./connectorBrands";
 import type { Agent, Automation, Engine, McpAuthState, SessionMeta } from "./protocol";
@@ -59,7 +81,17 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
       }),
     );
     const held = HELD.filter((engine) => engines?.[engine]?.installed);
-    return held.length ? [...own, { engine: "crew" as const, account: DEFAULT_ACCOUNT, name: held.map((e) => ENGINE_NAME[e]).join(", "), engineName: held.map((e) => ENGINE_NAME[e]).join(" · ") }] : own;
+    return held.length
+      ? [
+          ...own,
+          {
+            engine: "crew" as const,
+            account: DEFAULT_ACCOUNT,
+            name: held.map((e) => ENGINE_NAME[e]).join(", "),
+            engineName: held.map((e) => ENGINE_NAME[e]).join(" · "),
+          },
+        ]
+      : own;
   }, [engines, state.accounts[host]]);
 
   const [scope, setScope] = useState("all");
@@ -105,14 +137,20 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     () => groupServices(shown.map((account) => ({ account, servers: inventory[keyOf(account)]?.servers ?? [] }))),
     [host, shown, inventory],
   );
-  const asks = useMemo<Ask[]>(() => Object.values(state.sessions)
-    .filter((session) => hostOf(session) === host)
-    .flatMap((session) =>
-      (session.needsConnector ?? []).filter((c) => !c.outcome).map((c) => {
-        const known = knownFor({ name: c.service, source: "user" });
-        return { session, requestId: c.requestId, id: known?.id ?? serviceId(c.service), name: known?.name ?? c.service };
-      }),
-    ), [host, state.sessions]);
+  const asks = useMemo<Ask[]>(
+    () =>
+      Object.values(state.sessions)
+        .filter((session) => hostOf(session) === host)
+        .flatMap((session) =>
+          (session.needsConnector ?? [])
+            .filter((c) => !c.outcome)
+            .map((c) => {
+              const known = knownFor({ name: c.service, source: "user" });
+              return { session, requestId: c.requestId, id: known?.id ?? serviceId(c.service), name: known?.name ?? c.service };
+            }),
+        ),
+    [host, state.sessions],
+  );
   const services = useMemo(() => {
     const asked = asks.map((a): Service => {
       const known = KNOWN.find((k) => k.id === a.id);
@@ -125,10 +163,15 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     return [...byId.values()];
   }, [listed, asks, flows]);
   const found = searchServices(services, query);
-  const sectionFor = (s: Service): ServiceSection => flows[s.id]?.section ?? (asks.some((a) => a.id === s.id) ? "needs" : s.entries.length ? sectionOf(s) : "available");
+  const sectionFor = (s: Service): ServiceSection =>
+    flows[s.id]?.section ?? (asks.some((a) => a.id === s.id) ? "needs" : s.entries.length ? sectionOf(s) : "available");
   const inSection = (section: ServiceSection) => found.filter((s) => sectionFor(s) === section);
 
-  const startable = (s: Service) => shown.filter((a) => inventory[keyOf(a)]?.servers).map((a) => targetFor(s, a)).filter((t): t is ConnectTarget => !!t && (t.kind === "auth" || t.kind === "add"));
+  const startable = (s: Service) =>
+    shown
+      .filter((a) => inventory[keyOf(a)]?.servers)
+      .map((a) => targetFor(s, a))
+      .filter((t): t is ConnectTarget => !!t && (t.kind === "auth" || t.kind === "add"));
   const start = (s: Service, only?: ConnectorAccount) => {
     const targets = startable(s).filter((t) => !only || accountKey(t.account) === accountKey(only));
     if (!targets.length) return;
@@ -146,7 +189,8 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
 
   const finished = (id: string, flow: Flow) => {
     const on = new Set(flow.targets.map((t) => accountKey(t.account)));
-    for (const a of asks) if (a.id === id && !a.session.agent && on.has(accountOfSession(a.session))) actions.connectorResolve(a.session.id, a.requestId, a.name, "connected");
+    for (const a of asks)
+      if (a.id === id && !a.session.agent && on.has(accountOfSession(a.session))) actions.connectorResolve(a.session.id, a.requestId, a.name, "connected");
     patch(id, { phase: "done", step: undefined });
   };
   useEffect(() => {
@@ -179,10 +223,12 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     state,
     actions,
     host,
-    onPick: (key: string) => patch(s.id, { skipped: flows[s.id].skipped.includes(key) ? flows[s.id].skipped.filter((k) => k !== key) : [...flows[s.id].skipped, key] }),
+    onPick: (key: string) =>
+      patch(s.id, { skipped: flows[s.id].skipped.includes(key) ? flows[s.id].skipped.filter((k) => k !== key) : [...flows[s.id].skipped, key] }),
     onContinue: () => patch(s.id, { phase: "run", targets: flows[s.id].targets.filter((t) => !flows[s.id].skipped.includes(accountKey(t.account))) }),
     onRetry: () => patch(s.id, { step: undefined }),
-    onSkip: () => patch(s.id, flows[s.id].at + 1 < flows[s.id].targets.length ? { at: flows[s.id].at + 1, step: undefined } : { phase: "done", step: undefined }),
+    onSkip: () =>
+      patch(s.id, flows[s.id].at + 1 < flows[s.id].targets.length ? { at: flows[s.id].at + 1, step: undefined } : { phase: "done", step: undefined }),
     onClose: () => {
       const f = flows[s.id];
       const t = f?.targets[f.at];
@@ -193,17 +239,38 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
       patch(s.id, null);
     },
   });
-  const cardProps = (s: Service) => ({ service: s, accounts: shown, asks: asks.filter((a) => a.id === s.id), onSession: (id: string) => actions.go({ page: "session", id }), ...flowProps(s), targets: startable(s), onConnect: () => start(s), onOpen: () => setOpen(s.id), onReconnect: (t: ConnectTarget) => actions.mcpReconnect(host, t.account.engine, t.account.account, t.server) });
+  const cardProps = (s: Service) => ({
+    service: s,
+    accounts: shown,
+    asks: asks.filter((a) => a.id === s.id),
+    onSession: (id: string) => actions.go({ page: "session", id }),
+    ...flowProps(s),
+    targets: startable(s),
+    onConnect: () => start(s),
+    onOpen: () => setOpen(s.id),
+    onReconnect: (t: ConnectTarget) => actions.mcpReconnect(host, t.account.engine, t.account.account, t.server),
+  });
 
   const refresh = (
-    <button className="btn-icon cx-refresh" aria-label={loading ? "Checking…" : "Check again"} title={loading ? "Checking…" : "Check again"} disabled={!online || loading || !listable.length} onClick={() => { setRefreshInventory(state.mcp); setRecheck(listable.map(keyOf)); }}>
+    <button
+      className="btn-icon cx-refresh"
+      aria-label={loading ? "Checking…" : "Check again"}
+      title={loading ? "Checking…" : "Check again"}
+      disabled={!online || loading || !listable.length}
+      onClick={() => {
+        setRefreshInventory(state.mcp);
+        setRecheck(listable.map(keyOf));
+      }}
+    >
       <Icon d={REFRESH} size={15} />
     </button>
   );
-  const checking = online && shown.some((a) => {
-    const status = inventory[keyOf(a)];
-    return !a.signedOut && !status?.servers && !status?.error;
-  });
+  const checking =
+    online &&
+    shown.some((a) => {
+      const status = inventory[keyOf(a)];
+      return !a.signedOut && !status?.servers && !status?.error;
+    });
   const needs = inSection("needs");
   const connected = inSection("connected");
   const available = inSection("available");
@@ -224,13 +291,17 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
               <h1>Connectors</h1>
               <p className="muted">Connect a service once for all sessions on an account.</p>
             </div>
-            {hosts.length > 1 && <SelectPicker label="Connector host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />}
+            {hosts.length > 1 && (
+              <SelectPicker label="Connector host" value={host} onChange={setHost} options={hosts.map((id) => ({ value: id, label: hostName(state, id) }))} />
+            )}
             {refresh}
           </div>
           <div className="cx-tools">
             {accounts.length > 1 && (
               <div className="cx-scope" role="group" aria-label="Connectors by account">
-                <button className="cx-chip" aria-pressed={scope === "all"} onClick={() => setScope("all")}>All accounts</button>
+                <button className="cx-chip" aria-pressed={scope === "all"} onClick={() => setScope("all")}>
+                  All accounts
+                </button>
                 {accounts.map((a) => (
                   <button key={accountKey(a)} className="cx-chip" aria-pressed={scope === accountKey(a)} onClick={() => setScope(accountKey(a))}>
                     <AccountMark account={a} size={13} />
@@ -241,87 +312,152 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
             )}
             <label className="cx-search">
               <Icon d={SEARCH} size={14} />
-              <input className="field" type="search" aria-label="Search connectors" placeholder="Search connectors" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <input
+                className="field"
+                type="search"
+                aria-label="Search connectors"
+                placeholder="Search connectors"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
             </label>
           </div>
 
-          {!online && <p className="cx-notice muted" role="status">Connect to {hostName(state, host)} to view or change its connectors.</p>}
+          {!online && (
+            <p className="cx-notice muted" role="status">
+              Connect to {hostName(state, host)} to view or change its connectors.
+            </p>
+          )}
           {checking ? (
-            <p className="cx-notice muted" role="status">Checking connectors…</p>
+            <p className="cx-notice muted" role="status">
+              Checking connectors…
+            </p>
           ) : (
             <>
-                {online && shown.filter((a) => a.signedOut).map((a) => (
-                  <p key={accountKey(a)} className="cx-notice cx-notice-warn" role="status">
-                    <span>{accountText(a)} is logged out on {hostName(state, host)}, so its connectors cannot be listed.</span>
-                    <button className="btn btn-small" onClick={() => actions.go({ page: "hosts", host, tab: "engines" })}>Log in</button>
-                  </p>
-                ))}
-                {online && shown.filter((a) => inventory[keyOf(a)]?.error && !inventory[keyOf(a)]?.servers).map((a) =>
-                  a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(inventory[keyOf(a)]!.error!) ? (
-                    <p key={accountKey(a)} className="cx-notice muted" role="status">Update Crew on {hostName(state, host)} to connect services for {a.name}.</p>
-                  ) : (
-                    <p key={accountKey(a)} className="cx-notice bad" role="alert">{accountText(a)}: {shortError(inventory[keyOf(a)]!.error)}</p>
-                  ),
-                )}
+              {online &&
+                shown
+                  .filter((a) => a.signedOut)
+                  .map((a) => (
+                    <p key={accountKey(a)} className="cx-notice cx-notice-warn" role="status">
+                      <span>
+                        {accountText(a)} is logged out on {hostName(state, host)}, so its connectors cannot be listed.
+                      </span>
+                      <button className="btn btn-small" onClick={() => actions.go({ page: "hosts", host, tab: "engines" })}>
+                        Log in
+                      </button>
+                    </p>
+                  ))}
+              {online &&
+                shown
+                  .filter((a) => inventory[keyOf(a)]?.error && !inventory[keyOf(a)]?.servers)
+                  .map((a) =>
+                    a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(inventory[keyOf(a)]!.error!) ? (
+                      <p key={accountKey(a)} className="cx-notice muted" role="status">
+                        Update Crew on {hostName(state, host)} to connect services for {a.name}.
+                      </p>
+                    ) : (
+                      <p key={accountKey(a)} className="cx-notice bad" role="alert">
+                        {accountText(a)}: {shortError(inventory[keyOf(a)]!.error)}
+                      </p>
+                    ),
+                  )}
 
-                {needs.length > 0 && (
-                  <Section title="Needs you" count={needs.length}>
-                    <div className="cx-grid">{needs.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
-                  </Section>
-                )}
-                {connected.length > 0 && (
-                  <Section title="Connected" count={connected.length}>
-                    <div className="cx-grid">{connected.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
-                  </Section>
-                )}
-                {online && (available.length > 0 || !query.trim()) && (
-                  <Section title="Available" note="Each signs in on the service’s own page.">
-                    <div className="cx-grid">
-                      {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
-                      {!query.trim() && shown.some((a) => !a.signedOut) && (
-                        <div className="cx-avail cx-avail-own">
-                          <span className="cx-tile cx-tile-md cx-tile-empty" aria-hidden="true"><Icon d={PLUS} size={16} /></span>
-                          <span className="cx-avail-text"><strong>Your own server</strong><span className="muted small">Any https MCP address</span></span>
-                          <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>Add</button>
-                        </div>
-                      )}
-                      {page.more > 0 && (
-                        <p className="cx-more muted small" role="status">
-                          {page.more} more {page.more === 1 ? "service is" : "services are"} not shown. Search to find one.
-                        </p>
-                      )}
-                    </div>
-                  </Section>
-                )}
-                {query.trim() && !found.length && (
-                  <div className="cx-empty muted" role="status">
-                    No connectors match your search.
-                    <button className="btn-text btn-small" onClick={() => setQuery("")}>Clear search</button>
+              {needs.length > 0 && (
+                <Section title="Needs you" count={needs.length}>
+                  <div className="cx-grid">
+                    {needs.map((s) => (
+                      <ServiceCard key={s.id} {...cardProps(s)} />
+                    ))}
                   </div>
-                )}
+                </Section>
+              )}
+              {connected.length > 0 && (
+                <Section title="Connected" count={connected.length}>
+                  <div className="cx-grid">
+                    {connected.map((s) => (
+                      <ServiceCard key={s.id} {...cardProps(s)} />
+                    ))}
+                  </div>
+                </Section>
+              )}
+              {online && (available.length > 0 || !query.trim()) && (
+                <Section title="Available" note="Each signs in on the service’s own page.">
+                  <div className="cx-grid">
+                    {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
+                    {!query.trim() && shown.some((a) => !a.signedOut) && (
+                      <div className="cx-avail cx-avail-own">
+                        <span className="cx-tile cx-tile-md cx-tile-empty" aria-hidden="true">
+                          <Icon d={PLUS} size={16} />
+                        </span>
+                        <span className="cx-avail-text">
+                          <strong>Your own server</strong>
+                          <span className="muted small">Any https MCP address</span>
+                        </span>
+                        <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>
+                          Add
+                        </button>
+                      </div>
+                    )}
+                    {page.more > 0 && (
+                      <p className="cx-more muted small" role="status">
+                        {page.more} more {page.more === 1 ? "service is" : "services are"} not shown. Search to find one.
+                      </p>
+                    )}
+                  </div>
+                </Section>
+              )}
+              {query.trim() && !found.length && (
+                <div className="cx-empty muted" role="status">
+                  No connectors match your search.
+                  <button className="btn-text btn-small" onClick={() => setQuery("")}>
+                    Clear search
+                  </button>
+                </div>
+              )}
 
-                {state.slack && (
-                  <Section title="Messaging" note="Who can talk to your mates on Slack.">
-                    <div className="connector-apps"><SlackCard state={state} actions={actions} /></div>
-                  </Section>
-                )}
+              {state.slack && (
+                <Section title="Messaging" note="Who can talk to your mates on Slack.">
+                  <div className="connector-apps">
+                    <SlackCard state={state} actions={actions} />
+                  </div>
+                </Section>
+              )}
             </>
           )}
         </div>
       </div>
       {opened && (
         <ServiceSheet
-          service={opened} accounts={shown.filter((a) => a.signedOut || state.mcp[keyOf(a)]?.servers)} state={state} actions={actions} host={host} {...flowProps(opened)}
-          onConnect={(a) => start(opened, a)} onDone={() => setOpen(null)} onRecheck={() => setRecheck(serviceAccounts(opened).map(keyOf))}
+          service={opened}
+          accounts={shown.filter((a) => a.signedOut || state.mcp[keyOf(a)]?.servers)}
+          state={state}
+          actions={actions}
+          host={host}
+          {...flowProps(opened)}
+          onConnect={(a) => start(opened, a)}
+          onDone={() => setOpen(null)}
+          onRecheck={() => setRecheck(serviceAccounts(opened).map(keyOf))}
         />
       )}
       {adding && (
         <OwnServer
-          accounts={shown.filter((a) => !a.signedOut)} taken={services} onClose={() => setAdding(false)}
+          accounts={shown.filter((a) => !a.signedOut)}
+          taken={services}
+          onClose={() => setAdding(false)}
           onAdd={(name, url, account) => {
             const known = knownFor({ name, source: "user" });
-            const service: Service = { id: known?.id ?? serviceId(name), name: known?.name ?? name, about: known?.about ?? "", brand: known?.brand, known, entries: [] };
-            setFlows((f) => ({ ...f, [service.id]: { service, section: "available", targets: [{ kind: "add", account, server: name, url }], phase: "run", at: 0, skipped: [] } }));
+            const service: Service = {
+              id: known?.id ?? serviceId(name),
+              name: known?.name ?? name,
+              about: known?.about ?? "",
+              brand: known?.brand,
+              known,
+              entries: [],
+            };
+            setFlows((f) => ({
+              ...f,
+              [service.id]: { service, section: "available", targets: [{ kind: "add", account, server: name, url }], phase: "run", at: 0, skipped: [] },
+            }));
             setAdding(false);
           }}
         />
@@ -352,11 +488,17 @@ export function ServiceTile({ service, size = "lg" }: { service: Pick<Service, "
   const mark = service.brand ? BRAND_MARKS[service.brand] : undefined;
   if (!mark) {
     const tint = [...service.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 8, 0);
-    return <span className={`cx-tile cx-tile-${size} cx-tile-letter cx-tint-${tint}`} aria-hidden="true">{(service.name.match(/[A-Za-z0-9]/)?.[0] ?? "?").toUpperCase()}</span>;
+    return (
+      <span className={`cx-tile cx-tile-${size} cx-tile-letter cx-tint-${tint}`} aria-hidden="true">
+        {(service.name.match(/[A-Za-z0-9]/)?.[0] ?? "?").toUpperCase()}
+      </span>
+    );
   }
   return (
     <span className={`cx-tile cx-tile-${size} cx-brand-${service.brand}`} aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d={mark} /></svg>
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d={mark} />
+      </svg>
     </span>
   );
 }
@@ -377,7 +519,9 @@ function AccountMarks({ service, accounts }: { service: Service; accounts: Conne
         return (
           <span key={accountKey(a)} className={`cx-acct cx-acct-${tone}`} title={`${accountText(a)}: ${says}`}>
             <AccountMark account={a} size={12} />
-            <span className="sr-only">{accountText(a)}: {says}</span>
+            <span className="sr-only">
+              {accountText(a)}: {says}
+            </span>
           </span>
         );
       })}
@@ -414,9 +558,28 @@ function ServiceCard(props: CardProps) {
   const broken = accounts.map((a) => entryFor(service, a)).find((e) => e?.server.status === "failed");
   const retry = broken && targetFor(service, broken.account);
   const widgets = service.entries.some((e) => e.server.appTools > 0);
-  const state = flow && flow.phase !== "done" ? "busy" : service.entries.some((e) => e.server.status === "connected") && !broken ? "ok" : broken ? "bad" : service.entries.some((e) => e.server.status === "pending") ? "busy" : null;
+  const state =
+    flow && flow.phase !== "done"
+      ? "busy"
+      : service.entries.some((e) => e.server.status === "connected") && !broken
+        ? "ok"
+        : broken
+          ? "bad"
+          : service.entries.some((e) => e.server.status === "pending")
+            ? "busy"
+            : null;
   const waiting = props.asks.length > 0 && state !== "busy" && state !== "bad";
-  const label = waiting ? "Asked for" : state === "busy" ? (flow ? "Signing in" : "Connecting") : state === "ok" ? "Connected" : state === "bad" ? "Not working" : null;
+  const label = waiting
+    ? "Asked for"
+    : state === "busy"
+      ? flow
+        ? "Signing in"
+        : "Connecting"
+      : state === "ok"
+        ? "Connected"
+        : state === "bad"
+          ? "Not working"
+          : null;
   const own = service.entries.length > 0 && !service.known;
   return (
     <article className={`cx-card ${broken ? "cx-card-bad" : section === "needs" ? "cx-card-asked" : ""}`} aria-label={service.name}>
@@ -425,14 +588,32 @@ function ServiceCard(props: CardProps) {
         {label && <span className={`cx-state cx-state-${waiting ? "warn" : state}`}>{label}</span>}
       </div>
       <h3 className="cx-name">
-        <button className="cx-open" onClick={props.onOpen} aria-haspopup="dialog">{service.name}</button>
-        {widgets && <span className="connector-badge" title="Some of its tools come with a widget, such as a chart, shown in the thread">widgets</span>}
+        <button className="cx-open" onClick={props.onOpen} aria-haspopup="dialog">
+          {service.name}
+        </button>
+        {widgets && (
+          <span className="connector-badge" title="Some of its tools come with a widget, such as a chart, shown in the thread">
+            widgets
+          </span>
+        )}
       </h3>
-      {!flow && (broken?.server.error ? <p className="cx-err">{shortError(broken.server.error)}</p> : <p className="cx-desc muted">{service.about || (own ? `${displayName(service.entries[0].server).via}${service.entries[0].server.origin ? ` · ${originHost(service.entries[0].server.origin)}` : ""}` : "")}</p>)}
+      {!flow &&
+        (broken?.server.error ? (
+          <p className="cx-err">{shortError(broken.server.error)}</p>
+        ) : (
+          <p className="cx-desc muted">
+            {service.about ||
+              (own
+                ? `${displayName(service.entries[0].server).via}${service.entries[0].server.origin ? ` · ${originHost(service.entries[0].server.origin)}` : ""}`
+                : "")}
+          </p>
+        ))}
       {props.asks.map((a) => (
         <p key={a.requestId} className="cx-asked small">
           <span className="muted">Asked for by</span>
-          <button className="btn-text btn-small cx-asked-by" onClick={() => props.onSession(a.session.id)}>{a.session.title}</button>
+          <button className="btn-text btn-small cx-asked-by" onClick={() => props.onSession(a.session.id)}>
+            {a.session.title}
+          </button>
         </p>
       ))}
       {flow && <FlowPanel {...props} />}
@@ -441,9 +622,21 @@ function ServiceCard(props: CardProps) {
           <AccountMarks service={service} accounts={accounts} />
           <span className="cx-where muted small">{broken ? displayName(broken.server).via : whereText(service, accounts)}</span>
           <span className="spacer" />
-          {retry?.kind === "retry" && !flow && <button className="btn btn-small" onClick={() => props.onReconnect(retry)}>Retry</button>}
-          {!retry && !flow && props.asks.length > 0 && props.targets.length > 0 && <button className="btn-primary btn-small" onClick={props.onConnect} aria-label={`Connect ${service.name}`}>Connect</button>}
-          {!retry && !flow && !(props.asks.length > 0 && props.targets.length > 0) && <span className="cx-chev" aria-hidden="true"><Icon d={CHEVRON_RIGHT} size={14} /></span>}
+          {retry?.kind === "retry" && !flow && (
+            <button className="btn btn-small" onClick={() => props.onReconnect(retry)}>
+              Retry
+            </button>
+          )}
+          {!retry && !flow && props.asks.length > 0 && props.targets.length > 0 && (
+            <button className="btn-primary btn-small" onClick={props.onConnect} aria-label={`Connect ${service.name}`}>
+              Connect
+            </button>
+          )}
+          {!retry && !flow && !(props.asks.length > 0 && props.targets.length > 0) && (
+            <span className="cx-chev" aria-hidden="true">
+              <Icon d={CHEVRON_RIGHT} size={14} />
+            </span>
+          )}
         </div>
       )}
     </article>
@@ -459,13 +652,24 @@ function AvailableCard({ service, targets, onConnect, onOpen, accounts }: CardPr
     <div className="cx-avail" role="group" aria-label={service.name}>
       <ServiceTile service={service} size="md" />
       <span className="cx-avail-text">
-        <strong><button className="cx-open" onClick={onOpen} aria-haspopup="dialog">{service.name}</button></strong>
-        <span className="muted small">{service.about || (service.entries[0] ? displayName(service.entries[0].server).via : "")}{note ? ` · ${note}` : ""}</span>
+        <strong>
+          <button className="cx-open" onClick={onOpen} aria-haspopup="dialog">
+            {service.name}
+          </button>
+        </strong>
+        <span className="muted small">
+          {service.about || (service.entries[0] ? displayName(service.entries[0].server).via : "")}
+          {note ? ` · ${note}` : ""}
+        </span>
       </span>
       {targets.length > 0 ? (
-        <button className="btn btn-small" onClick={onConnect} aria-label={`Connect ${service.name}`}>Connect</button>
+        <button className="btn btn-small" onClick={onConnect} aria-label={`Connect ${service.name}`}>
+          Connect
+        </button>
       ) : link?.kind === "open" ? (
-        <a className="btn btn-small" href={link.url} target="_blank" rel="noreferrer" aria-label={`Connect ${service.name} on ChatGPT`}>Open <Icon d={OUT} size={11} /></a>
+        <a className="btn btn-small" href={link.url} target="_blank" rel="noreferrer" aria-label={`Connect ${service.name} on ChatGPT`}>
+          Open <Icon d={OUT} size={11} />
+        </a>
       ) : null}
     </div>
   );
@@ -488,9 +692,13 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
           </label>
         ))}
         <div className="cx-flow-actions">
-          <button className="btn-text btn-small" onClick={onClose}>Cancel</button>
+          <button className="btn-text btn-small" onClick={onClose}>
+            Cancel
+          </button>
           <span className="spacer" />
-          <button className="btn-primary btn-small" disabled={!left.length} onClick={onContinue}>Continue</button>
+          <button className="btn-primary btn-small" disabled={!left.length} onClick={onContinue}>
+            Continue
+          </button>
         </div>
       </div>
     );
@@ -500,7 +708,9 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
       <div className="cx-flow cx-flow-done" role="status">
         <Icon d={CHECK} size={13} />
         <span>Connected. Running sessions have it now.</span>
-        <button className="btn-text btn-small" onClick={onClose}>Dismiss</button>
+        <button className="btn-text btn-small" onClick={onClose}>
+          Dismiss
+        </button>
       </div>
     );
   }
@@ -509,7 +719,11 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
   const change = state.mcpChange[key];
   const auth = state.mcpAuth[key];
   const many = flow.targets.length > 1;
-  const who = many ? <span className="muted small cx-flow-who">{accountText(t.account)} · {flow.at + 1} of {flow.targets.length}</span> : null;
+  const who = many ? (
+    <span className="muted small cx-flow-who">
+      {accountText(t.account)} · {flow.at + 1} of {flow.targets.length}
+    </span>
+  ) : null;
   const failed = change?.state === "failed" ? change.error : auth?.state === "failed" ? (auth.error ?? "The sign-in failed.") : null;
   if (failed) {
     return (
@@ -517,26 +731,79 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
         {who}
         <span className="bad">{shortError(failed)}</span>
         <div className="cx-flow-actions">
-          <button className="btn btn-small" onClick={() => { actions.mcpAuthClear(host, t.account.engine, t.account.account, t.server); actions.mcpChangeClear(host, t.account.engine, t.account.account, t.server); onRetry(); }}>Try again</button>
-          {many && flow.at + 1 < flow.targets.length && <button className="btn-text btn-small" onClick={onSkip}>Skip this account</button>}
-          <button className="btn-text btn-small" onClick={onClose}>Dismiss</button>
+          <button
+            className="btn btn-small"
+            onClick={() => {
+              actions.mcpAuthClear(host, t.account.engine, t.account.account, t.server);
+              actions.mcpChangeClear(host, t.account.engine, t.account.account, t.server);
+              onRetry();
+            }}
+          >
+            Try again
+          </button>
+          {many && flow.at + 1 < flow.targets.length && (
+            <button className="btn-text btn-small" onClick={onSkip}>
+              Skip this account
+            </button>
+          )}
+          <button className="btn-text btn-small" onClick={onClose}>
+            Dismiss
+          </button>
         </div>
       </div>
     );
   }
   if (!auth || auth.state === "starting" || flow.step === "add") {
-    return <div className="cx-flow muted" role="status">{who}<span className="cx-spin-line"><span className="cx-spin" aria-hidden="true" />{flow.step === "add" ? `Adding ${flow.service.name}…` : "Getting the sign-in page…"}</span></div>;
+    return (
+      <div className="cx-flow muted" role="status">
+        {who}
+        <span className="cx-spin-line">
+          <span className="cx-spin" aria-hidden="true" />
+          {flow.step === "add" ? `Adding ${flow.service.name}…` : "Getting the sign-in page…"}
+        </span>
+      </div>
+    );
   }
-  if (auth.state === "sending") return <div className="cx-flow muted" role="status">{who}<span className="cx-spin-line"><span className="cx-spin" aria-hidden="true" />Finishing the sign-in…</span></div>;
+  if (auth.state === "sending")
+    return (
+      <div className="cx-flow muted" role="status">
+        {who}
+        <span className="cx-spin-line">
+          <span className="cx-spin" aria-hidden="true" />
+          Finishing the sign-in…
+        </span>
+      </div>
+    );
   return (
     <div className="cx-flow">
       {who}
-      <SignIn auth={auth} name={flow.service.name} host={host} hostLabel={hostName(state, host)} onPaste={(url) => actions.mcpCallback(host, t.account.engine, t.account.account, t.server, url)} onClose={onClose} />
+      <SignIn
+        auth={auth}
+        name={flow.service.name}
+        host={host}
+        hostLabel={hostName(state, host)}
+        onPaste={(url) => actions.mcpCallback(host, t.account.engine, t.account.account, t.server, url)}
+        onClose={onClose}
+      />
     </div>
   );
 }
 
-export function SignIn({ auth, name, host, hostLabel, onPaste, onClose }: { auth: McpAuthState; name: string; host: string; hostLabel: string; onPaste(url: string): void; onClose(): void }) {
+export function SignIn({
+  auth,
+  name,
+  host,
+  hostLabel,
+  onPaste,
+  onClose,
+}: {
+  auth: McpAuthState;
+  name: string;
+  host: string;
+  hostLabel: string;
+  onPaste(url: string): void;
+  onClose(): void;
+}) {
   const [url, setUrl] = useState("");
   return (
     <>
@@ -555,19 +822,33 @@ export function SignIn({ auth, name, host, hostLabel, onPaste, onClose }: { auth
             if (url.trim()) onPaste(url.trim());
           }}
         >
-          <input className="field" aria-label="Address of the page that did not load" placeholder="http://localhost:…/callback?code=…" value={url} onChange={(e) => setUrl(e.target.value)} />
-          <button className="btn btn-small" disabled={!url.trim()}>Finish</button>
+          <input
+            className="field"
+            aria-label="Address of the page that did not load"
+            placeholder="http://localhost:…/callback?code=…"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+          />
+          <button className="btn btn-small" disabled={!url.trim()}>
+            Finish
+          </button>
         </form>
       )}
       <div className="cx-flow-actions">
-        <a className="btn-primary btn-small" href={auth.url} target="_blank" rel="noreferrer">Open the sign-in page <Icon d={OUT} size={11} /></a>
-        <button className="btn-text btn-small" onClick={onClose}>Cancel</button>
+        <a className="btn-primary btn-small" href={auth.url} target="_blank" rel="noreferrer">
+          Open the sign-in page <Icon d={OUT} size={11} />
+        </a>
+        <button className="btn-text btn-small" onClick={onClose}>
+          Cancel
+        </button>
       </div>
     </>
   );
 }
 
-function ServiceSheet(props: FlowProps & { service: Service; accounts: ConnectorAccount[]; onConnect(account: ConnectorAccount): void; onDone(): void; onRecheck(): void }) {
+function ServiceSheet(
+  props: FlowProps & { service: Service; accounts: ConnectorAccount[]; onConnect(account: ConnectorAccount): void; onDone(): void; onRecheck(): void },
+) {
   const { service, accounts, state, actions, host, flow } = props;
   useEscape(true, props.onDone);
   const sheet = useRef<HTMLElement>(null);
@@ -578,7 +859,11 @@ function ServiceSheet(props: FlowProps & { service: Service; accounts: Connector
   }, []);
   const tools = Math.max(0, ...service.entries.map((e) => e.server.tools));
   const origin = service.entries.find((e) => e.server.origin)?.server.origin ?? (service.known?.url ? new URL(service.known.url).origin : undefined);
-  const facts = [origin && originHost(origin), tools > 0 && `${tools} ${tools === 1 ? "tool" : "tools"}`, service.entries.some((e) => e.server.appTools > 0) && "widgets"].filter(Boolean);
+  const facts = [
+    origin && originHost(origin),
+    tools > 0 && `${tools} ${tools === 1 ? "tool" : "tools"}`,
+    service.entries.some((e) => e.server.appTools > 0) && "widgets",
+  ].filter(Boolean);
   return (
     <div className="cx-sheet-backdrop" onMouseDown={(e) => e.target === e.currentTarget && props.onDone()}>
       <aside ref={sheet} className="cx-sheet" role="dialog" aria-modal="true" aria-label={service.name} tabIndex={-1}>
@@ -589,28 +874,59 @@ function ServiceSheet(props: FlowProps & { service: Service; accounts: Connector
             {service.about && <p className="muted">{service.about}</p>}
             {facts.length > 0 && <p className="muted small">{facts.join(" · ")}</p>}
           </div>
-          <button className="btn-icon" aria-label={`Close ${service.name}`} onClick={props.onDone}><Icon d={CLOSE} size={14} /></button>
+          <button className="btn-icon" aria-label={`Close ${service.name}`} onClick={props.onDone}>
+            <Icon d={CLOSE} size={14} />
+          </button>
         </header>
         <div className="cx-sheet-scroll">
           <section className="cx-sheet-sec" aria-label="Accounts">
             <h3>Accounts on {hostName(state, host)}</h3>
             <p className="muted small">Each account signs in on its own. A session uses the account it runs on.</p>
             <ul className="cx-rows">
-              {accounts.map((a) => <AccountRow key={accountKey(a)} account={a} service={service} state={state} actions={actions} host={host} busy={!!flow && flow.phase !== "done"} onConnect={() => props.onConnect(a)} />)}
+              {accounts.map((a) => (
+                <AccountRow
+                  key={accountKey(a)}
+                  account={a}
+                  service={service}
+                  state={state}
+                  actions={actions}
+                  host={host}
+                  busy={!!flow && flow.phase !== "done"}
+                  onConnect={() => props.onConnect(a)}
+                />
+              ))}
             </ul>
             {flow && <FlowPanel {...props} />}
           </section>
           <WhoMayUse service={service} state={state} actions={actions} host={host} />
         </div>
         <footer className="cx-sheet-foot">
-          <button className="btn-text btn-small" onClick={props.onRecheck}>Check again</button>
+          <button className="btn-text btn-small" onClick={props.onRecheck}>
+            Check again
+          </button>
         </footer>
       </aside>
     </div>
   );
 }
 
-function AccountRow({ account, service, state, actions, host, busy, onConnect }: { account: ConnectorAccount; service: Service; state: State; actions: Actions; host: string; busy: boolean; onConnect(): void }) {
+function AccountRow({
+  account,
+  service,
+  state,
+  actions,
+  host,
+  busy,
+  onConnect,
+}: {
+  account: ConnectorAccount;
+  service: Service;
+  state: State;
+  actions: Actions;
+  host: string;
+  busy: boolean;
+  onConnect(): void;
+}) {
   const entry = entryFor(service, account);
   const target = targetFor(service, account);
   const [confirm, setConfirm] = useState(false);
@@ -619,18 +935,35 @@ function AccountRow({ account, service, state, actions, host, busy, onConnect }:
   const via = account.signedOut ? "logged out" : entry ? displayName(entry.server).via : "not added";
   return (
     <li className="cx-row">
-      <span className="cx-row-mark"><AccountMark account={account} size={15} /></span>
+      <span className="cx-row-mark">
+        <AccountMark account={account} size={15} />
+      </span>
       <span className="cx-row-name">
         <strong>{account.engine === "crew" || account.account === DEFAULT_ACCOUNT ? account.engineName : account.name}</strong>
-        <span className="muted small">{account.engine === "crew" ? "held by Crew" : account.account === DEFAULT_ACCOUNT ? via : `${account.engineName} · ${via}`}</span>
+        <span className="muted small">
+          {account.engine === "crew" ? "held by Crew" : account.account === DEFAULT_ACCOUNT ? via : `${account.engineName} · ${via}`}
+        </span>
         {status === "failed" && entry?.server.error && <span className="bad small">{shortError(entry.server.error)}</span>}
         {change?.state === "failed" && <span className="bad small">{change.error}</span>}
       </span>
       {status && status !== "needs-auth" && <span className={`cx-row-state small cx-row-${status}`}>{STATUS_LABEL[status] ?? status}</span>}
-      {(target?.kind === "auth" || target?.kind === "add") && <button className="btn btn-small" disabled={busy} onClick={onConnect} aria-label={`Connect ${service.name} for ${accountText(account)}`}>Connect</button>}
-      {target?.kind === "open" && <a className="btn btn-small" href={target.url} target="_blank" rel="noreferrer">Connect on ChatGPT</a>}
-      {target?.kind === "retry" && <button className="btn btn-small" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>Retry</button>}
-      {entry && removable(entry.server) &&
+      {(target?.kind === "auth" || target?.kind === "add") && (
+        <button className="btn btn-small" disabled={busy} onClick={onConnect} aria-label={`Connect ${service.name} for ${accountText(account)}`}>
+          Connect
+        </button>
+      )}
+      {target?.kind === "open" && (
+        <a className="btn btn-small" href={target.url} target="_blank" rel="noreferrer">
+          Connect on ChatGPT
+        </a>
+      )}
+      {target?.kind === "retry" && (
+        <button className="btn btn-small" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>
+          Retry
+        </button>
+      )}
+      {entry &&
+        removable(entry.server) &&
         (change?.state === "removing" ? (
           <span className="muted small">Removing…</span>
         ) : (
@@ -685,8 +1018,20 @@ function WhoMayUse({ service, state, actions, host }: { service: Service; state:
           return (
             <li key={a.id} className="cx-row">
               <AgentAvatar agent={a} size="sm" still />
-              <span className="cx-row-name"><strong>{a.name}</strong><span className="muted small">{r.names.length ? "Agent" : "Agent · not on its account"}</span></span>
-              <button className="switch" role="switch" aria-checked={r.on} aria-label={`${a.name} may use ${service.name}`} disabled={!r.names.length || saving === a.id} onClick={r.toggle}><span className="switch-knob" /></button>
+              <span className="cx-row-name">
+                <strong>{a.name}</strong>
+                <span className="muted small">{r.names.length ? "Agent" : "Agent · not on its account"}</span>
+              </span>
+              <button
+                className="switch"
+                role="switch"
+                aria-checked={r.on}
+                aria-label={`${a.name} may use ${service.name}`}
+                disabled={!r.names.length || saving === a.id}
+                onClick={r.toggle}
+              >
+                <span className="switch-knob" />
+              </button>
             </li>
           );
         })}
@@ -694,49 +1039,101 @@ function WhoMayUse({ service, state, actions, host }: { service: Service; state:
           const r = row(a.id, a, (mcp) => actions.saveAutomation(host, { ...a, mcp }));
           return (
             <li key={a.id} className="cx-row">
-              <span className="cx-row-mark"><Icon d={CLOCK} size={14} /></span>
-              <span className="cx-row-name"><strong>{a.name}</strong><span className="muted small">{r.names.length ? "Automation" : "Automation · not on its account"}</span></span>
-              <button className="switch" role="switch" aria-checked={r.on} aria-label={`${a.name} may use ${service.name}`} disabled={!r.names.length || saving === a.id} onClick={r.toggle}><span className="switch-knob" /></button>
+              <span className="cx-row-mark">
+                <Icon d={CLOCK} size={14} />
+              </span>
+              <span className="cx-row-name">
+                <strong>{a.name}</strong>
+                <span className="muted small">{r.names.length ? "Automation" : "Automation · not on its account"}</span>
+              </span>
+              <button
+                className="switch"
+                role="switch"
+                aria-checked={r.on}
+                aria-label={`${a.name} may use ${service.name}`}
+                disabled={!r.names.length || saving === a.id}
+                onClick={r.toggle}
+              >
+                <span className="switch-knob" />
+              </button>
             </li>
           );
         })}
       </ul>
-      {error && <p className="bad small" role="alert">{error}</p>}
+      {error && (
+        <p className="bad small" role="alert">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
 
-function OwnServer({ accounts, taken, onAdd, onClose }: { accounts: ConnectorAccount[]; taken: Service[]; onAdd(name: string, url: string, account: ConnectorAccount): void; onClose(): void }) {
+function OwnServer({
+  accounts,
+  taken,
+  onAdd,
+  onClose,
+}: {
+  accounts: ConnectorAccount[];
+  taken: Service[];
+  onAdd(name: string, url: string, account: ConnectorAccount): void;
+  onClose(): void;
+}) {
   useEscape(true, onClose);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [where, setWhere] = useState(accounts[0] ? accountKey(accounts[0]) : "");
   const account = accounts.find((a) => accountKey(a) === where) ?? accounts[0];
-  const problem = name || url ? (newServerProblem(name.trim(), url.trim(), account?.engine === "crew") ?? (taken.some((s) => s.entries.some((e) => accountKey(e.account) === where && e.server.name.toLowerCase() === name.trim().toLowerCase())) ? "That account already has a connector with this name." : null)) : null;
+  const problem =
+    name || url
+      ? (newServerProblem(name.trim(), url.trim(), account?.engine === "crew") ??
+        (taken.some((s) => s.entries.some((e) => accountKey(e.account) === where && e.server.name.toLowerCase() === name.trim().toLowerCase()))
+          ? "That account already has a connector with this name."
+          : null))
+      : null;
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
-        className="modal cx-own" role="dialog" aria-modal="true" aria-label="Add your own server"
+        className="modal cx-own"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Add your own server"
         onSubmit={(e) => {
           e.preventDefault();
           if (account && name.trim() && url.trim() && !problem) onAdd(name.trim(), url.trim(), account);
         }}
       >
-        <div className="modal-head"><h2>Add your own server</h2></div>
+        <div className="modal-head">
+          <h2>Add your own server</h2>
+        </div>
         <p className="muted">A remote MCP server that signs in with OAuth. It is added to one account’s own config, then signed in.</p>
         <input className="field" aria-label="Connector name" placeholder="Name" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
         <input className="field" aria-label="Connector address" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
         {accounts.length > 1 && (
           <div className="cx-own-where">
             <span className="muted small">Add it to</span>
-            <SelectPicker label="Account for the new connector" value={where} onChange={setWhere} options={accounts.map((a) => ({ value: accountKey(a), label: accountText(a) }))} />
+            <SelectPicker
+              label="Account for the new connector"
+              value={where}
+              onChange={setWhere}
+              options={accounts.map((a) => ({ value: accountKey(a), label: accountText(a) }))}
+            />
           </div>
         )}
-        {problem && <span className="muted small" role="status">{problem}</span>}
+        {problem && (
+          <span className="muted small" role="status">
+            {problem}
+          </span>
+        )}
         <div className="row">
           <span className="spacer" />
-          <button type="button" className="btn-text" onClick={onClose}>Cancel</button>
-          <button className="btn-primary" disabled={!account || !name.trim() || !url.trim() || !!problem}>Add and sign in</button>
+          <button type="button" className="btn-text" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn-primary" disabled={!account || !name.trim() || !url.trim() || !!problem}>
+            Add and sign in
+          </button>
         </div>
       </form>
     </div>

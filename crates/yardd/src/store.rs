@@ -74,9 +74,7 @@ pub fn open(dir: &Path) -> Result<(Store, Vec<Loaded>)> {
     let path = dir.join("yard.db");
     let conn = Connection::open(&path).with_context(|| format!("could not open {}", path.display()))?;
     conn.execute_batch(SCHEMA)?;
-    let has_transient = conn
-        .prepare("SELECT 1 FROM pragma_table_info('events') WHERE name = 'transient'")?
-        .exists([])?;
+    let has_transient = conn.prepare("SELECT 1 FROM pragma_table_info('events') WHERE name = 'transient'")?.exists([])?;
     if !has_transient {
         conn.execute_batch("ALTER TABLE events ADD COLUMN transient INTEGER NOT NULL DEFAULT 0")?;
     }
@@ -86,9 +84,7 @@ pub fn open(dir: &Path) -> Result<(Store, Vec<Loaded>)> {
     let (tx, rx) = mpsc::channel::<Op>();
     let acker: Acker = Arc::default();
     let writer_acker = acker.clone();
-    std::thread::Builder::new()
-        .name("yard-store".into())
-        .spawn(move || writer(conn, rx, writer_acker))?;
+    std::thread::Builder::new().name("yard-store".into()).spawn(move || writer(conn, rx, writer_acker))?;
     Ok((Store { tx, acker, live: Mutex::new(Some(live)) }, loaded))
 }
 
@@ -198,10 +194,7 @@ fn write(conn: &mut Connection, batch: Vec<Op>, flushed: &mut Vec<mpsc::Sender<(
                 txn.execute("UPDATE sessions SET engine_ref = ?2 WHERE id = ?1", params![sid, engine_ref])?;
             }
             Op::Event(sid, event, transient) => {
-                txn.execute(
-                    "INSERT INTO events (session_id, event, transient) VALUES (?1, ?2, ?3)",
-                    params![sid, event.to_string(), transient as i64],
-                )?;
+                txn.execute("INSERT INTO events (session_id, event, transient) VALUES (?1, ?2, ?3)", params![sid, event.to_string(), transient as i64])?;
             }
             Op::DropTransient(sid) => {
                 txn.execute("DELETE FROM events WHERE session_id = ?1 AND transient = 1", [&sid])?;

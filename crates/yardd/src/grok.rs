@@ -183,9 +183,8 @@ pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     if let Ok(home) = std::env::var("HOME") {
         cmd.current_dir(home);
     }
-    let answer = tokio::time::timeout(Duration::from_secs(30), ask_once(cmd, BILLING))
-        .await
-        .map_err(|_| anyhow::anyhow!("Grok did not answer within 30 s"))??;
+    let answer =
+        tokio::time::timeout(Duration::from_secs(30), ask_once(cmd, BILLING)).await.map_err(|_| anyhow::anyhow!("Grok did not answer within 30 s"))??;
     store_usage(app, account, &answer)
 }
 
@@ -280,10 +279,7 @@ mod tests {
     #[test]
     fn the_device_link_and_code_come_out_of_the_cli_output() {
         let text = "\r\nTo sign in, open this URL in your browser:\r\n\r\n  https://accounts.x.ai/oauth2/device?user_code=ABCD-EFGH\r\n\r\n  (Could not open browser automatically — open the URL above manually.)\r\n\r\nConfirm this code in your browser:\r\n\r\n  ABCD-EFGH\r\n\r\nWaiting for authorization...\r\n";
-        assert_eq!(
-            device_prompt(text),
-            Some(("https://accounts.x.ai/oauth2/device?user_code=ABCD-EFGH".into(), "ABCD-EFGH".into()))
-        );
+        assert_eq!(device_prompt(text), Some(("https://accounts.x.ai/oauth2/device?user_code=ABCD-EFGH".into(), "ABCD-EFGH".into())));
         assert_eq!(device_prompt("open https://accounts.x.ai/oauth2/dev"), None);
     }
 

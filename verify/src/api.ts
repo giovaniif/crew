@@ -26,7 +26,7 @@ export async function api(a: Args): Promise<Result> {
   const name = str(a, "iso", DEFAULT_ISO)!;
   const iso = loadIso(name);
   const vars = loadVars(name);
-  if (!a.pos[0]) throw new Usage("api needs an op as JSON, e.g. '{\"op\":\"session.open\",\"sessionId\":\"{{sid_echo}}\"}'");
+  if (!a.pos[0]) throw new Usage('api needs an op as JSON, e.g. \'{"op":"session.open","sessionId":"{{sid_echo}}"}\'');
   const msg = parseJsonArg(substitute(a.pos[0], vars), "the op");
   if (typeof msg.op !== "string") throw new Usage("the op needs an `op` field");
   const spends = SPENDING.has(msg.op) || (msg.op === "artifact.edit" && msg.sendNow === true);
@@ -36,7 +36,11 @@ export async function api(a: Args): Promise<Result> {
     const model = msg.model ?? sid?.model;
     const effort = msg.effort ?? sid?.effort;
     if (engine !== CHEAP.engine || model !== CHEAP.model || effort !== CHEAP.effort)
-      fail("spend-refused", `real engines: only ${CHEAP.engine} ${CHEAP.model} ${CHEAP.effort} turns run without --allow-spend`, "use the fake engines (the default), or the cheap Codex model");
+      fail(
+        "spend-refused",
+        `real engines: only ${CHEAP.engine} ${CHEAP.model} ${CHEAP.effort} turns run without --allow-spend`,
+        "use the fake engines (the default), or the cheap Codex model",
+      );
   }
   const wantText = str(a, "wait");
   const want = wantText ? parseJsonArg(substitute(wantText, vars), "--wait") : null;

@@ -1,41 +1,41 @@
 mod accounts;
+mod acp;
 mod agent_tools;
-mod board;
-mod board_tools;
 mod agents;
 mod approvals;
 mod artifacts;
-mod acp;
 mod attachments;
 mod automations;
+mod board;
+mod board_tools;
 mod claude;
-mod design;
 mod codex;
+mod design;
 mod engines;
 mod files;
 mod git;
 mod google;
 mod grok;
+mod guard;
 mod handoff;
 mod held;
-mod guard;
 mod hosts;
 mod import;
 mod keeper;
 mod kept;
 mod login;
+mod markdown_file;
 mod mcp;
 mod mermaid;
-mod markdown_file;
 mod mobile;
 mod naming;
-mod origins;
 mod opencode;
+mod origins;
 mod pr;
 mod pressure;
 mod private;
-mod push;
 mod pty;
+mod push;
 mod release;
 mod remote;
 mod review;
@@ -93,10 +93,7 @@ async fn main() -> anyhow::Result<()> {
         let args: Vec<String> = std::env::args().skip(2).collect();
         return keeper::main(&args).await;
     }
-    let port: u16 = std::env::var("YARD_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(DEFAULT_PORT);
+    let port: u16 = std::env::var("YARD_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT);
     let binds = parse_binds(&std::env::var("YARD_BIND").unwrap_or_default())?;
     let root: PathBuf = match std::env::var("YARD_ROOT") {
         Ok(p) => PathBuf::from(p),

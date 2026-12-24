@@ -1,5 +1,17 @@
 import { describe as group, expect, test } from "bun:test";
-import { decodeText, delimiterFor, describe, imageMime, linkedLine, parseDelimited, PREVIEW_MAX_BYTES, previewKind, relativeTo, shortPath, tableView } from "./filePreview";
+import {
+  decodeText,
+  delimiterFor,
+  describe,
+  imageMime,
+  linkedLine,
+  parseDelimited,
+  PREVIEW_MAX_BYTES,
+  previewKind,
+  relativeTo,
+  shortPath,
+  tableView,
+} from "./filePreview";
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 
@@ -60,7 +72,12 @@ group("parseDelimited", () => {
 
 group("tableView", () => {
   test("header, limited rows, full count and number columns", () => {
-    const all = [["org", "name", "users", "growth"], ["1", "A", "1,200", "4.5%"], ["2", "B", "", "-3%"], ["3", "C", "17", "n/a"]];
+    const all = [
+      ["org", "name", "users", "growth"],
+      ["1", "A", "1,200", "4.5%"],
+      ["2", "B", "", "-3%"],
+      ["3", "C", "17", "n/a"],
+    ];
     const view = tableView(all, 2);
     expect(view.header).toEqual(["org", "name", "users", "growth"]);
     expect(view.rows).toHaveLength(2);

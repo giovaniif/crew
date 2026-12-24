@@ -1,13 +1,4 @@
-import type {
-  ActivityPart,
-  MessagePart,
-  SubagentHandle,
-  SubagentStatus,
-  ToolCallPart,
-  ToolCallState,
-  ToolResultPart,
-  UIMessage,
-} from "@tanstack/ai-client";
+import type { ActivityPart, MessagePart, SubagentHandle, SubagentStatus, ToolCallPart, ToolCallState, ToolResultPart, UIMessage } from "@tanstack/ai-client";
 import type { ChatUIHost } from "@tanstack/ai-react/ui";
 import type { ToolItem } from "../protocol";
 import { didNotRun, stepCategory, type ActivityItem, type StepCategory } from "../thread";
@@ -113,7 +104,7 @@ export function entriesToUIMessage(id: string, entries: ActivityItem[]): UIMessa
         content: entry.output ?? "",
         state: entry.state === "failed" || didNotRun(entry) ? "error" : "complete",
         outcome: entry.asked === "denied" ? "denied" : entry.asked === "unanswered" ? "cancelled" : undefined,
-        error: entry.state === "failed" ? (entry.output || "Failed") : undefined,
+        error: entry.state === "failed" ? entry.output || "Failed" : undefined,
       };
       parts.push(resultPart);
     }

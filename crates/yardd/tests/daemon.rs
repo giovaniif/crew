@@ -44,11 +44,7 @@ async fn snapshot_has_its_shape_and_the_fake_models() {
             { "id": "fake-deep", "name": "Fake Deep", "efforts": ["medium", "xhigh"], "defaultEffort": "medium", "isDefault": false },
         ])
     );
-    let usage = c
-        .wait_for("codex usage from the fake", |m| {
-            (m["op"] == "usage" || m["op"] == "snapshot") && !m["usage"]["codex"].is_null()
-        })
-        .await;
+    let usage = c.wait_for("codex usage from the fake", |m| (m["op"] == "usage" || m["op"] == "snapshot") && !m["usage"]["codex"].is_null()).await;
     assert_eq!(usage["usage"]["codex"]["primary"]["usedPercent"], 12);
 }
 
@@ -66,7 +62,10 @@ async fn claude_models_are_what_each_account_reports() {
     let efforts = json!(["low", "medium", "high", "xhigh", "max"]);
     let got = c.wait_for("the models Claude reports", |m| !claude_ids(m).is_empty() && m["models"]["claude"][0]["isDefault"] == true).await;
     assert_eq!(claude_ids(&got), ["claude-opus-5-5", "claude-fable-5-2", "claude-sonnet-5-5", "claude-haiku-5-5"]);
-    assert_eq!(got["models"]["claude"][0], json!({ "id": "claude-opus-5-5", "name": "Opus 5.5", "efforts": efforts, "defaultEffort": "high", "isDefault": true }));
+    assert_eq!(
+        got["models"]["claude"][0],
+        json!({ "id": "claude-opus-5-5", "name": "Opus 5.5", "efforts": efforts, "defaultEffort": "high", "isDefault": true })
+    );
     assert_eq!(got["models"]["claude"][1], json!({ "id": "claude-fable-5-2", "name": "Fable 5.2", "efforts": efforts, "defaultEffort": "high" }));
     assert!(c.log.iter().all(|m| m["op"] != "event"), "no turn ran");
     let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap();
@@ -163,15 +162,7 @@ async fn a_plain_turn_streams_then_completes() {
     let events = c.events(&sid);
     assert_eq!(
         types(&events),
-        [
-            "user_message",
-            "turn_started",
-            "assistant_delta",
-            "assistant_delta",
-            "assistant_delta",
-            "assistant_message",
-            "turn_completed"
-        ]
+        ["user_message", "turn_started", "assistant_delta", "assistant_delta", "assistant_delta", "assistant_message", "turn_completed"]
     );
     assert_eq!(events[0]["text"], "say hello");
     let streamed: String = events.iter().filter(|e| e["type"] == "assistant_delta").map(|e| e["text"].as_str().unwrap()).collect();
@@ -240,8 +231,7 @@ async fn approval_allow_runs_the_command() {
     assert!(req["at"].is_u64(), "an approval carries yardd's clock: {req}");
     c.wait_status(&sid, "needs_approval").await;
 
-    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" }))
-        .await;
+    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" })).await;
     let resolved = c.wait_event(&sid, "approval_resolved", 0).await;
     assert_eq!(resolved["decision"], "allow");
     assert!(resolved["at"].is_u64(), "its answer too: {resolved}");
@@ -267,8 +257,7 @@ async fn an_answered_approval_is_logged_before_the_engine_moves_on() {
         asks.push((sid, req["requestId"].clone()));
     }
     for (sid, request_id) in &asks {
-        c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": request_id, "decision": "allow" }))
-            .await;
+        c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": request_id, "decision": "allow" })).await;
     }
     for (sid, _) in &asks {
         c.wait_turn_done(sid, 0).await;
@@ -280,10 +269,7 @@ async fn an_answered_approval_is_logged_before_the_engine_moves_on() {
     let fresh = d.client().await;
     for (sid, _) in &asks {
         let events = c.events(sid);
-        let order: Vec<&str> = types(&events)
-            .into_iter()
-            .filter(|t| ["approval_resolved", "tool_completed", "turn_completed"].contains(t))
-            .collect();
+        let order: Vec<&str> = types(&events).into_iter().filter(|t| ["approval_resolved", "tool_completed", "turn_completed"].contains(t)).collect();
         assert_eq!(order, ["approval_resolved", "tool_completed", "turn_completed"], "{sid}");
         assert_eq!(c.statuses(sid).last().map(String::as_str), Some("idle"), "what the client heard for {sid}");
         assert_eq!(meta_of(&fresh, sid)["status"], "idle", "the daemon's own status for {sid}");
@@ -298,8 +284,7 @@ async fn approval_deny_declines_the_command() {
     let sid = c.create(&sb.folder("proj"), "[cmd] run it", json!({})).await;
 
     let req = c.wait_event(&sid, "approval_request", 0).await;
-    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "deny" }))
-        .await;
+    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "deny" })).await;
     let tool = c.wait_event(&sid, "tool_completed", 0).await;
     assert_eq!(tool["ok"], false);
     assert_eq!(tool["note"], "declined");
@@ -308,8 +293,7 @@ async fn approval_deny_declines_the_command() {
     c.wait_status(&sid, "idle").await;
 
     let from = c.mark();
-    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" }))
-        .await;
+    c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" })).await;
     assert!(c.wait_error(from, "session.approve").await.contains("no longer pending"));
 }
 
@@ -395,7 +379,10 @@ async fn a_queued_message_can_be_taken_back_to_edit() {
     let back = c.wait_after(from, "the taken message", |m| m["op"] == "queue.returned" && m["sessionId"] == sid).await;
     assert_eq!(back["text"], "fix the typo");
     assert_eq!(back["id"], id);
-    c.wait_after(from, "the empty queue", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().map_or(true, |p| p.is_empty())).await;
+    c.wait_after(from, "the empty queue", |m| {
+        m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().map_or(true, |p| p.is_empty())
+    })
+    .await;
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
 }
 
@@ -408,8 +395,12 @@ async fn codex_speed_is_used_for_new_turns_and_survives_restarts() {
     let sid = c.create(&sb.folder("proj"), "first", json!({ "serviceTier": "ultrafast" })).await;
     c.wait_turn_done(&sid, 0).await;
     let tier = || {
-        fs::read_to_string(sb.fake_state().join("turn-inputs.jsonl")).unwrap()
-            .lines().last().map(|line| serde_json::from_str::<Value>(line).unwrap()["serviceTierForTurn"].clone()).unwrap()
+        fs::read_to_string(sb.fake_state().join("turn-inputs.jsonl"))
+            .unwrap()
+            .lines()
+            .last()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap()["serviceTierForTurn"].clone())
+            .unwrap()
     };
     assert_eq!(tier(), "ultrafast");
     c.send(json!({ "op": "session.setServiceTier", "sessionId": sid, "serviceTier": "default" })).await;
@@ -438,10 +429,13 @@ async fn codex_subagent_activity_keeps_one_agent_and_its_report() {
     let started: Vec<_> = events.iter().filter(|ev| ev["type"] == "tool_started" && ev["agent"] == "Codex").collect();
     assert_eq!(started.len(), 1, "{events:?}");
     assert_eq!(started[0]["detail"], "TEST-check the migration");
-    assert!(events.iter().any(|ev| ev["type"] == "tool_completed"
-        && ev["itemId"] == started[0]["itemId"]
-        && ev["ok"] == true
-        && ev["output"] == "TEST-Codex subagent report"), "{events:?}");
+    assert!(
+        events.iter().any(|ev| ev["type"] == "tool_completed"
+            && ev["itemId"] == started[0]["itemId"]
+            && ev["ok"] == true
+            && ev["output"] == "TEST-Codex subagent report"),
+        "{events:?}"
+    );
 }
 
 #[tokio::test]
@@ -497,7 +491,8 @@ async fn messages_after_the_last_step_go_together_as_the_next_turn() {
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-one" })).await;
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-two" })).await;
 
-    c.wait_for("the combined reply", |m| is_event(m, &sid) && m["event"]["type"] == "assistant_message" && m["event"]["text"] == "Echo: TEST-one\n\nTEST-two").await;
+    c.wait_for("the combined reply", |m| is_event(m, &sid) && m["event"]["type"] == "assistant_message" && m["event"]["text"] == "Echo: TEST-one\n\nTEST-two")
+        .await;
     let after = c.next_seq(&sid);
     c.wait_for("the second turn's end", |m| is_event(m, &sid) && m["event"]["type"] == "turn_completed" && m["seq"].as_u64() >= Some(after)).await;
     assert_eq!(user_texts(&c, &sid), ["[tail] TEST-go", "TEST-one\n\nTEST-two"]);
@@ -932,8 +927,7 @@ async fn handoff_to_the_same_target_or_mid_turn_is_refused() {
     c.wait_event(&sid, "assistant_delta", 0).await;
 
     let from = c.mark();
-    c.send(json!({ "op": "session.handoff", "sessionId": sid, "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" }))
-        .await;
+    c.send(json!({ "op": "session.handoff", "sessionId": sid, "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
     assert_eq!(c.wait_error(from, "session.handoff").await, "stop the running turn before handing off");
 
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
@@ -941,8 +935,7 @@ async fn handoff_to_the_same_target_or_mid_turn_is_refused() {
     c.wait_status(&sid, "idle").await;
 
     let from = c.mark();
-    c.send(json!({ "op": "session.handoff", "sessionId": sid, "engine": "codex", "model": "fake-fast", "effort": "low" }))
-        .await;
+    c.send(json!({ "op": "session.handoff", "sessionId": sid, "engine": "codex", "model": "fake-fast", "effort": "low" })).await;
     assert!(c.wait_error(from, "session.handoff").await.contains("already runs on Codex"));
     assert!(!c.log.iter().any(|m| m["op"] == "created" && m["sessionId"] != sid));
 }
@@ -978,17 +971,13 @@ async fn handoff_keeps_the_sidebar_group() {
     c.wait_turn_done(&sid, 0).await;
     c.wait_status(&sid, "idle").await;
     c.send(json!({ "op": "session.update", "sessionId": sid, "group": "TEST-grp" })).await;
-    c.wait_for("the group saved", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["group"] == "TEST-grp")
-        .await;
+    c.wait_for("the group saved", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["group"] == "TEST-grp").await;
 
     let from = c.mark();
-    c.send(json!({ "op": "session.handoff", "sessionId": sid, "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" }))
-        .await;
+    c.send(json!({ "op": "session.handoff", "sessionId": sid, "engine": "claude", "model": "claude-haiku-5-5", "effort": "low" })).await;
     let created = c.wait_after(from, "created", |m| m["op"] == "created").await;
     let new_sid = created["sessionId"].as_str().unwrap().to_string();
-    let meta = c
-        .wait_for("the new session's meta", |m| m["op"] == "session" && m["session"]["id"] == new_sid && m["session"]["parent"] == sid)
-        .await;
+    let meta = c.wait_for("the new session's meta", |m| m["op"] == "session" && m["session"]["id"] == new_sid && m["session"]["parent"] == sid).await;
     assert_eq!(meta["session"]["group"], "TEST-grp");
 
     let note = |events: Vec<Value>| events.into_iter().find(|e| e["type"] == "note").expect("a hand-off note");
@@ -1003,9 +992,15 @@ async fn linked_sessions_reject_cycles_and_keep_the_link_after_restart() {
     let mut c = d.client().await;
     let parent = c.create(&sb.folder("parent"), "TEST-PR review plan", json!({})).await;
     c.wait_turn_done(&parent, 0).await;
-    let child = c.create(&sb.folder("child"), "TEST-review the diff", json!({
-        "engine": "claude", "model": "claude-haiku-5-5", "parent": parent,
-    })).await;
+    let child = c
+        .create(
+            &sb.folder("child"),
+            "TEST-review the diff",
+            json!({
+                "engine": "claude", "model": "claude-haiku-5-5", "parent": parent,
+            }),
+        )
+        .await;
     c.wait_turn_done(&child, 0).await;
     let linked = c.wait_for("the child's link", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["parent"] == parent).await;
     assert_eq!(linked["session"]["kind"], "linked");
@@ -1019,7 +1014,8 @@ async fn linked_sessions_reject_cycles_and_keep_the_link_after_restart() {
     let mut c = d.client().await;
     c.wait_for("the saved link", |m| {
         m["op"] == "snapshot" && m["sessions"].as_array().is_some_and(|ss| ss.iter().any(|s| s["id"] == child && s["parent"] == parent))
-    }).await;
+    })
+    .await;
     c.send(json!({ "op": "session.link", "sessionId": child, "parent": null })).await;
     c.wait_for("the cleared link", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["parent"].is_null()).await;
 }
@@ -1239,11 +1235,7 @@ async fn the_local_host_carries_its_configured_name() {
     let sb = Sandbox::new("hostname");
     let d = sb.start_with(&[("YARD_HOST_NAME", "yard-box")]);
     let mut c = d.client().await;
-    let host = c
-        .wait_for("the local host stats", |m| {
-            (m["op"] == "host" || m["op"] == "snapshot") && m["host"]["id"] == "local"
-        })
-        .await;
+    let host = c.wait_for("the local host stats", |m| (m["op"] == "host" || m["op"] == "snapshot") && m["host"]["id"] == "local").await;
     assert_eq!(host["host"]["name"], "yard-box");
 
     c.send(json!({ "op": "host.add", "name": "Yard-Box", "kind": "direct", "url": "ws://127.0.0.1:1/ws" })).await;
@@ -1261,9 +1253,7 @@ async fn a_hub_runs_sessions_on_a_direct_host() {
 
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     assert_eq!(hosts["hosts"][0]["name"], "box");
@@ -1303,10 +1293,12 @@ async fn handover_between_hosts_keeps_a_linked_continuation() {
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     let source = c.create(&hub_sb.folder("project"), "TEST-prepare a release checklist", json!({ "permission": "plan" })).await;
     c.wait_turn_done(&source, 0).await;
-    let launch = |sid: &str, host: &str, cwd: String| json!({
-        "op": "session.handoff", "sourceSessionId": sid, "ref": "handover",
-        "destination": { "host": host, "cwd": cwd }, "engine": "codex", "model": "fake-fast", "effort": "low",
-    });
+    let launch = |sid: &str, host: &str, cwd: String| {
+        json!({
+            "op": "session.handoff", "sourceSessionId": sid, "ref": "handover",
+            "destination": { "host": host, "cwd": cwd }, "engine": "codex", "model": "fake-fast", "effort": "low",
+        })
+    };
     let mark = c.mark();
     c.send(launch(&source, &host, remote_sb.folder("project"))).await;
     let reply = c.wait_after(mark, "remote continuation created", |m| m["ref"] == "handover").await;
@@ -1315,7 +1307,8 @@ async fn handover_between_hosts_keeps_a_linked_continuation() {
     assert!(child.starts_with(&format!("{host}~")));
     c.wait_turn_done(child, 0).await;
     let meta = c.wait_for("linked remote metadata", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["handoffFrom"].is_string()).await;
-    let original = c.wait_for("the source's link key", |m| m["op"] == "session" && m["session"]["id"] == source && m["session"]["handoffKey"].is_string()).await;
+    let original =
+        c.wait_for("the source's link key", |m| m["op"] == "session" && m["session"]["id"] == source && m["session"]["handoffKey"].is_string()).await;
     assert_eq!(meta["session"]["handoffFrom"], original["session"]["handoffKey"]);
     assert_eq!(meta["session"]["permission"], "plan");
     let prompt = c.wait_event(child, "user_message", 0).await;
@@ -1329,17 +1322,25 @@ async fn handover_between_hosts_keeps_a_linked_continuation() {
     let returned = reply["sessionId"].as_str().unwrap();
     assert!(!returned.contains('~'));
     c.wait_turn_done(returned, 0).await;
-    let returned_meta = c.wait_for("linked local metadata", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["handoffFrom"].is_string()).await;
-    let hosted = c.wait_for("the remote continuation's link key", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["handoffKey"].is_string()).await;
+    let returned_meta =
+        c.wait_for("linked local metadata", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["handoffFrom"].is_string()).await;
+    let hosted = c
+        .wait_for("the remote continuation's link key", |m| m["op"] == "session" && m["session"]["id"] == child && m["session"]["handoffKey"].is_string())
+        .await;
     assert_eq!(returned_meta["session"]["handoffFrom"], hosted["session"]["handoffKey"]);
     let mark = c.mark();
     c.send(json!({ "op": "session.link", "sessionId": returned, "parent": source })).await;
-    let linked = c.wait_after(mark, "same-host parent and handover source", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["parent"] == source).await;
+    let linked = c
+        .wait_after(mark, "same-host parent and handover source", |m| {
+            m["op"] == "session" && m["session"]["id"] == returned && m["session"]["parent"] == source
+        })
+        .await;
     assert_eq!(linked["session"]["handoffFrom"], hosted["session"]["handoffKey"]);
 
     let mark = c.mark();
     c.send(json!({ "op": "session.link", "sessionId": returned, "parent": null, "unlinkHandover": true })).await;
-    let unlinked = c.wait_after(mark, "unlinked handover only", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["handoffFrom"].is_null()).await;
+    let unlinked =
+        c.wait_after(mark, "unlinked handover only", |m| m["op"] == "session" && m["session"]["id"] == returned && m["session"]["handoffFrom"].is_null()).await;
     assert_eq!(unlinked["session"]["parent"], source);
 }
 
@@ -1353,9 +1354,7 @@ async fn a_page_s_first_op_reaches_a_connected_host_while_its_own_connection_ope
     let mut c = hub.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;
@@ -1380,10 +1379,7 @@ async fn a_page_s_first_op_reaches_a_connected_host_while_its_own_connection_ope
     }
 
     remote.stop();
-    c.wait_for("the host to go offline", |m| {
-        m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] != "connected"))
-    })
-    .await;
+    c.wait_for("the host to go offline", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] != "connected"))).await;
     let mut late = hub.client().await;
     let from = late.mark();
     late.send(json!({ "op": "session.open", "sessionId": sid })).await;
@@ -1400,9 +1396,7 @@ async fn a_page_opened_while_a_host_is_down_still_lists_its_sessions() {
 
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;
@@ -1410,10 +1404,7 @@ async fn a_page_opened_while_a_host_is_down_still_lists_its_sessions() {
     assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
 
     remote.stop();
-    c.wait_for("the host to go offline", |m| {
-        m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] != "connected"))
-    })
-    .await;
+    c.wait_for("the host to go offline", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] != "connected"))).await;
 
     let mut late = hub.client().await;
     let snap = late.wait_for("the offline host's last snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;
@@ -1450,11 +1441,7 @@ async fn install_sets_up_yardd_on_an_ssh_host() {
 
     let remote_port = free_port();
     let release_url = format!("file://{}", release.display());
-    let d = sb.start_with(&[
-        ("YARD_SSH", fake_ssh.to_str().unwrap()),
-        ("YARD_RELEASE_URL", &release_url),
-        ("CREW_NO_SYSTEMD", "1"),
-    ]);
+    let d = sb.start_with(&[("YARD_SSH", fake_ssh.to_str().unwrap()), ("YARD_RELEASE_URL", &release_url), ("CREW_NO_SYSTEMD", "1")]);
     let mut c = d.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "ssh", "destination": "me@box", "remotePort": remote_port })).await;
     let hosts = c.wait_for("the host", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| !h.is_empty())).await;
@@ -1462,12 +1449,8 @@ async fn install_sets_up_yardd_on_an_ssh_host() {
 
     c.send(json!({ "op": "host.install", "hostId": host })).await;
     let done = c.wait_for("the install to finish", |m| m["op"] == "host.install" && m["done"] == true).await;
-    let lines: Vec<String> = c
-        .log
-        .iter()
-        .filter(|m| m["op"] == "host.install" && m["hostId"] == host.as_str())
-        .filter_map(|m| m["line"].as_str().map(str::to_string))
-        .collect();
+    let lines: Vec<String> =
+        c.log.iter().filter(|m| m["op"] == "host.install" && m["hostId"] == host.as_str()).filter_map(|m| m["line"].as_str().map(str::to_string)).collect();
     let installed = sb.home().join(".local/share/switchyard");
     let pid = fs::read_to_string(installed.join("yardd.pid")).unwrap_or_default();
     let stop = || {
@@ -1631,9 +1614,7 @@ async fn attachments_land_on_the_remote_host_through_the_hub() {
 
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;
@@ -1776,11 +1757,7 @@ async fn codex_reasoning_streams_as_thinking() {
     let sid = c.create(&cwd, "[think] why", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     let events = c.events(&sid);
-    let deltas: String = events
-        .iter()
-        .filter(|e| e["type"] == "reasoning_delta")
-        .map(|e| e["text"].as_str().unwrap().to_string())
-        .collect();
+    let deltas: String = events.iter().filter(|e| e["type"] == "reasoning_delta").map(|e| e["text"].as_str().unwrap().to_string()).collect();
     assert_eq!(deltas, "Reading the tests\n\nThen the fix", "summary parts become paragraphs");
     let done = events.iter().find(|e| e["type"] == "reasoning").expect("the finished reasoning");
     assert_eq!(done["text"], "Reading the tests\n\nThen the fix");
@@ -1849,9 +1826,7 @@ async fn sessions_are_pinned_and_archived_across_restarts() {
     c.send(json!({ "op": "session.update", "sessionId": b, "pinned": true })).await;
     c.wait_for("b pinned", |m| m["op"] == "session" && m["session"]["id"] == b && m["session"]["pinned"] == true).await;
     c.send(json!({ "op": "session.update", "sessionId": b, "archived": true })).await;
-    let archived = c
-        .wait_for("b archived", |m| m["op"] == "session" && m["session"]["id"] == b && m["session"]["archived"] == true)
-        .await;
+    let archived = c.wait_for("b archived", |m| m["op"] == "session" && m["session"]["id"] == b && m["session"]["archived"] == true).await;
     assert_eq!(archived["session"]["pinned"], false);
 
     let deadline = Instant::now() + WAIT;
@@ -2133,11 +2108,7 @@ fn automation_of(cwd: &str, extra: Value) -> Value {
 async fn save_automation(c: &mut Client, a: Value) -> Result<Value, String> {
     let from = c.mark();
     c.send(json!({ "op": "automation.save", "automation": a, "ref": "save" })).await;
-    let reply = c
-        .wait_after(from, "automation.saved or an error", |m| {
-            m["ref"] == "save" && (m["op"] == "automation.saved" || m["op"] == "error")
-        })
-        .await;
+    let reply = c.wait_after(from, "automation.saved or an error", |m| m["ref"] == "save" && (m["op"] == "automation.saved" || m["op"] == "error")).await;
     match reply["op"].as_str() {
         Some("automation.saved") => Ok(reply["automation"].clone()),
         _ => Err(reply["message"].as_str().unwrap_or("").to_string()),
@@ -2158,8 +2129,7 @@ fn automations_of(c: &Client) -> Vec<Value> {
 async fn run_automation(c: &mut Client, id: &str, force: bool) -> Value {
     let from = c.mark();
     c.send(json!({ "op": "automation.run", "id": id, "force": force, "ref": "run" })).await;
-    c.wait_after(from, "automation.ran", |m| m["ref"] == "run" && (m["op"] == "automation.ran" || m["op"] == "error"))
-        .await
+    c.wait_after(from, "automation.ran", |m| m["ref"] == "run" && (m["op"] == "automation.ran" || m["op"] == "error")).await
 }
 
 #[tokio::test]
@@ -2260,10 +2230,8 @@ async fn run_now_starts_a_worktree_session_that_is_archived_when_it_ends() {
 
     c.wait_for("the run archived", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["archived"] == true).await;
 
-    let last = c
-        .wait_for("lastRun", |m| m["op"] == "automations" && m["automations"][0]["lastRun"]["sessionId"] == sid)
-        .await["automations"][0]["lastRun"]
-        .clone();
+    let last =
+        c.wait_for("lastRun", |m| m["op"] == "automations" && m["automations"][0]["lastRun"]["sessionId"] == sid).await["automations"][0]["lastRun"].clone();
     assert_eq!(last["outcome"], "started");
 
     c.send(json!({ "op": "session.update", "sessionId": sid, "pinned": true })).await;
@@ -2285,19 +2253,14 @@ async fn a_runs_finish_time_stays_put_when_it_is_pinned_later() {
     let ran = run_automation(&mut c, a["id"].as_str().unwrap(), true).await;
     let sid = ran["sessionId"].as_str().unwrap().to_string();
 
-    let done = c
-        .wait_for("the run archived", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["archived"] == true)
-        .await["session"]
-        .clone();
+    let done =
+        c.wait_for("the run archived", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["archived"] == true).await["session"].clone();
     let finished = done["finishedAt"].as_u64().unwrap_or_else(|| panic!("a finished run says when it ended: {done}"));
     assert!(finished >= done["createdAt"].as_u64().unwrap(), "{done}");
 
     tokio::time::sleep(Duration::from_millis(1100)).await;
     c.send(json!({ "op": "session.update", "sessionId": sid, "pinned": true })).await;
-    let pinned = c
-        .wait_for("the run pinned", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pinned"] == true)
-        .await["session"]
-        .clone();
+    let pinned = c.wait_for("the run pinned", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pinned"] == true).await["session"].clone();
     assert!(pinned["updatedAt"].as_u64().unwrap() >= finished + 1000, "the pin moved updatedAt: {pinned}");
     assert_eq!(pinned["finishedAt"].as_u64(), Some(finished), "a pin does not move the run's end: {pinned}");
 }
@@ -2332,8 +2295,7 @@ async fn a_run_is_skipped_while_the_previous_one_is_still_going() {
 async fn run_automation_with(c: &mut Client, id: &str, prompt: &str, title: &str) -> Value {
     let from = c.mark();
     c.send(json!({ "op": "automation.run", "id": id, "force": true, "prompt": prompt, "title": title, "ref": "run" })).await;
-    c.wait_after(from, "automation.ran", |m| m["ref"] == "run" && (m["op"] == "automation.ran" || m["op"] == "error"))
-        .await
+    c.wait_after(from, "automation.ran", |m| m["ref"] == "run" && (m["op"] == "automation.ran" || m["op"] == "error")).await
 }
 
 #[tokio::test]
@@ -2342,9 +2304,7 @@ async fn a_run_can_carry_its_own_prompt_and_title() {
     let repo = make_repo(&sb, "repo");
     let d = sb.start();
     let mut c = d.client().await;
-    let a = save_automation(&mut c, automation_of(&repo, json!({ "name": "Loop verify", "prompt": "the saved prompt", "permission": "full" })))
-        .await
-        .unwrap();
+    let a = save_automation(&mut c, automation_of(&repo, json!({ "name": "Loop verify", "prompt": "the saved prompt", "permission": "full" }))).await.unwrap();
     let id = a["id"].as_str().unwrap().to_string();
 
     let ran = run_automation_with(&mut c, &id, "  verify pull request 161  ", "#161").await;
@@ -2366,18 +2326,20 @@ async fn a_run_can_carry_its_own_prompt_and_title() {
     assert!(plain_meta["title"].as_str().unwrap().starts_with("Loop verify · "), "{plain_meta}");
 
     let before = c.log.iter().filter(|m| m["op"] == "created").count();
-    for (prompt, title, why) in [
-        ("   ", "#1", "empty"),
-        (&"x".repeat(200_001)[..], "#1", "too long"),
-        ("ok", "#1\nsecond line", "one line"),
-        ("ok", &"t".repeat(81)[..], "too long"),
-    ] {
+    for (prompt, title, why) in
+        [("   ", "#1", "empty"), (&"x".repeat(200_001)[..], "#1", "too long"), ("ok", "#1\nsecond line", "one line"), ("ok", &"t".repeat(81)[..], "too long")]
+    {
         let r = run_automation_with(&mut c, &id, prompt, title).await;
         assert_eq!(r["op"], "error", "{why}: {r}");
         assert!(r["message"].as_str().unwrap().contains(why), "{why}: {r}");
     }
     c.drain_for(Duration::from_millis(300)).await;
-    let runs = c.log.iter().filter(|m| m["op"] == "session" && m["session"]["automation"] == id).map(|m| m["session"]["id"].clone()).collect::<std::collections::HashSet<_>>();
+    let runs = c
+        .log
+        .iter()
+        .filter(|m| m["op"] == "session" && m["session"]["automation"] == id)
+        .map(|m| m["session"]["id"].clone())
+        .collect::<std::collections::HashSet<_>>();
     assert_eq!(runs.len(), 2, "{runs:?}");
     assert_eq!(c.log.iter().filter(|m| m["op"] == "created").count(), before);
 }
@@ -2454,7 +2416,12 @@ async fn the_scheduler_fires_a_missed_run_once_and_automations_survive_a_restart
     let sid = fired["session"]["id"].as_str().unwrap().to_string();
     c.wait_turn_done(&sid, 0).await;
     c.drain_for(Duration::from_millis(1200)).await;
-    let runs = c.log.iter().filter(|m| m["op"] == "session" && m["session"]["automation"].is_string()).map(|m| m["session"]["id"].clone()).collect::<std::collections::HashSet<_>>();
+    let runs = c
+        .log
+        .iter()
+        .filter(|m| m["op"] == "session" && m["session"]["automation"].is_string())
+        .map(|m| m["session"]["id"].clone())
+        .collect::<std::collections::HashSet<_>>();
     assert_eq!(runs.len(), 1, "{runs:?}");
     let list = automations_of(&c);
     let hourly = list.iter().find(|a| a["id"] == "a1").unwrap();
@@ -2485,7 +2452,11 @@ async fn a_missed_run_outside_the_window_creates_no_session_but_run_now_does() {
     fs::write(sb.data().join("automations.json"), json!([a]).to_string()).unwrap();
     let d = sb.start_with(&[("TZ", "UTC"), ("YARD_AUTOMATION_TICK_MS", "30")]);
     let mut c = d.client().await;
-    let moved = c.wait_for("rescheduled instead of fired", |m| (m["op"] == "automations" || m["op"] == "snapshot") && m["automations"][0]["nextRun"].as_u64().is_some_and(|n| n > now.timestamp_millis() as u64)).await;
+    let moved = c
+        .wait_for("rescheduled instead of fired", |m| {
+            (m["op"] == "automations" || m["op"] == "snapshot") && m["automations"][0]["nextRun"].as_u64().is_some_and(|n| n > now.timestamp_millis() as u64)
+        })
+        .await;
     let next = moved["automations"][0]["nextRun"].as_i64().unwrap();
     assert_eq!(chrono::DateTime::from_timestamp_millis(next).unwrap().format("%H:%M").to_string(), window["start"].as_str().unwrap());
     assert!(d.client().await.log[0]["sessions"].as_array().unwrap().is_empty());
@@ -2502,9 +2473,7 @@ async fn a_hub_routes_automations_to_the_host_that_runs_them() {
     let mut c = hub.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;
@@ -2646,11 +2615,13 @@ async fn a_claude_session_runs_under_its_accounts_config_dir() {
     assert_eq!(meta["session"]["account"], id);
     let meta = c.wait_for("the plain session", |m| m["op"] == "session" && m["session"]["id"] == plain).await;
     assert_eq!(meta["session"]["account"], "default");
-    let usage = c.wait_for("usage for both accounts", |m| {
-        m["op"] == "usage"
-            && m["usage"]["accounts"][&id]["windows"]["five_hour"]["utilization"] == 0.91
-            && m["usage"]["claude"]["windows"]["five_hour"]["utilization"] == 0.47
-    }).await;
+    let usage = c
+        .wait_for("usage for both accounts", |m| {
+            m["op"] == "usage"
+                && m["usage"]["accounts"][&id]["windows"]["five_hour"]["utilization"] == 0.91
+                && m["usage"]["claude"]["windows"]["five_hour"]["utilization"] == 0.47
+        })
+        .await;
     let _ = usage;
 
     let err = c.try_create(&sb.folder("x"), "x", claude(json!({ "account": "nope" }))).await.unwrap_err();
@@ -2695,9 +2666,7 @@ async fn a_codex_session_runs_on_its_accounts_own_app_server() {
     c.send(json!({ "op": "login.start", "engine": "codex", "account": id })).await;
     c.wait_after(mark, "the account's device code", |m| m["op"] == "login" && m["account"] == id && m["state"] == "code").await;
     c.wait_after(mark, "the account's login done", |m| m["op"] == "login" && m["account"] == id && m["state"] == "done").await;
-    let status = c
-        .wait_after(mark, "the account logged in", |m| m["op"] == "engines" && m["accounts"][&id]["loggedIn"] == true)
-        .await;
+    let status = c.wait_after(mark, "the account logged in", |m| m["op"] == "engines" && m["accounts"][&id]["loggedIn"] == true).await;
     assert_eq!(status["accounts"][&id]["account"], format!("{id}@example.com"));
     assert_eq!(status["engines"]["codex"]["loggedIn"], false, "Default stays logged out: {status}");
     assert!(dir.join("codex-logged-in").exists());
@@ -2711,17 +2680,11 @@ async fn a_codex_session_runs_on_its_accounts_own_app_server() {
     let starts: Vec<&str> = log.lines().filter(|l| l.starts_with("start")).collect();
     assert!(starts.iter().any(|l| l.ends_with(&format!("home={}", dir.display()))), "{log}");
     assert!(starts.iter().any(|l| l.ends_with("home=")), "{log}");
-    let inputs: Vec<Value> = fs::read_to_string(sb.fake_state().join("turn-inputs.jsonl"))
-        .unwrap()
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect();
+    let inputs: Vec<Value> = fs::read_to_string(sb.fake_state().join("turn-inputs.jsonl")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(inputs[0]["home"], dir.to_str().unwrap(), "{inputs:?}");
     assert_eq!(inputs[1]["home"], "", "{inputs:?}");
 
-    let usage = c.wait_for("usage for the account", |m| {
-        m["op"] == "usage" && m["usage"]["accounts"][&id]["primary"]["usedPercent"] == 77
-    }).await;
+    let usage = c.wait_for("usage for the account", |m| m["op"] == "usage" && m["usage"]["accounts"][&id]["primary"]["usedPercent"] == 77).await;
     assert_eq!(usage["usage"]["codex"]["primary"]["usedPercent"], 12, "{usage}");
 
     c.wait_status(&work, "idle").await;
@@ -2749,9 +2712,7 @@ async fn accounts_are_per_host_through_the_hub() {
     let mut c = hub.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;
@@ -2828,7 +2789,14 @@ async fn a_background_subagent_keeps_its_session_marked_working() {
     let extra = json!({ "engine": "claude", "model": "claude-haiku-5-5" });
     let sid = c.create(&sb.folder("proj"), "[background-agent] TEST-go", extra).await;
     assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
-    let meta = c.wait_for("idle with a subagent at work", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["status"] == "idle" && m["session"]["background"].as_array().is_some_and(|b| b.len() == 1)).await;
+    let meta = c
+        .wait_for("idle with a subagent at work", |m| {
+            m["op"] == "session"
+                && m["session"]["id"] == sid.as_str()
+                && m["session"]["status"] == "idle"
+                && m["session"]["background"].as_array().is_some_and(|b| b.len() == 1)
+        })
+        .await;
     let item = meta["session"]["background"][0].as_str().unwrap().to_string();
     let from = c.mark();
     c.wait_after(from, "the subagent done", |m| m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"].get("background").is_none()).await;
@@ -2888,9 +2856,7 @@ async fn session_procs_goes_through_the_hub() {
     let mut c = hub.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;
@@ -3065,10 +3031,7 @@ async fn a_claude_question_takes_the_owners_answers() {
     c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow", "answers": answers })).await;
     assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
     let answer = c.events(&sid).into_iter().rev().find(|e| e["type"] == "assistant_message").unwrap();
-    assert_eq!(
-        answer["text"],
-        "Answered: Which database should TEST-app use? → SQLite | Which checks should run before merging? → Unit tests, Lint"
-    );
+    assert_eq!(answer["text"], "Answered: Which database should TEST-app use? → SQLite | Which checks should run before merging? → Unit tests, Lint");
     let resolved = c.events(&sid).into_iter().find(|e| e["type"] == "approval_resolved").unwrap();
     assert_eq!(resolved["answers"], answers);
 
@@ -3130,9 +3093,7 @@ async fn codex_usage_keeps_the_full_resets_and_every_limit() {
     let sb = Sandbox::new("codex-resets");
     let d = sb.start();
     let mut c = d.client().await;
-    let usage = c
-        .wait_for("codex usage", |m| (m["op"] == "usage" || m["op"] == "snapshot") && !m["usage"]["codex"].is_null())
-        .await;
+    let usage = c.wait_for("codex usage", |m| (m["op"] == "usage" || m["op"] == "snapshot") && !m["usage"]["codex"].is_null()).await;
     let codex = &usage["usage"]["codex"];
     assert_eq!(codex["primary"]["usedPercent"], 12, "{codex}");
     assert_eq!(codex["resetCredits"]["availableCount"], 2, "{codex}");
@@ -3171,9 +3132,7 @@ async fn a_claude_reset_is_spent_and_its_grants_are_kept_between_reads() {
     c.send(json!({ "op": "usage.reset", "engine": "claude", "id": "free_reset_oct_2026", "ref": "r1" })).await;
     let done = c.wait_after(from, "the reset answer", |m| m["op"] == "usage.resetDone" && m["ref"] == "r1").await;
     assert_eq!(done["outcome"], "reset", "{done}");
-    let after = c
-        .wait_after(from, "limits after the reset", |m| m["op"] == "usage" && m["usage"]["claude"]["windows"]["seven_day"]["utilization"] == 0)
-        .await;
+    let after = c.wait_after(from, "limits after the reset", |m| m["op"] == "usage" && m["usage"]["claude"]["windows"]["seven_day"]["utilization"] == 0).await;
     let free = after["usage"]["claude"]["resets"].as_array().unwrap().iter().find(|r| r["id"] == "free_reset_oct_2026").cloned().unwrap();
     assert_eq!(free["left"], 0, "{free}");
 
@@ -3218,9 +3177,8 @@ async fn engines_installed_after_startup_load_models_on_status() {
     let sb = Sandbox::new("late-install-models");
     let bin = sb.root.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    let bun = std::env::var_os("PATH")
-        .and_then(|paths| std::env::split_paths(&paths).map(|p| p.join("bun")).find(|p| p.is_file()))
-        .expect("bun must be on PATH");
+    let bun =
+        std::env::var_os("PATH").and_then(|paths| std::env::split_paths(&paths).map(|p| p.join("bun")).find(|p| p.is_file())).expect("bun must be on PATH");
     std::os::unix::fs::symlink(&bun, bin.join("bun")).unwrap();
     let path = format!("{}:/usr/bin:/bin", bin.display());
     let d = sb.start_with(&[("PATH", &path)]);
@@ -3253,8 +3211,5 @@ async fn engines_installed_after_startup_load_models_on_status() {
     assert!(snap["models"]["codex"].as_array().is_some_and(|l| !l.is_empty()), "codex models: {snap}");
     assert!(snap["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()), "opencode models: {snap}");
     assert!(snap["models"]["grok"].as_array().is_some_and(|l| !l.is_empty()), "grok models: {snap}");
-    assert!(
-        c.log[from..].iter().any(|m| m["op"] == "models" && m["models"]["codex"].as_array().is_some_and(|l| !l.is_empty())),
-        "codex models were broadcast"
-    );
+    assert!(c.log[from..].iter().any(|m| m["op"] == "models" && m["models"]["codex"].as_array().is_some_and(|l| !l.is_empty())), "codex models were broadcast");
 }

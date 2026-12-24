@@ -2,7 +2,14 @@ import { useRef, useState } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { Icon } from "./App";
 
-export function SelectPicker<T extends string | number>({ label, value, options, onChange, disabled, className = "" }: {
+export function SelectPicker<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+  disabled,
+  className = "",
+}: {
   label: string;
   disabled?: boolean;
   className?: string;
@@ -46,7 +53,9 @@ export function SelectPicker<T extends string | number>({ label, value, options,
       </button>
       {open && !disabled && (
         <AnchoredPopover anchor={anchor} label={label} variant="select-panel" onClose={close}>
-          <div className="popover-heading"><strong>{label}</strong></div>
+          <div className="popover-heading">
+            <strong>{label}</strong>
+          </div>
           {searchable && (
             <input
               className="menu-search"
@@ -75,14 +84,21 @@ export function SelectPicker<T extends string | number>({ label, value, options,
                 className="picker-item"
                 role="menuitemradio"
                 aria-checked={option.value === value}
-                onClick={() => { onChange(option.value); close(); }}
+                onClick={() => {
+                  onChange(option.value);
+                  close();
+                }}
               >
                 <span>{option.label}</span>
                 {option.value === value && <Icon d="m5 12 5 5 9-11" size={13} />}
               </button>
             ))}
           </div>
-          {!matches.length && <div className="picker-empty" role="status">No matching options</div>}
+          {!matches.length && (
+            <div className="picker-empty" role="status">
+              No matching options
+            </div>
+          )}
         </AnchoredPopover>
       )}
     </>

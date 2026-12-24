@@ -24,8 +24,7 @@ async function create(input: object): Promise<string> {
   if (created.op === "error") throw new Error(created.message);
   return created.sessionId;
 }
-const turnDone = (sid: string) =>
-  waitFor(`turn of ${sid}`, (m) => m.op === "event" && m.sessionId === sid && m.event?.type === "turn_completed");
+const turnDone = (sid: string) => waitFor(`turn of ${sid}`, (m) => m.op === "event" && m.sessionId === sid && m.event?.type === "turn_completed");
 
 const migration = await create({
   engine: "codex",
@@ -99,7 +98,10 @@ await unfold();
 await shot("claude-session");
 await open(page, /migration/);
 await shot("approval");
-await page.locator(".session-row", { hasText: /PDF export/ }).first().click();
+await page
+  .locator(".session-row", { hasText: /PDF export/ })
+  .first()
+  .click();
 await page.waitForTimeout(3500);
 await shot("remote-session");
 

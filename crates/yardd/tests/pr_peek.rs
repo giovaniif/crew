@@ -89,9 +89,7 @@ async fn a_remote_session_peeks_with_its_own_hosts_gh() {
     let mut c = hub.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;

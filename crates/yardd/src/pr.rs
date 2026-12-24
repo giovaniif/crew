@@ -20,10 +20,10 @@ const MAX_THREADS: usize = 100;
 const MAX_COMMENTS: usize = 20;
 const MAX_BODY_CHARS: usize = 4_000;
 
-const PR_FIELDS: &str =
-    "number,title,url,state,isDraft,baseRefName,headRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup";
+const PR_FIELDS: &str = "number,title,url,state,isDraft,baseRefName,headRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup";
 
-const PEEK_FIELDS: &str = "number,title,url,state,isDraft,author,baseRefName,headRefName,reviewDecision,mergeStateStatus,additions,deletions,updatedAt,statusCheckRollup";
+const PEEK_FIELDS: &str =
+    "number,title,url,state,isDraft,author,baseRefName,headRefName,reviewDecision,mergeStateStatus,additions,deletions,updatedAt,statusCheckRollup";
 const PEEK_FRESH: Duration = Duration::from_secs(60);
 const PEEK_ERROR_FRESH: Duration = Duration::from_secs(10);
 const MAX_FAILING_NAMES: usize = 5;
@@ -109,9 +109,7 @@ fn created_links(events: &[Value]) -> Vec<String> {
                 if creating.remove(id) != Some(true) || event["ok"] != true {
                     continue;
                 }
-                for link in event["output"].as_str().unwrap_or_default().lines()
-                    .filter_map(|line| canonical_pr_url(line.trim()))
-                {
+                for link in event["output"].as_str().unwrap_or_default().lines().filter_map(|line| canonical_pr_url(line.trim())) {
                     if !links.contains(&link) {
                         links.push(link);
                     }
@@ -198,13 +196,9 @@ pub fn canonical_pr_url(raw: &str) -> Option<String> {
     let path = rest.split(['#', '?']).next()?;
     let mut parts = path.split('/');
     let (owner, repo, pull, number) = (parts.next()?, parts.next()?, parts.next()?, parts.next()?);
-    let owner_ok = (1..=39).contains(&owner.len())
-        && !owner.starts_with('-')
-        && owner.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
-    let repo_ok = (1..=100).contains(&repo.len())
-        && repo != "."
-        && repo != ".."
-        && repo.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
+    let owner_ok = (1..=39).contains(&owner.len()) && !owner.starts_with('-') && owner.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    let repo_ok =
+        (1..=100).contains(&repo.len()) && repo != "." && repo != ".." && repo.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
     let number_ok = (1..=9).contains(&number.len()) && !number.starts_with('0') && number.bytes().all(|b| b.is_ascii_digit());
     let tail_ok = parts.all(|p| p.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')));
     (owner_ok && repo_ok && pull == "pull" && number_ok && tail_ok).then(|| format!("https://github.com/{owner}/{repo}/pull/{number}"))
@@ -336,10 +330,7 @@ pub(crate) async fn threads(cwd: &str, pr: &Value) -> Result<Value> {
     .await?
     .map_err(|stderr| anyhow::anyhow!("{}", short_gh_error(&stderr)))?;
     let data: Value = serde_json::from_str(&out).context("gh returned something that is not JSON")?;
-    let nodes = data["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
-        .as_array()
-        .cloned()
-        .unwrap_or_default();
+    let nodes = data["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"].as_array().cloned().unwrap_or_default();
     let threads: Vec<Value> = nodes
         .iter()
         .take(MAX_THREADS)

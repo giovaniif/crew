@@ -88,10 +88,7 @@ mod tests {
     #[test]
     fn an_old_bundle_becomes_crew_next_to_it() {
         let plan = plan(Path::new("/Applications/Switchyard.app"), |_| false);
-        assert_eq!(
-            plan,
-            Plan::Rename { from: PathBuf::from("/Applications/Switchyard.app"), to: PathBuf::from("/Applications/Crew.app") }
-        );
+        assert_eq!(plan, Plan::Rename { from: PathBuf::from("/Applications/Switchyard.app"), to: PathBuf::from("/Applications/Crew.app") });
         assert_eq!(super::plan(Path::new("/Applications/Crew.app"), |_| false), Plan::Keep);
     }
 

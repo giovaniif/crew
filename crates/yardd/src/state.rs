@@ -13,10 +13,7 @@ use serde_json::{json, Value};
 use tokio::sync::{broadcast, mpsc, oneshot, OnceCell};
 
 pub fn now_ms() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_millis() as u64)
-        .unwrap_or(0)
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -125,22 +122,9 @@ pub struct Worktree {
 
 pub enum Backend {
     Pending,
-    Codex {
-        thread_id: String,
-        turn_id: Option<String>,
-        ended: Option<String>,
-    },
-    Claude {
-        tx: mpsc::UnboundedSender<String>,
-        _stop: oneshot::Sender<()>,
-    },
-    Acp {
-        session_id: String,
-        epoch: u64,
-        turn: Option<u64>,
-        applied: Option<(String, String, String)>,
-        servers: Value,
-    },
+    Codex { thread_id: String, turn_id: Option<String>, ended: Option<String> },
+    Claude { tx: mpsc::UnboundedSender<String>, _stop: oneshot::Sender<()> },
+    Acp { session_id: String, epoch: u64, turn: Option<u64>, applied: Option<(String, String, String)>, servers: Value },
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -433,18 +417,8 @@ impl App {
         let _ = self.tx.send(msg.to_string());
     }
 
-    pub fn new_session(
-        &self,
-        engine: &str,
-        model: &str,
-        effort: &str,
-        cwd: &str,
-        title: &str,
-        worktree: Option<Worktree>,
-        account: &str,
-    ) -> String {
-        self.insert_session(engine, model, effort, cwd, title, worktree, false, account, None, None)
-            .expect("a non-exclusive insert cannot be refused")
+    pub fn new_session(&self, engine: &str, model: &str, effort: &str, cwd: &str, title: &str, worktree: Option<Worktree>, account: &str) -> String {
+        self.insert_session(engine, model, effort, cwd, title, worktree, false, account, None, None).expect("a non-exclusive insert cannot be refused")
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -535,15 +509,7 @@ impl App {
             self.broadcast(json!({ "op": "session", "session": meta.clone() }));
             map.insert(
                 id.clone(),
-                Session {
-                    stop_requested: false,
-                    meta,
-                    events: Vec::new(),
-                    backend: Backend::Pending,
-                    engine_ref: None,
-                    active_at: now,
-                    event_at: now,
-                },
+                Session { stop_requested: false, meta, events: Vec::new(), backend: Backend::Pending, engine_ref: None, active_at: now, event_at: now },
             );
         }
         Ok(id)
@@ -611,7 +577,8 @@ impl App {
         if !map.values().any(is_due) {
             return Vec::new();
         }
-        let mut busy_folders: HashSet<_> = map.values()
+        let mut busy_folders: HashSet<_> = map
+            .values()
             .filter(|s| matches!(s.meta.status.as_str(), "running" | "needs_approval" | "queued") && !crate::design::is_design(&s.meta))
             .map(|s| same_folder_key(&s.meta.cwd))
             .collect();
@@ -663,7 +630,9 @@ impl App {
         if crate::private::internal(sid) {
             let mut map = self.sessions.lock().unwrap();
             let Some(session) = map.get_mut(sid) else { return };
-            if event["type"] == "turn_completed" { session.meta.status = "idle".into(); }
+            if event["type"] == "turn_completed" {
+                session.meta.status = "idle".into();
+            }
             let _ = self.private.events.send((sid.to_string(), event));
             return;
         }
@@ -701,8 +670,7 @@ impl App {
             self.broadcast(json!({ "op": "event", "sessionId": sid, "seq": seq, "event": event }));
             if let Some(push) = &self.mobile.push {
                 push.observe(sid, &event, || {
-                    s.meta.agent.as_deref().and_then(|id| self.agents.get(id))
-                        .map(|a| a.name).unwrap_or_else(|| s.meta.title.clone())
+                    s.meta.agent.as_deref().and_then(|id| self.agents.get(id)).map(|a| a.name).unwrap_or_else(|| s.meta.title.clone())
                 });
             }
             if s.meta.agent.is_some() {
@@ -715,7 +683,12 @@ impl App {
             }
             let before = s.meta.background.len();
             let item = event["itemId"].as_str().unwrap_or("").to_string();
-            if event["type"] == "tool_started" && event["agent"].is_string() && event["parent"].is_null() && !item.is_empty() && !s.meta.background.contains(&item) {
+            if event["type"] == "tool_started"
+                && event["agent"].is_string()
+                && event["parent"].is_null()
+                && !item.is_empty()
+                && !s.meta.background.contains(&item)
+            {
                 s.meta.background.push(item);
             } else if event["type"] == "tool_completed" {
                 s.meta.background.retain(|i| *i != item);
@@ -733,12 +706,21 @@ impl App {
                 s.meta.claude_resume_hold = None;
             }
             if turn_completed {
-                let before_reset = s.events.last().and_then(|e| e["claudeResumeAt"].as_u64())
+                let before_reset = s
+                    .events
+                    .last()
+                    .and_then(|e| e["claudeResumeAt"].as_u64())
                     .filter(|at| *at > s.meta.updated_at && *at - s.meta.updated_at <= 6 * 60 * 60 * 1000);
-                if s.meta.engine == "claude" && s.meta.status == "running" && !s.meta.archived &&
-                    !s.stop_requested && s.meta.automation.is_none() && s.meta.slack_place.is_none() &&
-                    s.meta.kind.as_deref() != Some("design") && s.meta.answering.is_empty() &&
-                    turn_end.as_deref() == Some("failed") {
+                if s.meta.engine == "claude"
+                    && s.meta.status == "running"
+                    && !s.meta.archived
+                    && !s.stop_requested
+                    && s.meta.automation.is_none()
+                    && s.meta.slack_place.is_none()
+                    && s.meta.kind.as_deref() != Some("design")
+                    && s.meta.answering.is_empty()
+                    && turn_end.as_deref() == Some("failed")
+                {
                     s.meta.claude_resume_at = before_reset;
                 }
                 s.meta.turn_ended_at = Some(s.meta.updated_at);
@@ -766,10 +748,7 @@ impl App {
                 self.store.meta(&s.meta);
                 self.broadcast(json!({ "op": "session", "session": s.meta }));
             }
-            if turn_completed
-                && s.meta.automation.is_some()
-                && s.events.iter().filter(|e| e["type"] == "turn_completed").count() == 1
-            {
+            if turn_completed && s.meta.automation.is_some() && s.events.iter().filter(|e| e["type"] == "turn_completed").count() == 1 {
                 s.meta.finished_at = Some(s.meta.updated_at);
                 if !s.meta.pinned {
                     s.meta.archived = true;
@@ -793,7 +772,11 @@ impl App {
                 None
             } else if completed || (s.meta.slack_place.is_some() && turn_end.as_deref() == Some("failed")) {
                 Some(Delivery::NextTurn)
-            } else if step && s.meta.slack_place.is_none() && s.meta.status == "running" && s.meta.pending.iter().any(|p| crate::origins::can_steer(&p["origin"])) {
+            } else if step
+                && s.meta.slack_place.is_none()
+                && s.meta.status == "running"
+                && s.meta.pending.iter().any(|p| crate::origins::can_steer(&p["origin"]))
+            {
                 Some(Delivery::Steer)
             } else {
                 None
@@ -903,16 +886,17 @@ impl App {
     pub fn recent_history(&self, sid: &str, turns: Option<usize>) -> Value {
         let map = self.sessions.lock().unwrap();
         let events = map.get(sid).map(|s| s.events.as_slice()).unwrap_or_default();
-        let start = turns.and_then(|count| count.checked_sub(1)).and_then(|n| {
-            events.iter().enumerate().rev()
-                .filter(|(_, ev)| ev["type"] == "user_message" && ev["steered"] != true)
-                .nth(n).map(|(i, _)| i)
-        }).unwrap_or(0);
+        let start = turns
+            .and_then(|count| count.checked_sub(1))
+            .and_then(|n| events.iter().enumerate().rev().filter(|(_, ev)| ev["type"] == "user_message" && ev["steered"] != true).nth(n).map(|(i, _)| i))
+            .unwrap_or(0);
         let tail = events[start..].to_vec();
         drop(map);
         let mut reply = json!({ "op": "history", "sessionId": sid });
         reply["events"] = Value::Array(tail);
-        if start > 0 { reply["startSeq"] = json!(start); }
+        if start > 0 {
+            reply["startSeq"] = json!(start);
+        }
         reply
     }
 
@@ -932,14 +916,8 @@ impl App {
     }
 
     pub fn snapshot(&self) -> Value {
-        let mut sessions: Vec<Meta> = self
-            .sessions
-            .lock()
-            .unwrap()
-            .values()
-            .filter(|s| !crate::private::internal(&s.meta.id))
-            .map(|s| s.meta.clone())
-            .collect();
+        let mut sessions: Vec<Meta> =
+            self.sessions.lock().unwrap().values().filter(|s| !crate::private::internal(&s.meta.id)).map(|s| s.meta.clone()).collect();
         sessions.sort_by(|a, b| b.created_at.cmp(&a.created_at));
         json!({
             "op": "snapshot",
@@ -964,11 +942,7 @@ impl App {
 }
 
 pub fn workspace() -> String {
-    std::env::var("YARD_WORKSPACE")
-        .ok()
-        .filter(|w| !w.is_empty())
-        .or_else(|| std::env::var("HOME").ok())
-        .unwrap_or_default()
+    std::env::var("YARD_WORKSPACE").ok().filter(|w| !w.is_empty()).or_else(|| std::env::var("HOME").ok()).unwrap_or_default()
 }
 
 fn same_folder_key(cwd: &str) -> std::path::PathBuf {
@@ -981,8 +955,5 @@ pub fn queued_event(events: &[Value]) -> Option<&Value> {
 }
 
 fn queued_reason(events: &[Value]) -> String {
-    queued_event(events)
-        .and_then(|e| e["reason"].as_str())
-        .unwrap_or("waiting for room on the host")
-        .to_string()
+    queued_event(events).and_then(|e| e["reason"].as_str()).unwrap_or("waiting for room on the host").to_string()
 }

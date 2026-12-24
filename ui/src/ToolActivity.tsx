@@ -1,15 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Item, ToolItem } from "./protocol";
-import {
-  duration,
-  liveStatus,
-  stepCountLabel,
-  summarize,
-  summaryNamesSteps,
-  type ActivityItem,
-  type Row,
-  type WorkItem,
-} from "./thread";
+import { duration, liveStatus, stepCountLabel, summarize, summaryNamesSteps, type ActivityItem, type Row, type WorkItem } from "./thread";
 import { EngineIcon } from "./EngineIcon";
 import { AgentAvatar } from "./AgentsPage";
 import { CHEVRON_RIGHT, CopyBlock, Icon } from "./App";
@@ -230,7 +221,9 @@ export function WorkGroup({
     return (
       <div className="work">
         <button type="button" className="fold-row work-more" aria-expanded={false} onClick={() => setOpen(true)}>
-          <span>{entries.length - 1} earlier {entries.length === 2 ? "step" : "steps"}</span>
+          <span>
+            {entries.length - 1} earlier {entries.length === 2 ? "step" : "steps"}
+          </span>
           <span className="activity-chevron" aria-hidden="true">
             <Icon d={CHEVRON_DOWN} size={12} />
           </span>
@@ -259,15 +252,7 @@ export function WorkGroup({
   );
 }
 
-export function TurnFold({
-  row,
-  render,
-  actor,
-}: {
-  row: Extract<Row, { type: "fold" }>;
-  render(item: Item): ReactNode;
-  actor?: ActivityActor;
-}) {
+export function TurnFold({ row, render, actor }: { row: Extract<Row, { type: "fold" }>; render(item: Item): ReactNode; actor?: ActivityActor }) {
   const [open, setOpen] = useState(false);
   const verb = row.status === "interrupted" ? "Stopped after" : "Worked for";
   const label = row.ms != null ? `${verb} ${duration(row.ms)}` : row.status === "interrupted" ? "Stopped" : "Worked";

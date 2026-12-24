@@ -11,18 +11,12 @@ use serde_json::{json, Value};
 const ON: [(&str, &str); 2] = [("YARD_SESSION_NAMES", "on"), ("YARD_NAMING_CODEX_MODEL", "fake-fast")];
 
 fn naming_inputs(sb: &Sandbox) -> Vec<String> {
-    sb.turn_inputs()
-        .iter()
-        .map(|i| i[0]["text"].as_str().unwrap_or("").to_string())
-        .filter(|t| t.starts_with("Name this coding session"))
-        .collect()
+    sb.turn_inputs().iter().map(|i| i[0]["text"].as_str().unwrap_or("").to_string()).filter(|t| t.starts_with("Name this coding session")).collect()
 }
 
 async fn titled(c: &mut Client, sid: &str, title: &str) -> Value {
     let what = format!("{sid} to be titled {title:?}");
-    c.wait_for(&what, |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["title"] == title)
-        .await["session"]
-        .clone()
+    c.wait_for(&what, |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["title"] == title).await["session"].clone()
 }
 
 async fn turn(c: &mut Client, sid: &str, text: &str) {
@@ -166,11 +160,8 @@ async fn codex_nullable_config_does_not_break_the_restricted_thread() {
     let sid = c.create(&sb.folder("proj"), "[name] hey can you look at the sidebar", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     titled(&mut c, &sid, "Fake named session").await;
-    let starts: Vec<Value> = fs::read_to_string(sb.fake_state().join("thread-starts.jsonl"))
-        .unwrap_or_default()
-        .lines()
-        .map(|l| serde_json::from_str(l).unwrap())
-        .collect();
+    let starts: Vec<Value> =
+        fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap_or_default().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     let server = starts.iter().find_map(|s| s["config"]["mcp_servers"].get("linear")).expect("a restricted thread start");
     assert_eq!(server["enabled"], false);
     assert_eq!(server["url"], config["mcp_servers"]["linear"]["url"]);

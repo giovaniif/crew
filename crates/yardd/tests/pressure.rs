@@ -58,10 +58,8 @@ async fn an_episode_records_the_top_session_and_a_stray_process_closes_and_survi
     let sid = c.create(&sb.folder("proj"), "TEST-hog", extra).await;
     c.wait_turn_done(&sid, 0).await;
     let from = c.mark();
-    let calm = host_after(&mut c, from, "a sample that measures the session", |h| {
-        h["sessions"].as_array().is_some_and(|l| l.iter().any(|s| s["id"] == sid))
-    })
-    .await;
+    let calm =
+        host_after(&mut c, from, "a sample that measures the session", |h| h["sessions"].as_array().is_some_and(|l| l.iter().any(|s| s["id"] == sid))).await;
     assert!(calm["episode"].is_null(), "no pressure yet: {calm}");
     assert_eq!(calm["episodes"], json!([]), "nothing recorded yet");
 
@@ -236,10 +234,7 @@ async fn a_running_turn_quiet_under_pressure_is_listed_as_stalled_until_it_moves
 
     write_readings(&readings, json!({ "cpu": 99.0, "load": 140.0 }));
     let from = c.mark();
-    let host = host_after(&mut c, from, "the session listed as stalled", |h| {
-        h["stalled"].as_array().is_some_and(|l| l.iter().any(|s| s["id"] == sid))
-    })
-    .await;
+    let host = host_after(&mut c, from, "the session listed as stalled", |h| h["stalled"].as_array().is_some_and(|l| l.iter().any(|s| s["id"] == sid))).await;
     let stalled = host["stalled"].as_array().unwrap().iter().find(|s| s["id"] == sid).unwrap().clone();
     assert!(stalled["quietSecs"].as_u64().unwrap() >= 2, "{stalled}");
     assert_eq!(c.statuses(&sid).last().map(String::as_str), Some("running"));
@@ -249,10 +244,7 @@ async fn a_running_turn_quiet_under_pressure_is_listed_as_stalled_until_it_moves
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
     c.wait_turn_done(&sid, seq).await;
     let from = c.mark();
-    host_after(&mut c, from, "the session no longer stalled", |h| {
-        h["stalled"].as_array().is_some_and(|l| !l.iter().any(|s| s["id"] == sid))
-    })
-    .await;
+    host_after(&mut c, from, "the session no longer stalled", |h| h["stalled"].as_array().is_some_and(|l| !l.iter().any(|s| s["id"] == sid))).await;
 }
 
 #[tokio::test]
@@ -260,10 +252,7 @@ async fn disk_wait_admits_sessions_and_cpu_saturation_queues_them() {
     let sb = Sandbox::new("pressure-cpu");
     let readings = sb.root.join("readings.json");
     write_readings(&readings, json!({ "load": 10000.0, "cpu": 12.0, "memFree": 4 * GIB }));
-    let d = sb.start_with(&[
-        ("YARD_TEST_READINGS", readings.to_str().unwrap()),
-        ("YARD_TEST_IGNORE_LOAD", "0"),
-    ]);
+    let d = sb.start_with(&[("YARD_TEST_READINGS", readings.to_str().unwrap()), ("YARD_TEST_IGNORE_LOAD", "0")]);
     let mut c = d.client().await;
     let disk = host_after(&mut c, 0, "the high disk-wait load", |h| h["load"] == 10000.0).await;
     assert!(disk["pressure"].is_null(), "disk wait alone must not hold sessions: {}", disk["pressure"]);

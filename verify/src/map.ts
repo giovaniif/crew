@@ -48,9 +48,7 @@ export function parseArea(name: string, md: string): Area {
       const body = chunk.slice(nl + 1);
       const manual = head.match(/\(manual:\s*([^)]*)\)/)?.[1]?.trim() ?? null;
       const label = head.replace(/\(manual:[^)]*\)/, "").trim();
-      const needs = (body.match(/^Needs:\s*(.+)$/m)?.[1] ?? "")
-        .split(/[ ,]+/)
-        .filter((v) => /^[A-Z_][A-Z0-9_]*$/.test(v));
+      const needs = (body.match(/^Needs:\s*(.+)$/m)?.[1] ?? "").split(/[ ,]+/).filter((v) => /^[A-Z_][A-Z0-9_]*$/.test(v));
       const viewports = body.match(/^Viewports:\s*(.+)$/m)?.[1]?.trim() ?? null;
       const text = body.replace(/```[\s\S]*?```/g, "").trim();
       return { label, manual, needs, text, blocks: fences(body), viewports };
@@ -172,7 +170,12 @@ export async function map(a: Args): Promise<Result> {
       return {
         area: n,
         title: area.title,
-        recipes: area.recipes.map((r) => ({ label: r.label, manual: r.manual, needs: r.needs, last: last?.results.find((x: any) => x.label === r.label)?.status ?? null })),
+        recipes: area.recipes.map((r) => ({
+          label: r.label,
+          manual: r.manual,
+          needs: r.needs,
+          last: last?.results.find((x: any) => x.label === r.label)?.status ?? null,
+        })),
         lastRun: last?.at ?? null,
         counts: last?.counts ?? null,
         gotchas: area.gotchas.length,
@@ -190,7 +193,11 @@ export async function map(a: Args): Promise<Result> {
     return {
       ok: failed.length === 0,
       records,
-      problems: failed.map((f) => ({ code: "recipe-failed", msg: f, hint: "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding" })),
+      problems: failed.map((f) => ({
+        code: "recipe-failed",
+        msg: f,
+        hint: "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding",
+      })),
     };
   }
   throw new Usage("map status [area] | map run <area|all> [--recipe label]");

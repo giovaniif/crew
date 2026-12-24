@@ -22,17 +22,9 @@ const MAX_BYTES: usize = 1024 * 1024;
 static WRITES: Mutex<()> = Mutex::new(());
 
 fn open_at(dir: &File, name: &CString, flags: libc::c_int) -> Result<File> {
-    let fd = unsafe {
-        libc::openat(
-            dir.as_raw_fd(),
-            name.as_ptr(),
-            flags | libc::O_CLOEXEC | libc::O_NOFOLLOW,
-            0o600,
-        )
-    };
+    let fd = unsafe { libc::openat(dir.as_raw_fd(), name.as_ptr(), flags | libc::O_CLOEXEC | libc::O_NOFOLLOW, 0o600) };
     if fd < 0 {
-        return Err(std::io::Error::last_os_error())
-            .context("could not open the Markdown file or folder");
+        return Err(std::io::Error::last_os_error()).context("could not open the Markdown file or folder");
     }
     Ok(unsafe { File::from_raw_fd(fd) })
 }
@@ -40,29 +32,18 @@ fn open_at(dir: &File, name: &CString, flags: libc::c_int) -> Result<File> {
 fn target(cwd: &Path, requested: &Path) -> Result<(File, CString)> {
     let root = fs::canonicalize(cwd).context("the session folder is unavailable")?;
     let relative = if requested.is_absolute() {
-        requested
-            .strip_prefix(cwd)
-            .or_else(|_| requested.strip_prefix(&root))
-            .context("Markdown editing stays inside the session folder")?
+        requested.strip_prefix(cwd).or_else(|_| requested.strip_prefix(&root)).context("Markdown editing stays inside the session folder")?
     } else {
         requested
     };
-    let ext = relative
-        .extension()
-        .and_then(|value| value.to_str())
-        .unwrap_or_default();
-    anyhow::ensure!(
-        ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown"),
-        "only Markdown files can be edited here"
-    );
+    let ext = relative.extension().and_then(|value| value.to_str()).unwrap_or_default();
+    anyhow::ensure!(ext.eq_ignore_ascii_case("md") || ext.eq_ignore_ascii_case("markdown"), "only Markdown files can be edited here");
     let mut parts = relative.components().peekable();
     let mut dir = File::open(root).context("could not open the session folder")?;
     while let Some(part) = parts.next() {
         let name = match part {
             Component::CurDir => continue,
-            Component::Normal(name) => {
-                CString::new(name.as_bytes()).context("invalid Markdown path")?
-            }
+            Component::Normal(name) => CString::new(name.as_bytes()).context("invalid Markdown path")?,
             _ => anyhow::bail!("Markdown editing stays inside the session folder"),
         };
         if parts.peek().is_none() {
@@ -76,36 +57,19 @@ fn target(cwd: &Path, requested: &Path) -> Result<(File, CString)> {
 fn read(dir: &File, name: &CString) -> Result<(String, fs::Metadata)> {
     let file = open_at(dir, name, libc::O_RDONLY | libc::O_NONBLOCK)?;
     let meta = file.metadata()?;
-    anyhow::ensure!(
-        meta.is_file() && meta.nlink() == 1,
-        "Markdown must be a regular file in the session folder"
-    );
-    anyhow::ensure!(
-        meta.len() <= MAX_BYTES as u64,
-        "Markdown editing supports files up to 1 MiB"
-    );
+    anyhow::ensure!(meta.is_file() && meta.nlink() == 1, "Markdown must be a regular file in the session folder");
+    anyhow::ensure!(meta.len() <= MAX_BYTES as u64, "Markdown editing supports files up to 1 MiB");
     let mut text = String::new();
-    file.take((MAX_BYTES + 1) as u64)
-        .read_to_string(&mut text)
-        .context("Markdown must be UTF-8 text")?;
-    anyhow::ensure!(
-        text.len() <= MAX_BYTES && !text.contains('\0'),
-        "invalid Markdown text"
-    );
+    file.take((MAX_BYTES + 1) as u64).read_to_string(&mut text).context("Markdown must be UTF-8 text")?;
+    anyhow::ensure!(text.len() <= MAX_BYTES && !text.contains('\0'), "invalid Markdown text");
     Ok((text, meta))
 }
 
 fn write(app: &App, dir: &File, name: &CString, base: &str, text: &str) -> Result<()> {
-    anyhow::ensure!(
-        text.len() <= MAX_BYTES && !text.contains('\0'),
-        "invalid Markdown text"
-    );
+    anyhow::ensure!(text.len() <= MAX_BYTES && !text.contains('\0'), "invalid Markdown text");
     let _lock = WRITES.lock().unwrap();
     let (on_disk, meta) = read(dir, name)?;
-    anyhow::ensure!(
-        on_disk == base,
-        "The file changed on disk. Reload it before saving."
-    );
+    anyhow::ensure!(on_disk == base, "The file changed on disk. Reload it before saving.");
     if on_disk == text {
         return Ok(());
     }
@@ -116,15 +80,11 @@ fn write(app: &App, dir: &File, name: &CString, base: &str, text: &str) -> Resul
         output.set_permissions(meta.permissions())?;
         output.sync_all()?;
         let (current, stat) = read(dir, name)?;
-        anyhow::ensure!(
-            current == base && stat.ino() == meta.ino() && stat.dev() == meta.dev(),
-            "The file changed on disk. Reload it before saving."
-        );
+        anyhow::ensure!(current == base && stat.ino() == meta.ino() && stat.dev() == meta.dev(), "The file changed on disk. Reload it before saving.");
         let fd = dir.as_raw_fd();
         let result = unsafe { libc::renameat(fd, tmp.as_ptr(), fd, name.as_ptr()) };
         if result != 0 {
-            return Err(std::io::Error::last_os_error())
-                .context("could not replace the Markdown file");
+            return Err(std::io::Error::last_os_error()).context("could not replace the Markdown file");
         }
         Ok(())
     })();
@@ -141,10 +101,7 @@ fn file_id(path: &Path) -> String {
 }
 
 fn announce(app: &App, sid: &str, cwd: &Path, path: &Path, id: &str, text: &str) -> Result<()> {
-    let title = path
-        .file_name()
-        .context("missing Markdown file name")?
-        .to_string_lossy();
+    let title = path.file_name().context("missing Markdown file name")?.to_string_lossy();
     let preview: String = text.chars().take(400).collect();
     crate::artifacts::publish(
         app,
@@ -164,17 +121,11 @@ pub fn handle(app: &App, direct: &UnboundedSender<String>, msg: &Value) -> Resul
     let resolved;
     let path = if msg["op"] == "markdown.open" {
         resolved = crate::files::resolve(path, cwd, cwd)?;
-        let relative = resolved
-            .strip_prefix(cwd)
-            .context("Markdown editing stays inside the session folder")?;
+        let relative = resolved.strip_prefix(cwd).context("Markdown editing stays inside the session folder")?;
         relative.components().collect::<std::path::PathBuf>()
     } else {
         let requested = Path::new(path);
-        requested
-            .strip_prefix(cwd)
-            .unwrap_or(requested)
-            .components()
-            .collect()
+        requested.strip_prefix(cwd).unwrap_or(requested).components().collect()
     };
     let (dir, name) = target(cwd, &path)?;
     let mut reply = match msg["op"].as_str() {
@@ -188,17 +139,13 @@ pub fn handle(app: &App, direct: &UnboundedSender<String>, msg: &Value) -> Resul
         }
         Some("markdown.get") => json!({ "op": "markdown.data", "text": read(&dir, &name)?.0 }),
         Some("markdown.save") => {
-            let base = msg["base"]
-                .as_str()
-                .context("missing previous Markdown text")?;
+            let base = msg["base"].as_str().context("missing previous Markdown text")?;
             let text = msg["text"].as_str().context("missing Markdown text")?;
             write(app, &dir, &name, base, text)?;
             let id = file_id(&path);
             if crate::artifacts::title_for(app, sid, &id, "markdown").is_ok() {
                 if let Err(error) = announce(app, sid, cwd, &path, &id, text) {
-                    eprintln!(
-                        "yardd: Markdown saved but its Canvas card could not be updated: {error:#}"
-                    );
+                    eprintln!("yardd: Markdown saved but its Canvas card could not be updated: {error:#}");
                 }
             }
             json!({ "op": "markdown.saved" })

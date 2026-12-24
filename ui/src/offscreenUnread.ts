@@ -28,7 +28,10 @@ export function useOffscreenUnread(list: RefObject<HTMLElement | null>) {
     const el = list.current;
     if (!el) return;
     const box = el.getBoundingClientRect();
-    const found = offscreen({ top: box.top, bottom: box.bottom }, rows().map((r) => r.getBoundingClientRect()));
+    const found = offscreen(
+      { top: box.top, bottom: box.bottom },
+      rows().map((r) => r.getBoundingClientRect()),
+    );
     const next = { above: found.above !== null, below: found.below !== null };
     setEdges((old) => (old.above === next.above && old.below === next.below ? old : next));
   }, [list, rows]);
@@ -59,7 +62,10 @@ export function useOffscreenUnread(list: RefObject<HTMLElement | null>) {
       if (!el) return;
       const box = el.getBoundingClientRect();
       const all = rows();
-      const i = offscreen({ top: box.top, bottom: box.bottom }, all.map((r) => r.getBoundingClientRect()))[to];
+      const i = offscreen(
+        { top: box.top, bottom: box.bottom },
+        all.map((r) => r.getBoundingClientRect()),
+      )[to];
       if (i !== null) all[i].scrollIntoView({ block: "center", behavior: "smooth" });
     },
     [list, rows],

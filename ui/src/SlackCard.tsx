@@ -20,14 +20,18 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
     <>
       {selected && <SlackSetup state={state} actions={actions} agent={selected} onClose={() => setEditing("")} />}
       <ul className="connector-list">
-        {state.agents.filter((a) => view.agentApps?.[a.id]?.step === "ready").map((a) => (
-          <li className="connector" key={a.id}>
-            <div className="connector-row">
-              <span className="connector-name">{a.name}</span>
-              <button className="btn btn-small" aria-label={`Manage access for ${a.name}`} onClick={() => setEditing(a.id)}>Manage access</button>
-            </div>
-          </li>
-        ))}
+        {state.agents
+          .filter((a) => view.agentApps?.[a.id]?.step === "ready")
+          .map((a) => (
+            <li className="connector" key={a.id}>
+              <div className="connector-row">
+                <span className="connector-name">{a.name}</span>
+                <button className="btn btn-small" aria-label={`Manage access for ${a.name}`} onClick={() => setEditing(a.id)}>
+                  Manage access
+                </button>
+              </div>
+            </li>
+          ))}
         {!!view.allowed.length && <li className="connector small muted">Global access on this host. Each mate can override it.</li>}
         {view.allowed.map((p) => (
           <AllowedRow key={p.id} person={p} onRemove={() => actions.slack("slack.disallow", { user: p.id })} />
@@ -50,12 +54,16 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
     return (
       <section className="host-card slack-card" aria-label="Slack">
         <header className="connectors-card-head">
-          <span className="connector-account-icon connector-account-slack" aria-hidden="true">#</span>
+          <span className="connector-account-icon connector-account-slack" aria-hidden="true">
+            #
+          </span>
           <div className="connector-account-name">
             <strong>Slack for mates</strong>
             <span className="small muted">Connect a bot from its mate’s settings.</span>
           </div>
-          <button className="btn btn-small manage-mates" onClick={() => actions.go({ page: "agents" })}>Manage mates</button>
+          <button className="btn btn-small manage-mates" onClick={() => actions.go({ page: "agents" })}>
+            Manage mates
+          </button>
         </header>
         {permissions}
       </section>
@@ -70,12 +78,16 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
   return (
     <section className={`host-card slack-card ${attention ? "connectors-card-attention" : ""}`} aria-label="Slack">
       <header className="connectors-card-head">
-        <span className="connector-account-icon connector-account-slack" aria-hidden="true">#</span>
+        <span className="connector-account-icon connector-account-slack" aria-hidden="true">
+          #
+        </span>
         <div className="connector-account-name">
           <strong>Slack</strong>
           <span className={`small ${status.tone === "bad" ? "bad" : "muted"} slack-status-line`}>{status.line}</span>
         </div>
-        <span className={`connector-account-state slack-state-${status.tone}`} role="status">{status.label}</span>
+        <span className={`connector-account-state slack-state-${status.tone}`} role="status">
+          {status.label}
+        </span>
         {attention && (
           <button className="btn btn-small" onClick={() => actions.slack("slack.me.retry")}>
             Retry
@@ -87,8 +99,12 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
       {me?.step === "ready" && <FilesRow me={me} actions={actions} on={from ? hostName(state, from) : null} />}
       {me?.step === "ready" && sync?.first && !sync.seen && !sync.running && !sync.error && (
         <div className="row slack-import-summary">
-          <span role="status">{conversationCount} {conversationCount === 1 ? "conversation" : "conversations"} synced from the last 60 days.</span>
-          <button className="btn-text btn-small" onClick={actions.slackSyncSeen}>Dismiss import summary</button>
+          <span role="status">
+            {conversationCount} {conversationCount === 1 ? "conversation" : "conversations"} synced from the last 60 days.
+          </span>
+          <button className="btn-text btn-small" onClick={actions.slackSyncSeen}>
+            Dismiss import summary
+          </button>
         </div>
       )}
       <PostingAsYou view={view} state={state} />
@@ -120,7 +136,19 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
   );
 }
 
-function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actions; sync: SlackSync | null; open: boolean; setOpen(open: boolean): void; autoImport: boolean }) {
+function Channels({
+  actions,
+  sync,
+  open,
+  setOpen,
+  autoImport,
+}: {
+  actions: Actions;
+  sync: SlackSync | null;
+  open: boolean;
+  setOpen(open: boolean): void;
+  autoImport: boolean;
+}) {
   const [list, setList] = useState<SlackChannel[] | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -174,82 +202,106 @@ function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actio
   return (
     <ul className="connector-list slack-channels">
       <li className="connector">
-      <div className="connector-row">
-        <span className="connector-id">
-          <span className="dot connector-dot-connected" aria-hidden="true" />
-          <span className="connector-name">Direct messages</span>
-          <span className="muted small connector-via">all of them, new ones too</span>
-        </span>
-        <span className="connector-side">
-          {loading && sync && (
-            <span className="connector-status slack-sync-status" role="status">
-              {sync.first ? (sync.total ? `Importing ${sync.done} of ${sync.total}` : "Finding your conversations") : "Catching up"}
-              {sync.first && <SyncBar done={sync.done} total={sync.total} />}
-            </span>
-          )}
-          {!loading && sync?.error && (
-            <button className="btn btn-small" onClick={actions.slackSyncRetry}>
-              Try again
-            </button>
-          )}
-        </span>
-      </div>
-      {!loading && sync?.error && <p className="small automation-reason" role="alert">The import stopped: {sync.error}</p>}
+        <div className="connector-row">
+          <span className="connector-id">
+            <span className="dot connector-dot-connected" aria-hidden="true" />
+            <span className="connector-name">Direct messages</span>
+            <span className="muted small connector-via">all of them, new ones too</span>
+          </span>
+          <span className="connector-side">
+            {loading && sync && (
+              <span className="connector-status slack-sync-status" role="status">
+                {sync.first ? (sync.total ? `Importing ${sync.done} of ${sync.total}` : "Finding your conversations") : "Catching up"}
+                {sync.first && <SyncBar done={sync.done} total={sync.total} />}
+              </span>
+            )}
+            {!loading && sync?.error && (
+              <button className="btn btn-small" onClick={actions.slackSyncRetry}>
+                Try again
+              </button>
+            )}
+          </span>
+        </div>
+        {!loading && sync?.error && (
+          <p className="small automation-reason" role="alert">
+            The import stopped: {sync.error}
+          </p>
+        )}
       </li>
       <li className="connector">
-      <div className="connector-row">
-        <span className="connector-id">
-          <span className={`dot ${imported ? "connector-dot-connected" : "dot-spacer"}`} aria-hidden="true" />
-          <span className="connector-name">Channels</span>
-          <span className="muted small connector-via">{list ? (imported ? `${imported} imported` : "none imported") : "only the ones you import"}</span>
-        </span>
-        <span className="connector-side">
-          {open && importing && <span className="muted small" role="status">Importing…</span>}
-          {open && !importing && list && list.some((c) => !c.imported) && (
-            <button className="btn-text slack-import-all" onClick={() => void importAll()}>
-              Import all
+        <div className="connector-row">
+          <span className="connector-id">
+            <span className={`dot ${imported ? "connector-dot-connected" : "dot-spacer"}`} aria-hidden="true" />
+            <span className="connector-name">Channels</span>
+            <span className="muted small connector-via">{list ? (imported ? `${imported} imported` : "none imported") : "only the ones you import"}</span>
+          </span>
+          <span className="connector-side">
+            {open && importing && (
+              <span className="muted small" role="status">
+                Importing…
+              </span>
+            )}
+            {open && !importing && list && list.some((c) => !c.imported) && (
+              <button className="btn-text slack-import-all" onClick={() => void importAll()}>
+                Import all
+              </button>
+            )}
+            <button className="btn btn-small" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? "Done" : "Choose channels"}
             </button>
-          )}
-          <button
-            className="btn btn-small"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? "Done" : "Choose channels"}
-          </button>
-        </span>
-      </div>
-      {open && (
-        <div className="slack-channel-picker">
-          <div className="slack-auto-import">
-            <span className="slack-channel-name">
-              Import new channels
-              <span className="muted small"> · ones you join from now on come in by themselves</span>
-            </span>
-            <button className="switch" role="switch" aria-checked={auto} aria-label="Import new channels automatically" disabled={autoBusy} onClick={() => void flipAuto()}>
-              <span className="switch-knob" />
-            </button>
-          </div>
-          {list && list.length > 8 && <input className="field" aria-label="Search channels" placeholder="Search channels" value={query} onChange={(e) => setQuery(e.target.value)} />}
-          {!list && !error && <p className="muted small">Loading your channels…</p>}
-          {list && !list.length && <p className="muted small">You are in no channels.</p>}
-          <ul className="slack-channel-list">
-            {shown.map((c) => (
-              <li key={c.id} className="slack-channel">
-                <span className="slack-channel-name">
-                  {c.name}
-                  {c.private && <span className="muted small"> · private</span>}
-                  {c.imported && sync?.channels.includes(c.id) && <span className="muted small"> · importing its last 60 days…</span>}
-                </span>
-                <button className="switch" role="switch" aria-checked={c.imported} aria-label={`Import ${c.name}`} disabled={busy === c.id} onClick={() => void flip(c)}>
-                  <span className="switch-knob" />
-                </button>
-              </li>
-            ))}
-          </ul>
-          {error && <p className="small automation-reason" role="alert">{error}</p>}
+          </span>
         </div>
-      )}
+        {open && (
+          <div className="slack-channel-picker">
+            <div className="slack-auto-import">
+              <span className="slack-channel-name">
+                Import new channels
+                <span className="muted small"> · ones you join from now on come in by themselves</span>
+              </span>
+              <button
+                className="switch"
+                role="switch"
+                aria-checked={auto}
+                aria-label="Import new channels automatically"
+                disabled={autoBusy}
+                onClick={() => void flipAuto()}
+              >
+                <span className="switch-knob" />
+              </button>
+            </div>
+            {list && list.length > 8 && (
+              <input className="field" aria-label="Search channels" placeholder="Search channels" value={query} onChange={(e) => setQuery(e.target.value)} />
+            )}
+            {!list && !error && <p className="muted small">Loading your channels…</p>}
+            {list && !list.length && <p className="muted small">You are in no channels.</p>}
+            <ul className="slack-channel-list">
+              {shown.map((c) => (
+                <li key={c.id} className="slack-channel">
+                  <span className="slack-channel-name">
+                    {c.name}
+                    {c.private && <span className="muted small"> · private</span>}
+                    {c.imported && sync?.channels.includes(c.id) && <span className="muted small"> · importing its last 60 days…</span>}
+                  </span>
+                  <button
+                    className="switch"
+                    role="switch"
+                    aria-checked={c.imported}
+                    aria-label={`Import ${c.name}`}
+                    disabled={busy === c.id}
+                    onClick={() => void flip(c)}
+                  >
+                    <span className="switch-knob" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {error && (
+              <p className="small automation-reason" role="alert">
+                {error}
+              </p>
+            )}
+          </div>
+        )}
       </li>
     </ul>
   );
@@ -273,7 +325,9 @@ function FilesRow({ me, actions, on }: { me: SlackMe; actions: Actions; on: stri
           <span className="connector-id">
             <span className={`dot ${me.files ? "connector-dot-connected" : "connector-dot-pending"}`} aria-hidden="true" />
             <span className="connector-name">Files, images and videos</span>
-            <span className="muted small connector-via">{me.files ? "shown here, shared as you" : on ? `not allowed yet: allow them on ${on}` : "need your approval in Slack"}</span>
+            <span className="muted small connector-via">
+              {me.files ? "shown here, shared as you" : on ? `not allowed yet: allow them on ${on}` : "need your approval in Slack"}
+            </span>
           </span>
           {!me.files && !on && !me.filesAsked && (
             <span className="connector-side">
@@ -306,12 +360,22 @@ function FilesRow({ me, actions, on }: { me: SlackMe; actions: Actions; on: stri
                   </a>
                   , choose Reinstall, then paste the User OAuth Token here.
                 </p>
-                <TokenField label="User token" placeholder="xoxp-…" busy={busy} button="Allow files" onSubmit={(t) => void run("slack.me.userToken", { token: t })} />
+                <TokenField
+                  label="User token"
+                  placeholder="xoxp-…"
+                  busy={busy}
+                  button="Allow files"
+                  onSubmit={(t) => void run("slack.me.userToken", { token: t })}
+                />
               </>
             )}
           </div>
         )}
-        {error && <p className="small automation-reason" role="alert">{error}</p>}
+        {error && (
+          <p className="small automation-reason" role="alert">
+            {error}
+          </p>
+        )}
       </li>
     </ul>
   );
@@ -394,7 +458,13 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
           <li>Select your workspace.</li>
           <li>Copy the Refresh Token (it starts with xoxe-) and paste it below.</li>
         </ol>
-        <TokenField label="Configuration refresh token" placeholder="xoxe-…" busy={busy} button="Create my Slack app" onSubmit={(t) => void run("slack.grant", { token: t, me: true, origin })} />
+        <TokenField
+          label="Configuration refresh token"
+          placeholder="xoxe-…"
+          busy={busy}
+          button="Create my Slack app"
+          onSubmit={(t) => void run("slack.grant", { token: t, me: true, origin })}
+        />
       </>
     );
   } else if (me.step === "install" && me.authorizeUrl && !paste) {
@@ -404,7 +474,10 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
         <a className="btn-primary login-open" href={me.authorizeUrl} target="_blank" rel="noopener noreferrer">
           Approve in Slack
         </a>
-        <p className="muted small">The link works once, for 30 minutes. If your workspace needs an admin to approve new apps, Slack sends them your request; once they approve it, choose New link and approve again.</p>
+        <p className="muted small">
+          The link works once, for 30 minutes. If your workspace needs an admin to approve new apps, Slack sends them your request; once they approve it, choose
+          New link and approve again.
+        </p>
         <div className="row slack-alt">
           <button className="btn-text" disabled={busy} onClick={() => void run("slack.me.authorize", { origin })}>
             New link
@@ -436,7 +509,10 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
   } else {
     body = (
       <>
-        <p>Approved. Last, Crew keeps a connection open to Slack, which takes an app-level token. Slack only makes those by hand, on the app's Basic Information page:</p>
+        <p>
+          Approved. Last, Crew keeps a connection open to Slack, which takes an app-level token. Slack only makes those by hand, on the app's Basic Information
+          page:
+        </p>
         <a className="btn login-open" href={`${APPS}/${me.appId}/general`} target="_blank" rel="noopener noreferrer">
           Open Basic Information
         </a>

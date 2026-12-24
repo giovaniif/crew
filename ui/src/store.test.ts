@@ -1,6 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentEvent, SessionMeta } from "./protocol";
-import { voiceHostOrder, cleanGroupName, go, historyLoaded, hostErrorText, hostName, initial, mcpAuthKey, mcpKey, parseHash, reduce, routeHash, sidebarLayout, type State } from "./store";
+import {
+  voiceHostOrder,
+  cleanGroupName,
+  go,
+  historyLoaded,
+  hostErrorText,
+  hostName,
+  initial,
+  mcpAuthKey,
+  mcpKey,
+  parseHash,
+  reduce,
+  routeHash,
+  sidebarLayout,
+  type State,
+} from "./store";
 
 const server = (state: State, msg: any) => reduce(state, { t: "server", msg });
 const event = (sessionId: string, seq: number, ev: AgentEvent) => ({ op: "event", sessionId, seq, event: ev });
@@ -256,11 +271,7 @@ describe("sidebar layout", () => {
   });
 
   test("a group with only archived members does not exist; groups sort by name", () => {
-    const l = sidebarLayout([
-      at("a", { group: "beta" }),
-      at("b", { group: "Alpha" }),
-      at("c", { group: "Ghost", archived: true }),
-    ]);
+    const l = sidebarLayout([at("a", { group: "beta" }), at("b", { group: "Alpha" }), at("c", { group: "Ghost", archived: true })]);
     expect(l.groups.map((g) => g.name)).toEqual(["Alpha", "beta"]);
   });
 
@@ -321,9 +332,7 @@ describe("session.procs", () => {
 
   test("a remote yardd that does not know session.kill reads as a host to update", () => {
     const s = server(initial, { op: "hosts", hosts: [{ id: "h1", name: "TEST-box", kind: "direct", status: "connected" }] });
-    expect(hostErrorText(s, "h1", "unknown op `session.kill`")).toBe(
-      "TEST-box runs an older Crew. Use Update Crew on its card in Hosts, then try again.",
-    );
+    expect(hostErrorText(s, "h1", "unknown op `session.kill`")).toBe("TEST-box runs an older Crew. Use Update Crew on its card in Hosts, then try again.");
     expect(hostErrorText(s, undefined, "no such session")).toBe("no such session");
     expect(hostErrorText(s, "local", "unknown op `session.kill`")).toBe("unknown op `session.kill`");
   });
@@ -348,8 +357,17 @@ describe("connectors", () => {
     let s = server(initial, { op: "mcp.loading", host: "h1", engine: "claude", account: "default" });
     s = server(s, { op: "mcp.loading", host: "local", engine: "codex", account: "default" });
     expect(s.mcp[mcpKey("h1", "claude")].loading).toBe(true);
-    s = server(s, { op: "mcp", engine: "codex", account: "default", servers: [{ name: "chart", status: "connected", source: "config", tools: 3, appTools: 2 }] });
-    expect(s.mcp[mcpKey("local", "codex")]).toEqual({ engine: "codex", account: "default", servers: [{ name: "chart", status: "connected", source: "config", tools: 3, appTools: 2 }] });
+    s = server(s, {
+      op: "mcp",
+      engine: "codex",
+      account: "default",
+      servers: [{ name: "chart", status: "connected", source: "config", tools: 3, appTools: 2 }],
+    });
+    expect(s.mcp[mcpKey("local", "codex")]).toEqual({
+      engine: "codex",
+      account: "default",
+      servers: [{ name: "chart", status: "connected", source: "config", tools: 3, appTools: 2 }],
+    });
     s = server(s, { op: "error", for: "mcp.status", hostId: "h1", message: "unknown op `mcp.status`" });
     expect(s.mcp[mcpKey("h1", "claude")]).toMatchObject({ loading: false, error: expect.stringContaining("older") });
     expect(s.error).toBeNull();
@@ -392,7 +410,16 @@ describe("connectors", () => {
   });
 
   test("sign-in states are kept per server and cleared on request", () => {
-    let s = server(initial, { op: "mcp.auth", hostId: "h1", engine: "claude", account: "default", server: "claude.ai Datadog", state: "open", url: "https://claude.ai/x", paste: false });
+    let s = server(initial, {
+      op: "mcp.auth",
+      hostId: "h1",
+      engine: "claude",
+      account: "default",
+      server: "claude.ai Datadog",
+      state: "open",
+      url: "https://claude.ai/x",
+      paste: false,
+    });
     const key = mcpAuthKey("h1", "claude", "default", "claude.ai Datadog");
     expect(s.mcpAuth[key]).toEqual({ state: "open", url: "https://claude.ai/x", paste: false });
     s = server(s, { op: "mcp.auth", host: "h1", engine: "claude", account: "default", server: "claude.ai Datadog", state: null });
@@ -400,12 +427,17 @@ describe("connectors", () => {
   });
 });
 
-
 test("voice checks and transcription try the session host first, skip offline hosts and never repeat a host", () => {
-  const state = server({ ...initial, connected: true }, { op: "hosts", hosts: [
-    { id: "h1", name: "box", kind: "direct", status: "connected" },
-    { id: "h2", name: "other", kind: "direct", status: "connected" },
-  ] });
+  const state = server(
+    { ...initial, connected: true },
+    {
+      op: "hosts",
+      hosts: [
+        { id: "h1", name: "box", kind: "direct", status: "connected" },
+        { id: "h2", name: "other", kind: "direct", status: "connected" },
+      ],
+    },
+  );
   expect(voiceHostOrder(state, "h2")).toEqual(["h2", "local", "h1"]);
   expect(voiceHostOrder(state, "local")).toEqual(["local", "h1", "h2"]);
   expect(voiceHostOrder({ ...state, linkDown: { h2: true } }, "h2")).toEqual(["local", "h1"]);

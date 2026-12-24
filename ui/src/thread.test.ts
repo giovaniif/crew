@@ -1,13 +1,40 @@
 import { describe, expect, test } from "bun:test";
 import { applyEvent, type AgentEvent, type Item } from "./protocol";
 import type { SessionMeta } from "./protocol";
-import { activeToolVerb, duration, handoffLinks, layout, liveStatus, stepCategory, stepCommand, stepCountLabel, stillPinned, summarize, summaryNamesSteps, thoughtLine, type ToolItem, type WorkItem } from "./thread";
+import {
+  activeToolVerb,
+  duration,
+  handoffLinks,
+  layout,
+  liveStatus,
+  stepCategory,
+  stepCommand,
+  stepCountLabel,
+  stillPinned,
+  summarize,
+  summaryNamesSteps,
+  thoughtLine,
+  type ToolItem,
+  type WorkItem,
+} from "./thread";
 import * as thread from "./thread";
 
 const fold = (events: AgentEvent[]): Item[] => events.reduce((acc, ev, i) => applyEvent(acc, ev, i), [] as Item[]);
 const shape = (rows: ReturnType<typeof layout>) =>
   rows.map((r) =>
-    r.type === "item" ? r.item.kind : r.type === "work" ? `work(${r.entries.length}${r.live ? ",live" : ""})` : r.type === "widget" ? `widget(${r.tool.app?.id})` : r.type === "stopped" ? "stopped" : r.type === "activity" ? "activity" : r.type === "artifacts" ? "artifacts" : `fold(${r.summary})`,
+    r.type === "item"
+      ? r.item.kind
+      : r.type === "work"
+        ? `work(${r.entries.length}${r.live ? ",live" : ""})`
+        : r.type === "widget"
+          ? `widget(${r.tool.app?.id})`
+          : r.type === "stopped"
+            ? "stopped"
+            : r.type === "activity"
+              ? "activity"
+              : r.type === "artifacts"
+                ? "artifacts"
+                : `fold(${r.summary})`,
   );
 
 const turn: AgentEvent[] = [
@@ -134,8 +161,7 @@ describe("layout", () => {
       expect(shape(rows)).toEqual(["user", "assistant", "assistant", "approval", "activity"]);
       const activity = rows.at(-1);
       expect(activity?.type === "activity" && activity.failed).toBe(true);
-      expect(activity?.type === "activity" && activity.entries.map((entry) => entry.kind))
-        .toEqual(["reasoning", "tool", "tool", "tool", "diff"]);
+      expect(activity?.type === "activity" && activity.entries.map((entry) => entry.kind)).toEqual(["reasoning", "tool", "tool", "tool", "diff"]);
     }
   });
 
@@ -157,7 +183,14 @@ describe("layout", () => {
       { type: "turn_completed", status: "completed", at: 2_000 },
     ]);
     expect(shape(layout(done, false))).toEqual(["user", "assistant"]);
-    expect(shape(layout(items.filter((it) => it.kind !== "turn"), true))).toEqual(["user", "assistant"]);
+    expect(
+      shape(
+        layout(
+          items.filter((it) => it.kind !== "turn"),
+          true,
+        ),
+      ),
+    ).toEqual(["user", "assistant"]);
   });
 
   test("a steered text-only turn that is stopped marks its last part, once", () => {
@@ -201,7 +234,16 @@ describe("labels", () => {
   });
 
   test("a subagent counts as a subagent, not as an other step", () => {
-    const agent = (n: number): WorkItem => ({ kind: "tool", key: `a${n}`, itemId: `a${n}`, toolKind: "other", title: "Agent", detail: "survey", agent: "general-purpose", state: "ok" });
+    const agent = (n: number): WorkItem => ({
+      kind: "tool",
+      key: `a${n}`,
+      itemId: `a${n}`,
+      toolKind: "other",
+      title: "Agent",
+      detail: "survey",
+      agent: "general-purpose",
+      state: "ok",
+    });
     const other: WorkItem = { kind: "tool", key: "o", itemId: "o", toolKind: "other", title: "TodoWrite", detail: "", state: "ok" };
     expect(summarize([agent(1)])).toBe("Ran 1 subagent");
     expect(summarize([agent(1), agent(2), other])).toBe("Ran 2 subagents, 1 other step");
@@ -262,7 +304,14 @@ describe("subagents", () => {
   });
 
   test("steps do not count as work in the summary", () => {
-    const rows = layout(fold([...agentTurn, { type: "tool_completed", itemId: AGENT, ok: true, output: "done", ms: 2_000 }, { type: "turn_completed", status: "completed", at: 5_000 }]), false);
+    const rows = layout(
+      fold([
+        ...agentTurn,
+        { type: "tool_completed", itemId: AGENT, ok: true, output: "done", ms: 2_000 },
+        { type: "turn_completed", status: "completed", at: 5_000 },
+      ]),
+      false,
+    );
     const row = rows.find((r) => r.type === "fold");
     expect(row?.type === "fold" && row.summary).toBe("Ran 1 subagent");
   });
@@ -306,7 +355,19 @@ describe("subagents", () => {
 
 describe("handoffLinks", () => {
   const meta = (id: string, extra: Partial<SessionMeta> = {}): SessionMeta =>
-    ({ id, title: "T", engine: "codex", model: "m", effort: "low", cwd: "/w", status: "idle", host: "local", createdAt: 0, updatedAt: 0, ...extra }) as SessionMeta;
+    ({
+      id,
+      title: "T",
+      engine: "codex",
+      model: "m",
+      effort: "low",
+      cwd: "/w",
+      status: "idle",
+      host: "local",
+      createdAt: 0,
+      updatedAt: 0,
+      ...extra,
+    }) as SessionMeta;
   const note = (key: string, text: string): Item => ({ kind: "note", key, text });
 
   test("the source's note links to the session it handed off to, in order", () => {
@@ -349,7 +410,14 @@ describe("handoffLinks", () => {
 
 describe("summarize, with calls that never ran", () => {
   const call = (itemId: string, kind: string, extra: Partial<ToolItem> = {}): ToolItem => ({
-    kind: "tool", key: itemId, itemId, toolKind: kind, title: kind === "read" ? "Read" : "Ran", detail: itemId, state: "ok", ...extra,
+    kind: "tool",
+    key: itemId,
+    itemId,
+    toolKind: kind,
+    title: kind === "read" ? "Read" : "Ran",
+    detail: itemId,
+    state: "ok",
+    ...extra,
   });
 
   test("a denied command is not run and not failed", () => {
@@ -357,28 +425,44 @@ describe("summarize, with calls that never ran", () => {
   });
 
   test("next to work that ran, the calls that did not are counted apart", () => {
-    const entries = [call("a", "read"), call("b", "read"), call("c", "command", { state: "failed", asked: "unanswered" }), call("d", "command", { state: "failed" })];
+    const entries = [
+      call("a", "read"),
+      call("b", "read"),
+      call("c", "command", { state: "failed", asked: "unanswered" }),
+      call("d", "command", { state: "failed" }),
+    ];
     expect(summarize(entries)).toBe("Read 2 files, ran 1 command · 1 failed · 1 command not run");
   });
 
-  test("a denied edit was not made: the file was not edited, not \"not run\"", () => {
+  test('a denied edit was not made: the file was not edited, not "not run"', () => {
     expect(summarize([call("e", "edit", { title: "Edited", state: "failed", asked: "denied" })])).toBe("1 file not edited");
-    expect(summarize([call("e", "edit", { state: "failed", asked: "unanswered" }), call("f", "edit", { state: "failed", asked: "denied" })])).toBe("2 files not edited");
+    expect(summarize([call("e", "edit", { state: "failed", asked: "unanswered" }), call("f", "edit", { state: "failed", asked: "denied" })])).toBe(
+      "2 files not edited",
+    );
   });
 
   test("each kind says what did not happen, in its own words", () => {
     expect(summarize([call("r", "read", { state: "failed", asked: "denied" })])).toBe("1 file not read");
     expect(summarize([call("s", "search", { state: "failed", asked: "denied" })])).toBe("1 search not run");
-    expect(summarize([call("c", "command", { state: "failed", asked: "denied" }), call("e", "edit", { state: "failed", asked: "denied" })])).toBe("2 steps not run");
+    expect(summarize([call("c", "command", { state: "failed", asked: "denied" }), call("e", "edit", { state: "failed", asked: "denied" })])).toBe(
+      "2 steps not run",
+    );
   });
 });
 
 describe("toolLabel", () => {
   const call = (title: string, extra: Partial<ToolItem> = {}): ToolItem => ({
-    kind: "tool", key: "k", itemId: "k", toolKind: title === "Ran" ? "command" : "edit", title, detail: "notes.txt", state: "ok", ...extra,
+    kind: "tool",
+    key: "k",
+    itemId: "k",
+    toolKind: title === "Ran" ? "command" : "edit",
+    title,
+    detail: "notes.txt",
+    state: "ok",
+    ...extra,
   });
 
-  test("an edit is not \"Edited\" until it is allowed and done", () => {
+  test('an edit is not "Edited" until it is allowed and done', () => {
     expect(thread.toolLabel(call("Edited", { state: "running", asked: "waiting" }))).toBe("Waiting to edit");
     expect(thread.toolLabel(call("Edited", { state: "failed", asked: "denied" }))).toBe("Did not edit");
     expect(thread.toolLabel(call("Edited", { state: "failed", asked: "unanswered" }))).toBe("Did not edit");
@@ -397,7 +481,6 @@ describe("toolLabel", () => {
     expect(thread.toolLabel({ ...call("Read"), toolKind: "read" })).toBe("Read");
   });
 });
-
 
 describe("stillPinned", () => {
   test("a scroll the browser makes for growing content keeps the thread pinned", () => {
@@ -425,7 +508,16 @@ describe("a design card", () => {
     { type: "user_message", text: "redesign billing" },
     { type: "turn_started", at: 1_000 },
     { type: "tool_started", itemId: "t1", kind: "other", title: "Suggested a Claude design", detail: "Billing page" },
-    { type: "design_request", requestId: "d1", brief: "Billing page", screens: ["Overview"], sizes: ["desktop", "iphone"], directions: 3, files: ["web/Billing.tsx"], at: 1_100 },
+    {
+      type: "design_request",
+      requestId: "d1",
+      brief: "Billing page",
+      screens: ["Overview"],
+      sizes: ["desktop", "iphone"],
+      directions: 3,
+      files: ["web/Billing.tsx"],
+      at: 1_100,
+    },
     { type: "tool_completed", itemId: "t1", ok: true },
     { type: "assistant_message", itemId: "m1", text: "The design is with you." },
     { type: "turn_completed", status: "completed", at: 2_000 },
@@ -472,7 +564,9 @@ describe("a connect card", () => {
     ]);
     expect(items.find((it) => it.kind === "connector")).toMatchObject({ outcome: "connected" });
     expect(shape(layout(items, false))).toEqual(["user", "fold(1 other step)", "assistant", "connector", "user", "assistant"]);
-    expect(fold([...asked, { type: "connector_resolved", requestId: "other", outcome: "skipped" }]).find((it) => it.kind === "connector")).not.toHaveProperty("outcome");
+    expect(fold([...asked, { type: "connector_resolved", requestId: "other", outcome: "skipped" }]).find((it) => it.kind === "connector")).not.toHaveProperty(
+      "outcome",
+    );
   });
 });
 

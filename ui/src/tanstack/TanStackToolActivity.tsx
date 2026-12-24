@@ -1,16 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createChatUI, type ActivityProps, type SubagentProps, type ToolProps } from "@tanstack/ai-react/ui";
 import type { Item } from "../protocol";
-import {
-  didNotRun,
-  duration,
-  stepCommand,
-  stepCountLabel,
-  thoughtLine,
-  toolLabel,
-  type ActivityItem,
-  type StepCategory,
-} from "../thread";
+import { didNotRun, duration, stepCommand, stepCountLabel, thoughtLine, toolLabel, type ActivityItem, type StepCategory } from "../thread";
 import { CopyButton } from "../CopyButton";
 import { CHEVRON_RIGHT, CopyBlock, Icon, Markdown } from "../App";
 import { CHECK_PATH, CROSS_PATH, Disclosure, StepIcon } from "../activityPrimitives";
@@ -18,13 +9,7 @@ import { buildChatUIHost, type YardSubagentMetadata, type YardToolMetadata } fro
 
 const RenderItemContext = createContext<((item: Item) => ReactNode) | undefined>(undefined);
 
-export function LifecyclePill({
-  state,
-  label,
-}: {
-  state: "running" | "ok" | "failed" | "waiting" | "skipped";
-  label: string;
-}) {
+export function LifecyclePill({ state, label }: { state: "running" | "ok" | "failed" | "waiting" | "skipped"; label: string }) {
   return (
     <span className={`tsai-pill tsai-pill-${state}`}>
       {state === "running" && <span className="tsai-pill-dot" aria-hidden="true" />}
@@ -77,13 +62,7 @@ function TanStackToolCard({ part, result }: ToolProps<any, any>) {
   return (
     <div className={`tool tsai-card tsai-card-${visualState}`}>
       <div className="tool-line tsai-card-line">
-        <button
-          type="button"
-          className="btn-quiet tool-row tsai-card-head"
-          aria-expanded={open}
-          disabled={!expandable}
-          onClick={() => setOpen(!open)}
-        >
+        <button type="button" className="btn-quiet tool-row tsai-card-head" aria-expanded={open} disabled={!expandable} onClick={() => setOpen(!open)}>
           <StepIcon category={category} state={visualState} />
           <span className="tool-label tsai-card-title">{verb}</span>
           {entry.detail && (
@@ -139,9 +118,7 @@ function TanStackReasoningCard({ part }: ActivityProps<any, any>) {
     <div className={`tool tsai-card tsai-card-thought tsai-card-${state}`}>
       <button type="button" className="btn-quiet tool-row tsai-card-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         <StepIcon category="thought" state={state} />
-        <span className={`tool-label tsai-card-title${data.streaming ? " shimmer-warm" : ""}`}>
-          {data.streaming ? "Thinking" : "Thought"}
-        </span>
+        <span className={`tool-label tsai-card-title${data.streaming ? " shimmer-warm" : ""}`}>{data.streaming ? "Thinking" : "Thought"}</span>
         {line && <span className="thought-line">{line}</span>}
         <span className="tsai-card-right">
           <LifecyclePill state={state} label={data.streaming ? "Streaming" : "Done"} />
@@ -171,8 +148,7 @@ function TanStackSubagentCard({ subagent, Parts }: SubagentProps<any, any>) {
   const stepCount = meta?.stepCount ?? 0;
   const output = meta?.output;
   const expandable = stepCount > 0 || !!output;
-  const state: "running" | "ok" | "failed" =
-    subagent.status === "running" ? "running" : subagent.status === "error" ? "failed" : "ok";
+  const state: "running" | "ok" | "failed" = subagent.status === "running" ? "running" : subagent.status === "error" ? "failed" : "ok";
   const statusLabel = [
     state === "running" ? "Running" : state === "failed" ? "failed" : "Done",
     state !== "running" && meta?.ms != null ? duration(meta.ms) : null,
@@ -183,13 +159,7 @@ function TanStackSubagentCard({ subagent, Parts }: SubagentProps<any, any>) {
 
   return (
     <div className={`tool agent tsai-card tsai-subagent tsai-card-${state}`}>
-      <button
-        type="button"
-        className="btn-quiet tool-row tsai-card-head"
-        aria-expanded={open}
-        disabled={!expandable}
-        onClick={() => setOpen(!open)}
-      >
+      <button type="button" className="btn-quiet tool-row tsai-card-head" aria-expanded={open} disabled={!expandable} onClick={() => setOpen(!open)}>
         <StepIcon category="subagent" state={state} />
         <span className={`tool-label tsai-card-title${state === "running" ? " shimmer-warm" : ""}`}>Mate</span>
         {subagent.description && <span className="agent-what">{subagent.description}</span>}

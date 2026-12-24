@@ -32,11 +32,7 @@ pub async fn run(app: Arc<App>, mut restored_priority: Vec<String>) {
         sys.refresh_cpu();
         sys.refresh_memory();
         sys.refresh_processes_specifics(
-            ProcessRefreshKind::new()
-                .with_cpu()
-                .with_memory()
-                .with_cmd(UpdateKind::OnlyIfNotSet)
-                .with_cwd(UpdateKind::OnlyIfNotSet),
+            ProcessRefreshKind::new().with_cpu().with_memory().with_cmd(UpdateKind::OnlyIfNotSet).with_cwd(UpdateKind::OnlyIfNotSet),
         );
 
         let injected = app.pressure.injected();
@@ -56,9 +52,7 @@ pub async fn run(app: Arc<App>, mut restored_priority: Vec<String>) {
             .iter()
             .find(|d| d.mount_point().to_str() == Some("/System/Volumes/Data"))
             .or_else(|| disks.iter().find(|d| d.mount_point().to_str() == Some("/")));
-        let (disk_total, disk_used) = disk
-            .map(|d| (d.total_space(), d.total_space().saturating_sub(d.available_space())))
-            .unwrap_or((0, 0));
+        let (disk_total, disk_used) = disk.map(|d| (d.total_space(), d.total_space().saturating_sub(d.available_space()))).unwrap_or((0, 0));
 
         let history: Vec<f32> = {
             let mut h = app.cpu_history.lock().unwrap();

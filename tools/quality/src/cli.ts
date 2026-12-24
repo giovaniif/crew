@@ -20,7 +20,8 @@ async function comments(paths: string[], fix: boolean): Promise<Problem[]> {
     const spans = findComments(language, source);
     if (spans.length === 0) continue;
     if (!fix) {
-      for (const span of spans) problems.push({ file, line: lineOf(source, span.start), rule: "no-comments", message: source.slice(span.start, span.end).split("\n")[0].slice(0, 80) });
+      for (const span of spans)
+        problems.push({ file, line: lineOf(source, span.start), rule: "no-comments", message: source.slice(span.start, span.end).split("\n")[0].slice(0, 80) });
       continue;
     }
     const stripped = stripComments(language, source);

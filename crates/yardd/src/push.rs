@@ -1,12 +1,23 @@
 use std::{
     collections::HashMap,
-    fs, io::Write, os::unix::fs::{OpenOptionsExt, PermissionsExt},
-    path::{Path, PathBuf}, sync::{Arc, Mutex}, time::{Duration, SystemTime, UNIX_EPOCH},
+    fs,
+    io::Write,
+    os::unix::fs::{OpenOptionsExt, PermissionsExt},
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use anyhow::{ensure, Context, Result};
-use base64::{engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD}, Engine};
-use ring::{digest, rand::SystemRandom, signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING}};
+use base64::{
+    engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD},
+    Engine,
+};
+use ring::{
+    digest,
+    rand::SystemRandom,
+    signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING},
+};
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
 
@@ -22,15 +33,16 @@ enum Device {
 
 impl Device {
     fn token(&self) -> &str {
-        match self { Self::Private(t) | Self::Named { token: t } => t }
+        match self {
+            Self::Private(t) | Self::Named { token: t } => t,
+        }
     }
 }
 
 type Devices = HashMap<String, Device>;
 
 pub fn line(text: &str, limit: usize) -> String {
-    text.split_whitespace().flat_map(|word| word.chars().chain([' ']))
-        .filter(|c| !c.is_control()).take(limit).collect::<String>().trim_end().to_owned()
+    text.split_whitespace().flat_map(|word| word.chars().chain([' '])).filter(|c| !c.is_control()).take(limit).collect::<String>().trim_end().to_owned()
 }
 
 pub struct Push {
@@ -71,7 +83,9 @@ impl Registry {
         let mut devices = self.devices.lock().unwrap();
         let mut next = devices.clone();
         change(&mut next);
-        if *devices == next { return Ok(()); }
+        if *devices == next {
+            return Ok(());
+        }
         ensure!(next.len() <= 32, "too many devices");
         let tmp = self.file.with_extension(format!("{}.tmp", now_nanos()));
         let mut f = fs::OpenOptions::new().create_new(true).write(true).mode(0o600).open(&tmp)?;
@@ -86,7 +100,9 @@ impl Registry {
 impl Push {
     pub fn load(data: &Path) -> Option<Self> {
         let config = data.join("apns.json");
-        if !config.exists() { return None; }
+        if !config.exists() {
+            return None;
+        }
         match Self::start(data, &config) {
             Ok(push) => Some(push),
             Err(_) => {
@@ -109,22 +125,29 @@ impl Push {
 
     pub fn register(&self, msg: &Value) -> Result<bool> {
         let id = msg["registration"].as_str().context("registration")?;
-        ensure!(id.len() == 36 && id.bytes().enumerate().all(|(i,b)| {
-            if matches!(i, 8|13|18|23) { b == b'-' } else { b.is_ascii_hexdigit() }
-        }), "bad registration");
+        ensure!(
+            id.len() == 36
+                && id.bytes().enumerate().all(|(i, b)| {
+                    if matches!(i, 8 | 13 | 18 | 23) {
+                        b == b'-'
+                    } else {
+                        b.is_ascii_hexdigit()
+                    }
+                }),
+            "bad registration"
+        );
         let token = match msg.get("token") {
             Some(Value::Null) => None,
-            Some(Value::String(t)) if (32..=512).contains(&t.len()) && t.len() % 2 == 0
-                && t.bytes().all(|b| b.is_ascii_hexdigit()) => Some(t.to_ascii_lowercase()),
+            Some(Value::String(t)) if (32..=512).contains(&t.len()) && t.len() % 2 == 0 && t.bytes().all(|b| b.is_ascii_hexdigit()) => {
+                Some(t.to_ascii_lowercase())
+            }
             _ => anyhow::bail!("invalid token"),
         };
         self.registry.update(|devices| {
             devices.remove(id);
             if let Some(t) = &token {
                 devices.retain(|_, old| old.token() != t);
-                let device = if msg["showNames"] == true {
-                    Device::Named { token: t.clone() }
-                } else { Device::Private(t.clone()) };
+                let device = if msg["showNames"] == true { Device::Named { token: t.clone() } } else { Device::Private(t.clone()) };
                 devices.insert(id.into(), device);
             }
         })?;
@@ -133,26 +156,21 @@ impl Push {
 
     pub fn observe(&self, sid: &str, event: &Value, source: impl FnOnce() -> String) {
         let (title, body) = match event["type"].as_str() {
-            Some("approval_request") if event["kind"] == "question" =>
-                ("Question for you", "Answer the question to continue."),
-            Some("approval_request") if event["kind"] == "command" =>
-                ("Command approval needed", "Review the command and allow or deny it."),
-            Some("approval_request") if event["kind"] == "edit" =>
-                ("Edit approval needed", "Review the changes and allow or deny them."),
+            Some("approval_request") if event["kind"] == "question" => ("Question for you", "Answer the question to continue."),
+            Some("approval_request") if event["kind"] == "command" => ("Command approval needed", "Review the command and allow or deny it."),
+            Some("approval_request") if event["kind"] == "edit" => ("Edit approval needed", "Review the changes and allow or deny them."),
             Some("approval_request") => ("Approval needed", "Review the request and allow or deny it."),
-            Some("turn_completed") if event["status"] == "completed" =>
-                ("Reply ready", "Result ready. No approval pending."),
-            Some("turn_completed") if event["status"] == "failed" =>
-                ("Task failed", "Open the conversation to review the error and retry."),
+            Some("turn_completed") if event["status"] == "completed" => ("Reply ready", "Result ready. No approval pending."),
+            Some("turn_completed") if event["status"] == "failed" => ("Task failed", "Open the conversation to review the error and retry."),
             Some("fatal") => ("Session stopped", "Check the error before continuing."),
             _ => return,
         };
         let devices = self.registry.devices.lock().unwrap().clone();
-        if devices.is_empty() { return; }
+        if devices.is_empty() {
+            return;
+        }
         let session = STANDARD.encode(digest::digest(&digest::SHA256, sid.as_bytes()));
-        let source = if devices.values().any(|d| matches!(d, Device::Named { .. })) {
-            line(&source(), 70)
-        } else { String::new() };
+        let source = if devices.values().any(|d| matches!(d, Device::Named { .. })) { line(&source(), 70) } else { String::new() };
         if self.queue.try_send(Notice { devices, session, title, body, source }).is_err() {
             eprintln!("yardd: push queue full");
         }
@@ -183,14 +201,15 @@ impl Provider {
         let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, der.secret_pkcs8_der(), &SystemRandom::new())
             .map_err(|_| anyhow::anyhow!("invalid key"))?;
         crate::slack::crypto();
-        let client = reqwest::Client::builder().http2_prior_knowledge().redirect(reqwest::redirect::Policy::none())
-            .timeout(Duration::from_secs(10)).build()?;
+        let client = reqwest::Client::builder().http2_prior_knowledge().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(10)).build()?;
         Ok(Self { client, key, kid: kid.into(), team: team.into(), cached: None })
     }
 
     fn bearer(&mut self, now: u64) -> Result<String> {
         if let Some((issued, jwt)) = &self.cached {
-            if (*issued..*issued + 45 * 60).contains(&now) { return Ok(jwt.clone()); }
+            if (*issued..*issued + 45 * 60).contains(&now) {
+                return Ok(jwt.clone());
+            }
         }
         let header = URL_SAFE_NO_PAD.encode(json!({"alg":"ES256","kid":self.kid}).to_string());
         let claims = URL_SAFE_NO_PAD.encode(json!({"iss":self.team,"iat":now}).to_string());
@@ -206,17 +225,35 @@ impl Provider {
             for (id, device) in &notice.devices {
                 let token = device.token();
                 for attempt in 0..2 {
-                    if registry.devices.lock().unwrap().get(id) != Some(device) { break; }
+                    if registry.devices.lock().unwrap().get(id) != Some(device) {
+                        break;
+                    }
                     let now = (now_nanos() / 1_000_000_000) as u64;
-                    let Ok(jwt) = self.bearer(now) else { eprintln!("yardd: push signing failed"); break };
+                    let Ok(jwt) = self.bearer(now) else {
+                        eprintln!("yardd: push signing failed");
+                        break;
+                    };
                     let payload = notice.payload(id, device);
-                    let result = self.client.post(format!("{origin}/3/device/{token}"))
-                        .bearer_auth(jwt).header("apns-topic", TOPIC).header("apns-push-type","alert")
-                        .header("apns-priority","10").header("apns-expiration",now+3600)
-                        .header("content-type","application/json").body(payload.to_string()).send().await;
-                    let Ok(response) = result else { eprintln!("yardd: push connection failed"); break };
+                    let result = self
+                        .client
+                        .post(format!("{origin}/3/device/{token}"))
+                        .bearer_auth(jwt)
+                        .header("apns-topic", TOPIC)
+                        .header("apns-push-type", "alert")
+                        .header("apns-priority", "10")
+                        .header("apns-expiration", now + 3600)
+                        .header("content-type", "application/json")
+                        .body(payload.to_string())
+                        .send()
+                        .await;
+                    let Ok(response) = result else {
+                        eprintln!("yardd: push connection failed");
+                        break;
+                    };
                     let status = response.status().as_u16();
-                    if status == 200 { break; }
+                    if status == 200 {
+                        break;
+                    }
                     if (status == 429 || status >= 500) && attempt == 0 {
                         tokio::time::sleep(Duration::from_secs(2)).await;
                         continue;
@@ -224,7 +261,7 @@ impl Provider {
                     let body = response.bytes().await.unwrap_or_default();
                     let error = serde_json::from_slice::<Value>(&body).unwrap_or_default();
                     if status == 410 || (status == 400 && error["reason"] == "BadDeviceToken") {
-                        if registry.update(|devices| devices.retain(|k,v| k != id || v.token() != token)).is_err() {
+                        if registry.update(|devices| devices.retain(|k, v| k != id || v.token() != token)).is_err() {
                             eprintln!("yardd: cannot forget invalid push token");
                         }
                     } else {
@@ -240,15 +277,17 @@ impl Provider {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::{http::{HeaderMap, StatusCode, Version}, routing::post, Json, Router};
+    use axum::{
+        http::{HeaderMap, StatusCode, Version},
+        routing::post,
+        Json, Router,
+    };
     use ring::signature::{KeyPair, UnparsedPublicKey, ECDSA_P256_SHA256_FIXED};
 
     #[test]
     fn question_alert_asks_for_an_answer_instead_of_approval() {
         let (queue, mut notices) = mpsc::channel(1);
-        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(
-            serde_json::from_value(json!({"phone":"ab".repeat(32)})).unwrap()
-        ) });
+        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(serde_json::from_value(json!({"phone":"ab".repeat(32)})).unwrap()) });
         let push = Push { registry, queue };
         push.observe("private-host~session", &json!({"type":"approval_request","kind":"question","title":"private question"}), || "private title".into());
         let notice = notices.try_recv().unwrap();
@@ -261,13 +300,16 @@ mod tests {
         let (queue, mut rx) = mpsc::channel(3);
         let devices: Devices = serde_json::from_value(json!({
             "private":"ab".repeat(32), "rich":{"token":"cd".repeat(32)}
-        })).unwrap();
+        }))
+        .unwrap();
         let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(devices.clone()) });
         let push = Push { registry, queue };
-        for event in [json!({"type":"assistant_message","text":"secret reply"}),
-                      json!({"type":"turn_completed","status":"completed","text":"secret reply"}),
-                      json!({"type":"approval_request","detail":"secret command"}),
-                      json!({"type":"turn_completed","status":"failed"})] {
+        for event in [
+            json!({"type":"assistant_message","text":"secret reply"}),
+            json!({"type":"turn_completed","status":"completed","text":"secret reply"}),
+            json!({"type":"approval_request","detail":"secret command"}),
+            json!({"type":"turn_completed","status":"failed"}),
+        ] {
             push.observe("remote~chat", &event, || "Engineer".into());
         }
         for title in ["Reply ready", "Approval needed", "Task failed"] {
@@ -303,13 +345,18 @@ mod tests {
 
         let token = "ab".repeat(32);
         let (tx, mut replies) = mpsc::unbounded_channel();
-        let router = Router::new().route(&format!("/3/device/{token}"), post(
-            move |v: Version, h: HeaderMap, Json(payload): Json<Value>| async move {
+        let router = Router::new().route(
+            &format!("/3/device/{token}"),
+            post(move |v: Version, h: HeaderMap, Json(payload): Json<Value>| async move {
                 let expired = payload["aps"]["alert"]["body"] == "Result ready. No approval pending.";
-                tx.send((v,h,payload)).unwrap();
-                if expired { StatusCode::GONE } else { StatusCode::OK }
-            }
-        ));
+                tx.send((v, h, payload)).unwrap();
+                if expired {
+                    StatusCode::GONE
+                } else {
+                    StatusCode::OK
+                }
+            }),
+        );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
@@ -334,8 +381,7 @@ mod tests {
             assert_eq!(headers["apns-push-type"], "alert");
             let jwt = headers["authorization"].to_str().unwrap().strip_prefix("Bearer ").unwrap();
             let (signed, sig) = jwt.rsplit_once('.').unwrap();
-            UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &public)
-                .verify(signed.as_bytes(), &URL_SAFE_NO_PAD.decode(sig).unwrap()).unwrap();
+            UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &public).verify(signed.as_bytes(), &URL_SAFE_NO_PAD.decode(sig).unwrap()).unwrap();
             let (header, claims) = signed.split_once('.').unwrap();
             let decode = |text| serde_json::from_slice::<Value>(&URL_SAFE_NO_PAD.decode(text).unwrap()).unwrap();
             assert_eq!(decode(header), json!({"alg":"ES256","kid":"TESTKEY123"}));
@@ -346,7 +392,9 @@ mod tests {
         }
         assert!(replies.try_recv().is_err());
         assert!(registry.devices.lock().unwrap().is_empty());
-        for file in [path, registry.file.clone()] { fs::remove_file(file).unwrap(); }
+        for file in [path, registry.file.clone()] {
+            fs::remove_file(file).unwrap();
+        }
         fs::remove_dir(dir).unwrap();
     }
 }

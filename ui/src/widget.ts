@@ -162,5 +162,9 @@ export function route(msg: any, env: HostEnv, height: number): Step {
 
 export function toolResult(result: unknown): Record<string, unknown> {
   const r = result && typeof result === "object" ? (result as Record<string, unknown>) : {};
-  return { content: Array.isArray(r.content) ? r.content : [], ...(r.structuredContent !== undefined && r.structuredContent !== null ? { structuredContent: r.structuredContent } : {}), ...(r.isError ? { isError: true } : {}) };
+  return {
+    content: Array.isArray(r.content) ? r.content : [],
+    ...(r.structuredContent !== undefined && r.structuredContent !== null ? { structuredContent: r.structuredContent } : {}),
+    ...(r.isError ? { isError: true } : {}),
+  };
 }

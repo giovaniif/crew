@@ -1,5 +1,10 @@
 use serde::Serialize;
-use std::{collections::BTreeMap, fs, io::Read, path::{Path, PathBuf}};
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::Read,
+    path::{Path, PathBuf},
+};
 
 const ROOTS: &[&str] = &[".agents/skills", ".claude/skills", ".codex/skills", ".opencode/skills", ".gemini/skills", ".grok/skills"];
 const MAX_SKILLS: usize = 400;
@@ -13,7 +18,9 @@ pub struct Skill {
 }
 
 fn valid_name(name: &str) -> bool {
-    !name.is_empty() && name.len() <= 64 && !matches!(name, "login" | "connect")
+    !name.is_empty()
+        && name.len() <= 64
+        && !matches!(name, "login" | "connect")
         && name.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-' || c == b'_')
 }
 

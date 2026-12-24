@@ -63,27 +63,23 @@ struct DownloadPaths(Mutex<HashMap<Url, Option<PathBuf>>>);
 
 impl DownloadPaths {
     fn requested(&self, url: Url, destination: &Path) {
-        self.0
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .entry(url)
-            .and_modify(|saved| *saved = None)
-            .or_insert_with(|| Some(destination.to_path_buf()));
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).entry(url).and_modify(|saved| *saved = None).or_insert_with(|| Some(destination.to_path_buf()));
     }
 
     fn finished(&self, url: &Url, path: Option<PathBuf>, success: bool) -> Option<PathBuf> {
         let requested = self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(url).flatten();
-        if success { path.or(requested) } else { None }
+        if success {
+            path.or(requested)
+        } else {
+            None
+        }
     }
 }
 
 struct UpdateMenuItem(MenuItem<Wry>);
 
 fn port() -> u16 {
-    std::env::var("CREW_PORT")
-        .ok()
-        .and_then(|p| p.parse().ok())
-        .unwrap_or(DEFAULT_PORT)
+    std::env::var("CREW_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT)
 }
 
 struct Daemon {
@@ -144,11 +140,7 @@ fn build_of(health: &str) -> Option<&str> {
 
 fn login_path() -> Option<String> {
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
-    let out = Command::new(shell)
-        .args(["-lc", "printf %s \"$PATH\""])
-        .stdin(Stdio::null())
-        .output()
-        .ok()?;
+    let out = Command::new(shell).args(["-lc", "printf %s \"$PATH\""]).stdin(Stdio::null()).output().ok()?;
     let path = String::from_utf8_lossy(&out.stdout).trim().to_string();
     (out.status.success() && !path.is_empty()).then_some(path)
 }
@@ -160,20 +152,11 @@ fn start_yardd(daemon: &Daemon, port: u16) -> Result<(), String> {
         None => PathBuf::from(std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?).join(".yard"),
     };
     fs::create_dir_all(&log_dir).map_err(|e| e.to_string())?;
-    let log = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(log_dir.join("yardd.log"))
-        .map_err(|e| e.to_string())?;
+    let log = OpenOptions::new().create(true).append(true).open(log_dir.join("yardd.log")).map_err(|e| e.to_string())?;
     let log_err = log.try_clone().map_err(|e| e.to_string())?;
 
     let mut cmd = Command::new(&daemon.binary);
-    cmd.current_dir(&daemon.root)
-        .env("YARD_ROOT", &daemon.root)
-        .env("YARD_PORT", port.to_string())
-        .stdin(Stdio::null())
-        .stdout(log)
-        .stderr(log_err);
+    cmd.current_dir(&daemon.root).env("YARD_ROOT", &daemon.root).env("YARD_PORT", port.to_string()).stdin(Stdio::null()).stdout(log).stderr(log_err);
     match &daemon.sidecar {
         Some(sidecar) => cmd.env("YARD_SIDECAR", sidecar),
         None => cmd.env_remove("YARD_SIDECAR"),
@@ -202,10 +185,7 @@ fn start_yardd(daemon: &Daemon, port: u16) -> Result<(), String> {
 }
 
 fn stop_yardd(port: u16) -> Result<(), String> {
-    let out = Command::new("/usr/sbin/lsof")
-        .args(["-nP", "-t", &format!("-iTCP:{port}"), "-sTCP:LISTEN"])
-        .output()
-        .map_err(|e| format!("lsof: {e}"))?;
+    let out = Command::new("/usr/sbin/lsof").args(["-nP", "-t", &format!("-iTCP:{port}"), "-sTCP:LISTEN"]).output().map_err(|e| format!("lsof: {e}"))?;
     let pids: Vec<String> = String::from_utf8_lossy(&out.stdout).split_whitespace().map(str::to_string).collect();
     if pids.is_empty() {
         return Ok(());
@@ -236,9 +216,7 @@ fn restart_now(app: &AppHandle, port: u16) {
                 return;
             }
         }
-        if let Some(bundle) = tauri::process::current_binary(&app.env())
-            .ok().as_deref().and_then(bundle_name::bundle_of)
-        {
+        if let Some(bundle) = tauri::process::current_binary(&app.env()).ok().as_deref().and_then(bundle_name::bundle_of) {
             match relaunch::schedule(&bundle) {
                 Ok(()) => {
                     app.exit(0);
@@ -304,15 +282,11 @@ fn rename_and_relaunch(from: &Path, to: &Path) -> bool {
 
 fn ask_restart(app: &AppHandle, port: u16, message: String) {
     let handle = app.clone();
-    app.dialog()
-        .message(message)
-        .title("Crew")
-        .buttons(MessageDialogButtons::OkCancelCustom("Restart now".into(), "Later".into()))
-        .show(move |restart| {
-            if restart {
-                restart_now(&handle, port);
-            }
-        });
+    app.dialog().message(message).title("Crew").buttons(MessageDialogButtons::OkCancelCustom("Restart now".into(), "Later".into())).show(move |restart| {
+        if restart {
+            restart_now(&handle, port);
+        }
+    });
 }
 
 fn tell(app: &AppHandle, kind: MessageDialogKind, message: String) {
@@ -493,11 +467,13 @@ async fn check_when_asked(app: &AppHandle, port: u16) {
     take_check().await;
     let result = match found() {
         Some(found) => Ok(Some(found)),
-        None => async {
-            let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
-            Ok::<_, String>(update.map(found_from))
+        None => {
+            async {
+                let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+                Ok::<_, String>(update.map(found_from))
+            }
+            .await
         }
-        .await,
     };
     CHECKING.store(false, Ordering::SeqCst);
     match result {
@@ -520,10 +496,7 @@ mod tests {
     #[test]
     fn notes_read_as_plain_text() {
         let md = "\n- **Comment on parts.** Select `text` and see [docs](https://x.test/a).\n- **Fixed:**\n  - A [b](u) and [c](v) link.\n\n\n### Install\n";
-        assert_eq!(
-            plain_notes(md),
-            "• Comment on parts. Select text and see docs.\n• Fixed:\n  • A b and c link.\n\nInstall"
-        );
+        assert_eq!(plain_notes(md), "• Comment on parts. Select text and see docs.\n• Fixed:\n  • A b and c link.\n\nInstall");
     }
 
     #[test]
@@ -689,9 +662,7 @@ fn main() {
             let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url));
             #[cfg(target_os = "macos")]
             let builder = {
-                let builder = builder.initialization_script(
-                    "window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;",
-                );
+                let builder = builder.initialization_script("window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;");
                 if problem.is_none() {
                     builder
                         .title_bar_style(tauri::TitleBarStyle::Overlay)
@@ -771,11 +742,9 @@ fn main() {
                     let Some(found) = found() else { return };
                     match action.as_str() {
                         "notes" => show_notes(&handle, port, found),
-                        "restart" if found.update.is_none() => ask_restart(
-                            &handle,
-                            port,
-                            format!("Restart to update to Crew {}?\n\n{}", found.version, restart_effect(port)),
-                        ),
+                        "restart" if found.update.is_none() => {
+                            ask_restart(&handle, port, format!("Restart to update to Crew {}?\n\n{}", found.version, restart_effect(port)))
+                        }
                         _ => {}
                     }
                 });

@@ -3,7 +3,17 @@ import type { SessionMeta } from "./protocol";
 import { historyShortcut, navigationEntries, navigationShortcut, selectedIndex } from "./navigation";
 
 const session = (id: string, patch: Partial<SessionMeta> = {}): SessionMeta => ({
-  id, title: id, engine: "codex", model: "m", effort: "low", cwd: "/work/app", status: "idle", host: "local", createdAt: 0, updatedAt: 0, ...patch,
+  id,
+  title: id,
+  engine: "codex",
+  model: "m",
+  effort: "low",
+  cwd: "/work/app",
+  status: "idle",
+  host: "local",
+  createdAt: 0,
+  updatedAt: 0,
+  ...patch,
 });
 const context = { localName: "This Mac", hosts: [{ id: "remote", name: "Dev box" }] };
 
@@ -11,25 +21,45 @@ describe("navigationEntries", () => {
   test("recent sessions come first, followed by every page and Import", () => {
     const entries = navigationEntries([session("old"), session("new", { updatedAt: 5 })], context, "");
     expect(entries.slice(0, 2).map((e) => e.title)).toEqual(["new", "old"]);
-    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual(["New session", "Mates", "Approvals", "Automations", "Connectors", "Settings", "Hosts", "Subscriptions", "Sessions", "Archived sessions", "Import"]);
+    expect(entries.filter((e) => e.group === "Pages").map((e) => e.title)).toEqual([
+      "New session",
+      "Mates",
+      "Approvals",
+      "Automations",
+      "Connectors",
+      "Settings",
+      "Hosts",
+      "Subscriptions",
+      "Sessions",
+      "Archived sessions",
+      "Import",
+    ]);
   });
   test("attention and answers precede recent sessions, including an archived approval and an agent answer", () => {
     const agentContext = { ...context, agents: [{ id: "g1", name: "Reviewer", about: "", chat: "chat" }] };
-    const entries = navigationEntries([
-      session("recent", { updatedAt: 50 }),
-      session("approval", { status: "needs_approval", archived: true }),
-      session("answer", { updatedAt: 10 }),
-      session("chat", { agent: "g1" }),
-    ], agentContext, "", (s) => s.id === "approval" ? "Needs attention" : ["answer", "chat"].includes(s.id) ? "Answered" : undefined);
+    const entries = navigationEntries(
+      [
+        session("recent", { updatedAt: 50 }),
+        session("approval", { status: "needs_approval", archived: true }),
+        session("answer", { updatedAt: 10 }),
+        session("chat", { agent: "g1" }),
+      ],
+      agentContext,
+      "",
+      (s) => (s.id === "approval" ? "Needs attention" : ["answer", "chat"].includes(s.id) ? "Answered" : undefined),
+    );
     expect(entries.slice(0, 4).map(({ title, group }) => [title, group])).toEqual([
-      ["approval", "Needs attention"], ["answer", "Answered"], ["Reviewer", "Answered"], ["recent", "Sessions"],
+      ["approval", "Needs attention"],
+      ["answer", "Answered"],
+      ["Reviewer", "Answered"],
+      ["recent", "Sessions"],
     ]);
   });
   test("search includes archived sessions and runs, matching every word across metadata", () => {
     const s = session("investigation", { host: "remote", archived: true, automation: "a", branch: "fix/login", group: "Backend" });
     expect(navigationEntries([s], context, "DEV login backend")[0]?.route).toEqual({ page: "session", id: "investigation" });
     expect(navigationEntries([s], context, "login absent")).toEqual([]);
-    expect(navigationEntries([s], context, "archived").find(e => e.group === "Sessions")?.title).toBe("investigation");
+    expect(navigationEntries([s], context, "archived").find((e) => e.group === "Sessions")?.title).toBe("investigation");
   });
   test("status marks survive filtering and unread Slack conversations open their own page", () => {
     const c = { team: "T1", id: "G1", kind: "mpim" as const, name: "Demo group", peer: "", lastTs: "2", lastRead: "1", unread: 1, preview: "group handoff" };
@@ -57,10 +87,19 @@ describe("navigationEntries", () => {
     expect(navigationEntries([], context, "import")[0].action).toBe("import");
   });
   test("mates are destinations; their conversations are not listed apart", () => {
-    const withAgents = { ...context, agents: [{ id: "g0", name: "Scribe", about: "" }, { id: "g1", name: "Reviewer", about: "Reviews" }] };
+    const withAgents = {
+      ...context,
+      agents: [
+        { id: "g0", name: "Scribe", about: "" },
+        { id: "g1", name: "Reviewer", about: "Reviews" },
+      ],
+    };
     const rows = navigationEntries([session("chat", { agent: "g1" }), session("mine")], withAgents, "");
     expect(rows.filter((e) => e.group === "Sessions").map((e) => e.title)).toEqual(["mine"]);
-    expect(rows.filter((e) => e.group === "Mates").map((e) => e.route)).toEqual([{ page: "agent", id: "g0" }, { page: "agent", id: "g1" }]);
+    expect(rows.filter((e) => e.group === "Mates").map((e) => e.route)).toEqual([
+      { page: "agent", id: "g0" },
+      { page: "agent", id: "g1" },
+    ]);
     expect(navigationEntries([session("chat", { agent: "g1" })], withAgents, "review").map((e) => e.title)).toEqual(["Reviewer"]);
   });
   test("every sidebar page is a destination; Switchy's old name finds the mates", () => {
@@ -106,7 +145,14 @@ test("Cmd-[ and Cmd-] go back and forward; Ctrl off Apple platforms, except in a
   expect(historyShortcut({ ...forward, metaKey: false, ctrlKey: true }, false)).toBe("forward");
   expect(historyShortcut({ ...back, metaKey: false, ctrlKey: true }, false, true)).toBeUndefined();
   expect(historyShortcut(back, true, true)).toBe("back");
-  for (const patch of [{ shiftKey: true, key: "{" }, { altKey: true }, { isComposing: true }, { metaKey: false }, { key: "p", code: "KeyP" }, { metaKey: true, ctrlKey: true }]) {
+  for (const patch of [
+    { shiftKey: true, key: "{" },
+    { altKey: true },
+    { isComposing: true },
+    { metaKey: false },
+    { key: "p", code: "KeyP" },
+    { metaKey: true, ctrlKey: true },
+  ]) {
     expect(historyShortcut({ ...back, ...patch }, true)).toBeUndefined();
   }
   expect(historyShortcut({ ...back, code: "BracketRight" }, true)).toBe("back");
@@ -127,7 +173,14 @@ test("the highlight follows its entry when the list re-sorts", () => {
 
 describe("a host's mates in Cmd-K", () => {
   test("name their host and are found by it", () => {
-    const context = { localName: "This Mac", hosts: [{ id: "h1", name: "server" }], agents: [{ id: "h1~g1", name: "On-call", handle: "On-call", about: "Watches the pager", host: "h1" }, { id: "g2", name: "Scribe", about: "" }] };
+    const context = {
+      localName: "This Mac",
+      hosts: [{ id: "h1", name: "server" }],
+      agents: [
+        { id: "h1~g1", name: "On-call", handle: "On-call", about: "Watches the pager", host: "h1" },
+        { id: "g2", name: "Scribe", about: "" },
+      ],
+    };
     const found = navigationEntries([], context, "server").filter((e) => e.group === "Mates");
     expect(found.map((e) => e.id)).toEqual(["agent-h1~g1"]);
     expect(found[0].detail).toBe("Watches the pager · server");

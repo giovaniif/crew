@@ -32,9 +32,7 @@ describe("speakable", () => {
     expect(speakable("Run `bun test` in `ui`.")).toBe("Run bun test in ui.");
   });
   test("links read their text, bare URLs are named, images are dropped", () => {
-    expect(speakable("See [the PR](https://github.com/x/y/pull/1) and https://example.com/a?b=c ![shot](a.png) now.")).toBe(
-      "See the PR and a link now.",
-    );
+    expect(speakable("See [the PR](https://github.com/x/y/pull/1) and https://example.com/a?b=c ![shot](a.png) now.")).toBe("See the PR and a link now.");
   });
   test("headings, emphasis, quotes and list markers go", () => {
     const md = "## Summary\n\n- **Fixed** the _flaky_ test\n- Removed ~~dead~~ code\n1. First\n> quoted line";
@@ -83,11 +81,32 @@ describe("speechChunks", () => {
 
 describe("dictation text", () => {
   test("results join into one transcript, final and interim alike", () => {
-    expect(heardText([{ text: "hello", final: true }, { text: " world", final: false }])).toBe("hello world");
+    expect(
+      heardText([
+        { text: "hello", final: true },
+        { text: " world", final: false },
+      ]),
+    ).toBe("hello world");
   });
   test("results already used are skipped", () => {
-    expect(heardText([{ text: "old", final: true }, { text: " new", final: true }], { i: 1, words: 0 })).toBe("new");
-    expect(heardText([{ text: "old", final: true }, { text: " new", final: true }], markEnd([{ text: "old", final: true }]))).toBe("new");
+    expect(
+      heardText(
+        [
+          { text: "old", final: true },
+          { text: " new", final: true },
+        ],
+        { i: 1, words: 0 },
+      ),
+    ).toBe("new");
+    expect(
+      heardText(
+        [
+          { text: "old", final: true },
+          { text: " new", final: true },
+        ],
+        markEnd([{ text: "old", final: true }]),
+      ),
+    ).toBe("new");
   });
   test("WebKit's one growing result: words said after an echo still count", () => {
     const echo = [{ text: "Voice mode on", final: false }];
@@ -99,7 +118,12 @@ describe("dictation text", () => {
   test("a final result is used up whole", () => {
     expect(markEnd([{ text: "one two", final: true }])).toEqual({ i: 1, words: 0 });
     expect(markEnd([])).toEqual({ i: 0, words: 0 });
-    expect(markEnd([{ text: "one", final: true }, { text: " two three ", final: false }])).toEqual({ i: 1, words: 2 });
+    expect(
+      markEnd([
+        { text: "one", final: true },
+        { text: " two three ", final: false },
+      ]),
+    ).toEqual({ i: 1, words: 2 });
   });
   test("dictation goes after what is in the box, a space apart", () => {
     expect(joinDictation("", "fix the test")).toBe("fix the test");
@@ -171,7 +195,15 @@ const turn = (status: string, key = "t"): Item => ({ kind: "turn", key, start: 1
 describe("voiceCue", () => {
   const cue = (items: Item[]) => voiceCue(items)?.cue ?? null;
   test("a finished turn speaks its last answer", () => {
-    const items = [user("old", "u0"), answer("Old answer", "a0"), turn("completed", "t0"), user("hi"), turn("completed"), answer("First."), answer("**Final** answer.", "a2")];
+    const items = [
+      user("old", "u0"),
+      answer("Old answer", "a0"),
+      turn("completed", "t0"),
+      user("hi"),
+      turn("completed"),
+      answer("First."),
+      answer("**Final** answer.", "a2"),
+    ];
     expect(cue(items)).toEqual({ kind: "answer", text: "Final answer." });
   });
   test("each ending is told apart by its turn", () => {
@@ -186,7 +218,15 @@ describe("voiceCue", () => {
     expect(cue([])).toBeNull();
   });
   test("an approval is announced with what it wants to run", () => {
-    const ask: Item = { kind: "approval", key: "p", requestId: "r", approvalKind: "command", title: "echo approved", detail: "needs to run a command", decision: null };
+    const ask: Item = {
+      kind: "approval",
+      key: "p",
+      requestId: "r",
+      approvalKind: "command",
+      title: "echo approved",
+      detail: "needs to run a command",
+      decision: null,
+    };
     expect(cue([user("hi"), turn("running"), ask])).toEqual({ kind: "approval", text: "Needs your approval: echo approved: needs to run a command" });
     expect(cue([user("hi"), turn("running"), { ...ask, decision: "allow" } as Item])).toBeNull();
   });
@@ -255,7 +295,10 @@ describe("voiceStep", () => {
     expect(effects).toEqual(["listen"]);
   });
   test("the user talking over the answer silences it and is heard", () => {
-    const speaking = run([{ type: "cue", cue: { kind: "answer", text: "Long answer." } }], run([{ type: "on" }, { type: "spoken" }, { type: "sent" }]).mode).mode;
+    const speaking = run(
+      [{ type: "cue", cue: { kind: "answer", text: "Long answer." } }],
+      run([{ type: "on" }, { type: "spoken" }, { type: "sent" }]).mode,
+    ).mode;
     const { mode, effects } = run([{ type: "heard" }], speaking);
     expect(mode.phase).toBe("listening");
     expect(effects).toEqual(["hush", "arm"]);
@@ -271,7 +314,11 @@ describe("voiceStep", () => {
     expect(run([{ type: "sent" }], speaking).effects).toEqual(["hush", "disarm", "unlisten"]);
   });
   test("turning off stops everything, from any phase", () => {
-    for (const from of [run([{ type: "on" }]).mode, run([{ type: "on" }, { type: "spoken" }]).mode, run([{ type: "on" }, { type: "spoken" }, { type: "sent" }]).mode]) {
+    for (const from of [
+      run([{ type: "on" }]).mode,
+      run([{ type: "on" }, { type: "spoken" }]).mode,
+      run([{ type: "on" }, { type: "spoken" }, { type: "sent" }]).mode,
+    ]) {
       const { mode, effects } = run([{ type: "off" }], from);
       expect(mode).toEqual(VOICE_OFF);
       expect(effects).toEqual(["disarm", "hush", "unlisten"]);
@@ -281,7 +328,14 @@ describe("voiceStep", () => {
     expect(run([{ type: "on" }, { type: "failed" }]).mode).toEqual(VOICE_OFF);
   });
   test("while off, nothing reacts", () => {
-    for (const input of [{ type: "heard" }, { type: "silence", hasText: true }, { type: "sent" }, { type: "spoken" }, { type: "stop" }, { type: "cue", cue: { kind: "answer", text: "x" } }] as const) {
+    for (const input of [
+      { type: "heard" },
+      { type: "silence", hasText: true },
+      { type: "sent" },
+      { type: "spoken" },
+      { type: "stop" },
+      { type: "cue", cue: { kind: "answer", text: "x" } },
+    ] as const) {
       expect(run([input])).toEqual({ mode: VOICE_OFF, effects: [] });
     }
   });

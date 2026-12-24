@@ -39,7 +39,9 @@ async fn kill(c: &mut Client, mut msg: Value) -> Value {
     msg["op"] = json!("session.kill");
     c.send(msg).await;
     let reply = c
-        .wait_after(from, "the session.killed reply", |m| (m["op"] == "session.killed" && m["pid"] == pid) || (m["op"] == "error" && m["for"] == "session.kill"))
+        .wait_after(from, "the session.killed reply", |m| {
+            (m["op"] == "session.killed" && m["pid"] == pid) || (m["op"] == "error" && m["for"] == "session.kill")
+        })
         .await;
     assert_eq!(reply["op"], "session.killed", "{reply}");
     reply
@@ -166,7 +168,11 @@ async fn refuses_a_pid_that_is_not_the_sessions() {
     refused(&kill(&mut c, json!({ "sessionId": other, "pid": pid, "signal": "term" })).await, "not one of this session's processes");
     assert!(alive(pid));
 
-    for bad in [json!({ "sessionId": sid, "pid": pid, "signal": "hup" }), json!({ "sessionId": sid, "pid": pid }), json!({ "sessionId": "nope", "pid": pid, "signal": "term" })] {
+    for bad in [
+        json!({ "sessionId": sid, "pid": pid, "signal": "hup" }),
+        json!({ "sessionId": sid, "pid": pid }),
+        json!({ "sessionId": "nope", "pid": pid, "signal": "term" }),
+    ] {
         let from = c.mark();
         let mut msg = bad.clone();
         msg["op"] = json!("session.kill");
@@ -219,9 +225,7 @@ async fn session_kill_goes_through_the_hub() {
     let mut c = hub.client().await;
     c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the direct host to connect", |m| {
-            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected"))
-        })
+        .wait_for("the direct host to connect", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["status"] == "connected")))
         .await;
     let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
     c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot" && m["hostId"] == host).await;

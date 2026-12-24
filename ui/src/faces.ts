@@ -68,7 +68,13 @@ export const FACES: Record<AgentFace, Expression> = {
   glasses: { eyes: "round", glasses: true, mouth: { d: "M27 42.6q5 3.4 10 0", open: false } },
   bot: { eyes: "screen", antenna: true, mouth: { d: "M26 40.5h12a2.75 2.75 0 0 1 0 5.5h-12a2.75 2.75 0 0 1 0-5.5Z", open: true, teeth: true } },
   happy: { eyes: "round", smiling: true, mouth: { d: "M23.5 39.6h17a8.5 8.5 0 0 1-17 0Z", open: true, tongue: 44.8 } },
-  curious: { eyes: "round", gaze: [0.8, -1], brows: "M17.5 23.6q4.5-1.2 9 0M36.5 21.8q5-4 10-0.6", mouth: { d: "M29.3 44.4a2.7 3.1 0 1 0 5.4 0a2.7 3.1 0 1 0-5.4 0Z", open: true }, tilt: 7 },
+  curious: {
+    eyes: "round",
+    gaze: [0.8, -1],
+    brows: "M17.5 23.6q4.5-1.2 9 0M36.5 21.8q5-4 10-0.6",
+    mouth: { d: "M29.3 44.4a2.7 3.1 0 1 0 5.4 0a2.7 3.1 0 1 0-5.4 0Z", open: true },
+    tilt: 7,
+  },
 };
 export const AGENT_FACES = Object.keys(FACES) as AgentFace[];
 
@@ -122,7 +128,9 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
   const sides = x.eyes === "wink" ? [-1] : [-1, 1];
   const eyeX = (s: number) => 32 + s * EYE_DX;
   const eyeShape = (s: number) =>
-    x.eyes === "screen" ? h("rect", { x: eyeX(s) - rx, y: EYE_Y - ry * 0.85, width: rx * 2, height: ry * 1.7, rx: 2.6 * eyeK }) : h("ellipse", { cx: eyeX(s), cy: EYE_Y, rx, ry });
+    x.eyes === "screen"
+      ? h("rect", { x: eyeX(s) - rx, y: EYE_Y - ry * 0.85, width: rx * 2, height: ry * 1.7, rx: 2.6 * eyeK })
+      : h("ellipse", { cx: eyeX(s), cy: EYE_Y, rx, ry });
   const top = EYE_Y - (x.eyes === "screen" ? ry * 0.85 : ry);
   const eyeH = x.eyes === "screen" ? ry * 1.7 : ry * 2;
   const lid = (s: number) => {
@@ -170,7 +178,14 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
     high && h("circle", { cx: 20, cy: 19, r: 1.6, fill: hex(WHITE), "fill-opacity": 0.85 }),
   );
 
-  const cheeks = !low && h("g", { fill: hex(BLUSH), "fill-opacity": x.smiling ? 0.6 : 0.42 }, h("ellipse", { cx: 17, cy: 41, rx: 4, ry: 2.5 }), h("ellipse", { cx: 47, cy: 41, rx: 4, ry: 2.5 }));
+  const cheeks =
+    !low &&
+    h(
+      "g",
+      { fill: hex(BLUSH), "fill-opacity": x.smiling ? 0.6 : 0.42 },
+      h("ellipse", { cx: 17, cy: 41, rx: 4, ry: 2.5 }),
+      h("ellipse", { cx: 47, cy: 41, rx: 4, ry: 2.5 }),
+    );
   const whites = h("g", { fill: url("eye") }, ...sides.map((s) => eyeShape(s)));
   const pupils = h(
     "g",
@@ -205,15 +220,33 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
     h(
       "g",
       {},
-      h("g", { fill: url("skin") }, ...sides.flatMap((s) => [x.lid ? h("path", { d: rest(s).upper }) : null, x.smiling ? h("path", { d: rest(s).lower }) : null])),
-      x.lid ? h("g", { "clip-path": url("eyes"), stroke: hex(ink), "stroke-opacity": 0.45, "stroke-width": 1 }, ...sides.map((s) => h("path", { d: rest(s).edge }))) : null,
+      h(
+        "g",
+        { fill: url("skin") },
+        ...sides.flatMap((s) => [x.lid ? h("path", { d: rest(s).upper }) : null, x.smiling ? h("path", { d: rest(s).lower }) : null]),
+      ),
+      x.lid
+        ? h("g", { "clip-path": url("eyes"), stroke: hex(ink), "stroke-opacity": 0.45, "stroke-width": 1 }, ...sides.map((s) => h("path", { d: rest(s).edge })))
+        : null,
     );
   const lids = h(
     "g",
     { "clip-path": url("eyes") },
-    h("g", { class: "face-lids", stroke: hex(ink), "stroke-opacity": 0.45, "stroke-width": 1 }, ...sides.map((s) => h("path", { d: lid(s), fill: hex(skinAt(eyeX(s), EYE_Y)) }))),
+    h(
+      "g",
+      { class: "face-lids", stroke: hex(ink), "stroke-opacity": 0.45, "stroke-width": 1 },
+      ...sides.map((s) => h("path", { d: lid(s), fill: hex(skinAt(eyeX(s), EYE_Y)) })),
+    ),
   );
-  const shut = x.eyes === "wink" && h("path", { d: `M${eyeX(1) - rx} ${EYE_Y + 1}q${rx} ${-ry * 0.9} ${rx * 2} 0`, fill: "none", stroke: hex(ink), "stroke-width": line, "stroke-linecap": "round" });
+  const shut =
+    x.eyes === "wink" &&
+    h("path", {
+      d: `M${eyeX(1) - rx} ${EYE_Y + 1}q${rx} ${-ry * 0.9} ${rx * 2} 0`,
+      fill: "none",
+      stroke: hex(ink),
+      "stroke-width": line,
+      "stroke-linecap": "round",
+    });
   const lens = rx + (low ? 1 : 1.8);
   const gap = EYE_DX * 2 - lens * 2;
   const glasses =
@@ -224,7 +257,13 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
       ...sides.map((s) => h("circle", { cx: eyeX(s), cy: EYE_Y, r: lens, fill: hex(WHITE), "fill-opacity": 0.12 })),
       h("path", { d: `M${eyeX(-1) + lens} ${EYE_Y - 1}q${gap / 2} -2.5 ${gap} 0` }),
       !low && h("path", { d: `M${eyeX(-1) - lens} ${EYE_Y - 1}L9.5 ${EYE_Y - 2.5}M${eyeX(1) + lens} ${EYE_Y - 1}L54.5 ${EYE_Y - 2.5}` }),
-      !low && h("path", { d: `M${eyeX(-1) - 4} ${EYE_Y - 3}l2.5-2.5M${eyeX(1) - 4} ${EYE_Y - 3}l2.5-2.5`, stroke: hex(WHITE), "stroke-opacity": 0.7, "stroke-width": 1.4 }),
+      !low &&
+        h("path", {
+          d: `M${eyeX(-1) - 4} ${EYE_Y - 3}l2.5-2.5M${eyeX(1) - 4} ${EYE_Y - 3}l2.5-2.5`,
+          stroke: hex(WHITE),
+          "stroke-opacity": 0.7,
+          "stroke-width": 1.4,
+        }),
     );
   const brows = x.brows && !low ? h("path", { d: x.brows, fill: "none", stroke: hex(ink), "stroke-width": 2.2, "stroke-linecap": "round" }) : null;
 
@@ -239,7 +278,10 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
           h("path", { d: m.d, fill: hex(ink) }),
           m.tongue && !low ? h("ellipse", { cx: 32, cy: m.tongue, rx: 3.6, ry: 2, fill: hex(TONGUE) }) : null,
           m.teeth && !low && x.eyes !== "screen" && h("rect", { x: 26.5, y: 40.2, width: 11, height: 1.8, rx: 0.9, fill: hex(WHITE) }),
-          m.teeth && !low && x.eyes === "screen" && h("path", { d: "M29 41.6v2.8M32 41.6v2.8M35 41.6v2.8", stroke: hex(light), "stroke-width": 1.2, "stroke-linecap": "round" }),
+          m.teeth &&
+            !low &&
+            x.eyes === "screen" &&
+            h("path", { d: "M29 41.6v2.8M32 41.6v2.8M35 41.6v2.8", stroke: hex(light), "stroke-width": 1.2, "stroke-linecap": "round" }),
         )
       : h("path", { d: m.d, fill: "none", stroke: hex(ink), "stroke-width": line, "stroke-linecap": "round" }),
   );
@@ -254,7 +296,11 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
     h(
       "g",
       { class: "face-body" },
-      h("g", { class: "face-bob" }, h("g", { class: "face-tilt" }, h("g", { transform: fit }, h("g", { transform: x.tilt ? `rotate(${x.tilt} 32 34)` : undefined }, antenna, head, face)))),
+      h(
+        "g",
+        { class: "face-bob" },
+        h("g", { class: "face-tilt" }, h("g", { transform: fit }, h("g", { transform: x.tilt ? `rotate(${x.tilt} 32 34)` : undefined }, antenna, head, face))),
+      ),
     ),
   );
 }

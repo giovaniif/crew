@@ -18,7 +18,7 @@ function ancestors(session: SessionMeta, sessions: Record<string, SessionMeta>):
 
 function family(session: SessionMeta, sessions: Record<string, SessionMeta>): SessionMeta[] {
   const ordered = Object.values(sessions).sort((a, b) => a.createdAt - b.createdAt);
-  const byKey = new Map(ordered.flatMap((s) => s.handoffKey ? [[s.handoffKey, s]] as const : []));
+  const byKey = new Map(ordered.flatMap((s) => (s.handoffKey ? ([[s.handoffKey, s]] as const) : [])));
   const links = new Map<string, SessionMeta[]>();
   const add = (from: string, to: SessionMeta) => {
     const matches = links.get(from);
@@ -59,8 +59,15 @@ function relationship(session: SessionMeta, linked: SessionMeta) {
 }
 
 export function canLinkSession(child: SessionMeta, parent: SessionMeta, sessions: Record<string, SessionMeta>) {
-  return child.id !== parent.id && child.parent !== parent.id && child.kind !== "design" &&
-    !child.agent && !parent.agent && hostOf(child) === hostOf(parent) && !ancestors(parent, sessions).includes(child.id);
+  return (
+    child.id !== parent.id &&
+    child.parent !== parent.id &&
+    child.kind !== "design" &&
+    !child.agent &&
+    !parent.agent &&
+    hostOf(child) === hostOf(parent) &&
+    !ancestors(parent, sessions).includes(child.id)
+  );
 }
 
 function SessionLink({ session, detail, host, onClick }: { session: SessionMeta; detail?: string; host?: string; onClick(): void }) {
@@ -76,7 +83,15 @@ function SessionLink({ session, detail, host, onClick }: { session: SessionMeta;
   );
 }
 
-export function SessionLinkMenu({ session, sessions, actions, online, close, back, hostName }: {
+export function SessionLinkMenu({
+  session,
+  sessions,
+  actions,
+  online,
+  close,
+  back,
+  hostName,
+}: {
   session: SessionMeta;
   sessions: Record<string, SessionMeta>;
   actions: Actions;
@@ -89,38 +104,113 @@ export function SessionLinkMenu({ session, sessions, actions, online, close, bac
   const [query, setQuery] = useState("");
   const linked = choosingParent ? [] : family(session, sessions).filter((s) => s.id !== session.id);
   const showHosts = linked.some((s) => hostOf(s) !== hostOf(session));
-  const candidates = choosingParent ? Object.values(sessions)
-    .filter((s) => canLinkSession(session, s, sessions) &&
-      (s.title + " " + ENGINE_NAME[s.engine]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 30) : [];
+  const candidates = choosingParent
+    ? Object.values(sessions)
+        .filter(
+          (s) => canLinkSession(session, s, sessions) && (s.title + " " + ENGINE_NAME[s.engine]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+        )
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .slice(0, 30)
+    : [];
 
   return choosingParent ? (
     <>
       <div className="row-menu-form">
-        <input className="field" autoFocus aria-label="Find a parent session" placeholder="Find a parent session" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <input
+          className="field"
+          autoFocus
+          aria-label="Find a parent session"
+          placeholder="Find a parent session"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
       </div>
-      {candidates.map((s) => <SessionLink key={s.id} session={s} onClick={() => { actions.linkSession(session.id, s.id); close(); }} />)}
+      {candidates.map((s) => (
+        <SessionLink
+          key={s.id}
+          session={s}
+          onClick={() => {
+            actions.linkSession(session.id, s.id);
+            close();
+          }}
+        />
+      ))}
       {!candidates.length && <div className="row-menu-note">No matching sessions on this host.</div>}
-      <button className="picker-item menu-item" role="menuitem" onClick={() => setChoosingParent(false)}>Back to linked sessions</button>
+      <button className="picker-item menu-item" role="menuitem" onClick={() => setChoosingParent(false)}>
+        Back to linked sessions
+      </button>
     </>
   ) : (
     <>
       <div className="row-menu-note">Linked sessions</div>
       {linked.map((s) => (
-        <SessionLink key={s.id} session={s} detail={relationship(session, s)} host={showHosts ? hostName(hostOf(s)) : undefined}
-          onClick={() => { close(); actions.go({ page: "session", id: s.id }); }} />
+        <SessionLink
+          key={s.id}
+          session={s}
+          detail={relationship(session, s)}
+          host={showHosts ? hostName(hostOf(s)) : undefined}
+          onClick={() => {
+            close();
+            actions.go({ page: "session", id: s.id });
+          }}
+        />
       ))}
       {linked.length > 0 && <div className="menu-divider" />}
-      {online && <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "new", parent: session.id }); }}>New linked session</button>}
+      {online && (
+        <button
+          className="picker-item menu-item"
+          role="menuitem"
+          onClick={() => {
+            close();
+            actions.go({ page: "new", parent: session.id });
+          }}
+        >
+          New linked session
+        </button>
+      )}
       {online && session.kind !== "design" && (
         <>
-          <button className="picker-item menu-item" role="menuitem" onClick={() => { setQuery(""); setChoosingParent(true); }}>{session.parent ? "Change parent session…" : "Link to a parent session…"}</button>
-          {session.parent && <button className="picker-item menu-item" role="menuitem" onClick={() => { actions.linkSession(session.id, null); close(); }}>Unlink from parent</button>}
-          {session.handoffFrom && <button className="picker-item menu-item" role="menuitem" onClick={() => { actions.unlinkHandover(session.id); close(); }}>Unlink handover</button>}
+          <button
+            className="picker-item menu-item"
+            role="menuitem"
+            onClick={() => {
+              setQuery("");
+              setChoosingParent(true);
+            }}
+          >
+            {session.parent ? "Change parent session…" : "Link to a parent session…"}
+          </button>
+          {session.parent && (
+            <button
+              className="picker-item menu-item"
+              role="menuitem"
+              onClick={() => {
+                actions.linkSession(session.id, null);
+                close();
+              }}
+            >
+              Unlink from parent
+            </button>
+          )}
+          {session.handoffFrom && (
+            <button
+              className="picker-item menu-item"
+              role="menuitem"
+              onClick={() => {
+                actions.unlinkHandover(session.id);
+                close();
+              }}
+            >
+              Unlink handover
+            </button>
+          )}
         </>
       )}
-      {back && <button className="picker-item menu-item" role="menuitem" onClick={back}>Back</button>}
+      {back && (
+        <button className="picker-item menu-item" role="menuitem" onClick={back}>
+          Back
+        </button>
+      )}
     </>
   );
 }

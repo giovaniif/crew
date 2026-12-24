@@ -263,13 +263,18 @@ async fn bridge(entry: &Value, lines: &[Value], ids: &[u64]) -> Vec<Value> {
         stdin.write_all(format!("{line}\n").as_bytes()).await.unwrap();
         if line["method"] == "initialize" {
             while !answered(&got, line["id"].as_u64().unwrap()) {
-                let next = tokio::time::timeout(WAIT, out.next_line()).await.expect("the bridge did not answer initialize").unwrap().expect("the bridge closed");
+                let next =
+                    tokio::time::timeout(WAIT, out.next_line()).await.expect("the bridge did not answer initialize").unwrap().expect("the bridge closed");
                 got.push(serde_json::from_str(&next).unwrap());
             }
         }
     }
     while !ids.iter().all(|id| answered(&got, *id)) {
-        let next = tokio::time::timeout(WAIT, out.next_line()).await.unwrap_or_else(|_| panic!("the bridge did not answer {ids:?}: {got:?}")).unwrap().expect("the bridge closed");
+        let next = tokio::time::timeout(WAIT, out.next_line())
+            .await
+            .unwrap_or_else(|_| panic!("the bridge did not answer {ids:?}: {got:?}"))
+            .unwrap()
+            .expect("the bridge closed");
         got.push(serde_json::from_str(&next).unwrap());
     }
     drop(stdin);
@@ -321,7 +326,8 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
     let sb = Sandbox::new("held-loopback");
     let d = sb.start();
     let mut c = d.client().await;
-    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty())).await;
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
 
     let from = c.mark();
     c.send(json!({ "op": "mcp.status", "engine": "gemini" })).await;
@@ -435,7 +441,11 @@ async fn a_connector_signs_in_on_the_loopback_page_and_sessions_get_its_bridge()
         let f = fake.lock().unwrap();
         assert_eq!(f.calls.len(), 2);
         let after_init: Vec<_> = f.seen.iter().filter(|s| s.0 != "initialize").collect();
-        assert!(after_init.len() >= 4 && after_init.iter().all(|s| s.1 == "TEST-session" && s.2 == "2025-06-18"), "the session and version travel with every later message: {:?}", f.seen);
+        assert!(
+            after_init.len() >= 4 && after_init.iter().all(|s| s.1 == "TEST-session" && s.2 == "2025-06-18"),
+            "the session and version travel with every later message: {:?}",
+            f.seen
+        );
         assert!(f.seen.iter().any(|s| s.3) && f.seen.iter().any(|s| !s.3 && s.0.starts_with("tools/")), "{:?}", f.seen);
     }
 
@@ -474,7 +484,8 @@ async fn a_pasted_address_signs_in_and_the_token_is_refreshed_until_that_fails()
     let sb = Sandbox::new("held-paste");
     let d = sb.start();
     let mut c = d.client().await;
-    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty())).await;
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
     add(&mut c, "fake", &url).await;
 
     fake.lock().unwrap().no_registration = true;
@@ -561,7 +572,9 @@ async fn a_hosts_connectors_are_held_on_that_host() {
     let mut c = d.client().await;
     c.send(json!({ "op": "host.add", "name": "TEST-far", "kind": "direct", "url": remote.url() })).await;
     let hosts = c
-        .wait_for("the remote connected", |m| m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-far" && h["status"] == "connected")))
+        .wait_for("the remote connected", |m| {
+            m["op"] == "hosts" && m["hosts"].as_array().is_some_and(|h| h.iter().any(|h| h["name"] == "TEST-far" && h["status"] == "connected"))
+        })
         .await;
     let host = hosts["hosts"].as_array().unwrap().iter().find(|h| h["name"] == "TEST-far").unwrap()["id"].as_str().unwrap().to_string();
     let theirs = |m: &Value, op: &str| m["op"] == op && m["engine"] == ENGINE && m["hostId"] == host.as_str();

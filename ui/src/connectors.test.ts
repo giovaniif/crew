@@ -1,7 +1,27 @@
 import { expect, test } from "bun:test";
 import {
-  accountText, actionFor, AVAILABLE_LIMIT, availablePage, availableToAdd, connectorOn, CATALOG, displayName, entryFor, groupServices, knownFor, newServerProblem, pickableConnectors, removable, searchServices,
-  sectionOf, shortError, sortServers, targetFor, toggleConnector, whereText, type ConnectorAccount,
+  accountText,
+  actionFor,
+  AVAILABLE_LIMIT,
+  availablePage,
+  availableToAdd,
+  connectorOn,
+  CATALOG,
+  displayName,
+  entryFor,
+  groupServices,
+  knownFor,
+  newServerProblem,
+  pickableConnectors,
+  removable,
+  searchServices,
+  sectionOf,
+  shortError,
+  sortServers,
+  targetFor,
+  toggleConnector,
+  whereText,
+  type ConnectorAccount,
 } from "./connectors";
 import type { McpServer } from "./protocol";
 
@@ -31,7 +51,9 @@ test("each state offers what can fix it", () => {
 });
 
 test("Codex's transport noise is cut from errors", () => {
-  expect(shortError("MCP startup failed: Send message error Transport [a::b<c::d>] error: Auth required")).toBe("MCP startup failed: Send message error Transport error: Auth required");
+  expect(shortError("MCP startup failed: Send message error Transport [a::b<c::d>] error: Auth required")).toBe(
+    "MCP startup failed: Send message error Transport error: Auth required",
+  );
   expect(shortError(undefined)).toBe("");
 });
 
@@ -49,7 +71,6 @@ test("an added server is a plain name and https address", () => {
   expect(removable(s("x", "connected", { source: "crew" }))).toBe(true);
 });
 
-
 const claude: ConnectorAccount = { engine: "claude", account: "default", name: "Default", engineName: "Claude" };
 const work: ConnectorAccount = { engine: "claude", account: "a1", name: "Work", engineName: "Claude" };
 const codex: ConnectorAccount = { engine: "codex", account: "default", name: "Default", engineName: "Codex" };
@@ -57,11 +78,29 @@ const held: ConnectorAccount = { engine: "crew", account: "default", name: "Open
 
 test("one service per connector, however many accounts and sources list it", () => {
   const services = groupServices([
-    { account: claude, servers: [s("claude.ai Linear", "connected", { source: "claudeai" }), s("plugin:linear:linear", "needs-auth", { source: "plugin", origin: "https://mcp.linear.app" }), s("chart", "connected")] },
-    { account: codex, servers: [s("linear", "needs-auth", { source: "config", origin: "https://mcp.linear.app" }), s("chart", "connected", { source: "config" }), s("GitHub", "needs-auth", { source: "chatgpt", app: true, installUrl: "https://chatgpt.com/apps/github" })] },
+    {
+      account: claude,
+      servers: [
+        s("claude.ai Linear", "connected", { source: "claudeai" }),
+        s("plugin:linear:linear", "needs-auth", { source: "plugin", origin: "https://mcp.linear.app" }),
+        s("chart", "connected"),
+      ],
+    },
+    {
+      account: codex,
+      servers: [
+        s("linear", "needs-auth", { source: "config", origin: "https://mcp.linear.app" }),
+        s("chart", "connected", { source: "config" }),
+        s("GitHub", "needs-auth", { source: "chatgpt", app: true, installUrl: "https://chatgpt.com/apps/github" }),
+      ],
+    },
     { account: held, servers: [s("my-linear", "connected", { source: "crew", origin: "https://mcp.linear.app" })] },
   ]);
-  expect(services.map((x) => [x.id, x.name, x.entries.length])).toEqual([["chart", "chart", 2], ["github", "GitHub", 1], ["linear", "Linear", 4]]);
+  expect(services.map((x) => [x.id, x.name, x.entries.length])).toEqual([
+    ["chart", "chart", 2],
+    ["github", "GitHub", 1],
+    ["linear", "Linear", 4],
+  ]);
   const linear = services[2];
   expect(linear.brand).toBe("linear");
   expect(linear.about).toBe("Issues, projects and cycles");
@@ -84,7 +123,10 @@ test("a service is known by its address first, then by its name", () => {
 
 test("cards go where they need the user: broken, then connected, then merely available", () => {
   const [bad, off, on, partly] = groupServices([
-    { account: claude, servers: [s("a-broken", "failed", { error: "No URL" }), s("b-unused", "needs-auth"), s("c-used", "connected"), s("d-partly", "connected")] },
+    {
+      account: claude,
+      servers: [s("a-broken", "failed", { error: "No URL" }), s("b-unused", "needs-auth"), s("c-used", "connected"), s("d-partly", "connected")],
+    },
     { account: codex, servers: [s("b-unused", "disabled"), s("d-partly", "needs-auth")] },
   ]);
   expect([bad, off, on, partly].map(sectionOf)).toEqual(["needs", "available", "connected", "connected"]);
@@ -93,7 +135,13 @@ test("cards go where they need the user: broken, then connected, then merely ava
 test("connecting a service on an account: sign in, add first, open ChatGPT, or nothing", () => {
   const services = groupServices([
     { account: claude, servers: [s("plugin:linear:linear", "needs-auth", { source: "plugin" }), s("gone", "failed")] },
-    { account: codex, servers: [s("GitHub", "needs-auth", { source: "chatgpt", app: true, installUrl: "https://chatgpt.com/apps/github" }), s("mine", "needs-auth", { source: "config" })] },
+    {
+      account: codex,
+      servers: [
+        s("GitHub", "needs-auth", { source: "chatgpt", app: true, installUrl: "https://chatgpt.com/apps/github" }),
+        s("mine", "needs-auth", { source: "config" }),
+      ],
+    },
   ]);
   const by = (id: string) => services.find((x) => x.id === id)!;
   expect(targetFor(by("linear"), claude)).toEqual({ kind: "auth", account: claude, server: "plugin:linear:linear" });
@@ -108,7 +156,16 @@ test("connecting a service on an account: sign in, add first, open ChatGPT, or n
 
 test("Available offers the known servers no shown account lists, Linear first", () => {
   expect(CATALOG[0].id).toBe("linear");
-  const have = groupServices([{ account: claude, servers: [s("claude.ai Datadog", "connected", { source: "claudeai", origin: "https://mcp-proxy.anthropic.com" }), s("plugin:linear:linear", "connected", { source: "plugin", origin: "https://mcp.linear.app" }), s("my-sentry", "needs-auth", { origin: "https://mcp.sentry.dev" })] }]);
+  const have = groupServices([
+    {
+      account: claude,
+      servers: [
+        s("claude.ai Datadog", "connected", { source: "claudeai", origin: "https://mcp-proxy.anthropic.com" }),
+        s("plugin:linear:linear", "connected", { source: "plugin", origin: "https://mcp.linear.app" }),
+        s("my-sentry", "needs-auth", { origin: "https://mcp.sentry.dev" }),
+      ],
+    },
+  ]);
   expect(availableToAdd(have).map((x) => x.id)).toEqual(["posthog", "notion", "atlassian", "vercel"]);
   expect(availableToAdd([]).length).toBe(CATALOG.length);
 });
@@ -124,7 +181,12 @@ test("Available draws a page of a huge list, and says how much it left", () => {
 });
 
 test("search matches the service's name, what it is for and where it comes from", () => {
-  const services = groupServices([{ account: claude, servers: [s("plugin:engineering:sentry", "needs-auth", { source: "plugin" }), s("claude.ai Datadog", "connected", { source: "claudeai" })] }]);
+  const services = groupServices([
+    {
+      account: claude,
+      servers: [s("plugin:engineering:sentry", "needs-auth", { source: "plugin" }), s("claude.ai Datadog", "connected", { source: "claudeai" })],
+    },
+  ]);
   expect(searchServices(services, "  SENTRY  engineering ").map((x) => x.id)).toEqual(["sentry"]);
   expect(searchServices(services, "claude.ai").map((x) => x.id)).toEqual(["datadog"]);
   expect(searchServices(services, "traces").map((x) => x.id)).toEqual(["datadog"]);
@@ -133,7 +195,12 @@ test("search matches the service's name, what it is for and where it comes from"
 });
 
 test("an agent's connectors: the default leaves Metabase out, a pick makes the list explicit", () => {
-  const servers = [s("metabase", "connected"), s("handoff", "connected"), s("claude.ai Metabase", "connected", { source: "claudeai" }), s("GitHub", "needs-auth", { app: true })];
+  const servers = [
+    s("metabase", "connected"),
+    s("handoff", "connected"),
+    s("claude.ai Metabase", "connected", { source: "claudeai" }),
+    s("GitHub", "needs-auth", { app: true }),
+  ];
   const all = pickableConnectors(servers, null);
   expect(all).toEqual(["metabase", "handoff", "claude.ai Metabase"]);
   expect(all.filter((n) => connectorOn(null, n))).toEqual(["handoff"]);

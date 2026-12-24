@@ -42,8 +42,14 @@ describe("the Agent call", () => {
   });
 
   test("the older Task name is the same call; an ordinary tool has no agent field", () => {
-    expect(toolStarted({ id: "t", name: "Task", input: { description: "d", subagent_type: "Explore" } }, "/w")).toMatchObject({ title: "Agent", agent: "Explore" });
-    expect(toolStarted({ id: "t", name: "Agent", input: { description: "Live update", prompt: "…", run_in_background: true } }, "/w")).toMatchObject({ title: "Agent", agent: "general-purpose" });
+    expect(toolStarted({ id: "t", name: "Task", input: { description: "d", subagent_type: "Explore" } }, "/w")).toMatchObject({
+      title: "Agent",
+      agent: "Explore",
+    });
+    expect(toolStarted({ id: "t", name: "Agent", input: { description: "Live update", prompt: "…", run_in_background: true } }, "/w")).toMatchObject({
+      title: "Agent",
+      agent: "general-purpose",
+    });
     const bash = toolStarted({ id: "b", name: "Bash", input: { command: "ls" } }, "/w");
     expect(bash).toEqual({ type: "tool_started", itemId: "b", kind: "command", title: "Ran", detail: "ls" });
   });
@@ -92,9 +98,7 @@ describe("the task's life", () => {
     const s = createSubagents("/w");
     expect(s.task(started(false))).toEqual([]);
     s.child(assistant(AGENT, { type: "text", text: "The files are a.txt and b.txt." }));
-    expect(s.task(notification())).toEqual([
-      { type: "tool_completed", itemId: AGENT, ok: true, output: "The files are a.txt and b.txt.", ms: 3568 },
-    ]);
+    expect(s.task(notification())).toEqual([{ type: "tool_completed", itemId: AGENT, ok: true, output: "The files are a.txt and b.txt.", ms: 3568 }]);
   });
 
   test("without any words of its own, the summary stands in; a failure is not ok", () => {

@@ -2,7 +2,8 @@ import type { AccountEntry, Engine, EngineState, EngineStates, Host, SessionMeta
 import { ENGINES, ENGINE_LABEL } from "./engines";
 import { duration } from "./thread";
 
-export const size = (bytes: number) => (bytes < 1024 ** 3 ? `${Math.round(bytes / 1024 ** 2)} MB` : `${(bytes / 1024 ** 3).toFixed(bytes > 100 * 1024 ** 3 ? 0 : 1)} GB`);
+export const size = (bytes: number) =>
+  bytes < 1024 ** 3 ? `${Math.round(bytes / 1024 ** 2)} MB` : `${(bytes / 1024 ** 3).toFixed(bytes > 100 * 1024 ** 3 ? 0 : 1)} GB`;
 
 export function queueWait(session: SessionMeta, now = Date.now()) {
   if (session.status !== "queued") return null;

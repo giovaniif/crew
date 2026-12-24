@@ -11,10 +11,7 @@ export interface AccountChoice {
 export const accountOf = (s: { account?: string } | undefined): string => s?.account || DEFAULT_ACCOUNT;
 
 export function accountChoices(list: AccountEntry[] | undefined, engine: Engine): AccountChoice[] {
-  return [
-    { id: DEFAULT_ACCOUNT, name: "Default" },
-    ...(list ?? []).filter((a) => a.engine === engine).map((a) => ({ id: a.id, name: a.name })),
-  ];
+  return [{ id: DEFAULT_ACCOUNT, name: "Default" }, ...(list ?? []).filter((a) => a.engine === engine).map((a) => ({ id: a.id, name: a.name }))];
 }
 
 export function accountName(list: AccountEntry[] | undefined, engine: Engine, id: string): string {

@@ -29,9 +29,11 @@ function useBoardLayout(artifact: Artifact) {
 export function BoardCard({ artifact }: { artifact: Artifact }) {
   const layout = useBoardLayout(artifact);
   if (!layout?.nodes.length) return null;
-  return <div className="board-card-preview" aria-hidden="true">
-    <BoardDrawing layout={layout} title={artifact.title} />
-  </div>;
+  return (
+    <div className="board-card-preview" aria-hidden="true">
+      <BoardDrawing layout={layout} title={artifact.title} />
+    </div>
+  );
 }
 
 function useVersion(actions: ArtifactViewProps["actions"], reference?: ArtifactRef) {
@@ -40,10 +42,12 @@ function useVersion(actions: ArtifactViewProps["actions"], reference?: ArtifactR
   useEffect(() => {
     if (!sessionId || !id || revision == null) return;
     let active = true;
-    void actions.loadArtifact(sessionId, id, { revision }).then(value => {
+    void actions.loadArtifact(sessionId, id, { revision }).then((value) => {
       if (active) setResult({ ...value, revision });
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [actions, sessionId, id, revision]);
   return result?.revision === revision ? result : undefined;
 }
@@ -51,14 +55,20 @@ function useVersion(actions: ArtifactViewProps["actions"], reference?: ArtifactR
 function nodeChanges(board: Board | undefined, baseline: Board | undefined) {
   const changes = new Map<string, "added" | "changed">();
   if (!board || !baseline) return changes;
-  const oldNodes = new Map(baseline.nodes.map(node => [node.id, node]));
-  const oldPins = new Map(baseline.positions?.map(pin => [pin.id, pin]));
-  const newPins = new Map(board.positions?.map(pin => [pin.id, pin]));
+  const oldNodes = new Map(baseline.nodes.map((node) => [node.id, node]));
+  const oldPins = new Map(baseline.positions?.map((pin) => [pin.id, pin]));
+  const newPins = new Map(board.positions?.map((pin) => [pin.id, pin]));
   for (const node of board.nodes) {
     const old = oldNodes.get(node.id);
     if (!old) changes.set(node.id, "added");
-    else if (old.label !== node.label || old.kind !== node.kind || old.group !== node.group || old.note !== node.note ||
-      oldPins.get(node.id)?.x !== newPins.get(node.id)?.x || oldPins.get(node.id)?.y !== newPins.get(node.id)?.y) {
+    else if (
+      old.label !== node.label ||
+      old.kind !== node.kind ||
+      old.group !== node.group ||
+      old.note !== node.note ||
+      oldPins.get(node.id)?.x !== newPins.get(node.id)?.x ||
+      oldPins.get(node.id)?.y !== newPins.get(node.id)?.y
+    ) {
       changes.set(node.id, "changed");
     }
   }
@@ -67,8 +77,8 @@ function nodeChanges(board: Board | undefined, baseline: Board | undefined) {
 
 export function BoardView({ artifact, edit, actions, previous = [], activity }: ArtifactViewProps) {
   const [selected, setSelected] = useState<number>();
-  const versions = previous.filter(ref => ref.revision < artifact.revision);
-  const chosen = versions.find(ref => ref.revision === selected);
+  const versions = previous.filter((ref) => ref.revision < artifact.revision);
+  const chosen = versions.find((ref) => ref.revision === selected);
   const index = chosen ? versions.indexOf(chosen) : versions.length;
   const result = useVersion(actions, chosen);
   const baseline = useVersion(actions, versions[index - 1]);
@@ -81,26 +91,53 @@ export function BoardView({ artifact, edit, actions, previous = [], activity }: 
   }, [result?.artifact]);
   const layout = chosen ? historicalLayout : liveLayout;
   const changes = useMemo(() => nodeChanges(board, boardOf(baseline?.artifact)), [board, baseline?.artifact]);
-  const added = [...changes.values()].filter(change => change === "added").length;
+  const added = [...changes.values()].filter((change) => change === "added").length;
   const current = chosen ?? artifact;
-  return <div className="board-artifact">
-    {activity && !chosen && <div className="board-activity" role="status">{activity}</div>}
-    {board && shown && layout ? (
-      <BoardEditor key={chosen?.revision ?? "latest"} board={board} layout={layout} artifact={shown}
-        edit={edit} actions={actions} readOnly={!!chosen} changes={changes} />
-    ) : (
-      <p className="board-empty" role={result?.error ? "alert" : "status"}>
-        {result?.error ?? (chosen && !result ? "Loading board version…" : "This board has no graph to display.")}
-      </p>
-    )}
-    {versions.length > 0 && <div className="board-versions">
-      <label htmlFor="board-version">{current.turn == null ? `Version ${current.revision}` : `Turn ${current.turn}`}</label>
-      <input id="board-version" type="range" min={0} max={versions.length} value={index} aria-label="Board version"
-        aria-valuetext={current.turn == null ? `Version ${current.revision}` : `Turn ${current.turn}`}
-        onChange={event => setSelected(versions[Number(event.target.value)]?.revision)} />
-      {added > 0 && <span className="board-added">{added} new</span>}
-      {changes.size > added && <span className="board-changed">{changes.size - added} changed</span>}
-      {chosen && <button className="btn btn-small" type="button" onClick={() => setSelected(undefined)}>Latest</button>}
-    </div>}
-  </div>;
+  return (
+    <div className="board-artifact">
+      {activity && !chosen && (
+        <div className="board-activity" role="status">
+          {activity}
+        </div>
+      )}
+      {board && shown && layout ? (
+        <BoardEditor
+          key={chosen?.revision ?? "latest"}
+          board={board}
+          layout={layout}
+          artifact={shown}
+          edit={edit}
+          actions={actions}
+          readOnly={!!chosen}
+          changes={changes}
+        />
+      ) : (
+        <p className="board-empty" role={result?.error ? "alert" : "status"}>
+          {result?.error ?? (chosen && !result ? "Loading board version…" : "This board has no graph to display.")}
+        </p>
+      )}
+      {versions.length > 0 && (
+        <div className="board-versions">
+          <label htmlFor="board-version">{current.turn == null ? `Version ${current.revision}` : `Turn ${current.turn}`}</label>
+          <input
+            id="board-version"
+            type="range"
+            min={0}
+            max={versions.length}
+            value={index}
+            aria-label="Board version"
+            aria-valuetext={current.turn == null ? `Version ${current.revision}` : `Turn ${current.turn}`}
+            onChange={(event) => setSelected(versions[Number(event.target.value)]?.revision)}
+          />
+          {added > 0 && <span className="board-added">{added} new</span>}
+          {changes.size > added && <span className="board-changed">{changes.size - added} changed</span>}
+          {chosen && (
+            <button className="btn btn-small" type="button" onClick={() => setSelected(undefined)}>
+              Latest
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
 }
