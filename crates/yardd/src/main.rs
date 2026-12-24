@@ -1,56 +1,19 @@
-mod accounts;
-mod acp;
-mod agent_tools;
 mod agents;
-mod approvals;
+mod app;
 mod artifacts;
-mod attachments;
 mod automations;
-mod board;
-mod board_tools;
-mod claude;
-mod codex;
+mod connectors;
 mod design;
 mod engines;
-mod files;
-mod git;
-mod google;
-mod grok;
-mod guard;
-mod handoff;
-mod held;
 mod hosts;
-mod import;
-mod keeper;
-mod kept;
-mod login;
-mod markdown_file;
-mod mcp;
-mod mermaid;
-mod mobile;
-mod naming;
-mod opencode;
-mod origins;
-mod pr;
-mod pressure;
-mod private;
-mod pty;
-mod push;
-mod release;
-mod remote;
-mod review;
-mod scope;
+mod notifications;
+mod platform;
 mod sessions;
-mod skills;
+mod shared;
 mod slack;
-mod state;
-mod store;
-mod sweep;
-mod todo;
-mod usage;
+mod transport;
 mod voice;
-mod widgets;
-mod ws;
+mod workspace;
 
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
@@ -65,7 +28,7 @@ use axum::{
 };
 use tower_http::services::ServeDir;
 
-use state::App;
+use app::App;
 
 const DEFAULT_PORT: u16 = 47717;
 
@@ -84,14 +47,14 @@ async fn live_update(axum::extract::State(app): axum::extract::State<Arc<App>>) 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     if std::env::args().nth(1).as_deref() == Some("agent-tools") {
-        return agent_tools::serve_stdio().await;
+        return agents::agent_tools::serve_stdio().await;
     }
     if std::env::args().nth(1).as_deref() == Some("mcp-proxy") {
-        return held::serve_stdio().await;
+        return connectors::held::serve_stdio().await;
     }
     if std::env::args().nth(1).as_deref() == Some("keeper") {
         let args: Vec<String> = std::env::args().skip(2).collect();
-        return keeper::main(&args).await;
+        return engines::keeper::main(&args).await;
     }
     let port: u16 = std::env::var("YARD_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT);
     let binds = parse_binds(&std::env::var("YARD_BIND").unwrap_or_default())?;
@@ -100,8 +63,8 @@ async fn main() -> anyhow::Result<()> {
         Err(_) => std::env::current_dir()?,
     };
 
-    let data = store::data_dir();
-    let (store, loaded) = store::open(&data)?;
+    let data = platform::paths::data_dir();
+    let (store, loaded) = sessions::store::open(&data)?;
     let live = store.take_live();
     let app = Arc::new(App::new(root.clone(), port, store, &data));
     app.tools.load(&live);
@@ -113,13 +76,13 @@ async fn main() -> anyhow::Result<()> {
     });
     app.tools.set_url(loopback.map(|ip| format!("http://{}/agent-tools", std::net::SocketAddr::new(ip, port))));
     app.held.set_base(loopback.map(|ip| format!("http://{}", std::net::SocketAddr::new(ip, port))));
-    kept::ack_saved(&app);
-    let keeper = kept::current(&app).await;
-    let alive = kept::alive_turns(&keeper, &live);
+    engines::kept::ack_saved(&app);
+    let keeper = engines::kept::current(&app).await;
+    let alive = engines::kept::alive_turns(&keeper, &live);
     let restored_priority = app.restore(loaded, &alive);
-    kept::reattach(&app, &keeper, &live);
+    engines::kept::reattach(&app, &keeper, &live);
     agents::retire(&app).await;
-    remote::start(&app);
+    hosts::remote::start(&app);
 
     let stopping = app.clone();
     tokio::spawn(async move {
@@ -136,16 +99,16 @@ async fn main() -> anyhow::Result<()> {
 
     tokio::spawn(hosts::run(app.clone(), restored_priority));
     tokio::spawn(automations::run_scheduler(app.clone()));
-    tokio::spawn(claude::run_usage_refresh(app.clone()));
+    tokio::spawn(engines::claude::run_usage_refresh(app.clone()));
     tokio::spawn(sessions::resume_claude_after_quota(app.clone()));
-    tokio::spawn(claude::run_models_refresh(app.clone()));
-    tokio::spawn(grok::run_usage_refresh(app.clone()));
-    tokio::spawn(opencode::run_usage_refresh(app.clone()));
-    tokio::spawn(google::run_usage_refresh(app.clone()));
-    tokio::spawn(sweep::run(app.clone()));
+    tokio::spawn(engines::claude::run_models_refresh(app.clone()));
+    tokio::spawn(engines::grok::run_usage_refresh(app.clone()));
+    tokio::spawn(engines::opencode::run_usage_refresh(app.clone()));
+    tokio::spawn(engines::google::run_usage_refresh(app.clone()));
+    tokio::spawn(workspace::sweep::run(app.clone()));
     tokio::spawn(slack::run(app.clone()));
-    tokio::spawn(approvals::run(app.clone()));
-    tokio::spawn(release::run(app.clone()));
+    tokio::spawn(sessions::approvals::run(app.clone()));
+    tokio::spawn(engines::release::run(app.clone()));
 
     let mut next_turns = app.take_next_turns();
     let runner = app.clone();
@@ -161,43 +124,43 @@ async fn main() -> anyhow::Result<()> {
         }
     });
 
-    tokio::spawn(naming::run(app.clone(), app.take_naming()));
+    tokio::spawn(sessions::naming::run(app.clone(), app.take_naming()));
     tokio::spawn(agents::run_turn_ends(app.clone(), app.agents.take_turn_ends()));
     tokio::spawn(agents::keep_settling(app.clone()));
-    tokio::spawn(origins::run(app.clone(), app.take_replies()));
+    tokio::spawn(sessions::origins::run(app.clone(), app.take_replies()));
 
     let boot = app.clone();
     tokio::spawn(async move {
-        if let Err(e) = codex::load_models(&boot, accounts::DEFAULT).await {
+        if let Err(e) = engines::codex::load_models(&boot, shared::account::DEFAULT).await {
             eprintln!("yardd: codex unavailable: {e:#}");
         }
     });
     let boot = app.clone();
     tokio::spawn(async move {
-        if let Err(e) = opencode::load_models(&boot).await {
+        if let Err(e) = engines::opencode::load_models(&boot).await {
             eprintln!("yardd: opencode unavailable: {e:#}");
         }
     });
     for engine in ["gemini", "antigravity"] {
         let boot = app.clone();
         tokio::spawn(async move {
-            let _ = google::status(&boot, engine, crate::accounts::DEFAULT).await;
+            let _ = engines::google::status(&boot, engine, shared::account::DEFAULT).await;
         });
     }
     let boot = app.clone();
     tokio::spawn(async move {
-        if let Err(e) = grok::load_models(&boot).await {
+        if let Err(e) = engines::grok::load_models(&boot).await {
             eprintln!("yardd: grok unavailable: {e:#}");
         }
     });
 
     let router = Router::new()
-        .route("/ws", get(ws::handler))
+        .route("/ws", get(transport::ws::handler))
         .route("/health", get(health))
         .route("/live", get(live_update))
-        .route("/agent-tools", post(agent_tools::http))
-        .route("/connector-proxy", post(held::proxy))
-        .route("/connector/callback", get(held::callback))
+        .route("/agent-tools", post(agents::agent_tools::http))
+        .route("/connector-proxy", post(connectors::held::proxy))
+        .route("/connector/callback", get(connectors::held::callback))
         .route("/slack/oauth", get(slack::oauth))
         .route("/slack/events", get(slack::events_probe).post(slack::events))
         .fallback_service(ServeDir::new(root.join("ui/dist")))
@@ -205,7 +168,7 @@ async fn main() -> anyhow::Result<()> {
         .with_state(app);
 
     if let Some(bind) = binds.iter().find(|b| !b.is_loopback()) {
-        if ws::allowed_origins().is_empty() {
+        if platform::web_origins::allowed_origins().is_empty() {
             eprintln!(
                 "yardd: WARNING: listening on {bind} with no YARD_ALLOW_ORIGIN. Browsers on any address other than \
                  http://127.0.0.1:{port} will be refused. Set YARD_ALLOW_ORIGIN to the URL you open, such as https://yard.example.com"
