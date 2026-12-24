@@ -4,6 +4,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
+- **Open a dev server from your own computer.** When Crew runs on a server and a session starts something on `localhost:5173`, its port shows under the session's title and `localhost` links in the conversation open it, hot reload included. Only you can open them: the address lets in a browser that is signed in to Crew. Set `YARD_PREVIEW_URL` (see [docs/web.md](docs/web.md)).
 - **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
 - The bottom bar, Subscriptions and Connectors show only the subscriptions you are signed in to.
 - Connected services are as small as the ones still to connect. GitHub's **Disconnect** and **Change account** are in its **…** menu.

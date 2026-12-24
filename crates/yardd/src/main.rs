@@ -37,6 +37,7 @@ mod naming;
 mod origins;
 mod opencode;
 mod pr;
+mod preview;
 mod pressure;
 mod private;
 mod push;
@@ -228,6 +229,8 @@ async fn main() -> anyhow::Result<()> {
             eprintln!("yardd: grok unavailable: {e:#}");
         }
     });
+
+    preview::start(&app, &binds).await;
 
     let router = Router::new()
         .route("/ws", get(ws::handler))

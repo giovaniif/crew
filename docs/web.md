@@ -29,6 +29,29 @@ Agents get two sets of tools: the screen, mouse and keyboard (`crew-computer`), 
 - It starts when first used. Open windows do not survive a redeploy; sign-ins do.
 - Outside the container it needs Linux with Chromium, `npm install -g @playwright/mcp`, and the Debian packages `tigervnc-standalone-server openbox tint2 pcmanfm xterm xdotool scrot`. macOS has none.
 
+## Dev servers
+
+A dev server started in a session listens on the container's `localhost`. To open it from your own browser, give Crew a name per port:
+
+1. Point a wildcard DNS name at the server, with a certificate that covers it. `https://crew-{port}.example.com` needs `*.example.com`.
+2. Set `YARD_PREVIEW_URL=https://crew-{port}.example.com`. `YARD_ALLOW_ORIGIN` must be set too; its first address is the Crew page visitors are sent to.
+3. Route those names, and only those, to container port 47718 (`YARD_PREVIEW_PORT`). With Traefik (Coolify), as labels of the `crew` service:
+
+```yaml
+labels:
+  - traefik.enable=true
+  - traefik.http.routers.crew-preview.rule=HostRegexp(`^crew-[0-9]+[.]example[.]com\z`)
+  - traefik.http.routers.crew-preview.entrypoints=https
+  - traefik.http.routers.crew-preview.tls=true
+  - traefik.http.routers.crew-preview.priority=1000
+  - traefik.http.routers.crew-preview.service=crew-preview
+  - traefik.http.services.crew-preview.loadbalancer.server.port=47718
+```
+
+The port then shows under the session's title, and `localhost` links in a conversation open it. Port 47718 has no other page, so it needs no sign-in of its own: a browser it does not know is sent to Crew's page, and **whatever protects that page protects the dev servers**. Any port from 1024 up opens by typing its address, except Crew's own.
+
+A page that calls another port from the browser (`fetch("http://localhost:3000")`) still looks on your computer. Send those calls through the dev server's own proxy, such as Vite's `server.proxy`.
+
 ## With Docker Compose
 
 ```bash

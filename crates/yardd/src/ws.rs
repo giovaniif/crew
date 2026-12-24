@@ -593,6 +593,12 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let app = app.clone();
             tokio::spawn(async move { app.broadcast(crate::login::status(&app).await) });
         }
+        // A dev server on this machine, for the browser that asks (preview.rs).
+        "preview.open" => {
+            let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
+            let url = app.previews.open(port, msg["path"].as_str().unwrap_or("/"))?;
+            let _ = direct.send(json!({ "op": "preview.open", "url": url, "ref": msg["ref"] }).to_string());
+        }
         "login.start" => {
             let engine = str_field(msg, "engine")?;
             let account = account_field(msg);

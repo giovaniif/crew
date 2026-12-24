@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { rememberSession } from "./sessionDefaults";
 import { returnToComposer } from "./compose";
+import type { Previews } from "./preview";
 import { peekKey, peekResult, prPeeks, type PeekResult } from "./prPeek";
 import {
   type ConnectorEngine,
@@ -93,6 +94,8 @@ export type Route =
   | { page: "connectors" }
   /** The computer agents share, live. */
   | { page: "computer" }
+  /** A dev server's page on its way in (PreviewPage). */
+  | { page: "preview"; port: number; path: string }
   /** One of the owner's own Slack conversations. */
   | { page: "slack"; team: string; channel: string; thread?: string; focus?: string; work?: string }
   /** Everything waiting on the owner's answer, across sessions, mates and hosts. */
@@ -135,6 +138,8 @@ export function routeHash(route: Route): string {
       return "#/automations";
     case "connectors":
       return "#/connectors";
+    case "preview":
+      return `#/preview/${route.port}${route.path}`;
     case "computer":
       return "#/computer";
     case "approvals":
@@ -197,6 +202,8 @@ export function parseHash(hash: string): Route {
   if (hash === "#/settings/connectors") return { page: "settings", section: "connectors" };
   if (hash === "#/settings/voice") return { page: "settings", section: "voice" };
   if (hash === "#/connectors") return { page: "connectors" };
+  const preview = /^#\/preview\/(\d{4,5})(\/.*)?$/.exec(hash);
+  if (preview) return { page: "preview", port: Number(preview[1]), path: preview[2] ?? "/" };
   if (hash === "#/computer") return { page: "computer" };
   return hash === "#/hosts" ? { page: "hosts" } : { page: "new" };
 }
@@ -255,6 +262,8 @@ export interface State {
   home: Record<string, string>;
   /** Where new sessions start and the folder picker opens, per host. */
   workspace: Record<string, string>;
+  /** Dev servers on this machine; null when it serves none. */
+  previews: Previews | null;
   /** Engine install and login state per host; missing until asked. */
   engines: Record<string, EngineStates>;
   /** Added accounts per host (Default is implicit). */
@@ -335,6 +344,7 @@ export const initial: State = {
   engines: {},
   accounts: {},
   logins: {},
+  previews: null,
   linkDown: {},
   hostEpoch: 0,
   branches: {},
@@ -594,6 +604,7 @@ function reduceServer(state: State, msg: any): State {
         next.route.page === "session" && !sessions[next.route.id] ? ({ page: "new" } as Route) : next.route;
       return {
         ...next,
+        previews: (msg.previews as Previews | null | undefined) ?? null,
         mobile: msg.mobile ?? { configured: false },
         slack: (msg.slack as SlackView | undefined) ?? null,
         slackSides: { ...next.slackSides, local: { inbox: (msg.slackInbox as SlackConversation[] | undefined) ?? [], sync: (msg.slackSync as SlackSync | undefined) ?? null } },
@@ -744,6 +755,9 @@ function reduceServer(state: State, msg: any): State {
     }
     case "automations":
       return { ...state, automations: { ...state.automations, [msg.hostId ?? "local"]: msg.automations as Automation[] } };
+    case "previews":
+      // A remote host's are served on its own Crew's address, not this one's.
+      return msg.hostId ? state : { ...state, previews: (msg.previews as Previews | null) ?? null };
     case "engines":
       return {
         ...state,
@@ -958,6 +972,8 @@ export interface Actions {
   clearImportError(): void;
   loginCancel(host: string, engine: Engine | "github", account?: string): void;
   /** End a login on a host: the engine's Default, an added account's, or GitHub's. */
+  /** The address that lets this browser in to a dev server, once. */
+  openPreview(port: number, path: string): Promise<{ url?: string; error?: string }>;
   signOut(host: string, engine: Engine | "github", account?: string): void;
   /** An extra login for an engine on a host, with its own config folder there. */
   addAccount(host: string, engine: Engine, name: string): void;
@@ -1523,6 +1539,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       clearImportError: () => dispatch({ t: "server", msg: { op: "import.started" } }),
       loginCancel: (host, engine, account) => post(onHost(host, { op: "login.cancel", engine, account })),
+      openPreview: (port, path) => ask({ op: "preview.open", port, path }, 15_000),
       signOut: (host, engine, account) => post(onHost(host, { op: "login.signout", engine, account })),
       addAccount: (host, engine, name) => post(onHost(host, { op: "account.add", engine, name })),
       removeAccount: (host, id) => post(onHost(host, { op: "account.remove", id })),

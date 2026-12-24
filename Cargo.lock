@@ -5998,6 +5998,8 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "futures-util",
+ "hyper",
+ "hyper-util",
  "jsonc-parser",
  "libc",
  "pem",

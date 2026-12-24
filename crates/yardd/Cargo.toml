@@ -9,6 +9,10 @@ axum = { version = "0.7", features = ["ws"] }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 portable-pty = "0.8"
+# Passing requests and WebSockets on to a dev server (preview.rs); both are
+# already in the build through axum.
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
 # Slack's Web API and Socket Mode (slack.rs). rustls on ring, as the app's
 # updater already builds it: no OpenSSL and no aws-lc build.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "form", "http2"] }

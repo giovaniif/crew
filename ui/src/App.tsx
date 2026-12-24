@@ -45,6 +45,8 @@ import { MermaidDiagram } from "./MermaidDiagram";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
+import { CodeSpan, PreviewPage, PreviewUrl, WebLink } from "./PreviewPage";
+import { portsOf, previewsHere } from "./preview";
 import { ComputerPage, ComputerView } from "./ComputerPage";
 import { COMPUTER_SERVER, connectorOn } from "./connectors";
 import { ConfirmButton } from "./ConfirmButton";
@@ -239,6 +241,7 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 const SEARCH = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20 20";
 /** A screen: the agents' computer. */
+const OUT_LINK = "M14 5h5v5M19 5l-8 8M11 6H6v12h12v-5";
 const SCREEN = "M4 5h16v11H4zM9 20h6M12 16v4";
 /** A plug: the Connectors page. */
 const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
@@ -580,6 +583,7 @@ export function App() {
           {route.page === "slack" && personal && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "computer" && <ComputerPage state={state} />}
+          {route.page === "preview" && <PreviewPage key={route.port} state={state} actions={actions} port={route.port} path={route.path} />}
           {route.page === "automation" &&
             // The form reads its automation once, on mount: after a reload it waits on the list
             // until the host's snapshot has it, instead of opening blank and saving a copy.
@@ -3847,6 +3851,12 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     setComputerNonce(0);
     if (noPane && !wide) closeWorkspace();
   };
+  const previews = previewsHere(state.previews, location.hostname);
+  const devServers = previews && portsOf(previews, meta.id).map((port) => (
+    <a key={port} className="dev-server" href={previews.url.replace("{port}", String(port))} target="_blank" rel="noopener noreferrer" aria-label={`Open the dev server on port ${port}`} title={`Open localhost:${port} of the Crew server in this browser`}>
+      <span className="dot dot-running" aria-hidden="true" />:{port} <Icon d={OUT_LINK} size={11} />
+    </a>
+  ));
   const computerButton = computer && !(computerOpen && workspaceShown) && (
     <button className="btn-icon computer-open" aria-label="Computer" title="Watch or use the agents' computer" onClick={openComputer}>
       <Icon d={SCREEN} size={16} />
@@ -4031,6 +4041,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   );
 
   return (
+    <PreviewUrl.Provider value={host === "local" ? previews?.url ?? null : null}>
     <FileLinks.Provider value={openFile}>
     <SessionImages.Provider value={imageSession}>
     <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
@@ -4061,6 +4072,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
       >
         {agent ? (
           <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier} menu={computerItem} end={!noPane && workspaceToggle}>
+            {devServers}
             {!meta.slackAccess && stopButton}
             {computerButton}
           </AgentBar>
@@ -4071,6 +4083,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
             <h1 title={meta.title}>{meta.title}</h1>
             <div className="bar-meta">
               <code title={meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}>{meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}</code>
+              {devServers}
               <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} />
               {sessionAccount && (
                 <span className="session-account" title="The account this session runs under. It can't be changed mid-session.">
@@ -4272,6 +4285,7 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     </MarkdownSession.Provider>
     </SessionImages.Provider>
     </FileLinks.Provider>
+    </PreviewUrl.Provider>
   );
 }
 
@@ -5036,7 +5050,7 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
       const label = link?.[1] ?? (pull ? shortLabel(pull) : destination);
       return (
         <Fragment key={i}>
-          {pull ? <PrLink href={href}>{label}</PrLink> : <a href={href} target="_blank" rel="noopener noreferrer">{label}</a>}
+          {pull ? <PrLink href={href}>{label}</PrLink> : <WebLink href={href}>{label}</WebLink>}
           {!link && part.slice(destination.length)}
         </Fragment>
       );
@@ -5044,7 +5058,7 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
     const file = link && fileTarget(link[2]);
     if (file) return <FileLink key={i} path={file} label={link[1]} />;
     if (link) return <code key={i}>{link[1]}</code>;
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return <code key={i}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return <CodeSpan key={i} text={part.slice(1, -1)} />;
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{inline(part.slice(2, -2), names)}</strong>;
     return part;
   });

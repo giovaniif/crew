@@ -286,6 +286,8 @@ pub struct App {
     /// Agents' own tools: per-conversation keys and rate limits (see agent_tools).
     pub tools: crate::agent_tools::Tools,
     pub computer: crate::computer::Computer,
+    /// Dev servers opened from the owner's browser (see preview.rs).
+    pub previews: crate::preview::Previews,
     /// The keeper every engine process and terminal runs in (see `kept`).
     pub keeper: crate::kept::Slot,
     /// Sessions with queued messages to deliver; drained by a task in main
@@ -364,6 +366,7 @@ impl App {
             slack: crate::slack::Slack::load(data.to_owned()),
             tools: crate::agent_tools::Tools::default(),
             computer: crate::computer::Computer::new(data),
+            previews: crate::preview::Previews::new(port),
             keeper: crate::kept::Slot::default(),
             next_turns,
             next_turns_rx: Mutex::new(Some(next_turns_rx)),
@@ -1149,6 +1152,7 @@ impl App {
             // those it kept for it (`agents::migrate`).
             "ownAgents": !crate::agents::hosted_only(),
             "mobile": self.mobile.status(),
+            "previews": self.previews.view(),
             "slack": crate::slack::view(self),
             "slackInbox": crate::slack::inbox::snapshot(self),
             "slackSync": crate::slack::inbox::sync_view(self),
