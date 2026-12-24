@@ -26,6 +26,12 @@ async fn turn(c: &mut Client, sid: &str, text: &str) {
     assert_eq!(done["status"], "completed");
 }
 
+async fn client_with_models(d: &Daemon) -> Client {
+    let mut c = d.client().await;
+    c.wait_for("models ready", |m| (m["op"] == "models" || m["op"] == "snapshot") && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())).await;
+    c
+}
+
 async fn until(what: &str, ok: impl Fn() -> bool) {
     let deadline = Instant::now() + Duration::from_secs(10);
     while !ok() {
@@ -38,7 +44,7 @@ async fn until(what: &str, ok: impl Fn() -> bool) {
 async fn a_session_is_named_from_its_task_while_its_first_turn_runs() {
     let sb = Sandbox::new("naming-start");
     let d = sb.start_with(&ON);
-    let mut c = d.client().await;
+    let mut c = client_with_models(&d).await;
     let sid = c.create(&sb.folder("proj"), "[name] [slow] hey can you look at the sidebar", json!({})).await;
 
     let session = titled(&mut c, &sid, "Fake named session").await;
@@ -52,7 +58,7 @@ async fn a_session_is_named_from_its_task_while_its_first_turn_runs() {
 async fn a_session_is_named_again_after_its_first_and_third_turns() {
     let sb = Sandbox::new("naming");
     let d = sb.start_with(&ON);
-    let mut c = d.client().await;
+    let mut c = client_with_models(&d).await;
     let sid = c.create(&sb.folder("proj"), "[name] hey can you look at the sidebar\nit overflows", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
 
@@ -81,7 +87,7 @@ async fn a_session_is_named_again_after_its_first_and_third_turns() {
 async fn a_title_typed_by_the_user_is_never_replaced() {
     let sb = Sandbox::new("naming-user");
     let d = sb.start_with(&ON);
-    let mut c = d.client().await;
+    let mut c = client_with_models(&d).await;
     let sid = c.create(&sb.folder("proj"), "[name] first task", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     titled(&mut c, &sid, "Fake named session").await;
@@ -103,7 +109,7 @@ async fn haiku_names_the_session_when_codex_fails() {
     let sb = Sandbox::new("naming-claude");
     let sidecar = fake_bin().join("yard-claude");
     let d = sb.start_with(&[ON[0], ON[1], ("YARD_SIDECAR", sidecar.to_str().unwrap())]);
-    let mut c = d.client().await;
+    let mut c = client_with_models(&d).await;
     let sid = c.create(&sb.folder("proj"), "[name-fail] tidy the docs", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
 
@@ -119,7 +125,7 @@ async fn haiku_names_the_session_when_codex_fails() {
 async fn with_no_naming_model_the_title_stays() {
     let sb = Sandbox::new("naming-none");
     let d = sb.start_with(&[("YARD_SESSION_NAMES", "on"), ("YARD_NAMING_CLAUDE_MODEL", "claude-none")]);
-    let mut c = d.client().await;
+    let mut c = client_with_models(&d).await;
     let sid = c.create(&sb.folder("proj"), "[name] fix the login", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     until("the namer to give up", || d.log_text().contains("could not name session")).await;
@@ -134,7 +140,7 @@ async fn with_no_naming_model_the_title_stays() {
 async fn naming_can_be_turned_off() {
     let sb = Sandbox::new("naming-off");
     let d = sb.start_with(&[("YARD_SESSION_NAMES", "off"), ("YARD_NAMING_CODEX_MODEL", "fake-fast")]);
-    let mut c = d.client().await;
+    let mut c = client_with_models(&d).await;
     let sid = c.create(&sb.folder("proj"), "[name] anything", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     c.drain_for(Duration::from_millis(800)).await;
@@ -156,7 +162,7 @@ async fn codex_nullable_config_does_not_break_the_restricted_thread() {
     }}});
     fs::write(sb.fake_state().join("config-read.json"), config.to_string()).unwrap();
     let d = sb.start_with(&ON);
-    let mut c = d.client().await;
+    let mut c = client_with_models(&d).await;
     let sid = c.create(&sb.folder("proj"), "[name] hey can you look at the sidebar", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     titled(&mut c, &sid, "Fake named session").await;
