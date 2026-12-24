@@ -125,6 +125,10 @@ The merge starts `.github/workflows/release.yml` (on any push to `main` that cha
 
 Asset names never change, so `releases/latest/download/Crew.dmg` and the server installer always get the newest release.
 
+## License
+
+Crew is under [Apache-2.0](LICENSE). Unless you say otherwise, what you contribute is under the same license, as its section 5 describes. There is nothing to sign.
+
 ## Conventions
 
 - Agent output is untrusted: render it as React elements, never as HTML.

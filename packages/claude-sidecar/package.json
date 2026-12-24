@@ -1,6 +1,7 @@
 {
   "name": "@crew/claude-sidecar",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     "./questions": "./src/questions.ts",

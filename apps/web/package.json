@@ -1,6 +1,7 @@
 {
   "name": "@crew/web",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "exports": {
     "./agent-faces": "./src/entities/agent/lib/faces.ts",

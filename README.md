@@ -315,3 +315,9 @@ Crew moves fast and runs daily on Apple Silicon Macs, Linux servers (`x64` / `ar
 > The Claude Code driver runs on the Claude Agent SDK with your own CLI login, which fits personal use. If you build a hosted multi-user product on top of it, review Anthropic's terms for the Agent SDK first.
 
 Bug reports, ideas, and pull requests are welcome — every test in the repo runs locally with scripted engines and requires no accounts or API spend. See **[CONTRIBUTING.md](CONTRIBUTING.md)** to get started.
+
+## License
+
+[Apache-2.0](LICENSE). Copyright 2026 Giovani Farias.
+
+It covers the code in this repository. Dependencies keep their own licenses. Two of them ship with Crew: the Claude Agent SDK, under [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance), and the Kalam font, under the SIL Open Font License.
