@@ -96,7 +96,7 @@ export function build(force = false): Result {
   const before = buildFreshness();
   if (!force && before.fresh) return { ok: true, built: false, stamp: before.stamp };
   const steps: Record<string, unknown>[] = [];
-  if (!existsSync(join(ROOT, "apps/web/node_modules"))) {
+  if (["apps/web", "packages/claude-sidecar"].some((d) => !existsSync(join(ROOT, d, "node_modules")))) {
     const r = run(["bun", "install"]);
     if (r.code !== 0) fail("build-ui-deps", "bun install failed", r.err.slice(-2000));
   }

@@ -18,7 +18,7 @@ Set up 2026-11-15.
 | Patrol / maintenance / weekly review | `.agents/skills/{patrol,map-maintenance,weekly-review}`, `tools/verify/loops/` | yardd automations `Loop patrol`/`maintain`/`review` on the live yardd (`tools/verify/yv loop automations --apply`); runs show on the Automations page |
 | CI | `.github/workflows/ci.yml` | rules, yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
 | Security | `.github/workflows/security.yml` | OSV scan for vulnerable packages a pull request adds, CodeQL on Rust, TypeScript and the workflows |
-| Review bots | `cubic.yaml`, `.coderabbit.yaml` | cubic on every pull request once its GitHub App is installed; CodeRabbit on request, about one free review an hour. Both only comment. cubic reads its file from `main` only |
+| Review bot | `cubic.yaml` | cubic, free on public repositories, on every pull request. It only comments, and reads this file from `main` only |
 
 ## State on 2026-11-15
 
@@ -81,12 +81,10 @@ covers it.
 - Agents and the owner share one GitHub account. Agent comments carry
   `<!-- yv:agent -->`; a bare "merge" from that account counts as the owner's.
   A bot account or GitHub App would make this airtight.
-- cubic and CodeRabbit advise: the land gate never waits for their approval,
-  because the verifier's verdict is the review (`approval.verdictCounts`). Their
-  unresolved threads and a change request on the current head do hold the gate.
-  cubic reviews each push by itself. To make the agents ask CodeRabbit too, set
-  `review` in `tools/verify/land.json` to `"bots": ["coderabbitai"]`,
-  `"how": "comment"`, `"comment": "@coderabbitai review"`.
+- cubic advises: the land gate never waits for its approval, because the
+  verifier's verdict is the review (`approval.verdictCounts`). Its unresolved
+  threads and a change request on the current head do hold the gate. It reviews
+  each push by itself; `@cubic-dev-ai review` asks again.
 - Branch protection on `main` requires `yardd`, `ui`, `sidecar` and `verify`.
   `ui` fails when `rules` does, so the code rules block a merge too.
   `visual-evidence` runs on every PR but blocks a hand merge only once the

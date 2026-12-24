@@ -2,7 +2,7 @@ name: Linux host
 
 on:
   pull_request:
-    paths: ["scripts/install-host.sh", "scripts/remote-install.sh", ".github/workflows/linux-host.yml"]
+    paths: ["scripts/install-host.sh", "scripts/remote-install.sh", ".github/workflows/linux-host.yml", "apps/daemon/**", "apps/web/**", "packages/**", "Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "bunfig.toml"]
   workflow_dispatch:
   workflow_call:
   push:

@@ -7,7 +7,7 @@ Thanks for looking. Crew is small and young, so issues and pull requests are bot
 You need Git, [Bun](https://bun.sh) and [Rust](https://rustup.rs). No account, subscription or API key: the tests drive scripted engines.
 
 1. Fork the repository and clone your fork.
-2. Commit with your GitHub noreply address, so GitHub credits you and nobody else. Copy it from <https://github.com/settings/emails> (it looks like `123+you@users.noreply.github.com`) and run `git config user.email <address>` in the clone.
+2. Commit with your GitHub noreply address, so GitHub credits you and nobody else. Copy it from <https://github.com/settings/emails> (it looks like `123+you@users.noreply.github.com`) and run `git config user.email "123+you@users.noreply.github.com"` in the clone, with your address.
 3. Run `bun run setup`. It installs every package and the commit hooks, which run the fast checks on what you commit.
 4. Make the change on a branch, with a test that fails without it.
 5. Run `bun run check` and `bun run test`. `bun run fix` repairs formatting and removes comments.
@@ -17,7 +17,7 @@ Then:
 
 - On your first pull request a maintainer has to approve the CI run, so it may wait a while.
 - CI runs every check below. It has no secrets on a fork and needs none.
-- A review bot, [cubic](https://cubic.dev) or [CodeRabbit](https://coderabbit.ai), comments on the code. It is an adviser: answer or fix what it finds, and say so when it is wrong. A maintainer decides.
+- A review bot, [cubic](https://cubic.dev), comments on the code. It is an adviser: answer or fix what it finds, and say so when it is wrong. A maintainer decides.
 
 Using a coding agent is fine. It should read [AGENTS.md](AGENTS.md) (Claude Code, Codex and most others do so on their own), and you answer for what it writes.
 
@@ -27,13 +27,13 @@ Using a coding agent is fine. It should read [AGENTS.md](AGENTS.md) (Claude Code
 |---|---|---|
 | `rules` | No comments, package boundaries, backend modules, UI layers, lint, format, commit emails ([docs/CODE_RULES.md](docs/CODE_RULES.md)) | `bun run check:rules && bun run check:js` |
 | `yardd` | rustfmt, clippy without warnings, the daemon's tests | `bun run check:rust && cargo test -p yardd` |
-| `ui` | `rules` passed, the UI's tests, a production build | `bun run --filter @crew/web test && bun run --filter @crew/web build` |
+| `ui` | `rules` passed, the UI's tests, a production build, the iOS app's diagram bundle | `bun run --filter @crew/web test && bun run --filter @crew/web build` |
 | `sidecar` | The Claude sidecar's tests | `bun run --filter @crew/claude-sidecar test` |
 | `verify` | The real app, built and driven in Chromium | `tools/verify/yv selftest --smoke`, after `(cd tools/verify && bunx playwright install --with-deps chromium)` once |
 | `visual-evidence` | An image or video in the description | `tools/verify/yv pr visuals --body-file body.md` |
 | `dependencies / osv-scan` | No new dependency with a known vulnerability | |
 | `codeql` | No new security finding in the code or the workflows | |
-| `simulator`, `dmg`, `image`, `package` | The iOS app, the Mac app, the Docker image and the Linux package still build. Each runs only when its own files or build scripts change, not on every change to the UI or yardd they contain; `main` builds the last three after each merge. | |
+| `simulator`, `dmg`, `image`, `package` | The iOS app, the Mac app, the Docker image and the Linux package still build. `image` and `package` run when anything they contain changes. `simulator` and `dmg` need a Mac, so they run only when their own files change; `main` builds the Mac app after each merge. | |
 
 If the `rules` check refuses your commit emails, set the address as in step 2, then rewrite your commits: `git rebase origin/main --exec 'git commit --amend --no-edit --reset-author'`, and force-push your branch.
 

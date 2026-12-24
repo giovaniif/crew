@@ -28,13 +28,22 @@ enum VoiceRules {
         }
     }
 
+    private static func withoutTags(_ line: String) -> String {
+        var text = line
+        while true {
+            let next = replace(text, #"</?[a-zA-Z][^>]*>"#, "")
+            if next == text { return text }
+            text = next
+        }
+    }
+
     static func inlineSpeech(_ line: String) -> String {
         var s = line
         s = replace(s, #"!\[[^\]]*\]\([^)]*\)"#, "")
         s = replace(s, #"\[([^\]]+)\]\([^)]*\)"#, "$1")
         s = replace(s, #"<?https?://[^\s>)]+>?"#, "a link")
         s = replace(s, #"`([^`]*)`"#, "$1")
-        s = replace(s, #"</?[a-zA-Z][^>]*>"#, "")
+        s = withoutTags(s)
         s = replace(s, #"\*\*|__|~~"#, "")
         s = replace(s, #"(^|[\s(])[*_](?=\S)"#, "$1")
         s = replace(s, #"(\S)[*_](?=[\s).,!?:;]|$)"#, "$1")

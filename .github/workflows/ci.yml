@@ -71,9 +71,11 @@ jobs:
           [ "$RULES" = success ] || { echo "::error::The rules job did not pass; open it for the reason"; exit 1; }
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile --filter @crew/web
+      - run: bun install --frozen-lockfile --filter @crew/web --filter @crew/mobile
       - run: bun run --filter @crew/web test
       - run: bun run --filter @crew/web build
+      - name: The iOS app's Mermaid bundle
+        run: bun run --filter @crew/mobile mermaid
 
   sidecar:
     runs-on: ubuntu-24.04

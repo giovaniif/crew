@@ -1,6 +1,8 @@
 import { posix } from "node:path";
 import { readModule } from "./layers";
 
+const ROOT_LOCKS = new Set(["bun.lock", "Cargo.lock"]);
+
 export interface Manifest {
   name?: string;
   dependencies?: Record<string, string>;
@@ -37,7 +39,7 @@ export function checkPackages({ files, manifests, sources }: Workspace): Package
 
   for (const file of files) {
     if (/^(apps|packages|tools)\/[^/]+$/.test(file)) add(file, 1, "package-structure", `${posix.dirname(file)}/ holds only packages; put the file in one`);
-    if (/.\/(bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock)$/.test(file))
+    if (!ROOT_LOCKS.has(file) && /(^|\/)(bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock)$/.test(file))
       add(file, 1, "package-lockfile", "the repository has one bun.lock and one Cargo.lock, at the root");
   }
 

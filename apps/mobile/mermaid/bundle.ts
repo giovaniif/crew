@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 
 const here = import.meta.dir;
-const web = await Bun.file(`${here}/../../ui/package.json`).json();
-const mobile = await Bun.file(`${here}/node_modules/pele/package.json`).json();
-if (mobile.version !== web.dependencies.pele) {
+const web = await Bun.file(`${here}/../../web/node_modules/pele/package.json`).json();
+const mobile = await Bun.file(`${here}/../node_modules/pele/package.json`).json();
+if (mobile.version !== web.version) {
   throw new Error("The iOS Mermaid renderer must use the web app’s pinned Pele version.");
 }
 
@@ -18,9 +18,9 @@ if (!rendererBuild.success || rendererBuild.outputs.length !== 1) throw new Erro
 const [template, style, library, renderer, license] = await Promise.all([
   read("page.html"),
   read("diagram.css"),
-  read("node_modules/pele/dist/pele.global.js"),
+  read("../node_modules/pele/dist/pele.global.js"),
   rendererBuild.outputs[0].text(),
-  read("node_modules/pele/LICENSE"),
+  read("../node_modules/pele/LICENSE"),
 ]);
 const scripts = [library, renderer];
 if (scripts.some((script) => /<\/script/i.test(script)) || /<\/style/i.test(style)) {

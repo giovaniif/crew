@@ -2,7 +2,7 @@ name: Docker image
 
 on:
   pull_request:
-    paths: ["Dockerfile", ".dockerignore", ".github/workflows/docker.yml"]
+    paths: ["Dockerfile", ".dockerignore", ".github/workflows/docker.yml", "apps/daemon/**", "apps/web/**", "packages/**", "Cargo.toml", "Cargo.lock", "package.json", "bun.lock", "bunfig.toml"]
   workflow_dispatch:
   workflow_call:
     inputs:

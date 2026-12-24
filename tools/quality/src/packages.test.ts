@@ -62,6 +62,8 @@ describe("package boundaries", () => {
     expect(check({}, {}, ["apps/notes.md"])).toEqual(["apps/notes.md:1 package-structure"]);
     expect(check({}, {}, ["apps/web/bun.lock"])).toEqual(["apps/web/bun.lock:1 package-lockfile"]);
     expect(check({}, {}, ["bun.lock", "Cargo.lock"])).toEqual([]);
+    expect(check({}, {}, ["package-lock.json"])).toEqual(["package-lock.json:1 package-lockfile"]);
+    expect(check({}, {}, ["scripts/yarn.lock"])).toEqual(["scripts/yarn.lock:1 package-lockfile"]);
   });
 
   test("the root is not a package", () => expect(packageOf("scripts/release.sh")).toBeNull());

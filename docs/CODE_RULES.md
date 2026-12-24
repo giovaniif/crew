@@ -4,7 +4,7 @@ What the code has to look like, and what checks it. The commit hook and CI run t
 
 ```sh
 bun run setup   # once per clone: installs the packages and the commit hooks, which every worktree shares
-bun run check   # every rule below: check:rules, check:js (Biome), check:rust (rustfmt, clippy)
+bun run check   # the code rules below: check:rules, check:js (Biome), check:rust (rustfmt, clippy)
 bun run fix     # removes comments and formats
 ```
 
@@ -32,7 +32,7 @@ The repository is one workspace. Everything that builds or runs is a package in 
 - What a package offers to others is its `exports`; the rest is private.
 - One `bun.lock` and one `Cargo.lock`, at the root. A version that two packages must share goes in the root `package.json` under `workspaces.catalog`.
 
-`tools/quality/src/packages.ts` checks this for TypeScript and JavaScript. It does not see a path in a string: a few tests and scripts still read a file of another package that way, such as the scripted engines in `apps/daemon/tests/fake-codex`.
+`tools/quality/src/packages.ts` checks this for TypeScript and JavaScript, except `exports`, which Bun and Vite enforce when they resolve the import. It does not see a path in a string: a few tests and scripts still read a file of another package that way, such as the scripted engines in `apps/daemon/tests/fake-codex`.
 
 ## Backend: modules and layers
 

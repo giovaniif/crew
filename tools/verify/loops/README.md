@@ -40,6 +40,8 @@ interval from when it was saved, so patrol runs at the minute it was installed
 
 ## Install
 
+Run `install.sh` again after an update that moves `tools/verify`: the installed runner is a copy.
+
 ```sh
 tools/verify/loops/install.sh --enable          # units, tidy timer on, automations applied
 tools/verify/yv loop automations                # what --apply would create or change

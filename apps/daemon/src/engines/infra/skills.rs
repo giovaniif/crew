@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-const ROOTS: &[&str] = &[".agents/skills", ".agents/skills", ".codex/skills", ".opencode/skills", ".gemini/skills", ".grok/skills"];
+const ROOTS: &[&str] = &[".agents/skills", ".claude/skills", ".codex/skills", ".opencode/skills", ".gemini/skills", ".grok/skills"];
 
 const MAX_SKILLS: usize = 400;
 
@@ -104,4 +104,27 @@ pub fn expand(cwd: &str, text: &str) -> String {
     }
     let Some(skill) = list(cwd).into_iter().find(|skill| skill.name == name) else { return text.to_string() };
     format!("Use the {name} skill. Read and follow the instructions in {} before working on this request.\n\n{}", skill.file.display(), rest.trim_start())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_engines_skill_folder_is_listed() {
+        let root = std::env::temp_dir().join(format!("crew-skill-roots-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join(".git")).unwrap();
+        let engines = ["agents", "claude", "codex", "opencode", "gemini", "grok"];
+        for engine in engines {
+            let dir = root.join(format!(".{engine}/skills/from-{engine}"));
+            fs::create_dir_all(&dir).unwrap();
+            fs::write(dir.join("SKILL.md"), format!("---\nname: from-{engine}\ndescription: x\n---\n")).unwrap();
+        }
+        let listed: Vec<String> = list(root.to_str().unwrap()).into_iter().map(|s| s.name).collect();
+        fs::remove_dir_all(&root).unwrap();
+        for engine in engines {
+            assert!(listed.contains(&format!("from-{engine}")), "{engine}: {listed:?}");
+        }
+    }
 }

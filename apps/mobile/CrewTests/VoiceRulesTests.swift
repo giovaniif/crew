@@ -12,6 +12,7 @@ final class VoiceRulesTests: XCTestCase {
                        "Summary. Fixed the flaky test. Removed dead code. First. quoted line")
         XCTAssertEqual(VoiceRules.speakable("Results:\n\n| Suite | Pass |\n|---|---|\n| ui | 120 |\n| yardd | 80 |\n\nAll good."), "Results: Table omitted. All good.")
         XCTAssertEqual(VoiceRules.speakable("Press <kbd>Esc</kbd> to stop."), "Press Esc to stop.")
+        XCTAssertEqual(VoiceRules.speakable("Press <<b>kbd>Esc<</b>/kbd> to stop."), "Press Esc to stop.")
         XCTAssertEqual(VoiceRules.speakable("```\ncode\n```").trimmingCharacters(in: .whitespaces), "Code block omitted.")
         XCTAssertEqual(VoiceRules.speakable("   \n\n "), "")
     }

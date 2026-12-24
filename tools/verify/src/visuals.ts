@@ -119,7 +119,7 @@ export function visualProblems(pr: PrForVisuals): Problem[] {
     {
       code: "missing-before-after",
       msg: `the PR changes apps/web/ but its body has no screenshot labelled ${missing.join(", ")}`,
-      hint: `say before/after and apps/mobile/desktop in the alt text, file name or table; ${HOW}`,
+      hint: `say before/after and mobile/desktop in the alt text, file name or table; ${HOW}`,
     },
   ];
 }
