@@ -2145,6 +2145,21 @@ mod tests {
     }
 
     #[test]
+    fn unknown_fields_round_trip_and_known_ones_never_land_with_them() {
+        let sent = json!({ "id": "g1", "name": "Reviewer", "engine": "codex", "createdAt": 1, "updatedAt": 2, "skills": ["github"], "future": { "x": 1 }, "seed": { "why": "w", "recap": "" }, "hosted": true, "hub": "abc" });
+        let a: Agent = serde_json::from_value(sent).unwrap();
+        assert_eq!(a.extra.keys().collect::<Vec<_>>(), ["future", "skills"]);
+        assert!(a.seed.is_some() && a.hosted && a.hub == "abc");
+        let back = json!(a);
+        assert_eq!((back["skills"].clone(), back["future"].clone()), (json!(["github"]), json!({ "x": 1 })));
+        let shown = crate::hosts::remote::prefixed_agent("h1", &back);
+        for k in ["seed", "hosted", "hub"] {
+            assert!(shown.get(k).is_none(), "{k}");
+        }
+        assert_eq!(shown["skills"], json!(["github"]));
+    }
+
+    #[test]
     fn custom_mate_colours_require_six_hex_digits() {
         let mut mate = agent();
         mate.color = "#A1b2C3".into();

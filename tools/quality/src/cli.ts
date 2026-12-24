@@ -1,6 +1,7 @@
 import { join, relative } from "node:path";
 import { findComments, lineOf, stripComments, tokensOf } from "./comments";
 import { firstLineOf, languageOf, ROOT, trackedFiles } from "./files";
+import { checkModules } from "./modules";
 
 export interface Problem {
   file: string;
@@ -36,6 +37,26 @@ async function comments(paths: string[], fix: boolean): Promise<Problem[]> {
   return problems;
 }
 
+async function backend(): Promise<Problem[]> {
+  const crate = "crates/yardd";
+  const prefix = `${crate}/src/`;
+  const sources: Record<string, string> = {};
+  for (const path of trackedFiles().filter((path) => path.startsWith(prefix) && path.endsWith(".rs")))
+    sources[path.slice(prefix.length)] = await Bun.file(join(ROOT, path)).text();
+  const manifest = Bun.TOML.parse(await Bun.file(join(ROOT, crate, "Cargo.toml")).text()) as { dependencies: Record<string, unknown> };
+  const dependencies = Object.keys(manifest.dependencies).map((name) => name.replaceAll("-", "_"));
+  const edges = await Bun.file(join(ROOT, crate, "modules.json")).json();
+  return checkModules(sources, { edges, dependencies }).map(({ file, needle, rule, message }) => {
+    const source = sources[file];
+    return {
+      file: source === undefined ? `${crate}/${file}` : prefix + file,
+      line: source ? lineOf(source, Math.max(0, source.indexOf(needle))) : 1,
+      rule,
+      message,
+    };
+  });
+}
+
 const [command = "all", ...rest] = process.argv.slice(2);
 const fix = rest.includes("--fix");
 const named = rest.filter((arg) => !arg.startsWith("--")).map((arg) => relative(ROOT, join(process.cwd(), arg)));
@@ -43,6 +64,7 @@ const files = named.length > 0 ? named : trackedFiles();
 
 const problems: Problem[] = [];
 if (command === "comments" || command === "all") problems.push(...(await comments(files, fix)));
+if (command === "backend" || command === "all") problems.push(...(await backend()));
 
 for (const problem of problems) console.error(`${problem.file}:${problem.line} [${problem.rule}] ${problem.message}`);
 if (problems.length > 0) {
