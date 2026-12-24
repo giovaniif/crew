@@ -519,61 +519,6 @@ async fn check_when_asked(app: &AppHandle, port: u16) {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn notes_read_as_plain_text() {
-        let md = "\n- **Comment on parts.** Select `text` and see [docs](https://x.test/a).\n- **Fixed:**\n  - A [b](u) and [c](v) link.\n\n\n### Install\n";
-        assert_eq!(plain_notes(md), "• Comment on parts. Select text and see docs.\n• Fixed:\n  • A b and c link.\n\nInstall");
-    }
-
-    #[test]
-    fn long_notes_are_cut_at_a_line() {
-        let md = (0..200).map(|i| format!("- Line {i} of the notes")).collect::<Vec<_>>().join("\n");
-        let plain = plain_notes(&md);
-        assert!(plain.chars().count() < NOTES_MAX + 60);
-        assert!(plain.ends_with("\n…and more in the release notes on GitHub."));
-        assert!(plain.lines().rev().nth(1).unwrap().ends_with("of the notes"));
-    }
-
-    #[test]
-    fn a_bracket_without_a_link_stays() {
-        assert_eq!(plain_notes("- Keys [Cmd] and [x](y)"), "• Keys [Cmd] and x");
-    }
-
-    #[test]
-    fn a_finished_download_uses_the_path_webkit_chose() {
-        let downloads = DownloadPaths::default();
-        let first = Url::parse("blob:http://127.0.0.1/first").unwrap();
-        let second = Url::parse("blob:http://127.0.0.1/second").unwrap();
-        downloads.requested(first.clone(), Path::new("/Downloads/report 2.html"));
-        downloads.requested(second.clone(), Path::new("/Downloads/diagram.svg"));
-        assert_eq!(downloads.finished(&second, None, true), Some(PathBuf::from("/Downloads/diagram.svg")));
-        assert_eq!(downloads.finished(&first, None, true), Some(PathBuf::from("/Downloads/report 2.html")));
-    }
-
-    #[test]
-    fn concurrent_downloads_of_one_url_never_reveal_the_wrong_file() {
-        let downloads = DownloadPaths::default();
-        let url = Url::parse("https://example.com/report").unwrap();
-        downloads.requested(url.clone(), Path::new("/Downloads/report.html"));
-        downloads.requested(url.clone(), Path::new("/Downloads/report 2.html"));
-        assert_eq!(downloads.finished(&url, None, true), None);
-        assert_eq!(downloads.finished(&url, None, true), None);
-    }
-
-    #[test]
-    fn a_failed_download_is_not_revealed_or_reused() {
-        let downloads = DownloadPaths::default();
-        let url = Url::parse("blob:http://127.0.0.1/file").unwrap();
-        downloads.requested(url.clone(), Path::new("/Downloads/report.csv"));
-        assert_eq!(downloads.finished(&url, None, false), None);
-        assert_eq!(downloads.finished(&url, None, true), None);
-    }
-}
-
 #[cfg(not(windows))]
 fn ensure_yardd(resources: Option<PathBuf>, port: u16) -> Option<String> {
     let expected = std::env::var("CREW_BUILD_ID").unwrap_or_else(|_| BUILD_ID.to_string());
@@ -840,4 +785,59 @@ fn main() {
         })
         .run(tauri::generate_context!())
         .expect("error while running Crew");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notes_read_as_plain_text() {
+        let md = "\n- **Comment on parts.** Select `text` and see [docs](https://x.test/a).\n- **Fixed:**\n  - A [b](u) and [c](v) link.\n\n\n### Install\n";
+        assert_eq!(plain_notes(md), "• Comment on parts. Select text and see docs.\n• Fixed:\n  • A b and c link.\n\nInstall");
+    }
+
+    #[test]
+    fn long_notes_are_cut_at_a_line() {
+        let md = (0..200).map(|i| format!("- Line {i} of the notes")).collect::<Vec<_>>().join("\n");
+        let plain = plain_notes(&md);
+        assert!(plain.chars().count() < NOTES_MAX + 60);
+        assert!(plain.ends_with("\n…and more in the release notes on GitHub."));
+        assert!(plain.lines().rev().nth(1).unwrap().ends_with("of the notes"));
+    }
+
+    #[test]
+    fn a_bracket_without_a_link_stays() {
+        assert_eq!(plain_notes("- Keys [Cmd] and [x](y)"), "• Keys [Cmd] and x");
+    }
+
+    #[test]
+    fn a_finished_download_uses_the_path_webkit_chose() {
+        let downloads = DownloadPaths::default();
+        let first = Url::parse("blob:http://127.0.0.1/first").unwrap();
+        let second = Url::parse("blob:http://127.0.0.1/second").unwrap();
+        downloads.requested(first.clone(), Path::new("/Downloads/report 2.html"));
+        downloads.requested(second.clone(), Path::new("/Downloads/diagram.svg"));
+        assert_eq!(downloads.finished(&second, None, true), Some(PathBuf::from("/Downloads/diagram.svg")));
+        assert_eq!(downloads.finished(&first, None, true), Some(PathBuf::from("/Downloads/report 2.html")));
+    }
+
+    #[test]
+    fn concurrent_downloads_of_one_url_never_reveal_the_wrong_file() {
+        let downloads = DownloadPaths::default();
+        let url = Url::parse("https://example.com/report").unwrap();
+        downloads.requested(url.clone(), Path::new("/Downloads/report.html"));
+        downloads.requested(url.clone(), Path::new("/Downloads/report 2.html"));
+        assert_eq!(downloads.finished(&url, None, true), None);
+        assert_eq!(downloads.finished(&url, None, true), None);
+    }
+
+    #[test]
+    fn a_failed_download_is_not_revealed_or_reused() {
+        let downloads = DownloadPaths::default();
+        let url = Url::parse("blob:http://127.0.0.1/file").unwrap();
+        downloads.requested(url.clone(), Path::new("/Downloads/report.csv"));
+        assert_eq!(downloads.finished(&url, None, false), None);
+        assert_eq!(downloads.finished(&url, None, true), None);
+    }
 }

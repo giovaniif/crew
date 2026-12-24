@@ -2,8 +2,9 @@ import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 
-const { chromium } = createRequire(join(import.meta.dir, "../../tools/verify/package.json"))("playwright");
+const { chromium } = createRequire(join(import.meta.dirname, "../../tools/verify/package.json"))("playwright");
 const [setup, shots] = process.argv.slice(2);
 const local = process.env.LOCALAPPDATA!;
 const DEBUG_PORT = 9333;
@@ -14,28 +15,38 @@ mkdirSync(shots, { recursive: true });
 const installed = spawnSync(setup, ["/S"], { stdio: "inherit" });
 if (installed.status !== 0) throw new Error(`the installer ended with ${installed.status}`);
 
+const policy = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+spawnSync("reg", ["add", policy, "/v", "crew.exe", "/t", "REG_SZ", "/d", `--remote-debugging-port=${DEBUG_PORT}`, "/f"], { stdio: "inherit" });
+
 const open = () =>
-  spawn(join(local, "Crew", "crew.exe"), [], {
-    stdio: "inherit",
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${DEBUG_PORT}` },
-  });
+  spawn(join(local, "Crew", "crew.exe"), [], { stdio: "inherit" });
+
+function photograph(name: string) {
+  const file = join(shots, name).replaceAll("'", "''");
+  const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save('${file}')`;
+  spawnSync("powershell.exe", ["-NoProfile", "-Command", script], { stdio: "inherit" });
+}
 
 async function pageOf() {
+  let last: unknown;
   for (let tries = 0; tries < 60; tries += 1) {
     try {
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`);
       const page = browser.contexts()[0]?.pages()[0];
       if (page) return { browser, page };
       await browser.close();
-    } catch {}
-    await Bun.sleep(1000);
+    } catch (error) {
+      last = error;
+    }
+    await sleep(1000);
   }
-  throw new Error("the app's window did not open");
+  photograph("no-window.png");
+  throw new Error(`the app's window did not open: ${last}`);
 }
 
 async function close(app: ChildProcess) {
   spawnSync("taskkill", ["/PID", String(app.pid), "/T", "/F"]);
-  await Bun.sleep(3000);
+  await sleep(3000);
 }
 
 async function crewIsOpen(page: any, shot: string) {
@@ -53,6 +64,7 @@ try {
   let { page } = await pageOf();
   await page.getByRole("button", { name: "Use this PC" }).and(page.locator(":enabled")).waitFor({ timeout: 60_000 });
   await page.screenshot({ path: join(shots, "choose.png") });
+  photograph("choose-window.png");
   await page.getByRole("button", { name: "Use this PC" }).click();
   await page.waitForTimeout(4000);
   await page.screenshot({ path: join(shots, "installing.png") });

@@ -28,6 +28,10 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -67,7 +71,7 @@ jobs:
           wsl -d Ubuntu-24.04 -- bash -c "id -un; uname -r"
 
       - name: Install the app, run Crew on this PC, then connect to a server
-        run: bun .github/scripts/windows-smoke.ts "$PWD/Crew-Setup.exe" "$PWD/shots"
+        run: node .github/scripts/windows-smoke.ts "$PWD/Crew-Setup.exe" "$PWD/shots"
 
       - uses: actions/upload-artifact@v6
         if: always()

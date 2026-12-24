@@ -1249,7 +1249,7 @@ ONE='[{"expect":{"role":"button","name":"Actions for TEST-Reviewer","exact":true
 OPEN='[{"eval":"(location.hash = \"#/slack/T0TEST/D0OWNER\", true)","equals":true},{"expect":"text:Text messages sync with your Slack DM."},{"expect":"css:.thread","text":"I drafted a checklist for the release."},{"eval":"location.hash.startsWith(\"#/agents/\")","equals":true},{"expect":{"css":".agent-row.active","hasText":"TEST-Reviewer"},"count":1},{"expect":"css:.slack-row.active","count":0}]'
 PALETTE='[{"press":"Meta+k"},{"fill":"role:combobox:Search sessions, pages and Slack","value":"TEST-Reviewer"},{"expect":{"css":".navigation-option","hasText":"TEST-Reviewer"}},{"expect":{"css":".navigation-option","hasText":"Slack"},"count":0},{"press":"Escape"}]'
 yv drive new --viewport desktop --steps "$(jq -nc --argjson one "$ONE" --argjson open "$OPEN" --argjson palette "$PALETTE" '$one + [{"shot":"one-row"}] + $palette + $open + [{"shot":"dm-is-the-mate"}]')"
-yv drive new --viewport mobile --steps "$(jq -nc --argjson one "$ONE" --argjson open "$OPEN" '[{"click":"role:button:Open sessions"}] + $one + [{"shot":"one-row"}] + $open + [{"shot":"dm-is-the-mate"}]')"
+yv drive new --viewport mobile --steps "$(jq -nc --argjson one "$ONE" --argjson open "$OPEN" '[{"click":"role:button:Open sessions"}] + $one + [{"shot":"one-row"}] + ($open | map(if (.expect | type == "object" and .css == ".agent-row.active") then {"click":"role:button:Open sessions"}, . else . end)) + [{"shot":"dm-is-the-mate"}]')"
 for i in $(seq 100); do yv state --full 2>/dev/null | jq -e '.snapshot.slackInbox | any(.id == "D0OWNER" and .unread == 0)' > /dev/null && break; sleep 0.2; done
 yv state --full | jq -e '.snapshot.slackInbox | any(.id == "D0OWNER" and .unread == 0)'
 ```
