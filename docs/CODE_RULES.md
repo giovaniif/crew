@@ -54,7 +54,7 @@ What the rules do not fix yet: modules still depend on each other in circles (`s
 - Files sit in a segment: `ui`, `model`, `lib`, `api` or `config`.
 - No `export *`, no import cycles.
 
-`tools/quality/src/layers.ts` checks this. It also fails on an import of a file or a name that does not exist, because `tsc` is never run here.
+`tools/quality/src/layers.ts` checks this. It also fails on an import of a file or a name that does not exist, because `tsc` is never run here. It covers `ui/src` only: `ui/test`, `verify` and `mobile/mermaid` may import a file inside a slice.
 
 ## Lint and format
 
