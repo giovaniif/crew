@@ -68,7 +68,7 @@
         "noImportantStyles": "off"
       },
       "correctness": {
-        "noUndeclaredVariables": "error",
+        "noUndeclaredVariables": { "level": "error", "options": { "checkTypes": true } },
         "noUnusedImports": "error",
         "noUnusedVariables": "error",
         "noUnusedFunctionParameters": "error",

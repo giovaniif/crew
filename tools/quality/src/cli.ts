@@ -1,6 +1,7 @@
 import { join, relative } from "node:path";
 import { findComments, lineOf, stripComments, tokensOf } from "./comments";
 import { firstLineOf, languageOf, ROOT, trackedFiles } from "./files";
+import { checkLayers } from "./layers";
 import { checkModules } from "./modules";
 
 export interface Problem {
@@ -57,7 +58,17 @@ async function backend(): Promise<Problem[]> {
   });
 }
 
+async function ui(): Promise<Problem[]> {
+  const sources = new Map<string, string>();
+  for (const file of trackedFiles()) if (file.startsWith("ui/src/")) sources.set(file.slice("ui/src/".length), await Bun.file(join(ROOT, file)).text());
+  return checkLayers(sources).map((problem) => ({ ...problem, file: `ui/src/${problem.file}` }));
+}
+
 const [command = "all", ...rest] = process.argv.slice(2);
+if (!["comments", "backend", "ui", "all"].includes(command)) {
+  console.error("usage: bun tools/quality/src/cli.ts [comments [--fix] [file...] | backend | ui | all]");
+  process.exit(2);
+}
 const fix = rest.includes("--fix");
 const named = rest.filter((arg) => !arg.startsWith("--")).map((arg) => relative(ROOT, join(process.cwd(), arg)));
 const files = named.length > 0 ? named : trackedFiles();
@@ -65,6 +76,7 @@ const files = named.length > 0 ? named : trackedFiles();
 const problems: Problem[] = [];
 if (command === "comments" || command === "all") problems.push(...(await comments(files, fix)));
 if (command === "backend" || command === "all") problems.push(...(await backend()));
+if (command === "ui" || command === "all") problems.push(...(await ui()));
 
 for (const problem of problems) console.error(`${problem.file}:${problem.line} [${problem.rule}] ${problem.message}`);
 if (problems.length > 0) {
