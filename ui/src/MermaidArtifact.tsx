@@ -1,5 +1,5 @@
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
-import { type ArtifactViewProps, artifactKinds } from "./artifactKinds";
+import type { ArtifactViewProps } from "./artifactKinds";
 import { boardGraphFromMermaid } from "./board/mermaidGraph";
 import { diagramLimits, loadRenderer, MermaidRenderError, renderMermaid } from "./MermaidDiagram";
 import type { Artifact } from "./protocol";
@@ -172,7 +172,7 @@ export function MermaidView({ artifact, actions, edit, openArtifact }: ArtifactV
   const lines = source.split("\n");
   const selectedError = error?.line;
   const canConvert =
-    !!source.trim() && !!artifactKinds.board.View && !error && !pending && !!preview && ["flowchart", "sequence", "state"].includes(preview.diagramType);
+    !!source.trim() && !error && !pending && !!preview && ["flowchart", "sequence", "state"].includes(preview.diagramType);
 
   useEffect(() => {
     if (draft === saved) setDraft(undefined);
@@ -227,7 +227,6 @@ export function MermaidView({ artifact, actions, edit, openArtifact }: ArtifactV
           className="btn btn-small"
           type="button"
           disabled={busy || !canConvert}
-          title={!artifactKinds.board.View ? "Board rendering is unavailable." : undefined}
           onClick={() => void convert()}
         >
           Open as board

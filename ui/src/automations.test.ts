@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import * as A from "./automations";
 import {
   cardStatus,
   describeLast,
@@ -18,6 +17,7 @@ import {
   scheduleParts,
   scheduleProblem,
   stripRuns,
+  usageCaps,
 } from "./automations";
 import type { Automation, SessionMeta } from "./protocol";
 import { initial, reduce } from "./store";
@@ -323,7 +323,6 @@ describe("the card at a glance", () => {
   });
 });
 
-const usageCaps = (...args: unknown[]) => (A as any).usageCaps(...args);
 
 describe("usage limits name the engine's figures, or say they cannot apply", () => {
   const SKIP = "Applies to scheduled runs; Run now always starts one.";

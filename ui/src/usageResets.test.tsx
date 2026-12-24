@@ -1,13 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { SubscriptionSource } from "./UsageMeters";
-import * as M from "./UsageMeters";
-import * as U from "./usage";
-
-const { metersFor, noLimitsNote, reportsLimits } = U;
-const fullResets = (...a: Parameters<typeof U.fullResets>) => U.fullResets(...a);
-const { Subscriptions, UsageBar, subscriptionRows, chipMeter } = M;
-const resetGroups = (...a: Parameters<typeof U.resetGroups>) => U.resetGroups(...a);
+import { chipMeter, Subscriptions, type SubscriptionSource, subscriptionRows, UsageBar } from "./UsageMeters";
+import { fullResets, metersFor, noLimitsNote, reportsLimits, resetGroups } from "./usage";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;

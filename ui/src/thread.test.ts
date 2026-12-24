@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionMeta } from "./protocol";
 import { type AgentEvent, applyEvent, type Item } from "./protocol";
-import * as thread from "./thread";
 import {
   activeToolVerb,
   duration,
@@ -16,6 +15,7 @@ import {
   summaryNamesSteps,
   type ToolItem,
   thoughtLine,
+  toolLabel,
   type WorkItem,
 } from "./thread";
 
@@ -463,22 +463,22 @@ describe("toolLabel", () => {
   });
 
   test('an edit is not "Edited" until it is allowed and done', () => {
-    expect(thread.toolLabel(call("Edited", { state: "running", asked: "waiting" }))).toBe("Waiting to edit");
-    expect(thread.toolLabel(call("Edited", { state: "failed", asked: "denied" }))).toBe("Did not edit");
-    expect(thread.toolLabel(call("Edited", { state: "failed", asked: "unanswered" }))).toBe("Did not edit");
-    expect(thread.toolLabel(call("Edited", { state: "running" }))).toBe("Editing");
-    expect(thread.toolLabel(call("Edited"))).toBe("Edited");
+    expect(toolLabel(call("Edited", { state: "running", asked: "waiting" }))).toBe("Waiting to edit");
+    expect(toolLabel(call("Edited", { state: "failed", asked: "denied" }))).toBe("Did not edit");
+    expect(toolLabel(call("Edited", { state: "failed", asked: "unanswered" }))).toBe("Did not edit");
+    expect(toolLabel(call("Edited", { state: "running" }))).toBe("Editing");
+    expect(toolLabel(call("Edited"))).toBe("Edited");
   });
 
   test("a command keeps its words", () => {
-    expect(thread.toolLabel(call("Ran", { state: "running", asked: "waiting" }))).toBe("Waiting to run");
-    expect(thread.toolLabel(call("Ran", { state: "failed", asked: "denied" }))).toBe("Did not run");
-    expect(thread.toolLabel(call("Ran", { state: "running" }))).toBe("Running");
-    expect(thread.toolLabel(call("Ran"))).toBe("Ran");
+    expect(toolLabel(call("Ran", { state: "running", asked: "waiting" }))).toBe("Waiting to run");
+    expect(toolLabel(call("Ran", { state: "failed", asked: "denied" }))).toBe("Did not run");
+    expect(toolLabel(call("Ran", { state: "running" }))).toBe("Running");
+    expect(toolLabel(call("Ran"))).toBe("Ran");
   });
 
   test("other titles are the engine's own", () => {
-    expect(thread.toolLabel({ ...call("Read"), toolKind: "read" })).toBe("Read");
+    expect(toolLabel({ ...call("Read"), toolKind: "read" })).toBe("Read");
   });
 });
 

@@ -33,6 +33,8 @@ import {
   type ProcRow,
   type PrResult,
   type QueueReturned,
+  type ReviewData,
+  type ReviewStory,
   type SessionMeta,
   type SlackAppMember,
   type SlackChannel,
@@ -858,8 +860,8 @@ export interface Actions {
   refreshUsage(host: string, engine: Engine, account: string): Promise<{ error?: string }>;
   resetUsage(host: string, engine: Engine, account: string, id: string | null): Promise<{ outcome?: string; error?: string }>;
   loadPr(sessionId: string): void;
-  loadReview(sessionId: string): Promise<{ review?: import("./protocol").ReviewData; error?: string }>;
-  writeStory(sessionId: string): Promise<{ story?: import("./protocol").ReviewStory; error?: string }>;
+  loadReview(sessionId: string): Promise<{ review?: ReviewData; error?: string }>;
+  writeStory(sessionId: string): Promise<{ story?: ReviewStory; error?: string }>;
   mergePr(sessionId: string, number: number, method: "squash" | "merge" | "rebase"): Promise<{ ok?: boolean; error?: string }>;
   approvePr(sessionId: string, number: number): Promise<{ ok?: boolean; error?: string }>;
   createdPrs(sessionId: string): Promise<string[] | { error: string }>;

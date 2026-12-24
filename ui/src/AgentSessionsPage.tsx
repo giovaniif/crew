@@ -9,7 +9,7 @@ import { prLink, shortLabel } from "./prPeek";
 import { slackPlaceRoute } from "./slackInbox";
 import { type Actions, hostOf, hostOnline, routeHash, type State } from "./store";
 
-export function slackSource(state: State, session: SessionMeta, place?: SlackPlace): string | undefined {
+export function slackSource(state: { slackInbox: Parameters<typeof slackPlaceRoute>[1] }, session: SessionMeta, place?: SlackPlace): string | undefined {
   if (place) {
     const route = slackPlaceRoute(place, state.slackInbox);
     if (route) return routeHash(route);
