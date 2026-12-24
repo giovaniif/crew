@@ -310,7 +310,9 @@ function FileText({ text, line }: { text: string; line: number | null }) {
   }, [text]);
   const shown = lines.slice(0, TEXT_LINE_LIMIT);
   const hit = useRef<HTMLSpanElement>(null);
-  useEffect(() => hit.current?.scrollIntoView({ block: "center" }), [text, line]);
+  useEffect(() => {
+    hit.current?.scrollIntoView({ block: "center" });
+  }, [text, line]);
   return (
     <>
       <pre className="file-text">

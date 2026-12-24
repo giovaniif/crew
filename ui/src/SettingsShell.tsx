@@ -23,7 +23,9 @@ export function SettingsShell({ route, actions, children }: { route: Route; acti
   const nav = useRef<HTMLElement>(null);
   const section = sectionOf(route);
   // On a phone the sections are a row that scrolls: keep the open one in sight.
-  useEffect(() => nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" }), [section]);
+  useEffect(() => {
+    nav.current?.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [section]);
   return (
     <div className="settings-shell">
       <div className="settings-side">
