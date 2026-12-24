@@ -33,7 +33,7 @@ describe("visual evidence", () => {
     expect(isEvidenceUrl("not a url")).toBe(false);
   });
 
-  test("a apps/web/ change needs before and after at both viewports", () => {
+  test("an apps/web/ change needs before and after at both viewports", () => {
     expect(check(`![after desktop](${url("a.png")})`, UI)).toEqual(["missing-before-after"]);
     const all = ["before-mobile", "after-mobile", "before-desktop", "after-desktop"].map((name) => `![](${url(`${name}.png`)})`).join("\n");
     expect(check(all, UI)).toEqual([]);

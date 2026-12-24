@@ -40,7 +40,7 @@ const HELP = `tools/verify/yv <command> [args]   (every command prints one JSON 
   assets push <file>... [--label pr-123] | assets check [--base ref]
 
   pr status|threads|comment|rerequest <pr> | pr reply <pr> <thread-id> --body t [--resolve]
-  pr visuals <pr> | pr visuals --body-file f [--base ref]   every PR shows an image; a apps/web/ change shows before and after at both viewports
+  pr visuals <pr> | pr visuals --body-file f [--base ref]   every PR shows an image; an apps/web/ change shows before and after at both viewports
   land check <pr> | land verdict <pr> --verdict PASS|PASS+NOTES|FAIL|HUMAN [--bundle dir] [--notes t] [--dry-run]
   land merge|watch <pr> [--dry-run] | land ledger [pr] | land review [--days 7]
   notify "<message>" [--title t] [--click url]   an OS notification in every open Crew window
