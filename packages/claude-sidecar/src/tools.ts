@@ -12,6 +12,15 @@ const rel = (cwd: string, p: unknown) => {
   return r && !r.startsWith("..") ? r : p;
 };
 
+const MCP_PREFIX = "mcp__";
+
+function mcpTool(name: string): { server: string; tool: string } | null {
+  if (!name.startsWith(MCP_PREFIX)) return null;
+  const end = name.indexOf("__", MCP_PREFIX.length + 1);
+  if (end < 0 || end + 2 >= name.length) return null;
+  return { server: name.slice(MCP_PREFIX.length, end), tool: name.slice(end + 2) };
+}
+
 export function describe(name: string, toolInput: any, cwd: string): { kind: string; title: string; detail: string; input?: unknown } {
   switch (name) {
     case "Bash":
@@ -44,8 +53,8 @@ export function describe(name: string, toolInput: any, cwd: string): { kind: str
     default: {
       const own = ownToolLabel(name, toolInput);
       if (own) return { kind: "other", ...own };
-      const mcp = /^mcp__(.+?)__(.+)$/.exec(name);
-      if (mcp) return { kind: "other", title: mcp[2], detail: `${mcp[1]} · ${short(toolInput, 100)}` };
+      const mcp = mcpTool(name);
+      if (mcp) return { kind: "other", title: mcp.tool, detail: `${mcp.server} · ${short(toolInput, 100)}` };
       return { kind: "other", title: name, detail: short(toolInput, 120) };
     }
   }

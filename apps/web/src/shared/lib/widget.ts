@@ -54,7 +54,7 @@ export function frameDocument(record: Pick<WidgetRecord, "html" | "csp">): strin
 }
 
 export function widgetFrameSource(record: Pick<WidgetRecord, "server" | "tool" | "html" | "csp">) {
-  if (isNotionPanel(record) && origins(record.csp?.frameDomains).includes(NOTION_EMBED_ORIGIN)) {
+  if (isNotionPanel(record) && origins(record.csp?.frameDomains).some((origin) => origin === NOTION_EMBED_ORIGIN)) {
     const html = frameDocument({ ...record, csp: { ...record.csp, frameDomains: [NOTION_EMBED_ORIGIN] } });
     return { src: `data:text/html;charset=utf-8,${encodeURIComponent(html.toWellFormed())}`, sandbox: "allow-scripts allow-same-origin" };
   }

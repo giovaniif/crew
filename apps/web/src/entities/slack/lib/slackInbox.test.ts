@@ -104,6 +104,12 @@ describe("calling an agent from the reply box", () => {
     expect(calledAgents("@reviewers a@reviewer @deploy-bot2", agents)).toEqual([]);
     expect(calledAgents("thanks @reviewer.", agents)).toEqual(["g1"]);
   });
+  test("reads a handle as plain text, never as a pattern", () => {
+    const handled = (handle: string) => [{ id: "g", name: "x", handle }];
+    expect(calledAgents("@a(b hi", handled("a(b"))).toEqual(["g"]);
+    expect(calledAgents("@aab hi", handled("a+b"))).toEqual([]);
+    expect(calledAgents("@a\\d hi", handled("a\\d"))).toEqual(["g"]);
+  });
   test("offers agents whose app yardd can mention in this workspace, here or on a remote host", () => {
     const app = (extra: Partial<SlackAgentApp>): SlackAgentApp => ({
       step: "ready",

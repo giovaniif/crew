@@ -44,6 +44,7 @@ describe("speakable", () => {
   });
   test("HTML-ish tags are dropped, their text kept", () => {
     expect(speakable("Press <kbd>Esc</kbd> to stop.")).toBe("Press Esc to stop.");
+    expect(speakable("Press <<b>kbd>Esc<</b>/kbd> to stop.")).toBe("Press Esc to stop.");
   });
   test("a long answer is cut at a sentence and says the rest is on screen", () => {
     const md = Array.from({ length: 200 }, (_, i) => `Sentence number ${i} is here.`).join(" ");

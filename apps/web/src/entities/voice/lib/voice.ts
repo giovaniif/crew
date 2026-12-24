@@ -16,13 +16,23 @@ const QUOTE = /^\s{0,3}>\s?(.*)$/;
 
 const sentence = (s: string) => (s && !ENDS_SENTENCE.test(s) ? `${s}.` : s);
 
+function withoutTags(line: string): string {
+  let text = line;
+  let before: string;
+  do {
+    before = text;
+    text = text.replace(/<\/?[a-zA-Z][^>]*>/g, "");
+  } while (text !== before);
+  return text;
+}
+
 function inlineSpeech(line: string): string {
-  return line
+  const text = line
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/<?https?:\/\/[^\s>)]+>?/g, "a link")
-    .replace(/`([^`]*)`/g, "$1")
-    .replace(/<\/?[a-zA-Z][^>]*>/g, "")
+    .replace(/`([^`]*)`/g, "$1");
+  return withoutTags(text)
     .replace(/\*\*|__|~~/g, "")
     .replace(/(^|[\s(])[*_](?=\S)/g, "$1")
     .replace(/(\S)[*_](?=[\s).,!?:;]|$)/g, "$1");
