@@ -1,0 +1,86 @@
+name: Windows app
+
+on:
+  pull_request:
+    paths: ["apps/desktop/**", "scripts/remote-install.sh", ".github/scripts/windows-smoke.ts", ".github/workflows/windows-app.yml"]
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-app-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - run: bun install --frozen-lockfile --filter @crew/desktop --filter @crew/verify
+
+      - name: Clippy and tests
+        run: |
+          cargo clippy -p crew --all-targets -- -D warnings
+          cargo test -p crew
+
+      - name: Build the installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        run: |
+          export YARD_BUILD_ID="$(git rev-parse --short HEAD)"
+          signed=()
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            signed=(--config '{"bundle":{"createUpdaterArtifacts":true}}')
+          else
+            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          fi
+          (cd apps/desktop && bunx tauri build --bundles nsis "${signed[@]}")
+          setup="$(ls target/release/bundle/nsis/*-setup.exe)"
+          cp "$setup" Crew-Setup.exe
+          [ ! -f "$setup.sig" ] || cp "$setup.sig" Crew-Setup.exe.sig
+
+      - name: Install Linux
+        shell: pwsh
+        run: |
+          wsl --install --distribution Ubuntu-24.04 --no-launch
+          wsl -d Ubuntu-24.04 -u root -- bash -c "useradd -m -s /bin/bash crew && printf '[boot]\nsystemd=true\n[user]\ndefault=crew\n' > /etc/wsl.conf"
+          wsl --terminate Ubuntu-24.04
+          wsl -d Ubuntu-24.04 -- bash -c "id -un; uname -r"
+
+      - name: Install the app, run Crew on this PC, then connect to a server
+        run: bun .github/scripts/windows-smoke.ts "$PWD/Crew-Setup.exe" "$PWD/shots"
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Crew-windows-shots
+          path: shots
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Crew-windows
+          path: |
+            Crew-Setup.exe
+            Crew-Setup.exe.sig
+          retention-days: 14
+          compression-level: 0

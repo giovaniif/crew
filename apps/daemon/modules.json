@@ -1,0 +1,16 @@
+{
+  "agents": ["artifacts", "connectors", "design", "engines", "hosts", "notifications", "sessions", "slack"],
+  "artifacts": ["sessions", "workspace"],
+  "automations": ["connectors", "engines", "sessions", "workspace"],
+  "computer": ["agents", "connectors", "sessions"],
+  "connectors": ["agents", "engines"],
+  "design": ["artifacts", "engines", "sessions"],
+  "engines": ["agents", "artifacts", "computer", "connectors", "design", "sessions", "workspace"],
+  "hosts": ["agents", "sessions", "slack", "workspace"],
+  "notifications": [],
+  "previews": [],
+  "sessions": ["agents", "artifacts", "engines", "hosts", "notifications", "slack", "workspace"],
+  "slack": ["agents", "engines", "hosts", "notifications", "sessions"],
+  "voice": [],
+  "workspace": ["engines"]
+}

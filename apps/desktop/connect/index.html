@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Crew</title>
+    <link rel="stylesheet" href="connect.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Where does Crew run?</h1>
+      <p class="muted">Change it later in File → Where Crew Runs…</p>
+      <section id="choices">
+        <form id="this-pc">
+          <h2>This PC</h2>
+          <p class="muted" id="linux">Checking for Linux…</p>
+          <button type="submit" id="here" disabled>Use this PC</button>
+          <button type="button" id="install" hidden>Install Linux</button>
+        </form>
+        <form id="server">
+          <h2>A server</h2>
+          <label for="address" class="muted">The address you open Crew at in a browser</label>
+          <input id="address" placeholder="crew.example.com" autocomplete="off" autocapitalize="off" spellcheck="false" />
+          <button type="submit">Connect</button>
+        </form>
+      </section>
+      <p id="status" role="status"></p>
+    </main>
+    <script src="connect.js"></script>
+  </body>
+</html>

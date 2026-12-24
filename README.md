@@ -26,6 +26,8 @@
 <p>
   <a href="https://github.com/giovaniif/crew/releases/latest/download/Crew.dmg"><b>Download for macOS</b></a>
   &nbsp;·&nbsp;
+  <a href="https://github.com/giovaniif/crew/releases/latest/download/Crew-Setup.exe"><b>Windows</b></a>
+  &nbsp;·&nbsp;
   <a href="https://testflight.apple.com/join/BygX29JY"><b>iOS TestFlight Beta</b></a>
   &nbsp;·&nbsp;
   <a href="docs/remote-hosts.md"><b>Run on a Server</b></a>
@@ -155,7 +157,7 @@ Crew ships a ground-up **SwiftUI app with Liquid Glass** for iPhone and iPad. It
   <br>
   <a href="https://testflight.apple.com/join/BygX29JY"><b>Join the public TestFlight beta →</b></a>
   &nbsp;·&nbsp;
-  <a href="mobile/README.md">iOS setup &amp; build guide</a>
+  <a href="apps/mobile/README.md">iOS setup &amp; build guide</a>
 </div>
 
 <br>
@@ -195,6 +197,10 @@ Crew drives the CLIs installed on each host using their own logins. Add multiple
 2. Download the signed & notarized **[Crew.dmg](https://github.com/giovaniif/crew/releases/latest/download/Crew.dmg)** and drag **Crew** to `/Applications`.
 3. Open Crew, pick a folder, and send your first task. Closing the window leaves `yardd` and your sessions running in the background; app updates install silently in place and keep running turns alive.
 
+### Windows App (10 and 11)
+
+Download and run **[Crew-Setup.exe](https://github.com/giovaniif/crew/releases/latest/download/Crew-Setup.exe)**, then choose where Crew runs: **This PC**, inside WSL, or **A server** you already have. See [docs/windows.md](docs/windows.md).
+
 ### 2. Add a Remote Linux Server (`x64` / `arm64`)
 
 Open **Hosts → Add host**, enter `you@your-server` (SSH key or Tailscale SSH), and click **Install Crew**.
@@ -223,8 +229,8 @@ Pulls `ghcr.io/giovaniif/crew:latest` with `yardd`, the web UI, `yard-claude`, `
 Requires Rust, Bun, and git:
 
 ```bash
-(cd sidecar/yard-claude && bun install)
-(cd ui && bun install && bunx vite build)
+bun run setup
+bun run --filter @crew/web build
 YARD_PORT=47790 YARD_DATA_DIR=/tmp/crew-dev cargo run -p yardd
 ```
 
@@ -297,8 +303,8 @@ flowchart LR
 | [docs/VISUAL_TOOLS.md](docs/VISUAL_TOOLS.md) | Canvas artifact contract, Architecture boards, and Design with Claude |
 | [docs/remote-hosts.md](docs/remote-hosts.md) | SSH host setup, Tailscale, reverse-proxy mode, and local Whisper voice |
 | [docs/web.md](docs/web.md) | Coolify & Docker Compose deployment and container configuration |
-| [mobile/README.md](mobile/README.md) | Native iOS 26 / iPadOS app architecture, voice pipeline, and Xcode builds |
-| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Isolated verification CLI (`verify/yv`), feature maps, and evidence bundles |
+| [apps/mobile/README.md](apps/mobile/README.md) | Native iOS 26 / iPadOS app architecture, voice pipeline, and Xcode builds |
+| [docs/VERIFICATION.md](docs/VERIFICATION.md) | Isolated verification CLI (`tools/verify/yv`), feature maps, and evidence bundles |
 | [CHANGELOG.md](CHANGELOG.md) | Release history and what shipped in every version |
 | [PRIVACY.md](PRIVACY.md) | Zero-telemetry, zero-cloud privacy policy |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Building from source, running tests with scripted engines, and releasing |
@@ -315,3 +321,9 @@ Crew moves fast and runs daily on Apple Silicon Macs, Linux servers (`x64` / `ar
 > The Claude Code driver runs on the Claude Agent SDK with your own CLI login, which fits personal use. If you build a hosted multi-user product on top of it, review Anthropic's terms for the Agent SDK first.
 
 Bug reports, ideas, and pull requests are welcome — every test in the repo runs locally with scripted engines and requires no accounts or API spend. See **[CONTRIBUTING.md](CONTRIBUTING.md)** to get started.
+
+## License
+
+[Apache-2.0](LICENSE). Copyright 2026 Giovani Farias.
+
+It covers the code in this repository. Dependencies keep their own licenses. Two of them ship with Crew: the Claude Agent SDK, under [Anthropic's terms](https://code.claude.com/docs/en/legal-and-compliance), and the Kalam font, under the SIL Open Font License.

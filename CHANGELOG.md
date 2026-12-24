@@ -4,7 +4,8 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
-- **Open a dev server from your own computer.** When Crew runs on a server and a session starts something on `localhost:5173`, its port shows under the session's title and `localhost` links in the conversation open it, hot reload included. Only you can open them: the address lets in a browser that is signed in to Crew. The **Tunnels** tab beside Terminal lists them, each with **Open** or **Close**. Set `YARD_PREVIEW_URL` (see [docs/web.md](docs/web.md)).
+- **Open a dev server from your own computer.** When Crew runs on a server and a session starts something on `localhost:5173`, its port shows under the session's title and `localhost` links in the conversation open it, hot reload included. The address lets in only browsers that come through your Crew page, so whatever protects that page protects them too. The **Tunnels** tab beside Terminal lists them, each with **Open** or **Close**. Set `YARD_PREVIEW_URL` (see [docs/web.md](docs/web.md)).
+- **Crew for Windows.** `Crew-Setup.exe` runs Crew on your PC, inside WSL, or connects to your Crew server: it asks the first time, and **File → Where Crew Runs…** changes it. See [docs/windows.md](docs/windows.md).
 - **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
 - The bottom bar, Subscriptions and Connectors show only the subscriptions you are signed in to.
 - Connected services are as small as the ones still to connect. GitHub's **Disconnect** and **Change account** are in its **…** menu.
@@ -17,6 +18,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **Settings** is one place: General, Hosts, Subscriptions, Connectors and Voice are listed beside the open one, so nothing sends you to another page and back.
 - **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
+
+## 0.36.10 (2026-12-24)
+
+- Mates and automations now get the claude.ai connectors and plugin connectors you pick for them on Claude, such as **claude.ai Datadog**, Linear, Notion, Sentry and **plugin:datadog:mcp**. Claude Code had been silently ignoring any connector name containing a space or colon, so those sessions ran without them. Crew now allows these connectors by their address instead.
+- **claude.ai Metabase** is now actually kept away from mates and automations that have no connector list of their own, as intended.
 
 ## 0.36.9 (2026-12-21)
 
