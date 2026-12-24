@@ -17,13 +17,13 @@ concurrency:
 jobs:
   dependencies:
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/dependency-review-action@v5
-        with:
-          fail-on-severity: high
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.8.1
+    with:
+      upload-sarif: false
 
   codeql:
     strategy:

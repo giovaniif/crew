@@ -31,7 +31,7 @@ Using a coding agent is fine. It should read [AGENTS.md](AGENTS.md) (Claude Code
 | `sidecar` | The Claude sidecar's tests | `bun run --filter @crew/claude-sidecar test` |
 | `verify` | The real app, built and driven in Chromium | `tools/verify/yv selftest --smoke` |
 | `visual-evidence` | An image or video in the description | `tools/verify/yv pr visuals --body-file body.md` |
-| `dependencies` | No new dependency with a known serious vulnerability | |
+| `dependencies / osv-scan` | No new dependency with a known vulnerability | |
 | `codeql` | No new security finding in the code or the workflows | |
 | `simulator`, `dmg`, `image`, `package` | The iOS app, the Mac app, the Docker image and the Linux package still build. Each runs only when its own files change. | |
 

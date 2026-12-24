@@ -17,7 +17,7 @@ Set up 2026-11-15.
 | Babysitting | `.agents/skills/babysit/SKILL.md`, `tools/verify/yv pr …` | written |
 | Patrol / maintenance / weekly review | `.agents/skills/{patrol,map-maintenance,weekly-review}`, `tools/verify/loops/` | yardd automations `Loop patrol`/`maintain`/`review` on the live yardd (`tools/verify/yv loop automations --apply`); runs show on the Automations page |
 | CI | `.github/workflows/ci.yml` | rules, yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
-| Security | `.github/workflows/security.yml` | dependency review on pull requests, CodeQL on Rust, TypeScript and the workflows |
+| Security | `.github/workflows/security.yml` | OSV scan for vulnerable packages a pull request adds, CodeQL on Rust, TypeScript and the workflows |
 | Review bot | `.coderabbit.yaml` | CodeRabbit, free on public repositories; starts once its GitHub App is installed |
 
 ## State on 2026-11-15
