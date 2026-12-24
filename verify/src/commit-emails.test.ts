@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const script = resolve(import.meta.dir, "../../scripts/check-commit-emails.sh");
+const installer = resolve(import.meta.dir, "../../scripts/install-hooks.sh");
 const OWNER = "giovaniif@users.noreply.github.com";
 const STRANGER = "giovani@users.noreply.github.com";
 let dir = "";
@@ -25,7 +26,7 @@ beforeAll(() => {
   run(["git", "config", "user.name", "TEST"]);
   run(["git", "config", "user.email", OWNER]);
   expect(commit([], ["-m", "TEST first"]).code).toBe(0);
-  expect(run([script, "--install"]).code).toBe(0);
+  expect(run([installer]).code).toBe(0);
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 

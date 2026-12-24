@@ -23,18 +23,6 @@ coauthors() { sed -nE 's/^[[:space:]]*[Cc][Oo]-[Aa][Uu][Tt][Hh][Oo][Rr][Ee][Dd]-
 ident_email() { git var "$1" | sed -E 's/^.*<([^>]*)>.*$/\1/'; }
 
 case "${1:-}" in
-  --install)
-    hook="$(git rev-parse --path-format=absolute --git-path hooks)/commit-msg"
-    if [ -e "$hook" ] && ! grep -q check-commit-emails "$hook"; then
-      echo "$hook exists and is not this check; not replacing it" >&2
-      exit 1
-    fi
-    mkdir -p "$(dirname "$hook")"
-    cp "$0" "$hook"
-    chmod +x "$hook"
-    echo "installed $hook"
-    exit 0
-    ;;
   --range)
     commits="$(git rev-list "${2:?--range needs <base>..<head>}")"
     for sha in $commits; do
@@ -45,7 +33,7 @@ case "${1:-}" in
     done
     ;;
   "" | -*)
-    echo "usage: $0 --range <base>..<head> | --install | <message file>" >&2
+    echo "usage: $0 --range <base>..<head> | <message file>" >&2
     exit 2
     ;;
   *)
