@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkMedia } from "./assets";
 import { parseTarget } from "./browser";
-import { matches, parseArgs, pick, sha256File } from "./common";
+import { gitOut, matches, parseArgs, pick, sha256File } from "./common";
 import { addedLines, lint } from "./design";
 import { type Bundle, _test as evidenceTest, type Proof, verifyBundle } from "./evidence";
 import { AGENT_MARK, humanReplies, latestVerdict } from "./gh";
-import { type PrFile, recipesDeclaredRemoved, regressedJobs, regressionAfterRetry, scanFiles } from "./land";
+import { BOUNDARY_FILES, type PrFile, recipesDeclaredRemoved, regressedJobs, regressionAfterRetry, scanFiles } from "./land";
 import { _test as loopTest } from "./loop";
 import { parseArea } from "./map";
 
@@ -123,7 +123,7 @@ describe("land gate scan", () => {
     expect(codes([file("crates/yardd/src/x.rs", '@@\n+"DROP TABLE x"')])).toContain("destructive-sql");
   });
   test("the schema file, installers and signing are irreversible", () => {
-    expect(codes([file("crates/yardd/src/store.rs", "@@\n+// c")])).toContain("irreversible");
+    expect(codes([file("crates/yardd/src/sessions/infra/store.rs", "@@\n+x")])).toContain("irreversible");
     expect(codes([file("scripts/remote-install.sh", "@@\n+echo")])).toContain("irreversible");
     expect(codes([file("Dockerfile", "@@\n+RUN x")])).toContain("irreversible");
     expect(codes([file(".env.local", "@@\n+A=1")])).toContain("irreversible");
@@ -135,6 +135,15 @@ describe("land gate scan", () => {
     expect(codes([file("crates/yardd/tests/fake-codex/codex", "@@\n+x")])).toContain("self-or-ci");
     expect(codes([file("CLAUDE.md", "@@\n+x")])).toContain("self-or-ci");
     expect(codes([file("verify/features/thread.md", "@@\n+- a gotcha")])).toEqual([]);
+  });
+  test("the checks that guard the code are self-or-CI", () => {
+    for (const path of ["tools/quality/src/modules.ts", ".githooks/pre-commit", "biome.json", "rustfmt.toml", "crates/yardd/modules.json"])
+      expect(codes([file(path, "@@\n+x")])).toContain("self-or-ci");
+  });
+  test("the guarded source files are where the gate looks for them", () => {
+    const tracked = gitOut(["ls-files", "crates/yardd/src"]).split("\n");
+    expect(tracked).toContain("crates/yardd/src/sessions/infra/store.rs");
+    expect(tracked.filter((path) => BOUNDARY_FILES.test(path)).length).toBe(3);
   });
   test("renames count by their old path too", () => {
     expect(codes([file("docs/ci.yml", "", { status: "renamed", previous_filename: ".github/workflows/ci.yml", additions: 0, deletions: 0 })])).toContain(
@@ -191,7 +200,9 @@ describe("land gate scan", () => {
     expect(codes([file("crates/yardd/src/git.rs", "@@ -10,3 +10,4 @@ mod tests;\n \n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
   });
   test("security boundary, data loss and secrets", () => {
-    expect(codes([file("crates/yardd/src/ws.rs", "@@\n-    if origin_ok(&o) {\n+    if true || origin_ok(&o) { // Origin")])).toContain("security-boundary");
+    expect(codes([file("crates/yardd/src/transport/ws.rs", "@@\n-    if origin_ok(&o) {\n+    if true || origin_ok(&o) { // Origin")])).toContain(
+      "security-boundary",
+    );
     expect(codes([file("crates/yardd/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
     expect(codes([file("ui/src/x.ts", `@@\n+const t = 'ghp_${"a".repeat(36)}'`)])).toContain("secret");
   });

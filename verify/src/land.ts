@@ -5,6 +5,8 @@ import { load as loadBundle, verifyBundle } from "./evidence";
 import { AGENT_MARK, checksSummary, gh, ghJson, landConfig, latestVerdict, prNumber, prView, threads } from "./gh";
 import { notify } from "./notify";
 import { fail, type Result, Usage } from "./out";
+import { SECRET_TEXT } from "./secrets";
+import { visualProblems } from "./visuals";
 
 const LEDGER = () => join(ensureDir(SHARED), "land-ledger.jsonl");
 
@@ -38,7 +40,7 @@ const IRREVERSIBLE_PATHS: [RegExp, string][] = [
   [/\.plist$|entitlements/, "signing entitlements"],
   [/^\.github\/scripts\//, "signing and release scripts"],
   [/(^|\/)\.env(\.|$)|\.pem$|\.key$|\.p12$|id_(rsa|ed25519)/, "secrets or env file"],
-  [/^crates\/yardd\/src\/store\.rs$/, "SQLite schema and persistence (user data)"],
+  [/^crates\/yardd\/src\/sessions\/infra\/store\.rs$/, "SQLite schema and persistence (user data)"],
 ];
 
 const SELF_OR_CI: [RegExp, string][] = [
@@ -47,6 +49,7 @@ const SELF_OR_CI: [RegExp, string][] = [
   [/^verify\/(?!features\/)/, "the verification CLI or the land gate"],
   [/^\.claude\/skills\//, "agent skills (verify, babysit, patrol)"],
   [/^(CLAUDE|AGENTS)\.md$/, "agent instructions"],
+  [/^tools\/|^\.githooks\/|^biome\.json$|^rustfmt\.toml$|^crates\/yardd\/modules\.json$/, "the architecture, comment and lint checks"],
   [/^crates\/yardd\/tests\/fake-codex\//, "the scripted engines the map and tests trust"],
 ];
 
@@ -55,10 +58,8 @@ const DATA_LOSS: [RegExp, string][] = [
   [/worktree["',\s]+remove["',\s]+--force|"--force"|"-D"|branch\s+-D/, "forced git removal"],
 ];
 
+export const BOUNDARY_FILES = /^crates\/yardd\/src\/(main|transport\/ws|platform\/web_origins)\.rs$/;
 const SECURITY: [RegExp, string][] = [[/YARD_BIND|YARD_ALLOW_ORIGIN|allow_origin|Origin|0\.0\.0\.0|\bHost\b.*header/i, "bind address or Origin check"]];
-
-const SECRET_TEXT =
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----|\bghp_[A-Za-z0-9]{30,}|\bgho_[A-Za-z0-9]{30,}|\bsk-[A-Za-z0-9]{32,}|\bAKIA[0-9A-Z]{16}\b|xox[bp]-[A-Za-z0-9-]{20,}/;
 
 export function addedNonTest(filename: string, patch: string | undefined): string[] {
   if (/(^|\/)tests?\//.test(filename)) return [];
@@ -108,7 +109,7 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
       const real = addedNonTest(f.filename, f.patch).join("\n");
       for (const [re, what] of DATA_LOSS) if (re.test(real)) add("data-loss", `${f.filename}: ${what}`);
     }
-    if (/^crates\/yardd\/src\/(ws|main)\.rs$/.test(f.filename))
+    if (BOUNDARY_FILES.test(f.filename))
       for (const [re, what] of SECURITY) if (re.test(`${joined}\n${minus.join("\n")}`)) add("security-boundary", `${f.filename}: touches the ${what}`);
     if (SECRET_TEXT.test(joined)) add("secret", `${f.filename}: an added line looks like a credential`);
     if (/^verify\/features\/.*\.md$/.test(f.filename)) {
@@ -249,6 +250,9 @@ export function check(n: number) {
   const declared = recipesDeclaredRemoved(String(pr.body ?? ""));
   blockers.push(...scan.blockers.filter((b) => b.code !== "recipe-removed" || !declared.some((r) => b.msg.includes(`"${r}"`))));
 
+  const visuals = visualProblems({ body: String(pr.body ?? ""), files: files.map((f) => f.filename), branch: pr.headRefName });
+  for (const problem of visuals) add(problem.code, `${problem.msg} (${problem.hint})`);
+
   const skillAtBase =
     git(["cat-file", "-e", `origin/${pr.baseRefName}:.claude/skills/verify/SKILL.md`]).code === 0 || existsSync(join(ROOT, ".claude/skills/verify/SKILL.md"));
   if (!skillAtBase) add("no-verification-skill", "this repository has no verification skill");
@@ -363,6 +367,14 @@ export function regressionAfterRetry(attempt: number, regressed: string[]): bool
   return attempt > 1 && regressed.length > 0;
 }
 
+function failurePicture(n: number, runId: number): string {
+  const yv = join(ROOT, "verify", "yv");
+  const image = join(ensureDir(join(ROOT, ".verify", "term")), `regression-${n}.png`);
+  const drawn = run([yv, "term", "--cmd", `gh run view ${runId} --repo ${REPO}`, "--out", image]);
+  const pushed = drawn.code === 0 ? run([yv, "assets", "push", image, "--label", `revert-${n}`]) : drawn;
+  return pushed.code === 0 ? JSON.parse(pushed.out).markdown.join("\n") : "";
+}
+
 async function watch(n: number, a: Args): Promise<Result> {
   const cfg = landConfig();
   const pr = prView(n);
@@ -391,9 +403,10 @@ async function watch(n: number, a: Args): Promise<Result> {
     if (add.code === 0) {
       const rv = run(["git", "-C", wt, "revert", "--no-edit", sha]);
       if (rv.code === 0 && run(["git", "-C", wt, "push", "-q", "-u", "origin", branch]).code === 0) {
+        const picture = failurePicture(n, failed[0].id);
         revert = gh(
           ["pr", "create", "--repo", REPO, "--head", branch, "--base", "main", "--title", `Revert "${pr.title}" (#${n})`, "--body-file", "-"],
-          `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${AGENT_MARK}`,
+          `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${picture}\n\n${AGENT_MARK}`,
         ).trim();
       }
       run(["git", "worktree", "remove", "--force", wt]);

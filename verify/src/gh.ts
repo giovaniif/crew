@@ -1,6 +1,7 @@
 import { join } from "node:path";
-import { type Args, need, REPO, readJson, run, VERIFY } from "./common";
+import { type Args, need, REPO, readJson, run, str, VERIFY } from "./common";
 import { fail, type Result, Usage } from "./out";
+import { checkVisuals, draftFrom } from "./visuals";
 
 export const AGENT_MARK = "<!-- yv:agent -->";
 
@@ -206,6 +207,13 @@ export async function pr(a: Args): Promise<Result> {
       const out = gh(["pr", "comment", String(prNumber(num)), "--repo", REPO, "--body-file", "-"], body);
       return { ok: true, url: out.trim() };
     }
+    case "visuals": {
+      if (str(a, "body-file")) return checkVisuals(draftFrom(a));
+      const n = prNumber(num);
+      const view = ghJson(["pr", "view", String(n), "--repo", REPO, "--json", "body,headRefName"]);
+      const pages = ghJson(["api", "--paginate", "--slurp", `repos/${REPO}/pulls/${n}/files?per_page=100`]) as { filename: string }[][];
+      return checkVisuals({ body: view.body ?? "", branch: view.headRefName, files: pages.flat().map((file) => file.filename) });
+    }
     case "rerequest": {
       const n = prNumber(num);
       const cfg = landConfig();
@@ -229,6 +237,8 @@ export async function pr(a: Args): Promise<Result> {
       };
     }
     default:
-      throw new Usage("pr status|threads|comment|rerequest <pr> | pr reply <pr> <thread-id> --body t [--resolve]");
+      throw new Usage(
+        "pr status|threads|comment|rerequest|visuals <pr> | pr visuals --body-file f [--base ref] | pr reply <pr> <thread-id> --body t [--resolve]",
+      );
   }
 }

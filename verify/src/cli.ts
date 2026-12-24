@@ -36,9 +36,11 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
 
   design-check [--base ref]      design-system lint on added ui lines
   annotate --before a.png --after b.png [--box x,y,w,h] [--caption t] [--out f]
+  term --cmd "..." [--lines 40] [--out f.png]   runs a command and draws its output and exit code as an image
   assets push <file>... [--label pr-123] | assets check [--base ref]
 
   pr status|threads|comment|rerequest <pr> | pr reply <pr> <thread-id> --body t [--resolve]
+  pr visuals <pr> | pr visuals --body-file f [--base ref]   every PR shows an image; a ui/ change shows before and after at both viewports
   land check <pr> | land verdict <pr> --verdict PASS|PASS+NOTES|FAIL|HUMAN [--bundle dir] [--notes t] [--dry-run]
   land merge|watch <pr> [--dry-run] | land ledger [pr] | land review [--days 7]
   notify "<message>" [--title t] [--click url]   an OS notification in every open Crew window
@@ -116,6 +118,8 @@ async function main(argv: string[]): Promise<[string, Result]> {
       return [label, (await import("./design")).designCheck(a)];
     case "annotate":
       return [label, await (await import("./annotate")).annotate(a)];
+    case "term":
+      return [label, await (await import("./term")).term(a)];
     case "assets":
       return [label, (await import("./assets")).assets(a)];
     case "pr":

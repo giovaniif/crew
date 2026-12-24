@@ -366,6 +366,19 @@ function show(dir: string): Result {
   return { ok: true, dir: resolve(dir), bundle: b, files: readdirSync(dir) };
 }
 
+export function gallery(proofs: { ref: string; artifacts: { path: string }[] }[], urls: Record<string, string>): string {
+  const images = (ref: string, viewport: string) =>
+    proofs
+      .filter((proof) => proof.ref === ref)
+      .flatMap((proof) => proof.artifacts.map(({ path }) => path))
+      .filter((path) => path.endsWith(".png") && path.includes(viewport) && urls[path])
+      .map((path) => `![${ref === "base" ? "before" : "after"} ${viewport}](${urls[path]})`)
+      .join(" ");
+  const rows = ["mobile", "desktop"].map((viewport) => [viewport, images("base", viewport), images("head", viewport)]).filter((row) => row[1] || row[2]);
+  if (rows.length === 0) return "";
+  return ["| | Before | After |", "|---|---|---|", ...rows.map((row) => `| ${row.join(" | ")} |`), ""].join("\n");
+}
+
 export function markdown(dir: string, urls: Record<string, string> = {}): string {
   const b = load(dir);
   const checks = verifyBundle(dir, b, null);
@@ -376,6 +389,7 @@ export function markdown(dir: string, urls: Record<string, string> = {}): string
     "",
     `Base \`${b.base.slice(0, 7)}\` → head \`${b.head.slice(0, 7)}\`. Evidence bundle: ${urls["bundle.json"] ? `[bundle.json](${urls["bundle.json"]})` : `\`${dir}\``}`,
     "",
+    ...[gallery(b.proofs, urls)].filter(Boolean),
     "| Rule | Result |",
     "|---|---|",
     ...checks.map((c) => `| ${c.rule} | ${c.ok ? "✅" : "❌"} ${c.msg} |`),
@@ -425,7 +439,7 @@ function publish(dir: string, a: Args): Result {
     bundleUrl: urls["bundle.json"],
     commit: j.commit,
     markdown: markdown(dir, urls),
-    hint: "put `markdown` in the PR body's Verification section; the verifier fetches bundleUrl",
+    hint: "put `markdown` in the PR body's Verification section; the verifier fetches bundleUrl. Then `verify/yv pr visuals <pr>`",
   };
 }
 
