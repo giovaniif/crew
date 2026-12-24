@@ -22,7 +22,15 @@ jobs:
       - uses: actions/checkout@v5
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        env:
+          CARGO_BUILD_JOBS: "4"
+        run: cargo clippy -p yardd --all-targets --locked -- -D warnings
       - name: cargo test -p yardd
         env:
           CARGO_BUILD_JOBS: "4"
@@ -40,6 +48,11 @@ jobs:
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || 'HEAD' }}
         run: scripts/check-commit-emails.sh --range "$RANGE"
       - uses: oven-sh/setup-bun@v2
+      - name: Comments, architecture and lint
+        run: |
+          (cd tools/quality && bun install --frozen-lockfile && bun test src)
+          bun tools/quality/src/cli.ts all
+          tools/quality/node_modules/.bin/biome ci --error-on-warnings .
       - working-directory: ui
         run: |
           bun install --frozen-lockfile
