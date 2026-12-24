@@ -1881,6 +1881,18 @@ async fn engines_log_in_from_the_app() {
     assert_eq!(after["engines"]["claude"]["account"], "me@example.com");
     // The plan, for the design account picker.
     assert_eq!(after["engines"]["claude"]["plan"], "max", "{after}");
+
+    // Both end from the app too, each without touching the other.
+    let mark = c.log.len();
+    c.send(json!({ "op": "login.signout", "engine": "claude" })).await;
+    let out = c.wait_after(mark, "claude signed out", |m| m["op"] == "engines" && m["engines"]["claude"]["loggedIn"] == false).await;
+    assert_eq!(out["engines"]["codex"]["loggedIn"], true, "{out}");
+    let mark = c.log.len();
+    c.send(json!({ "op": "login.signout", "engine": "codex" })).await;
+    c.wait_after(mark, "codex signed out", |m| m["op"] == "engines" && m["engines"]["codex"]["loggedIn"] == false).await;
+    let mark = c.mark();
+    c.send(json!({ "op": "login.signout", "engine": "grok" })).await;
+    assert!(c.wait_error(mark, "login.signout").await.contains("its own CLI"));
 }
 
 // A closed tab never sends `login.cancel`, so a Claude login nobody finishes

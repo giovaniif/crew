@@ -165,50 +165,39 @@ function DefaultPreferences({
 }
 
 export function SettingsPage({
+  section,
   state,
   actions,
 }: {
+  section?: "voice";
   state: State;
   actions: Actions;
 }) {
   const notify = useNotifySetting();
   const hidden = useHiddenHosts();
   const hosts = ["local", ...state.hosts.map((h) => h.id)];
+  if (section === "voice")
+    return (
+      <div className="hosts settings">
+        <header className="bar">
+          <MenuButton />
+          <h1>Voice</h1>
+        </header>
+        <div className="scroll">
+          <div className="hosts-inner">
+            <VoiceSettings state={state} actions={actions} />
+          </div>
+        </div>
+      </div>
+    );
   return (
     <div className="hosts settings">
       <header className="bar">
         <MenuButton />
-        <h1>Settings</h1>
+        <h1>General</h1>
       </header>
       <div className="scroll">
         <div className="hosts-inner">
-          <section className="host-card" aria-labelledby="settings-manage">
-            <div className="settings-text">
-              <h2 id="settings-manage">Hosts, subscriptions & connectors</h2>
-              <span className="muted small">
-                Machines that run sessions, the accounts they sign in with, and the tools sessions can reach.
-              </span>
-            </div>
-            <div className="settings-list">
-              {(
-                [
-                  ["hosts", "Hosts", `${hosts.length} ${hosts.length === 1 ? "machine" : "machines"} · add, remove and sign engines in`],
-                  ["subscriptions", "Subscriptions", "Accounts and usage across hosts · add or remove accounts"],
-                  ["connectors", "Connectors", "MCP servers and connections"],
-                ] as const
-              ).map(([page, title, detail]) => (
-                <div key={page} className="settings-row settings-host">
-                  <span className="settings-text">
-                    <strong>{title}</strong>
-                    <span className="muted small">{detail}</span>
-                  </span>
-                  <button className="btn" aria-label={`Open ${title}`} onClick={() => actions.go({ page })}>
-                    Open
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
           <DefaultPreferences
             target="sessions"
             state={state}
@@ -262,16 +251,7 @@ export function SettingsPage({
                 );
               })}
             </div>
-            <div className="row">
-              <button
-                className="btn"
-                onClick={() => actions.go({ page: "hosts" })}
-              >
-                Manage hosts
-              </button>
-            </div>
           </section>
-          <VoiceSettings state={state} actions={actions} />
         </div>
       </div>
     </div>

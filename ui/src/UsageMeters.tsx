@@ -1,11 +1,12 @@
 import { EngineIcon } from "./EngineIcon";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
 import type { Engine, EngineStates } from "./protocol";
 import { formatReset, metersFor, noLimitsNote, percentText, reportsLimits, resetGroups, resetText, stripGroups, type Meter, type ResetGroup, type UsageSource } from "./usage";
 import { Icon } from "./App";
 import { DEFAULT_ACCOUNT } from "./accounts";
-import { ENGINES, ENGINE_NAME } from "./engines";
+import { ENGINES, ENGINE_NAME, signsOut } from "./engines";
+import { ConfirmButton } from "./ConfirmButton";
 
 const REFRESH = "M19.8 12a7.8 7.8 0 1 1-2.4-5.7M19.8 3.9v4.8H15";
 const LIMIT_ENGINES = ENGINES.filter(reportsLimits);
@@ -90,6 +91,13 @@ export function chipMeter(row: Row): Meter | undefined {
 }
 
 type Row = ReturnType<typeof subscriptionRows>[number];
+
+/** The id a row's account has on one of its hosts. */
+function accountOn(row: Row, source: SubscriptionSource): string | undefined {
+  if (row.account === null) return DEFAULT_ACCOUNT;
+  return source.accounts.find((a) => a.engine === row.engine && a.name.toLowerCase() === row.account!.toLowerCase())?.id;
+}
+
 export type ResetAnswer = { outcome?: string; error?: string };
 
 /** What a reset that spent nothing came to, in words. */
@@ -317,31 +325,13 @@ function UsageCard({ row, anchor, now, resets, soonest, where, onClose, onManage
   );
 }
 
-/** Remove asks for a second click, like the Hosts page's account rows. */
-function RemoveAccount({ label, onRemove }: { label: string; onRemove(): void }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(timer);
-  }, [armed]);
-  return (
-    <button
-      className="btn-text account-remove"
-      aria-label={`Remove ${label}`}
-      title="Deletes the account's login on this host"
-      onClick={(e) => {
-        if (armed && e.detail >= 2) return;
-        setArmed(!armed);
-        if (armed) onRemove();
-      }}
-    >
-      {armed ? "Click again to remove" : "Remove"}
-    </button>
-  );
-}
-
-export function Subscriptions({ sources, onManage, onRemove }: { sources: SubscriptionSource[]; onManage(host?: string): void; onRemove?(host: string, account: string): void }) {
+export function Subscriptions({ sources, onManage, onSignIn, onSignOut, onRemove }: {
+  sources: SubscriptionSource[];
+  onManage(host?: string): void;
+  onSignIn?(host: string, engine: Engine, account: string): void;
+  onSignOut?(host: string, engine: Engine, account: string): void;
+  onRemove?(host: string, account: string): void;
+}) {
   const now = useNow();
   const rows = subscriptionRows(sources, now);
   return (
@@ -362,24 +352,37 @@ export function Subscriptions({ sources, onManage, onRemove }: { sources: Subscr
                 </span>
               ))}
             </div>
-            {/* The default login is the engine's own; only an added account can be removed. */}
-            {onRemove && r.account !== null && (
-              <div className="subscription-remove">
-                {r.hosts.map((s) => {
-                  const added = s.accounts.find((a) => a.engine === r.engine && a.name.toLowerCase() === r.account!.toLowerCase());
-                  if (!added) return null;
-                  const label = r.hosts.length > 1 ? `${r.name} on ${s.name ?? s.host}` : r.name;
-                  return <RemoveAccount key={s.host} label={label} onRemove={() => onRemove(s.host, added.id)} />;
-                })}
-              </div>
-            )}
+            <div className="subscription-remove">
+              {r.hosts.map((s) => {
+                const id = accountOn(r, s);
+                if (!id) return null;
+                const added = id !== DEFAULT_ACCOUNT;
+                const signedIn = (added ? s.engines?.accounts?.[id] : s.engines?.[r.engine])?.loggedIn === true;
+                const where = r.hosts.length > 1 ? ` on ${s.name ?? s.host}` : "";
+                return (
+                  <Fragment key={s.host}>
+                    {onSignOut && signedIn && signsOut(r.engine) && (
+                      <ConfirmButton text={`Sign out${where}`} label={`Sign out ${r.name}${where}`} title="Ends this login on this host" onConfirm={() => onSignOut(s.host, r.engine, id)} />
+                    )}
+                    {/* The default login is the engine's own; only an added account can be removed. */}
+                    {onRemove && added && (
+                      <ConfirmButton text={`Remove${where}`} label={`Remove ${r.name}${where}`} title="Deletes the account's login on this host" onConfirm={() => onRemove(s.host, id)} />
+                    )}
+                  </Fragment>
+                );
+              })}
+            </div>
           </div>
           {/* The last report outlives a lost sign-in; the popover hides it too. */}
           {r.loggedIn === false ? (
             <p className="muted small">
               Sign in to see usage.{" "}
               {/* The sign-in state comes from r.host, so that host's logins hold the account. */}
-              <button className="btn-text usage-link" aria-label={`Sign in — ${r.name}`} onClick={() => onManage(r.host)}>Sign in</button>
+              <button className="btn-text usage-link" aria-label={`Sign in — ${r.name}`} onClick={() => {
+                const id = r.hosts.filter((s) => s.host === r.host).map((s) => accountOn(r, s))[0];
+                if (onSignIn && id) onSignIn(r.host, r.engine, id);
+                else onManage(r.host);
+              }}>Sign in</button>
             </p>
           ) : r.meters.length ? (
             <div className="subscription-meters">

@@ -192,6 +192,8 @@ describe("route in the URL", () => {
       { page: "sessions" },
       { page: "archivedSessions" },
       { page: "settings" },
+      { page: "settings", section: "voice" },
+      { page: "settings", section: "connectors" },
       { page: "session", id: "s1a1e19674866" },
       { page: "automations" },
       { page: "approvals" },

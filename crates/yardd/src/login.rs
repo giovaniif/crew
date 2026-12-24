@@ -342,6 +342,51 @@ pub async fn cancel(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
     Ok(())
 }
 
+/// `login.signout`: end a login from the app. The CLI that holds it ends it, so
+/// its tokens go the way that CLI means them to. Engines without such a command
+/// are signed out where they were signed in.
+pub async fn sign_out(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
+    if engine == crate::github::NAME {
+        crate::github::sign_out().await?;
+    } else {
+        app.accounts.check(engine, account)?;
+        if !matches!(engine, "claude" | "codex") {
+            bail!("sign out of this engine with its own CLI");
+        }
+        // Taking the login from under a turn would fail it halfway.
+        let busy = app.sessions.lock().unwrap().values().any(|s| s.meta.engine == engine && s.meta.account == account && matches!(s.meta.status.as_str(), "running" | "needs_approval"));
+        if busy {
+            bail!("a session is working on this login; stop it or let it finish, then sign out");
+        }
+        if engine == "claude" {
+            sign_out_claude(app, account).await?;
+        } else {
+            let client = crate::codex::client(app, account).await.context("Codex is not installed here")?;
+            client.request("account/logout", json!({})).await?;
+        }
+    }
+    app.broadcast(status(app).await);
+    Ok(())
+}
+
+async fn sign_out_claude(app: &Arc<App>, account: &str) -> Result<()> {
+    cancel_claude(app, account);
+    let mut cmd = Command::new("claude");
+    cmd.args(["auth", "logout"]).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    strip_claude_env_tokio(&mut cmd);
+    if let Some(dir) = app.accounts.config_dir("claude", account)? {
+        cmd.env(crate::accounts::env_var("claude"), dir);
+    }
+    let out = tokio::time::timeout(Duration::from_secs(30), cmd.output()).await.context("`claude auth logout` did not answer")?.context("could not start `claude auth logout`")?;
+    if !out.status.success() {
+        let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+        bail!("{}", last_line(&text).unwrap_or_else(|| "Claude Code could not sign out".into()));
+    }
+    // A sidecar still running holds the old login.
+    restart_idle_claude(app, account);
+    Ok(())
+}
+
 fn cancel_claude(app: &Arc<App>, account: &str) {
     if let Some(mut old) = app.logins.claude.lock().unwrap().remove(account) {
         let _ = old.killer.kill();

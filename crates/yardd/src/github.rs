@@ -120,6 +120,20 @@ pub fn start(app: &Arc<App>) -> Result<()> {
     Ok(())
 }
 
+/// `gh auth logout` also revokes the token; when that fails it keeps the
+/// login, and says why.
+pub async fn sign_out() -> Result<()> {
+    if let Some(name) = env_token() {
+        bail!("{name} is set on this machine, so GitHub uses that token. Remove it there to disconnect");
+    }
+    let state = status().await;
+    let account = state["account"].as_str().context("GitHub is not connected here")?;
+    if let Err(e) = pr::gh(&home(), &["auth", "logout", "--hostname", HOST, "--user", account]).await? {
+        bail!("GitHub: {}", crate::login::last_line(&e).unwrap_or_else(|| "could not disconnect".into()));
+    }
+    Ok(())
+}
+
 pub fn cancel(app: &App) {
     app.logins.github.lock().unwrap().take();
 }

@@ -46,6 +46,8 @@ import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
 import { ComputerPage, ComputerView } from "./ComputerPage";
 import { COMPUTER_SERVER, connectorOn } from "./connectors";
+import { ConfirmButton } from "./ConfirmButton";
+import { SettingsShell, inSettings } from "./SettingsShell";
 import { GitHubNotice, GitHubRow } from "./GitHubLogin";
 import { ConnectCard } from "./ConnectCard";
 import { MarkdownSession } from "./MarkdownEditor";
@@ -60,7 +62,7 @@ import { HandbackCard, pickedLabel } from "./DesignHandback";
 import { WidgetFrame } from "./WidgetFrame";
 import { hiddenFromSidebar, runsAttention, runTime } from "./automations";
 import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
-import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelProvider, modelsForAccount, pickerEngines, queuedHint, shownEffort } from "./engines";
+import { addsProviders, canSteer, ENGINES, ENGINE_ACCOUNT, ENGINE_INSTALL, ENGINE_LABEL, ENGINE_LOGIN, ENGINE_NAME, modelGroups, modelLabel, modelProvider, modelsForAccount, pickerEngines, queuedHint, shownEffort, signsOut } from "./engines";
 import { handoffLinks, layout, sessionSubagents, stillPinned } from "./thread";
 import { ActivityRow, LiveActivity, StepRow, SubagentRow, type ActivityActor } from "./ToolActivity";
 import { voiceCue, type Cue } from "./voice";
@@ -557,11 +559,15 @@ export function App() {
             ) : (
               <AgentsPage state={state} actions={actions} />
             ))}
-          {route.page === "hosts" && <Hosts state={state} actions={actions} />}
-          {route.page === "subscriptions" && <SubscriptionsPage state={state} actions={actions} />}
+          {inSettings(route) && (
+            <SettingsShell route={route} actions={actions}>
+              {route.page === "hosts" && <Hosts state={state} actions={actions} />}
+              {route.page === "subscriptions" && <SubscriptionsPage state={state} actions={actions} />}
+              {route.page === "settings" && (route.section === "connectors" ? <ConnectorsPage state={state} actions={actions} /> : <SettingsPage section={route.section} state={state} actions={actions} />)}
+            </SettingsShell>
+          )}
           {route.page === "sessions" && <SessionsPage state={state} actions={actions} />}
           {route.page === "archivedSessions" && <ArchivedSessionsPage state={state} actions={actions} seen={seen} sessions={sessionLayout.archived} />}
-          {route.page === "settings" && <SettingsPage state={state} actions={actions} />}
           {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
           {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
           {route.page === "slack" && !personal && state.slack && <button className="btn" onClick={() => actions.go({ page: "agents" })}>Open mates</button>}
@@ -1595,7 +1601,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
               <Icon d={IMPORT} />
               Import
             </button>
-            <button className={`nav-row ${route.page === "settings" ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
+            <button className={`nav-row ${inSettings(route) ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
               <Icon d={GEAR} />
               Settings
             </button>
@@ -1718,7 +1724,7 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
         {!nativeMenu && (
           <>
             <button className="rail-item" aria-label="Import" title="Import" onClick={onImport}><Icon d={IMPORT} size={17} /></button>
-            {place("Settings", GEAR, { page: "settings" }, route.page === "settings")}
+            {place("Settings", GEAR, { page: "settings" }, inSettings(route))}
           </>
         )}
       </div>
@@ -5621,6 +5627,7 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
 /** What the Hosts page can do with a host's accounts. */
 interface AccountActions {
   login(engine: Engine, account: string): void;
+  signOut(engine: Engine, account: string): void;
   add(engine: Engine, name: string): void;
   remove(id: string): void;
 }
@@ -5928,6 +5935,9 @@ function Engines(props: {
                       {addsProviders(engine) && st.loggedIn === true ? "Add provider" : "Log in"}
                     </button>
                   )}
+                  {accountActions && st.loggedIn === true && signsOut(engine) && (
+                    <ConfirmButton text="Sign out" label={`Sign out ${ENGINE_LABEL[engine]}`} title="Ends this login on this host" onConfirm={() => accountActions.signOut(engine, DEFAULT_ACCOUNT)} />
+                  )}
                   {accountActions && adding !== engine && (
                     <button className="btn-text engine-add" aria-label={`Add ${ENGINE_LABEL[engine]} account`} onClick={() => setAdding(engine)}>
                       <Icon d={PLUS} size={12} />
@@ -5945,6 +5955,7 @@ function Engines(props: {
                   account={a}
                   state={engines.accounts?.[a.id]}
                   onLogin={accountActions ? () => accountActions.login(engine, a.id) : undefined}
+                  onSignOut={accountActions && signsOut(engine) ? () => accountActions.signOut(engine, a.id) : undefined}
                   onRemove={accountActions ? () => accountActions.remove(a.id) : undefined}
                 />
               ))}
@@ -5967,13 +5978,7 @@ function Engines(props: {
 
 /** An added account under its engine: its login state, Log in and Remove
  *  (which asks for a second click, like removing a host). */
-function AccountRow({ account, state: st, onLogin, onRemove }: { account: AccountEntry; state?: EngineState; onLogin?(): void; onRemove?(): void }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(timer);
-  }, [armed]);
+function AccountRow({ account, state: st, onLogin, onSignOut, onRemove }: { account: AccountEntry; state?: EngineState; onLogin?(): void; onSignOut?(): void; onRemove?(): void }) {
   const ready = st?.installed && st.loggedIn === true;
   return (
     <div className="account-row">
@@ -5987,23 +5992,11 @@ function AccountRow({ account, state: st, onLogin, onRemove }: { account: Accoun
             {addsProviders(account.engine) && st.loggedIn === true ? "Add provider" : "Log in"}
           </button>
         )}
+        {onSignOut && ready && (
+          <ConfirmButton text="Sign out" label={`Sign out ${account.name}`} title="Ends this login on this host; the account stays listed" onConfirm={onSignOut} />
+        )}
         {onRemove && (
-          <button
-            className="btn-text account-remove"
-            aria-label={`Remove ${account.name}`}
-            title="Deletes the account's login on this host"
-            // Disarm on the confirming click: if yardd refuses, the row should
-            // not keep offering a click that will be refused again. A double
-            // click's second click (detail 2) lands on the ask in this same
-            // button: it is not the second click asked for.
-            onClick={(e) => {
-              if (armed && e.detail >= 2) return;
-              setArmed(!armed);
-              if (armed) onRemove();
-            }}
-          >
-            {armed ? "Click again to remove" : "Remove"}
-          </button>
+          <ConfirmButton text="Remove" label={`Remove ${account.name}`} title="Deletes the account's login on this host" onConfirm={onRemove} />
         )}
       </span>
     </div>
@@ -6240,6 +6233,7 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
   }, [route]);
   const accountActions: AccountActions = {
     login: (engine, account) => setLogin({ host: id, engine, account }),
+    signOut: (engine, account) => actions.signOut(id, engine, account),
     add: (engine, name) => actions.addAccount(id, engine, name),
     remove: (account) => actions.removeAccount(id, account),
   };
@@ -6309,6 +6303,7 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
 }
 
 function SubscriptionsPage({ state, actions }: { state: State; actions: Actions }) {
+  const [login, setLogin] = useState<{ host: string; engine: Engine; account: string } | null>(null);
   return (
     <div className="hosts">
       <header className="bar">
@@ -6327,10 +6322,13 @@ function SubscriptionsPage({ state, actions }: { state: State; actions: Actions 
               engines: state.engines[host],
             }))}
             onManage={(host) => actions.go({ page: "hosts", ...(host ? { host } : {}), tab: "engines" })}
+            onSignIn={(host, engine, account) => setLogin({ host, engine, account })}
+            onSignOut={(host, engine, account) => actions.signOut(host, engine, account)}
             onRemove={(host, account) => actions.removeAccount(host, account)}
           />
         </div>
       </div>
+      {login && <LoginDialog state={state} actions={actions} {...login} onClose={() => setLogin(null)} />}
     </div>
   );
 }

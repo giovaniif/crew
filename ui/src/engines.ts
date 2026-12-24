@@ -124,3 +124,9 @@ export function modelGroups(engine: Engine, models: ModelInfo[]): { id: string; 
   }
   return [...groups].map(([id, grouped]) => ({ id, name: providerName(id), models: grouped }));
 }
+
+/** Whether Crew can end this engine's login (yardd's `login.signout`). The
+ *  others have no sign-out command to run. */
+export function signsOut(engine: Engine): boolean {
+  return engine === "claude" || engine === "codex";
+}

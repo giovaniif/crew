@@ -39,6 +39,11 @@ if [ "$1 $2" = "auth login" ]; then
     printf 'Invalid code. Please make sure the full code was copied.\r\n'
   done
 fi
+if [ "$1 $2" = "auth logout" ]; then
+  rm -f "$state"
+  echo "Successfully logged out from your Anthropic account."
+  exit 0
+fi
 # `mcp add --transport http --scope user <name> <url>` and `mcp remove --scope
 # user <name>` keep "name url" lines in claude-mcp.txt (in the account's
 # folder, else FAKE_CODEX_DIR); the fake sidecar's `connectors` lists them.

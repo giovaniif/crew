@@ -84,7 +84,7 @@ export type Route =
   | { page: "agentSessions"; id: string }
   /** The create/edit form; `id` is `new` for a new agent. */
   | { page: "agentEdit"; id: string }
-  | { page: "settings" }
+  | { page: "settings"; section?: "connectors" | "voice" }
   | { page: "session"; id: string }
   /** A session's pull request as a story next to how it was built. */
   | { page: "review"; id: string }
@@ -130,7 +130,7 @@ export function routeHash(route: Route): string {
     case "archivedSessions":
       return "#/sessions/archived";
     case "settings":
-      return "#/settings";
+      return route.section ? `#/settings/${route.section}` : "#/settings";
     case "automations":
       return "#/automations";
     case "connectors":
@@ -194,6 +194,8 @@ export function parseHash(hash: string): Route {
   if (hash === "#/agents" || hash === "#/assistant") return { page: "agents" };
   if (hash === "#/automations") return { page: "automations" };
   if (hash === "#/settings") return { page: "settings" };
+  if (hash === "#/settings/connectors") return { page: "settings", section: "connectors" };
+  if (hash === "#/settings/voice") return { page: "settings", section: "voice" };
   if (hash === "#/connectors") return { page: "connectors" };
   if (hash === "#/computer") return { page: "computer" };
   return hash === "#/hosts" ? { page: "hosts" } : { page: "new" };
@@ -955,6 +957,8 @@ export interface Actions {
   importClaudeSession(host: string, claudeSessionId: string): void;
   clearImportError(): void;
   loginCancel(host: string, engine: Engine | "github", account?: string): void;
+  /** End a login on a host: the engine's Default, an added account's, or GitHub's. */
+  signOut(host: string, engine: Engine | "github", account?: string): void;
   /** An extra login for an engine on a host, with its own config folder there. */
   addAccount(host: string, engine: Engine, name: string): void;
   /** Deletes the account's folder and login; refused while a session uses it. */
@@ -1519,6 +1523,7 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       clearImportError: () => dispatch({ t: "server", msg: { op: "import.started" } }),
       loginCancel: (host, engine, account) => post(onHost(host, { op: "login.cancel", engine, account })),
+      signOut: (host, engine, account) => post(onHost(host, { op: "login.signout", engine, account })),
       addAccount: (host, engine, name) => post(onHost(host, { op: "account.add", engine, name })),
       removeAccount: (host, id) => post(onHost(host, { op: "account.remove", id })),
       mcpStatus: (host, engine, account = "default") => {

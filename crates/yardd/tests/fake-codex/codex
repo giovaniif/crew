@@ -60,7 +60,7 @@
 // not loaded fails, as it would on a released one. Each change logs
 // `loaded=<n>` to codex.log.
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { CHART_URI, chartCall, rpc } from "./chart.mjs";
 import { afterCalls, callTools, toolMarkers } from "./agent-tools.mjs";
 
@@ -241,6 +241,10 @@ async function handle(msg) {
       const loggedIn = state && existsSync(`${state}/codex-logged-in`);
       const email = home ? `${home.split("/").filter(Boolean).pop()}@example.com` : "me@example.com";
       return reply({ account: loggedIn ? { type: "chatgpt", email, planType: "pro" } : null, requiresOpenaiAuth: true });
+    }
+    case "account/logout": {
+      if (state) rmSync(`${state}/codex-logged-in`, { force: true });
+      return reply({});
     }
     case "account/login/start": {
       if (p.type !== "chatgptDeviceCode") return fail(`fake codex: login type ${p.type}`);

@@ -204,7 +204,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     } else if (await row.count()) await row.click();
     else {
       await page.getByRole("button", { name: "Settings", exact: true }).first().click();
-      await page.getByRole("button", { name: "Manage hosts" }).click();
+      await page.getByRole("navigation", { name: "Settings sections" }).getByRole("button", { name: "Hosts", exact: true }).click();
     }
   } else if (route === "approvals") {
     // The sidebar row shows while something waits, which is when the page matters.

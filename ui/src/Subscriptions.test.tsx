@@ -36,4 +36,11 @@ describe("Subscriptions page", () => {
     expect(html).toContain('aria-label="Remove Claude · Work"');
     expect(html).not.toContain('aria-label="Remove Claude · Default"');
   });
+
+  test("any signed-in login can be signed out, the default one too; a signed-out one cannot", () => {
+    const source = (loggedIn: boolean): SubscriptionSource => ({ host: "local", usage: {}, accounts: [], engines: { claude: { installed: true, loggedIn } } });
+    const html = (loggedIn: boolean) => renderToStaticMarkup(<Subscriptions sources={[source(loggedIn)]} onManage={() => {}} onSignOut={() => {}} />);
+    expect(html(true)).toContain('aria-label="Sign out Claude · Default"');
+    expect(html(false)).not.toContain("Sign out");
+  });
 });

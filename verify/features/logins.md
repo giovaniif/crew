@@ -159,6 +159,22 @@ until the fake's server finishes, 2.5 s later.
 yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add provider"},{"click":{"css":".provider-row","hasText":"Fake Sign-in"}},{"click":"role:button:Device code"},{"expect":"role:dialog","text":"FAKE-4321"},{"expect":"role:dialog","text":"OpenCode can use the provider","timeout":15000}]'
 ```
 
+### sign-out
+Viewports: both
+Subscriptions signs a login out after a second click, the default one too, and
+offers Sign in in its place; Hosts shows the same. Signs back in at the end.
+
+```sh
+yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
+yv drive subscriptions --viewport desktop --steps '[{"click":"role:button:Sign out Claude · Default"},{"expect":"role:button:Sign out Claude · Default","text":"Click again to sign out"},{"wait":600},{"click":"role:button:Sign out Claude · Default"},{"expect":"role:button:Sign in — Claude · Default"},{"shot":"signed-out"},{"click":"role:button:Sign in — Claude · Default"},{"expect":"css:.modal"},{"shot":"sign-in-here"}]'
+yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
+yv drive hosts --viewport mobile --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Sign out Claude Code"},{"wait":600},{"click":"role:button:Sign out Claude Code"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"},{"expect":"css:.github-row .engine-mark svg"},{"shot":"signed-out"}]'
+yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
+yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
+```
+
 ## Gotchas
 - The fake Codex finishes a device login 300 ms after it starts, so the dialog with the code (FAKE-1234) is gone before a script can read it.
 - The order of the Log in buttons on a host card is Claude Code, then Codex, then Grok; OpenCode's button is Add provider.

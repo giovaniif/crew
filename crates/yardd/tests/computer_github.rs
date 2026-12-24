@@ -18,6 +18,9 @@ case "$1 $2" in
   "auth status")
     [ -f "$HOME/in" ] || { echo "You are not logged into any GitHub hosts." >&2; exit 1; }
     echo "  ✓ Logged in to github.com account octo (hosts.yml)" ;;
+  "auth logout")
+    [ "$*" = "auth logout --hostname github.com --user octo" ] || exit 1
+    rm -f "$HOME/in" "$HOME/approve" ;;
   "auth setup-git") ;;
   "api user") echo '{"id":7,"login":"octo","name":"Octo Cat"}' ;;
   *) exit 1 ;;
@@ -50,6 +53,10 @@ async fn github_signs_in_with_a_code_and_git_is_ready_after() {
     let config = fs::read_to_string(sb.home().join(".gitconfig")).unwrap();
     assert!(config.contains("Octo Cat") && config.contains("7+octo@users.noreply.github.com"), "{config}");
     assert!(fs::read_to_string(sb.home().join("gh.log")).unwrap().contains("auth setup-git"));
+
+    let from = c.mark();
+    c.send(json!({ "op": "login.signout", "engine": "github" })).await;
+    c.wait_after(from, "disconnected", |m| m["op"] == "engines" && m["github"]["loggedIn"] == false).await;
 }
 
 #[tokio::test]

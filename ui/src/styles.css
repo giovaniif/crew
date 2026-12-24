@@ -706,13 +706,36 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .settings-host-name { font-weight: 500; }
 .settings .settings-host { min-height: 36px; }
 .settings .settings-host + .settings-host { border-top: 1px solid var(--line); }
-.settings .voice-model { margin: 0; padding: 12px; }
-.settings .voice-model.active { background: var(--side); }
 .preference-pickers, .automation-pickers, .automation-form .new-chips { border-radius: 10px; background: var(--side); }
 :is(.settings, .automation-form) .picker { min-width: 0; max-width: 100%; }
 :is(.settings, .automation-form) .picker > button { margin: 0; max-width: 100%; min-height: 34px; }
 :is(.settings, .automation-form) .model-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .settings .preference-pickers, .automation-form :is(.new-chips, .automation-pickers) { margin: 0; gap: 4px; padding: 4px; }
+
+/* Settings: its sections beside the open one. */
+.settings-shell { --page-width: 780px; flex: 1 1 0; min-height: 0; display: flex; }
+.settings-shell > .hosts, .settings-shell > .hosts:is(.settings) { --page-width: 780px; min-width: 0; }
+.settings-side { flex: none; width: 196px; display: flex; flex-direction: column; gap: 14px; padding: 32px 12px; border-right: 1px solid var(--line); overflow-y: auto; }
+.settings-side > .bar { height: auto; min-height: 0; padding: 0 10px; border: 0; }
+.settings-side > .bar h1 { font-size: 15px; font-weight: 600; }
+.settings-nav { display: flex; flex-direction: column; gap: 2px; }
+.settings-nav-item { min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--item-radius); background: transparent; color: var(--muted); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; }
+.settings-nav-item:hover { background: var(--side); color: var(--ink); }
+.settings-nav-item[aria-current] { background: var(--fill); color: var(--ink); font-weight: 500; }
+@media (max-width: 900px) {
+  .settings-shell { flex-direction: column; }
+  .settings-side { width: auto; padding: 0; gap: 0; border: 0; overflow: visible; }
+  .settings-nav { flex-direction: row; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+  .settings-nav-item { flex: none; }
+}
+@media (min-width: 701px) and (max-width: 900px) { .settings-side > .bar { padding: 20px 22px 4px; } }
+@media (max-width: 700px) {
+  /* The shell's bar holds the drawer button; the section's keeps its actions. */
+  .settings-side > .bar { min-height: 48px; padding: 0 16px; }
+  .settings-nav-item { min-height: 40px; }
+  .settings-shell > .hosts > .bar { border: 0; padding-top: 8px; }
+  .settings-shell > .hosts > .bar .bar-lead { display: none; }
+}
 
 .host-card { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 1px solid var(--line); border-radius: 14px; }
 .host-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -753,15 +776,15 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .settings-text h2 { font-size: 15px; font-weight: 600; }
 .settings-list { display: flex; flex-direction: column; gap: 10px; }
 .settings-host { font-size: 13px; }
-.voice-models { gap: 4px; }
-.voice-model { padding: 8px 10px; margin: 0 -10px; border-radius: 10px; }
-.voice-model.active { background: var(--fill); }
-.voice-model-name { font-size: 13px; font-weight: 500; }
-.voice-model-error { color: var(--bad-ink); }
-.voice-in-use { padding: 0 6px; }
-.voice-progress { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 28px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.voice-progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--fill-strong); transition: width 0.3s; }
-.voice-progress > .muted { position: relative; }
+.voice-quality { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.voice-quality-option { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; font: inherit; font-size: 13px; text-align: left; overflow: hidden; }
+.voice-quality-option:hover:not(:disabled) { background: var(--side); }
+.voice-quality-option[aria-checked="true"] { border-color: var(--ink); background: var(--side); }
+.voice-quality-option:disabled { opacity: .55; }
+.voice-quality-option strong { font-weight: 600; }
+.voice-quality-option > .small:nth-child(3) { margin-top: auto; padding-top: 4px; }
+.voice-progress-bar { position: absolute; inset: auto auto 0 0; height: 3px; background: var(--ink); transition: width 0.3s; }
+.voice-off { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 12px 14px; border-radius: 10px; background: var(--side); line-height: 1.5; }
 /* The name truncates in its own box: an ellipsis never applies to a flex
    container's text, and clipping here would take the cloud icon with it. */
 .settings-host-name { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
@@ -907,7 +930,7 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .engine-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .account-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: 16px; padding-left: 10px; border-left: 2px solid var(--line); font-size: 13px; }
 .account-name { font-weight: 500; overflow-wrap: anywhere; }
-.account-remove { margin-left: auto; font-size: 12px; }
+.account-remove { margin-left: auto; font-size: 12px; white-space: nowrap; }
 .engine-login + .account-remove { margin-left: 0; }
 .account-add { display: flex; align-items: center; gap: 8px; margin-left: 16px; padding-left: 10px; border-left: 2px solid var(--line); }
 .account-add input { flex: 1; min-width: 0; height: 30px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--ink); font-size: 13px; outline: 0; }
@@ -2241,7 +2264,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .subscription-identity { min-width: 0; display: flex; flex-direction: column; gap: 5px; overflow-wrap: anywhere; }
 .subscription-identity strong { font-weight: 500; }
 .subscription-remove { display: flex; flex-wrap: wrap; gap: 8px; }
-.subscription-remove .account-remove { margin-left: 0; padding: 0; }
+.subscription-remove:empty { display: none; }
+.subscription-remove .account-remove { margin-left: 0; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); }
+.subscription-remove .account-remove:hover { background: var(--side); }
 .subscription-hosts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .account-host-badge { display: inline-block; max-width: 100%; padding: 2px 7px; border-radius: 5px; background: var(--fill); color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .subscription-meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
@@ -2295,7 +2320,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .focused-tabs { gap: 16px; }
   .host-inspector :is(.engine-row, .account-row) { grid-template-columns: 8px minmax(0, 1fr); }
   .host-inspector .engine-row { grid-template-columns: 28px minmax(0, 1fr); }
-  .host-inspector :is(.engine-add, .engine-login) { margin-left: 0; }
+  .host-inspector :is(.engine-add, .engine-login, .account-remove) { margin-left: 0; }
   .host-inspector .engine-row > :is(.engine-actions, .engine-cmd), .host-inspector .account-row > .account-actions { grid-column: 2; grid-row: auto; margin-left: 0; justify-content: flex-start; }
   .host-system > div { grid-template-columns: minmax(0, .7fr) minmax(0, 1fr); gap: 12px; }
   .subscription-columns { display: none; }
@@ -2437,7 +2462,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .settings .host-card { padding-block: 18px; }
   .settings .settings-text > .small { max-width: none; }
   .settings .voice-settings > .settings-row { flex-wrap: wrap; }
-  .voice-settings > .settings-row .select-trigger { max-width: 54%; }
+  .voice-quality { grid-template-columns: minmax(0, 1fr); }
+  .settings .voice-settings > .settings-row > .settings-text { flex-basis: 180px; }
   .form-actions { gap: 4px; }
   .form-actions .action-detail { display: none; }
   .form-actions > .btn-text.danger { font-size: 12px; padding-inline: 2px; }

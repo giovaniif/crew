@@ -33,12 +33,12 @@ app's window has none and says so.
 **Settings, Voice.** Per host (the host picker opens on the first one that can
 transcribe): the **Spoken language** (Detect automatically, English,
 Português, Español, …; whisper is told it, English by default) and the
-**speech-to-text model**: the whisper.cpp catalogue (Tiny to Large v3 Turbo,
-all free and local, with size and a speed hint) and whatever else is in the
-models folder. Installed models have Use, the one in use says so, the others
-have Download, which fetches it from whisper.cpp's Hugging Face repository
-into the host's models folder with a progress bar and makes it the model in
-use. English-only (`.en`) models are hidden unless the language is English.
+**quality**: Fast, Balanced or Accurate, which stand for whisper.cpp's Base,
+Small and Large v3 Turbo (free and local; the English-only one for English when
+none is there yet). Choosing one that is not on the host downloads it from
+whisper.cpp's Hugging Face repository, with its progress on the option, and
+uses it when it is in. Another model already in use is named under them. A host
+without whisper or ffmpeg shows what is missing instead of these choices.
 Both choices live in the host's `voice.json` (`YARD_VOICE_LANGUAGE` and
 `YARD_WHISPER_MODEL` still win, and the page says so). The **Reading voice**
 lists the browser's voices for that language, on-device ones first; it and
@@ -189,31 +189,30 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"eval":"(()=>{class
 
 ### voice-settings
 Viewports: desktop and mobile. Its own iso, `voice-settings`, whose models
-folder holds a fake Base and Base (English) next to a stub `whisper-cli`, and
-whose catalogue is served by a local server holding a fake Tiny. Desktop:
-Portuguese hides Base (English) and is saved on the host; Download Tiny shows
-it fetched and in use; the Reading voice lists only the Portuguese voices
-(Luciana first: on-device) and keeps Luciana in this browser. Mobile, after a
-reload: still Portuguese and Tiny; English brings Base (English) back.
+folder holds a fake Base next to a stub `whisper-cli`, and whose catalogue is
+served by a local server holding a fake Small. Desktop: Fast is in use;
+Portuguese is saved on the host; Balanced is downloaded and in use; the Reading
+voice lists only the Portuguese voices (Luciana first: on-device) and keeps
+Luciana in this browser. Mobile, after a reload: still Balanced, and no wider
+than the screen; Fast, already there, is used at once.
 
 ```sh
 W=$(mktemp -d); mkdir -p "$W/models" "$W/served"
 printf '#!/bin/sh\n' > "$W/whisper-cli"; chmod +x "$W/whisper-cli"
 head -c 2000 /dev/zero > "$W/models/ggml-base-q5_1.bin"
-head -c 2000 /dev/zero > "$W/models/ggml-base.en-q5_1.bin"
-head -c 400000 /dev/urandom > "$W/served/ggml-tiny-q5_1.bin"
+head -c 400000 /dev/urandom > "$W/served/ggml-small-q5_1.bin"
 P=$(python3 -I -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
 python3 -I -m http.server "$P" --bind 127.0.0.1 --directory "$W/served" >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill $SERVER; yv iso down --name voice-settings >/dev/null; rm -rf "$W"' EXIT
 yv iso up --name voice-settings --env "YARD_WHISPER_DIR=$W,YARD_WHISPER_MODELS_URL=http://127.0.0.1:$P"
 yv iso seed --name voice-settings
-VOICES='(()=>{const v=(name,lang,local)=>({voiceURI:"uri:"+name,name,lang,localService:local});const list=[v("Samantha","en-US",true),v("Google português do Brasil","pt-BR",false),v("Luciana","pt-BR",true),v("Monica","es-ES",true)];Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>list,addEventListener(){},removeEventListener(){},speak(){},cancel(){}}});location.hash="#/settings";return 1})()'
-yv drive new --iso voice-settings --viewport desktop --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$VOICES" | jq -Rs .)"'},{"expect":"role:heading:Voice"},{"expect":{"css":".voice-model.active","hasText":"Base"}},{"expect":{"css":".voice-model","hasText":"Base (English)"}},{"click":"role:button:Spoken language"},{"click":"role:menuitemradio:Português"},{"expect":{"css":".voice-model","hasText":"Base (English)"},"count":0},{"expect":"text:English-only models are hidden"},{"click":"role:button:Download Tiny"},{"expect":{"css":".voice-model.active","hasText":"Tiny"},"timeout":15000},{"expect":{"css":".voice-model.active","hasText":"In use"}},{"click":"role:button:Reading voice"},{"expect":{"css":"[role=menuitemradio]","hasText":"Samantha"},"count":0},{"eval":"[...document.querySelectorAll(\"[role=menuitemradio]\")].map(e=>e.textContent).join(\"|\")","equals":"Browser default|Luciana (pt-BR)|Google português do Brasil (pt-BR) · online"},{"click":"role:menuitemradio:Luciana (pt-BR)"},{"eval":"localStorage.getItem(\"yard.voice.reading\")","equals":"{\"lang\":\"pt\",\"voice\":\"uri:Luciana\"}"},{"shot":"voice-settings"}]'
-yv api '{"op":"voice.status"}' --iso voice-settings --wait '{"op":"voice.status","voice":{"available":true,"language":"pt","model":"ggml-tiny-q5_1.bin"}}' --timeout 5000
-cmp "$W/served/ggml-tiny-q5_1.bin" "$W/models/ggml-tiny-q5_1.bin"
-yv drive new --iso voice-settings --viewport mobile --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$VOICES" | jq -Rs .)"'},{"expect":"role:heading:Voice"},{"expect":{"css":".voice-model.active","hasText":"Tiny"}},{"expect":{"css":".voice-model","hasText":"Base (English)"},"count":0},{"eval":"(()=>{const r=document.querySelector(\".voice-settings\").getBoundingClientRect();return r.right<=document.documentElement.clientWidth&&document.documentElement.scrollWidth<=document.documentElement.clientWidth})()","equals":true},{"eval":"document.querySelector(\".voice-settings\").scrollIntoView()"},{"shot":"voice-settings-pt"},{"click":"role:button:Spoken language"},{"click":"role:menuitemradio:English"},{"expect":{"css":".voice-model","hasText":"Base (English)"}},{"expect":{"css":".voice-model.active","hasText":"Tiny"}},{"shot":"voice-settings-en"}]'
-yv api '{"op":"voice.status"}' --iso voice-settings --wait '{"op":"voice.status","voice":{"language":"en","model":"ggml-tiny-q5_1.bin"}}' --timeout 5000
+VOICES='(()=>{const v=(name,lang,local)=>({voiceURI:"uri:"+name,name,lang,localService:local});const list=[v("Samantha","en-US",true),v("Google português do Brasil","pt-BR",false),v("Luciana","pt-BR",true),v("Monica","es-ES",true)];Object.defineProperty(window,"speechSynthesis",{configurable:true,value:{getVoices:()=>list,addEventListener(){},removeEventListener(){},speak(){},cancel(){}}});location.hash="#/settings/voice";return 1})()'
+yv drive new --iso voice-settings --viewport desktop --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$VOICES" | jq -Rs .)"'},{"expect":"role:heading:Voice"},{"expect":{"css":".voice-quality-option[aria-checked=true]","hasText":"Fast"}},{"expect":"css:.voice-quality-option","count":3},{"click":"role:button:Spoken language"},{"click":"role:menuitemradio:Português"},{"expect":"role:button:Spoken language","text":"Português"},{"click":"role:radio:Balanced"},{"expect":{"css":".voice-quality-option[aria-checked=true]","hasText":"Balanced"},"timeout":15000},{"expect":{"css":".voice-quality-option[aria-checked=true]","hasText":"In use"}},{"click":"role:button:Reading voice"},{"expect":{"css":"[role=menuitemradio]","hasText":"Samantha"},"count":0},{"eval":"[...document.querySelectorAll(\"[role=menuitemradio]\")].map(e=>e.textContent).join(\"|\")","equals":"Browser default|Luciana (pt-BR)|Google português do Brasil (pt-BR) · online"},{"click":"role:menuitemradio:Luciana (pt-BR)"},{"eval":"localStorage.getItem(\"yard.voice.reading\")","equals":"{\"lang\":\"pt\",\"voice\":\"uri:Luciana\"}"},{"shot":"voice-settings"}]'
+yv api '{"op":"voice.status"}' --iso voice-settings --wait '{"op":"voice.status","voice":{"available":true,"language":"pt","model":"ggml-small-q5_1.bin"}}' --timeout 5000
+cmp "$W/served/ggml-small-q5_1.bin" "$W/models/ggml-small-q5_1.bin"
+yv drive new --iso voice-settings --viewport mobile --steps '[{"expect":"label:Message"},{"eval":'"$(printf %s "$VOICES" | jq -Rs .)"'},{"expect":"role:heading:Voice"},{"expect":{"css":".voice-quality-option[aria-checked=true]","hasText":"Balanced"}},{"eval":"(()=>{const r=document.querySelector(\".voice-settings\").getBoundingClientRect();return r.right<=document.documentElement.clientWidth&&document.documentElement.scrollWidth<=document.documentElement.clientWidth})()","equals":true},{"eval":"document.querySelector(\".voice-settings\").scrollIntoView()"},{"shot":"voice-settings-pt"},{"click":"role:button:Spoken language"},{"click":"role:menuitemradio:English"},{"click":"role:radio:Fast"},{"expect":{"css":".voice-quality-option[aria-checked=true]","hasText":"Fast"}},{"shot":"voice-settings-en"}]'
+yv api '{"op":"voice.status"}' --iso voice-settings --wait '{"op":"voice.status","voice":{"language":"en","model":"ggml-base-q5_1.bin"}}' --timeout 5000
 ```
 
 ### voice-mode-reads-with-the-chosen-voice

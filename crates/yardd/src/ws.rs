@@ -611,6 +611,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             }
         }
         "login.cancel" => crate::login::cancel(app, str_field(msg, "engine")?, account_field(msg)).await?,
+        "login.signout" => crate::login::sign_out(app, str_field(msg, "engine")?, account_field(msg)).await?,
         "account.add" => {
             let engine = str_field(msg, "engine")?;
             let added = app.accounts.add(app.id("a"), engine, str_field(msg, "name")?)?;
