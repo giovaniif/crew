@@ -596,8 +596,16 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         // A dev server on this machine, for the browser that asks (preview.rs).
         "preview.open" => {
             let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
-            let url = app.previews.open(port, msg["path"].as_str().unwrap_or("/"))?;
+            let url = app.previews.open(port, msg["path"].as_str().unwrap_or("/"), msg["reopen"] == true)?;
+            if msg["reopen"] == true {
+                crate::preview::tell(app);
+            }
             let _ = direct.send(json!({ "op": "preview.open", "url": url, "ref": msg["ref"] }).to_string());
+        }
+        "preview.close" => {
+            let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
+            app.previews.close(port);
+            crate::preview::tell(app);
         }
         "login.start" => {
             let engine = str_field(msg, "engine")?;

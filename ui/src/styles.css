@@ -2385,6 +2385,13 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .usage-chip-resets .usage-dot { position: absolute; top: -1px; right: -1px; }
 .usage-dot { flex: none; width: 6px; height: 6px; border-radius: 3px; background: var(--warn); }
 /* The account's card: the same box as the other popovers, nothing inside it boxed. */
+.tunnels-pane { padding: 12px var(--workspace-inset); overflow-y: auto; scrollbar-gutter: stable; }
+.tunnels-pane h3 { margin-top: 12px; font-weight: 500; }
+.tunnels { list-style: none; margin: 0 0 8px; padding: 0; }
+.tunnels li { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.tunnel-text { display: grid; flex: 1 1 0; min-width: 0; line-height: 1.4; }
+.tunnel-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tunnel-text a { color: inherit; }
 .usage-popover { width: min(300px, calc(100vw - 16px)); padding: 8px; font-size: 12.5px; }
 .usage-card-head { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 0 0 4px; }
 .usage-card-head strong { font-size: 13px; font-weight: 600; white-space: nowrap; }
@@ -3269,6 +3276,11 @@ button.rv-st:hover { background: var(--side); }
 @container workspace (max-width: 400px) {
   .pane .workspace-tabs { gap: 4px; }
   .workspace-tabs .tab { gap: 4px; padding-inline: 6px; }
+}
+/* Four tabs: the names say more than their icons. */
+@container workspace (min-width: 380.02px) and (max-width: 470px) {
+  .workspace-tabs.with-tunnels > .tab > svg { display: none; }
+  .workspace-tabs.with-tunnels > .tab { padding-inline: 8px; }
 }
 /* Too narrow for every name: the open tab keeps its own. */
 @container workspace (max-width: 380px) {

@@ -113,6 +113,26 @@ async fn a_dev_server_opens_for_the_owner_only() {
     let mut back = [0u8; 4];
     s.read_exact(&mut back).await.unwrap();
     assert_eq!(&back, b"ping");
+
+    // Closed: the page in use is cut off, the cookie is worth nothing, and
+    // even the owner's browser gets no new key until he opens it again.
+    let from = c.mark();
+    c.send(json!({ "op": "preview.close", "port": app })).await;
+    let is = |m: &serde_json::Value, open: bool, closed: bool| {
+        m["op"] == "previews" && m["previews"]["ports"].as_array().unwrap().iter().any(|p| p["port"] == app && p["open"] == open && p["closed"] == closed)
+    };
+    c.wait_after(from, "it closed", |m| is(m, false, true)).await;
+    let cut = tokio::time::timeout(WAIT, s.read(&mut back)).await.expect("still connected");
+    assert!(matches!(cut, Ok(0) | Err(_)));
+    assert!(get(at, &host, "/a", &format!("Cookie: {cookie}\r\n")).await.starts_with("HTTP/1.1 401"));
+    let from = c.mark();
+    c.send(json!({ "op": "preview.open", "port": app })).await;
+    c.wait_error(from, "preview.open").await;
+    c.send(json!({ "op": "preview.open", "port": app, "reopen": true, "ref": "r2" })).await;
+    let url = c.wait_after(from, "a new address", |m| m["ref"] == "r2").await["url"].as_str().unwrap().to_string();
+    let from = c.mark();
+    get(at, &host, url.strip_prefix(&format!("http://{host}")).unwrap(), "").await;
+    c.wait_after(from, "it open", |m| is(m, true, false)).await;
 }
 
 /// Found through /proc, so on Linux alone.

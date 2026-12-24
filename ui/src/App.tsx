@@ -45,8 +45,8 @@ import { MermaidDiagram } from "./MermaidDiagram";
 import { EngineIcon } from "./EngineIcon";
 import { AutomationForm, AutomationsPage } from "./AutomationsPage";
 import { ConnectorsPage } from "./ConnectorsPage";
-import { CodeSpan, PreviewPage, PreviewUrl, WebLink } from "./PreviewPage";
-import { portsOf, previewsHere } from "./preview";
+import { CodeSpan, PreviewPage, PreviewUrl, TunnelsPane, WebLink } from "./PreviewPage";
+import { portsOf, previewsHere, tunnelsOf } from "./preview";
 import { ComputerPage, ComputerView } from "./ComputerPage";
 import { COMPUTER_SERVER, connectorOn } from "./connectors";
 import { ConfirmButton } from "./ConfirmButton";
@@ -241,6 +241,7 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 const SEARCH = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20 20";
 /** A screen: the agents' computer. */
+export const TUNNEL = "M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18";
 const OUT_LINK = "M14 5h5v5M19 5l-8 8M11 6H6v12h12v-5";
 const SCREEN = "M4 5h16v11H4zM9 20h6M12 16v4";
 /** A plug: the Connectors page. */
@@ -4870,7 +4871,9 @@ function WorkPane({
   const [settled, setSettled] = useState(false);
   useEffect(() => setSettled(true), []);
   const [artifactW, setArtifactW] = useWidth("yard.artifactPaneWidth", 780);
-  const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file" | "computer" | "artifact">(artifact ? "artifact" : "terminal");
+  const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "tunnels" | "file" | "computer" | "artifact">(artifact ? "artifact" : "terminal");
+  // Another host's dev servers are not served from here.
+  const previews = hostOf(meta) === "local" ? previewsHere(state.previews, location.hostname) : null;
   const maxWidth = Math.max(300, window.innerWidth - 640);
   const roomy = tab === "artifact" || tab === "computer";
   const width = Math.min(roomy ? artifactW : paneW, maxWidth);
@@ -4904,12 +4907,13 @@ function WorkPane({
   return (
     <section id="session-workspace" className={`pane ${settled ? "settled" : ""}`} aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${width}px` } as CSSProperties}>
       <Resizer width={width} min={300} max={maxWidth} initial={roomy ? 780 : PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={roomy ? setArtifactW : setPaneW} />
-      <header className="bar tabs workspace-tabs">
+      <header className={`bar tabs workspace-tabs ${previews ? "with-tunnels" : ""}`}>
         <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}><Icon d={CLOSE} /></button>
         {!artifactOnly && <>
           <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} aria-label="Terminal" title="Terminal" onClick={() => chooseTab("terminal")}><Icon d={TERMINAL} size={14} /><span className="tab-label">Terminal</span></button>
           <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} aria-label="Subagents" title="Subagents" onClick={() => chooseTab("agents")}><Icon d={SUBAGENTS} size={14} /><span className="tab-label">Subagents</span></button>
           <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} aria-label="Processes" title="Processes" onClick={() => chooseTab("procs")}><Icon d={PROCESSES} size={14} /><span className="tab-label">Processes</span></button>
+          {previews && <button className={`tab ${tab === "tunnels" ? "active" : ""}`} aria-pressed={tab === "tunnels"} aria-label="Tunnels" title="Tunnels" onClick={() => chooseTab("tunnels")}><Icon d={TUNNEL} size={14} /><span className="tab-label">Tunnels</span>{tunnelsOf(previews).some((t) => t.open) && <span className="dot dot-running" role="img" aria-label="Open" />}</button>}
           {file && (
             <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
               <button className={`tab ${tab === "file" ? "active" : ""}`} aria-pressed={tab === "file"} aria-label={fileLabel(file.path)} title={file.path} onClick={() => chooseTab("file")}>
@@ -4963,6 +4967,7 @@ function WorkPane({
         </section>
       )}
       {shown && tab === "procs" && <ProcPane meta={meta} state={state} actions={actions} visible />}
+      {shown && tab === "tunnels" && previews && <TunnelsPane sessionId={meta.id} previews={previews} state={state} actions={actions} />}
       {file && tab === "file" && <FileView sessionId={meta.id} path={file.path} nonce={file.nonce} home={homeOn(state, hostOf(meta))} actions={actions} onOpen={onOpenFile} />}
       {shown && computerNonce > 0 && tab === "computer" && <ComputerView state={state} />}
       {shown && artifact && tab === "artifact" && <ArtifactView

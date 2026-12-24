@@ -15,13 +15,17 @@
 //! alone. Cookies live in memory: after a restart the same round trip renews
 //! them unseen.
 //!
+//! The owner sees which are open and closes them (`preview.close`): every
+//! browser is let out, connections in progress are cut, and the port stays
+//! shut, to a signed-in browser too, until it is opened again on purpose.
+//!
 //! The dev server is told it is being asked for `localhost:<port>`, in `Host`
 //! and in `Origin`, since Vite, Next and others refuse names they do not know.
 //! `Origin` is changed only when it is the preview's own page, so the server
 //! still sees, and can refuse, any other site.
 
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, BTreeSet, HashMap},
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
     path::Path,
     sync::{Arc, Mutex},
@@ -41,6 +45,7 @@ use serde_json::{json, Value};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
+    sync::broadcast,
 };
 
 use crate::{agent_tools::random_key, state::App};
@@ -102,6 +107,10 @@ pub struct Previews {
     cookies: Mutex<HashMap<String, Pass>>,
     /// Dev servers found, by port: the sessions they belong to.
     found: Mutex<BTreeMap<u16, Vec<String>>>,
+    /// Ports the owner closed, until opened again.
+    closed: Mutex<BTreeSet<u16>>,
+    /// A port just closed, to the connections passing through it.
+    cut: broadcast::Sender<u16>,
 }
 
 impl Previews {
@@ -111,15 +120,26 @@ impl Previews {
         });
         let own_port = std::env::var("YARD_PREVIEW_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(port.wrapping_add(1));
         let page = crate::ws::allowed_origins().into_iter().next();
-        Previews { names, page, own: [port, own_port], keys: Default::default(), cookies: Default::default(), found: Default::default() }
+        Previews { names, page, own: [port, own_port], keys: Default::default(), cookies: Default::default(), found: Default::default(), closed: Default::default(), cut: broadcast::channel(16).0 }
     }
 
     pub fn view(&self) -> Value {
         let Some(names) = &self.names else { return Value::Null };
-        let found = self.found.lock().unwrap();
+        let found = self.found.lock().unwrap().clone();
+        let closed = self.closed.lock().unwrap().clone();
+        let now = Instant::now();
+        let open: BTreeSet<u16> = self.cookies.lock().unwrap().values().filter(|p| p.until > now).map(|p| p.port).collect();
+        let ports: BTreeSet<u16> = found.keys().chain(&open).chain(&closed).copied().collect();
         json!({
             "url": format!("{}://{}{{port}}{}", names.scheme, names.before, names.after),
-            "ports": found.iter().map(|(port, sessions)| json!({ "port": port, "sessions": sessions })).collect::<Vec<_>>(),
+            // `running` is what was found; an address typed by hand may be open without it.
+            "ports": ports.iter().map(|port| json!({
+                "port": port,
+                "sessions": found.get(port).cloned().unwrap_or_default(),
+                "running": found.contains_key(port),
+                "open": open.contains(port),
+                "closed": closed.contains(port),
+            })).collect::<Vec<_>>(),
         })
     }
 
@@ -127,17 +147,33 @@ impl Previews {
         port >= 1024 && !self.own.contains(&port)
     }
 
-    /// `preview.open`: the address that lets this browser in, once.
-    pub fn open(&self, port: u16, path: &str) -> Result<String> {
+    /// `preview.open`: the address that lets this browser in, once. A closed
+    /// port takes `reopen`, which only a click in Crew sends.
+    pub fn open(&self, port: u16, path: &str, reopen: bool) -> Result<String> {
         let names = self.names.as_ref().context("This Crew has no address for dev servers. Set YARD_PREVIEW_URL")?;
         if !self.allowed(port) {
             bail!("Port {port} cannot be opened from here");
+        }
+        {
+            let mut closed = self.closed.lock().unwrap();
+            if reopen {
+                closed.remove(&port);
+            }
+            ensure!(!closed.contains(&port), "Port {port} is closed");
         }
         let key = random_key();
         put(&self.keys, key.clone(), port, KEY_FOR);
         // The path stays readable: only what would end the query is escaped.
         let to: String = local_path(path).bytes().map(|b| if b.is_ascii_alphanumeric() || b"/-._~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
         Ok(format!("{}{OPEN}?key={key}&to={to}", names.origin(port)))
+    }
+
+    /// `preview.close`: nobody in, and nobody back in by themselves.
+    pub fn close(&self, port: u16) {
+        self.closed.lock().unwrap().insert(port);
+        self.keys.lock().unwrap().retain(|_, p| p.port != port);
+        self.cookies.lock().unwrap().retain(|_, p| p.port != port);
+        let _ = self.cut.send(port);
     }
 
     fn signed_in(&self, headers: &HeaderMap, name: &str, port: u16) -> bool {
@@ -232,6 +268,7 @@ async fn serve(State(app): State<Arc<App>>, req: Request) -> Response {
         }
         let token = random_key();
         put(&previews.cookies, token.clone(), port, COOKIE_FOR);
+        tell(&app);
         let secure = if names.scheme == "https" { "; Secure" } else { "" };
         let cookie = format!("{}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}{secure}", names.cookie(), COOKIE_FOR.as_secs());
         let mut res = redirect(local_path(&to));
@@ -249,7 +286,12 @@ async fn serve(State(app): State<Arc<App>>, req: Request) -> Response {
         }
         return (StatusCode::UNAUTHORIZED, "Open this dev server from Crew first").into_response();
     }
-    match forward(req, names, port, &path).await {
+    // Listening before the check: a close in between is not missed.
+    let cut = previews.cut.subscribe();
+    if !previews.signed_in(req.headers(), names.cookie(), port) {
+        return (StatusCode::UNAUTHORIZED, "This dev server was closed").into_response();
+    }
+    match forward(req, names, port, &path, cut).await {
         Ok(res) => res,
         Err(_) => page(StatusCode::BAD_GATEWAY, &format!("Nothing is running on port {port}"), "This page opens by itself once the dev server answers.", true),
     }
@@ -263,10 +305,13 @@ async fn connect(port: u16) -> Result<TcpStream> {
     }
 }
 
-async fn forward(mut req: Request, names: &Names, port: u16, path: &str) -> Result<Response> {
+async fn forward(mut req: Request, names: &Names, port: u16, path: &str, cut: broadcast::Receiver<u16>) -> Result<Response> {
     let io = TokioIo::new(connect(port).await?);
     let (mut sender, conn) = hyper::client::conn::http1::handshake::<_, Body>(io).await?;
-    tokio::spawn(conn.with_upgrades());
+    let until = closed(cut.resubscribe(), port);
+    tokio::spawn(async move {
+        tokio::select! { _ = conn.with_upgrades() => {}, _ = until => {} }
+    });
 
     let upgrading = req.headers().contains_key(header::UPGRADE);
     let browser = upgrading.then(|| hyper::upgrade::on(&mut req));
@@ -283,7 +328,8 @@ async fn forward(mut req: Request, names: &Names, port: u16, path: &str) -> Resu
         if let Some(browser) = browser {
             tokio::spawn(async move {
                 if let (Ok(a), Ok(b)) = tokio::join!(browser, server) {
-                    let _ = tokio::io::copy_bidirectional(&mut TokioIo::new(a), &mut TokioIo::new(b)).await;
+                    let (mut a, mut b) = (TokioIo::new(a), TokioIo::new(b));
+                    tokio::select! { _ = tokio::io::copy_bidirectional(&mut a, &mut b) => {}, _ = closed(cut, port) => {} }
                 }
             });
         }
@@ -300,6 +346,21 @@ async fn forward(mut req: Request, names: &Names, port: u16, path: &str) -> Resu
         res.headers_mut().insert(header::LOCATION, HeaderValue::from_str(&to)?);
     }
     Ok(res.map(Body::new))
+}
+
+async fn closed(mut cut: broadcast::Receiver<u16>, port: u16) {
+    loop {
+        match cut.recv().await {
+            Ok(p) if p != port => {}
+            // Fell behind: it may have been this one, and a page reconnects.
+            _ => return,
+        }
+    }
+}
+
+/// Every window's list of tunnels.
+pub fn tell(app: &App) {
+    app.broadcast(json!({ "op": "previews", "previews": app.previews.view() }));
 }
 
 fn request_headers(headers: &mut HeaderMap, cookie: &str, public: &str, local: &str, upgrading: bool) -> Result<()> {
@@ -361,7 +422,7 @@ async fn watch(app: Arc<App>) {
             changed
         };
         if changed {
-            app.broadcast(json!({ "op": "previews", "previews": app.previews.view() }));
+            tell(&app);
         }
     }
 }

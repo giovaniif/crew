@@ -5,7 +5,18 @@
 export interface Previews {
   /** `https://crew-{port}.example.com` */
   url: string;
-  ports: { port: number; sessions: string[] }[];
+  ports: Tunnel[];
+}
+
+export interface Tunnel {
+  port: number;
+  /** The sessions it runs in; none for one opened by typing its address. */
+  sessions: string[];
+  running: boolean;
+  /** A browser was let in. */
+  open: boolean;
+  /** Closed by the owner: it opens again only from Crew. */
+  closed: boolean;
 }
 
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]):(\d+)(?=[/?#]|$)/i;
@@ -24,4 +35,7 @@ export const previewsHere = (previews: Previews | null, hostname: string): Previ
   ["localhost", "127.0.0.1", "[::1]", "tauri.localhost"].includes(hostname) ? null : previews;
 
 export const portsOf = (previews: Previews | null, sessionId: string): number[] =>
-  (previews?.ports ?? []).filter((p) => p.sessions.includes(sessionId)).map((p) => p.port);
+  (previews?.ports ?? []).filter((p) => p.running && p.sessions.includes(sessionId)).map((p) => p.port);
+
+/** What the list shows: a closed port with nothing behind it is over. */
+export const tunnelsOf = (previews: Previews | null): Tunnel[] => (previews?.ports ?? []).filter((p) => p.running || p.open);

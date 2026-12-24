@@ -973,7 +973,8 @@ export interface Actions {
   loginCancel(host: string, engine: Engine | "github", account?: string): void;
   /** End a login on a host: the engine's Default, an added account's, or GitHub's. */
   /** The address that lets this browser in to a dev server, once. */
-  openPreview(port: number, path: string): Promise<{ url?: string; error?: string }>;
+  openPreview(port: number, path: string, reopen: boolean): Promise<{ url?: string; error?: string }>;
+  closePreview(port: number): void;
   signOut(host: string, engine: Engine | "github", account?: string): void;
   /** An extra login for an engine on a host, with its own config folder there. */
   addAccount(host: string, engine: Engine, name: string): void;
@@ -1539,7 +1540,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       clearImportError: () => dispatch({ t: "server", msg: { op: "import.started" } }),
       loginCancel: (host, engine, account) => post(onHost(host, { op: "login.cancel", engine, account })),
-      openPreview: (port, path) => ask({ op: "preview.open", port, path }, 15_000),
+      openPreview: (port, path, reopen) => ask({ op: "preview.open", port, path, reopen }, 15_000),
+      closePreview: (port) => post({ op: "preview.close", port }),
       signOut: (host, engine, account) => post(onHost(host, { op: "login.signout", engine, account })),
       addAccount: (host, engine, name) => post(onHost(host, { op: "account.add", engine, name })),
       removeAccount: (host, id) => post(onHost(host, { op: "account.remove", id })),

@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { portsOf, previewHref, previewsHere } from "./preview";
+import { portsOf, previewHref, previewsHere, tunnelsOf, type Tunnel } from "./preview";
 import { initial, parseHash, reduce, routeHash } from "./store";
 
+const t = (port: number, x: Partial<Tunnel>): Tunnel => ({ port, sessions: [], running: false, open: false, closed: false, ...x });
 const url = "https://crew-{port}.example.com";
 
 describe("dev servers", () => {
@@ -21,9 +22,11 @@ describe("dev servers", () => {
   });
 
   test("a session lists its own", () => {
-    const state = reduce(initial, { t: "server", msg: { op: "previews", previews: { url, ports: [{ port: 5173, sessions: ["s1"] }, { port: 3000, sessions: ["s2"] }] } } });
+    const state = reduce(initial, { t: "server", msg: { op: "previews", previews: { url, ports: [t(5173, { sessions: ["s1"], running: true }), t(3000, { sessions: ["s2"], running: true }), t(4000, { open: true }), t(4001, { closed: true })] } } });
     expect(portsOf(state.previews, "s1")).toEqual([5173]);
     expect(portsOf(null, "s1")).toEqual([]);
+    // Closed with nothing running is over; open without a known session still counts.
+    expect(tunnelsOf(state.previews).map((p) => p.port)).toEqual([5173, 3000, 4000]);
   });
 
   test("the way in keeps the page asked for", () => {
