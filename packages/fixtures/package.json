@@ -1,0 +1,8 @@
+{
+  "name": "@crew/fixtures",
+  "private": true,
+  "description": "Data that more than one app's tests must agree on",
+  "exports": {
+    "./*.json": "./*.json"
+  }
+}
