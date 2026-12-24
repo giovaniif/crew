@@ -8,6 +8,7 @@ import { userMessage } from "./message";
 import { oneShot } from "./oneshot";
 import { modeFor, PERMISSION_MODE } from "./permission";
 import { ASK_TOOL, answeredInput, questionRequest } from "./questions";
+import { createReadOnlyTools } from "./readOnlyTools";
 import { readOnly, restrictedProfile } from "./restricted";
 import { type McpScope, scopeProfile } from "./scope";
 import { createSubagents } from "./subagents";
@@ -57,6 +58,8 @@ let usage: ClaudeUsage | null = null;
 let cwd = process.cwd();
 
 let startMode = "ask";
+let currentMode = "default";
+const isReadOnlyMcpTool = createReadOnlyTools(async () => (q ? await q.mcpServerStatus() : []));
 let firstTurn = true;
 let userLines: Promise<void> = Promise.resolve();
 
@@ -75,6 +78,7 @@ async function run(start: {
   if (start.slackGuest && !readOnly(start)) throw new Error("A Slack guest turn requires the restricted profile.");
   cwd = start.cwd;
   startMode = start.permission ?? "ask";
+  currentMode = PERMISSION_MODE[startMode] ?? "default";
   const subagents = createSubagents(cwd);
 
   const env: Record<string, string> = {};
@@ -95,6 +99,7 @@ async function run(start: {
     canUseTool: async (toolName: string, toolInput: any, ctx: { signal?: AbortSignal; suggestions?: unknown[]; toolUseID?: string }) => {
       if (readOnly(start)) return { behavior: "deny", message: "This session answers from the evidence yardd supplies, without tools." };
       if (start.tools && isOwnTool(toolName)) return { behavior: "allow", updatedInput: toolInput };
+      if (currentMode === "plan" && (await isReadOnlyMcpTool(toolName))) return { behavior: "allow", updatedInput: toolInput };
       const requestId = nextId("claude");
       const wait = () =>
         new Promise<Answer>((resolve) => {
@@ -279,6 +284,7 @@ createInterface({ input: process.stdin })
             if (switchTo) {
               try {
                 await q?.setPermissionMode(switchTo as any);
+                currentMode = switchTo;
               } catch (error: any) {
                 emit({ type: "error", message: `Could not switch permission to ${msg.permission}: ${String(error?.message ?? error)}` });
                 emit({ type: "turn_completed", status: "failed" });
@@ -297,6 +303,7 @@ createInterface({ input: process.stdin })
           break;
         case "set_permission":
           await q?.setPermissionMode((PERMISSION_MODE[msg.permission] ?? "default") as any);
+          currentMode = PERMISSION_MODE[msg.permission] ?? "default";
           break;
         case "permission":
           waiting.get(msg.requestId)?.({ decision: msg.decision as Decision, answers: msg.answers });
