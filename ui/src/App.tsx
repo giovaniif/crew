@@ -49,7 +49,7 @@ import { ComputerPage, ComputerView } from "./ComputerPage";
 import { COMPUTER_SERVER, connectorOn } from "./connectors";
 import { ConfirmButton } from "./ConfirmButton";
 import { SettingsShell, inSettings } from "./SettingsShell";
-import { GitHubNotice, GitHubRow } from "./GitHubLogin";
+import { GitHubNotice } from "./GitHubLogin";
 import { ConnectCard } from "./ConnectCard";
 import { MarkdownSession } from "./MarkdownEditor";
 import { SessionImages } from "./ImageGallery";
@@ -5723,7 +5723,7 @@ function HostInspector({
         {(
           [
             ["sessions", `Sessions${count ? ` · ${count}` : ""}`],
-            ["engines", "Engine logins"],
+            ["engines", "Subscriptions"],
             ["system", "System"],
           ] as const
         ).map(([key, label]) => (
@@ -5774,9 +5774,8 @@ function HostInspector({
                 onLogin={onLogin}
               />
             ) : (
-              <p className="muted">{hostOnline(state, id) ? "Checking engine logins…" : "Engine logins are available when this host reconnects."}</p>
+              <p className="muted">{hostOnline(state, id) ? "Checking subscriptions…" : "Subscriptions are available when this host reconnects."}</p>
             )}
-            <GitHubRow state={state} actions={actions} host={id} />
             <button className="btn-text" onClick={() => actions.go({ page: "subscriptions" })}>
               View subscription usage →
             </button>

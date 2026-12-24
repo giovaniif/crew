@@ -71,12 +71,15 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const engines = state.engines[host];
 
   const accounts = useMemo<ConnectorAccount[]>(() => {
-    const own = OWN.filter((engine) => engines?.[engine]?.installed !== false).flatMap((engine) =>
+    const every = OWN.filter((engine) => engines?.[engine]?.installed !== false).flatMap((engine) =>
       accountChoices(accountsOn(state, host), engine).map((a) => {
         const login = a.id === DEFAULT_ACCOUNT ? engines?.[engine] : engines?.accounts?.[a.id];
         return { engine, account: a.id, name: a.name, engineName: ENGINE_NAME[engine], signedOut: login?.loggedIn === false };
       }),
     );
+    // An engine nobody signed in to is not one of the user's accounts. With no
+    // account at all they stay, since each says how to log in.
+    const own = every.some((a) => !a.signedOut) ? every.filter((a) => !a.signedOut || a.account !== DEFAULT_ACCOUNT) : every;
     const held = HELD.filter((engine) => engines?.[engine]?.installed);
     return held.length ? [...own, { engine: "crew" as const, account: DEFAULT_ACCOUNT, name: held.map((e) => ENGINE_NAME[e]).join(", "), engineName: held.map((e) => ENGINE_NAME[e]).join(" · ") }] : own;
   }, [engines, state.accounts[host]]);

@@ -1,7 +1,7 @@
 # Focused pages
 
 The approved design has compact host rows and one selected host inspector,
-separate Sessions / Engine logins / System tabs, dedicated session and
+separate Sessions / Subscriptions / System tabs, dedicated session and
 subscription pages, a usage bar along the bottom, and a separate account picker.
 The model menu never changes the account of an existing conversation.
 
@@ -26,10 +26,10 @@ yv iso down
 
 ### selected-host-tabs
 Viewports: both
-Only one inspector appears. Engine logins and queue policy are in separate tabs.
+Only one inspector appears. Subscriptions and queue policy are in separate tabs.
 
 ```sh
-yv drive 'hosts' --steps '[{"expect":"role:button:Select iso-host"},{"expect":"css:.host-inspector","count":1},{"expect":"role:tab:Sessions"},{"expect":"css:.engines","count":0},{"click":"role:tab:Engine logins"},{"expect":"css:.engine-row","text":"Claude Code"},{"expect":"css:.account-row","text":"TEST-Work"},{"click":"role:tab:System"},{"expect":"css:.host-system","text":"Session capacity"},{"expect":"css:.host-inspector-panel","text":"New sessions are queued while CPU is at least 95% busy"},{"expect":"css:.engines","count":0},{"eval":"document.documentElement.scrollWidth === document.documentElement.clientWidth && document.querySelector(\".main\").scrollWidth === document.querySelector(\".main\").clientWidth","equals":true},{"shot":"host-system"},{"click":"role:tab:Sessions"},{"shot":"host-sessions"}]'
+yv drive 'hosts' --steps '[{"expect":"role:button:Select iso-host"},{"expect":"css:.host-inspector","count":1},{"expect":"role:tab:Sessions"},{"expect":"css:.engines","count":0},{"click":"role:tab:Subscriptions"},{"expect":"css:.engine-row","text":"Claude Code"},{"expect":"css:.account-row","text":"TEST-Work"},{"click":"role:tab:System"},{"expect":"css:.host-system","text":"Session capacity"},{"expect":"css:.host-inspector-panel","text":"New sessions are queued while CPU is at least 95% busy"},{"expect":"css:.engines","count":0},{"eval":"document.documentElement.scrollWidth === document.documentElement.clientWidth && document.querySelector(\".main\").scrollWidth === document.querySelector(\".main\").clientWidth","equals":true},{"shot":"host-system"},{"click":"role:tab:Sessions"},{"shot":"host-sessions"}]'
 ```
 
 ### usage-bar-chips-and-card
@@ -207,11 +207,11 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"(async () 
 
 ### manage-accounts-opens-logins
 Viewports: both
-Manage accounts opens Engine logins on the selected host and keeps that destination after a reload. The composer has no standalone login email. On a phone the account picker sits in the Session setup chip.
+Manage accounts opens Subscriptions on the selected host and keeps that destination after a reload. The composer has no standalone login email. On a phone the account picker sits in the Session setup chip.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"expect":"css:.composer-identity","count":0},{"click":"css:.account-trigger"},{"click":"role:button:Manage accounts"},{"expect":"role:heading:Hosts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":"css:.engine-row","text":"Claude Code"},{"reload":true},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"shot":"manage-logins"}]'
-yv drive new --viewport mobile --steps '[{"expect":"css:.composer-identity","count":0},{"click":"role:button:Session setup"},{"click":"css:.account-trigger"},{"click":"role:button:Manage accounts"},{"expect":"role:heading:Hosts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":"css:.engine-row","text":"Claude Code"},{"reload":true},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"shot":"manage-logins"}]'
+yv drive new --viewport desktop --steps '[{"expect":"css:.composer-identity","count":0},{"click":"css:.account-trigger"},{"click":"role:button:Manage accounts"},{"expect":"role:heading:Hosts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"expect":"css:.engine-row","text":"Claude Code"},{"reload":true},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"shot":"manage-logins"}]'
+yv drive new --viewport mobile --steps '[{"expect":"css:.composer-identity","count":0},{"click":"role:button:Session setup"},{"click":"css:.account-trigger"},{"click":"role:button:Manage accounts"},{"expect":"role:heading:Hosts"},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"expect":"css:.engine-row","text":"Claude Code"},{"reload":true},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"shot":"manage-logins"}]'
 ```
 
 ### sidebar-skips-duplicate-page-links

@@ -5,12 +5,15 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
+- The bottom bar, Subscriptions and Connectors show only the subscriptions you are signed in to.
+- A host's **Engine logins** are now called **Subscriptions**, and GitHub is only on Connectors.
+- Scrollbars are slim and their room is always kept, so pages no longer shift when one appears.
 - On a tablet the workspace slides over the conversation instead of replacing it. On a phone, session titles stay readable and nothing runs off the screen.
 - Menus, dialogs, the sidebar and the workspace open and close with a short animation, or none when your system asks for reduced motion.
 - Agents have a computer: a Linux desktop with a browser, files and a terminal. Watch it live on **Computer** in the sidebar or beside a conversation, take control (Cmd+V or Ctrl+V pastes from your own device) to sign in to a site, and give it back: your sessions work signed in without ever seeing your password. Tick **Computer** in a mate's or automation's connectors to give it to them. Needs a Linux host; the Docker image has everything.
-- **Connect GitHub** from Connectors, the new-session page or Hosts: enter a code on github.com, and cloning, pushing and pull requests work. No terminal needed.
+- **Connect GitHub** from Connectors or the new-session page: enter a code on github.com, and cloning, pushing and pull requests work. No terminal needed.
 - **Settings** is one place: General, Hosts, Subscriptions, Connectors and Voice are listed beside the open one, so nothing sends you to another page and back.
-- **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Hosts or Connectors. Signing in from Subscriptions opens right there.
+- **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
 
 ## 0.36.9 (2026-12-21)

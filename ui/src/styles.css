@@ -31,6 +31,8 @@
   --surface-radius: 14px;
   --item-radius: 8px;
   --surface-shadow: 0 2px 6px rgba(0, 0, 0, .04);
+  /* What a scrollbar takes from the area it scrolls (scrollbars.ts). */
+  --scrollbar-w: 0px;
   /* Motion: small things (menus, rows) and whole panels, on one curve. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --move-fast: 140ms;
@@ -232,9 +234,9 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .unread-pill:hover { filter: brightness(1.08); }
 .unread-pill-top { top: 6px; }
 .unread-pill-bottom { bottom: 6px; }
-/* The places, two across: always in reach, and not in the way of the sessions. */
-.sidebar-foot { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 2px; padding: 8px; border-top: 1px solid var(--line); }
-.sidebar-foot .nav-row { height: 32px; min-width: 0; padding: 0 8px; font-size: 12.5px; color: var(--muted); }
+/* The places, one under the other: always in reach, and not in the way of the sessions. */
+.sidebar-foot { display: flex; flex: none; flex-direction: column; gap: 2px; padding: 8px; border-top: 1px solid var(--line); }
+.sidebar-foot .nav-row { height: 32px; color: var(--muted); }
 .sidebar-foot .nav-row:is(:hover, .active) { color: var(--ink); }
 .rail-foot { padding: 8px 0 10px; }
 .session-list { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; }
@@ -342,7 +344,7 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .thread { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .thread .scroll { padding: 28px 24px; }
 .column { display: flex; flex-direction: column; gap: 16px; max-width: 680px; margin: 0 auto; }
-.dock { flex: none; padding: 0 24px 20px; }
+.dock { flex: none; padding: 0 calc(24px + var(--scrollbar-w)) 20px 24px; }
 .dock .composer { max-width: 680px; margin: 0 auto; }
 
 .bubble { align-self: flex-end; max-width: 85%; padding: 10px 14px; border-radius: 16px; background: var(--fill); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -701,7 +703,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .hosts:is(.settings, :has(.automation-form)) { --page-width: 744px; }
 .hosts-inner, .focused-page { width: 100%; max-width: var(--page-width); margin-inline: auto; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
 @media (min-width: 701px) {
-  .hosts > .bar { width: 100%; max-width: var(--page-width); margin-inline: auto; padding: 32px 32px 0; border: 0; }
+  /* Centred in the room the page below has beside its scrollbar. */
+  .hosts > .bar { width: calc(100% - var(--scrollbar-w)); max-width: var(--page-width); margin-inline: max(0px, (100% - var(--scrollbar-w) - var(--page-width)) / 2) auto; padding: 32px 32px 0; border: 0; }
   .hosts > .bar h1 { font-size: 22px; letter-spacing: -.025em; }
   .hosts > .bar > .btn { background: var(--ink); color: var(--bg); border-color: transparent; }
 }
@@ -1851,7 +1854,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 29; background: var(--scrim); }
   .banner { padding: 8px 16px; }
   .thread .scroll { padding: 20px 16px; }
-  .dock { padding: 0 12px 12px; }
+  .dock { padding: 0 calc(12px + var(--scrollbar-w)) 12px 12px; }
   /* A note in the dock starts where the thread's text does (16px), not at the composer's edge. */
   .dock > .offline-note { padding: 0 4px; }
   .new { padding: 32px 16px; }
@@ -3282,8 +3285,29 @@ button.rv-st:hover { background: var(--side); }
   .bar-meta { gap: 8px; }
   .new-inner .engine-notice { flex-wrap: wrap; padding: 12px; }
   .new-inner .engine-notice-text { flex: 1 1 100%; }
-  .sidebar-foot .nav-row { height: 40px; font-size: 13px; }
+  .sidebar-foot .nav-row { height: 40px; }
   .sidebar-foot { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- scrollbars: their room is kept, whether or not they show ---------- */
+
+.scrollbar-probe { position: absolute; visibility: hidden; width: 100px; height: 100px; overflow-y: scroll; }
+:is(.scroll, .session-list, .settings-side, .menu-list, .navigation-results, .subagents-pane, .import-list, .automation-runs, .cx-sheet-scroll, .provider-list, .mention-list, .select-panel > .choice-menu, .modal, .anchored-popover, .slack-messages, .slack-matches, .file-doc, .file-table, .file-text, .file-html, .artifact-body, .image-gallery, .mermaid-artifact, .markdown-editor, .markdown-editor-source, .markdown-editor-preview, .rv-timeline, .rv-story, .rv-rail, .rv-sheet, .rv-excerpt p, .rv-code, .tool-output, .bubble-code, .install-log, .quote-card-text, .composer > .attachments, .composer textarea) { scrollbar-gutter: stable; }
+/* Centred on the page: the same room on both sides keeps it in the middle. */
+.new { scrollbar-gutter: stable both-edges; }
+.classic-scrollbars *::-webkit-scrollbar { width: 8px; height: 8px; }
+.classic-scrollbars *::-webkit-scrollbar-track, .classic-scrollbars *::-webkit-scrollbar-corner { background: transparent; }
+.classic-scrollbars *::-webkit-scrollbar-thumb { border: 1px solid transparent; border-radius: 4px; background: var(--line-strong) content-box; }
+.classic-scrollbars *::-webkit-scrollbar-thumb:hover { background-color: var(--muted); }
+@supports not selector(::-webkit-scrollbar) {
+  .classic-scrollbars * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+}
+/* The kept room stands in for the padding on that side, so rows and menus stay even. */
+.classic-scrollbars .session-list { padding-right: max(0px, 8px - var(--scrollbar-w)); }
+@media (min-width: 701px) {
+  .classic-scrollbars .settings-side { padding-right: max(0px, 12px - var(--scrollbar-w)); }
+  .classic-scrollbars .anchored-popover { padding-right: max(0px, 8px - var(--scrollbar-w)); }
+  .classic-scrollbars .modal { padding-right: max(0px, 20px - var(--scrollbar-w)); }
 }
 
 /* ---------- motion ---------- */

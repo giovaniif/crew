@@ -16,13 +16,32 @@ describe("Subscriptions page", () => {
     expect(html).toContain("91% used");
   });
 
-  test("an account that needs sign-in offers Sign in, not its last usage, as the popover does", () => {
-    // The last report outlives a lost sign-in (#358); the popover and the trigger hide it.
+  test("a signed-out default login is not listed: it is not a subscription the user has", () => {
     const html = renderToStaticMarkup(<Subscriptions sources={[source(false)]} onManage={() => {}} />);
+    expect(html).not.toContain("Claude · Default");
+    expect(html).toContain("No subscriptions connected");
+  });
+
+  test("an added account that needs sign-in offers Sign in, not its last usage, as the popover does", () => {
+    // The last report outlives a lost sign-in (#358); the popover and the trigger hide it.
+    const work = "acc-work";
+    const signedOut = source(false);
+    const usage = Object.fromEntries(Object.entries(signedOut.usage).map(([, report]) => [work, report]));
+    const html = renderToStaticMarkup(
+      <Subscriptions
+        sources={[{
+          ...signedOut,
+          usage,
+          accounts: [{ id: work, engine: "claude", name: "Work" } as SubscriptionSource["accounts"][number]],
+          engines: { ...signedOut.engines, accounts: { [work]: { installed: true, loggedIn: false } } },
+        }]}
+        onManage={() => {}}
+      />,
+    );
     expect(html).toContain("Needs sign-in");
     expect(html).not.toContain("% used");
     expect(html).toContain("Sign in to see usage");
-    expect(html).toContain('aria-label="Sign in — Claude · Default"');
+    expect(html).toContain('aria-label="Sign in — Claude · Work"');
   });
 
   test("an added account offers Remove; the default login does not", () => {

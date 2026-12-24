@@ -3,38 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, useEscape } from "./App";
 import { ConfirmButton } from "./ConfirmButton";
-import { BRAND_MARKS } from "./connectorBrands";
 import { ServiceTile } from "./ConnectorsPage";
 import { hostName, hostOnline, loginKey, type Actions, type State } from "./store";
 
 const CLOSE = "M18 6 6 18M6 6l12 12";
 const DISMISSED = "crew.github-notice-dismissed";
-
-export function GitHubRow({ state, actions, host }: { state: State; actions: Actions; host: string }) {
-  const [open, setOpen] = useState(false);
-  const github = state.engines[host]?.github;
-  if (!github) return null;
-  const on = github.loggedIn === true;
-  return (
-    <div className="engine-row github-row">
-      <span className="engine-mark">
-        <svg viewBox="0 0 24 24" width={18} height={18} fill="currentColor" aria-hidden="true"><path d={BRAND_MARKS.github} /></svg>
-        <span className={`dot ${on ? "host-dot-ok" : "host-dot-busy"}`} aria-hidden="true" />
-      </span>
-      <strong>GitHub</strong>
-      <span className="muted small">
-        {!github.installed ? "The GitHub CLI (gh) isn't installed" : on ? `connected${github.account ? ` as ${github.account}` : ""}` : github.error ?? "not connected"}
-      </span>
-      {github.installed && (
-        <span className="engine-actions">
-          {on && <Disconnect actions={actions} host={host} />}
-          <button className="btn engine-login" onClick={() => setOpen(true)}>{on ? "Change account" : "Connect GitHub"}</button>
-        </span>
-      )}
-      {open && <GitHubDialog state={state} actions={actions} host={host} onClose={() => setOpen(false)} />}
-    </div>
-  );
-}
 
 function Disconnect({ actions, host }: { actions: Actions; host: string }) {
   return <ConfirmButton text="Disconnect" label="Disconnect GitHub" title="Ends the GitHub login on this host and revokes its token" onConfirm={() => actions.signOut(host, "github")} />;

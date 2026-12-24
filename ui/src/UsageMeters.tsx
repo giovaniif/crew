@@ -90,6 +90,11 @@ export function chipMeter(row: Row): Meter | undefined {
   return [...row.meters].sort((a, b) => b.percent - a.percent)[0];
 }
 
+/** Whether an account is listed, in the bar and on Subscriptions. A harness that is only installed,
+ *  never signed in to, is not a subscription of the user's; an account they
+ *  added themselves stays, to say when it needs sign-in again. */
+export const isConnected = (row: Row) => row.loggedIn !== false || row.account !== null;
+
 type Row = ReturnType<typeof subscriptionRows>[number];
 
 /** The id a row's account has on one of its hosts. */
@@ -136,7 +141,7 @@ export function UsageBar({ sources, selected, onManageAccounts, onManage, onRefr
   onReset(host: string, engine: Engine, account: string, id: string | null): Promise<ResetAnswer>;
 }) {
   const now = useNow();
-  const rows = subscriptionRows(sources, now);
+  const rows = subscriptionRows(sources, now).filter(isConnected);
   const [open, setOpen] = useState<string>();
   const chips = useRef(new Map<string, HTMLButtonElement>());
   const anchor = useRef<HTMLButtonElement | null>(null);
@@ -333,7 +338,7 @@ export function Subscriptions({ sources, onManage, onSignIn, onSignOut, onRemove
   onRemove?(host: string, account: string): void;
 }) {
   const now = useNow();
-  const rows = subscriptionRows(sources, now);
+  const rows = subscriptionRows(sources, now).filter(isConnected);
   return (
     <div className="subscriptions">
       <div className="subscription-columns muted small" aria-hidden="true">
@@ -403,13 +408,13 @@ export function Subscriptions({ sources, onManage, onSignIn, onSignOut, onRemove
       ))}
       {!rows.length && (
         <div className="focused-empty">
-          <strong>No subscription limits reported yet</strong>
-          <p className="muted">Usage appears here when an account reports its plan limits.</p>
+          <strong>No subscriptions connected</strong>
+          <p className="muted">Log in to one, and its plan limits show here.</p>
         </div>
       )}
       <p className="muted small subscription-note">One limit per account, shared across its hosts. {noLimitsNote()}</p>
       <button className="btn-text" onClick={() => onManage()}>
-        Manage engine logins →
+        Add or manage subscriptions →
       </button>
     </div>
   );
