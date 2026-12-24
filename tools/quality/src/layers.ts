@@ -62,7 +62,8 @@ export function readModule(file: string, source: string): Module {
     const from = node.field("source");
     const specifiers = findAll(node, ["export_specifier"]);
     for (const specifier of specifiers) module.exports.add((specifier.field("alias") ?? specifier.field("name"))?.text() ?? "");
-    if (from) module.imports.push({ specifier: unquoted(from), line: lineOf(node), names: specifiers.map((specifier) => specifier.field("name")?.text() ?? "") });
+    if (from)
+      module.imports.push({ specifier: unquoted(from), line: lineOf(node), names: specifiers.map((specifier) => specifier.field("name")?.text() ?? "") });
     if (from && specifiers.length === 0) module.star.push(lineOf(node));
     if (/^export\s+default\b/.test(node.text())) module.exports.add("default");
     const declaration = node.field("declaration");
@@ -183,7 +184,8 @@ export function checkLayers(sources: Map<string, string>): LayerProblem[] {
         continue;
       }
       if (to.crossApi !== null) add(file, found.line, "ui-slices", `${found.specifier} is only for entities/${to.crossApi}`);
-      else if (target.path !== `${unitOf(to)}/index.ts`) add(file, found.line, "ui-public-api", `${found.specifier} reaches inside ${unitOf(to)}: import @/${unitOf(to)}`);
+      else if (target.path !== `${unitOf(to)}/index.ts`)
+        add(file, found.line, "ui-public-api", `${found.specifier} reaches inside ${unitOf(to)}: import @/${unitOf(to)}`);
     }
   }
   for (const cycle of cyclesIn(graph)) add(cycle[0], 1, "ui-cycles", `imports itself through ${[...cycle.slice(1), cycle[0]].join(" -> ")}`);
