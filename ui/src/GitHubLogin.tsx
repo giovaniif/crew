@@ -1,17 +1,14 @@
 // Signing a host in to GitHub: `gh`'s device login (yardd's github.rs), so
 // cloning, pushing and pull requests work without opening a terminal.
 import { useEffect, useRef, useState } from "react";
-import { Icon, useEscape } from "./App";
+import { Icon, REFRESH, useEscape } from "./App";
 import { ConfirmButton } from "./ConfirmButton";
 import { ServiceTile } from "./ConnectorsPage";
+import { HeaderMenu, HeaderMenuItem } from "./HeaderMenu";
 import { hostName, hostOnline, loginKey, type Actions, type State } from "./store";
 
 const CLOSE = "M18 6 6 18M6 6l12 12";
 const DISMISSED = "crew.github-notice-dismissed";
-
-function Disconnect({ actions, host }: { actions: Actions; host: string }) {
-  return <ConfirmButton text="Disconnect" label="Disconnect GitHub" title="Ends the GitHub login on this host and revokes its token" onConfirm={() => actions.signOut(host, "github")} />;
-}
 
 const GITHUB = { id: "github", name: "GitHub", brand: "github" };
 const ABOUT = "Clone, push and open pull requests in every session";
@@ -45,19 +42,18 @@ export function GitHubCard({ state, actions, host }: { state: State; actions: Ac
   }
   return (
     <>
-      <article className="cx-card" aria-label="GitHub">
-        <div className="cx-top">
-          <ServiceTile service={GITHUB} />
-          <span className="cx-state cx-state-ok">Connected</span>
-        </div>
-        <h3 className="cx-name">GitHub</h3>
-        <p className="cx-desc muted">{ABOUT}</p>
-        <div className="cx-foot">
-          <span className="cx-where muted small">{github.account ?? hostName(state, host)}</span>
-          <span className="spacer" />
-          <Disconnect actions={actions} host={host} />
-          <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setOpen(true)}>Change account</button>
-        </div>
+      <article className="cx-card cx-card-small" aria-label="GitHub">
+        <ServiceTile service={GITHUB} size="md" />
+        <span className="cx-avail-text"><strong>GitHub</strong><span className="muted small">{github.account ?? hostName(state, host)}</span></span>
+        <span className="cx-state cx-state-ok"><span className="sr-only">Connected</span></span>
+        <HeaderMenu label="GitHub actions">
+          {(close) => (
+            <>
+              <HeaderMenuItem icon={REFRESH} onClick={() => { close(); setOpen(true); }}>Change account</HeaderMenuItem>
+              <ConfirmButton icon={CLOSE} text="Disconnect" label="Disconnect GitHub" title="Ends the GitHub login on this host and revokes its token" onConfirm={() => { close(); actions.signOut(host, "github"); }} />
+            </>
+          )}
+        </HeaderMenu>
       </article>
       {dialog}
     </>

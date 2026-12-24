@@ -308,7 +308,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                 )}
                 {(connected.length > 0 || github === "connected") && (
                   <Section title="Connected" count={connected.length + (github === "connected" ? 1 : 0)}>
-                    <div className="cx-grid">{github === "connected" && githubCard}{connected.map((s) => <ServiceCard key={s.id} {...cardProps(s)} />)}</div>
+                    <div className="cx-grid">{github === "connected" && githubCard}{connected.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <ConnectedCard key={s.id} {...cardProps(s)} />))}</div>
                   </Section>
                 )}
                 {online && (available.length > 0 || github === "available" || !query.trim()) && (
@@ -463,7 +463,6 @@ function ServiceCard(props: CardProps) {
   // A session waits on it: that is what the card says, whatever else is true of it.
   const waiting = props.asks.length > 0 && state !== "busy" && state !== "bad";
   const label = waiting ? "Asked for" : state === "busy" ? (flow ? "Signing in" : "Connecting") : state === "ok" ? "Connected" : state === "bad" ? "Not working" : null;
-  const own = service.entries.length > 0 && !service.known;
   return (
     <article className={`cx-card ${broken ? "cx-card-bad" : section === "needs" ? "cx-card-asked" : ""}`} aria-label={service.name}>
       <div className="cx-top">
@@ -474,7 +473,7 @@ function ServiceCard(props: CardProps) {
         <button className="cx-open" onClick={props.onOpen} aria-haspopup="dialog">{service.name}</button>
         {widgets && <span className="connector-badge" title="Some of its tools come with a widget, such as a chart, shown in the thread">widgets</span>}
       </h3>
-      {!flow && (broken?.server.error ? <p className="cx-err">{shortError(broken.server.error)}</p> : <p className="cx-desc muted">{service.about || (own ? `${displayName(service.entries[0].server).via}${service.entries[0].server.origin ? ` · ${originHost(service.entries[0].server.origin)}` : ""}` : "")}</p>)}
+      {!flow && (broken?.server.error ? <p className="cx-err">{shortError(broken.server.error)}</p> : <p className="cx-desc muted">{aboutText(service)}</p>)}
       {props.asks.map((a) => (
         <p key={a.requestId} className="cx-asked small">
           <span className="muted">Asked for by</span>
@@ -498,6 +497,34 @@ function ServiceCard(props: CardProps) {
 
 /** "mcp.linear.app" from an origin. */
 const originHost = (origin: string) => origin.replace(/^https?:\/\//, "");
+
+/** What a service is for; one the catalog does not know says where it comes from. */
+function aboutText(service: Service): string {
+  const server = service.entries[0]?.server;
+  if (service.about || service.known || !server) return service.about ?? "";
+  return `${displayName(server).via}${server.origin ? ` · ${originHost(server.origin)}` : ""}`;
+}
+
+/** A service that works needs no more room than one still to be connected: the
+ *  section says it is connected, and its sheet has the rest. */
+function ConnectedCard({ service, accounts, onOpen }: CardProps) {
+  const on = service.entries.some((e) => e.server.status === "connected");
+  const widgets = service.entries.some((e) => e.server.appTools > 0);
+  return (
+    <article className="cx-card cx-card-small" aria-label={service.name}>
+      <ServiceTile service={service} size="md" />
+      <span className="cx-avail-text">
+        <span className="cx-small-name">
+          <strong><button className="cx-open" onClick={onOpen} aria-haspopup="dialog">{service.name}</button></strong>
+          {widgets && <span className="connector-badge" title="Some of its tools come with a widget, such as a chart, shown in the thread">widgets</span>}
+        </span>
+        <span className="muted small">{[aboutText(service), on && whereText(service, accounts)].filter(Boolean).join(" · ")}</span>
+      </span>
+      <span className={`cx-state cx-state-${on ? "ok" : "busy"}`}><span className="sr-only">{on ? "Connected" : "Connecting"}</span></span>
+      <span className="cx-chev" aria-hidden="true"><Icon d={CHEVRON_RIGHT} size={14} /></span>
+    </article>
+  );
+}
 
 function AvailableCard({ service, targets, onConnect, onOpen, accounts }: CardProps) {
   const link = accounts.map((a) => targetFor(service, a)).find((t) => t?.kind === "open");

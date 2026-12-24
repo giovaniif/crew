@@ -73,12 +73,12 @@ rm -rf "$D"
 Viewports: both
 The plug row opens the page. Needs you holds Gmail, Not working with its
 error and Retry. Connected holds chart with the widgets tag, on 2 of the 3
-accounts. Available offers Datadog and Sentry (listed on Claude, signed out),
+accounts, in a card as small as the ones in Available. Available offers Datadog and Sentry (listed on Claude, signed out),
 fake-oauth, the catalog (Linear first of those nobody lists) and "Your own
 server"; GitHub, a ChatGPT app, links to ChatGPT.
 
 ```sh
-yv drive connectors --steps '[{"expect": "role:heading:Connectors"}, {"expect": "css:.cx-card", "count": 2}, {"expect": {"css": "section[aria-label=\"Needs you\"] .cx-card", "hasText": "Gmail"}, "text": "No URL configured for this server"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "text": "Not working"}, {"expect": {"css": "section[aria-label=\"Connected\"] .cx-card", "hasText": "chart"}, "text": "widgets"}, {"expect": {"css": ".cx-card", "hasText": "chart"}, "text": "2 of 3 accounts"}, {"expect": "role:button:Connect Datadog"}, {"expect": "role:button:Connect Sentry"}, {"expect": "role:button:Connect Linear"}, {"expect": "role:button:Connect fake-oauth"}, {"expect": "role:link:Connect GitHub on ChatGPT"}, {"expect": {"css": ".cx-avail", "hasText": "Your own server"}}, {"eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth", "equals": true}, {"shot": "page"}]'
+yv drive connectors --steps '[{"expect": "role:heading:Connectors"}, {"expect": "css:.cx-card", "count": 2}, {"expect": {"css": "section[aria-label=\"Needs you\"] .cx-card", "hasText": "Gmail"}, "text": "No URL configured for this server"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "text": "Not working"}, {"expect": {"css": "section[aria-label=\"Connected\"] .cx-card", "hasText": "chart"}, "text": "widgets"}, {"expect": {"css": ".cx-card", "hasText": "chart"}, "text": "2 of 3 accounts"}, {"eval": "document.querySelector(\"section[aria-label=Connected] .cx-card\").offsetHeight < 100", "equals": true}, {"expect": "role:button:Connect Datadog"}, {"expect": "role:button:Connect Sentry"}, {"expect": "role:button:Connect Linear"}, {"expect": "role:button:Connect fake-oauth"}, {"expect": "role:link:Connect GitHub on ChatGPT"}, {"expect": {"css": ".cx-avail", "hasText": "Your own server"}}, {"eval": "document.documentElement.scrollWidth <= document.documentElement.clientWidth", "equals": true}, {"shot": "page"}]'
 ```
 
 ### all-accounts-render-together

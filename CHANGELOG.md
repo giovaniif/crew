@@ -6,6 +6,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 - **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
 - The bottom bar, Subscriptions and Connectors show only the subscriptions you are signed in to.
+- Connected services are as small as the ones still to connect. GitHub's **Disconnect** and **Change account** are in its **…** menu.
 - A host's **Engine logins** are now called **Subscriptions**, and GitHub is only on Connectors.
 - Scrollbars are slim and their room is always kept, so pages no longer shift when one appears.
 - On a tablet the workspace slides over the conversation instead of replacing it. On a phone, session titles stay readable and nothing runs off the screen.
