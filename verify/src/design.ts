@@ -36,7 +36,7 @@ const BUTTON_CLASSES = [
 
 function fontScale(): Set<string> {
   try {
-    const css = readFileSync(join(ROOT, "ui/src/styles.css"), "utf8");
+    const css = readFileSync(join(ROOT, "ui/src/app/styles/styles.css"), "utf8");
     return new Set([...css.matchAll(/font-size:\s*([0-9.]+px)/g)].map((m) => m[1]));
   } catch {
     return new Set();

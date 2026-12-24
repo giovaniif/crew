@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
-import { AGENT_FACES, AGENT_RGB, avatarSvg } from "../ui/src/faces";
-import type { AgentColor } from "../ui/src/protocol";
+import { AGENT_FACES, AGENT_RGB, avatarSvg } from "../ui/src/entities/agent/lib/faces";
+import type { AgentColor } from "../ui/src/shared/api/protocol";
 
 const output = new URL("../mobile/Crew/Assets.xcassets/AgentFaces.imageset/agent-faces.pdf", import.meta.url).pathname;
 const size = 192;

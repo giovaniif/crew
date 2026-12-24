@@ -1,10 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import data from "../../verify/fixtures/crew-board.json";
-import "../src/styles.css";
-import { BoardDrawing } from "../src/board/BoardDrawing";
-import { layoutBoard } from "../src/board/layout";
-import type { Board } from "../src/board/model";
+import "../src/app/styles/styles.css";
+import { type Board, BoardDrawing, layoutBoard } from "@/entities/board";
 import "./board-preview.css";
 
 const sample = data as Board;

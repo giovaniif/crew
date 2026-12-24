@@ -1,4 +1,5 @@
-import { boardGraphFromMermaid, mermaidLimits } from "../../ui/src/board/mermaidGraph";
+import { boardGraphFromMermaid } from "../../ui/src/entities/board/lib/mermaidGraph";
+import { mermaidLimits } from "../../ui/src/shared/config/mermaid";
 
 const stage = document.getElementById("stage");
 let generation = 0;
