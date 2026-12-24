@@ -1,5 +1,5 @@
-import type { BoardPoint } from "./model";
 import type { BoardLayout, Rect } from "./layout";
+import type { BoardPoint } from "./model";
 import type { RoutedEdge } from "./routing";
 import "./board.css";
 

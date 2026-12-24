@@ -1,5 +1,5 @@
 import type { Board, BoardEdge, BoardGroup, BoardNode, BoardPoint } from "./model";
-import { routeBoardEdges, type RoutedEdge } from "./routing";
+import { type RoutedEdge, routeBoardEdges } from "./routing";
 
 export type Rect = BoardPoint & { width: number; height: number };
 export type PlacedNode = Rect & { node: BoardNode; pinned: boolean; isolated: boolean; prominent: boolean };

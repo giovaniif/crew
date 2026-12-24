@@ -1664,9 +1664,9 @@ async fn a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batc
         (Some("C0INCIDENT"), Some("#incidents"), Some(first.as_str()), Some("TEST-Stranger"))
     );
     let text = msgs[0]["text"].as_str().unwrap();
-    assert!(text.contains(&format!("<watched n=\"1\" from=\"TEST-Stranger\"")) && text.contains(&format!("thread_ts=\"{first}\"")), "{text}");
+    assert!(text.contains("<watched n=\"1\" from=\"TEST-Stranger\"") && text.contains(&format!("thread_ts=\"{first}\"")), "{text}");
     assert!(
-        text.contains(&format!("<watched n=\"2\" from=\"Datadog\""))
+        text.contains("<watched n=\"2\" from=\"Datadog\"")
             && text.contains("repeated=\"1\"")
             && text.contains("[P1] TEST-High error rate on api\nError rate 12%"),
         "{text}"
@@ -1876,7 +1876,7 @@ async fn a_watched_turn_cannot_change_the_agents_setup_or_pass_its_access_on() {
     ask(&mut c, &ada, "TEST-thanks").await;
     c.wait_turn_done(&ada_chat, seq).await;
     let log = std::fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap();
-    assert_eq!(log.lines().filter(|l| l.starts_with("turn permission=")).last(), Some("turn permission=full"), "{log}");
+    assert_eq!(log.lines().rfind(|l| l.starts_with("turn permission=")), Some("turn permission=full"), "{log}");
 }
 
 async fn connect_me(c: &mut Client) {
@@ -2503,7 +2503,7 @@ async fn an_agents_own_slack_app_moves_with_it_and_answers_from_its_host_while_t
     assert!(here["apps"].as_array().unwrap().is_empty(), "{here}");
     let there = std::fs::read_to_string(remote_sb.data().join("slack.json")).unwrap();
     assert!(there.contains("xapp-1-agent-TEST") && there.contains("UOWNER"));
-    assert!(fake.state()["deleted"].as_array().map_or(true, |l| l.is_empty()));
+    assert!(fake.state()["deleted"].as_array().is_none_or(|l| l.is_empty()));
 
     drop(c);
     d.stop();
@@ -2557,7 +2557,7 @@ async fn a_moved_agents_slack_places_and_approvals_stay_on_the_host_they_were_ma
         .await;
     assert!(places_of(&s, &id).is_empty() && places_of(&s, &far).is_empty(), "{s:#}");
     let there: Value = serde_json::from_str(&std::fs::read_to_string(remote_sb.data().join("slack.json")).unwrap()).unwrap();
-    assert!(there["places"].as_array().map_or(true, |l| l.is_empty()) && there["approvals"].as_object().map_or(true, |m| m.is_empty()), "{there:#}");
+    assert!(there["places"].as_array().is_none_or(|l| l.is_empty()) && there["approvals"].as_object().is_none_or(|m| m.is_empty()), "{there:#}");
     let allow = json!({ "op": "session.approve", "sessionId": guest, "requestId": request, "decision": "allow", "ref": "allow" });
     async fn refusal(c: &mut Client, msg: Value) -> String {
         let from = c.mark();

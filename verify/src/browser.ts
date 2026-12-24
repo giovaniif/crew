@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
-import { substitute, loadVars } from "./api";
-import { type Args, DEFAULT_ISO, ensureDir, parseJsonArg, readJson, run, sha256, SHARED, STATE, str } from "./common";
+import { type Browser, type BrowserContext, chromium, type Locator, type Page } from "playwright";
+import { loadVars, substitute } from "./api";
+import { type Args, DEFAULT_ISO, ensureDir, parseJsonArg, readJson, run, SHARED, STATE, sha256, str } from "./common";
 import { type Iso, loadIso } from "./iso";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 
 export const VIEWPORTS = {
   mobile: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },

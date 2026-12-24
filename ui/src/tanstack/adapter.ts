@@ -1,7 +1,7 @@
 import type { ActivityPart, MessagePart, SubagentHandle, SubagentStatus, ToolCallPart, ToolCallState, ToolResultPart, UIMessage } from "@tanstack/ai-client";
 import type { ChatUIHost } from "@tanstack/ai-react/ui";
 import type { ToolItem } from "../protocol";
-import { didNotRun, stepCategory, type ActivityItem, type StepCategory } from "../thread";
+import { type ActivityItem, didNotRun, type StepCategory, stepCategory } from "../thread";
 
 export interface YardToolMetadata {
   tool: ToolItem;

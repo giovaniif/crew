@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Item } from "./protocol";
 import {
-  SILENCE_MS,
-  VOICE_OFF,
   heardText,
   isEcho,
   isStopWord,
@@ -10,11 +8,13 @@ import {
   markEnd,
   noRecognitionText,
   recognitionProblem,
+  SILENCE_MS,
   speakable,
   speechChunks,
+  VOICE_OFF,
+  type VoiceMode,
   voiceCue,
   voiceStep,
-  type VoiceMode,
 } from "./voice";
 
 describe("speakable", () => {

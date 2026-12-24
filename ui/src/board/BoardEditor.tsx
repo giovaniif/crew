@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { type PointerEvent as ReactPointerEvent, useLayoutEffect, useRef, useState } from "react";
 import type { ArtifactViewProps } from "../artifactKinds";
 import { saveFile } from "../filePreview";
-import { excalidrawScene } from "./excalidraw";
 import { BoardDrawing } from "./BoardDrawing";
+import { excalidrawScene } from "./excalidraw";
 import type { BoardLayout } from "./layout";
 import type { Board, BoardPoint } from "./model";
 

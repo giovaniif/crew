@@ -1,12 +1,12 @@
 import type { ComponentType } from "react";
+import { BoardCard, BoardView } from "./board/BoardArtifact";
+import { DesignArtifactCard, DesignView } from "./DesignReview";
+import { ImagesCard, ImagesView } from "./ImageGallery";
+import { MarkdownArtifactView, MarkdownCard } from "./MarkdownEditor";
+import { MermaidCard, MermaidView } from "./MermaidArtifact";
 import type { Artifact, ArtifactKind, ArtifactPatch, ArtifactRef } from "./protocol";
 import type { Actions } from "./store";
-import { DesignArtifactCard, DesignView } from "./DesignReview";
-import { MarkdownCard, MarkdownArtifactView } from "./MarkdownEditor";
-import { MermaidCard, MermaidView } from "./MermaidArtifact";
-import { ImagesCard, ImagesView } from "./ImageGallery";
 import { TodoCard, TodoView } from "./TodoArtifact";
-import { BoardCard, BoardView } from "./board/BoardArtifact";
 
 export interface ArtifactViewProps {
   artifact: Artifact;

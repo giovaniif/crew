@@ -1,5 +1,5 @@
-import type { Choice } from "./sessionDefaults";
 import { ENGINES } from "./engines";
+import type { Choice } from "./sessionDefaults";
 
 export type DefaultTarget = "sessions";
 export interface LaunchDefaults {

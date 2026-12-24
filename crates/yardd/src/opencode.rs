@@ -90,7 +90,7 @@ fn parse_api_models(answer: &Value) -> Vec<Value> {
 }
 
 async fn run(app: &App, account: &str, args: &[&str]) -> std::io::Result<std::process::Output> {
-    let mut cmd = command(app, account).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e.to_string()))?;
+    let mut cmd = command(app, account).map_err(|e| std::io::Error::other(e.to_string()))?;
     cmd.args(args).stdout(Stdio::piped()).stderr(Stdio::null());
     match tokio::time::timeout(Duration::from_secs(60), cmd.output()).await {
         Ok(out) => out,
@@ -451,7 +451,7 @@ fn ways_in(providers: &Value, methods: &Value) -> Vec<Value> {
                     .iter()
                     .enumerate()
                     .filter(|(_, m)| match m["type"].as_str() {
-                        Some("api") => m["prompts"].as_array().map_or(true, |p| p.is_empty()),
+                        Some("api") => m["prompts"].as_array().is_none_or(|p| p.is_empty()),
                         _ => default_inputs(m).is_some(),
                     })
                     .map(|(i, m)| json!({ "index": i, "type": m["type"], "label": m["label"] }))

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { createDesign, designAvailable, designPrompt, type DesignLine } from "./design";
+import { createDesign, type DesignLine, designAvailable, designPrompt } from "./design";
 
 const REAL = readFileSync(new URL("./design.fixture.jsonl", import.meta.url), "utf8")
   .split("\n")

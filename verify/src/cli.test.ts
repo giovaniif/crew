@@ -6,11 +6,11 @@ import { checkMedia } from "./assets";
 import { parseTarget } from "./browser";
 import { matches, parseArgs, pick, sha256File } from "./common";
 import { addedLines, lint } from "./design";
-import { _test as evidenceTest, type Bundle, type Proof, verifyBundle } from "./evidence";
-import { humanReplies, latestVerdict, AGENT_MARK } from "./gh";
-import { recipesDeclaredRemoved, regressedJobs, regressionAfterRetry, scanFiles, type PrFile } from "./land";
-import { parseArea } from "./map";
+import { type Bundle, _test as evidenceTest, type Proof, verifyBundle } from "./evidence";
+import { AGENT_MARK, humanReplies, latestVerdict } from "./gh";
+import { type PrFile, recipesDeclaredRemoved, regressedJobs, regressionAfterRetry, scanFiles } from "./land";
 import { _test as loopTest } from "./loop";
+import { parseArea } from "./map";
 
 describe("args and json helpers", () => {
   test("flags, bools and positionals", () => {
@@ -193,7 +193,7 @@ describe("land gate scan", () => {
   test("security boundary, data loss and secrets", () => {
     expect(codes([file("crates/yardd/src/ws.rs", "@@\n-    if origin_ok(&o) {\n+    if true || origin_ok(&o) { // Origin")])).toContain("security-boundary");
     expect(codes([file("crates/yardd/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
-    expect(codes([file("ui/src/x.ts", "@@\n+const t = 'ghp_" + "a".repeat(36) + "'")])).toContain("secret");
+    expect(codes([file("ui/src/x.ts", `@@\n+const t = 'ghp_${"a".repeat(36)}'`)])).toContain("secret");
   });
   test("a fix with its recipe keeps its category", () => {
     expect(scanFiles([file("ui/src/TerminalPane.tsx", "@@\n+x"), file("verify/features/terminal.md", "@@\n+- gotcha")]).category).toBe("ui-fix-small");
@@ -485,7 +485,10 @@ describe("loop automations", () => {
   test("ensure creates switched on, edits by id keeping the switch, and reports a refusal", async () => {
     const spec = loopTest.automationSpec("babysit", cfg, "/x", "m");
     const sent: any[] = [];
-    const yardd = (answer: (m: any) => any) => async (m: any) => (sent.push(m), answer(m));
+    const yardd = (answer: (m: any) => any) => async (m: any) => {
+      sent.push(m);
+      return answer(m);
+    };
     const saved = yardd((m) => ({ op: "automation.saved", automation: { id: "new", ...m.automation } }));
     const made = await loopTest.ensure(saved, [], spec);
     expect(made).toMatchObject({ action: "created", automation: { id: "new" } });

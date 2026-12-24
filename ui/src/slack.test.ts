@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { AgentEvent, SlackAgentApp, SlackMe, SlackOrigin, SlackView } from "./protocol";
-import { applyEvent } from "./protocol";
-import { allowedSummary, avatarIconSvg, matchingMembers, hostSlack, iconKey, mySteps, sendsIcon, setupSteps, slackStatus, tokensNeeded } from "./slack";
 import { originLabel } from "./agents";
 import { avatarSvg } from "./faces";
+import type { AgentEvent, SlackAgentApp, SlackMe, SlackOrigin, SlackView } from "./protocol";
+import { applyEvent } from "./protocol";
+import { allowedSummary, avatarIconSvg, hostSlack, iconKey, matchingMembers, mySteps, sendsIcon, setupSteps, slackStatus, tokensNeeded } from "./slack";
 import { initial, reduce } from "./store";
 
 const view = (extra: Partial<SlackView> = {}): SlackView => ({ me: null, allowed: [], ...extra });

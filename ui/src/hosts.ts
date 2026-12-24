@@ -1,5 +1,5 @@
+import { ENGINE_LABEL, ENGINES } from "./engines";
 import type { AccountEntry, Engine, EngineState, EngineStates, Host, SessionMeta } from "./protocol";
-import { ENGINES, ENGINE_LABEL } from "./engines";
 import { duration } from "./thread";
 
 export const size = (bytes: number) =>

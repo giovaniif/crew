@@ -9,8 +9,8 @@ import {
   groupMoments,
   momentLabel,
   questionPrompt,
-  replyTo,
   REVIEW_MARK,
+  replyTo,
   shortLabel,
   shownMoment,
 } from "./review";

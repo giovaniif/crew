@@ -1,7 +1,7 @@
 import { useState } from "react";
+import { inMobileApp } from "./mobile";
 import type { AgentEvent, SessionMeta, Status } from "./protocol";
 import { duration } from "./thread";
-import { inMobileApp } from "./mobile";
 
 export type Notice = "approval" | "finished" | "failed";
 

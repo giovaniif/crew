@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import handleCalls from "../../crates/yardd/src/slack/handle-calls.json";
 import type { SlackAgentApp, SlackConversation, SlackMessage } from "./protocol";
 import {
   applyFormat,
@@ -23,7 +24,6 @@ import {
   withoutMateDms,
 } from "./slackInbox";
 import { initial, parseHash, reduce, routeHash } from "./store";
-import handleCalls from "../../crates/yardd/src/slack/handle-calls.json";
 
 const msg = (ts: string, extra: Partial<SlackMessage> = {}): SlackMessage => ({
   ts,

@@ -1,21 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import {
+  type Addition,
   appendToComposer,
-  cleanQuote,
   COMMENTS_HEADER,
+  cleanQuote,
   draftOf,
+  fenceSegments,
   keepDraft,
   onAppend,
   quoteInComposer,
   quoteSegments,
   returnToComposer,
   SELECTION_CAP,
+  snippetBlock,
   splitComments,
   splitQuotes,
   withQuotes,
-  type Addition,
-  snippetBlock,
-  fenceSegments,
 } from "./compose";
 
 describe("cleanQuote", () => {
@@ -118,8 +118,8 @@ describe("comments on parts of an answer", () => {
     expect(splitQuotes(withQuotes(q, "ok"))).toEqual({ quotes: q, text: "ok" });
   });
   test("only a message that starts with the header is read as comments", () => {
-    expect(splitComments("hello\n" + COMMENTS_HEADER)).toBeNull();
-    expect(splitComments(COMMENTS_HEADER + "\n\njust text")).toBeNull();
+    expect(splitComments(`hello\n${COMMENTS_HEADER}`)).toBeNull();
+    expect(splitComments(`${COMMENTS_HEADER}\n\njust text`)).toBeNull();
   });
 });
 

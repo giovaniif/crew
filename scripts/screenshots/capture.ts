@@ -26,7 +26,7 @@ async function create(input: object): Promise<string> {
 }
 const turnDone = (sid: string) => waitFor(`turn of ${sid}`, (m) => m.op === "event" && m.sessionId === sid && m.event?.type === "turn_completed");
 
-const migration = await create({
+const _migration = await create({
   engine: "codex",
   model: "gpt-6.1-terra",
   effort: "medium",

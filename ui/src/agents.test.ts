@@ -1,15 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import type { Agent, SessionMeta } from "./protocol";
 import {
   AGENT_FACES,
-  FACES,
   agentChoice,
   agentOf,
-  blinkDelay,
   agentStatus,
-  agentWhere,
   agentsAttention,
+  agentWhere,
+  blinkDelay,
   cleanName,
+  FACES,
   faceOf,
   handleBase,
   handleFor,
@@ -30,6 +29,7 @@ import {
   relocated,
   runsOn,
 } from "./agents";
+import type { Agent, SessionMeta } from "./protocol";
 import { initial as empty, parseHash, reduce, routeHash } from "./store";
 
 const agent = (id: string, name: string, extra: Partial<Agent> = {}): Agent => ({

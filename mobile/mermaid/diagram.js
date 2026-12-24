@@ -1,5 +1,3 @@
-"use strict";
-
 import { boardGraphFromMermaid, mermaidLimits } from "../../ui/src/board/mermaidGraph";
 
 const stage = document.getElementById("stage");
@@ -27,7 +25,7 @@ const dark = {
   accent: "#64aeff",
 };
 
-globalThis.renderDiagram = async function (source, darkMode) {
+globalThis.renderDiagram = async (source, darkMode) => {
   const request = ++generation;
   let url;
   try {
@@ -66,7 +64,7 @@ globalThis.renderDiagram = async function (source, darkMode) {
   }
 };
 
-globalThis.convertDiagram = function (source) {
+globalThis.convertDiagram = (source) => {
   try {
     return { graph: boardGraphFromMermaid(pele.parse(source, mermaidLimits)) };
   } catch (error) {

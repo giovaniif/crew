@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { prLink } from "./prPeek";
 import type { PrResult } from "./protocol";
+import { prLink } from "./prPeek";
 
 export function SessionPullRequest({
   sessionId,
@@ -30,7 +30,7 @@ export function SessionPullRequest({
         PR #{pr.number}
       </a>
       {onReview && (
-        <button className="btn-text session-review" onClick={onReview} aria-label={`Review pull request #${pr.number}`}>
+        <button type="button" className="btn-text session-review" onClick={onReview} aria-label={`Review pull request #${pr.number}`}>
           Review
         </button>
       )}

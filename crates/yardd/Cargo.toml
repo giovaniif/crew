@@ -3,6 +3,9 @@ name = "yardd"
 version = "0.36.9"
 edition = "2021"
 
+[lints]
+workspace = true
+
 [dependencies]
 anyhow = "1"
 axum = { version = "0.7", features = ["ws"] }

@@ -1,25 +1,25 @@
 import { describe, expect, test } from "bun:test";
-import type { Automation, SessionMeta } from "./protocol";
+import * as A from "./automations";
 import {
-  describeSchedule,
-  describeNext,
+  cardStatus,
   describeLast,
-  runsOf,
+  describeNext,
+  describeSchedule,
   hiddenFromSidebar,
-  runsAttention,
-  scheduleProblem,
-  runTime,
-  runOutcome,
   RUN_LABEL,
-  runSummary,
-  runTag,
   runLabel,
-  stripRuns,
+  runOutcome,
+  runSummary,
+  runsAttention,
+  runsOf,
+  runTag,
+  runTime,
   scheduleLine,
   scheduleParts,
-  cardStatus,
+  scheduleProblem,
+  stripRuns,
 } from "./automations";
-import * as A from "./automations";
+import type { Automation, SessionMeta } from "./protocol";
 import { initial, reduce } from "./store";
 
 const MIN = 60_000;

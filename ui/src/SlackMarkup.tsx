@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { mentionName, parseSlack, unflattenMentions, type SlackNode } from "./slackText";
+import { mentionName, parseSlack, type SlackNode, unflattenMentions } from "./slackText";
 
 export function SlackBody({ text, names, flat }: { text: string; names: Record<string, string>; flat?: boolean }) {
   const nodes = parseSlack(text);

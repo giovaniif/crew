@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import type { ArtifactViewProps } from "./artifactKinds";
-import type { Artifact, DesignPick } from "./protocol";
-import { START_CAMERA, cameraTransform, keyCamera, panCamera, wheelCamera, zoomCamera, type Camera } from "./camera";
+import { type Camera, cameraTransform, keyCamera, panCamera, START_CAMERA, wheelCamera, zoomCamera } from "./camera";
 import { frameLabel } from "./DesignCard";
+import type { Artifact, DesignPick } from "./protocol";
 
 export interface DesignComment {
   id: string;

@@ -19,7 +19,7 @@ export function tooMany(count: number): string | null {
 export const isInlineImage = (mime: string) => ["image/png", "image/jpeg", "image/gif", "image/webp"].includes(mime);
 
 export function pastedFiles(data: { files: ArrayLike<File>; types: readonly string[] } | null): File[] {
-  if (!data || !data.files.length) return [];
+  if (!data?.files.length) return [];
   if (data.types.includes("text/html")) return [];
   return Array.from(data.files);
 }

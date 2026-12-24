@@ -1,5 +1,5 @@
 import { type Args, str } from "./common";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 
 const livePort = () => Number(process.env.YV_NOTIFY_PORT || 47717);
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import data from "../../../verify/fixtures/crew-board.json";
-import { layoutBoard, overlaps, type BoardLayout } from "./layout";
+import { type BoardLayout, layoutBoard, overlaps } from "./layout";
 import type { Board } from "./model";
 
 const crew = data as Board;

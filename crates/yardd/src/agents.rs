@@ -234,7 +234,10 @@ impl Agents {
         let before = list.len();
         list.retain(|a| a.id != RETIRED);
         let handled = give_handles(&mut list);
-        let listed = list.iter_mut().fold(false, |changed, a| crate::scope::with_explicit_list(&a.id, &mut a.mcp) || changed);
+        let mut listed = false;
+        for a in &mut list {
+            listed |= crate::scope::with_explicit_list(&a.id, &mut a.mcp);
+        }
         let (ends, ends_rx) = mpsc::unbounded_channel();
         let pending_file = dir.join("agents-pending.json");
         let pending: Vec<Step> = std::fs::read_to_string(&pending_file).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
@@ -616,7 +619,7 @@ async fn save(app: &Arc<App>, input: &Value) -> Result<Agent> {
         Some(a) => json!(a),
         None => {
             for key in ["name", "engine"] {
-                if obj.get(key).map_or(true, Value::is_null) {
+                if obj.get(key).is_none_or(Value::is_null) {
                     bail!("missing `{key}`");
                 }
             }

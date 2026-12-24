@@ -3,6 +3,7 @@ import type { ReviewData, ReviewHunk, ReviewMoment, SessionMeta } from "./protoc
 import {
   AFTER_REVIEW,
   buildOrder,
+  type Chapter,
   chaptersOf,
   clock,
   commentPrompt,
@@ -10,11 +11,10 @@ import {
   groupMoments,
   momentLabel,
   questionPrompt,
+  type ReviewTarget,
   replyTo,
   rollup,
   shownMoment,
-  type Chapter,
-  type ReviewTarget,
 } from "./review";
 import type { Actions, State } from "./store";
 
@@ -170,7 +170,7 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (e.metaKey || e.ctrlKey || e.altKey || (t && t.closest("input, textarea, [contenteditable]"))) {
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, [contenteditable]")) {
         if (e.key === "Escape") setComposer(null);
         return;
       }
@@ -193,7 +193,7 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
   });
 
   const back = (
-    <button className="btn-text rv-back" onClick={() => actions.go({ page: "session", id: sid })}>
+    <button type="button" className="btn-text rv-back" onClick={() => actions.go({ page: "session", id: sid })}>
       ‹ Session
     </button>
   );
@@ -210,7 +210,7 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
           {error ? (
             <>
               <p>{error}</p>
-              <button className="btn" onClick={load}>
+              <button type="button" className="btn" onClick={load}>
                 Try again
               </button>
             </>
@@ -251,14 +251,14 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
         {back}
         <span className="rv-num">#{pr.number}</span>
         <span className="rv-spacer" />
-        <button className="btn-text rv-sheet-btn" onClick={() => setSheet(true)}>
+        <button type="button" className="btn-text rv-sheet-btn" onClick={() => setSheet(true)}>
           History
         </button>
         <div className="segmented rv-order" role="group" aria-label="Order">
-          <button aria-pressed={order === "story"} onClick={() => setOrder("story")}>
+          <button type="button" aria-pressed={order === "story"} onClick={() => setOrder("story")}>
             Story
           </button>
-          <button aria-pressed={order === "build"} onClick={() => setOrder("build")}>
+          <button type="button" aria-pressed={order === "build"} onClick={() => setOrder("build")}>
             Build order
           </button>
         </div>
@@ -273,7 +273,7 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
             {summary && <p className="rv-summary">{summary}</p>}
             {data.ask?.text && (
               <div className="rv-ask">
-                <button className="rv-link" aria-expanded={askOpen} onClick={() => setAskOpen(!askOpen)}>
+                <button type="button" className="rv-link" aria-expanded={askOpen} onClick={() => setAskOpen(!askOpen)}>
                   Your ask {askOpen ? "▾" : "›"}
                 </button>
                 {askOpen && <blockquote>{data.ask.text}</blockquote>}
@@ -283,7 +283,7 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
               <p className="rv-note muted">
                 {storyNote}
                 {!writing && !data.writing && (
-                  <button className="rv-link" onClick={write}>
+                  <button type="button" className="rv-link" onClick={write}>
                     {storyError || stale ? "Write it" : ""}
                   </button>
                 )}
@@ -339,10 +339,10 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
           {queue.length > 0 && (
             <div className="rv-tray">
               <span>{queue.length} queued</span>
-              <button className="btn-text" onClick={() => setQueue([])}>
+              <button type="button" className="btn-text" onClick={() => setQueue([])}>
                 Discard
               </button>
-              <button className="btn-primary" onClick={sendQueue}>
+              <button type="button" className="btn-primary" onClick={sendQueue}>
                 Send to session
               </button>
             </div>
@@ -400,12 +400,12 @@ function Timeline({
     <div className="rv-tl" ref={timelineRef}>
       {sections.map((s) => (
         <section key={s.key} className={`rv-tl-group ${active === s.key ? "active" : ""}`}>
-          <button className="rv-tl-title" onClick={() => chapters.some((c) => c.key === s.key) && onChapter(s.key)}>
+          <button type="button" className="rv-tl-title" onClick={() => chapters.some((c) => c.key === s.key) && onChapter(s.key)}>
             {s.title}
           </button>
           {s.rows.map((m) => (
             <div key={m.id} id={`rv-m-${m.id}`} className={`rv-tl-row-wrap ${flash === `m${m.id}` ? "flash" : ""}`}>
-              <button className={`rv-tl-row k-${m.kind} ${open === m.id ? "open" : ""}`} title={m.text ?? m.label} onClick={() => onMoment(m)}>
+              <button type="button" className={`rv-tl-row k-${m.kind} ${open === m.id ? "open" : ""}`} title={m.text ?? m.label} onClick={() => onMoment(m)}>
                 <span className="rv-tl-icon" aria-hidden>
                   {ICON[m.kind]}
                 </span>
@@ -443,7 +443,7 @@ function Excerpt({ m, onSession }: { m: ReviewMoment; onSession(): void }) {
       ) : (
         <p className={m.kind === "you" ? "you" : ""}>{m.text ?? m.label}</p>
       )}
-      <button className="rv-link" onClick={onSession}>
+      <button type="button" className="rv-link" onClick={onSession}>
         Open in session ↗
       </button>
     </div>
@@ -468,7 +468,7 @@ function BuildSteps({
   return (
     <div className="rv-steps">
       {rows.map((m) => (
-        <button key={m.id} className={`rv-step k-${m.kind}`} onClick={() => onMoment(m)}>
+        <button type="button" key={m.id} className={`rv-step k-${m.kind}`} onClick={() => onMoment(m)}>
           <span aria-hidden>{ICON[m.kind]}</span> {momentLabel(m)} <span className="rv-tl-time">{clock(m.at)}</span>
         </button>
       ))}
@@ -505,7 +505,7 @@ function ChapterView({
       className={`rv-ch ${open ? "open" : ""} ${flash === chapter.key ? "flash" : ""} kind-${chapter.kind}`}
     >
       <div className="rv-ch-row">
-        <button className="rv-ch-toggle" aria-expanded={open} onClick={onToggle}>
+        <button type="button" className="rv-ch-toggle" aria-expanded={open} onClick={onToggle}>
           <span className="rv-chev" aria-hidden>
             {open ? "▾" : "▸"}
           </span>
@@ -515,10 +515,10 @@ function ChapterView({
           </span>
         </button>
         <span className="rv-actions">
-          <button className="btn-text" onClick={() => onAsk()}>
+          <button type="button" className="btn-text" onClick={() => onAsk()}>
             Ask why
           </button>
-          <button className="btn-text" onClick={() => onComment()}>
+          <button type="button" className="btn-text" onClick={() => onComment()}>
             Comment
           </button>
         </span>
@@ -529,7 +529,7 @@ function ChapterView({
             <p className="rv-why">
               {chapter.why}
               {cite && (
-                <button className="rv-chip" onClick={() => onCite(cite.id)} title={cite.text ?? cite.label}>
+                <button type="button" className="rv-chip" onClick={() => onCite(cite.id)} title={cite.text ?? cite.label}>
                   {clock(cite.at) || "moment"}
                 </button>
               )}
@@ -585,10 +585,10 @@ function HunkView({
                 <span className="mk">{mark === " " ? " " : mark}</span>
                 {l.slice(1)}
                 <span className="ln-actions">
-                  <button aria-label="Comment on this line" onClick={() => onComment(target)}>
+                  <button type="button" aria-label="Comment on this line" onClick={() => onComment(target)}>
                     +
                   </button>
-                  <button aria-label="Ask why about this line" onClick={() => onAsk(target)}>
+                  <button type="button" aria-label="Ask why about this line" onClick={() => onAsk(target)}>
                     ?
                   </button>
                 </span>
@@ -637,15 +637,15 @@ function ComposerView({
         }}
       />
       <div className="rv-composer-row">
-        <button className="btn-text" onClick={onCancel}>
+        <button type="button" className="btn-text" onClick={onCancel}>
           Cancel
         </button>
         {!ask && (
-          <button className="btn" disabled={!composer.text.trim()} onClick={() => onSubmit("queue")}>
+          <button type="button" className="btn" disabled={!composer.text.trim()} onClick={() => onSubmit("queue")}>
             Queue
           </button>
         )}
-        <button className="btn-primary" disabled={!ask && !composer.text.trim()} onClick={() => onSubmit("now")}>
+        <button type="button" className="btn-primary" disabled={!ask && !composer.text.trim()} onClick={() => onSubmit("now")}>
           {ask ? "Ask" : "Send"}
         </button>
       </div>
@@ -698,7 +698,12 @@ function Rail({
   const done = pr.state !== "OPEN";
   return (
     <aside className="rv-rail" aria-label="Status">
-      <button className={`rv-st ${checks[0]}`} aria-expanded={detail === "checks"} onClick={() => setDetail(detail === "checks" ? null : "checks")}>
+      <button
+        type="button"
+        className={`rv-st ${checks[0]}`}
+        aria-expanded={detail === "checks"}
+        onClick={() => setDetail(detail === "checks" ? null : "checks")}
+      >
         <span className="rv-st-icon">{checks[1]}</span>
         {checks[2]}
       </button>
@@ -723,6 +728,7 @@ function Rail({
         {decision}
       </div>
       <button
+        type="button"
         className={`rv-st ${roll.open ? "warn" : ""}`}
         aria-expanded={detail === "threads"}
         onClick={() => setDetail(detail === "threads" ? null : "threads")}
@@ -752,19 +758,19 @@ function Rail({
         ) : confirm ? (
           <div className="rv-confirm">
             <p>Squash and merge #{pr.number}?</p>
-            <button className="btn-primary" disabled={pending === "merge"} onClick={() => run("merge")}>
+            <button type="button" className="btn-primary" disabled={pending === "merge"} onClick={() => run("merge")}>
               {pending === "merge" ? "Merging…" : "Merge"}
             </button>
-            <button className="btn-text" onClick={() => setConfirm(false)}>
+            <button type="button" className="btn-text" onClick={() => setConfirm(false)}>
               Cancel
             </button>
           </div>
         ) : (
           <>
-            <button className="btn" disabled={!!pending || pr.reviewDecision === "APPROVED"} onClick={() => run("approve")}>
+            <button type="button" className="btn" disabled={!!pending || pr.reviewDecision === "APPROVED"} onClick={() => run("approve")}>
               {pending === "approve" ? "Approving…" : "Approve"}
             </button>
-            <button className="btn-primary" disabled={pr.isDraft} onClick={() => setConfirm(true)}>
+            <button type="button" className="btn-primary" disabled={pr.isDraft} onClick={() => setConfirm(true)}>
               Merge
             </button>
           </>

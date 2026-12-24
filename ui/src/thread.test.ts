@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { applyEvent, type AgentEvent, type Item } from "./protocol";
 import type { SessionMeta } from "./protocol";
+import { type AgentEvent, applyEvent, type Item } from "./protocol";
+import * as thread from "./thread";
 import {
   activeToolVerb,
   duration,
@@ -13,11 +14,10 @@ import {
   stillPinned,
   summarize,
   summaryNamesSteps,
-  thoughtLine,
   type ToolItem,
+  thoughtLine,
   type WorkItem,
 } from "./thread";
-import * as thread from "./thread";
 
 const fold = (events: AgentEvent[]): Item[] => events.reduce((acc, ev, i) => applyEvent(acc, ev, i), [] as Item[]);
 const shape = (rows: ReturnType<typeof layout>) =>

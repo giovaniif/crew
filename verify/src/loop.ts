@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync, unlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { cpus, homedir, loadavg } from "node:os";
 import { join } from "node:path";
-import { type Args, matches, nowIso, readJson, REPO, run, SHARED, sleep, str, VERIFY } from "./common";
+import { type Args, matches, nowIso, REPO, readJson, run, SHARED, sleep, str, VERIFY } from "./common";
 import { loadIso } from "./iso";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 
 const KINDS = ["patrol", "maintain", "review", "verify", "babysit"] as const;
 type Kind = (typeof KINDS)[number];
@@ -504,7 +504,7 @@ async function logOf(a: Args): Promise<Result> {
   const { ws } = await live(cfg.yardUrl);
   try {
     const s = sessionsOf(ws).find((x) => x.id === sid);
-    if (!s || !s.title.startsWith("Loop ")) fail("not-a-loop", `${sid} is not a loop session`);
+    if (!s?.title.startsWith("Loop ")) fail("not-a-loop", `${sid} is not a loop session`);
     const from = ws.log.length;
     ws.send({ op: "session.open", sessionId: sid });
     const end = Date.now() + 10000;

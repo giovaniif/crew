@@ -72,7 +72,7 @@ export function parseSlack(text: string): SlackNode[] {
     if (i % 2 === 1 && i < parts.length - 1) {
       out.push({ t: "pre", text: decode(part.replace(/^\n/, "")) });
     } else {
-      const piece = i % 2 === 1 ? "```" + part : part;
+      const piece = i % 2 === 1 ? `\`\`\`${part}` : part;
       out.push(...blocks(piece));
     }
   });
@@ -108,7 +108,7 @@ function blocks(text: string): SlackNode[] {
 }
 
 const MARKS: Record<string, "bold" | "italic" | "strike"> = { "*": "bold", _: "italic", "~": "strike" };
-const BOUNDARY = /[\s.,;:!?()[\]{}'"/\-]/;
+const BOUNDARY = /[\s.,;:!?()[\]{}'"/-]/;
 
 function inline(s: string): SlackNode[] {
   const out: SlackNode[] = [];
@@ -254,7 +254,7 @@ export function mentionParts(text: string): MentionPart[] {
   return parts;
 }
 
-const FLAT_MEMBER = /(^|[\s(\[{])@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/g;
+const FLAT_MEMBER = /(^|[\s([{])@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/g;
 
 export function unflattenMentions(nodes: SlackNode[]): SlackNode[] {
   return nodes.flatMap((n) => {

@@ -241,7 +241,7 @@ async fn a_fresh_context_continues_the_same_conversation() {
     let seq = c.next_seq(&sid);
     assert_eq!(ask(&mut c, &id, "TEST-after the limit", json!({})).await.unwrap(), sid);
     assert_eq!(c.wait_turn_done(&sid, seq).await["status"], "completed");
-    let note = c.events(&sid).into_iter().filter(|e| e["type"] == "note").last().expect("a note");
+    let note = c.events(&sid).into_iter().rfind(|e| e["type"] == "note").expect("a note");
     assert!(note["text"].as_str().unwrap().starts_with("Started a fresh context: the engine's context was full."), "{note}");
     let input = texts(&sb).last().unwrap().clone();
     assert!(input.starts_with("You are Keeper,") && input.contains("TEST-remember"), "{input}");
@@ -330,7 +330,7 @@ async fn a_new_account_in_edit_continues_the_conversation_in_a_fresh_context() {
     let seq = c.next_seq(&sid);
     assert_eq!(ask(&mut c, &id, "TEST-on work", json!({})).await.unwrap(), sid);
     assert_eq!(c.wait_turn_done(&sid, seq).await["status"], "completed");
-    let note = c.events(&sid).into_iter().filter(|e| e["type"] == "note").last().expect("a note");
+    let note = c.events(&sid).into_iter().rfind(|e| e["type"] == "note").expect("a note");
     assert!(note["text"].as_str().unwrap().starts_with("Started a fresh context: its account changed."), "{note}");
     let homes = turn_homes(&sb);
     assert_eq!(homes[0], "");
@@ -738,7 +738,7 @@ async fn a_hub_hands_the_agents_it_kept_to_their_host_once_and_safely() {
     let left = saved_slack(&hub_sb);
     assert!(left["apps"].as_array().unwrap().is_empty(), "{left}");
     assert!(left["threads"].as_array().unwrap().is_empty(), "{left}");
-    assert!(there["threads"].as_array().map_or(true, |l| l.is_empty()), "{there}");
+    assert!(there["threads"].as_array().is_none_or(|l| l.is_empty()), "{there}");
     assert!(backups(&hub_sb, "slack.json") >= 1);
     let first = oldest_backup(&hub_sb, "slack.json");
     assert_eq!(first["apps"][0]["agent"], "g-oncall", "{first}");
@@ -1377,7 +1377,7 @@ async fn a_message_to_a_kept_record_its_host_took_reaches_the_host_s_own() {
     let sid = ask(&mut c, "g-mid", "TEST-who answers?", json!({})).await.expect("the host's own agent answers");
     assert!(sid.starts_with(&format!("{host}~")), "{sid}");
     c.wait_turn_done(&sid, 0).await;
-    assert_eq!(texts(&remote_sb).last().unwrap().contains("TEST-who answers?"), true);
+    assert!(texts(&remote_sb).last().unwrap().contains("TEST-who answers?"));
 }
 
 #[tokio::test]

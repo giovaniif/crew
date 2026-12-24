@@ -1,7 +1,7 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Args, ensureDir, nowIso, ROOT, STATE, str, VERIFY } from "./common";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 
 export const FEATURES = join(VERIFY, "features");
 const RESULTS = join(STATE, "map");
@@ -96,7 +96,7 @@ async function runBlock(code: string, iso: string, timeoutMs: number): Promise<B
   const exit = await p.exited;
   clearTimeout(timer);
   let json: any = null;
-  const objs = out.split(/\n(?=\{\n  "command")/);
+  const objs = out.split(/\n(?=\{\n {2}"command")/);
   try {
     json = JSON.parse(objs[objs.length - 1]);
   } catch {}
@@ -152,7 +152,8 @@ export async function runArea(area: Area, only: string | null, timeoutMs: number
     else results.push({ label: r.label, status, ms, ...(detail ? { problems: detail.json?.problems, tail: detail.tail } : {}) });
   }
   if (runnable) for (const b of area.cleanup) await runBlock(b.code, iso, timeoutMs);
-  const counts = results.reduce((acc: Record<string, number>, r) => ((acc[r.status] = (acc[r.status] ?? 0) + 1), acc), {});
+  const counts = {} as Record<string, number>;
+  for (const r of results) counts[r.status] = (counts[r.status] ?? 0) + 1;
   const record = { area: area.name, at: nowIso(), counts, setupFailed: setupFailed ? setupFailed.tail : null, results };
   ensureDir(RESULTS);
   writeFileSync(join(RESULTS, `${area.name}.json`), JSON.stringify(record, null, 2));

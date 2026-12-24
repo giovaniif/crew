@@ -1,26 +1,26 @@
-import { readOnly, restrictedProfile } from "./restricted";
-import { agentToolsProfile, isOwnTool, SERVER } from "./agentTools";
-import { scopeProfile, type McpScope } from "./scope";
-import { query } from "@anthropic-ai/claude-agent-sdk";
 import { createInterface } from "node:readline";
-import { userMessage } from "./message";
-import { createSubagents } from "./subagents";
-import { describe as describeTool, EDIT_TOOLS, patchFor, resultText, short, toolStarted } from "./tools";
-import { oneShot } from "./oneshot";
-import { ASK_TOOL, answeredInput, questionRequest } from "./questions";
+import { query } from "@anthropic-ai/claude-agent-sdk";
+import { agentToolsProfile, isOwnTool, SERVER } from "./agentTools";
 import { createApps } from "./apps";
 import { connectors } from "./connectors";
-import { fiveHourResumeAt, mergeUsage, type ClaudeUsage } from "./usage";
-import { modeFor, PERMISSION_MODE } from "./permission";
 import { createDesign, DESIGN_ENV, DESIGN_TOOLS, designPrompt } from "./design";
+import { userMessage } from "./message";
+import { oneShot } from "./oneshot";
+import { modeFor, PERMISSION_MODE } from "./permission";
+import { ASK_TOOL, answeredInput, questionRequest } from "./questions";
+import { readOnly, restrictedProfile } from "./restricted";
+import { type McpScope, scopeProfile } from "./scope";
+import { createSubagents } from "./subagents";
+import { describe as describeTool, EDIT_TOOLS, patchFor, resultText, short, toolStarted } from "./tools";
+import { type ClaudeUsage, fiveHourResumeAt, mergeUsage } from "./usage";
 
 type Decision = "allow" | "allow_always" | "deny";
 
-const out = (msg: unknown) => process.stdout.write(JSON.stringify(msg) + "\n");
+const out = (msg: unknown) => process.stdout.write(`${JSON.stringify(msg)}\n`);
 
 const mode = process.argv[2];
 if (mode === "sessions" || mode === "messages" || mode === "usage" || mode === "models" || mode === "reset") {
-  const done = (msg: unknown, code: number) => process.stdout.write(JSON.stringify(msg) + "\n", () => process.exit(code));
+  const done = (msg: unknown, code: number) => process.stdout.write(`${JSON.stringify(msg)}\n`, () => process.exit(code));
   try {
     done(await oneShot(mode, process.argv.slice(3)), 0);
   } catch (error: any) {

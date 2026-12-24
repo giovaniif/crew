@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { encode } from "uqr";
 import { Icon } from "./App";
 import { COPY, copyText } from "./CopyButton";
-import { inMobileApp, mobileHost, mobileLink, phonePageLink, phoneState, testFlightLink, type MobileStatus, type PhoneTarget } from "./mobile";
+import { inMobileApp, type MobileStatus, mobileHost, mobileLink, type PhoneTarget, phonePageLink, phoneState, testFlightLink } from "./mobile";
 
 const PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2";
 const CHECK = "M5 12l5 5 9-11";
@@ -12,7 +12,7 @@ const TYPED = "yard.mobileHost";
 export function MobileSetupButton({ mobile, hostMobile, open }: { mobile: MobileStatus; hostMobile: Record<string, MobileStatus>; open(): void }) {
   if (mobile.configured || Object.values(hostMobile).some((m) => m?.configured) || inMobileApp()) return null;
   return (
-    <button className="btn-icon mobile-setup-button" aria-label="Set up iPhone app" title="Set up iPhone app" onClick={open}>
+    <button type="button" className="btn-icon mobile-setup-button" aria-label="Set up iPhone app" title="Set up iPhone app" onClick={open}>
       <Icon d={PHONE} size={16} />
     </button>
   );
@@ -132,7 +132,7 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
           {!custom && targets.length > 1 && (
             <div className="segmented phone-hosts" role="group" aria-label="Host for the phone">
               {targets.map((t, i) => (
-                <button key={t.origin} aria-pressed={i === choice} onClick={() => setChoice(i)}>
+                <button type="button" key={t.origin} aria-pressed={i === choice} onClick={() => setChoice(i)}>
                   {t.hostName}
                 </button>
               ))}
@@ -167,7 +167,7 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
                 </p>
               )}
               {picked && (
-                <button className="btn-text" onClick={() => setEditing(false)}>
+                <button type="button" className="btn-text" onClick={() => setEditing(false)}>
                   Use {picked.hostName}’s address
                 </button>
               )}
@@ -175,12 +175,13 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
           ) : (
             <div className="phone-address">
               <code title={origin ?? ""}>{origin}</code>
-              <button className="btn-text phone-copy" onClick={copy} aria-label="Copy address">
+              <button type="button" className="btn-text phone-copy" onClick={copy} aria-label="Copy address">
                 <Icon d={copied ? CHECK : COPY} size={13} />
                 {copied ? "Copied" : "Copy"}
               </button>
               <span className="spacer" />
               <button
+                type="button"
                 className="btn-text"
                 onClick={() => {
                   setEditing(true);

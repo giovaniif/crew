@@ -222,7 +222,7 @@ mod tests {
     fn the_prompt_lists_attachment_paths() {
         let a = json!({ "path": "/d/attachments/a1/notes.txt", "mime": "text/plain", "size": 2048 });
         assert_eq!(prompt_text("hi", &[]), "hi");
-        assert_eq!(prompt_text("hi", &[a.clone()]), "hi\n\nAttached files:\n- /d/attachments/a1/notes.txt (text/plain, 2 KB)");
+        assert_eq!(prompt_text("hi", std::slice::from_ref(&a)), "hi\n\nAttached files:\n- /d/attachments/a1/notes.txt (text/plain, 2 KB)");
         assert_eq!(prompt_text("", &[a]), "Attached files:\n- /d/attachments/a1/notes.txt (text/plain, 2 KB)");
     }
 }

@@ -4,7 +4,7 @@ import { ownToolLabel } from "./agentTools";
 export const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
 export const short = (s: unknown, n = 160) => {
   const text = typeof s === "string" ? s : JSON.stringify(s ?? "");
-  return text.length > n ? text.slice(0, n) + "…" : text;
+  return text.length > n ? `${text.slice(0, n)}…` : text;
 };
 const rel = (cwd: string, p: unknown) => {
   if (typeof p !== "string") return "";
@@ -78,10 +78,10 @@ export function replacePatch(oldText: unknown, newText: unknown): string {
     endB--;
   }
   return [
-    ...a.slice(Math.max(0, start - 2), start).map((l) => " " + l),
-    ...a.slice(start, endA).map((l) => "-" + l),
-    ...b.slice(start, endB).map((l) => "+" + l),
-    ...a.slice(endA, endA + 2).map((l) => " " + l),
+    ...a.slice(Math.max(0, start - 2), start).map((l) => ` ${l}`),
+    ...a.slice(start, endA).map((l) => `-${l}`),
+    ...b.slice(start, endB).map((l) => `+${l}`),
+    ...a.slice(endA, endA + 2).map((l) => ` ${l}`),
   ]
     .slice(0, 200)
     .join("\n");

@@ -1,50 +1,49 @@
-import { SelectPicker } from "./SelectPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Automation, AutomationWindow, Engine, Permission, Schedule, SessionMeta } from "./protocol";
-import { branchKey, homeOn, hostName, hostOf, hostOnline, modelsOn, usageOn, type Actions, type State } from "./store";
-import {
-  cardStatus,
-  describeSchedule,
-  runLabel,
-  usageCaps,
-  runOutcome,
-  runsOf,
-  runSummary,
-  runTook,
-  RUN_LABEL,
-  scheduleParts,
-  scheduleProblem,
-  stripRuns,
-  type CardStatus,
-  type RunOutcome,
-} from "./automations";
-import { duration } from "./thread";
-import { ENGINE_NAME, pickerEngines } from "./engines";
-import { metersFor } from "./usage";
-import { ConnectorPicker } from "./ConnectorPicker";
-import { DEFAULT_ACCOUNT } from "./accounts";
 import { AnchoredPopover } from "./AnchoredPopover";
-import { SessionLinkMenu } from "./SessionLinks";
 import {
   BranchPicker,
   CLOCK,
   Cloud,
+  EffortPicker,
+  effortFor,
   FolderPicker,
   HostPicker,
   Icon,
+  isAgentHome,
+  loadChoice,
   MenuButton,
-  EffortPicker,
-  ModelPicker,
   MORE,
-  PERMISSIONS,
+  ModelPicker,
   PermissionPicker,
   PIN,
   PLUS,
-  effortFor,
-  loadChoice,
-  isAgentHome,
   readRecent,
 } from "./App";
+import { DEFAULT_ACCOUNT } from "./accounts";
+import {
+  type CardStatus,
+  cardStatus,
+  describeSchedule,
+  RUN_LABEL,
+  type RunOutcome,
+  runLabel,
+  runOutcome,
+  runSummary,
+  runsOf,
+  runTook,
+  scheduleParts,
+  scheduleProblem,
+  stripRuns,
+  usageCaps,
+} from "./automations";
+import { ConnectorPicker } from "./ConnectorPicker";
+import { pickerEngines } from "./engines";
+import type { Automation, AutomationWindow, Permission, Schedule, SessionMeta } from "./protocol";
+import { SelectPicker } from "./SelectPicker";
+import { SessionLinkMenu } from "./SessionLinks";
+import { type Actions, branchKey, homeOn, hostName, hostOf, hostOnline, modelsOn, type State, usageOn } from "./store";
+import { duration } from "./thread";
+import { metersFor } from "./usage";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const STRIP = 10;
@@ -99,13 +98,14 @@ function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: st
         setLinks(true);
       }}
     >
-      <button className="btn-quiet automation-run" title={run.title} onClick={() => actions.go({ page: "session", id: run.id })}>
+      <button type="button" className="btn-quiet automation-run" title={run.title} onClick={() => actions.go({ page: "session", id: run.id })}>
         <Mark kind={outcome} />
         <span className="automation-run-when">{when}</span>
         <span className={`automation-run-outcome run-${outcome}`}>{RUN_LABEL[outcome]}</span>
         <span className="automation-run-time">{duration(runTook(run, now))}</span>
       </button>
       <button
+        type="button"
         className="btn-icon automation-pin"
         aria-label={run.pinned ? `Run ${when} is pinned` : `Pin run ${when}`}
         title={run.pinned ? "Pinned: it is in the sidebar" : "Pin: bring it back to the sidebar"}
@@ -115,6 +115,7 @@ function RunRow({ run, name, state, actions, now }: { run: SessionMeta; name: st
         <Icon d={PIN} size={13} />
       </button>
       <button
+        type="button"
         ref={more}
         className="btn-icon automation-run-actions"
         aria-label={`Linked sessions for run ${when}`}
@@ -169,6 +170,7 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
         {host !== "local" && <Cloud size={13} label={`Runs on ${hostName(state, host)}`} />}
         <span className="spacer" />
         <button
+          type="button"
           className="switch"
           role="switch"
           aria-checked={a.enabled}
@@ -185,7 +187,12 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
         <span className="automation-when-next">{` · ${next}`}</span>
       </div>
       {status.runId ? (
-        <button className={`btn-quiet ${statusClass}`} title={`${status.title}. Open it`} onClick={() => actions.go({ page: "session", id: status.runId! })}>
+        <button
+          type="button"
+          className={`btn-quiet ${statusClass}`}
+          title={`${status.title}. Open it`}
+          onClick={() => actions.go({ page: "session", id: status.runId! })}
+        >
           {statusBody}
         </button>
       ) : (
@@ -204,6 +211,7 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
             const summary = runSummary(r, now, a.name);
             return (
               <button
+                type="button"
                 key={r.id}
                 className="btn-icon run-mark"
                 aria-label={`Open run ${summary}`}
@@ -218,6 +226,7 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
         <span className="spacer" />
         {runs.length > 0 && (
           <button
+            type="button"
             className="btn-icon"
             aria-label={`Runs: ${a.name}`}
             aria-expanded={open}
@@ -227,10 +236,18 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
             <Icon d={LIST} size={14} />
           </button>
         )}
-        <button className="btn-icon" aria-label={`Run now: ${a.name}`} title={starting ? "Starting" : "Run now"} disabled={!online || starting} onClick={run}>
+        <button
+          type="button"
+          className="btn-icon"
+          aria-label={`Run now: ${a.name}`}
+          title={starting ? "Starting" : "Run now"}
+          disabled={!online || starting}
+          onClick={run}
+        >
           <Icon d={PLAY} size={14} />
         </button>
         <button
+          type="button"
           className="btn-icon"
           aria-label={`Edit: ${a.name}`}
           title="Edit"
@@ -263,7 +280,7 @@ export function AutomationsPage({ state, actions }: { state: State; actions: Act
         <MenuButton />
         <h1>Automations</h1>
         <span className="spacer" />
-        <button className="btn" onClick={() => actions.go({ page: "automation", host: "local", id: "new" })}>
+        <button type="button" className="btn" onClick={() => actions.go({ page: "automation", host: "local", id: "new" })}>
           <Icon d={PLUS} size={13} />
           New automation
         </button>
@@ -297,7 +314,6 @@ export function AutomationsPage({ state, actions }: { state: State; actions: Act
   );
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
 const percent = (text: string): number | null => (text.trim() === "" ? null : Number(text));
 
 export function AutomationForm({ state, actions, host: host0, id }: { state: State; actions: Actions; host: string; id: string }) {
@@ -565,6 +581,7 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
                     <div className="row automation-days" role="group" aria-label="Window start days">
                       {DAYS.map((d, i) => (
                         <button
+                          type="button"
                           key={d}
                           className="btn-text"
                           aria-label={`Window starts on ${d}`}

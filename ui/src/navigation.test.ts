@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { SessionMeta } from "./protocol";
 import { historyShortcut, navigationEntries, navigationShortcut, selectedIndex } from "./navigation";
+import type { SessionMeta } from "./protocol";
 
 const session = (id: string, patch: Partial<SessionMeta> = {}): SessionMeta => ({
   id,

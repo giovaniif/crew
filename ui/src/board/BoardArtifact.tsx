@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Artifact, ArtifactRef } from "../protocol";
 import type { ArtifactViewProps } from "../artifactKinds";
-import { BoardEditor } from "./BoardEditor";
+import type { Artifact, ArtifactRef } from "../protocol";
 import { BoardDrawing } from "./BoardDrawing";
-import { layoutBoard, type BoardLayout } from "./layout";
+import { BoardEditor } from "./BoardEditor";
+import { type BoardLayout, layoutBoard } from "./layout";
 import type { Board } from "./model";
 
 function boardOf(artifact: Artifact | undefined): Board | undefined {

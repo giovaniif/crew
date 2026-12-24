@@ -26,7 +26,7 @@ export function readJson<T = any>(path: string, fallback?: T): T {
 }
 
 export function writeJson(path: string, value: unknown) {
-  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 export const sha256 = (data: string | Buffer) => createHash("sha256").update(data).digest("hex");

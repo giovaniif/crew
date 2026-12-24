@@ -1,5 +1,5 @@
 import { parseArgs } from "./common";
-import { Fail, print, Usage, type Result } from "./out";
+import { Fail, print, type Result, Usage } from "./out";
 
 const HELP = `verify/yv <command> [args]   (every command prints one JSON object)
 

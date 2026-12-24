@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import * as U from "./usage";
-import * as M from "./UsageMeters";
 import type { SubscriptionSource } from "./UsageMeters";
+import * as M from "./UsageMeters";
+import * as U from "./usage";
 
 const { metersFor, noLimitsNote, reportsLimits } = U;
 const fullResets = (...a: Parameters<typeof U.fullResets>) => U.fullResets(...a);

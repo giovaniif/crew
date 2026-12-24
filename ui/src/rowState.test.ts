@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionMeta } from "./protocol";
-import { ROW_LABEL, markSeen, rowState } from "./rowState";
+import { markSeen, ROW_LABEL, rowState } from "./rowState";
 
 const meta = (patch: Partial<SessionMeta>): SessionMeta =>
   ({

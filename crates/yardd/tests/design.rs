@@ -226,7 +226,7 @@ async fn a_codex_session_offers_a_claude_design_and_the_owner_decides() {
     let seq = c.next_seq(&parent);
     c.send(json!({ "op": "session.send", "sessionId": parent, "text": marker("design_with_claude", json!({ "brief": "TEST-settings page" })) })).await;
     c.wait_turn_done(&parent, seq).await;
-    let card = c.events(&parent).into_iter().filter(|e| e["type"] == "design_request").last().unwrap();
+    let card = c.events(&parent).into_iter().rfind(|e| e["type"] == "design_request").unwrap();
     assert_eq!(card["sizes"], json!(["desktop", "iphone"]), "both sizes unless the agent names them");
     assert_eq!(card["directions"], 2);
     let id2 = card["requestId"].as_str().unwrap().to_string();
@@ -405,7 +405,7 @@ async fn each_round_is_a_design_artifact_and_comments_carry_over() {
     assert_eq!(data["rounds"].as_array().map(Vec::len), Some(2), "{got}");
     assert_eq!(data["comments"], json!([comment]), "the comment carries over: {got}");
     assert_eq!(got["artifact"]["summary"], "R2 · 2 frames");
-    let turn = c.events(&sid).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
+    let turn = c.events(&sid).into_iter().rfind(|e| e["type"] == "user_message").unwrap();
     assert!(turn["text"].as_str().unwrap().contains("TEST-quieter total"), "{turn}");
 }
 
@@ -436,7 +436,7 @@ async fn picking_a_direction_hands_its_spec_and_frames_back_to_the_parent() {
     c.send(json!({ "op": "design.pick", "sessionId": sid, "direction": "B", "round": 1 })).await;
     c.wait_turn_done(&sid, seq).await;
     let spec = format!("{repo}/.crew/design/{sid}/spec-B.md");
-    let asked = c.events(&sid).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
+    let asked = c.events(&sid).into_iter().rfind(|e| e["type"] == "user_message").unwrap();
     assert!(asked["text"].as_str().unwrap().contains(&spec), "{asked}");
 
     let handback = c.wait_for("the hand-back", |m| m["op"] == "event" && m["sessionId"] == parent.as_str() && m["event"]["type"] == "design_handback").await;
@@ -455,7 +455,7 @@ async fn picking_a_direction_hands_its_spec_and_frames_back_to_the_parent() {
 
     let from = handback["seq"].as_u64().unwrap();
     c.wait_turn_done(&parent, from).await;
-    let told = c.events(&parent).into_iter().filter(|e| e["type"] == "user_message").last().unwrap();
+    let told = c.events(&parent).into_iter().rfind(|e| e["type"] == "user_message").unwrap();
     let text = told["text"].as_str().unwrap();
     assert_eq!(told["origin"]["kind"], "design", "{told}");
     for part in [

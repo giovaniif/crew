@@ -39,7 +39,7 @@ function envOf(server) {
 
 export async function callTools(server, calls) {
   const dir = process.env.FAKE_CODEX_DIR;
-  const log = (row) => dir && appendFileSync(`${dir}/agent-tools.jsonl`, JSON.stringify(row) + "\n");
+  const log = (row) => dir && appendFileSync(`${dir}/agent-tools.jsonl`, `${JSON.stringify(row)}\n`);
   if (!server?.command) {
     const results = calls.map((c) => ({ ...c, text: "no crew server was given to this session", isError: true, missing: true }));
     for (const r of results) log(r);
@@ -65,13 +65,13 @@ export async function callTools(server, calls) {
     new Promise((resolve) => {
       const id = next++;
       waiting.set(id, resolve);
-      child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method, params }) + "\n");
+      child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id, method, params })}\n`);
     });
   const results = [];
   try {
     const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "fake-engine", version: "0" } });
     if (init.error) throw new Error(init.error.message);
-    child.stdin.write(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) + "\n");
+    child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
     const listed = await rpc("tools/list", {});
     const names = (listed.result?.tools ?? []).map((t) => t.name);
     log({ listed: names, messageAgent: listed.result?.tools?.find((t) => t.name === "message_agent")?.description ?? null });

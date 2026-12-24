@@ -1,8 +1,8 @@
-import { query } from "@anthropic-ai/claude-agent-sdk";
 import { createInterface } from "node:readline";
+import { query } from "@anthropic-ai/claude-agent-sdk";
 import { summarize } from "./mcp";
 
-const out = (msg: unknown) => process.stdout.write(JSON.stringify(msg) + "\n");
+const out = (msg: unknown) => process.stdout.write(`${JSON.stringify(msg)}\n`);
 
 const SETTLE_MS = 15_000;
 const AUTH_WAIT_MS = 10 * 60_000;

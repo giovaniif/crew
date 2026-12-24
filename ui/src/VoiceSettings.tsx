@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { VoiceInfo, VoiceModel } from "./protocol";
-import { hostName, hostOnline, type Actions, type State, type VoiceChange } from "./store";
 import { HostPicker } from "./App";
+import type { VoiceInfo, VoiceModel } from "./protocol";
+import { loadReading, type ReadingChoice, saveReading, type VoiceLike, voicesFor } from "./readingVoice";
 import { SelectPicker } from "./SelectPicker";
-import { loadReading, saveReading, voicesFor, type ReadingChoice, type VoiceLike } from "./readingVoice";
+import { type Actions, hostName, hostOnline, type State, type VoiceChange } from "./store";
 
 export const LANGUAGES: readonly { value: string; label: string }[] = [
   { value: "auto", label: "Detect automatically (slower)" },
@@ -181,11 +181,23 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
                 ) : active ? (
                   <span className="muted small voice-in-use">In use</span>
                 ) : m.installed ? (
-                  <button className="btn" disabled={voice.fixed.model} aria-label={`Use ${m.name}`} onClick={() => void load(host, { model: m.file })}>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={voice.fixed.model}
+                    aria-label={`Use ${m.name}`}
+                    onClick={() => void load(host, { model: m.file })}
+                  >
                     Use
                   </button>
                 ) : (
-                  <button className="btn" disabled={!!voice.download} aria-label={`Download ${m.name}`} onClick={() => void load(host, { download: m.file })}>
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={!!voice.download}
+                    aria-label={`Download ${m.name}`}
+                    onClick={() => void load(host, { download: m.file })}
+                  >
                     Download
                   </button>
                 )}

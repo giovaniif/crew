@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { HINT, MIN_TURN_MS, StatusWatcher, plainLine, shouldNotify, statusNotice, noticeText, switchState } from "./notify";
+import { HINT, MIN_TURN_MS, noticeText, plainLine, StatusWatcher, shouldNotify, statusNotice, switchState } from "./notify";
 import type { SessionMeta } from "./protocol";
 
 const on = { enabled: true, focused: false, openSessionId: null as string | null };

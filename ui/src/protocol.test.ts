@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { applyEvent, type AgentEvent, type ArtifactRef, type Item } from "./protocol";
+import { type AgentEvent, type ArtifactRef, applyEvent, type Item } from "./protocol";
 
 const fold = (events: AgentEvent[], items: Item[] = [], first = 0): Item[] => events.reduce((acc, ev, i) => applyEvent(acc, ev, first + i), items);
 

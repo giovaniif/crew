@@ -272,7 +272,7 @@ pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings
     }
 
     let mut rows: Vec<(String, SessionUse)> = usage.into_iter().collect();
-    rows.sort_by(|a, b| b.1.mem.cmp(&a.1.mem));
+    rows.sort_by_key(|row| std::cmp::Reverse(row.1.mem));
     let rows: Vec<Value> = rows.iter().map(|(sid, u)| json!({ "id": sid, "cpuCores": u.cpu / 100.0, "memBytes": u.mem })).collect();
     let inner = guard.inner.lock().unwrap();
     let queued: Vec<Value> = inner.queue.iter().map(|(sid, reason)| json!({ "id": sid, "reason": reason })).collect();

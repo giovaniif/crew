@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { connectorOn, displayName, pickableConnectors, shortError, toggleConnector } from "./connectors";
 import type { ConnectorEngine, Engine } from "./protocol";
-import { hostOnline, mcpKey, type Actions, type State } from "./store";
+import { type Actions, hostOnline, mcpKey, type State } from "./store";
 
 const OWN_ENGINES: Engine[] = ["claude", "codex"];
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { chipMeter, subscriptionRows, type SubscriptionSource } from "./UsageMeters";
+import { chipMeter, type SubscriptionSource, subscriptionRows } from "./UsageMeters";
 
 const NOW = 1_800_000_000_000;
 const at = (ms: number) => Math.floor(ms / 1000);

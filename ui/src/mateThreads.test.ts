@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mateThreads, placeKind, placeLabel, placeRoute, threadTitle, threadPreview } from "./mateThreads";
+import { mateThreads, placeKind, placeLabel, placeRoute, threadPreview, threadTitle } from "./mateThreads";
 import type { SlackPlace } from "./protocol";
 
 const place = (key: string, agentId: string, at: number, name = "#eng-alerts"): SlackPlace => ({ key, agentId, sessionId: `s-${key}`, name, at });

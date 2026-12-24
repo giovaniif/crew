@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Host, PressureEpisode } from "./protocol";
 import { episodeLength, episodePeaks, mergePages, stallNote } from "./pressure";
+import type { Host, PressureEpisode } from "./protocol";
 
 const GB = 1024 ** 3;
 const episode = (over: Partial<PressureEpisode> = {}): PressureEpisode => ({

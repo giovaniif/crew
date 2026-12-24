@@ -24,7 +24,7 @@ export function promptText(text: string, attachments: Attachment[], notes: Map<s
     return `- ${a.path} (${a.mime}, ${humanSize(a.size)})${note ? `: ${note}` : ""}`;
   });
   const head = text.trimEnd();
-  return `${head ? head + "\n\n" : ""}Attached files:\n${lines.join("\n")}`;
+  return `${head ? `${head}\n\n` : ""}Attached files:\n${lines.join("\n")}`;
 }
 
 export function userMessage(text: string, attachments: Attachment[] = [], read: (path: string) => Buffer = (p) => readFileSync(p)) {

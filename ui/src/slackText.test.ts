@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { emojiChar, mentionName, mentionedIds, mentionParts, parseSlack, plainSlack, unflattenMentions, watchedNotice } from "./slackText";
+import { emojiChar, mentionedIds, mentionName, mentionParts, parseSlack, plainSlack, unflattenMentions, watchedNotice } from "./slackText";
 
 describe("Slack markup", () => {
   test("reads bold, italics, strikes and code, not mid-word marks", () => {

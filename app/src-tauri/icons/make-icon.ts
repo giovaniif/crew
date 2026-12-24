@@ -1,5 +1,5 @@
-import { deflateSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 
 const SIZE = 1024;
 const SS = 3;

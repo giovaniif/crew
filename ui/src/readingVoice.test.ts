@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readingFor, voiceLanguage, voicesFor, type VoiceLike } from "./readingVoice";
-import { LANGUAGES, modelsFor } from "./VoiceSettings";
 import type { VoiceModel } from "./protocol";
+import { readingFor, type VoiceLike, voiceLanguage, voicesFor } from "./readingVoice";
+import { LANGUAGES, modelsFor } from "./VoiceSettings";
 
 const v = (name: string, lang: string, localService = true): VoiceLike => ({ voiceURI: `uri:${name}`, name, lang, localService });
 const voices = [v("Samantha", "en-US"), v("Google português do Brasil", "pt-BR", false), v("Luciana", "pt-BR"), v("Joana", "pt_PT"), v("Monica", "es-ES")];

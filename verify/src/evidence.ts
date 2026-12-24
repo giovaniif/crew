@@ -1,7 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { type Args, git, gitOut, headState, mergeBase, nowIso, readJson, REPO, ROOT, run, sha256File, str, VERIFY, writeJson } from "./common";
-import { fail, type Problem, Usage, type Result } from "./out";
+import { type Args, git, gitOut, headState, mergeBase, nowIso, REPO, ROOT, readJson, run, sha256File, str, VERIFY, writeJson } from "./common";
+import { fail, type Problem, type Result, Usage } from "./out";
 
 export const REFS = ["base", "head"] as const;
 export const KINDS = ["repro", "fix", "test", "design", "regression", "note"] as const;
@@ -374,7 +374,7 @@ export function markdown(dir: string, urls: Record<string, string> = {}): string
     "",
     `**Claim:** ${b.claim}`,
     "",
-    `Base \`${b.base.slice(0, 7)}\` → head \`${b.head.slice(0, 7)}\`. Evidence bundle: ${urls["bundle.json"] ? `[bundle.json](${urls["bundle.json"]})` : "`" + dir + "`"}`,
+    `Base \`${b.base.slice(0, 7)}\` → head \`${b.head.slice(0, 7)}\`. Evidence bundle: ${urls["bundle.json"] ? `[bundle.json](${urls["bundle.json"]})` : `\`${dir}\``}`,
     "",
     "| Rule | Result |",
     "|---|---|",
@@ -443,7 +443,7 @@ async function fetchBundle(url: string, dir: string): Promise<Result> {
     return Buffer.from(await r.arrayBuffer());
   };
   const bundle: Bundle = JSON.parse((await get(url)).toString());
-  writeFileSync(file(dir), JSON.stringify(bundle, null, 2) + "\n");
+  writeFileSync(file(dir), `${JSON.stringify(bundle, null, 2)}\n`);
   const listing = url.replace(/[^/]+$/, "");
   const commit = url.split("/")[5];
   const tree = JSON.parse(run(["gh", "api", `repos/${REPO}/git/trees/${commit}?recursive=1`]).out || "{}");

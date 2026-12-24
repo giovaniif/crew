@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { splitRow, blockSegments, fencedBlocks } from "./markdown";
+import { blockSegments, fencedBlocks, splitRow } from "./markdown";
 
 describe("fencedBlocks", () => {
   test("keeps surrounding prose and recognises a complete Mermaid fence", () => {

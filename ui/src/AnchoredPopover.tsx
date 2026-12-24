@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
+import { createContext, type ReactNode, type RefObject, useContext, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 const Depth = createContext(0);
@@ -24,8 +24,8 @@ export function AnchoredPopover({
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
-  const escape = useRef(onEscape);
-  escape.current = onEscape;
+  const escapeRef = useRef(onEscape);
+  escapeRef.current = onEscape;
   const rowMenu = variant === "row-menu";
   const usage = variant === "usage-popover";
   useLayoutEffect(() => {
@@ -81,7 +81,7 @@ export function AnchoredPopover({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        (escape.current ?? close.current)();
+        (escapeRef.current ?? close.current)();
         return;
       }
       const active = document.activeElement;
@@ -98,7 +98,7 @@ export function AnchoredPopover({
       if (active instanceof HTMLInputElement || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
       const options = focusable.filter((item) => item.matches("[role=menuitem], [role=menuitemradio], .picker-item, .picker-fold, .setup-options button"));
       if (!options.length) return;
-      const index = options.findIndex((item) => item === active);
+      const index = options.indexOf(active);
       const next =
         event.key === "Home"
           ? 0

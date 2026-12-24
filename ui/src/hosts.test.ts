@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { AccountEntry, Host, SessionMeta } from "./protocol";
 import { engineGlance, sessionGlance, stateText } from "./hosts";
+import type { AccountEntry, Host, SessionMeta } from "./protocol";
 
 const MB = 1024 ** 2;
 const host = (sessions: Host["sessions"] = []): Host => ({

@@ -1,5 +1,5 @@
-import type { Route } from "./store";
 import type { SlackAgentApp, SlackConversation, SlackMessage, SlackPage, SlackPlace } from "./protocol";
+import type { Route } from "./store";
 
 export const pageKey = (team: string, channel: string, thread?: string | null) => (thread ? `${team}/${channel}/${thread}` : `${team}/${channel}`);
 

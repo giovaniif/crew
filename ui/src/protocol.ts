@@ -1086,7 +1086,8 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
       let resolved: Extract<Item, { kind: "approval" }> | undefined;
       const next = items.map((it, i) => {
         if (i >= from && it.kind === "approval" && it.requestId === ev.requestId) {
-          return (resolved = { ...it, decision: ev.decision, ...(ev.at != null ? { answeredAt: ev.at } : {}), ...(ev.answers ? { answers: ev.answers } : {}) });
+          resolved = { ...it, decision: ev.decision, ...(ev.at != null ? { answeredAt: ev.at } : {}), ...(ev.answers ? { answers: ev.answers } : {}) };
+          return resolved;
         }
         return it;
       });

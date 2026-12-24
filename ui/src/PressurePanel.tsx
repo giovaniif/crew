@@ -1,6 +1,6 @@
-import type { Host, PressureEpisode } from "./protocol";
 import { ENGINE_NAME } from "./engines";
-import { episodeLength, episodePeaks, episodeStart, mergePages, stallNote, useText } from "./pressure";
+import { episodeLength, episodePeaks, episodeStart, mergePages, resourceText, stallNote } from "./pressure";
+import type { Host, PressureEpisode } from "./protocol";
 import type { Actions, State } from "./store";
 
 export function StallNote({ state, actions, sessionId, host }: { state: State; actions: Actions; sessionId: string; host: string }) {
@@ -9,7 +9,7 @@ export function StallNote({ state, actions, sessionId, host }: { state: State; a
   return (
     <div className="note stall-note" role="status">
       {text}
-      <button className="btn-text note-link" onClick={() => actions.go({ page: "hosts", host, tab: "system" })}>
+      <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "hosts", host, tab: "system" })}>
         See Hosts
       </button>
     </div>
@@ -34,7 +34,7 @@ export function PressureHistory({ state, actions, id, host }: { state: State; ac
         </ol>
       )}
       {more && closed.length > 0 && (
-        <button className="btn-text" disabled={older?.loading} onClick={() => actions.loadPressure(id, closed[closed.length - 1].start)}>
+        <button type="button" className="btn-text" disabled={older?.loading} onClick={() => actions.loadPressure(id, closed[closed.length - 1].start)}>
           {older?.loading ? "Loading…" : "Show older"}
         </button>
       )}
@@ -56,7 +56,7 @@ function EpisodeRow({ state, actions, ep }: { state: State; actions: Actions; ep
           {ep.top.sessions.map((s) => (
             <li key={s.id}>
               {state.sessions[s.id] ? (
-                <button className="btn-text note-link pressure-session" onClick={() => actions.go({ page: "session", id: s.id })}>
+                <button type="button" className="btn-text note-link pressure-session" onClick={() => actions.go({ page: "session", id: s.id })}>
                   {s.title}
                 </button>
               ) : (
@@ -64,7 +64,7 @@ function EpisodeRow({ state, actions, ep }: { state: State; actions: Actions; ep
               )}
               <span className="muted small">
                 {ENGINE_NAME[s.engine] ?? s.engine}
-                {s.automation ? ` · ${s.automation}` : ""} · {useText(s)}
+                {s.automation ? ` · ${s.automation}` : ""} · {resourceText(s)}
               </span>
             </li>
           ))}
@@ -72,7 +72,7 @@ function EpisodeRow({ state, actions, ep }: { state: State; actions: Actions; ep
             <li key={p.pid}>
               <code title={p.cmd}>{p.cmd}</code>
               <span className="muted small">
-                not a session · pid {p.pid} · {useText(p)}
+                not a session · pid {p.pid} · {resourceText(p)}
               </span>
             </li>
           ))}

@@ -46,7 +46,7 @@ const TONGUE: RGB = [255, 116, 138];
 const EYE_SHADE: RGB = [214, 220, 234];
 
 const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as unknown as RGB;
-const hex = (c: RGB) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+const hex = (c: RGB) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 
 export interface Expression {
   eyes: "round" | "screen" | "wink";

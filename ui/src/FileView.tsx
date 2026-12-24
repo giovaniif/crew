@@ -2,27 +2,27 @@ import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FILE, Icon, IMPORT, Markdown, REFRESH } from "./App";
 import { humanSize } from "./attach";
-import { MarkdownEditor } from "./MarkdownEditor";
-import { ImageGallery } from "./ImageGallery";
-import { linkedImage, type SessionImage } from "./sessionImages";
-import { MermaidDiagram } from "./MermaidDiagram";
-import { frameDocument } from "./widget";
 import {
   decodeText,
   delimiterFor,
   describe,
   linkedLine,
-  parseDelimited,
   PREVIEW_MAX_BYTES,
+  type PreviewKind,
+  parseDelimited,
   previewKind,
   relativeTo,
   saveFile,
   shortPath,
-  tableView,
   TEXT_LINE_LIMIT,
-  type PreviewKind,
+  tableView,
 } from "./filePreview";
+import { ImageGallery } from "./ImageGallery";
+import { MarkdownEditor } from "./MarkdownEditor";
+import { MermaidDiagram } from "./MermaidDiagram";
+import { linkedImage, type SessionImage } from "./sessionImages";
 import type { Actions, FileRead } from "./store";
+import { frameDocument } from "./widget";
 
 export const FileLinks = createContext<((path: string) => Promise<string | null>) | null>(null);
 
@@ -72,10 +72,10 @@ export function FileView({
         <h2 className="file-name" title={name}>
           {name}
         </h2>
-        <button className="btn-icon file-reload" aria-label="Reload file" title="Reload file" disabled={loading} onClick={reload}>
+        <button type="button" className="btn-icon file-reload" aria-label="Reload file" title="Reload file" disabled={loading} onClick={reload}>
           <Icon d={REFRESH} />
         </button>
-        <button className="btn file-download" disabled={!file} onClick={() => file && saveFile(file.name, file.data)}>
+        <button type="button" className="btn file-download" disabled={!file} onClick={() => file && saveFile(file.name, file.data)}>
           <Icon d={IMPORT} size={14} />
           Download
         </button>
@@ -90,7 +90,7 @@ export function FileView({
         <div className="file-empty" role="alert">
           <strong>Couldn't open this file</strong>
           <p>{read.error}</p>
-          <button className="btn" onClick={reload}>
+          <button type="button" className="btn" onClick={reload}>
             Try again
           </button>
         </div>
@@ -151,11 +151,11 @@ export function AttachmentPreview({ name, image, load, onClose }: { name: string
           </a>
         )}
         {file && (
-          <button className="btn" onClick={() => saveFile(file.name, file.data)}>
+          <button type="button" className="btn" onClick={() => saveFile(file.name, file.data)}>
             Download
           </button>
         )}
-        <button className="btn-text" onClick={onClose} autoFocus>
+        <button type="button" className="btn-text" onClick={onClose} autoFocus>
           Close
         </button>
       </header>
@@ -169,6 +169,7 @@ export function AttachmentPreview({ name, image, load, onClose }: { name: string
         <div className="file-empty" role="alert">
           <p>{error}</p>
           <button
+            type="button"
             className="btn"
             onClick={() => {
               setError("");

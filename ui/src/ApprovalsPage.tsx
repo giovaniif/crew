@@ -2,8 +2,8 @@ import { useState } from "react";
 import { slackSource } from "./AgentSessionsPage";
 import { useNow } from "./AgentsPage";
 import { ApprovalCard, MenuButton } from "./App";
-import { askedFor, approvalItem, pendingApprovals, waitedFor, type PendingApproval } from "./approvals";
-import { hostName, hostOf, hostOnline, routeHash, type Actions, type Route, type State } from "./store";
+import { approvalItem, askedFor, type PendingApproval, pendingApprovals, waitedFor } from "./approvals";
+import { type Actions, hostName, hostOf, hostOnline, type Route, routeHash, type State } from "./store";
 
 function openRoute(row: PendingApproval, state: State): Route {
   const agent = row.agent && state.agents.find((a) => a.id === row.agent?.id);

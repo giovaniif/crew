@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import type { Agent, SlackAgentApp, SlackAppMember } from "./protocol";
-import type { Actions, SlackAppOp, State } from "./store";
 import { Icon, PERMISSIONS } from "./App";
-import { hostSlack, matchingMembers, setupSteps, tokensNeeded } from "./slack";
 import { agentHost } from "./agents";
+import type { Agent, SlackAgentApp, SlackAppMember } from "./protocol";
+import { hostSlack, matchingMembers, setupSteps, tokensNeeded } from "./slack";
+import type { Actions, SlackAppOp, State } from "./store";
 
 export const SLACK_MARK = "M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15";
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const APPS = "https://api.slack.com/apps";
 
 export function slackConnection(s: SlackAgentApp | undefined): string | null {
-  if (!s || s.step !== "ready") return null;
+  if (s?.step !== "ready") return null;
   if (s.state === "connected") return "Connected";
   if (s.state === "error") return `Not connected: ${s.error ?? "Slack refused the connection"}`;
   if (s.state === "events") return `Slack sends its messages to ${s.eventsUrl}`;
@@ -135,6 +135,7 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
             ))}
           </select>
           <button
+            type="button"
             className={`btn-text btn-small ${removing === person.id ? "bad" : ""}`}
             disabled={busy}
             aria-label={removing === person.id ? `Confirm removing ${person.name}` : `Remove ${person.name}`}
@@ -313,13 +314,13 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
         <p>Choose a Slack workspace. {agent.name} gets its own app there, named after it.</p>
         <div className="slack-workspaces" role="group" aria-label="Slack workspaces">
           {workspaces.map((w) => (
-            <button key={w.teamId} className="picker-item menu-item" disabled={busy} onClick={() => void create(w.teamId)}>
+            <button type="button" key={w.teamId} className="picker-item menu-item" disabled={busy} onClick={() => void create(w.teamId)}>
               <Icon d={SLACK_MARK} size={14} />
               <span>{w.teamName}</span>
             </button>
           ))}
         </div>
-        <button className="btn-text" onClick={() => setAddWorkspace(true)}>
+        <button type="button" className="btn-text" onClick={() => setAddWorkspace(true)}>
           Add another workspace
         </button>
       </>
@@ -353,10 +354,10 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
             once they do.
           </p>
           <div className="row slack-alt">
-            <button className="btn-text" disabled={busy} onClick={() => void run("slack.app.authorize", { origin })}>
+            <button type="button" className="btn-text" disabled={busy} onClick={() => void run("slack.app.authorize", { origin })}>
               New link
             </button>
-            <button className="btn-text" onClick={() => setPaste(true)}>
+            <button type="button" className="btn-text" onClick={() => setPaste(true)}>
               Paste its bot token instead
             </button>
           </div>
@@ -430,7 +431,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
             Only watch messages containing
             <input className="field" value={watchFilter} onChange={(e) => setWatchFilter(e.target.value)} maxLength={200} />
           </label>
-          <button className="btn btn-small" disabled={watchBusy || watchFilter.trim() === (agent.watchFilter ?? "")}>
+          <button type="submit" className="btn btn-small" disabled={watchBusy || watchFilter.trim() === (agent.watchFilter ?? "")}>
             Save filter
           </button>
           <p className="muted small">Leave blank to watch all messages. The filter ignores letter case.</p>
@@ -439,20 +440,20 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
           {confirmRemove ? (
             <>
               <span className="muted small">Its Slack app is deleted.</span>
-              <button className="btn danger" disabled={busy} onClick={() => void run("slack.app.remove", {})}>
+              <button type="button" className="btn danger" disabled={busy} onClick={() => void run("slack.app.remove", {})}>
                 Remove from Slack
               </button>
-              <button className="btn-text" onClick={() => setConfirmRemove(false)}>
+              <button type="button" className="btn-text" onClick={() => setConfirmRemove(false)}>
                 Keep it
               </button>
             </>
           ) : (
-            <button className="btn-text danger" onClick={() => setConfirmRemove(true)}>
+            <button type="button" className="btn-text danger" onClick={() => setConfirmRemove(true)}>
               Remove from Slack
             </button>
           )}
           <span className="spacer" />
-          <button className="btn-primary" onClick={onClose}>
+          <button type="button" className="btn-primary" onClick={onClose}>
             Done
           </button>
         </div>
@@ -468,7 +469,7 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
           <Icon d={SLACK_MARK} size={16} />
           <h2>{title}</h2>
           <span className="spacer" />
-          <button className="btn-icon" aria-label="Close" onClick={onClose}>
+          <button type="button" className="btn-icon" aria-label="Close" onClick={onClose}>
             <Icon d={CLOSE} size={14} />
           </button>
         </header>

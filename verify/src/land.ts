@@ -2,9 +2,9 @@ import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Args, ensureDir, git, gitOut, nowIso, REPO, ROOT, run, SHARED, str } from "./common";
 import { load as loadBundle, verifyBundle } from "./evidence";
-import { AGENT_MARK, gh, ghJson, landConfig, latestVerdict, prNumber, prView, checksSummary, threads } from "./gh";
+import { AGENT_MARK, checksSummary, gh, ghJson, landConfig, latestVerdict, prNumber, prView, threads } from "./gh";
 import { notify } from "./notify";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 
 const LEDGER = () => join(ensureDir(SHARED), "land-ledger.jsonl");
 
@@ -109,7 +109,7 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
       for (const [re, what] of DATA_LOSS) if (re.test(real)) add("data-loss", `${f.filename}: ${what}`);
     }
     if (/^crates\/yardd\/src\/(ws|main)\.rs$/.test(f.filename))
-      for (const [re, what] of SECURITY) if (re.test(joined + "\n" + minus.join("\n"))) add("security-boundary", `${f.filename}: touches the ${what}`);
+      for (const [re, what] of SECURITY) if (re.test(`${joined}\n${minus.join("\n")}`)) add("security-boundary", `${f.filename}: touches the ${what}`);
     if (SECRET_TEXT.test(joined)) add("secret", `${f.filename}: an added line looks like a credential`);
     if (/^verify\/features\/.*\.md$/.test(f.filename)) {
       const gone = minus.filter((l) => l.startsWith("### ")).filter((l) => !plus.includes(l));
@@ -146,7 +146,7 @@ export function recipesDeclaredRemoved(body: string): string[] {
 
 function dedupe(b: Blocker[]): Blocker[] {
   const seen = new Set<string>();
-  return b.filter((x) => (seen.has(x.code + x.msg) ? false : (seen.add(x.code + x.msg), true)));
+  return b.filter((x) => !seen.has(x.code + x.msg) && seen.add(x.code + x.msg));
 }
 
 function prFiles(n: number): PrFile[] {
@@ -272,7 +272,7 @@ export function check(n: number) {
 }
 
 function ledger(entry: Record<string, unknown>) {
-  appendFileSync(LEDGER(), JSON.stringify({ at: nowIso(), ...entry }) + "\n");
+  appendFileSync(LEDGER(), `${JSON.stringify({ at: nowIso(), ...entry })}\n`);
 }
 
 export function readLedger(): any[] {

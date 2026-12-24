@@ -490,8 +490,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .picker-model svg { flex: none; }
 .picker-fold { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; text-align: left; font-size: 13px; color: var(--muted); }
 .picker-fold:hover { background: var(--fill); color: var(--ink); }
-@media (max-width: 700px) {
-}
 .usage-label { white-space: nowrap; }
 .usage-percent { text-align: right; font-variant-numeric: tabular-nums; }
 .level-warn .usage-percent { color: var(--warn-ink); }

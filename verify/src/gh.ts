@@ -1,6 +1,6 @@
 import { join } from "node:path";
-import { type Args, need, readJson, REPO, run, str, VERIFY } from "./common";
-import { fail, Usage, type Result } from "./out";
+import { type Args, need, REPO, readJson, run, VERIFY } from "./common";
+import { fail, type Result, Usage } from "./out";
 
 export const AGENT_MARK = "<!-- yv:agent -->";
 
@@ -171,7 +171,7 @@ export async function pr(a: Args): Promise<Result> {
         hint: s.checks.failed.length
           ? `read the failing log: gh run view --log-failed --repo ${REPO} (from ${s.checks.failed[0].url})`
           : s.threads.unresolved
-            ? "verify/yv pr threads " + s.number
+            ? `verify/yv pr threads ${s.number}`
             : ready
               ? `verify/yv land check ${s.number}`
               : undefined,

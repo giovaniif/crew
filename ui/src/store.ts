@@ -1,62 +1,63 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { rememberSession } from "./sessionDefaults";
 import { returnToComposer } from "./compose";
-import { peekKey, peekResult, prPeeks, type PeekResult } from "./prPeek";
+import type { Artifact, ArtifactPatch, ArtifactRef, VoiceStatus } from "./protocol";
 import {
-  type ConnectorEngine,
-  applyEvent,
-  type AgentEvent,
-  type BranchList,
-  type ClaudeSessionList,
-  type DirList,
-  type EngineStates,
-  type LoginState,
-  type HostInstallMsg,
-  type Changes,
-  type Decision,
-  type Engine,
-  type Host,
-  type HostEntry,
-  type Item,
-  type Models,
-  type PrResult,
-  type ProcRow,
-  type PressureEpisode,
-  type KillReply,
-  type SessionMeta,
-  type Permission,
-  type Usage,
-  type Attachment,
-  type QueueReturned,
   type AccountEntry,
-  type Automation,
   type Agent,
+  type AgentEvent,
   type AgentRequest,
-  type McpAuthState,
-  type McpStatus,
-  type SlackView,
-  type SlackConversation,
-  type SlackPerson,
-  type SlackAppMember,
-  type SlackSearchHit,
-  type SlackSync,
-  type SlackMessage,
-  type SlackPage,
-  type SlackChannel,
+  type Attachment,
+  type Automation,
+  applyEvent,
+  type BranchList,
+  type Changes,
+  type ClaudeSessionList,
+  type ConnectorEngine,
+  type Decision,
   type DesignAccount,
   type DesignBrief,
+  type DirList,
+  type Engine,
+  type EngineStates,
+  type Host,
+  type HostEntry,
+  type HostInstallMsg,
+  type Item,
+  type KillReply,
+  type LoginState,
+  type McpAuthState,
+  type McpStatus,
+  type Models,
+  type Permission,
+  type PressureEpisode,
+  type ProcRow,
+  type PrResult,
+  type QueueReturned,
+  type SessionMeta,
+  type SlackAppMember,
+  type SlackChannel,
+  type SlackConversation,
+  type SlackMessage,
+  type SlackPage,
+  type SlackPerson,
+  type SlackSearchHit,
+  type SlackSync,
+  type SlackView,
+  type Usage,
 } from "./protocol";
+import { type PeekResult, peekKey, peekResult, prPeeks } from "./prPeek";
+import { rememberSession } from "./sessionDefaults";
 import { applyMessage, mateOfSlackRoute, mergePage, pageKey } from "./slackInbox";
-import type { Artifact, ArtifactPatch, ArtifactRef, VoiceStatus } from "./protocol";
 
 export type VoiceChange = { language: string } | { model: string } | { download: string };
-import type { WidgetRecord } from "./widget";
-import { createNotifier } from "./notify";
-import { inMobileApp, type MobileStatus } from "./mobile";
+
+import { relocated } from "./agents";
 import { base64ToBlob, fileToBase64, Replies, tooLarge } from "./attach";
 import { fileError } from "./fileLinks";
-import { relocated } from "./agents";
+import { inMobileApp, type MobileStatus } from "./mobile";
+import { createNotifier } from "./notify";
 import { mergePages } from "./pressure";
+import type { WidgetRecord } from "./widget";
 
 export interface PromptSkill {
   name: string;

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Agent, ToolItem } from "./protocol";
-import type { Row, WorkItem } from "./thread";
 import { ActivityRow, LiveActivity, MateActivity, StepRow, SubagentRow, TurnFold, WorkGroup } from "./ToolActivity";
+import type { Row, WorkItem } from "./thread";
 
 const sampleAgent: Agent = {
   id: "a1",

@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AgentColor } from "./protocol";
 import { AGENT_COLORS } from "./agents";
 import { AGENT_FACES, AGENT_RGB, avatarSvg, detailFor, faceTree, matePaint, type SvgNode } from "./faces";
+import type { AgentColor } from "./protocol";
 
 const ids = (svg: string) => [...svg.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
 const refs = (svg: string) => [...svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]);
-const hex = (c: readonly number[]) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+const hex = (c: readonly number[]) => `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 function find(n: SvgNode, cls: string): SvgNode | null {
   if (
     String(n.attrs.class ?? "")
@@ -86,7 +86,7 @@ test("the named face colours match the native palette", () => {
   const swift = readFileSync(join(import.meta.dir, "../../mobile/Crew/UI/Theme.swift"), "utf8");
   for (const c of AGENT_COLORS) {
     const token = swift.match(new RegExp(`"${c}": 0x([0-9a-f]{6})`))?.[1];
-    expect("#" + token).toBe(hex(AGENT_RGB[c]));
+    expect(`#${token}`).toBe(hex(AGENT_RGB[c]));
   }
   expect(Object.keys(AGENT_RGB).sort()).toEqual([...AGENT_COLORS].sort());
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { type Args, git, mergeBase, REPO, run, sha256File, str } from "./common";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 
 export const ASSET_BRANCH = "verify-assets";
 const MEDIA = /\.(png|jpe?g|gif|webp|webm|mp4|mov)$/i;
@@ -42,7 +42,7 @@ function push(files: string[], label: string, dryRun: boolean): Result {
     if (r.code !== 0) fail("push", `pushing ${ASSET_BRANCH} failed: ${r.err.trim().slice(0, 300)}`, "another worktree pushed at the same time: run it again");
   }
   const urls = Object.fromEntries(Object.entries(paths).map(([f, p]) => [f, `https://raw.githubusercontent.com/${REPO}/${commit}/${p}`]));
-  const markdown = Object.entries(paths).map(([f, p]) => (/\.(webm|mp4|mov)$/i.test(f) ? `[${basename(f)}](${urls[f]})` : `![${basename(f)}](${urls[f]})`));
+  const markdown = Object.entries(paths).map(([f, _p]) => (/\.(webm|mp4|mov)$/i.test(f) ? `[${basename(f)}](${urls[f]})` : `![${basename(f)}](${urls[f]})`));
   return { ok: true, commit, branch: ASSET_BRANCH, pushed: !dryRun, urls, markdown };
 }
 
@@ -60,7 +60,7 @@ function writeTree(entries: Record<string, string>): string {
       ...Object.entries(d.files).map(([n, b]) => `100644 blob ${b}\t${n}`),
       ...Object.entries(d.dirs).map(([n, sub]) => `040000 tree ${write(sub)}\t${n}`),
     ];
-    return gitIn(["mktree"], lines.join("\n") + "\n");
+    return gitIn(["mktree"], `${lines.join("\n")}\n`);
   };
   return write(root);
 }

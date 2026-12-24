@@ -227,7 +227,7 @@ fn local_ms<Tz: TimeZone>(naive: NaiveDateTime, tz: &Tz) -> Option<u64> {
 }
 
 pub fn usage_reason(usage: &Value, engine: &str, five: Option<f64>, week: Option<f64>, now_secs: u64) -> Option<String> {
-    let live = |reset: &Value| reset.as_f64().map_or(true, |r| now_secs as f64 <= r);
+    let live = |reset: &Value| reset.as_f64().is_none_or(|r| now_secs as f64 <= r);
     let mut long = "weekly";
     let (name, five_used, week_used) = match engine {
         "codex" => {
@@ -247,7 +247,7 @@ pub fn usage_reason(usage: &Value, engine: &str, five: Option<f64>, week: Option
             let window = |name: &str, flat: Option<f64>| {
                 let w = &u["windows"][name];
                 match w["utilization"].as_f64() {
-                    Some(f) => Some(f).filter(|_| live(&w["resetsAt"])),
+                    Some(f) => live(&w["resetsAt"]).then_some(f),
                     None => flat,
                 }
                 .map(|f| f * 100.0)
@@ -337,7 +337,7 @@ impl Automations {
             if a.enabled && a.next_run.is_some_and(|n| n <= now) {
                 a.next_run = next_after(&a.schedule, a.window.as_ref(), now, tz);
                 changed = true;
-                if a.window.as_ref().map_or(true, |w| w.contains(now, tz)) {
+                if a.window.as_ref().is_none_or(|w| w.contains(now, tz)) {
                     due.push(a.id.clone());
                 }
             }
@@ -363,7 +363,7 @@ fn save(app: &App, input: &Value) -> Result<Automation> {
         Some(a) => json!(a),
         None => {
             for key in ["name", "prompt", "cwd", "engine", "model", "effort", "schedule"] {
-                if obj.get(key).map_or(true, Value::is_null) {
+                if obj.get(key).is_none_or(Value::is_null) {
                     bail!("missing `{key}`");
                 }
             }

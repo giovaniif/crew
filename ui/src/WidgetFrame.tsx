@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WidgetRef } from "./protocol";
 import type { Actions } from "./store";
-import { isNotionPanel, widgetFrameSource, route, toolResult, type HostEnv, type WidgetRecord } from "./widget";
+import { type HostEnv, isNotionPanel, route, toolResult, type WidgetRecord, widgetFrameSource } from "./widget";
 
 const START_HEIGHT = 180;
 

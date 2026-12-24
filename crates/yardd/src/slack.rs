@@ -1535,10 +1535,8 @@ async fn me_installed(app: &Arc<App>, mut rec: MyApp) {
     let (id, name) = (rec.user_id.clone(), rec.user_name.clone());
     let (team, team_name) = (rec.team_id.clone(), rec.team_name.clone());
     slack.change(|c| {
-        if !id.is_empty() {
-            if !c.allowed.iter().any(|p| p.id == id) {
-                c.allowed.push(Person { id, name });
-            }
+        if !id.is_empty() && !c.allowed.iter().any(|p| p.id == id) {
+            c.allowed.push(Person { id, name });
         }
         if !team_name.is_empty() {
             if let Some(w) = c.workspaces.iter_mut().find(|w| w.team_id == team) {
@@ -1800,7 +1798,7 @@ pub async fn events(
                 first
             };
             if first && !rec.bot_token.is_empty() {
-                if app.slack.app_status.lock().unwrap().get(&rec.agent).map_or(true, |s| s.state != "connected") {
+                if app.slack.app_status.lock().unwrap().get(&rec.agent).is_none_or(|s| s.state != "connected") {
                     app_status(&app, &rec.agent, Status { state: "connected".into(), team: rec.team_name.clone(), who: rec.handle.clone(), error: None });
                 }
                 if let Some(tx) = slack.events.get() {
@@ -1833,7 +1831,7 @@ fn signed(secret: &str, ts: &str, body: &[u8], signature: &str) -> bool {
 }
 
 fn unhex(s: &str) -> Option<Vec<u8>> {
-    if s.len() % 2 != 0 || s.len() > 128 {
+    if !s.len().is_multiple_of(2) || s.len() > 128 {
         return None;
     }
     (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2)?, 16).ok()).collect()
@@ -2421,13 +2419,14 @@ async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     }
     let thread = ev["thread_ts"].as_str().unwrap_or(ts);
     let key = format!("{team}/{channel}/{thread}");
-    if !im && !mentioned {
-        if kind != "message" || thread == ts || addressed_elsewhere(raw, &me.bot_user) || {
+    if !im
+        && !mentioned
+        && (kind != "message" || thread == ts || addressed_elsewhere(raw, &me.bot_user) || {
             let cfg = slack.cfg.lock().unwrap();
             !cfg.threads.iter().any(|l| l.key == key && l.agent == agent) || !cfg.places.iter().any(|p| p.key == key && p.agent_id == agent)
-        } {
-            return Ok(());
-        }
+        })
+    {
+        return Ok(());
     }
     let token = me.token.clone();
     if token.is_empty() {
@@ -2978,8 +2977,7 @@ fn mentions_user(text: &str, user: &str) -> bool {
 
 pub fn strip_mention(text: &str, bot_user: &str) -> String {
     let mut rest = text.trim_start();
-    loop {
-        let Some(after) = rest.strip_prefix("<@").and_then(|r| r.strip_prefix(bot_user)) else { break };
+    while let Some(after) = rest.strip_prefix("<@").and_then(|r| r.strip_prefix(bot_user)) {
         let Some(end) = after.find('>') else { break };
         if !(end == 0 || after.starts_with('|')) {
             break;

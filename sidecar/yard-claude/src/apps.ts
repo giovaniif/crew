@@ -1,4 +1,4 @@
-import { MAX_WIDGET_HTML, toolName, uiResource, visibility, widgetResource, widgetResult, type WidgetResource } from "./mcp";
+import { MAX_WIDGET_HTML, toolName, uiResource, visibility, type WidgetResource, widgetResource, widgetResult } from "./mcp";
 
 interface ToolInfo {
   server: string;

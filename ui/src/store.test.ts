@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentEvent, SessionMeta } from "./protocol";
 import {
-  voiceHostOrder,
   cleanGroupName,
   go,
   historyLoaded,
@@ -13,8 +12,9 @@ import {
   parseHash,
   reduce,
   routeHash,
-  sidebarLayout,
   type State,
+  sidebarLayout,
+  voiceHostOrder,
 } from "./store";
 
 const server = (state: State, msg: any) => reduce(state, { t: "server", msg });
@@ -108,7 +108,7 @@ describe("thread loading", () => {
   });
 
   test("an event from the future is not applied out of order", () => {
-    let s = server(initial, history("s1", log.slice(0, 2)));
+    const s = server(initial, history("s1", log.slice(0, 2)));
     const skipped = server(s, event("s1", 5, log[5]));
     expect(skipped).toBe(s);
   });

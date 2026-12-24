@@ -918,7 +918,7 @@ impl App {
     pub fn snapshot(&self) -> Value {
         let mut sessions: Vec<Meta> =
             self.sessions.lock().unwrap().values().filter(|s| !crate::private::internal(&s.meta.id)).map(|s| s.meta.clone()).collect();
-        sessions.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        sessions.sort_by_key(|m| std::cmp::Reverse(m.created_at));
         json!({
             "op": "snapshot",
             "sessions": sessions,

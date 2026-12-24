@@ -1,11 +1,11 @@
-import { useEffect, useState, type RefObject } from "react";
-import { accountChoices, accountOf, DEFAULT_ACCOUNT } from "./accounts";
+import { type RefObject, useEffect, useState } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { BranchPicker, FolderPicker } from "./App";
-import { ENGINES, ENGINE_NAME } from "./engines";
+import { accountChoices, accountOf, DEFAULT_ACCOUNT } from "./accounts";
+import { ENGINE_NAME, ENGINES } from "./engines";
 import type { Engine, SessionMeta } from "./protocol";
 import { SelectPicker } from "./SelectPicker";
-import { accountsOn, branchKey, homeOn, hostName, hostOf, hostOnline, modelsOn, type Actions, type State } from "./store";
+import { type Actions, accountsOn, branchKey, homeOn, hostName, hostOf, hostOnline, modelsOn, type State } from "./store";
 
 export function SessionHandover({
   anchor,
@@ -153,10 +153,11 @@ export function SessionHandover({
         </p>
       )}
       <div className="popover-footer">
-        <button className="btn-text" disabled={pending} onClick={onClose}>
+        <button type="button" className="btn-text" disabled={pending} onClick={onClose}>
           Cancel
         </button>
         <button
+          type="button"
           className="btn-primary"
           disabled={pending || busy || !changed || !valid || !sourceOnline || !destinationOnline || (acrossHosts && (!cwd || !!branches?.missing))}
           onClick={submit}

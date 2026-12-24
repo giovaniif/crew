@@ -1,5 +1,5 @@
-import type { Item } from "./protocol";
 import { plainLine } from "./notify";
+import type { Item } from "./protocol";
 
 export const SILENCE_MS = 1500;
 
@@ -79,7 +79,7 @@ function cap(text: string, max: number): string {
   if (text.length <= max) return text;
   const head = text.slice(0, max);
   const end = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
-  const cut = end > max / 2 ? head.slice(0, end + 1) : head.slice(0, head.lastIndexOf(" ")).trimEnd() + "…";
+  const cut = end > max / 2 ? head.slice(0, end + 1) : `${head.slice(0, head.lastIndexOf(" ")).trimEnd()}…`;
   return `${cut} The rest is on screen.`;
 }
 

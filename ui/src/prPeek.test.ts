@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ago, checksLine, PeekCache, peekKey, peekResult, peekState, PR_URL_SOURCE, prLink, reviewLabel, shortLabel, type PeekResult } from "./prPeek";
+import { ago, checksLine, PeekCache, type PeekResult, PR_URL_SOURCE, peekKey, peekResult, peekState, prLink, reviewLabel, shortLabel } from "./prPeek";
 
 const CANON = "https://github.com/acme-co/my.repo_1/pull/42";
 

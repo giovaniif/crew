@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { loadDefaults, saveDefaults, type DefaultTarget } from "./launchDefaults";
-import { loadChoice, loadHost, validChoice, type Choice } from "./sessionDefaults";
+import { Cloud, EffortPicker, HostPicker, MenuButton, ModelPicker } from "./App";
 import { pickerEngines } from "./engines";
+import { type DefaultTarget, loadDefaults, saveDefaults } from "./launchDefaults";
 import { useNotifySetting } from "./notify";
+import { type Choice, loadChoice, loadHost, validChoice } from "./sessionDefaults";
 import { setHostShown, useHiddenHosts } from "./sidebarHosts";
+import { type Actions, hostName, modelsOn, type State } from "./store";
 import { VoiceSettings } from "./VoiceSettings";
-import { hostName, modelsOn, type Actions, type State } from "./store";
-import { Cloud, MenuButton, HostPicker, ModelPicker, EffortPicker } from "./App";
 
 function Switch({ label, on, onChange }: { label: string; on: boolean; onChange(): void }) {
   return (
-    <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={onChange}>
+    <button type="button" className="switch" role="switch" aria-checked={on} aria-label={label} onClick={onChange}>
       <span className="switch-knob" />
     </button>
   );
@@ -83,11 +83,11 @@ function DefaultPreferences({ target, state, actions }: { target: DefaultTarget;
         {!available && <span className="muted small">Connect this host to choose a model.</span>}
       </div>
       <div className="row">
-        <button className="btn-primary" disabled={!available} onClick={save}>
+        <button type="button" className="btn-primary" disabled={!available} onClick={save}>
           Save defaults
         </button>
         {saved && (
-          <button className="btn-text" onClick={reset}>
+          <button type="button" className="btn-text" onClick={reset}>
             Use last used
           </button>
         )}
@@ -148,7 +148,7 @@ export function SettingsPage({ state, actions }: { state: State; actions: Action
               })}
             </div>
             <div className="row">
-              <button className="btn" onClick={() => actions.go({ page: "hosts" })}>
+              <button type="button" className="btn" onClick={() => actions.go({ page: "hosts" })}>
                 Manage hosts
               </button>
             </div>

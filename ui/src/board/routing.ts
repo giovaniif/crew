@@ -1,5 +1,5 @@
-import type { BoardEdge, BoardPoint } from "./model";
 import type { PlacedNode, Rect } from "./layout";
+import type { BoardEdge, BoardPoint } from "./model";
 
 export type RoutedEdge = { edge: BoardEdge; points: BoardPoint[]; label?: Rect };
 

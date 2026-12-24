@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { artifactKinds, type ArtifactViewProps } from "./artifactKinds";
+import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from "react";
+import { type ArtifactViewProps, artifactKinds } from "./artifactKinds";
+import { boardGraphFromMermaid } from "./board/mermaidGraph";
 import { diagramLimits, loadRenderer, MermaidRenderError, renderMermaid } from "./MermaidDiagram";
 import type { Artifact } from "./protocol";
-import { boardGraphFromMermaid } from "./board/mermaidGraph";
 
 const sourceOf = (artifact: Artifact) => (typeof artifact.data.source === "string" ? artifact.data.source : "");
 type Preview = Awaited<ReturnType<typeof renderMermaid>>;

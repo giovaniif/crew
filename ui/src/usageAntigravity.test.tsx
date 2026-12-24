@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import * as U from "./usage";
-import * as M from "./UsageMeters";
 import * as A from "./automations";
-import type { SubscriptionSource } from "./UsageMeters";
 import type { EngineStates } from "./protocol";
+import type { SubscriptionSource } from "./UsageMeters";
+import * as M from "./UsageMeters";
+import * as U from "./usage";
 
 const { metersFor, noLimitsNote, reportsLimits } = U;
 const { UsageBar, subscriptionRows, chipMeter } = M;

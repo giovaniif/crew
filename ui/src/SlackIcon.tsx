@@ -1,9 +1,9 @@
 import { useEffect, useRef } from "react";
-import type { Agent } from "./protocol";
-import { hostOnline, type Actions, type State } from "./store";
 import { AgentAvatar } from "./AgentsPage";
 import { agentHost } from "./agents";
+import type { Agent } from "./protocol";
 import { avatarIconSvg, iconKey, sendsIcon } from "./slack";
+import { type Actions, hostOnline, type State } from "./store";
 
 const PX = 1024;
 const PAINTED = [

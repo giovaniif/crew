@@ -4,23 +4,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   type Args,
-  DEFAULT_ISO,
   BUILD_PATHS,
+  DEFAULT_ISO,
   ensureDir,
   freePort,
   git,
   headState,
   LIVE_PORT,
-  readJson,
   ROOT,
+  readJson,
   run,
-  sleep,
   STATE,
+  sleep,
   str,
   VERIFY,
   writeJson,
 } from "./common";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 import { connect } from "./ws";
 
 export interface Iso {

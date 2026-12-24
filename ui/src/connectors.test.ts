@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import {
+  AVAILABLE_LIMIT,
   accountText,
   actionFor,
-  AVAILABLE_LIMIT,
   availablePage,
   availableToAdd,
-  connectorOn,
   CATALOG,
+  type ConnectorAccount,
+  connectorOn,
   displayName,
   entryFor,
   groupServices,
@@ -21,7 +22,6 @@ import {
   targetFor,
   toggleConnector,
   whereText,
-  type ConnectorAccount,
 } from "./connectors";
 import type { McpServer } from "./protocol";
 

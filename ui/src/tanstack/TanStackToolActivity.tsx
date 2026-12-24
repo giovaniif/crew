@@ -1,10 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { createChatUI, type ActivityProps, type SubagentProps, type ToolProps } from "@tanstack/ai-react/ui";
-import type { Item } from "../protocol";
-import { didNotRun, duration, stepCommand, stepCountLabel, thoughtLine, toolLabel, type ActivityItem, type StepCategory } from "../thread";
-import { CopyButton } from "../CopyButton";
+import { type ActivityProps, createChatUI, type SubagentProps, type ToolProps } from "@tanstack/ai-react/ui";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { CHEVRON_RIGHT, CopyBlock, Icon, Markdown } from "../App";
 import { CHECK_PATH, CROSS_PATH, Disclosure, StepIcon } from "../activityPrimitives";
+import { CopyButton } from "../CopyButton";
+import type { Item } from "../protocol";
+import { type ActivityItem, didNotRun, duration, type StepCategory, stepCommand, stepCountLabel, thoughtLine, toolLabel } from "../thread";
 import { buildChatUIHost, type YardSubagentMetadata, type YardToolMetadata } from "./adapter";
 
 const RenderItemContext = createContext<((item: Item) => ReactNode) | undefined>(undefined);

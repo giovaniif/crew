@@ -1,4 +1,4 @@
-import { useId, useState, type RefObject } from "react";
+import { type RefObject, useId, useState } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { SESSION_TITLE_LIMIT } from "./protocol";
 

@@ -1,12 +1,12 @@
-import { describe as group, expect, test } from "bun:test";
+import { expect, describe as group, test } from "bun:test";
 import {
   decodeText,
   delimiterFor,
   describe,
   imageMime,
   linkedLine,
-  parseDelimited,
   PREVIEW_MAX_BYTES,
+  parseDelimited,
   previewKind,
   relativeTo,
   shortPath,

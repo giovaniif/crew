@@ -1,9 +1,9 @@
-import { SelectPicker } from "./SelectPicker";
-import { useRef, useState, type DragEvent, type FormEvent, type PointerEvent } from "react";
+import { type DragEvent, type FormEvent, type PointerEvent, useRef, useState } from "react";
 import { Icon, PLUS } from "./App";
 import { useArtifact } from "./ArtifactView";
 import type { ArtifactViewProps } from "./artifactKinds";
 import type { Artifact, ArtifactRef } from "./protocol";
+import { SelectPicker } from "./SelectPicker";
 import type { Actions } from "./store";
 
 const statuses = {

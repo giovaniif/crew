@@ -246,10 +246,8 @@ fn parse(events: &[Value]) -> (Vec<Turn>, Option<String>) {
                 let what = [text("title"), text("detail")].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(": ");
                 pending = Some((text("requestId"), what));
             }
-            "approval_resolved" => {
-                if pending.as_ref().is_some_and(|(id, _)| ev["requestId"].as_str() == Some(id)) {
-                    pending = None;
-                }
+            "approval_resolved" if pending.as_ref().is_some_and(|(id, _)| ev["requestId"].as_str() == Some(id)) => {
+                pending = None;
             }
             _ => {}
         }

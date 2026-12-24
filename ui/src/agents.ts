@@ -1,12 +1,12 @@
+import { ENGINE_NAME } from "./engines";
 import type { Agent, AgentPresetColor, HostEntry, MessageOrigin, Models, SessionMeta } from "./protocol";
 import { isSlack, slackFrom } from "./slack";
-import { ENGINE_NAME } from "./engines";
 
 export const AGENT_COLORS: AgentPresetColor[] = ["blue", "green", "amber", "rose", "violet", "teal", "orange", "slate"];
 export const AGENT_NAME_MAX = 40;
 export const initial = (name: string) => (name.trim()[0] ?? "?").toUpperCase();
 
-export { AGENT_FACES, FACES, avatarSvg, blinkDelay, faceOf } from "./faces";
+export { AGENT_FACES, avatarSvg, blinkDelay, FACES, faceOf } from "./faces";
 
 export const cleanName = (name: string) => name.trim().split(/\s+/).filter(Boolean).join(" ");
 
@@ -99,7 +99,7 @@ export function keptNote(agent: Pick<Agent, "id" | "host" | "name" | "handOverEr
   if (host === "local" || agent.id.includes("~")) return null;
   const h = hosts.find((x) => x.id === host);
   if (agent.handOverError) return `${agent.name} could not move to ${h?.name ?? "its host"}: ${agent.handOverError}`;
-  if (!h || h.ownAgents !== false) return null;
+  if (h?.ownAgents !== false) return null;
   return `${agent.name} still lives on this Mac because ${h.name} runs an older Crew. Use Update Crew on ${h.name}'s card in Hosts so it lives there and answers from any Mac.`;
 }
 

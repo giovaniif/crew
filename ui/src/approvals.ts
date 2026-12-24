@@ -1,5 +1,5 @@
-import type { Agent, Item, SessionMeta, WaitingRequest } from "./protocol";
 import { agentOf } from "./agents";
+import type { Agent, Item, SessionMeta, WaitingRequest } from "./protocol";
 
 export interface PendingApproval {
   key: string;

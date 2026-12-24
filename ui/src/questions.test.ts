@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { answerOf, answersFrom, noPick, toggle, typeOther } from "./questions";
 import type { Question } from "./protocol";
+import { answerOf, answersFrom, noPick, toggle, typeOther } from "./questions";
 
 const one: Question = {
   question: "Which database?",

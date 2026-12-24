@@ -1,10 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent } from "react";
+import { createContext, type FormEvent, useContext, useEffect, useRef, useState } from "react";
 import { Markdown } from "./App";
+import type { ArtifactViewProps } from "./artifactKinds";
 import { FileLinks } from "./FileView";
 import { relativeTo } from "./filePreview";
-import { changeBlocks, proposedRewrite, type ChangeBlock } from "./markdownChanges";
+import { type ChangeBlock, changeBlocks, proposedRewrite } from "./markdownChanges";
 import type { Artifact, Item } from "./protocol";
-import type { ArtifactViewProps } from "./artifactKinds";
 import type { Actions } from "./store";
 
 interface EditorSession {

@@ -1,12 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon, RowMark } from "./App";
 import { EngineIcon } from "./EngineIcon";
-import { THREAD_ICON } from "./SlackPage";
+import { type Attention, type NavigationEntry, navigationEntries, selectedIndex } from "./navigation";
+import type { SessionMeta, SlackSearchHit } from "./protocol";
 import { ROW_LABEL, type RowState } from "./rowState";
-import { slackMe, type Actions, type State } from "./store";
-import type { SlackSearchHit, SessionMeta } from "./protocol";
-import { navigationEntries, selectedIndex, type Attention, type NavigationEntry } from "./navigation";
+import { THREAD_ICON } from "./SlackPage";
+import { type Actions, type State, slackMe } from "./store";
 
 export function NavigationPalette({
   state,

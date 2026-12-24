@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { BOARD_MIN_SCALE, MAX_SCALE, START_CAMERA, cameraTransform, keyCamera, panCamera, wheelCamera, zoomCamera } from "./camera";
+import { BOARD_MIN_SCALE, cameraTransform, keyCamera, MAX_SCALE, panCamera, START_CAMERA, wheelCamera, zoomCamera } from "./camera";
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
 const under = (camera: { x: number; y: number; scale: number }, x: number, y: number) => ({

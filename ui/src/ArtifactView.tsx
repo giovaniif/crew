@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./App";
-import { artifactKinds, type ArtifactViewProps } from "./artifactKinds";
+import { type ArtifactViewProps, artifactKinds } from "./artifactKinds";
 import type { Artifact, ArtifactRef } from "./protocol";
 import type { Actions } from "./store";
 

@@ -1,23 +1,23 @@
-import { EngineIcon } from "./EngineIcon";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
+import { Icon } from "./App";
+import { DEFAULT_ACCOUNT } from "./accounts";
+import { EngineIcon } from "./EngineIcon";
+import { ENGINE_NAME, ENGINES } from "./engines";
 import type { Engine, EngineStates } from "./protocol";
 import {
   formatReset,
+  type Meter,
   metersFor,
   noLimitsNote,
   percentText,
+  type ResetGroup,
   reportsLimits,
   resetGroups,
   resetText,
   stripGroups,
-  type Meter,
-  type ResetGroup,
   type UsageSource,
 } from "./usage";
-import { Icon } from "./App";
-import { DEFAULT_ACCOUNT } from "./accounts";
-import { ENGINES, ENGINE_NAME } from "./engines";
 
 const REFRESH = "M19.8 12a7.8 7.8 0 1 1-2.4-5.7M19.8 3.9v4.8H15";
 const LIMIT_ENGINES = ENGINES.filter(reportsLimits);
@@ -176,6 +176,7 @@ export function UsageBar({
           const [first, second] = r.loggedIn === false ? [] : r.meters;
           return (
             <button
+              type="button"
               key={r.key}
               ref={(el) => {
                 if (el) chips.current.set(r.key, el);
@@ -315,7 +316,14 @@ function UsageCard({
         <strong>{row.name}</strong>
         {row.identity && !signedOut && <span className="muted usage-card-who">{row.identity}</span>}
         <span className="spacer" />
-        <button className="btn-icon" aria-label="Refresh usage" title="Refresh usage" disabled={!where || signedOut || refreshing} onClick={refresh}>
+        <button
+          type="button"
+          className="btn-icon"
+          aria-label="Refresh usage"
+          title="Refresh usage"
+          disabled={!where || signedOut || refreshing}
+          onClick={refresh}
+        >
           <span className={refreshing ? "usage-refreshing" : undefined}>
             <Icon d={REFRESH} size={14} width={2.4} />
           </span>
@@ -329,7 +337,7 @@ function UsageCard({
       {signedOut ? (
         <div className="usage-card-note">
           <span>Sign in to see usage.</span>
-          <button className="btn-text usage-link" onClick={onManage}>
+          <button type="button" className="btn-text usage-link" onClick={onManage}>
             Sign in
           </button>
         </div>
@@ -369,10 +377,10 @@ function UsageCard({
                   </span>
                   <span className="muted">{[...drops, which].filter(Boolean).join(" · ")}</span>
                   <div className="usage-card-actions">
-                    <button className="btn-quiet" disabled={spending} onClick={() => setConfirm(undefined)}>
+                    <button type="button" className="btn-quiet" disabled={spending} onClick={() => setConfirm(undefined)}>
                       Cancel
                     </button>
-                    <button className="btn-primary" disabled={spending} onClick={() => spend(g)}>
+                    <button type="button" className="btn-primary" disabled={spending} onClick={() => spend(g)}>
                       {spending ? "Using…" : "Use reset"}
                     </button>
                   </div>
@@ -387,6 +395,7 @@ function UsageCard({
                 {g === soonest && <span className="usage-dot" title="Expires first" />}
                 <span className="spacer" />
                 <button
+                  type="button"
                   className="btn-quiet usage-card-use"
                   aria-label={`Use ${resetWord(g.name)}`}
                   disabled={!where || !!confirm || spending}
@@ -404,7 +413,7 @@ function UsageCard({
       )}
       <div className="usage-card-foot">
         <span className="muted">{resets.spent ? `${resets.spent} used` : ""}</span>
-        <button className="btn-text usage-link" onClick={onManageAccounts}>
+        <button type="button" className="btn-text usage-link" onClick={onManageAccounts}>
           Manage accounts
         </button>
       </div>
@@ -437,7 +446,7 @@ export function Subscriptions({ sources, onManage }: { sources: SubscriptionSour
           {r.loggedIn === false ? (
             <p className="muted small">
               Sign in to see usage.{" "}
-              <button className="btn-text usage-link" aria-label={`Sign in — ${r.name}`} onClick={() => onManage(r.host)}>
+              <button type="button" className="btn-text usage-link" aria-label={`Sign in — ${r.name}`} onClick={() => onManage(r.host)}>
                 Sign in
               </button>
             </p>
@@ -465,7 +474,7 @@ export function Subscriptions({ sources, onManage }: { sources: SubscriptionSour
         </div>
       )}
       <p className="muted small subscription-note">One limit per account, shared across its hosts. {noLimitsNote()}</p>
-      <button className="btn-text" onClick={() => onManage()}>
+      <button type="button" className="btn-text" onClick={() => onManage()}>
         Manage engine logins →
       </button>
     </div>

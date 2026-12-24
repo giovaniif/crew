@@ -1,10 +1,10 @@
-import type { Agent, HostEntry, SessionMeta, SlackAgentApp, SlackConversation } from "./protocol";
-import type { Route } from "./store";
-import { ENGINE_NAME } from "./engines";
-import { hiddenFromSidebar } from "./automations";
-import type { RowState } from "./rowState";
 import { handleOf, isAgentConversation } from "./agents";
+import { hiddenFromSidebar } from "./automations";
+import { ENGINE_NAME } from "./engines";
+import type { Agent, HostEntry, SessionMeta, SlackAgentApp, SlackConversation } from "./protocol";
+import type { RowState } from "./rowState";
 import { withoutMateDms } from "./slackInbox";
+import type { Route } from "./store";
 
 export type Attention = "Needs attention" | "Answered" | "Unread";
 
@@ -134,7 +134,7 @@ export function navigationEntries(
 
 export function selectedIndex(rows: Pick<NavigationEntry, "id">[], active: string | null): number {
   const i = active === null ? -1 : rows.findIndex((r) => r.id === active);
-  return i < 0 ? 0 : i;
+  return Math.max(i, 0);
 }
 
 export function navigationShortcut(

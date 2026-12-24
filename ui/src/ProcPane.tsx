@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { hostErrorText, hostOf, hostOnline, type Actions, type State } from "./store";
-import type { ProcRow, SessionMeta } from "./protocol";
-import { ENGINE_HINT, procsBlank, procSummary, procTree, memText, pruneKills, rowActions, shortCommand, type KillSignal, type KillState } from "./procs";
-import { duration } from "./thread";
 import { Icon } from "./App";
+import { ENGINE_HINT, type KillSignal, type KillState, memText, procSummary, procsBlank, procTree, pruneKills, rowActions, shortCommand } from "./procs";
+import type { ProcRow, SessionMeta } from "./protocol";
+import { type Actions, hostErrorText, hostOf, hostOnline, type State } from "./store";
+import { duration } from "./thread";
 
 const REFRESH_MS = 3000;
 const ARMED_MS = 4000;
@@ -110,19 +110,24 @@ function ProcLine(props: { row: ProcRow; depth: number; offers: ReturnType<typeo
         <td className="num">{duration(row.ageSecs * 1000)}</td>
         <td className="proc-act">
           {choices ? null : armed === "stop" && offers.stop ? (
-            <button className="btn-text danger" aria-label={`Confirm stop process ${label}`} onClick={(e) => fire(e, "term", false)}>
+            <button type="button" className="btn-text danger" aria-label={`Confirm stop process ${label}`} onClick={(e) => fire(e, "term", false)}>
               Stop?
             </button>
           ) : armed === "force" && offers.force ? (
-            <button className="btn-text danger" aria-label={`Confirm force kill process ${label}`} onClick={(e) => fire(e, "kill", offers.forceTree)}>
+            <button
+              type="button"
+              className="btn-text danger"
+              aria-label={`Confirm force kill process ${label}`}
+              onClick={(e) => fire(e, "kill", offers.forceTree)}
+            >
               Force kill?
             </button>
           ) : offers.force ? (
-            <button className="btn-text danger" aria-label={`Force kill process ${label}`} onClick={() => setArmed("force")}>
+            <button type="button" className="btn-text danger" aria-label={`Force kill process ${label}`} onClick={() => setArmed("force")}>
               Force kill
             </button>
           ) : offers.stop ? (
-            <button className="btn-icon proc-kill" aria-label={`Stop process ${label}`} title="Stop (SIGTERM)" onClick={() => setArmed("stop")}>
+            <button type="button" className="btn-icon proc-kill" aria-label={`Stop process ${label}`} title="Stop (SIGTERM)" onClick={() => setArmed("stop")}>
               <Icon d={CLOSE} size={12} />
             </button>
           ) : null}
@@ -132,10 +137,10 @@ function ProcLine(props: { row: ProcRow; depth: number; offers: ReturnType<typeo
         <tr className="proc-choices">
           <td />
           <td colSpan={5}>
-            <button className="btn-text danger" aria-label={`Confirm stop process ${label}`} onClick={(e) => fire(e, "term", false)}>
+            <button type="button" className="btn-text danger" aria-label={`Confirm stop process ${label}`} onClick={(e) => fire(e, "term", false)}>
               Stop
             </button>
-            <button className="btn-text danger" aria-label={`Stop process ${label} with its children`} onClick={(e) => fire(e, "term", true)}>
+            <button type="button" className="btn-text danger" aria-label={`Stop process ${label} with its children`} onClick={(e) => fire(e, "term", true)}>
               Stop with children
             </button>
           </td>

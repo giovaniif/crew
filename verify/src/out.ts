@@ -25,7 +25,7 @@ export const fail = (code: string, msg: string, hint?: string, extra: Record<str
 
 export function print(obj: Result, command: string): number {
   const body = { command, ...obj, problems: obj.problems ?? [] };
-  const text = JSON.stringify(body, null, 2) + "\n";
+  const text = `${JSON.stringify(body, null, 2)}\n`;
   const buf = Buffer.from(text);
   let off = 0;
   while (off < buf.length) {

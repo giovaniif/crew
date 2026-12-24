@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { type Args, DEFAULT_ISO, matches, parseJsonArg, pick, readJson, str, writeJson } from "./common";
 import { loadIso, varsFile } from "./iso";
-import { fail, Usage, type Result } from "./out";
+import { fail, type Result, Usage } from "./out";
 import { connect } from "./ws";
 
 const SPENDING = new Set(["session.create", "session.send", "session.setModel", "session.handoff", "session.startNow"]);

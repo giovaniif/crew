@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
+import { Icon, useEscape } from "./App";
+import { accountName, accountOf, DEFAULT_ACCOUNT, usageForAccount } from "./accounts";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
 import type { DesignAccount, DesignBrief, DesignState, EngineStates, Item, SessionMeta, Usage } from "./protocol";
-import { accountName, accountOf, DEFAULT_ACCOUNT, usageForAccount } from "./accounts";
-import { metersFor, type Level } from "./usage";
-import { Icon, useEscape } from "./App";
-import { hostOf, type Actions, type State } from "./store";
+import { type Actions, hostOf, type State } from "./store";
+import { type Level, metersFor } from "./usage";
 
 type Card = Extract<Item, { kind: "design" }>;
 
@@ -210,7 +210,7 @@ export function DesignCard({ item, meta, state, actions }: { item: Card; meta: S
         <EngineIcon engine="claude" size={16} />
         <span>Claude design sub-session started.</span>
         {item.session && (
-          <button className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: item.session! })}>
+          <button type="button" className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: item.session! })}>
             Open{child ? ` ${child.title}` : ""}
           </button>
         )}
@@ -257,7 +257,7 @@ function OpenCard({ item, meta, state, actions }: { item: Card; meta: SessionMet
       <div className="design-brief">
         <div className="design-brief-head">
           <span className="muted small">Brief, drafted by {engine}</span>
-          <button className="btn-text btn-small" onClick={() => setEditing(true)}>
+          <button type="button" className="btn-text btn-small" onClick={() => setEditing(true)}>
             Edit
           </button>
         </div>
@@ -294,10 +294,10 @@ function OpenCard({ item, meta, state, actions }: { item: Card; meta: SessionMet
         </div>
       )}
       <div className="connect-actions">
-        <button className="btn-primary btn-claude" disabled={busy || !accounts.account || none} onClick={() => void start()}>
+        <button type="button" className="btn-primary btn-claude" disabled={busy || !accounts.account || none} onClick={() => void start()}>
           {busy ? "Starting…" : "Design with Claude"}
         </button>
-        <button className="btn" disabled={busy} onClick={() => actions.declineDesign(meta.id, item.requestId)}>
+        <button type="button" className="btn" disabled={busy} onClick={() => actions.declineDesign(meta.id, item.requestId)}>
           Keep it in {engine}
         </button>
       </div>
@@ -474,7 +474,7 @@ export function DesignBriefDialog({
           <button type="button" className="btn-text" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary btn-claude" disabled={!ready}>
+          <button type="submit" className="btn-primary btn-claude" disabled={!ready}>
             {busy ? "Starting…" : "Start design"}
           </button>
         </div>
@@ -602,7 +602,7 @@ function OutOfUsage({
       ) : (
         <div className="design-limit-actions">
           {to && (
-            <button className="btn-primary btn-claude" disabled={busy} onClick={() => void go()}>
+            <button type="button" className="btn-primary btn-claude" disabled={busy} onClick={() => void go()}>
               {busy ? "Starting…" : `Continue on ${to.name}`}
             </button>
           )}
@@ -612,7 +612,7 @@ function OutOfUsage({
             </span>
           )}
           <span className="spacer" />
-          <button className="btn" onClick={() => setWaiting(true)}>
+          <button type="button" className="btn" onClick={() => setWaiting(true)}>
             Wait for reset
           </button>
         </div>
@@ -676,7 +676,7 @@ export function DesignLive({ child, state, actions }: { child: SessionMeta; stat
       {d.continuedIn ? (
         <div className="design-continued small">
           <span>Continued on {accountName(state.accounts[hostOf(child)], "claude", accountOf(state.sessions[d.continuedIn]))} in a new design session.</span>
-          <button className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: d.continuedIn! })}>
+          <button type="button" className="btn-text btn-small" onClick={() => actions.go({ page: "session", id: d.continuedIn! })}>
             Open it
           </button>
         </div>
@@ -698,10 +698,10 @@ export function DesignLive({ child, state, actions }: { child: SessionMeta; stat
         </div>
       )}
       <div className="design-live-foot">
-        <button className="btn btn-small" onClick={open}>
+        <button type="button" className="btn btn-small" onClick={open}>
           {running ? "Review so far" : "Review"}
         </button>
-        <button className="btn-text btn-small" onClick={open}>
+        <button type="button" className="btn-text btn-small" onClick={open}>
           Message Claude
         </button>
         <span className="spacer" />

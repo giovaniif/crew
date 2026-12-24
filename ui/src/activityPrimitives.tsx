@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { Icon } from "./App";
 import type { Agent, Engine } from "./protocol";
 import { duration, type StepCategory } from "./thread";
-import { Icon } from "./App";
 
 export const CHEVRON_DOWN = "M6 9l6 6 6-6";
 export const CHECK_PATH = "M5 13l4 4L19 7";

@@ -394,9 +394,11 @@ impl Backoff {
 }
 
 async fn connect(url: &str) -> Result<tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>> {
-    let mut config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default();
-    config.max_message_size = Some(crate::attachments::WS_MAX_MESSAGE);
-    config.max_frame_size = Some(crate::attachments::WS_MAX_MESSAGE);
+    let config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
+        max_message_size: Some(crate::attachments::WS_MAX_MESSAGE),
+        max_frame_size: Some(crate::attachments::WS_MAX_MESSAGE),
+        ..Default::default()
+    };
     let connecting = tokio_tungstenite::connect_async_with_config(url, Some(config), false);
     let (ws, _) = tokio::time::timeout(CONNECT_TIMEOUT, connecting).await.context("timed out")??;
     Ok(ws)
@@ -1278,6 +1280,45 @@ pub fn sync_pipes(app: &Arc<App>, pipes: &mut HashMap<String, Pipe>, ids: &[Stri
     }
 }
 
+fn request_timeout() -> Duration {
+    Duration::from_millis(std::env::var("YARD_REQUEST_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(20_000))
+}
+
+pub async fn request(app: &Arc<App>, host: &str, msg: Value) -> Result<Value> {
+    request_for(app, host, msg, request_timeout()).await
+}
+
+pub async fn request_for(app: &Arc<App>, host: &str, mut msg: Value, timeout: Duration) -> Result<Value> {
+    let (conn, _, _) = app.remotes.lookup(host).context("unknown host")?;
+    let connection = conn.borrow().clone();
+    anyhow::ensure!(connection.status == "connected", "host is offline");
+    let url = connection.url.context("host has no connection")?;
+    let reference = app.id("context-read-");
+    msg["ref"] = json!(reference);
+    tokio::time::timeout(timeout, async {
+        let (mut socket, _) = tokio_tungstenite::connect_async(url).await?;
+        socket.send(Message::Text(msg.to_string())).await?;
+        while let Some(frame) = socket.next().await {
+            if let Message::Text(text) = frame? {
+                let reply: Value = serde_json::from_str(&text)?;
+                if reply["ref"] == reference {
+                    if reply["op"] == "error" {
+                        let message = reply["message"].as_str().unwrap_or("host request failed").to_string();
+                        if let Some(code) = reply["code"].as_str() {
+                            return Err(crate::agents::Refusal { code: code.to_string(), message }.into());
+                        }
+                        bail!("{message}");
+                    }
+                    return Ok(reply);
+                }
+            }
+        }
+        bail!("the host disconnected before it answered")
+    })
+    .await
+    .context("the host did not answer in time")?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1532,9 +1573,7 @@ mod tests {
         tokio::spawn(async move {
             let (socket, _) = listener.accept().await.unwrap();
             drop(listener);
-            let mut config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default();
-            config.max_message_size = None;
-            config.max_frame_size = None;
+            let config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig { max_message_size: None, max_frame_size: None, ..Default::default() };
             let ws = tokio_tungstenite::accept_async_with_config(socket, Some(config)).await.unwrap();
             script(ws).await;
         });
@@ -1784,43 +1823,4 @@ mod tests {
         assert_eq!(refs, want, "every op answered once, in the order sent");
         assert_eq!(got[0]["attachment"]["size"], big, "the upload arrived whole");
     }
-}
-
-fn request_timeout() -> Duration {
-    Duration::from_millis(std::env::var("YARD_REQUEST_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(20_000))
-}
-
-pub async fn request(app: &Arc<App>, host: &str, msg: Value) -> Result<Value> {
-    request_for(app, host, msg, request_timeout()).await
-}
-
-pub async fn request_for(app: &Arc<App>, host: &str, mut msg: Value, timeout: Duration) -> Result<Value> {
-    let (conn, _, _) = app.remotes.lookup(host).context("unknown host")?;
-    let connection = conn.borrow().clone();
-    anyhow::ensure!(connection.status == "connected", "host is offline");
-    let url = connection.url.context("host has no connection")?;
-    let reference = app.id("context-read-");
-    msg["ref"] = json!(reference);
-    tokio::time::timeout(timeout, async {
-        let (mut socket, _) = tokio_tungstenite::connect_async(url).await?;
-        socket.send(Message::Text(msg.to_string())).await?;
-        while let Some(frame) = socket.next().await {
-            if let Message::Text(text) = frame? {
-                let reply: Value = serde_json::from_str(&text)?;
-                if reply["ref"] == reference {
-                    if reply["op"] == "error" {
-                        let message = reply["message"].as_str().unwrap_or("host request failed").to_string();
-                        if let Some(code) = reply["code"].as_str() {
-                            return Err(crate::agents::Refusal { code: code.to_string(), message }.into());
-                        }
-                        bail!("{message}");
-                    }
-                    return Ok(reply);
-                }
-            }
-        }
-        bail!("the host disconnected before it answered")
-    })
-    .await
-    .context("the host did not answer in time")?
 }

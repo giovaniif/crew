@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import { frameLabel } from "./DesignCard";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
-import { frameLabel } from "./DesignCard";
 import type { DesignHandback, DesignState, SessionMeta } from "./protocol";
 import type { Actions } from "./store";
 

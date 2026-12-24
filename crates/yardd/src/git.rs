@@ -378,13 +378,64 @@ pub async fn changes(cwd: &str) -> Result<Value> {
     }))
 }
 
+pub async fn fresh_base(folder: &str, base: &str) -> Result<Option<String>> {
+    if !can_branch(folder).await? {
+        return Ok(None);
+    }
+    let (_, top) = git(folder, &["rev-parse", "--show-toplevel"]).await?;
+    let top = top.trim().to_string();
+    let fetch = Command::new("git")
+        .arg("-C")
+        .arg(&top)
+        .args(["fetch", "--quiet", "origin"])
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .stdin(Stdio::null())
+        .kill_on_drop(true)
+        .output();
+    match tokio::time::timeout(FETCH_TIMEOUT, fetch).await {
+        Ok(Ok(out)) if !out.status.success() => {
+            eprintln!("yardd: git fetch in {top}: {}", String::from_utf8_lossy(&out.stderr).trim());
+        }
+        Ok(Err(e)) => eprintln!("yardd: git fetch in {top}: {e}"),
+        Err(_) => eprintln!("yardd: git fetch in {top} timed out"),
+        _ => {}
+    }
+    let base = base.trim();
+    if !base.is_empty() {
+        if !base.starts_with("origin/") && ref_exists(&top, &format!("origin/{base}")).await {
+            return Ok(Some(format!("origin/{base}")));
+        }
+        return Ok(Some(base.to_string()));
+    }
+    Ok(local_base(&top).await)
+}
+
+pub async fn local_base(folder: &str) -> Option<String> {
+    if let Ok((true, head)) = git(folder, &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).await {
+        let head = head.trim();
+        if !head.is_empty() && ref_exists(folder, head).await {
+            return Some(head.to_string());
+        }
+    }
+    for name in ["origin/main", "origin/master", "main", "master"] {
+        if ref_exists(folder, name).await {
+            return Some(name.to_string());
+        }
+    }
+    None
+}
+
+async fn ref_exists(folder: &str, name: &str) -> bool {
+    matches!(git(folder, &["rev-parse", "--verify", "--quiet", &format!("{name}^{{commit}}")]).await, Ok((true, _)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn numstat_names_a_rename_by_its_old_and_new_path() {
-        let out = "1\t1\t\0src/greet.ts\0src/hello.ts\03\t0\tREADME.md\0-\t-\tlogo.png\0";
+        let out = "1\t1\t\0src/greet.ts\0src/hello.ts\x003\t0\tREADME.md\0-\t-\tlogo.png\0";
         let files = parse_numstat(out);
         assert_eq!(files.len(), 3);
         assert_eq!(files[0], json!({ "path": "src/hello.ts", "from": "src/greet.ts", "added": 1, "removed": 1 }));
@@ -484,55 +535,4 @@ mod tests {
         assert!(diff.contains("+++ b/apps/web/new.txt\n@@ -0,0 +1,1 @@\n+inside\n"), "{diff}");
         assert!(diff.contains("+++ b/docs/other.txt\n@@ -0,0 +1,1 @@\n+outside\n"), "{diff}");
     }
-}
-
-pub async fn fresh_base(folder: &str, base: &str) -> Result<Option<String>> {
-    if !can_branch(folder).await? {
-        return Ok(None);
-    }
-    let (_, top) = git(folder, &["rev-parse", "--show-toplevel"]).await?;
-    let top = top.trim().to_string();
-    let fetch = Command::new("git")
-        .arg("-C")
-        .arg(&top)
-        .args(["fetch", "--quiet", "origin"])
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output();
-    match tokio::time::timeout(FETCH_TIMEOUT, fetch).await {
-        Ok(Ok(out)) if !out.status.success() => {
-            eprintln!("yardd: git fetch in {top}: {}", String::from_utf8_lossy(&out.stderr).trim());
-        }
-        Ok(Err(e)) => eprintln!("yardd: git fetch in {top}: {e}"),
-        Err(_) => eprintln!("yardd: git fetch in {top} timed out"),
-        _ => {}
-    }
-    let base = base.trim();
-    if !base.is_empty() {
-        if !base.starts_with("origin/") && ref_exists(&top, &format!("origin/{base}")).await {
-            return Ok(Some(format!("origin/{base}")));
-        }
-        return Ok(Some(base.to_string()));
-    }
-    Ok(local_base(&top).await)
-}
-
-pub async fn local_base(folder: &str) -> Option<String> {
-    if let Ok((true, head)) = git(folder, &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).await {
-        let head = head.trim();
-        if !head.is_empty() && ref_exists(folder, head).await {
-            return Some(head.to_string());
-        }
-    }
-    for name in ["origin/main", "origin/master", "main", "master"] {
-        if ref_exists(folder, name).await {
-            return Some(name.to_string());
-        }
-    }
-    None
-}
-
-async fn ref_exists(folder: &str, name: &str) -> bool {
-    matches!(git(folder, &["rev-parse", "--verify", "--quiet", &format!("{name}^{{commit}}")]).await, Ok((true, _)))
 }

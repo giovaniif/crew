@@ -66,7 +66,7 @@ async fn a_session_is_named_again_after_its_first_and_third_turns() {
     let starts = fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap();
     let naming: Value = starts.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).find(|s| s["ephemeral"] == true).expect("a naming thread");
     assert_eq!((naming["sandbox"].as_str(), naming["approvalPolicy"].as_str()), (Some("read-only"), Some("never")));
-    assert!(!c.log.iter().any(|m| m["op"] == "session" && m["session"]["id"].as_str().is_some_and(|id| crate_private(id))));
+    assert!(!c.log.iter().any(|m| m["op"] == "session" && m["session"]["id"].as_str().is_some_and(crate_private)));
 
     turn(&mut c, &sid, "and the group header too").await;
     c.drain_for(Duration::from_millis(500)).await;
@@ -112,7 +112,7 @@ async fn haiku_names_the_session_when_codex_fails() {
     assert!(!naming_inputs(&sb).is_empty(), "Codex was asked first");
     let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap_or_default();
     assert!(log.lines().any(|l| l.contains("start pid=") && l.contains("restricted=true")), "{log}");
-    assert!(!c.log.iter().any(|m| m["op"] == "session" && m["session"]["id"].as_str().is_some_and(|id| crate_private(id))));
+    assert!(!c.log.iter().any(|m| m["op"] == "session" && m["session"]["id"].as_str().is_some_and(crate_private)));
 }
 
 #[tokio::test]

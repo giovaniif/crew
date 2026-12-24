@@ -36,10 +36,10 @@ function Preview() {
       <header>
         <h1>Crew architecture</h1>
         <div role="group" aria-label="Drawing style">
-          <button className="btn" aria-pressed={style === "sketch"} onClick={() => setStyle("sketch")}>
+          <button type="button" className="btn" aria-pressed={style === "sketch"} onClick={() => setStyle("sketch")}>
             Sketch
           </button>
-          <button className="btn" aria-pressed={style === "clean"} onClick={() => setStyle("clean")}>
+          <button type="button" className="btn" aria-pressed={style === "clean"} onClick={() => setStyle("clean")}>
             Clean
           </button>
         </div>

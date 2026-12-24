@@ -1,7 +1,12 @@
-import { loadDefaults } from "./launchDefaults";
 import {
+  type CSSProperties,
   createContext,
   Fragment,
+  type KeyboardEvent,
+  type DragEvent as ReactDragEvent,
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  type RefObject,
   useContext,
   useEffect,
   useId,
@@ -9,43 +14,9 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
-  type DragEvent as ReactDragEvent,
-  type KeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-  type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
-import type { LoginProvider, LoginState, Question } from "./protocol";
-import { answersFrom, noPick, toggle, typeOther, type Pick } from "./questions";
-import type {
-  AccountEntry,
-  Agent,
-  Attachment,
-  PendingMessage,
-  ChangedFile,
-  Engine,
-  EngineState,
-  EngineStates,
-  Host,
-  HostEntry,
-  Item,
-  ModelInfo,
-  Models,
-  SessionMeta,
-  Status,
-  ToolItem,
-  Usage,
-} from "./protocol";
-import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
-import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
-import { SlackConversationPage } from "./SlackPage";
-import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
-import { AnchoredPopover } from "./AnchoredPopover";
-import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
-import { shownHosts, useHiddenHosts } from "./sidebarHosts";
-import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
+import { AgentSessionsPage } from "./AgentSessionsPage";
 import {
   AgentAvatar,
   AgentBar,
@@ -53,21 +24,21 @@ import {
   AgentPlaces,
   AgentRequests,
   AgentRunPickers,
-  AgentsPage,
   AgentStart,
-  EarlierConversations,
-  NewAgentRedirect,
+  AgentsPage,
   activePlaces,
   agentSettings,
+  EarlierConversations,
+  NewAgentRedirect,
   useAgentMove,
   useAgentSave,
 } from "./AgentsPage";
-import { matePaint } from "./faces";
-import { SlackIcons } from "./SlackIcon";
-import { mateOfDm, slackPlaceRoute } from "./slackInbox";
-import { AgentSessionsPage } from "./AgentSessionsPage";
+import { AnchoredPopover } from "./AnchoredPopover";
 import { ApprovalsPage } from "./ApprovalsPage";
-import { approvalCount } from "./approvals";
+import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
+import { AutomationForm, AutomationsPage } from "./AutomationsPage";
+import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
+import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
 import {
   agentHost,
   agentOf,
@@ -82,85 +53,39 @@ import {
   mentionAt,
   originLabel,
 } from "./agents";
-import { queueWait, size, stateText } from "./hosts";
-import { SettingsPage } from "./SettingsPage";
-import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
-import {
-  accountsOn,
-  branchKey,
-  cleanGroupName,
-  GROUP_NAME_MAX,
-  sidebarLayout,
-  homeOn,
-  loginKey,
-  hostName,
-  hostOf,
-  hostOnline,
-  modelsOn,
-  routeHash,
-  usageOn,
-  useYard,
-  type Actions,
-  type PromptSkill,
-  type Route,
-  type State,
-  type UploadTarget,
-} from "./store";
+import { approvalCount } from "./approvals";
+import { artifactKinds } from "./artifactKinds";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
-import { TerminalPane } from "./TerminalPane";
-import { SessionPullRequest } from "./SessionPullRequest";
-import { canLinkSession, SessionLinkMenu } from "./SessionLinks";
-import { ReviewPage } from "./ReviewPage";
-import { SessionRename } from "./SessionRename";
-import { SessionHandover } from "./SessionHandover";
-import { PeekScope, PrLink } from "./PrHoverCard";
-import { PR_URL_SOURCE, prLink, shortLabel } from "./prPeek";
-import { ProcPane } from "./ProcPane";
-import { PressureHistory, StallNote } from "./PressurePanel";
+import { hiddenFromSidebar, runsAttention, runTime } from "./automations";
+import { ConnectCard } from "./ConnectCard";
+import { ConnectorsPage } from "./ConnectorsPage";
+import { CopyButton } from "./CopyButton";
 import {
   draftOf,
   fenceSegments,
   keepDraft,
   lineCount,
   onAppend,
+  type Quote,
   quoteInComposer,
   quoteSegments,
-  type Quote,
   type Snippet,
   splitComments,
   splitQuotes,
   withQuotes,
 } from "./compose";
-import { blockSegments, fencedBlocks, type MdTable } from "./markdown";
-import { fileTarget } from "./fileLinks";
-import { saveFile } from "./filePreview";
-import { AttachmentPreview, FileLinks, FileView, fileLabel } from "./FileView";
-import { MermaidDiagram } from "./MermaidDiagram";
-import { EngineIcon } from "./EngineIcon";
-import { AutomationForm, AutomationsPage } from "./AutomationsPage";
-import { ConnectorsPage } from "./ConnectorsPage";
-import { ConnectCard } from "./ConnectCard";
-import { MarkdownSession } from "./MarkdownEditor";
-import { SessionImages } from "./ImageGallery";
-import { attachedImage, sessionImages } from "./sessionImages";
-import { ArtifactCard, ArtifactSheet, ArtifactView } from "./ArtifactView";
-import { TodoProgress } from "./TodoArtifact";
-import { artifactKinds } from "./artifactKinds";
-import type { ArtifactRef, SlackPlace } from "./protocol";
 import { DesignBriefDialog, DesignCard, DesignLive, designProgress } from "./DesignCard";
 import { HandbackCard, pickedLabel } from "./DesignHandback";
-import { WidgetFrame } from "./WidgetFrame";
-import { hiddenFromSidebar, runsAttention, runTime } from "./automations";
-import { dragHasSession, dropUpdate, SESSION_DRAG_TYPE, type DropTarget } from "./sidebarDrop";
+import { EngineIcon } from "./EngineIcon";
 import {
   addsProviders,
   canSteer,
-  ENGINES,
   ENGINE_ACCOUNT,
   ENGINE_INSTALL,
   ENGINE_LABEL,
   ENGINE_LOGIN,
   ENGINE_NAME,
+  ENGINES,
   modelGroups,
   modelLabel,
   modelProvider,
@@ -169,23 +94,101 @@ import {
   queuedHint,
   shownEffort,
 } from "./engines";
-import { handoffLinks, layout, sessionSubagents, stillPinned } from "./thread";
-import { ActivityRow, LiveActivity, StepRow, SubagentRow, type ActivityActor } from "./ToolActivity";
-import { voiceCue, type Cue } from "./voice";
-import { useVoice } from "./useVoice";
+import { AttachmentPreview, FileLinks, FileView, fileLabel } from "./FileView";
+import { matePaint } from "./faces";
+import { fileTarget } from "./fileLinks";
+import { saveFile } from "./filePreview";
+import { queueWait, size, stateText } from "./hosts";
+import { SessionImages } from "./ImageGallery";
+import { loadDefaults } from "./launchDefaults";
+import { MarkdownSession } from "./MarkdownEditor";
+import { MermaidDiagram } from "./MermaidDiagram";
 import { MobileSetup, MobileSetupButton } from "./MobileSetup";
-import { CopyButton } from "./CopyButton";
+import { blockSegments, fencedBlocks, type MdTable } from "./markdown";
 import { phoneTargets } from "./mobile";
-import { isAgentHome, loadChoice, loadFolder, loadHost, readRecent, rememberSession, validChoice, type Choice } from "./sessionDefaults";
-import { mentionName, mentionedIds, mentionParts, watchedNotice } from "./slackText";
+import { PressureHistory, StallNote } from "./PressurePanel";
+import { PeekScope, PrLink } from "./PrHoverCard";
+import { ProcPane } from "./ProcPane";
+import type {
+  AccountEntry,
+  Agent,
+  ArtifactRef,
+  Attachment,
+  ChangedFile,
+  Engine,
+  EngineState,
+  EngineStates,
+  Host,
+  HostEntry,
+  Item,
+  LoginProvider,
+  LoginState,
+  ModelInfo,
+  Models,
+  PendingMessage,
+  Question,
+  SessionMeta,
+  SlackPlace,
+  Status,
+} from "./protocol";
+import { PR_URL_SOURCE, prLink, shortLabel } from "./prPeek";
+import { answersFrom, noPick, type Pick, toggle, typeOther } from "./questions";
+import { ReviewPage } from "./ReviewPage";
+import { ROW_LABEL, type RowState, rowState, useSeen } from "./rowState";
+import { SessionHandover } from "./SessionHandover";
+import { canLinkSession, SessionLinkMenu } from "./SessionLinks";
+import { SessionPullRequest } from "./SessionPullRequest";
+import { SessionRename } from "./SessionRename";
+import { SettingsPage } from "./SettingsPage";
+import { SlackIcons } from "./SlackIcon";
 import { SlackBody } from "./SlackMarkup";
-export { isAgentHome, loadChoice, readRecent } from "./sessionDefaults";
+import { SlackConversationPage } from "./SlackPage";
+import { type Choice, isAgentHome, loadChoice, loadFolder, loadHost, readRecent, rememberSession, validChoice } from "./sessionDefaults";
+import { attachedImage, sessionImages } from "./sessionImages";
+import { type DropTarget, dragHasSession, dropUpdate, SESSION_DRAG_TYPE } from "./sidebarDrop";
+import { shownHosts, useHiddenHosts } from "./sidebarHosts";
+import { type Placement, useSidebarPlacement } from "./sidebarPlacement";
+import { mateOfDm, slackPlaceRoute } from "./slackInbox";
+import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from "./slackMute";
+import { mentionedIds, mentionName, mentionParts, watchedNotice } from "./slackText";
+import {
+  type Actions,
+  accountsOn,
+  branchKey,
+  cleanGroupName,
+  GROUP_NAME_MAX,
+  homeOn,
+  hostName,
+  hostOf,
+  hostOnline,
+  loginKey,
+  modelsOn,
+  type PromptSkill,
+  type Route,
+  routeHash,
+  type State,
+  sidebarLayout,
+  type UploadTarget,
+  usageOn,
+  useYard,
+} from "./store";
+import { TerminalPane } from "./TerminalPane";
+import { TodoProgress } from "./TodoArtifact";
+import { type ActivityActor, ActivityRow, LiveActivity, StepRow, SubagentRow } from "./ToolActivity";
+import { handoffLinks, layout, sessionSubagents, stillPinned } from "./thread";
+import { Subscriptions, type UsageAccount, UsageBar } from "./UsageMeters";
+import { useVoice } from "./useVoice";
+import { type Cue, voiceCue } from "./voice";
+import { WidgetFrame } from "./WidgetFrame";
+
 export type { Choice } from "./sessionDefaults";
-import { NavigationPalette } from "./NavigationPalette";
-import { useOffscreenUnread } from "./offscreenUnread";
-import { historyShortcut, navigationShortcut, type Attention, type NavigationEntry } from "./navigation";
-import { mateThreads, placeKind, placeLabel, placeRoute, threadPreview, threadTitle } from "./mateThreads";
+export { isAgentHome, loadChoice, readRecent } from "./sessionDefaults";
+
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
+import { mateThreads, placeKind, placeLabel, placeRoute, threadPreview, threadTitle } from "./mateThreads";
+import { NavigationPalette } from "./NavigationPalette";
+import { type Attention, historyShortcut, type NavigationEntry, navigationShortcut } from "./navigation";
+import { useOffscreenUnread } from "./offscreenUnread";
 
 export const PERMISSIONS: ({ id: Permission; label: string } & Record<Engine, string>)[] = [
   {
@@ -243,7 +246,7 @@ export const modelName = (models: Models, engine: Engine, id: string) => {
 };
 const gb = (bytes: number) => (bytes / 1024 ** 3).toFixed(bytes > 100 * 1024 ** 3 ? 0 : 1);
 const pct = (n: number) => `${Math.round(n)}%`;
-export const tilde = (path: string, home: string) => (home && path.startsWith(home) ? "~" + path.slice(home.length) : path);
+export const tilde = (path: string, home: string) => (home && path.startsWith(home) ? `~${path.slice(home.length)}` : path);
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 export const setupSettings = (model: string, account: string, effort: string, permission: Permission | undefined) => ({
@@ -603,6 +606,7 @@ export function App() {
             onNavigate={openNavigation}
             collapseControl={
               <button
+                type="button"
                 ref={sidebarCollapseButton}
                 className="btn-icon sidebar-collapse"
                 aria-label={sidebarCollapseLabel}
@@ -626,6 +630,7 @@ export function App() {
               onImport={openImport}
               expand={
                 <button
+                  type="button"
                   ref={sidebarExpandButton}
                   className="btn-icon rail-expand"
                   aria-label="Expand sessions sidebar"
@@ -655,7 +660,7 @@ export function App() {
             {state.error && (
               <div className="banner banner-error">
                 <span>{state.error}</span>
-                <button className="btn-text" onClick={actions.dismissError}>
+                <button type="button" className="btn-text" onClick={actions.dismissError}>
                   Dismiss
                 </button>
               </div>
@@ -663,7 +668,7 @@ export function App() {
             {state.notice && !state.error && (
               <div className="banner banner-notice">
                 <span>{state.notice}</span>
-                <button className="btn-text" onClick={actions.dismissError}>
+                <button type="button" className="btn-text" onClick={actions.dismissError}>
                   Dismiss
                 </button>
               </div>
@@ -674,13 +679,13 @@ export function App() {
                   Crew {appUpdate.update.version} is {appUpdate.update.ready ? "ready" : "available"}.
                 </span>
                 <span className="app-update-actions">
-                  <button className="btn-text" onClick={() => sendUpdateAction("notes")}>
+                  <button type="button" className="btn-text" onClick={() => sendUpdateAction("notes")}>
                     What's new
                   </button>
-                  <button className="btn-text" onClick={() => sendUpdateAction(appUpdate.update!.ready ? "restart" : "notes")}>
+                  <button type="button" className="btn-text" onClick={() => sendUpdateAction(appUpdate.update!.ready ? "restart" : "notes")}>
                     {appUpdate.update.ready ? "Restart" : "Update"}
                   </button>
-                  <button className="btn-text" onClick={appUpdate.dismiss}>
+                  <button type="button" className="btn-text" onClick={appUpdate.dismiss}>
                     Later
                   </button>
                 </span>
@@ -692,7 +697,7 @@ export function App() {
                   <MenuButton />
                   <h2 className="label-narrow">New session</h2>
                   <span className="spacer" />
-                  <button className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}>
+                  <button type="button" className="btn-icon new-connectors-shortcut" aria-label="Connectors" onClick={() => actions.go({ page: "connectors" })}>
                     <Icon d={PLUG} size={17} />
                   </button>
                   <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
@@ -729,7 +734,7 @@ export function App() {
             {route.page === "automations" && <AutomationsPage state={state} actions={actions} />}
             {route.page === "approvals" && <ApprovalsPage state={state} actions={actions} />}
             {route.page === "slack" && !personal && state.slack && (
-              <button className="btn" onClick={() => actions.go({ page: "agents" })}>
+              <button type="button" className="btn" onClick={() => actions.go({ page: "agents" })}>
                 Open mates
               </button>
             )}
@@ -791,6 +796,7 @@ export function MenuButton() {
   return (
     <div className="bar-lead">
       <button
+        type="button"
         className="btn-icon menu-button"
         aria-label="Open sessions"
         aria-controls="sidebar"
@@ -812,6 +818,7 @@ export function HistoryControls() {
   return (
     <nav className="history-controls history-bar" aria-label="Navigation history">
       <button
+        type="button"
         className="btn-icon"
         aria-label="Go back"
         title={`Go back (${mac ? "⌘[" : "Ctrl ["})`}
@@ -822,6 +829,7 @@ export function HistoryControls() {
         <Icon d="M15 6l-6 6 6 6" size={16} />
       </button>
       <button
+        type="button"
         className="btn-icon"
         aria-label="Go forward"
         title={`Go forward (${mac ? "⌘]" : "Ctrl ]"})`}
@@ -987,6 +995,7 @@ function AgentRow({
       <div className={`session-item agent-item${threads.length ? " has-threads" : ""}`}>
         {threads.length > 0 && (
           <button
+            type="button"
             className="agent-thread-toggle"
             aria-expanded={open}
             aria-label={`${threadCount} for ${agent.name}`}
@@ -999,6 +1008,7 @@ function AgentRow({
           </button>
         )}
         <button
+          type="button"
           className={`session-row agent-row ${active || (!open && selected) ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
           title={detail}
           onClick={() => {
@@ -1068,6 +1078,7 @@ function MateThreadList({
         const active = current === place.sessionId;
         return (
           <button
+            type="button"
             key={place.sessionId}
             className={`agent-thread ${active ? "active" : ""}`}
             aria-current={active ? "page" : undefined}
@@ -1083,7 +1094,7 @@ function MateThreadList({
         );
       })}
       {more > 0 && (
-        <button className="agent-thread-more" aria-expanded={all} onClick={toggle}>
+        <button type="button" className="agent-thread-more" aria-expanded={all} onClick={toggle}>
           {all ? "Show fewer" : `Show ${more} more`}
         </button>
       )}
@@ -1176,6 +1187,7 @@ function SessionRow({
       }}
     >
       <button
+        type="button"
         className={`session-row ${active ? "active" : ""} ${online ? "" : "offline"} ${mark === "answered" || mark === "unread" ? "unread" : ""}`}
         title={rowDetail}
         onClick={() => {
@@ -1222,6 +1234,7 @@ function SessionRow({
         )}
       </button>
       <button
+        type="button"
         className="btn-icon row-archive"
         aria-label={`${s.archived ? "Restore" : "Archive"} ${s.title}`}
         title={s.archived ? "Restore" : "Archive"}
@@ -1231,6 +1244,7 @@ function SessionRow({
         <Icon d={ARCHIVE} size={15} />
       </button>
       <button
+        type="button"
         ref={more}
         className="btn-icon row-more"
         aria-label={`Actions for ${s.title}`}
@@ -1260,12 +1274,12 @@ function SessionRow({
               {groups
                 .filter((g) => g !== s.group)
                 .map((g) => (
-                  <button key={g} className="picker-item menu-item" role="menuitem" onClick={() => moveTo(g)}>
+                  <button type="button" key={g} className="picker-item menu-item" role="menuitem" onClick={() => moveTo(g)}>
                     <Icon d={FOLDER} size={14} />
                     <span className="menu-label">{g}</span>
                   </button>
                 ))}
-              <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("new")}>
+              <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("new")}>
                 <Icon d={FOLDER_PLUS} size={14} />
                 New group…
               </button>
@@ -1292,6 +1306,7 @@ function SessionRow({
           ) : !confirm ? (
             <>
               <button
+                type="button"
                 className="picker-item menu-item"
                 role="menuitem"
                 disabled={!online}
@@ -1304,6 +1319,7 @@ function SessionRow({
                 Rename…
               </button>
               <button
+                type="button"
                 className="picker-item menu-item"
                 role="menuitem"
                 disabled={!online}
@@ -1315,11 +1331,12 @@ function SessionRow({
                 <Icon d="M5 5v8a3 3 0 0 0 3 3h11m-5-5 5 5-5 5" />
                 Handover…
               </button>
-              <button className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("links")}>
+              <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => setGroupPage("links")}>
                 <Icon d={BRANCH} size={14} />
                 <span className="menu-label">Linked sessions…</span>
               </button>
               <button
+                type="button"
                 className="picker-item menu-item"
                 role="menuitem"
                 onClick={() => {
@@ -1331,29 +1348,47 @@ function SessionRow({
                 {unread || mark === "answered" ? "Mark as read" : "Mark as unread"}
               </button>
               {!s.archived && (
-                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => (actions.setPinned(s.id, !s.pinned), close())}>
+                <button
+                  type="button"
+                  className="picker-item menu-item"
+                  role="menuitem"
+                  disabled={!online}
+                  onClick={() => {
+                    actions.setPinned(s.id, !s.pinned);
+                    close();
+                  }}
+                >
                   <Icon d={PIN} size={14} />
                   {s.pinned ? "Unpin" : "Pin"}
                 </button>
               )}
               {!s.archived && (
-                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => setGroupPage("list")}>
+                <button type="button" className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => setGroupPage("list")}>
                   <Icon d={FOLDER} size={14} />
                   Move to group…
                 </button>
               )}
               {!s.archived && s.group && (
-                <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => moveTo(null)}>
+                <button type="button" className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => moveTo(null)}>
                   <Icon d={CLOSE} size={14} />
                   Remove from group
                 </button>
               )}
-              <button className="picker-item menu-item" role="menuitem" disabled={!online} onClick={() => (actions.setArchived(s.id, !s.archived), close())}>
+              <button
+                type="button"
+                className="picker-item menu-item"
+                role="menuitem"
+                disabled={!online}
+                onClick={() => {
+                  actions.setArchived(s.id, !s.archived);
+                  close();
+                }}
+              >
                 <Icon d={ARCHIVE} size={14} />
                 {s.archived ? "Restore" : "Archive"}
               </button>
               <div className="menu-divider" />
-              <button className="picker-item menu-item danger" role="menuitem" disabled={!online} onClick={() => setConfirm(true)}>
+              <button type="button" className="picker-item menu-item danger" role="menuitem" disabled={!online} onClick={() => setConfirm(true)}>
                 <Icon d={TRASH} size={14} />
                 Delete…
               </button>
@@ -1364,15 +1399,15 @@ function SessionRow({
                 {s.status === "running" || s.status === "needs_approval" ? "It is still working; deleting stops it. " : ""}
                 This can't be undone.
               </div>
-              <button className="picker-item menu-item danger" role="menuitem" onClick={() => remove(false)}>
+              <button type="button" className="picker-item menu-item danger" role="menuitem" onClick={() => remove(false)}>
                 {worktree ? "Delete, keep the worktree" : "Delete session"}
               </button>
               {worktree && (
-                <button className="picker-item menu-item danger" role="menuitem" onClick={() => remove(true)}>
+                <button type="button" className="picker-item menu-item danger" role="menuitem" onClick={() => remove(true)}>
                   Delete and remove the worktree
                 </button>
               )}
-              <button className="picker-item menu-item" role="menuitem" onClick={() => setConfirm(false)}>
+              <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => setConfirm(false)}>
                 Cancel
               </button>
             </>
@@ -1420,7 +1455,7 @@ function useCollapsedGroups(key = COLLAPSED_KEY): [Set<string>, (name: string) =
 
 export function SectionToggle({ label, open, onToggle, children }: { label: string; open: boolean; onToggle(): void; children?: ReactNode }) {
   return (
-    <button className="list-head list-toggle section-toggle" aria-expanded={open} aria-label={label} onClick={onToggle}>
+    <button type="button" className="list-head list-toggle section-toggle" aria-expanded={open} aria-label={label} onClick={onToggle}>
       <span>{label}</span>
       <span className={`tool-chevron ${open ? "open" : ""}`}>
         <Icon d={CHEVRON_RIGHT} size={11} />
@@ -1474,12 +1509,17 @@ function GroupHead({
           onFocus={(e) => e.target.select()}
           onBlur={rename}
           onKeyDown={(e) => {
-            if (e.key === "Enter") e.preventDefault(), rename();
-            else if (e.key === "Escape") (done.current = true), setRenaming(false);
+            if (e.key === "Enter") {
+              e.preventDefault();
+              rename();
+            } else if (e.key === "Escape") {
+              done.current = true;
+              setRenaming(false);
+            }
           }}
         />
       ) : (
-        <button className="list-head list-toggle group-toggle" aria-expanded={open} onClick={onToggle}>
+        <button type="button" className="list-head list-toggle group-toggle" aria-expanded={open} onClick={onToggle}>
           <span className={`tool-chevron ${open ? "open" : ""}`}>
             <Icon d={CHEVRON_RIGHT} size={11} />
           </span>
@@ -1497,6 +1537,7 @@ function GroupHead({
       )}
       {!renaming && (
         <button
+          type="button"
           ref={more}
           className="btn-icon row-more"
           aria-label={`Actions for group ${name}`}
@@ -1510,6 +1551,7 @@ function GroupHead({
       {menu && (
         <AnchoredPopover anchor={more} label={`Actions for group ${name}`} variant="row-menu" onClose={close}>
           <button
+            type="button"
             className="picker-item menu-item"
             role="menuitem"
             onClick={() => {
@@ -1523,6 +1565,7 @@ function GroupHead({
             Rename
           </button>
           <button
+            type="button"
             className="picker-item menu-item"
             role="menuitem"
             onClick={() => {
@@ -1585,6 +1628,7 @@ function SidebarPlacementMenu({
   return (
     <>
       <button
+        type="button"
         ref={anchor}
         className="btn-icon row-more"
         aria-label={label}
@@ -1600,6 +1644,7 @@ function SidebarPlacementMenu({
             <div className="choice-menu" role="menu" aria-label={label}>
               {read && (
                 <button
+                  type="button"
                   className="picker-item menu-item"
                   role="menuitem"
                   onClick={() => {
@@ -1611,16 +1656,16 @@ function SidebarPlacementMenu({
                   {read.marked ? "Mark as read" : "Mark as unread"}
                 </button>
               )}
-              <button className="picker-item menu-item" role="menuitem" onClick={() => apply({ pinned: !placement.pinned })}>
+              <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => apply({ pinned: !placement.pinned })}>
                 <Icon d={PIN} size={14} />
                 {placement.pinned ? "Unpin" : "Pin"}
               </button>
-              <button className="picker-item menu-item" role="menuitem" onClick={() => setMenu("groups")}>
+              <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => setMenu("groups")}>
                 <Icon d={FOLDER} size={14} />
                 Move to group…
               </button>
               {placement.group && (
-                <button className="picker-item menu-item" role="menuitem" onClick={() => apply({ group: null })}>
+                <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => apply({ group: null })}>
                   <Icon d={CLOSE} size={14} />
                   Remove from group
                 </button>
@@ -1631,12 +1676,13 @@ function SidebarPlacementMenu({
               {groups
                 .filter((group) => group !== placement.group)
                 .map((group) => (
-                  <button key={group} className="picker-item menu-item" role="menuitem" onClick={() => apply({ group })}>
+                  <button type="button" key={group} className="picker-item menu-item" role="menuitem" onClick={() => apply({ group })}>
                     <Icon d={FOLDER} size={14} />
                     <span className="menu-label">{group}</span>
                   </button>
                 ))}
               <button
+                type="button"
                 className="picker-item menu-item"
                 role="menuitem"
                 onClick={() => {
@@ -1682,11 +1728,12 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
   useEffect(() => setMenu(false), [state.route]);
   return (
     <div className={`sidebar-create ${active ? "active" : ""}`}>
-      <button className={`nav-row ${active ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
+      <button type="button" className={`nav-row ${active ? "active" : ""}`} onClick={() => actions.go({ page: "new" })}>
         <Icon d={PLUS} />
         New session
       </button>
       <button
+        type="button"
         ref={anchor}
         className="btn-icon"
         aria-label="New conversation options"
@@ -1704,6 +1751,7 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
         <AnchoredPopover anchor={anchor} label="New conversation options" variant="conversation-options" onClose={close}>
           <div className="choice-menu" role="menu" aria-label="New conversation">
             <button
+              type="button"
               className="picker-item menu-item"
               role="menuitem"
               onClick={() => {
@@ -1715,6 +1763,7 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
               New mate
             </button>
             <button
+              type="button"
               className="picker-item menu-item"
               role="menuitem"
               onClick={() => {
@@ -1726,6 +1775,7 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
               Manage mates
             </button>
             <button
+              type="button"
               className="picker-item menu-item"
               role="menuitem"
               onClick={() => {
@@ -1979,6 +2029,7 @@ function Sidebar({
       </div>
       <div className="sidebar-top">
         <button
+          type="button"
           className="command-button"
           onClick={onNavigate}
           aria-label="Go to session or page"
@@ -1991,6 +2042,7 @@ function Sidebar({
         <NewSessionButton state={state} actions={actions} mark={archivedMark} />
         {(approvals > 0 || route.page === "approvals") && (
           <button
+            type="button"
             className={`nav-row nav-approvals ${route.page === "approvals" ? "active" : ""}`}
             aria-current={route.page === "approvals" ? "page" : undefined}
             onClick={() => actions.go({ page: "approvals" })}
@@ -2005,6 +2057,7 @@ function Sidebar({
           </button>
         )}
         <button
+          type="button"
           className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`}
           onClick={() => actions.go({ page: "automations" })}
         >
@@ -2019,7 +2072,7 @@ function Sidebar({
             />
           )}
         </button>
-        <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
+        <button type="button" className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
           <Icon d={PLUG} />
           Connectors
           {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && (
@@ -2028,11 +2081,11 @@ function Sidebar({
         </button>
         {!nativeMenu && (
           <>
-            <button className="nav-row" onClick={onImport}>
+            <button type="button" className="nav-row" onClick={onImport}>
               <Icon d={IMPORT} />
               Import
             </button>
-            <button className={`nav-row ${route.page === "settings" ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
+            <button type="button" className={`nav-row ${route.page === "settings" ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
               <Icon d={GEAR} />
               Settings
             </button>
@@ -2150,6 +2203,7 @@ function SidebarRail({
   const sessions = listed.filter((s) => !s.parent || !ids.has(s.parent));
   const place = (label: string, icon: string, page: Route, active: boolean, mark?: ReactNode) => (
     <button
+      type="button"
       className={`rail-item ${active ? "active" : ""}`}
       aria-label={label}
       title={label}
@@ -2197,7 +2251,7 @@ function SidebarRail({
         )}
         {!nativeMenu && (
           <>
-            <button className="rail-item" aria-label="Import" title="Import" onClick={onImport}>
+            <button type="button" className="rail-item" aria-label="Import" title="Import" onClick={onImport}>
               <Icon d={IMPORT} size={17} />
             </button>
             {place("Settings", GEAR, { page: "settings" }, route.page === "settings")}
@@ -2214,6 +2268,7 @@ function SidebarRail({
                 (route.page === "session" && (route.id === agent.chat || !!agent.previous?.includes(route.id)));
               return (
                 <button
+                  type="button"
                   key={agent.id}
                   className={`rail-item rail-face ${active ? "active" : ""} ${mark === "offline" ? "offline" : ""}`}
                   aria-label={`${agent.name} · ${asks ? "Asks you for something" : ROW_LABEL[mark]}`}
@@ -2242,6 +2297,7 @@ function SidebarRail({
               const label = `${s.title} · ${ROW_LABEL[mark]}`;
               return (
                 <button
+                  type="button"
                   key={s.id}
                   className={`rail-item ${active ? "active" : ""} ${mark === "offline" ? "offline" : ""}`}
                   aria-label={label}
@@ -2275,6 +2331,7 @@ function HostStatusChip({ state, actions, id }: { state: State; actions: Actions
   const detail = hasStats ? `${HOST_STATE_LABEL[status]} · CPU ${pct(stats.cpu)} · Memory ${pct((stats.memUsed / stats.memTotal) * 100)}` : summary;
   return (
     <button
+      type="button"
       className="btn-quiet usage-chip host-status-chip"
       onClick={() => actions.go({ page: "hosts", host: id })}
       title={detail}
@@ -2303,6 +2360,7 @@ export function PermissionPicker({ engine, value, onChange }: { engine: Engine; 
   return (
     <div className="picker">
       <button
+        type="button"
         ref={anchor}
         className={`btn-quiet permission ${value === "full" ? "permission-full" : ""}`}
         aria-haspopup="true"
@@ -2323,6 +2381,7 @@ export function PermissionPicker({ engine, value, onChange }: { engine: Engine; 
           <div className="permission-menu choice-menu" role="menu">
             {PERMISSIONS.map((p) => (
               <button
+                type="button"
                 key={p.id}
                 role="menuitemradio"
                 aria-checked={p.id === value}
@@ -2362,6 +2421,7 @@ export function EffortPicker({ models, value, onChange }: { models: Models; valu
   return (
     <div className="picker">
       <button
+        type="button"
         ref={anchor}
         className="btn-quiet"
         aria-haspopup="true"
@@ -2382,6 +2442,7 @@ export function EffortPicker({ models, value, onChange }: { models: Models; valu
           <div className="effort-menu choice-menu" role="menu" aria-label="Effort">
             {efforts.map((e) => (
               <button
+                type="button"
                 key={e}
                 role="menuitemradio"
                 aria-checked={e === value.effort}
@@ -2430,6 +2491,7 @@ export function AccountPicker({
   return (
     <div className="picker account-picker">
       <button
+        type="button"
         ref={anchor}
         className="btn-quiet account-trigger"
         aria-label={`Account: ${ENGINE_NAME[engine]}, ${name}`}
@@ -2455,7 +2517,7 @@ export function AccountPicker({
         <AnchoredPopover anchor={anchor} label="Engine account identity" onClose={() => setOpen(false)}>
           <div className="popover-heading">
             <strong>{onPick ? "Choose an account" : "This session runs as"}</strong>
-            <button className="btn-icon" aria-label="Close account picker" onClick={() => setOpen(false)}>
+            <button type="button" className="btn-icon" aria-label="Close account picker" onClick={() => setOpen(false)}>
               ×
             </button>
           </div>
@@ -2464,6 +2526,7 @@ export function AccountPicker({
               {(engines ?? pickerEngines(modelsOn(state, host), engine)).flatMap((e) =>
                 accountChoices(accounts, e).map((a) => (
                   <button
+                    type="button"
                     key={`${e}:${a.id}`}
                     className="btn-quiet account-option"
                     role="menuitemradio"
@@ -2497,6 +2560,7 @@ export function AccountPicker({
           <div className="popover-footer">
             <span className="muted small">{onPick ? hostName(state, host) : "Fixed for this session"}</span>
             <button
+              type="button"
               className="btn-text"
               onClick={() => {
                 setOpen(false);
@@ -2530,7 +2594,7 @@ function SpeedOptions({
   return (
     <>
       <div className="popover-heading speed-heading">
-        <button className="btn-icon" aria-label="Back to models" onClick={onBack}>
+        <button type="button" className="btn-icon" aria-label="Back to models" onClick={onBack}>
           <Icon d="M15 18l-6-6 6-6" />
         </button>
         <strong>Codex speed</strong>
@@ -2539,6 +2603,7 @@ function SpeedOptions({
       <div className="effort-menu choice-menu" role="menu" aria-label="Codex speed">
         {options.map((tier) => (
           <button
+            type="button"
             key={tier.id}
             className="picker-item"
             role="menuitemradio"
@@ -2622,6 +2687,7 @@ export function ModelPicker(props: {
   return (
     <div className="picker">
       <button
+        type="button"
         ref={anchor}
         className="btn-quiet model-trigger"
         aria-haspopup="true"
@@ -2662,7 +2728,13 @@ export function ModelPicker(props: {
               <div className="popover-heading">
                 <strong>Model</strong>
                 {speedOptions.length > 0 && (
-                  <button ref={speedTrigger} className="btn-quiet speed-trigger" aria-label={`Speed ${selectedSpeed.name}`} onClick={() => setShowSpeed(true)}>
+                  <button
+                    type="button"
+                    ref={speedTrigger}
+                    className="btn-quiet speed-trigger"
+                    aria-label={`Speed ${selectedSpeed.name}`}
+                    onClick={() => setShowSpeed(true)}
+                  >
                     <Icon d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z" size={14} />
                     {selectedSpeed.name}
                     <Icon d={CHEVRON_RIGHT} size={12} />
@@ -2690,6 +2762,7 @@ export function ModelPicker(props: {
                     </div>
                     <div className="row">
                       <button
+                        type="button"
                         className="btn-primary"
                         disabled={handoff.blocked}
                         onClick={() => {
@@ -2699,7 +2772,7 @@ export function ModelPicker(props: {
                       >
                         Hand off
                       </button>
-                      <button className="btn-text" onClick={() => setConfirm(null)}>
+                      <button type="button" className="btn-text" onClick={() => setConfirm(null)}>
                         Cancel
                       </button>
                     </div>
@@ -2712,7 +2785,7 @@ export function ModelPicker(props: {
                   return (
                     <div key={engine} className="picker-group">
                       {folded ? (
-                        <button className="btn-text picker-fold" aria-expanded={false} onClick={() => setExpanded([...expanded, engine])}>
+                        <button type="button" className="btn-text picker-fold" aria-expanded={false} onClick={() => setExpanded([...expanded, engine])}>
                           <span>
                             {`${ENGINE_NAME[engine]} · ${list.length} ${list.length === 1 ? "model" : "models"}`}
                             {handoff ? " · switching hands off" : ""}
@@ -2735,6 +2808,7 @@ export function ModelPicker(props: {
                             if (providerFolded) {
                               return (
                                 <button
+                                  type="button"
                                   key={group.id}
                                   className="btn-text picker-fold provider-fold"
                                   aria-expanded={false}
@@ -2761,6 +2835,7 @@ export function ModelPicker(props: {
                                   const isCurrent = engine === value.engine && m.id === value.model;
                                   return (
                                     <button
+                                      type="button"
                                       key={m.id}
                                       ref={isCurrent ? selectedRow : undefined}
                                       className={`picker-item picker-model ${isCurrent ? "active" : ""} ${confirm?.engine === engine && confirm.model === m.id ? "active" : ""}`}
@@ -2892,7 +2967,7 @@ export function Composer(props: {
       const rows = added.snippets ?? [];
       if (rows.length) setSnippets((list) => [...list, ...rows.map((r) => ({ ...r, key: newKey() }))]);
       const typed = added.text;
-      if (typed) setText((t) => (t && !t.endsWith("\n") ? t + "\n" : t) + typed);
+      if (typed) setText((t) => (t && !t.endsWith("\n") ? `${t}\n` : t) + typed);
       const back = added.attachments ?? [];
       if (back.length) {
         const list = back.map((a): PendingFile => ({ key: newKey(), name: a.name, size: a.size, state: "ready" }));
@@ -3216,6 +3291,7 @@ export function Composer(props: {
         <div className="mention-list" id="mention-list" role="listbox" aria-label="Mates">
           {offered.map((a, i) => (
             <button
+              type="button"
               className={`picker-item menu-item ${i === pick ? "active" : ""}`}
               key={a.id}
               id={`mention-${a.id}`}
@@ -3287,6 +3363,7 @@ export function Composer(props: {
       <div ref={toolbar} className={`composer-row ${props.settings ? "session-toolbar" : ""}`}>
         <div className="composer-controls">
           <button
+            type="button"
             className="btn-icon attach-btn"
             aria-label="Attach files"
             disabled={!props.upload}
@@ -3297,6 +3374,7 @@ export function Composer(props: {
           </button>
           {props.onDesign && (
             <button
+              type="button"
               className="btn-icon attach-btn design-btn"
               aria-label="New design with Claude"
               title="New design with Claude: a Claude design sub-session beside this one"
@@ -3307,6 +3385,7 @@ export function Composer(props: {
           )}
           {!voiceOn && (
             <button
+              type="button"
               className={`btn-icon attach-btn mic-btn${voice.dictating ? " listening" : ""}`}
               aria-label={voice.unavailable ? "Dictate (not available here)" : voice.dictating ? "Stop dictation" : "Dictate"}
               aria-pressed={voice.dictating}
@@ -3319,6 +3398,7 @@ export function Composer(props: {
           )}
           {props.voice && (
             <button
+              type="button"
               className={`btn-icon attach-btn voice-btn${voiceOn ? " on" : ""}`}
               aria-label="Voice mode"
               aria-disabled={voice.unavailable ? true : undefined}
@@ -3350,6 +3430,7 @@ export function Composer(props: {
               )}
               {compact && (
                 <button
+                  type="button"
                   ref={setup}
                   className={`btn-quiet composer-setup ${props.settings.full ? "permission-full" : ""}`}
                   aria-label={`${props.setupTitle ?? "Session setup"}: ${props.settings.label}`}
@@ -3379,6 +3460,7 @@ export function Composer(props: {
         </div>
         {!props.settings && <span className="spacer" />}
         <button
+          type="button"
           className="send"
           aria-label={props.queueing ? "Add to queue" : "Send"}
           title={props.queueing ? props.queueing.charAt(0).toUpperCase() + props.queueing.slice(1) : undefined}
@@ -3418,11 +3500,11 @@ function VoiceBar({ state, phase, canSpeak, onStop, onEnd }: { state: string; ph
       {!canSpeak && <span className="muted small">Answers can't be read aloud in this browser</span>}
       <span className="spacer" />
       {phase === "speaking" && (
-        <button className="btn-text" aria-label="Stop reading aloud" onClick={onStop}>
+        <button type="button" className="btn-text" aria-label="Stop reading aloud" onClick={onStop}>
           Stop
         </button>
       )}
-      <button className="btn-text" aria-label="Turn off voice mode" onClick={onEnd}>
+      <button type="button" className="btn-text" aria-label="Turn off voice mode" onClick={onEnd}>
         Turn off
       </button>
     </div>
@@ -3469,7 +3551,13 @@ function QuoteCard(props: {
       {label && <div className="quote-card-label">{label}</div>}
       {number !== undefined &&
         (props.onShow ? (
-          <button className="quote-card-number" title="Show this part in the answer" aria-label={`Show part ${number} in the answer`} onClick={props.onShow}>
+          <button
+            type="button"
+            className="quote-card-number"
+            title="Show this part in the answer"
+            aria-label={`Show part ${number} in the answer`}
+            onClick={props.onShow}
+          >
             {number}
           </button>
         ) : (
@@ -3481,11 +3569,11 @@ function QuoteCard(props: {
         {text}
       </div>
       {(cut || open) && (
-        <button className="btn-text" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="btn-text" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Less" : "More"}
         </button>
       )}
-      <button className="btn-icon" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
+      <button type="button" className="btn-icon" aria-label={removeLabel} title={removeLabel} onClick={onRemove}>
         <Icon d={CLOSE} size={12} />
       </button>
       {commented && (
@@ -3548,7 +3636,7 @@ function PendingChip({ file, onRemove }: { file: PendingFile; onRemove(): void }
           {state === "error" ? file.error : state === "uploading" ? `${humanSize(file.size)} · uploading` : humanSize(file.size)}
         </span>
       </span>
-      <button className="attachment-remove" aria-label={`Remove ${file.name}`} onClick={onRemove}>
+      <button type="button" className="attachment-remove" aria-label={`Remove ${file.name}`} onClick={onRemove}>
         <Icon d={CLOSE} size={12} />
       </button>
     </div>
@@ -3759,7 +3847,7 @@ function NewSession({
       <div className="new-inner">
         <h1>{parent ? "New linked session" : "What should we work on?"}</h1>
         {parent && (
-          <button className="btn-text" onClick={() => actions.go({ page: "session", id: parent.id })}>
+          <button type="button" className="btn-text" onClick={() => actions.go({ page: "session", id: parent.id })}>
             Open parent {parent.title}
           </button>
         )}
@@ -3884,7 +3972,7 @@ function ChipMenu(props: {
   const anchor = useRef<HTMLButtonElement>(null);
   return (
     <div className={`picker${props.wide ? " picker-wide" : ""}`}>
-      <button ref={anchor} className="chip" aria-haspopup="dialog" aria-expanded={open} title={props.title} onClick={() => setOpen(!open)}>
+      <button type="button" ref={anchor} className="chip" aria-haspopup="dialog" aria-expanded={open} title={props.title} onClick={() => setOpen(!open)}>
         {props.icon}
         <span className="chip-label">{props.label}</span>
         <Icon d={CHEVRON_DOWN} size={12} />
@@ -3920,7 +4008,7 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
       open={open}
       setOpen={setOpen}
     >
-      <button className={`picker-item menu-item ${value === "local" ? "active" : ""}`} onClick={() => pick("local")}>
+      <button type="button" className={`picker-item menu-item ${value === "local" ? "active" : ""}`} onClick={() => pick("local")}>
         <Icon d={LAPTOP} />
         <span className="menu-label">{hostName(state, "local")}</span>
       </button>
@@ -3928,6 +4016,7 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
         const online = hostOnline(state, h.id);
         return (
           <button
+            type="button"
             key={h.id}
             className={`picker-item menu-item ${value === h.id ? "active" : ""}`}
             disabled={!online && !props.allowOffline}
@@ -3940,7 +4029,7 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
         );
       })}
       <div className="menu-divider" />
-      <button className="picker-item menu-item" onClick={props.onAddHost}>
+      <button type="button" className="picker-item menu-item" onClick={props.onAddHost}>
         <Icon d={PLUS} />
         <span>Add a host…</span>
       </button>
@@ -4027,7 +4116,7 @@ export function FolderPicker(props: {
     props.onChange(path);
     setOpen(false);
   };
-  const browseInto = (path: string) => setQuery(tilde(path, home) + "/");
+  const browseInto = (path: string) => setQuery(`${tilde(path, home)}/`);
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     const row = rows[cursor];
     if (e.key === "ArrowDown") {
@@ -4097,6 +4186,7 @@ export function FolderPicker(props: {
             {row.path === value && <Icon d={CHECK} />}
             {row.browse && (
               <button
+                type="button"
                 className="btn-icon folder-open"
                 aria-label={`Open ${row.name}`}
                 title="Show the folders inside (Tab)"
@@ -4131,13 +4221,13 @@ export function FolderPicker(props: {
       </div>
       {(!browsing || invoke) && <div className="menu-divider" />}
       {!browsing && (
-        <button className="picker-item menu-item" onClick={() => browseInto(workspace || home || "/")}>
+        <button type="button" className="picker-item menu-item" onClick={() => browseInto(workspace || home || "/")}>
           <Icon d={FOLDER} />
           <span>Browse folders…</span>
         </button>
       )}
       {invoke && (
-        <button className="picker-item menu-item" onClick={chooseInFinder}>
+        <button type="button" className="picker-item menu-item" onClick={chooseInFinder}>
           <Icon d={FOLDER} />
           <span>Choose in Finder…</span>
         </button>
@@ -4177,7 +4267,7 @@ export function BranchPicker(props: { current: string; branches: string[]; value
       />
       <div className="menu-list">
         {options.map((b) => (
-          <button key={b} className={`picker-item menu-item ${b === shown ? "active" : ""}`} onClick={() => pick(b)}>
+          <button type="button" key={b} className={`picker-item menu-item ${b === shown ? "active" : ""}`} onClick={() => pick(b)}>
             <span className="folder-name">{b}</span>
             {b === current && <span className="muted small menu-aside">current</span>}
           </button>
@@ -4529,13 +4619,14 @@ function SessionView({
               {agent ? (
                 <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
                   {busy && online && !meta.slackAccess && (
-                    <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
+                    <button type="button" className="btn-text" onClick={() => actions.interrupt(meta.id)}>
                       Stop
                     </button>
                   )}
                   {!noPane &&
                     (wide ? (
                       <button
+                        type="button"
                         className="btn-icon workspace-toggle-desktop"
                         aria-label={workspaceLabel}
                         title={workspaceLabel}
@@ -4550,6 +4641,7 @@ function SessionView({
                       </button>
                     ) : (
                       <button
+                        type="button"
                         className="btn-text workspace-toggle"
                         ref={workspaceOpenButton}
                         aria-controls="session-workspace"
@@ -4589,6 +4681,7 @@ function SessionView({
                   <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
                   {wide ? (
                     <button
+                      type="button"
                       className="btn-icon workspace-toggle-desktop"
                       aria-label={workspaceLabel}
                       title={workspaceLabel}
@@ -4603,6 +4696,7 @@ function SessionView({
                     </button>
                   ) : (
                     <button
+                      type="button"
                       className="btn-icon workspace-toggle"
                       ref={workspaceOpenButton}
                       aria-label="Workspace"
@@ -4615,7 +4709,7 @@ function SessionView({
                     </button>
                   )}
                   {busy && online && (
-                    <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
+                    <button type="button" className="btn-text" onClick={() => actions.interrupt(meta.id)}>
                       Stop
                     </button>
                   )}
@@ -4650,11 +4744,11 @@ function SessionView({
                     <div className="note agent-earlier">
                       {place.name}
                       {slackRoute && (
-                        <button className="btn-text note-link" onClick={() => actions.go(slackRoute)}>
+                        <button type="button" className="btn-text note-link" onClick={() => actions.go(slackRoute)}>
                           Open Slack conversation
                         </button>
                       )}
-                      <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
+                      <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
                         Back to {agent.name}
                       </button>
                     </div>
@@ -4689,7 +4783,7 @@ function SessionView({
                     <div className="note" role="status">
                       Claude reached its five-hour limit. This session resumes at {hourOf(meta.claudeResumeAt)}.
                       {online && (
-                        <button className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>
+                        <button type="button" className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>
                           Cancel resume
                         </button>
                       )}
@@ -4712,7 +4806,7 @@ function SessionView({
                 <div className="dock">
                   <div className="muted small offline-note agent-earlier-dock">
                     {agent!.name} moved to {hostName(state, agent!.host || "local")}; this conversation stays here to read.
-                    <button className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent!.id })}>
+                    <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent!.id })}>
                       Open its conversation
                     </button>
                   </div>
@@ -4895,11 +4989,11 @@ function DeleteButton({ worktree, onConfirm }: { worktree: boolean; onConfirm(re
   if (worktree && armed) {
     return (
       <>
-        <button className="btn-text bar-choice bar-armed" onClick={(e) => answer(e, false)}>
+        <button type="button" className="btn-text bar-choice bar-armed" onClick={(e) => answer(e, false)}>
           <span className="label-wide">Delete session</span>
           <span className="label-narrow">Delete</span>
         </button>
-        <button className="btn-text bar-choice bar-armed" onClick={(e) => answer(e, true)}>
+        <button type="button" className="btn-text bar-choice bar-armed" onClick={(e) => answer(e, true)}>
           <span className="label-wide">Delete and remove worktree</span>
           <span className="label-narrow">Delete + worktree</span>
         </button>
@@ -4907,7 +5001,7 @@ function DeleteButton({ worktree, onConfirm }: { worktree: boolean; onConfirm(re
     );
   }
   return (
-    <button className={armed ? "btn-text bar-choice bar-armed" : "btn-text bar-choice"} onClick={(e) => (armed ? answer(e) : setArmed(true))}>
+    <button type="button" className={armed ? "btn-text bar-choice bar-armed" : "btn-text bar-choice"} onClick={(e) => (armed ? answer(e) : setArmed(true))}>
       {armed ? "Delete session?" : "Delete"}
     </button>
   );
@@ -4944,6 +5038,7 @@ function QuoteReply({ sessionId }: { sessionId: string }) {
   if (!at) return null;
   return createPortal(
     <button
+      type="button"
       className={`btn quote-reply${at.below ? " below" : ""}`}
       style={{ left: at.left, top: at.top }}
       onMouseDown={(e) => e.preventDefault()}
@@ -4997,14 +5092,14 @@ function PendingList({
             )}
             {!!p.attachments?.length && <span className="muted small">{p.attachments.length === 1 ? "1 file" : `${p.attachments.length} files`}</span>}
             {onSteer && !(p.origin?.kind === "slack" && p.origin.fromCrew === true) && (
-              <button className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>
+              <button type="button" className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>
                 Steer
               </button>
             )}
-            <button className="btn-text pending-action" aria-label="Edit" title="Back to the reply box (↑)" onClick={() => onEdit(p.id)}>
+            <button type="button" className="btn-text pending-action" aria-label="Edit" title="Back to the reply box (↑)" onClick={() => onEdit(p.id)}>
               Edit
             </button>
-            <button className="btn-icon" aria-label="Remove from queue" title="Remove" onClick={() => onRemove(p.id)}>
+            <button type="button" className="btn-icon" aria-label="Remove from queue" title="Remove" onClick={() => onRemove(p.id)}>
               <Icon d={CLOSE} size={12} />
             </button>
           </div>
@@ -5056,7 +5151,7 @@ function BubbleText({ text }: { text: string }) {
 
 function QuotedText({ text, block }: { text: string; block?: boolean }) {
   const parts = quoteSegments(text);
-  if (parts.length === 1 && !parts[0].quote) return block ? <div>{text}</div> : <>{text}</>;
+  if (parts.length === 1 && !parts[0].quote) return block ? <div>{text}</div> : text;
   return (
     <div className="bubble-parts">
       {parts.map((part, i) =>
@@ -5086,7 +5181,7 @@ function UserBubble({ text }: { text: string }) {
   return (
     <div className="bubble">
       <BubbleText text={expanded ? text : lines.slice(0, FOLD_LINES).join("\n")} />
-      <button className="btn-text bubble-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      <button type="button" className="btn-text bubble-toggle" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
         {expanded ? "Show less" : `Show more (${lines.length - FOLD_LINES === 1 ? "1 line" : `${lines.length - FOLD_LINES} lines`})`}
       </button>
     </div>
@@ -5122,13 +5217,13 @@ export function ApprovalCard({ item, onDecide, asker }: { item: Extract<Item, { 
       )}
       {item.decision === null && !item.unanswered ? (
         <div className="row">
-          <button className="btn-primary" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow")}>
+          <button type="button" className="btn-primary" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow")}>
             {slackAccess ? "Approve once" : "Allow once"}
           </button>
-          <button className="btn" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow_always")}>
+          <button type="button" className="btn" disabled={item.sending} onClick={() => onDecide(item.requestId, "allow_always")}>
             {slackAccess ? `Always allow ${item.detail}` : "Always allow"}
           </button>
-          <button className="btn-text" disabled={item.sending} onClick={() => onDecide(item.requestId, "deny")}>
+          <button type="button" className="btn-text" disabled={item.sending} onClick={() => onDecide(item.requestId, "deny")}>
             Deny
           </button>
         </div>
@@ -5222,10 +5317,15 @@ function QuestionCard({
       })}
       {open ? (
         <div className="row">
-          <button className="btn-primary" disabled={!answers || item.sending} onClick={() => answers && onDecide(item.requestId, "allow", answers)}>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={!answers || item.sending}
+            onClick={() => answers && onDecide(item.requestId, "allow", answers)}
+          >
             {questions.length > 1 ? "Send answers" : "Send answer"}
           </button>
-          <button className="btn-text" disabled={item.sending} onClick={() => onDecide(item.requestId, "deny")}>
+          <button type="button" className="btn-text" disabled={item.sending} onClick={() => onDecide(item.requestId, "deny")}>
             Skip
           </button>
         </div>
@@ -5248,7 +5348,7 @@ export function QueueNotice({ reason, starting, onStart }: { reason: string; sta
   return (
     <div className="queued-line">
       <span>Queued: {reason}.</span>
-      <button className="btn" disabled={starting} onClick={onStart}>
+      <button type="button" className="btn" disabled={starting} onClick={onStart}>
         Start anyway
       </button>
     </div>
@@ -5351,7 +5451,7 @@ function ItemView(props: {
         <div className="note">
           {item.text}
           {props.link && (
-            <button className="btn-text note-link" onClick={() => props.onOpen(props.link!)}>
+            <button type="button" className="btn-text note-link" onClick={() => props.onOpen(props.link!)}>
               Open session
             </button>
           )}
@@ -5513,23 +5613,29 @@ function WorkPane({
         onWidth={tab === "artifact" ? setArtifactW : setPaneW}
       />
       <header className="bar tabs workspace-tabs">
-        <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}>
+        <button type="button" ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}>
           <Icon d={CLOSE} />
         </button>
         {!artifactOnly && (
           <>
-            <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} onClick={() => chooseTab("terminal")}>
+            <button
+              type="button"
+              className={`tab ${tab === "terminal" ? "active" : ""}`}
+              aria-pressed={tab === "terminal"}
+              onClick={() => chooseTab("terminal")}
+            >
               Terminal
             </button>
-            <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => chooseTab("agents")}>
+            <button type="button" className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => chooseTab("agents")}>
               Subagents
             </button>
-            <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => chooseTab("procs")}>
+            <button type="button" className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => chooseTab("procs")}>
               Processes
             </button>
             {file && (
               <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
                 <button
+                  type="button"
                   className={`tab ${tab === "file" ? "active" : ""}`}
                   aria-pressed={tab === "file"}
                   aria-label={fileLabel(file.path)}
@@ -5539,7 +5645,7 @@ function WorkPane({
                   <Icon d={FILE} size={13} />
                   <span className="file-tab-name">{fileLabel(file.path)}</span>
                 </button>
-                <button className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
+                <button type="button" className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
                   <Icon d={CLOSE} size={12} />
                 </button>
               </span>
@@ -5549,6 +5655,7 @@ function WorkPane({
         {artifact && (
           <span className={`file-tab ${tab === "artifact" ? "active" : ""}`}>
             <button
+              type="button"
               ref={artifactButton}
               className={`tab ${tab === "artifact" ? "active" : ""}`}
               aria-pressed={tab === "artifact"}
@@ -5568,7 +5675,7 @@ function WorkPane({
         )}
         <span className="spacer" />
         {tab === "procs" && (
-          <button className="btn-icon" aria-label="Refresh processes" onClick={() => actions.loadProcs(meta.id)}>
+          <button type="button" className="btn-icon" aria-label="Refresh processes" onClick={() => actions.loadProcs(meta.id)}>
             <Icon d={REFRESH} />
           </button>
         )}
@@ -5620,7 +5727,7 @@ function WorkPane({
   );
 }
 
-const WEB_URL = /https?:\/\/(?:[^\s<>()\[\]{}"`']|\([^\s<>()]*\))+/;
+const WEB_URL = /https?:\/\/(?:[^\s<>()[\]{}"`']|\([^\s<>()]*\))+/;
 const INLINE = new RegExp(`(${[/\[`?[^\]`]+`?\]\([^)]+\)/.source, /`[^`]+`/.source, /\*\*[^*]+\*\*/.source, PR_URL_SOURCE, WEB_URL.source].join("|")})`, "gi");
 
 function FileLink({ path, label }: { path: string; label: string }) {
@@ -5904,7 +6011,7 @@ function EngineNotice({
             {which} isn't logged in on {machine}.
           </span>
           <span className="spacer" />
-          <button className="btn-primary" onClick={onLogin}>
+          <button type="button" className="btn-primary" onClick={onLogin}>
             Log in
           </button>
         </>
@@ -5968,7 +6075,7 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
         </p>
         <div className="login-code login-command">
           <code>{login.command}</code>
-          <button className="btn" onClick={() => copy(login.command ?? ENGINE_LOGIN[engine])}>
+          <button type="button" className="btn" onClick={() => copy(login.command ?? ENGINE_LOGIN[engine])}>
             {copied ? "Copied" : "Copy"}
           </button>
         </div>
@@ -5982,6 +6089,7 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
           </p>
         )}
         <button
+          type="button"
           className="btn-primary"
           onClick={() => {
             setCheckedFrom(login);
@@ -6043,7 +6151,7 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
         {login.code && (
           <div className="login-code">
             <code>{login.code}</code>
-            <button className="btn" onClick={() => copy(login.code ?? "")}>
+            <button type="button" className="btn" onClick={() => copy(login.code ?? "")}>
               {copied ? "Copied" : "Copy"}
             </button>
           </div>
@@ -6106,7 +6214,7 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
       <>
         <p className="bad">{login.error || "The login did not finish."}</p>
         <div className="row">
-          <button className="btn-primary" onClick={retry}>
+          <button type="button" className="btn-primary" onClick={retry}>
             Try again
           </button>
         </div>
@@ -6122,7 +6230,7 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
             Log in to {which} on {machine}
           </h2>
           <span className="spacer" />
-          <button className="btn-icon" aria-label="Close" onClick={close}>
+          <button type="button" className="btn-icon" aria-label="Close" onClick={close}>
             <Icon d={CLOSE} size={14} />
           </button>
         </header>
@@ -6156,14 +6264,19 @@ function ProviderPicker({ providers, onPick }: { providers: LoginProvider[]; onP
         <ul className="provider-list">
           {rows.map((p) => (
             <li key={p.id}>
-              <button className="picker-item provider-row" aria-expanded={p.methods.length > 1 ? open === p.id : undefined} onClick={() => pick(p)}>
+              <button
+                type="button"
+                className="picker-item provider-row"
+                aria-expanded={p.methods.length > 1 ? open === p.id : undefined}
+                onClick={() => pick(p)}
+              >
                 <span>{p.name}</span>
                 <span className="muted small">{p.connected ? "added" : p.methods.length > 1 ? `${p.methods.length} ways in` : p.methods[0]?.label}</span>
               </button>
               {open === p.id && (
                 <div className="provider-methods">
                   {p.methods.map((m) => (
-                    <button key={m.index} className="btn" onClick={() => onPick(p.id, m.index)}>
+                    <button type="button" key={m.index} className="btn" onClick={() => onPick(p.id, m.index)}>
                       {m.label}
                     </button>
                   ))}
@@ -6224,7 +6337,7 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
         <header className="modal-head">
           <h2>Import from Claude Code</h2>
           <span className="spacer" />
-          <button className="btn-icon" aria-label="Close" onClick={close}>
+          <button type="button" className="btn-icon" aria-label="Close" onClick={close}>
             <Icon d={CLOSE} size={14} />
           </button>
         </header>
@@ -6232,7 +6345,17 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
           Sessions you ran with Claude Code on {machine}. An imported session opens in its own folder and its next message continues that conversation.
         </p>
         <div className="row">
-          {state.hosts.length > 0 && <HostPicker state={state} value={host} onChange={setHost} onAddHost={() => (actions.go({ page: "hosts" }), close())} />}
+          {state.hosts.length > 0 && (
+            <HostPicker
+              state={state}
+              value={host}
+              onChange={setHost}
+              onAddHost={() => {
+                actions.go({ page: "hosts" });
+                close();
+              }}
+            />
+          )}
           <input
             className="import-filter"
             value={filter}
@@ -6267,11 +6390,12 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
                   )}
                 </div>
                 {s.importedAs ? (
-                  <button className="btn" aria-label={`Open ${s.title}`} onClick={() => open(s.importedAs!)}>
+                  <button type="button" className="btn" aria-label={`Open ${s.title}`} onClick={() => open(s.importedAs!)}>
                     Open
                   </button>
                 ) : (
                   <button
+                    type="button"
                     className="btn"
                     aria-label={`Import ${s.title}`}
                     disabled={pending !== null}
@@ -6305,7 +6429,7 @@ function HostSummary({ state, id, selected, onSelect }: { state: State; id: stri
   const entry = state.hosts.find((h) => h.id === id);
   const where = entry ? (entry.kind === "ssh" ? entry.destination : entry.url) : "This machine";
   return (
-    <button className="btn-quiet host-summary" aria-label={`Select ${hostName(state, id)}`} aria-pressed={selected} onClick={onSelect}>
+    <button type="button" className="btn-quiet host-summary" aria-label={`Select ${hostName(state, id)}`} aria-pressed={selected} onClick={onSelect}>
       <span className="host-summary-identity">
         <span className="host-summary-name">
           <span className={`dot host-dot-${status}`} />
@@ -6374,7 +6498,7 @@ function HostInspector({
           <strong>{problem.title}</strong>
           {problem.hint && <p className="muted small">{problem.hint}</p>}
           {problem.install && entry?.kind === "ssh" && (
-            <button className="btn" onClick={() => actions.installHost(id)}>
+            <button type="button" className="btn" onClick={() => actions.installHost(id)}>
               Install Crew on {name}
             </button>
           )}
@@ -6396,6 +6520,7 @@ function HostInspector({
           ] as const
         ).map(([key, label]) => (
           <button
+            type="button"
             className="tab"
             key={key}
             id={`host-tab-${key}`}
@@ -6425,7 +6550,7 @@ function HostInspector({
             ) : (
               <p className="muted">{hostOnline(state, id) ? "Waiting for session activity…" : "Session activity is available when this host reconnects."}</p>
             )}
-            <button className="btn-text" onClick={() => actions.go({ page: "sessions" })}>
+            <button type="button" className="btn-text" onClick={() => actions.go({ page: "sessions" })}>
               View all sessions →
             </button>
           </>
@@ -6444,7 +6569,7 @@ function HostInspector({
             ) : (
               <p className="muted">{hostOnline(state, id) ? "Checking engine logins…" : "Engine logins are available when this host reconnects."}</p>
             )}
-            <button className="btn-text" onClick={() => actions.go({ page: "subscriptions" })}>
+            <button type="button" className="btn-text" onClick={() => actions.go({ page: "subscriptions" })}>
               View subscription usage →
             </button>
           </>
@@ -6539,28 +6664,6 @@ function InstallLog({ install, machine }: { install: State["installs"][string]; 
   );
 }
 
-function EngineSummary({ install, machine }: { install: State["installs"][string]; machine: string }) {
-  const engines = install.lines
-    .filter((l) => l.startsWith("@@engine "))
-    .map((l) => l.split(" "))
-    .map(([, name, state]) => ({ name, state }));
-  const notReady = engines.filter((e) => e.state !== "ok");
-  if (!engines.length) return null;
-  return (
-    <div className="engines">
-      {engines.map((e) => (
-        <div key={e.name} className="engine-row">
-          <span className={`dot ${e.state === "ok" ? "host-dot-ok" : "host-dot-busy"}`} aria-hidden="true" />
-          <span>{ENGINE_LABEL[e.name as Engine] ?? e.name}</span>
-          <span className="muted small">{e.state === "ok" ? "ready" : e.state === "missing" ? "not installed" : "not logged in"}</span>
-          {e.state !== "ok" && <code className="engine-cmd">{e.state === "missing" ? ENGINE_INSTALL[e.name as Engine] : ENGINE_LOGIN[e.name as Engine]}</code>}
-        </div>
-      ))}
-      {notReady.length > 0 && <div className="muted small">Run the command on {machine} once, over SSH. Sessions with that engine work after that.</div>}
-    </div>
-  );
-}
-
 function Engines(props: {
   engines: EngineStates;
   accounts: AccountEntry[];
@@ -6591,12 +6694,12 @@ function Engines(props: {
               ) : (
                 <span className="engine-actions">
                   {(st.loggedIn !== true || addsProviders(engine)) && onLogin && (
-                    <button className="btn engine-login" onClick={() => onLogin(engine)}>
+                    <button type="button" className="btn engine-login" onClick={() => onLogin(engine)}>
                       {addsProviders(engine) && st.loggedIn === true ? "Add provider" : "Log in"}
                     </button>
                   )}
                   {accountActions && adding !== engine && (
-                    <button className="btn-text engine-add" aria-label={`Add ${ENGINE_LABEL[engine]} account`} onClick={() => setAdding(engine)}>
+                    <button type="button" className="btn-text engine-add" aria-label={`Add ${ENGINE_LABEL[engine]} account`} onClick={() => setAdding(engine)}>
                       <Icon d={PLUS} size={12} />
                       Add account
                     </button>
@@ -6647,12 +6750,13 @@ function AccountRow({ account, state: st, onLogin, onRemove }: { account: Accoun
       <span className="muted small">{st ? stateText(st) : "checking…"}</span>
       <span className="account-actions">
         {st?.installed && (st.loggedIn !== true || addsProviders(account.engine)) && onLogin && (
-          <button className="btn engine-login" aria-label={`Log in ${account.name}`} onClick={onLogin}>
+          <button type="button" className="btn engine-login" aria-label={`Log in ${account.name}`} onClick={onLogin}>
             {addsProviders(account.engine) && st.loggedIn === true ? "Add provider" : "Log in"}
           </button>
         )}
         {onRemove && (
           <button
+            type="button"
             className="btn-text account-remove"
             aria-label={`Remove ${account.name}`}
             title="Deletes the account's login on this host"
@@ -6736,12 +6840,12 @@ function RemoveHost({ onConfirm, onUpdate }: { onConfirm(): void; onUpdate?(): v
   }, [armed]);
   return (
     <div className="host-foot">
-      <button className="btn-text" onClick={(e) => (!armed ? setArmed(true) : e.detail < 2 && onConfirm())}>
+      <button type="button" className="btn-text" onClick={(e) => (!armed ? setArmed(true) : e.detail < 2 && onConfirm())}>
         {armed ? "Click again to remove" : "Remove host"}
       </button>
       {armed && <span className="muted small">Its sessions keep running there.</span>}
       {onUpdate && !armed && (
-        <button className="btn-text" onClick={onUpdate} title="Install the latest Crew there and restart it">
+        <button type="button" className="btn-text" onClick={onUpdate} title="Install the latest Crew there and restart it">
           Update Crew
         </button>
       )}
@@ -6837,15 +6941,15 @@ function AddHost(props: { actions: Actions; hosts: HostEntry[]; errorCount: numb
         </div>
       )}
       <div className="row add-host-actions">
-        <button className="btn-primary" disabled={!ready || !!sent} onClick={submit}>
+        <button type="button" className="btn-primary" disabled={!ready || !!sent} onClick={submit}>
           Add {finalName || "host"}
         </button>
-        <button className="btn-text" onClick={onDone}>
+        <button type="button" className="btn-text" onClick={onDone}>
           Cancel
         </button>
         <span className="spacer" />
         {!more && (
-          <button className="btn-text" onClick={() => setMore(true)}>
+          <button type="button" className="btn-text" onClick={() => setMore(true)}>
             Options
           </button>
         )}
@@ -6889,7 +6993,7 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
         <h1>Hosts</h1>
         <span className="spacer" />
         {!adding && (
-          <button className="btn" onClick={() => setAdding(true)}>
+          <button type="button" className="btn" onClick={() => setAdding(true)}>
             <Icon d={PLUS} size={13} />
             Add host
           </button>
@@ -6934,7 +7038,7 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
             accountActions={accountActions}
           />
           {state.hosts.length === 0 && !adding && (
-            <button className="btn-quiet host-empty" onClick={() => setAdding(true)}>
+            <button type="button" className="btn-quiet host-empty" onClick={() => setAdding(true)}>
               <Icon d={CLOUD} />
               <span>
                 <strong>Run sessions on another machine</strong>
@@ -6994,7 +7098,7 @@ function SessionRows({
     return (
       <div className="focused-empty" role="status">
         <strong>No sessions match your search.</strong>
-        <button className="btn" onClick={search.clear}>
+        <button type="button" className="btn" onClick={search.clear}>
           Clear search
         </button>
       </div>
@@ -7004,7 +7108,7 @@ function SessionRows({
       <div className="focused-empty">
         <strong>{empty}</strong>
         <p className="muted">Start a session whenever you're ready.</p>
-        <button className="btn" onClick={() => actions.go({ page: "new" })}>
+        <button type="button" className="btn" onClick={() => actions.go({ page: "new" })}>
           New session
         </button>
       </div>
@@ -7017,7 +7121,7 @@ function SessionRows({
         const wait = queueWait(s);
         const queued = state.host[host]?.pressure || state.host[host]?.queued?.find((q) => q.id === s.id)?.reason;
         return (
-          <button key={s.id} className="btn-quiet focused-session-row" onClick={() => actions.go({ page: "session", id: s.id })}>
+          <button type="button" key={s.id} className="btn-quiet focused-session-row" onClick={() => actions.go({ page: "session", id: s.id })}>
             <span className="focused-session-identity">
               <strong>{s.title}</strong>
               <span className="muted small">
@@ -7120,7 +7224,7 @@ function SessionsPage({ state, actions }: { state: State; actions: Actions }) {
         <MenuButton />
         <h1>Sessions</h1>
         <span className="spacer" />
-        <button className="btn" onClick={() => actions.go({ page: "new" })}>
+        <button type="button" className="btn" onClick={() => actions.go({ page: "new" })}>
           <Icon d={PLUS} />
           New session
         </button>
@@ -7136,7 +7240,13 @@ function SessionsPage({ state, actions }: { state: State; actions: Actions }) {
                   ["archived", "Archived"],
                 ] as const
               ).map(([key, label]) => (
-                <button className={`tab ${filter === key ? "active" : ""}`} key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                <button
+                  type="button"
+                  className={`tab ${filter === key ? "active" : ""}`}
+                  key={key}
+                  aria-pressed={filter === key}
+                  onClick={() => setFilter(key)}
+                >
                   {label}
                 </button>
               ))}

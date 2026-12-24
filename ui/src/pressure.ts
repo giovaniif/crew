@@ -1,7 +1,7 @@
-import type { Host, PressureEpisode } from "./protocol";
 import { size } from "./hosts";
+import type { Host, PressureEpisode } from "./protocol";
 
-export function useText(u: { cpuCores: number; memBytes: number }): string {
+export function resourceText(u: { cpuCores: number; memBytes: number }): string {
   return `${u.cpuCores.toFixed(1)} cores, ${size(u.memBytes)}`;
 }
 
@@ -46,5 +46,5 @@ export const episodeStart = (ep: PressureEpisode) =>
 
 export function mergePages(recent: PressureEpisode[], older: PressureEpisode[]): PressureEpisode[] {
   const seen = new Set<string>();
-  return [...recent, ...older].filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true))).sort((a, b) => b.start - a.start);
+  return [...recent, ...older].filter((e) => !seen.has(e.id) && seen.add(e.id)).sort((a, b) => b.start - a.start);
 }

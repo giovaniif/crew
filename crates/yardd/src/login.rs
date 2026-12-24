@@ -145,7 +145,7 @@ async fn start_codex(app: &Arc<App>, account: &str) -> Result<()> {
 pub fn codex_completed(app: &Arc<App>, account: &str, p: &Value) {
     let ours = {
         let mut current = app.logins.codex.lock().unwrap();
-        let ours = current.get(account).is_some_and(|id| p["loginId"].as_str().map_or(true, |got| got == id));
+        let ours = current.get(account).is_some_and(|id| p["loginId"].as_str().is_none_or(|got| got == id));
         if ours {
             current.remove(account);
         }
@@ -365,7 +365,7 @@ fn sign_in_url(text: &str) -> Option<String> {
 }
 
 pub fn last_line(text: &str) -> Option<String> {
-    text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("Paste code")).last().map(str::to_string)
+    text.lines().map(str::trim).rfind(|l| !l.is_empty() && !l.starts_with("Paste code")).map(str::to_string)
 }
 
 #[cfg(test)]

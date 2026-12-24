@@ -351,7 +351,7 @@ mod tests {
             for (j, cap) in levels.iter().enumerate() {
                 let o = from_hub(&json!({ "kind": "slack", "placeKey": "T/C/1", "guest": false, "slackPermission": cap })).unwrap();
                 assert!(!can_steer(&o) && !slack_guest(&o));
-                assert_eq!(turn_permission(mode, &[o.clone()]), levels[i.min(j)]);
+                assert_eq!(turn_permission(mode, std::slice::from_ref(&o)), levels[i.min(j)]);
                 assert_eq!(turn_permission(mode, &[o, json!({ "watched": true })]), "plan");
             }
         }

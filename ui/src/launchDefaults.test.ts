@@ -1,7 +1,8 @@
-import { beforeEach, afterEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, test } from "bun:test";
 import { loadDefaults, saveDefaults } from "./launchDefaults";
-import { loadChoice, loadHost, rememberSession } from "./sessionDefaults";
 import type { Models } from "./protocol";
+import { loadChoice, loadHost, rememberSession } from "./sessionDefaults";
+
 const original = globalThis.localStorage;
 const choice = { engine: "codex" as const, model: "fast", effort: "high" };
 const models: Models = {

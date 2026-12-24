@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
+import { Terminal } from "@xterm/xterm";
+import { useEffect, useRef, useState } from "react";
 import "@xterm/xterm/css/xterm.css";
+import { AnchoredPopover } from "./AnchoredPopover";
+import { SELECTION_CAP, snippetInComposer } from "./compose";
 import type { TermInfo } from "./protocol";
 import type { Actions } from "./store";
-import { SELECTION_CAP, snippetInComposer } from "./compose";
 import { joinRows, pickRows, type RowPick } from "./termRows";
-import { AnchoredPopover } from "./AnchoredPopover";
 
 const THEME = {
   background: "#ffffff",
@@ -155,12 +155,19 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
             const on = t.termId === active;
             return (
               <span key={t.termId} className={`term-tab ${on ? "active" : ""} ${t.exited ? "exited" : ""}`}>
-                <button className="btn-text" role="tab" aria-selected={on} title={t.exited ? "Shell exited" : undefined} onClick={() => setActive(t.termId)}>
+                <button
+                  type="button"
+                  className="btn-text"
+                  role="tab"
+                  aria-selected={on}
+                  title={t.exited ? "Shell exited" : undefined}
+                  onClick={() => setActive(t.termId)}
+                >
                   <Glyph d="m5 6 6 6-6 6m8 0h6" size={14} />
                   {t.title}
                 </button>
                 {on && (
-                  <button className="btn-icon term-x" aria-label="Close terminal" title="Close terminal" onClick={() => closeTerminal(t.termId)}>
+                  <button type="button" className="btn-icon term-x" aria-label="Close terminal" title="Close terminal" onClick={() => closeTerminal(t.termId)}>
                     <Glyph d={CROSS} size={10} />
                   </button>
                 )}
@@ -168,13 +175,14 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
             );
           })}
         </div>
-        <button className="btn-icon" aria-label="New terminal" title="New terminal" disabled={!connected} onClick={newTerminal}>
+        <button type="button" className="btn-icon" aria-label="New terminal" title="New terminal" disabled={!connected} onClick={newTerminal}>
           <Glyph d={PLUS} />
         </button>
         <span className="spacer" />
         {active && (
           <span className="term-attach">
             <button
+              type="button"
               ref={menuAnchor}
               className="btn-text"
               aria-haspopup="dialog"
@@ -190,6 +198,7 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
                 <div role="menu">
                   {selection.trim() && (
                     <button
+                      type="button"
                       className="picker-item menu-item"
                       role="menuitem"
                       title={
@@ -202,13 +211,13 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
                       Selection
                     </button>
                   )}
-                  <button className="picker-item menu-item" role="menuitem" onClick={() => attachRows({ kind: "screen" })}>
+                  <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => attachRows({ kind: "screen" })}>
                     Rows on screen
                   </button>
-                  <button className="picker-item menu-item" role="menuitem" onClick={() => attachRows({ kind: "last", n: 100 })}>
+                  <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => attachRows({ kind: "last", n: 100 })}>
                     Last 100 lines
                   </button>
-                  <button className="picker-item menu-item" role="menuitem" onClick={() => attachRows({ kind: "last", n: 500 })}>
+                  <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => attachRows({ kind: "last", n: 500 })}>
                     Last 500 lines
                   </button>
                 </div>
@@ -222,7 +231,7 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
           <strong>Terminal unavailable</strong>
           <p className="muted">{openError}</p>
           <div>
-            <button className="btn" disabled={!connected} onClick={newTerminal}>
+            <button type="button" className="btn" disabled={!connected} onClick={newTerminal}>
               Try again
             </button>
           </div>
@@ -232,7 +241,7 @@ export function TerminalPane(props: { sessionId: string; connected: boolean; vis
         <div className="pane-body">
           <div className="muted">No terminal is open.</div>
           <div>
-            <button className="btn" disabled={!connected} onClick={newTerminal}>
+            <button type="button" className="btn" disabled={!connected} onClick={newTerminal}>
               Open a terminal
             </button>
           </div>

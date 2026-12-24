@@ -132,7 +132,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
       if (dir) {
         appendFileSync(
           `${dir}/acp-prompts.jsonl`,
-          JSON.stringify({ engine, account, sessionId: sid, model: s.model, effort: s.effort, mode: s.mode, steered: true, prompt: params.prompt }) + "\n",
+          `${JSON.stringify({ engine, account, sessionId: sid, model: s.model, effort: s.effort, mode: s.mode, steered: true, prompt: params.prompt })}\n`,
         );
       }
       run.steered.push(text);
@@ -142,7 +142,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
     if (dir) {
       appendFileSync(
         `${dir}/acp-prompts.jsonl`,
-        JSON.stringify({ engine, account, sessionId: sid, model: s.model, effort: s.effort, mode: s.mode, prompt: params.prompt }) + "\n",
+        `${JSON.stringify({ engine, account, sessionId: sid, model: s.model, effort: s.effort, mode: s.mode, prompt: params.prompt })}\n`,
       );
     }
     cancelled.set(sid, false);
@@ -375,7 +375,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
         if (dir) {
           appendFileSync(
             `${dir}/acp-prompts.jsonl`,
-            JSON.stringify({
+            `${JSON.stringify({
               engine,
               account,
               sessionId: p.sessionId,
@@ -385,7 +385,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
               method: "_session/steering",
               steered: true,
               prompt: p.prompt,
-            }) + "\n",
+            })}\n`,
           );
         }
         run.steered.push(text);
@@ -400,7 +400,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
         if (dir) {
           appendFileSync(
             `${dir}/acp-prompts.jsonl`,
-            JSON.stringify({
+            `${JSON.stringify({
               engine,
               account,
               sessionId: p.sessionId,
@@ -410,7 +410,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
               method: "_x.ai/interject",
               steered: true,
               text: p.text,
-            }) + "\n",
+            })}\n`,
           );
         }
         run.steered.push(p.text ?? "");

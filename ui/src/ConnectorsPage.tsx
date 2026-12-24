@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { EngineIcon } from "./EngineIcon";
-import { SelectPicker } from "./SelectPicker";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { AgentAvatar } from "./AgentsPage";
+import { CHEVRON_RIGHT, Icon, MenuButton, PLUS, REFRESH, useEscape } from "./App";
 import { accountChoices, DEFAULT_ACCOUNT } from "./accounts";
+import { BRAND_MARKS } from "./connectorBrands";
 import {
   accountKey,
   accountText,
   availablePage,
   availableToAdd,
+  type ConnectorAccount,
+  type ConnectTarget,
   connectorOn,
   displayName,
   entryFor,
@@ -16,27 +19,24 @@ import {
   newServerProblem,
   pickableConnectors,
   removable,
+  type Service,
+  type ServiceSection,
+  STATUS_LABEL,
   searchServices,
   sectionOf,
   serviceAccounts,
   serviceId,
   shortError,
-  STATUS_LABEL,
   targetFor,
   whereText,
-  type ConnectorAccount,
-  type ConnectTarget,
-  type Service,
-  type ServiceSection,
 } from "./connectors";
-import { BRAND_MARKS } from "./connectorBrands";
-import type { Agent, Automation, Engine, McpAuthState, SessionMeta } from "./protocol";
-import { accountsOn, hostName, hostOf, hostOnline, mcpAuthKey, mcpKey, type Actions, type State } from "./store";
-import { CHEVRON_RIGHT, Icon, MenuButton, PLUS, REFRESH, useEscape } from "./App";
-import { AgentAvatar } from "./AgentsPage";
-import { loadHost } from "./sessionDefaults";
+import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
+import type { Agent, Automation, Engine, McpAuthState, SessionMeta } from "./protocol";
+import { SelectPicker } from "./SelectPicker";
 import { SlackCard } from "./SlackCard";
+import { loadHost } from "./sessionDefaults";
+import { type Actions, accountsOn, hostName, hostOf, hostOnline, mcpAuthKey, mcpKey, type State } from "./store";
 
 const SEARCH = "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-3.5-3.5";
 const CLOSE = "M18 6 6 18M6 6l12 12";
@@ -253,6 +253,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
 
   const refresh = (
     <button
+      type="button"
       className="btn-icon cx-refresh"
       aria-label={loading ? "Checking…" : "Check again"}
       title={loading ? "Checking…" : "Check again"}
@@ -299,11 +300,11 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           <div className="cx-tools">
             {accounts.length > 1 && (
               <div className="cx-scope" role="group" aria-label="Connectors by account">
-                <button className="cx-chip" aria-pressed={scope === "all"} onClick={() => setScope("all")}>
+                <button type="button" className="cx-chip" aria-pressed={scope === "all"} onClick={() => setScope("all")}>
                   All accounts
                 </button>
                 {accounts.map((a) => (
-                  <button key={accountKey(a)} className="cx-chip" aria-pressed={scope === accountKey(a)} onClick={() => setScope(accountKey(a))}>
+                  <button type="button" key={accountKey(a)} className="cx-chip" aria-pressed={scope === accountKey(a)} onClick={() => setScope(accountKey(a))}>
                     <AccountMark account={a} size={13} />
                     {scopeLabel(a, accounts)}
                   </button>
@@ -342,7 +343,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                       <span>
                         {accountText(a)} is logged out on {hostName(state, host)}, so its connectors cannot be listed.
                       </span>
-                      <button className="btn btn-small" onClick={() => actions.go({ page: "hosts", host, tab: "engines" })}>
+                      <button type="button" className="btn btn-small" onClick={() => actions.go({ page: "hosts", host, tab: "engines" })}>
                         Log in
                       </button>
                     </p>
@@ -393,7 +394,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                           <strong>Your own server</strong>
                           <span className="muted small">Any https MCP address</span>
                         </span>
-                        <button className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>
+                        <button type="button" className="btn btn-small" aria-haspopup="dialog" onClick={() => setAdding(true)}>
                           Add
                         </button>
                       </div>
@@ -409,7 +410,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
               {query.trim() && !found.length && (
                 <div className="cx-empty muted" role="status">
                   No connectors match your search.
-                  <button className="btn-text btn-small" onClick={() => setQuery("")}>
+                  <button type="button" className="btn-text btn-small" onClick={() => setQuery("")}>
                     Clear search
                   </button>
                 </div>
@@ -588,7 +589,7 @@ function ServiceCard(props: CardProps) {
         {label && <span className={`cx-state cx-state-${waiting ? "warn" : state}`}>{label}</span>}
       </div>
       <h3 className="cx-name">
-        <button className="cx-open" onClick={props.onOpen} aria-haspopup="dialog">
+        <button type="button" className="cx-open" onClick={props.onOpen} aria-haspopup="dialog">
           {service.name}
         </button>
         {widgets && (
@@ -611,7 +612,7 @@ function ServiceCard(props: CardProps) {
       {props.asks.map((a) => (
         <p key={a.requestId} className="cx-asked small">
           <span className="muted">Asked for by</span>
-          <button className="btn-text btn-small cx-asked-by" onClick={() => props.onSession(a.session.id)}>
+          <button type="button" className="btn-text btn-small cx-asked-by" onClick={() => props.onSession(a.session.id)}>
             {a.session.title}
           </button>
         </p>
@@ -623,12 +624,12 @@ function ServiceCard(props: CardProps) {
           <span className="cx-where muted small">{broken ? displayName(broken.server).via : whereText(service, accounts)}</span>
           <span className="spacer" />
           {retry?.kind === "retry" && !flow && (
-            <button className="btn btn-small" onClick={() => props.onReconnect(retry)}>
+            <button type="button" className="btn btn-small" onClick={() => props.onReconnect(retry)}>
               Retry
             </button>
           )}
           {!retry && !flow && props.asks.length > 0 && props.targets.length > 0 && (
-            <button className="btn-primary btn-small" onClick={props.onConnect} aria-label={`Connect ${service.name}`}>
+            <button type="button" className="btn-primary btn-small" onClick={props.onConnect} aria-label={`Connect ${service.name}`}>
               Connect
             </button>
           )}
@@ -653,7 +654,7 @@ function AvailableCard({ service, targets, onConnect, onOpen, accounts }: CardPr
       <ServiceTile service={service} size="md" />
       <span className="cx-avail-text">
         <strong>
-          <button className="cx-open" onClick={onOpen} aria-haspopup="dialog">
+          <button type="button" className="cx-open" onClick={onOpen} aria-haspopup="dialog">
             {service.name}
           </button>
         </strong>
@@ -663,7 +664,7 @@ function AvailableCard({ service, targets, onConnect, onOpen, accounts }: CardPr
         </span>
       </span>
       {targets.length > 0 ? (
-        <button className="btn btn-small" onClick={onConnect} aria-label={`Connect ${service.name}`}>
+        <button type="button" className="btn btn-small" onClick={onConnect} aria-label={`Connect ${service.name}`}>
           Connect
         </button>
       ) : link?.kind === "open" ? (
@@ -692,11 +693,11 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
           </label>
         ))}
         <div className="cx-flow-actions">
-          <button className="btn-text btn-small" onClick={onClose}>
+          <button type="button" className="btn-text btn-small" onClick={onClose}>
             Cancel
           </button>
           <span className="spacer" />
-          <button className="btn-primary btn-small" disabled={!left.length} onClick={onContinue}>
+          <button type="button" className="btn-primary btn-small" disabled={!left.length} onClick={onContinue}>
             Continue
           </button>
         </div>
@@ -708,7 +709,7 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
       <div className="cx-flow cx-flow-done" role="status">
         <Icon d={CHECK} size={13} />
         <span>Connected. Running sessions have it now.</span>
-        <button className="btn-text btn-small" onClick={onClose}>
+        <button type="button" className="btn-text btn-small" onClick={onClose}>
           Dismiss
         </button>
       </div>
@@ -732,6 +733,7 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
         <span className="bad">{shortError(failed)}</span>
         <div className="cx-flow-actions">
           <button
+            type="button"
             className="btn btn-small"
             onClick={() => {
               actions.mcpAuthClear(host, t.account.engine, t.account.account, t.server);
@@ -742,11 +744,11 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
             Try again
           </button>
           {many && flow.at + 1 < flow.targets.length && (
-            <button className="btn-text btn-small" onClick={onSkip}>
+            <button type="button" className="btn-text btn-small" onClick={onSkip}>
               Skip this account
             </button>
           )}
-          <button className="btn-text btn-small" onClick={onClose}>
+          <button type="button" className="btn-text btn-small" onClick={onClose}>
             Dismiss
           </button>
         </div>
@@ -829,7 +831,7 @@ export function SignIn({
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <button className="btn btn-small" disabled={!url.trim()}>
+          <button type="submit" className="btn btn-small" disabled={!url.trim()}>
             Finish
           </button>
         </form>
@@ -838,7 +840,7 @@ export function SignIn({
         <a className="btn-primary btn-small" href={auth.url} target="_blank" rel="noreferrer">
           Open the sign-in page <Icon d={OUT} size={11} />
         </a>
-        <button className="btn-text btn-small" onClick={onClose}>
+        <button type="button" className="btn-text btn-small" onClick={onClose}>
           Cancel
         </button>
       </div>
@@ -874,7 +876,7 @@ function ServiceSheet(
             {service.about && <p className="muted">{service.about}</p>}
             {facts.length > 0 && <p className="muted small">{facts.join(" · ")}</p>}
           </div>
-          <button className="btn-icon" aria-label={`Close ${service.name}`} onClick={props.onDone}>
+          <button type="button" className="btn-icon" aria-label={`Close ${service.name}`} onClick={props.onDone}>
             <Icon d={CLOSE} size={14} />
           </button>
         </header>
@@ -901,7 +903,7 @@ function ServiceSheet(
           <WhoMayUse service={service} state={state} actions={actions} host={host} />
         </div>
         <footer className="cx-sheet-foot">
-          <button className="btn-text btn-small" onClick={props.onRecheck}>
+          <button type="button" className="btn-text btn-small" onClick={props.onRecheck}>
             Check again
           </button>
         </footer>
@@ -948,7 +950,7 @@ function AccountRow({
       </span>
       {status && status !== "needs-auth" && <span className={`cx-row-state small cx-row-${status}`}>{STATUS_LABEL[status] ?? status}</span>}
       {(target?.kind === "auth" || target?.kind === "add") && (
-        <button className="btn btn-small" disabled={busy} onClick={onConnect} aria-label={`Connect ${service.name} for ${accountText(account)}`}>
+        <button type="button" className="btn btn-small" disabled={busy} onClick={onConnect} aria-label={`Connect ${service.name} for ${accountText(account)}`}>
           Connect
         </button>
       )}
@@ -958,7 +960,7 @@ function AccountRow({
         </a>
       )}
       {target?.kind === "retry" && (
-        <button className="btn btn-small" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>
+        <button type="button" className="btn btn-small" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>
           Retry
         </button>
       )}
@@ -968,6 +970,7 @@ function AccountRow({
           <span className="muted small">Removing…</span>
         ) : (
           <button
+            type="button"
             className={`btn-text btn-small ${confirm ? "bad" : ""}`}
             onClick={(e) => {
               if (!confirm) setConfirm(true);
@@ -1023,6 +1026,7 @@ function WhoMayUse({ service, state, actions, host }: { service: Service; state:
                 <span className="muted small">{r.names.length ? "Agent" : "Agent · not on its account"}</span>
               </span>
               <button
+                type="button"
                 className="switch"
                 role="switch"
                 aria-checked={r.on}
@@ -1047,6 +1051,7 @@ function WhoMayUse({ service, state, actions, host }: { service: Service; state:
                 <span className="muted small">{r.names.length ? "Automation" : "Automation · not on its account"}</span>
               </span>
               <button
+                type="button"
                 className="switch"
                 role="switch"
                 aria-checked={r.on}
@@ -1131,7 +1136,7 @@ function OwnServer({
           <button type="button" className="btn-text" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn-primary" disabled={!account || !name.trim() || !url.trim() || !!problem}>
+          <button type="submit" className="btn-primary" disabled={!account || !name.trim() || !url.trim() || !!problem}>
             Add and sign in
           </button>
         </div>

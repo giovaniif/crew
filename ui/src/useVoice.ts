@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from "react";
+import { loadReading, readingFor } from "./readingVoice";
+import { canRecord, ServerRecognition, type Transcribe } from "./serverRecognition";
 import {
+  type Cue,
+  type Heard,
   heardText,
   isEcho,
   isStopWord,
   joinDictation,
+  type Mark,
   markEnd,
   noRecognitionText,
   recognitionProblem,
@@ -11,16 +16,11 @@ import {
   START,
   speechChunks,
   VOICE_OFF,
-  voiceStep,
-  type Cue,
-  type Heard,
-  type Mark,
   type VoiceEffect,
   type VoiceInput,
   type VoiceMode,
+  voiceStep,
 } from "./voice";
-import { canRecord, ServerRecognition, type Transcribe } from "./serverRecognition";
-import { loadReading, readingFor } from "./readingVoice";
 
 const recognitionClass = (): (new () => any) | undefined => (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
 const synthesis = (): SpeechSynthesis | undefined => (window as any).speechSynthesis;

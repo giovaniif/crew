@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import type { SlackChannel, SlackMe, SlackSync, SlackView } from "./protocol";
-import { hostName, type Actions, type SlackAppOp, type State } from "./store";
 import { Icon } from "./App";
+import type { SlackChannel, SlackMe, SlackSync, SlackView } from "./protocol";
 import { SyncBar } from "./SlackPage";
 import { SLACK_MARK, SlackSetup, TokenField } from "./SlackSetup";
 import { allowedSummary, mySteps, slackStatus } from "./slack";
 import { slackImportConversations, withoutMateDms } from "./slackInbox";
+import { type Actions, hostName, type SlackAppOp, type State } from "./store";
 
 const APPS = "https://api.slack.com/apps";
 
@@ -26,7 +26,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
             <li className="connector" key={a.id}>
               <div className="connector-row">
                 <span className="connector-name">{a.name}</span>
-                <button className="btn btn-small" aria-label={`Manage access for ${a.name}`} onClick={() => setEditing(a.id)}>
+                <button type="button" className="btn btn-small" aria-label={`Manage access for ${a.name}`} onClick={() => setEditing(a.id)}>
                   Manage access
                 </button>
               </div>
@@ -61,7 +61,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
             <strong>Slack for mates</strong>
             <span className="small muted">Connect a bot from its mate’s settings.</span>
           </div>
-          <button className="btn btn-small manage-mates" onClick={() => actions.go({ page: "agents" })}>
+          <button type="button" className="btn btn-small manage-mates" onClick={() => actions.go({ page: "agents" })}>
             Manage mates
           </button>
         </header>
@@ -89,7 +89,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
           {status.label}
         </span>
         {attention && (
-          <button className="btn btn-small" onClick={() => actions.slack("slack.me.retry")}>
+          <button type="button" className="btn btn-small" onClick={() => actions.slack("slack.me.retry")}>
             Retry
           </button>
         )}
@@ -102,7 +102,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
           <span role="status">
             {conversationCount} {conversationCount === 1 ? "conversation" : "conversations"} synced from the last 60 days.
           </span>
-          <button className="btn-text btn-small" onClick={actions.slackSyncSeen}>
+          <button type="button" className="btn-text btn-small" onClick={actions.slackSyncSeen}>
             Dismiss import summary
           </button>
         </div>
@@ -119,6 +119,7 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
           <span className="muted small slack-tokens">{[me.userToken, me.appToken].filter(Boolean).join(" · ") || me.teamName}</span>
           <span className="slack-footer-actions">
             <button
+              type="button"
               className={`btn-text btn-small ${confirm ? "bad" : ""}`}
               onClick={(e) => {
                 if (!confirm) setConfirm(true);
@@ -216,7 +217,7 @@ function Channels({
               </span>
             )}
             {!loading && sync?.error && (
-              <button className="btn btn-small" onClick={actions.slackSyncRetry}>
+              <button type="button" className="btn btn-small" onClick={actions.slackSyncRetry}>
                 Try again
               </button>
             )}
@@ -241,12 +242,12 @@ function Channels({
                 Importing…
               </span>
             )}
-            {open && !importing && list && list.some((c) => !c.imported) && (
-              <button className="btn-text slack-import-all" onClick={() => void importAll()}>
+            {open && !importing && list?.some((c) => !c.imported) && (
+              <button type="button" className="btn-text slack-import-all" onClick={() => void importAll()}>
                 Import all
               </button>
             )}
-            <button className="btn btn-small" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <button type="button" className="btn btn-small" aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? "Done" : "Choose channels"}
             </button>
           </span>
@@ -259,6 +260,7 @@ function Channels({
                 <span className="muted small"> · ones you join from now on come in by themselves</span>
               </span>
               <button
+                type="button"
                 className="switch"
                 role="switch"
                 aria-checked={auto}
@@ -283,6 +285,7 @@ function Channels({
                     {c.imported && sync?.channels.includes(c.id) && <span className="muted small"> · importing its last 60 days…</span>}
                   </span>
                   <button
+                    type="button"
                     className="switch"
                     role="switch"
                     aria-checked={c.imported}
@@ -331,7 +334,7 @@ function FilesRow({ me, actions, on }: { me: SlackMe; actions: Actions; on: stri
           </span>
           {!me.files && !on && !me.filesAsked && (
             <span className="connector-side">
-              <button className="btn btn-small" disabled={busy} onClick={() => void run("slack.me.files", { origin })}>
+              <button type="button" className="btn btn-small" disabled={busy} onClick={() => void run("slack.me.files", { origin })}>
                 Allow files
               </button>
             </span>
@@ -346,7 +349,7 @@ function FilesRow({ me, actions, on }: { me: SlackMe; actions: Actions; on: stri
                   <a className="btn-primary login-open" href={me.authorizeUrl} target="_blank" rel="noopener noreferrer">
                     Approve in Slack
                   </a>
-                  <button className="btn-text" disabled={busy} onClick={() => void run("slack.me.files", { origin })}>
+                  <button type="button" className="btn-text" disabled={busy} onClick={() => void run("slack.me.files", { origin })}>
                     New link
                   </button>
                 </div>
@@ -394,6 +397,7 @@ function AllowedRow({ person, onRemove }: { person: { id: string; name: string }
         <span className="connector-side">
           <span className="connector-status">Can request tool use</span>
           <button
+            type="button"
             className={`btn-text btn-small ${confirm ? "bad" : ""}`}
             onClick={(e) => {
               if (!confirm) setConfirm(true);
@@ -433,14 +437,20 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
         <p>Crew reads your direct messages and the channels you choose, as you, through a Slack app of your own. Choose the workspace:</p>
         <div className="slack-workspaces" role="group" aria-label="Slack workspaces">
           {workspaces.map((w) => (
-            <button key={w.teamId} className="picker-item menu-item" disabled={busy} onClick={() => void run("slack.me.create", { teamId: w.teamId, origin })}>
+            <button
+              type="button"
+              key={w.teamId}
+              className="picker-item menu-item"
+              disabled={busy}
+              onClick={() => void run("slack.me.create", { teamId: w.teamId, origin })}
+            >
               <Icon d={SLACK_MARK} size={14} />
               <span>{w.teamName}</span>
             </button>
           ))}
         </div>
         <div className="row slack-alt">
-          <button className="btn-text" onClick={() => setOther(true)}>
+          <button type="button" className="btn-text" onClick={() => setOther(true)}>
             Another workspace
           </button>
         </div>
@@ -479,10 +489,10 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
           New link and approve again.
         </p>
         <div className="row slack-alt">
-          <button className="btn-text" disabled={busy} onClick={() => void run("slack.me.authorize", { origin })}>
+          <button type="button" className="btn-text" disabled={busy} onClick={() => void run("slack.me.authorize", { origin })}>
             New link
           </button>
-          <button className="btn-text" onClick={() => setPaste(true)}>
+          <button type="button" className="btn-text" onClick={() => setPaste(true)}>
             Paste your user token instead
           </button>
         </div>

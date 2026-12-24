@@ -1,13 +1,13 @@
-import { useState, type ReactNode } from "react";
-import type { Item, ToolItem } from "./protocol";
-import { duration, liveStatus, stepCountLabel, summarize, summaryNamesSteps, type ActivityItem, type Row, type WorkItem } from "./thread";
-import { EngineIcon } from "./EngineIcon";
+import { type ReactNode, useState } from "react";
 import { AgentAvatar } from "./AgentsPage";
 import { CHEVRON_RIGHT, CopyBlock, Icon } from "./App";
-import { CHEVRON_DOWN, Disclosure, Elapsed, actorStyle, type ActivityActor } from "./activityPrimitives";
+import { type ActivityActor, actorStyle, CHEVRON_DOWN, Disclosure, Elapsed } from "./activityPrimitives";
+import { EngineIcon } from "./EngineIcon";
+import type { Item, ToolItem } from "./protocol";
 import { LifecyclePill, TanStackPartsDeck } from "./tanstack/TanStackToolActivity";
+import { type ActivityItem, duration, liveStatus, type Row, stepCountLabel, summarize, summaryNamesSteps, type WorkItem } from "./thread";
 
-export { Disclosure, Elapsed, StepIcon, type ActivityActor } from "./activityPrimitives";
+export { type ActivityActor, Disclosure, Elapsed, StepIcon } from "./activityPrimitives";
 export { LifecyclePill, TanStackPartsDeck } from "./tanstack/TanStackToolActivity";
 
 function ActorMark({ actor, waiting }: { actor?: ActivityActor; waiting: boolean }) {

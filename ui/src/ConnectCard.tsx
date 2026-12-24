@@ -1,24 +1,24 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { Icon } from "./App";
 import { accountName, DEFAULT_ACCOUNT } from "./accounts";
+import { ServiceTile, SignIn } from "./ConnectorsPage";
 import {
   accountText,
+  type ConnectorAccount,
   connectorOn,
   entryFor,
   groupServices,
   knownFor,
   pickableConnectors,
+  type Service,
   serviceId,
   shortError,
   targetFor,
-  type ConnectorAccount,
-  type Service,
 } from "./connectors";
-import { ServiceTile, SignIn } from "./ConnectorsPage";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
 import type { Engine, Item, SessionMeta } from "./protocol";
-import { accountsOn, hostName, hostOf, hostOnline, mcpAuthKey, mcpKey, type Actions, type State } from "./store";
-import { Icon } from "./App";
+import { type Actions, accountsOn, hostName, hostOf, hostOnline, mcpAuthKey, mcpKey, type State } from "./store";
 
 const CHECK = "M5 12.5l4.5 4.5L19 7.5";
 const OWN: Engine[] = ["claude", "codex"];
@@ -138,7 +138,7 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
   const where = `${accountText(account)} on ${hostName(state, host)}`;
   const failed = change?.state === "failed" ? change.error : auth?.state === "failed" ? (auth.error ?? "The sign-in failed.") : error;
   const title = offForAgent && connectedNow ? `Let ${agent!.name} use ${service.name}?` : `Connect ${service.name}`;
-  let body;
+  let body: ReactNode;
   if (!online) {
     body = (
       <p className="muted small">
@@ -151,6 +151,7 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
         <span className="bad">{shortError(failed)}</span>
         <div className="cx-flow-actions">
           <button
+            type="button"
             className="btn btn-small"
             onClick={() => {
               cancel();
@@ -160,6 +161,7 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
             Try again
           </button>
           <button
+            type="button"
             className="btn-text btn-small"
             onClick={() => {
               cancel();
@@ -202,10 +204,10 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
   } else if (connectedNow) {
     body = (
       <div className="connect-actions">
-        <button className="btn-primary" onClick={() => void finish(entry!.server.name)}>
+        <button type="button" className="btn-primary" onClick={() => void finish(entry!.server.name)}>
           {offForAgent ? "Allow" : "Continue"}
         </button>
-        <button className="btn-text" onClick={() => resolve("skipped")}>
+        <button type="button" className="btn-text" onClick={() => resolve("skipped")}>
           {offForAgent ? "Deny" : "Not now"}
         </button>
         <span className="muted small connect-hint">
@@ -216,10 +218,10 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
   } else if (target?.kind === "auth" || target?.kind === "add") {
     body = (
       <div className="connect-actions">
-        <button className="btn-primary" onClick={start}>
+        <button type="button" className="btn-primary" onClick={start}>
           Connect {service.name}
         </button>
-        <button className="btn-text" onClick={() => resolve("skipped")}>
+        <button type="button" className="btn-text" onClick={() => resolve("skipped")}>
           Not now
         </button>
       </div>
@@ -230,10 +232,10 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
         <a className="btn-primary" href={target.url} target="_blank" rel="noreferrer">
           Connect on ChatGPT
         </a>
-        <button className="btn" onClick={() => actions.mcpStatus(host, account.engine, account.account)}>
+        <button type="button" className="btn" onClick={() => actions.mcpStatus(host, account.engine, account.account)}>
           Check again
         </button>
-        <button className="btn-text" onClick={() => resolve("skipped")}>
+        <button type="button" className="btn-text" onClick={() => resolve("skipped")}>
           Not now
         </button>
       </div>
@@ -245,15 +247,15 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
           {status?.error ? shortError(status.error) : `${accountText(account)} has no connector called ${service.name}, and Crew does not know its address.`}
         </p>
         <div className="connect-actions">
-          <button className="btn" onClick={() => actions.go({ page: "connectors" })}>
+          <button type="button" className="btn" onClick={() => actions.go({ page: "connectors" })}>
             Open Connectors
           </button>
           {target?.kind === "retry" && (
-            <button className="btn" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>
+            <button type="button" className="btn" onClick={() => actions.mcpReconnect(host, account.engine, account.account, target.server)}>
               Retry
             </button>
           )}
-          <button className="btn-text" onClick={() => resolve("skipped")}>
+          <button type="button" className="btn-text" onClick={() => resolve("skipped")}>
             Not now
           </button>
         </div>

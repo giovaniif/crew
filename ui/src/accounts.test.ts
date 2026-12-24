@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, usageForAccount, usageForPicks } from "./accounts";
 import type { AccountEntry, Models } from "./protocol";
-import { initial, loginKey, reduce, accountsOn, type State } from "./store";
+import { accountsOn, initial, loginKey, reduce, type State } from "./store";
 
 const server = (state: State, msg: any) => reduce(state, { t: "server", msg });
 const work: AccountEntry = { id: "a1", engine: "claude", name: "Work" };

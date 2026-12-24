@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { procSummary, procsBlank, procTree, pruneKills, rowActions, shortCommand } from "./procs";
 import type { ProcRow } from "./protocol";
-import { procsBlank, procSummary, procTree, pruneKills, rowActions, shortCommand } from "./procs";
 
 const row = (pid: number, ppid: number, cmd: string, extra: Partial<ProcRow> = {}): ProcRow => ({
   pid,

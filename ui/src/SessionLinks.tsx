@@ -2,7 +2,7 @@ import { useState } from "react";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
 import type { SessionMeta } from "./protocol";
-import { hostOf, type Actions } from "./store";
+import { type Actions, hostOf } from "./store";
 
 function ancestors(session: SessionMeta, sessions: Record<string, SessionMeta>): string[] {
   const ids: string[] = [];
@@ -73,7 +73,7 @@ export function canLinkSession(child: SessionMeta, parent: SessionMeta, sessions
 function SessionLink({ session, detail, host, onClick }: { session: SessionMeta; detail?: string; host?: string; onClick(): void }) {
   const labels = [ENGINE_NAME[session.engine], detail, host, session.archived ? "Archived" : undefined].filter(Boolean).join(" · ");
   return (
-    <button className="picker-item menu-item session-link" role="menuitem" onClick={onClick}>
+    <button type="button" className="picker-item menu-item session-link" role="menuitem" onClick={onClick}>
       <EngineIcon engine={session.engine} />
       <span className="session-link-label">
         <span className="menu-label">{session.title}</span>
@@ -107,7 +107,7 @@ export function SessionLinkMenu({
   const candidates = choosingParent
     ? Object.values(sessions)
         .filter(
-          (s) => canLinkSession(session, s, sessions) && (s.title + " " + ENGINE_NAME[s.engine]).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
+          (s) => canLinkSession(session, s, sessions) && `${s.title} ${ENGINE_NAME[s.engine]}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
         )
         .sort((a, b) => b.updatedAt - a.updatedAt)
         .slice(0, 30)
@@ -136,7 +136,7 @@ export function SessionLinkMenu({
         />
       ))}
       {!candidates.length && <div className="row-menu-note">No matching sessions on this host.</div>}
-      <button className="picker-item menu-item" role="menuitem" onClick={() => setChoosingParent(false)}>
+      <button type="button" className="picker-item menu-item" role="menuitem" onClick={() => setChoosingParent(false)}>
         Back to linked sessions
       </button>
     </>
@@ -158,6 +158,7 @@ export function SessionLinkMenu({
       {linked.length > 0 && <div className="menu-divider" />}
       {online && (
         <button
+          type="button"
           className="picker-item menu-item"
           role="menuitem"
           onClick={() => {
@@ -171,6 +172,7 @@ export function SessionLinkMenu({
       {online && session.kind !== "design" && (
         <>
           <button
+            type="button"
             className="picker-item menu-item"
             role="menuitem"
             onClick={() => {
@@ -182,6 +184,7 @@ export function SessionLinkMenu({
           </button>
           {session.parent && (
             <button
+              type="button"
               className="picker-item menu-item"
               role="menuitem"
               onClick={() => {
@@ -194,6 +197,7 @@ export function SessionLinkMenu({
           )}
           {session.handoffFrom && (
             <button
+              type="button"
               className="picker-item menu-item"
               role="menuitem"
               onClick={() => {
@@ -207,7 +211,7 @@ export function SessionLinkMenu({
         </>
       )}
       {back && (
-        <button className="picker-item menu-item" role="menuitem" onClick={back}>
+        <button type="button" className="picker-item menu-item" role="menuitem" onClick={back}>
           Back
         </button>
       )}

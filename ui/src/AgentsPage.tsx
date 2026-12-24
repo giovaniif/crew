@@ -1,9 +1,31 @@
 import { createElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Agent, AgentColor, AgentFace, AgentRequest, Attachment, Engine, Permission } from "./protocol";
-import { accountsOn, hostName, hostOf, hostOnline, homeOn, modelsOn, type Actions, type State, type UploadTarget } from "./store";
+import { AnchoredPopover } from "./AnchoredPopover";
+import {
+  AccountPicker,
+  Cloud,
+  Composer,
+  EffortPicker,
+  effortFor,
+  FolderPicker,
+  HostPicker,
+  Icon,
+  isAgentHome,
+  loadChoice,
+  MenuButton,
+  ModelPicker,
+  modelName,
+  PERMISSIONS,
+  PermissionPicker,
+  PLUS,
+  readRecent,
+  setupSettings,
+  tilde,
+} from "./App";
+import { accountChoices, accountLabel, accountName, choiceOnEngine, DEFAULT_ACCOUNT } from "./accounts";
 import {
   AGENT_COLORS,
   AGENT_NAME_MAX,
+  type AgentTone,
   agentChoice,
   agentHost,
   agentStatus,
@@ -19,37 +41,14 @@ import {
   nameProblem,
   onHost,
   runsOn,
-  type AgentTone,
 } from "./agents";
-import { isCustomColor, matePaint } from "./faces";
-import { AGENT_FACES, blinkDelay, detailFor, faceOf, faceTree, type SvgNode } from "./faces";
-import { DEFAULT_ACCOUNT, accountChoices, accountLabel, accountName, choiceOnEngine } from "./accounts";
-import { pickerEngines, shownEffort } from "./engines";
-import { AnchoredPopover } from "./AnchoredPopover";
-import { useSeen } from "./rowState";
 import { ConnectorPicker } from "./ConnectorPicker";
+import { pickerEngines, shownEffort } from "./engines";
+import { AGENT_FACES, blinkDelay, detailFor, faceOf, faceTree, isCustomColor, matePaint, type SvgNode } from "./faces";
+import type { Agent, AgentColor, AgentFace, AgentRequest, Attachment, Engine, Permission } from "./protocol";
+import { useSeen } from "./rowState";
 import { SLACK_MARK, SlackSetup } from "./SlackSetup";
-import {
-  AccountPicker,
-  Cloud,
-  Composer,
-  EffortPicker,
-  FolderPicker,
-  HostPicker,
-  Icon,
-  MenuButton,
-  ModelPicker,
-  PERMISSIONS,
-  PermissionPicker,
-  PLUS,
-  effortFor,
-  loadChoice,
-  isAgentHome,
-  modelName,
-  readRecent,
-  setupSettings,
-  tilde,
-} from "./App";
+import { type Actions, accountsOn, homeOn, hostName, hostOf, hostOnline, modelsOn, type State, type UploadTarget } from "./store";
 
 const PENCIL = "M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4";
 const MARK: Record<AgentTone, string> = {
@@ -141,7 +140,7 @@ export function AgentAvatar({
 }) {
   const face = faceOf({ face: agent.face ?? "", id: agent.id ?? "" });
   const px = AVATAR_PX[size];
-  const uid = "f" + useId().replace(/[^\w-]/g, "");
+  const uid = `f${useId().replace(/[^\w-]/g, "")}`;
   const svg = useMemo(() => {
     const tree = faceTree({ color: agent.color, face }, detailFor(px), uid);
     tree.attrs = { ...tree.attrs, width: px, height: px };
@@ -190,10 +189,11 @@ export function useAgentMove(state: State, agent: Agent | undefined, save: (patc
         <Cloud size={13} />
         <span className="agent-request-text">{note}</span>
         <span className="agent-request-actions">
-          <button className="btn-text" onClick={() => setTo(null)}>
+          <button type="button" className="btn-text" onClick={() => setTo(null)}>
             Keep it here
           </button>
           <button
+            type="button"
             className="btn"
             onClick={() => {
               setTo(null);
@@ -289,6 +289,7 @@ export function AgentFaceButton({
   return (
     <>
       <button
+        type="button"
         ref={anchor}
         className={`btn-quiet agent-face-button ${className}`}
         aria-label={`Face and colour of ${agent.name}`}
@@ -460,6 +461,7 @@ export function InPlace({
   if (!editing)
     return (
       <button
+        type="button"
         className={`btn-quiet in-place${value ? "" : " in-place-empty"} ${className}`}
         title={label}
         onClick={() => {
@@ -589,7 +591,7 @@ export function EarlierConversations({ state, actions, agent }: { state: State; 
       {kept && (
         <div className="note agent-earlier agent-kept" role="status">
           {kept}
-          <button className="btn-text note-link" onClick={() => actions.go({ page: "hosts" })}>
+          <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "hosts" })}>
             Open Hosts
           </button>
         </div>
@@ -597,7 +599,7 @@ export function EarlierConversations({ state, actions, agent }: { state: State; 
       {earlier.map((id) => (
         <div key={id} className="note agent-earlier">
           Earlier messages with {agent.name} are on {hostName(state, hostOf(state.sessions[id]))}.
-          <button className="btn-text note-link" onClick={() => actions.go({ page: "session", id })}>
+          <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "session", id })}>
             Open them
           </button>
         </div>
@@ -626,7 +628,7 @@ export function AgentPlaces({ state, actions, agent }: { state: State; actions: 
           const waiting = state.sessions[place.sessionId]?.status === "needs_approval";
           return (
             <li key={place.sessionId} className="connector">
-              <button className="btn-quiet agent-place" onClick={() => actions.go({ page: "session", id: place.sessionId })}>
+              <button type="button" className="btn-quiet agent-place" onClick={() => actions.go({ page: "session", id: place.sessionId })}>
                 <span>{place.name}</span>
                 <span className="small muted">
                   {waiting && <strong>Needs approval · </strong>}
@@ -657,7 +659,7 @@ function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actio
   const inSlack = state.slack?.agentApps?.[agent.id]?.step === "ready";
   return (
     <section className="automation agent-card" aria-label={agent.name}>
-      <button className="btn-quiet agent-card-head" title={`Open ${agent.name}'s conversation`} onClick={() => openAgent(agent, actions)}>
+      <button type="button" className="btn-quiet agent-card-head" title={`Open ${agent.name}'s conversation`} onClick={() => openAgent(agent, actions)}>
         <AgentAvatar agent={agent} busy={status.tone === "live"} />
         <span className="agent-card-name">
           <strong className="automation-name">{agent.name}</strong>
@@ -683,16 +685,22 @@ function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actio
         <span className="automation-status-text">{text}</span>
       </div>
       <div className="automation-foot">
-        <button className="btn agent-message" onClick={() => openAgent(agent, actions)}>
+        <button type="button" className="btn agent-message" onClick={() => openAgent(agent, actions)}>
           Message
         </button>
         {hasSlackSessions(state, agent) && (
-          <button className="btn" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
+          <button type="button" className="btn" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
             Slack sessions
           </button>
         )}
         <span className="spacer" />
-        <button className="btn-icon" aria-label={`Edit: ${agent.name}`} title="Edit" onClick={() => actions.go({ page: "agentEdit", id: agent.id })}>
+        <button
+          type="button"
+          className="btn-icon"
+          aria-label={`Edit: ${agent.name}`}
+          title="Edit"
+          onClick={() => actions.go({ page: "agentEdit", id: agent.id })}
+        >
           <Icon d={PENCIL} size={14} />
         </button>
       </div>
@@ -710,7 +718,7 @@ export function AgentsPage({ state, actions }: { state: State; actions: Actions 
         <MenuButton />
         <h1>Mates</h1>
         <span className="spacer" />
-        <button className="btn" disabled={fresh.making || !state.connected} onClick={() => void fresh.make()}>
+        <button type="button" className="btn" disabled={fresh.making || !state.connected} onClick={() => void fresh.make()}>
           <Icon d={PLUS} size={13} />
           New mate
         </button>
@@ -727,7 +735,7 @@ export function AgentsPage({ state, actions }: { state: State; actions: Actions 
               <AgentCard key={a.id} state={state} actions={actions} agent={a} now={now} seenAt={seen.seenAt} />
             ))}
             {state.agents.length === 0 && state.connected && (
-              <button className="btn-quiet host-empty agent-empty" disabled={fresh.making} onClick={() => void fresh.make()}>
+              <button type="button" className="btn-quiet host-empty agent-empty" disabled={fresh.making} onClick={() => void fresh.make()}>
                 <Icon d={PLUS} size={16} />
                 <span>
                   <strong>Make a mate</strong>
@@ -786,11 +794,17 @@ export function AgentBar({
       <span className="spacer" />
       {children}
       {hasSlackSessions(state, agent) && (
-        <button className="btn-text agent-sessions-button" aria-label="Slack sessions" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
+        <button
+          type="button"
+          className="btn-text agent-sessions-button"
+          aria-label="Slack sessions"
+          onClick={() => actions.go({ page: "agentSessions", id: agent.id })}
+        >
           <span className="agent-slack-label">Slack </span>sessions
         </button>
       )}
       <button
+        type="button"
         className={`btn-text agent-slack-button${slack?.state === "connected" ? " is-live" : ""}`}
         aria-label={slackLabel}
         title={slack?.step === "ready" ? `${agent.name} in Slack` : `Let people @mention ${agent.name} in Slack`}
@@ -799,7 +813,7 @@ export function AgentBar({
         <Icon d={SLACK_MARK} size={13} />
         <span className="agent-slack-label">{slackLabel}</span>
       </button>
-      <button className="btn-text" onClick={() => actions.go({ page: "agentEdit", id: agent.id })}>
+      <button type="button" className="btn-text" onClick={() => actions.go({ page: "agentEdit", id: agent.id })}>
         Edit
       </button>
       {slackOpen && <SlackSetup state={state} actions={actions} agent={agent} onClose={() => setSlackOpen(false)} />}
@@ -845,10 +859,10 @@ export function AgentRequests({ state, actions, agent }: { state: State; actions
           <AgentAvatar agent={agent} size="xs" still />
           <span className="agent-request-text">{row.text}</span>
           <span className="agent-request-actions">
-            <button className="btn-text" onClick={() => answer(row.part, false)}>
+            <button type="button" className="btn-text" onClick={() => answer(row.part, false)}>
               Not now
             </button>
-            <button className="btn" onClick={row.onAllow}>
+            <button type="button" className="btn" onClick={row.onAllow}>
               {row.part === "slack" && <Icon d={SLACK_MARK} size={12} />}
               {row.allow}
             </button>
@@ -960,19 +974,19 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
             <>
               <div className="agent-suggestions" role="group" aria-label="Ideas">
                 {FIRST_IDEAS.map((q) => (
-                  <button key={q} className="btn-quiet" disabled={sending || !online} onClick={() => void send(q, [])}>
+                  <button type="button" key={q} className="btn-quiet" disabled={sending || !online} onClick={() => void send(q, [])}>
                     <span>{q}</span>
                     <span aria-hidden="true">↗</span>
                   </button>
                 ))}
               </div>
               <div className="agent-start-foot">
-                <button className="btn-text" onClick={() => setSlackOpen(true)}>
+                <button type="button" className="btn-text" onClick={() => setSlackOpen(true)}>
                   <Icon d={SLACK_MARK} size={13} />
                   Add it to Slack
                 </button>
                 <span className="spacer" />
-                <button className="btn-text" onClick={discard}>
+                <button type="button" className="btn-text" onClick={discard}>
                   Discard
                 </button>
               </div>
@@ -1267,7 +1281,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
                   placeholder="Its own folder"
                 />
                 {cwd && (
-                  <button className="btn-text" onClick={() => setCwd("")}>
+                  <button type="button" className="btn-text" onClick={() => setCwd("")}>
                     Use its own folder
                   </button>
                 )}

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Subscriptions, type SubscriptionSource } from "./UsageMeters";
+import { type SubscriptionSource, Subscriptions } from "./UsageMeters";
 
 const at = (ms: number) => Math.floor(ms / 1000);
 const source = (loggedIn: boolean): SubscriptionSource => ({

@@ -380,7 +380,7 @@ async fn a_queued_message_can_be_taken_back_to_edit() {
     assert_eq!(back["text"], "fix the typo");
     assert_eq!(back["id"], id);
     c.wait_after(from, "the empty queue", |m| {
-        m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().map_or(true, |p| p.is_empty())
+        m["op"] == "session" && m["session"]["id"] == sid && m["session"]["pending"].as_array().is_none_or(|p| p.is_empty())
     })
     .await;
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
@@ -677,7 +677,7 @@ async fn a_thread_the_engine_lost_carries_on_in_a_new_one() {
         history.iter().any(|e| e["type"] == "note" && e["text"].as_str().unwrap_or("").contains("Codex lost this conversation's thread")),
         "a note says why the thread changed: {history:?}"
     );
-    let answer = history.iter().filter(|e| e["type"] == "assistant_message").last().expect("an answer");
+    let answer = history.iter().rfind(|e| e["type"] == "assistant_message").expect("an answer");
     assert!(answer["text"].as_str().unwrap_or("").contains("hello?"), "{answer}");
     assert!(answer["text"].as_str().unwrap_or("").contains("<earlier_in_this_conversation>"), "{answer}");
     let starts = std::fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap_or_default().lines().count();
@@ -1633,7 +1633,7 @@ async fn attachments_land_on_the_remote_host_through_the_hub() {
     assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
     let (text, images) = split_input(&remote_sb.turn_inputs()[0]);
     assert!(text.contains(&shot_path), "{text}");
-    assert_eq!(images, [shot_path.clone()]);
+    assert_eq!(images, std::slice::from_ref(&shot_path));
     assert!(hub_sb.turn_inputs().is_empty());
 
     let next = c.next_seq(&sid);

@@ -25,7 +25,10 @@ const listeners = new Map<string, Set<Listener>>();
 
 export function onAppend(sessionId: string, listener: Listener): () => void {
   let set = listeners.get(sessionId);
-  if (!set) listeners.set(sessionId, (set = new Set()));
+  if (!set) {
+    set = new Set();
+    listeners.set(sessionId, set);
+  }
   set.add(listener);
   return () => {
     set.delete(listener);

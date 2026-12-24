@@ -1,7 +1,7 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { createContext, type PointerEvent, type ReactNode, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PrPeek } from "./protocol";
-import { ago, checksLine, peekKey, peekState, prLink, prPeeks, reviewLabel, type PeekResult } from "./prPeek";
+import { ago, checksLine, type PeekResult, peekKey, peekState, prLink, prPeeks, reviewLabel } from "./prPeek";
 
 interface Peeker {
   peek(url: string): Promise<PeekResult>;

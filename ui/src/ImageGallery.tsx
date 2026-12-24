@@ -1,10 +1,10 @@
-import { SelectPicker } from "./SelectPicker";
-import { createContext, useContext, useEffect, useRef, useState, type PointerEvent } from "react";
+import { createContext, type PointerEvent, useContext, useEffect, useRef, useState } from "react";
 import { Icon } from "./App";
-import { imageMime } from "./filePreview";
-import { linkedImage, type SessionImage } from "./sessionImages";
-import type { Artifact } from "./protocol";
 import type { ArtifactViewProps } from "./artifactKinds";
+import { imageMime } from "./filePreview";
+import type { Artifact } from "./protocol";
+import { SelectPicker } from "./SelectPicker";
+import { linkedImage, type SessionImage } from "./sessionImages";
 import type { Actions } from "./store";
 
 interface ImageSession {

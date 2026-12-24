@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import { agentHost } from "./agents";
 import { AgentsPage, useNow } from "./AgentsPage";
 import { MenuButton, STATUS_LABEL } from "./App";
-import { useText } from "./pressure";
-import { prLink, shortLabel } from "./prPeek";
-import type { SessionMeta, SlackPlace } from "./protocol";
-import { slackPlaceRoute } from "./slackInbox";
-import { hostOf, hostOnline, routeHash, type Actions, type State } from "./store";
+import { agentHost } from "./agents";
 import { queueWait } from "./hosts";
+import { resourceText } from "./pressure";
+import type { SessionMeta, SlackPlace } from "./protocol";
+import { prLink, shortLabel } from "./prPeek";
+import { slackPlaceRoute } from "./slackInbox";
+import { type Actions, hostOf, hostOnline, routeHash, type State } from "./store";
 
 export function slackSource(state: State, session: SessionMeta, place?: SlackPlace): string | undefined {
   if (place) {
@@ -103,10 +103,13 @@ function SlackSessionRow({ state, actions, session, place, now }: { state: State
         </span>
         {wait && <span className="muted small">{wait.text}</span>}
       </div>
-      <span className="focused-session-resources muted small">{usage ? useText(usage) : host?.sessions ? "No measured processes" : "Usage unavailable"}</span>
+      <span className="focused-session-resources muted small">
+        {usage ? resourceText(usage) : host?.sessions ? "No measured processes" : "Usage unavailable"}
+      </span>
       <div className="row agent-session-actions" aria-label={`Actions for ${title}`}>
         {queued && (
           <button
+            type="button"
             className="btn"
             disabled={starting || !online || !host?.queued?.some((row) => row.id === session.id)}
             onClick={() => {
@@ -118,14 +121,14 @@ function SlackSessionRow({ state, actions, session, place, now }: { state: State
           </button>
         )}
         {(busy || (session.status === "needs_approval" && !session.slackAccess)) && (
-          <button className="btn" disabled={!online} onClick={() => actions.interrupt(session.id)}>
+          <button type="button" className="btn" disabled={!online} onClick={() => actions.interrupt(session.id)}>
             Stop
           </button>
         )}
-        <button className="btn" disabled={!online} onClick={() => actions.setPinned(session.id, !session.pinned)}>
+        <button type="button" className="btn" disabled={!online} onClick={() => actions.setPinned(session.id, !session.pinned)}>
           {session.pinned ? "Unpin from sidebar" : "Pin to sidebar"}
         </button>
-        <button className="btn" disabled={!online} onClick={() => actions.setArchived(session.id, !session.archived)}>
+        <button type="button" className="btn" disabled={!online} onClick={() => actions.setArchived(session.id, !session.archived)}>
           {session.archived ? "Restore" : "Archive"}
         </button>
       </div>
@@ -158,7 +161,7 @@ export function AgentSessionsPage({ state, actions, id }: { state: State; action
         <main className="focused-page">
           <div className="sessions-toolbar">
             <div>
-              <button className="btn-text" onClick={() => actions.go({ page: "agents" })}>
+              <button type="button" className="btn-text" onClick={() => actions.go({ page: "agents" })}>
                 ← Manage agents
               </button>
               <h2>{agent.name}</h2>

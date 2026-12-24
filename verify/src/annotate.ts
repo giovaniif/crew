@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { pngSize } from "./browser";
 import { type Args, ensureDir, need, STATE, str } from "./common";
-import { Usage, type Result } from "./out";
+import { type Result, Usage } from "./out";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
