@@ -1,0 +1,52 @@
+language: en-US
+reviews:
+  profile: chill
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  sequence_diagrams: false
+  auto_review:
+    enabled: true
+    drafts: false
+    ignore_title_keywords: ["release:"]
+  path_filters:
+    - "!bun.lock"
+    - "!Cargo.lock"
+    - "!design/**"
+    - "!docs/screenshots/**"
+  path_instructions:
+    - path: "**"
+      instructions: >-
+        docs/CODE_RULES.md is the standard. Never suggest adding a code comment or a docstring: they are banned, in every language.
+        CI already enforces comments, formatting, lint, package boundaries, backend modules and UI layers, so do not repeat those findings.
+        Report correctness, security, data loss, races, missing tests, and behaviour that differs between engines.
+    - path: "apps/daemon/**"
+      instructions: >-
+        domain does no I/O, reads no clock and uses no async runtime. yardd binds loopback by default and always checks the WebSocket Origin;
+        matching Origin against the Host header is a vulnerability. A change to a message or event shape must also change
+        apps/web/src/shared/api/protocol.ts.
+    - path: "apps/web/**"
+      instructions: >-
+        Agent output is untrusted: it is rendered as React elements, never as HTML. Check that the layout works at 390 px and 1440 px.
+    - path: "apps/mobile/**"
+      instructions: >-
+        The Swift thread, voice and message rules are ports of apps/web. Flag a change to one side that leaves the other behind.
+    - path: "tools/verify/features/**"
+      instructions: >-
+        A recipe says what working means. Flag any change that weakens or removes an expectation to make it pass.
+    - path: ".github/**"
+      instructions: >-
+        Pull requests from forks run this code. Flag pull_request_target, secrets reachable from a pull request, wider permissions, and
+        untrusted input interpolated into a run script.
+  tools:
+    biome:
+      enabled: false
+    clippy:
+      enabled: false
+    languagetool:
+      enabled: false
+    markdownlint:
+      enabled: false
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns: ["docs/CODE_RULES.md"]
