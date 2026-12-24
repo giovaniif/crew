@@ -385,6 +385,28 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
 - **The agent loops** (since 2026-11-16): patrol, maintain and review are automations named `Loop <kind>` on the live yardd, no longer systemd timers. `verify/yv loop automations --apply` builds them from `verify/loops.json` (schedule, optional window, engine, model, effort; the Claude budget becomes `maxFiveHour` 70 and `maxWeek` 80; permission `full`; base `main`; folder the loops' checkout) with a fixed prompt from `automationPrompt()` in `verify/src/loop.ts`, which tells the agent to read its start time with `date -u` where `prompt()` writes it in. It finds them by name, so rerunning edits them, and turns off the old timers. Patrol has an hourly 21:00–09:00 window. The CLI compares windows when planning updates, passes null to clear a removed window, and fails with `oldYardd` plus an update hint if an older daemon rejects or silently discards the window. Deploy the new yardd before applying the loops. Keeping the `Loop <kind>` title prefix lets `yv loop status`, `log`, `tidy` and the patrol's checks find automation runs like the old ones. Verify and babysit (since 2026-11-17) are manual automations `Loop verify` and `Loop babysit`: `verify/yv loop run verify --pr N` keeps its own skip rules (pause flag; the automation's Enabled switch), saves the automation when its settings differ, then sends `automation.run { force: true, prompt, title: "#N" }`, so a verifier run is on the Automations page and never in the sidebar. Against a yardd from before manual schedules (`automation.save` answers `unknown variant manual`) it starts an ordinary session as before and says so (`oldYardd` in its output). Lost in the move: the pause flag (`yv loop pause` now stops only `loop run`; switch an automation off instead) and the machine-load skip.
 - Not built: a machine-load skip, a per-automation retention count, run history for skipped runs beyond the last one.
 
+## Layout and motion
+
+- **Order** (2026-12-24): the sidebar starts with New session, Approvals when
+  something waits, then the mates and sessions. Automations, Connectors,
+  Computer and Settings are at its foot, two across, and at the foot of the
+  folded rail. Import is in the New session button's menu.
+- **Headers:** a session's and a mate's header give the title its own line, with
+  the branch, pull request, account and host (or what the mate is for) under
+  it. At the right: Stop while it works, Review when there is a pull request,
+  Computer, a "…" menu (`ui/src/HeaderMenu.tsx`) and the workspace's button.
+  Delete, Edit mate, Slack and the iPhone setup are in the menu; Delete asks
+  again in place. On a phone Computer moves into the menu too.
+- **Workspace:** a column beside the conversation. Below 1100 px it slides over
+  the conversation, which stays behind a scrim; on a phone it fills the page.
+- **Motion:** durations and the curve are tokens (`--move-fast`, `--move`,
+  `--ease`). Panels move only when toggled (`.settled` is added after the first
+  paint, so opening a session with its pane open does not replay it). The
+  workspace slides at its full width instead of growing, so a terminal in it is
+  resized once and not on every frame. React removes a closed menu at once:
+  `leave()` in `ui/src/motion.ts` fades out an inert copy. Everything is still
+  under `prefers-reduced-motion`.
+
 ## Sidebar
 
 - **History:** back and forward are the keyboard's Cmd-[ and Cmd-], from
@@ -393,9 +415,10 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
   name and the collapse button (2026-12-10).
 - **Collapsed sidebar** (`SidebarRail` in `ui/src/App.tsx`): folded, the
   sidebar is a column of icons under the button that brings it back, at the
-  left: New session, Approvals with its count, Automations and Connectors with
-  their dots, Import and Settings where there is no native menu, then each
-  mate's face and each top-level session's engine with the row's own mark.
+  left: New session, Approvals with its count, then each mate's face and each
+  top-level session's engine with the row's own mark, and at the foot
+  Automations and Connectors with their dots, Computer, and Settings where
+  there is no native menu.
   Names are in the hover title and the accessible name (2026-12-19). The
   icons are bare, as the sidebar's rows are: only the open page and the one
   under the pointer get a fill, a tint of the Mac's material on glass, never
@@ -405,10 +428,8 @@ Scheduled work, built into yardd (`crates/yardd/src/automations.rs`, UI in `ui/s
   file-tree twisty in a gutter before its face (`AgentRow`).
 - **Go to** (`ui/src/NavigationPalette.tsx`, search in `navigation.ts`): Cmd-K
   opens a session and page palette from anywhere, including the composer and
-  terminal (Ctrl-K on non-Mac platforms). A wide sidebar shows no search row —
-  it is the mates and sessions alone (the owner's design, 2026-12-10) — and the
-  shortcut is the way in; the phone drawer keeps the row, since it has no key,
-  and opens it from there.
+  terminal (Ctrl-K on non-Mac platforms). A wide sidebar has a search button in its heading (2026-12-24;
+  before, only the shortcut); the phone drawer has a full row instead.
   Search matches title, engine, host, folder, branch and group, including
   archived sessions and automation runs; an empty search shows the eight most
   recent sessions the sidebar lists (no archived sessions or runs) and the

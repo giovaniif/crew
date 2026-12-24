@@ -76,7 +76,8 @@ export function PrLink({ href, children }: { href: string; children: ReactNode }
   useLayoutEffect(() => {
     if (!open || !anchor.current || !card.current) return;
     const at = anchor.current.getClientRects()[0] ?? anchor.current.getBoundingClientRect();
-    const { width, height } = card.current.getBoundingClientRect();
+    // The laid-out size: it opens with a scale, which getBoundingClientRect would measure.
+    const { offsetWidth: width, offsetHeight: height } = card.current;
     const left = Math.max(EDGE, Math.min(at.left, window.innerWidth - width - EDGE));
     const below = at.bottom + GAP;
     const above = at.top - GAP - height;

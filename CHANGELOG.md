@@ -4,6 +4,9 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
+- **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
+- On a tablet the workspace slides over the conversation instead of replacing it. On a phone, session titles stay readable and nothing runs off the screen.
+- Menus, dialogs, the sidebar and the workspace open and close with a short animation, or none when your system asks for reduced motion.
 - Agents have a computer: a Linux desktop with a browser, files and a terminal. Watch it live on **Computer** in the sidebar or beside a conversation, take control (Cmd+V or Ctrl+V pastes from your own device) to sign in to a site, and give it back: your sessions work signed in without ever seeing your password. Tick **Computer** in a mate's or automation's connectors to give it to them. Needs a Linux host; the Docker image has everything.
 - **Connect GitHub** from Connectors, the new-session page or Hosts: enter a code on github.com, and cloning, pushing and pull requests work. No terminal needed.
 - **Settings** is one place: General, Hosts, Subscriptions, Connectors and Voice are listed beside the open one, so nothing sends you to another page and back.

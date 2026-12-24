@@ -31,6 +31,10 @@
   --surface-radius: 14px;
   --item-radius: 8px;
   --surface-shadow: 0 2px 6px rgba(0, 0, 0, .04);
+  /* Motion: small things (menus, rows) and whole panels, on one curve. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --move-fast: 140ms;
+  --move: 220ms;
   --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.12);
   --scrim: rgba(0, 0, 0, 0.28);
   --off: #b8b8b8;
@@ -171,7 +175,7 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .agent-thread.active { background: var(--fill-strong); }
 @media (hover: none) { .agent-thread-more { min-height: 40px; } }
 .sidebar-collapse { flex: none; }
-.sidebar-rail { display: flex; flex: 0 0 48px; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 0; background: var(--side); border-right: 1px solid var(--line); }
+.sidebar-rail { display: flex; flex: 0 0 48px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 7px 0 8px; background: var(--side); border-right: 1px solid var(--line); }
 /* The overlay puts the native window controls over the top-left corner: the
    sidebar and the rail start with a blank drag surface under them. */
 .titlebar-drag { display: none; }
@@ -185,8 +189,8 @@ html.mac-overlay .app:has(> .sidebar-rail) .main .bar:not(.pane .bar, .slack-thr
 .sidebar-rail { min-height: 0; }
 .sidebar-rail > .btn-icon { flex: none; width: 32px; height: 32px; color: var(--muted); }
 .sidebar-rail > .btn-icon:hover { color: var(--ink); }
-.rail-places, .rail-group { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 32px; }
-.rail-list { display: flex; align-self: stretch; align-items: center; flex: 1 1 auto; flex-direction: column; gap: 6px; min-height: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: none; }
+.rail-places, .rail-group, .rail-foot { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 32px; }
+.rail-list { display: flex; align-self: stretch; align-items: flex-start; margin-inline: -8px -7px; padding-inline: 8px 7px; flex: 1 1 auto; flex-direction: column; gap: 6px; min-height: 0; padding-block: 0 12px; overflow-y: auto; scrollbar-width: none; }
 .rail-list::-webkit-scrollbar { display: none; }
 /* Sections part with a short hairline, not a rule across the column. */
 .rail-places::after, .rail-list > .rail-group + .rail-group::before { content: ""; flex: none; width: 18px; height: 1px; margin: 4px 0 2px; background: var(--line-strong); }
@@ -205,11 +209,11 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .brand { padding: 0 2px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
 .sidebar-heading .brand { flex: 0 0 auto; }
 /* The command palette, as a field people can find: its own full-width row
-   under the name, with the shortcut at its end. A wide window drops the row —
-   the design's sidebar is the mates and sessions alone — and keeps ⌘K; the
-   drawer keeps it, because a phone has no key to press. */
+   under the name, with the shortcut at its end. A wide window has a button in
+   the heading and ⌘K instead; the drawer keeps the row, a bigger target. */
 .command-button { display: flex; align-items: center; gap: 7px; width: 100%; height: 30px; margin: 2px 0 8px; padding: 0 9px; border: 0; border-radius: 8px; background: var(--fill); color: var(--muted); font-size: 12.5px; text-align: left; }
 @media (min-width: 701px) { .command-button { display: none; } }
+@media (max-width: 700px) { .sidebar-heading .sidebar-search { display: none; } }
 .command-button:hover { background: var(--fill-strong); color: var(--ink); }
 .command-button .command-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .command-button kbd { flex: none; color: var(--muted); font: 11px/1.5 var(--mono); font-weight: 400; }
@@ -217,7 +221,7 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
    a keyboard still has Cmd-K (and usually a pointer that can hover). */
 @media (hover: none) and (pointer: coarse) { .command-button kbd { display: none; } }
 .sidebar-top { padding: 0 8px 8px; }
-.sidebar-create { display: flex; align-items: center; border-radius: 8px; }
+.sidebar-create { display: flex; align-items: center; margin-top: 4px; border: 1px solid var(--line-strong); border-radius: var(--item-radius); background: var(--bg); }
 .sidebar-create.active { background: var(--fill-strong); }
 .sidebar-create .nav-row { flex: 1; min-width: 0; }
 .sidebar-create .btn-icon { flex: none; }
@@ -228,7 +232,11 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .unread-pill:hover { filter: brightness(1.08); }
 .unread-pill-top { top: 6px; }
 .unread-pill-bottom { bottom: 6px; }
-.sidebar-bottom { padding: 8px; border-top: 1px solid var(--line); }
+/* The places, two across: always in reach, and not in the way of the sessions. */
+.sidebar-foot { display: grid; flex: none; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 2px; padding: 8px; border-top: 1px solid var(--line); }
+.sidebar-foot .nav-row { height: 32px; min-width: 0; padding: 0 8px; font-size: 12.5px; color: var(--muted); }
+.sidebar-foot .nav-row:is(:hover, .active) { color: var(--ink); }
+.rail-foot { padding: 8px 0 10px; }
 .session-list { flex: 1 1 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; }
 .empty { padding: 8px 10px; color: var(--muted); font-size: 12px; }
 
@@ -635,7 +643,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .file-list { display: flex; flex-direction: column; gap: 2px; }
 .file-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 2px; font-size: 12px; }
 .file-row code:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 1100px) { .pane { display: none; } }
 
 /* pull request pane */
 .pane a { color: inherit; }
@@ -1820,7 +1827,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
    the menu button first in each page's bar, so the page keeps the full width.
    Last in the file so it wins over the wide rules above. */
 .menu-button, .bar-narrow, .drawer-backdrop, .label-narrow { display: none; }
-.bar-choice { flex: none; white-space: nowrap; }
 @media (max-width: 700px) {
   .menu-button { display: flex; flex: none; margin-left: -4px; color: var(--ink); }
   .bar-lead { display: flex; align-items: center; gap: 4px; flex: none; }
@@ -1829,13 +1835,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .label-narrow { display: inline; }
   .label-wide { display: none; }
   .bar { gap: 8px; padding: 8px 16px 8px 12px; }
-  /* The title keeps more of the bar than the branch beside it. */
-  .bar code { flex-shrink: 4; }
-  /* A delete ask (the two worktree choices, or the single "Delete
-     session?") needs most of a phone's bar. For the few seconds it is armed,
-     the branch, PR link and side controls step aside so it stays on screen
-     beside a readable title; the title and Stop remain. */
-  .bar:has(.bar-armed) > :is(code, .session-pr-link, .session-review, .session-account, .bar-host, .mobile-setup-button, .workspace-toggle) { display: none; }
   .app > .resizer { display: none; }
   .sidebar {
     position: fixed;
@@ -1846,9 +1845,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
     width: min(300px, calc(100vw - 56px));
     transform: translateX(-100%);
     visibility: hidden;
-    transition: transform 0.2s ease, visibility 0s linear 0.2s;
+    transition: transform var(--move) var(--ease), visibility 0s linear var(--move);
   }
-  .app.drawer-open .sidebar { transform: none; visibility: visible; transition: transform 0.2s ease; }
+  .app.drawer-open .sidebar { transform: none; visibility: visible; transition: transform var(--move) var(--ease); }
   .drawer-backdrop { display: block; position: fixed; inset: 0; z-index: 29; background: var(--scrim); }
   .banner { padding: 8px 16px; }
   .thread .scroll { padding: 20px 16px; }
@@ -1894,10 +1893,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .new-bar { border-bottom: 0; }
 @media (max-width: 1100px) {
   .workspace-toggle, .workspace-close { display: flex; align-items: center; flex: none; }
-  .workspace-open > .thread { display: none; }
-  .workspace-open > .pane { display: flex; width: 100%; flex: 1 1 0; min-width: 0; border-left: 0; }
-  .workspace-open > .pane > .resizer { display: none; }
-  .workspace-open .tabs { flex-wrap: wrap; align-items: center; gap: 4px; }
+  .pane > .resizer { display: none; }
 }
 @media (max-width: 700px) {
   /* 16px keeps iOS from zooming the page when the editor takes focus. */
@@ -2076,7 +2072,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .btn-quiet.agent-card-head { height: auto; margin: -4px 0 0 -4px; padding: 4px; border-radius: 8px; text-align: left; justify-content: flex-start; }
 .btn-quiet.agent-card-head:hover { background: var(--fill); }
 @media (max-width: 700px) {
-  .agent-bar-about { display: none; }
   .agent-bar .bar-host { min-width: 0; flex: 0 1 auto; overflow: hidden; }
   .agent-bar .bar-host svg { flex: none; }
   .agent-bar .bar-host span { overflow: hidden; text-overflow: ellipsis; }
@@ -2571,12 +2566,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .agent-request-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
 .agent-start .agent-requests { max-width: none; margin: 4px 0 10px; text-align: left; }
 .agent-start-foot { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
-.agent-start-foot .btn-text, .agent-slack-button { display: inline-flex; align-items: center; gap: 6px; }
+.agent-start-foot .btn-text { display: inline-flex; align-items: center; gap: 6px; }
 .agent-start-foot > .btn-text:first-child { margin-left: -10px; }
-.agent-slack-button.is-live { color: var(--ok-ink); }
-.agent-sessions-button { white-space: nowrap; }
 @media (max-width: 700px) {
-  .agent-sessions-button { text-transform: capitalize; }
 }
 .agent-card-slack { display: flex; align-items: center; gap: 4px; }
 /* An agent's own Slack app: the dialog. */
@@ -2610,7 +2602,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 /* Agents' avatars drawn out of sight, for their Slack apps' icons (SlackIcon.tsx). */
 .slack-icon-source { position: fixed; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
 /* On a phone the header keeps Slack's mark only; its name stays for screen readers. */
-@media (max-width: 700px) { .agent-slack-label { display: none; } }
 /* The page the setup QR code opens on the iPhone. */
 .phone-welcome { min-height: 100%; display: flex; justify-content: center; align-items: flex-start; padding: max(32px, env(safe-area-inset-top)) 16px 32px; background: var(--bg); }
 .phone-welcome .host-card { width: 100%; max-width: 420px; align-items: stretch; gap: 14px; line-height: 1.5; }
@@ -3074,7 +3065,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 /* Review page (ReviewPage.tsx): timeline | story | status rail. Few words,
    few borders: the code is the content and everything else stays quiet. */
-.session-review { flex: none; height: 24px; padding: 0 6px; font-size: 12px; }
+
 .rv { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; height: 100%; }
 .rv-bar { gap: 8px; }
 .rv-back { padding: 0 6px; white-space: nowrap; }
@@ -3230,6 +3221,130 @@ button.rv-st:hover { background: var(--side); }
 .computer-strip { display: flex; align-items: center; gap: 12px; padding: 10px 12px 0; }
 .computer-strip .computer-about { white-space: normal; }
 .computer-strip button { flex: none; }
-.agent-slack-button { white-space: nowrap; }
-.computer-open { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-@media (max-width: 700px) { .computer-open-label { display: none; } }
+
+/* ---------- headers: the title on its own line, its facts under it ---------- */
+
+.bar-title { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.bar-title h1 { line-height: 19px; }
+.bar-meta { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--muted); font-size: 12px; line-height: 16px; }
+.bar-meta code { flex: 0 1 auto; min-width: 0; font-size: 11.5px; }
+.bar-meta > :is(.session-account, .bar-host, .agent-bar-about) { flex: 0 2 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.bar-meta .agent-bar-about .in-place { margin-block: 0; padding-block: 0; }
+.bar-meta > .bar-host > svg, .bar-meta > .bar-host > .cloud { flex: none; }
+:is(.session-bar, .agent-bar) { gap: 6px; min-height: 56px; padding: 8px 12px 8px 24px; }
+:is(.session-bar, .agent-bar) > .bar-title { margin-right: 6px; }
+.agent-bar > .agent-face-button { margin: 0 6px 0 -4px; }
+:is(.session-bar, .agent-bar) > :is(.btn, .btn-icon) { flex: none; }
+:is(.stop-turn, .session-review) { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-size: 12.5px; font-weight: 500; }
+.btn-icon[aria-haspopup][aria-expanded="true"] { background: var(--fill); color: var(--ink); }
+.menu-item.danger { color: var(--bad-ink); }
+.delete-ask { display: flex; flex-direction: column; gap: 2px; }
+.delete-ask p { padding: 4px 10px 6px; }
+.menu-item.menu-narrow { display: none; }
+.settings-nav-item { display: flex; align-items: center; gap: 9px; }
+.settings-nav-item svg { flex: none; }
+/* Back and Forward show when there is somewhere to go. */
+.history-bar .btn-icon:disabled { display: none; }
+
+/* ---------- the workspace pane ---------- */
+
+.session { position: relative; overflow: clip; }
+.pane { background: var(--bg); }
+/* One line across the conversation's header and the pane's. */
+.pane > .workspace-tabs { min-height: 56px; }
+.workspace-tabs { overflow-x: auto; scrollbar-width: none; }
+.workspace-tabs::-webkit-scrollbar { display: none; }
+.workspace-tabs .tab { display: inline-flex; align-items: center; gap: 6px; transition: background var(--move-fast) var(--ease), color var(--move-fast) var(--ease); }
+.workspace-tabs .tab svg { flex: none; }
+/* However many tabs there are, the way out stays on screen. */
+.workspace-tabs .workspace-close { position: sticky; right: 0; z-index: 1; background: var(--bg); }
+@container workspace (max-width: 400px) {
+  .pane .workspace-tabs { gap: 4px; }
+  .workspace-tabs .tab { gap: 4px; padding-inline: 6px; }
+}
+/* Too narrow for every name: the open tab keeps its own. */
+@container workspace (max-width: 380px) {
+  .workspace-tabs .tab:not(.active) .tab-label { display: none; }
+}
+/* Without room for two columns it opens over the conversation. */
+@media (max-width: 1100px) {
+  .pane { position: absolute; z-index: 12; top: 0; right: 0; bottom: 0; width: min(560px, calc(100% - 56px)); box-shadow: var(--shadow-pop); }
+  .workspace-scrim { position: absolute; z-index: 11; inset: 0; background: var(--scrim); }
+  .workspace-tabs .workspace-close { order: 2; }
+}
+@media (max-width: 700px) {
+  .pane { width: 100%; border-left: 0; box-shadow: none; }
+  :is(.session-bar, .agent-bar) { gap: 4px; padding: 6px 8px 6px 12px; }
+  :is(.session-bar, .agent-bar) > .btn-icon { width: 36px; height: 36px; }
+  :is(.session-bar, .agent-bar) > .computer-open { display: none; }
+  .menu-item.menu-narrow { display: flex; }
+  .bar-title h1 { font-size: 15px; }
+  .bar-meta { gap: 8px; }
+  .new-inner .engine-notice { flex-wrap: wrap; padding: 12px; }
+  .new-inner .engine-notice-text { flex: 1 1 100%; }
+  .sidebar-foot .nav-row { height: 40px; font-size: 13px; }
+  .sidebar-foot { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
+
+/* ---------- motion ---------- */
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+
+.anchored-popover, .mention-list, .pr-peek { animation: pop-in var(--move-fast) var(--ease); }
+.anchored-popover[data-leaving] { animation: pop-out var(--move-fast) var(--ease) forwards; pointer-events: none; }
+.anchored-scrim { animation: fade-in var(--move) var(--ease); }
+.anchored-scrim[data-leaving] { animation: fade-out var(--move-fast) var(--ease) forwards; pointer-events: none; }
+.anchored-popover[data-swapped], .anchored-scrim[data-swapped] { animation: none; }
+.modal-backdrop, .workspace-scrim, .drawer-backdrop { animation: fade-in var(--move) var(--ease); }
+dialog[open]::backdrop { animation: fade-in var(--move) var(--ease); }
+.modal { animation: rise-in var(--move) var(--ease); }
+.artifact-sheet[open] { animation: sheet-in var(--move) var(--ease); }
+.settings-shell > .hosts { animation: fade-in var(--move) var(--ease); }
+:is(.tool-chevron, .section-toggle .tool-chevron) { transition: opacity var(--move-fast) var(--ease), transform var(--move) var(--ease); }
+:is(.nav-row, .session-row, .rail-item, .settings-nav-item, .btn, .btn-text, .btn-icon, .btn-quiet, .menu-item, .picker-item) { transition: background var(--move-fast) var(--ease), color var(--move-fast) var(--ease); }
+@media (max-width: 700px) {
+  .anchored-popover, .modal { animation-name: sheet-in; animation-duration: var(--move); }
+  .anchored-popover[data-leaving] { animation-name: sheet-out; }
+  .modal.navigation-palette { animation-name: rise-in; }
+}
+
+/* The workspace slides past the edge at its full width, so what is in it (a
+   terminal above all) is laid out once and not on every frame. */
+.pane.settled { transition: margin-right var(--move) var(--ease), transform var(--move) var(--ease), display var(--move) allow-discrete; }
+@media (min-width: 1101px) {
+  .pane.settled[hidden] { margin-right: calc(-1 * var(--pane-w, 420px)); }
+  @starting-style { .pane.settled:not([hidden]) { margin-right: calc(-1 * var(--pane-w, 420px)); } }
+}
+@media (max-width: 1100px) {
+  .pane.settled[hidden] { transform: translateX(100%); }
+  @starting-style { .pane.settled:not([hidden]) { transform: translateX(100%); } }
+}
+
+/* Folding the sidebar: the rail narrows from the sidebar's width, and the
+   sidebar slides out from under it. */
+@media (min-width: 701px) {
+  .app { overflow: clip; }
+  .app.settled > .sidebar { transition: margin-left var(--move) var(--ease); }
+  .app.settled > .sidebar-rail { overflow: clip; transition: flex-basis var(--move) var(--ease); }
+  .app.settled > .sidebar-rail > * { transition: opacity var(--move) var(--ease); }
+  @starting-style {
+    .app.settled > .sidebar:not([hidden]) { margin-left: calc(48px - var(--sidebar-w, 248px)); }
+    .app.settled > .sidebar-rail { flex-basis: var(--sidebar-w, 248px); }
+    .app.settled > .sidebar-rail > * { opacity: 0; }
+  }
+}
+/* A row that appears (a new session, a section unfolded) eases in. */
+.app.settled :is(.session-item, .agent-item) { transition: opacity var(--move) var(--ease), translate var(--move) var(--ease); }
+@starting-style { .app.settled :is(.session-item, .agent-item) { opacity: 0; translate: 0 -4px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { transition-duration: 0s !important; }
+  .anchored-popover, .anchored-scrim, .mention-list, .pr-peek, .modal, .modal-backdrop, .workspace-scrim, .drawer-backdrop, .artifact-sheet[open], .settings-shell > .hosts { animation: none; }
+  dialog[open]::backdrop { animation: none; }
+}

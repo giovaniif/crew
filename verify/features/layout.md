@@ -104,6 +104,15 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
 ]'
 ```
 
+### panels-and-menus-move
+Viewports: desktop
+Folding the sidebar, hiding the workspace and opening a menu pass through
+places in between, and a closed menu leaves nothing behind in the page.
+
+```sh
+yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"eval":"window.__places = async (label, read) => { document.querySelector(`button[aria-label=\"${label}\"]`).click(); const seen = new Set(); const t = performance.now(); while (performance.now() - t < 500) { await new Promise(requestAnimationFrame); seen.add(read()); } return seen.size > 3; }; true","equals":true},{"eval":"__places(\"Collapse sessions sidebar\", () => document.querySelector(\".main\").getBoundingClientRect().left)","equals":true},{"eval":"__places(\"Expand sessions sidebar\", () => document.querySelector(\".main\").getBoundingClientRect().left)","equals":true},{"eval":"__places(\"Collapse workspace\", () => document.querySelector(\".pane\").getBoundingClientRect().left)","equals":true},{"eval":"__places(\"Expand workspace\", () => document.querySelector(\".pane\").getBoundingClientRect().left)","equals":true},{"eval":"__places(\"Session actions\", () => getComputedStyle(document.querySelector(\"[data-anchored-panel]\") ?? document.body).opacity)","equals":true},{"press":"Escape"},{"expect":"css:[data-leaving]","count":0},{"expect":"css:[data-anchored-panel]","count":0}]'
+```
+
 ### desktop-sidebars-collapse-independently
 Viewports: desktop
 Each sidebar can give its space to the conversation independently. The open
@@ -116,7 +125,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
   {"reload":true},
   {"click":"role:button:Processes"},
   {"click":"role:button:Collapse sessions sidebar"},
-  {"expect":"role:navigation:Sessions","visible":false},
+  {"expect":"css:#sidebar","visible":false},
   {"expect":"role:separator:Resize the sessions sidebar","visible":false},
   {"expect":"role:region:Workspace","inViewport":true},
   {"click":"role:button:Collapse workspace"},
@@ -127,11 +136,11 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
   {"shot":"sidebars-collapsed"},
   {"click":"role:button:Expand workspace"},
   {"expect":"css:.workspace-tabs .tab[aria-pressed=true]","text":"Processes"},
-  {"expect":"role:navigation:Sessions","visible":false},
+  {"expect":"css:#sidebar","visible":false},
   {"eval":"document.querySelector(\".pane\").getBoundingClientRect().width","equals":360},
   {"click":"role:button:Collapse workspace"},
   {"reload":true},
-  {"expect":"role:navigation:Sessions","visible":false},
+  {"expect":"css:#sidebar","visible":false},
   {"expect":"role:region:Workspace","visible":false},
   {"resize":{"width":390,"height":844}},
   {"click":"role:button:Open sessions"},
@@ -140,7 +149,7 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[
   {"expect":"role:region:Workspace","inViewport":true},
   {"resize":{"width":1440,"height":900}},
   {"expect":"role:region:Workspace","visible":false},
-  {"expect":"role:navigation:Sessions","visible":false},
+  {"expect":"css:#sidebar","visible":false},
   {"click":"role:button:Expand sessions sidebar"},
   {"expect":"role:region:Workspace","visible":false},
   {"expect":"css:button[aria-label=\"Collapse sessions sidebar\"]:focus"},
@@ -170,7 +179,7 @@ yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[
   {"shot":"workspace-close"},
   {"click":"role:button:Back to conversation"},
   {"expect":"role:region:Workspace","visible":false},
-  {"expect":"css:button.workspace-toggle:focus","text":"Workspace"},
+  {"expect":"css:button.workspace-toggle[aria-label=\"Workspace\"]:focus"},
   {"click":{"role":"button","name":"Workspace","exact":true}},
   {"expect":"css:.workspace-tabs .tab[aria-pressed=true]","text":"Processes"}
 ]'
@@ -213,49 +222,45 @@ yv drive new --viewport mobile --steps '[{"expect":"role:button:Open sessions","
 
 ### mobile-delete-confirm-fits-the-bar
 Viewports: mobile
-At 390 px, Delete on a session with its own worktree arms two choices in the
-bar. Each stays on one line inside the bar (nothing spills over the thread or
-off the screen), and the first click still only arms them. The bar is the
-measure, not `innerWidth`: in mobile emulation `innerWidth` grows with the
-overflow, so "Delete + worktree" at x 342-475 passed against it (#310).
+At 390 px, Delete… in the header's Session actions menu asks in place: on a
+session with its own worktree, two answers and Keep it. The sheet stays on the
+screen, each answer is on one line and big enough to touch, and Keep it goes
+back without deleting anything.
 
 ```sh
-yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":{"role":"button","name":"Delete","exact":true}},{"expect":"role:button:Delete + worktree"},{"expect":{"css":".main header.bar .bar-choice"},"count":2},{"eval":"(() => { const bar = document.querySelector(\".main header.bar\").getBoundingClientRect(); return document.documentElement.scrollWidth <= Math.round(bar.right) && [...document.querySelectorAll(\".main header.bar button\")].filter((b) => b.getClientRects().length > 0).every((b) => { const r = document.createRange(); r.selectNodeContents(b); const box = r.getBoundingClientRect(); const pill = b.getBoundingClientRect(); return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size === 1 && box.bottom <= bar.bottom && pill.right <= bar.right; }); })()","equals":true},{"shot":"delete-armed"}]'
+yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Session actions"},{"click":"role:menuitem:Delete…"},{"expect":"role:menuitem:Delete session"},{"expect":"role:menuitem:Delete and remove worktree"},{"eval":"(() => { const menu = document.querySelector(\".anchored-popover\").getBoundingClientRect(); return document.documentElement.scrollWidth <= window.innerWidth && menu.right <= window.innerWidth && menu.bottom <= window.innerHeight && [...document.querySelectorAll(\".delete-ask button\")].every((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().height >= 44); })()","equals":true},{"shot":"delete-ask"},{"click":"role:menuitem:Keep it"},{"expect":"role:menuitem:Delete…"}]'
 yv state --expect '{"sessions":[{"id":"{{sid_edit}}"}]}'
 ```
 
 ### mobile-delete-confirm-fits-the-bar-without-worktree
 Viewports: mobile
-A session without its own worktree arms one "Delete session?" button. With a
-long title it stays on one line inside its pill and the bar; the title gives
-way (#214: it wrapped and spilled out of the button).
+A session without its own worktree has one answer, Delete session. A long title
+does not push anything off the screen (#214).
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","text":"TEST-a long first prompt that becomes the title of this session and keeps going"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save long_title=sessionId
-yv drive 'session:{{long_title}}' --viewport mobile --steps '[{"click":{"role":"button","name":"Delete","exact":true}},{"expect":"role:button:Delete session?"},{"eval":"(() => { const bar = document.querySelector(\".main header.bar\").getBoundingClientRect(); const b = [...document.querySelectorAll(\".main header.bar button\")].find((e) => e.textContent.trim() === \"Delete session?\"); const pill = b.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(b); const box = r.getBoundingClientRect(); return new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))).size === 1 && box.bottom <= pill.bottom && pill.bottom <= bar.bottom && pill.right <= window.innerWidth; })()","equals":true},{"shot":"delete-armed-no-worktree"}]'
+yv drive 'session:{{long_title}}' --viewport mobile --steps '[{"click":"role:button:Session actions"},{"click":"role:menuitem:Delete…"},{"expect":"role:menuitem:Delete session"},{"expect":"role:menuitem:Delete and remove worktree","count":0},{"eval":"document.documentElement.scrollWidth <= window.innerWidth","equals":true},{"shot":"delete-ask-no-worktree"}]'
 yv state --expect '{"sessions":[{"id":"{{long_title}}"}]}'
 ```
 
 ### mobile-delete-ask-keeps-the-title
 Viewports: mobile
-At 390 px the single "Delete session?" ask of a session without its own
-worktree steps the side controls aside like the worktree choices do (#312),
-so the title stays whole and you see which session you are deleting (#516:
-it shrank to "TES…" while iPhone and Workspace kept their room). When the ask
-lapses they come back, and nothing was deleted. It works in the plain
+At 390 px the ask is a sheet, so the header keeps the title whole and you see
+which session you are deleting (#516: it shrank to "TES…"). Escape closes the
+ask, and nothing was deleted. It works in the plain
 folder: a turn still going in `{{repo}}` (from the recipe above) would
 refuse a second session there.
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST-remove the old one"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save delete_ask=sessionId
-yv drive 'session:{{delete_ask}}' --viewport mobile --steps '[{"click":{"role":"button","name":"Delete","exact":true}},{"expect":"role:button:Delete session?"},{"expect":"role:button:Workspace","visible":false},{"expect":"role:button:Set up iPhone app","visible":false},{"eval":"(() => { const h = document.querySelector(\".main header.bar h1\"); const bar = document.querySelector(\".main header.bar\").getBoundingClientRect(); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= Math.round(bar.right); })()","equals":true},{"shot":"delete-ask-title"},{"expect":"role:button:Workspace","timeout":6000},{"expect":{"role":"button","name":"Delete","exact":true}}]'
+yv drive 'session:{{delete_ask}}' --viewport mobile --steps '[{"expect":"role:button:Workspace","inViewport":true},{"expect":"role:button:Session actions","inViewport":true},{"click":"role:button:Session actions"},{"click":"role:menuitem:Delete…"},{"expect":"role:menuitem:Delete session"},{"eval":"(() => { const h = document.querySelector(\".main header.bar h1\"); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= window.innerWidth; })()","equals":true},{"shot":"delete-ask-title"},{"press":"Escape"},{"expect":"role:menuitem:Delete session","count":0}]'
 yv state --expect '{"sessions":[{"id":"{{delete_ask}}"}]}'
 ```
 
 ### double-click-on-delete-only-asks
 A double click on Delete leaves the ask up and deletes nothing. The first
-click arms "Delete session?" (or, in its own worktree, "Delete session" and
-"Delete and remove worktree"); the second lands where the pointer is, on the
+click on Delete… asks "Delete session" (and, in its own worktree, "Delete and
+remove worktree"); the second lands where the pointer is, on the
 ask it just opened. It used to answer it: a double click deleted the session,
 and in a worktree session it hit "Delete and remove worktree" (#519). The
 eval sends what a browser sends for a double click: two mousedown, mouseup,
@@ -266,10 +271,10 @@ the choice right away and must still delete.
 
 ```sh
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{plain}}","text":"TEST-keep me after a double click"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save dbl_plain=sessionId
-yv drive 'session:{{dbl_plain}}' --steps '[{"expect": {"role": "button", "name": "Delete", "exact": true}}, {"eval": "(async () => { const b = [...document.querySelectorAll(\".main header.bar button\")].find((x) => x.textContent.trim() === \"Delete\"); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.textContent.trim() : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 800)); return \"second click hit: \" + label; })()"}, {"expect": {"css": ".main header.bar .bar-armed"}}, {"shot": "double-click-delete"}]'
+yv drive 'session:{{dbl_plain}}' --steps '[{"click": "role:button:Session actions"}, {"wait": 400}, {"expect": "role:menuitem:Delete…"}, {"eval": "(async () => { const b = [...document.querySelectorAll(\".anchored-popover button\")].find((x) => x.textContent.trim() === \"Delete…\"); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.textContent.trim() : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 800)); return \"second click hit: \" + label; })()"}, {"expect": {"css": ".delete-ask"}}, {"shot": "double-click-delete"}]'
 yv state --expect '{"sessions":[{"id":"{{dbl_plain}}"}]}'
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{repo}}","worktree":true,"text":"TEST-keep my worktree after a double click"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save dbl_wt=sessionId
-yv drive 'session:{{dbl_wt}}' --steps '[{"expect": {"role": "button", "name": "Delete", "exact": true}}, {"eval": "(async () => { const b = [...document.querySelectorAll(\".main header.bar button\")].find((x) => x.textContent.trim() === \"Delete\"); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.textContent.trim() : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 800)); return \"second click hit: \" + label; })()"}, {"expect": {"css": ".main header.bar .bar-armed"}}, {"shot": "double-click-delete"}]'
+yv drive 'session:{{dbl_wt}}' --steps '[{"click": "role:button:Session actions"}, {"wait": 400}, {"expect": "role:menuitem:Delete…"}, {"eval": "(async () => { const b = [...document.querySelectorAll(\".anchored-popover button\")].find((x) => x.textContent.trim() === \"Delete…\"); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.textContent.trim() : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 800)); return \"second click hit: \" + label; })()"}, {"expect": {"css": ".delete-ask"}}, {"shot": "double-click-delete"}]'
 yv state --expect '{"sessions":[{"id":"{{dbl_wt}}"}]}'
 ```
 
@@ -308,7 +313,7 @@ stay on one line, and every control stays inside the pane. Both views
 are directly selectable.
 
 ```sh
-yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"localStorage.setItem(\"yard.paneWidth\",\"300\") ?? true"},{"reload":true},{"expect":"role:region:Workspace"},{"shot":"minimum-pane"},{"eval":"(() => { const bar=document.querySelector(\".pane .tabs\").getBoundingClientRect(); const buttons=[...document.querySelectorAll(\".pane .tabs button\")].filter(b=>b.getClientRects().length); return Math.round(bar.height)===52 && buttons.every(b=>{const box=b.getBoundingClientRect();const r=document.createRange();r.selectNodeContents(b);return new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top))).size<=1 && box.left>=bar.left && box.right<=bar.right && box.bottom<=bar.bottom;}); })()","equals":true},{"expect":"role:button:Terminal","inViewport":true},{"expect":"role:button:Subagents","inViewport":true},{"expect":"role:button:Processes","inViewport":true},{"click":"role:button:Processes"},{"expect":"role:button:Refresh processes","inViewport":true}]'
+yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"localStorage.setItem(\"yard.paneWidth\",\"300\") ?? true"},{"reload":true},{"expect":"role:region:Workspace"},{"shot":"minimum-pane"},{"eval":"(() => { const bar=document.querySelector(\".pane .tabs\").getBoundingClientRect(); const buttons=[...document.querySelectorAll(\".pane .tabs button\")].filter(b=>b.getClientRects().length); return Math.round(bar.height)===56 && buttons.every(b=>{const box=b.getBoundingClientRect();const r=document.createRange();r.selectNodeContents(b.querySelector(\".tab-label\")??b);return new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top))).size<=1 && box.left>=bar.left && box.right<=bar.right && box.bottom<=bar.bottom;}); })()","equals":true},{"expect":"role:button:Terminal","inViewport":true},{"expect":"role:button:Subagents","inViewport":true},{"expect":"role:button:Processes","inViewport":true},{"click":"role:button:Processes"},{"expect":"role:button:Refresh processes","inViewport":true}]'
 ```
 
 ## Gotchas
@@ -316,4 +321,4 @@ yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"localStora
 - On desktop, `yv drive`'s routes and `goto` steps reach a page by clicking the sidebar, and they do not expand a collapsed one: after `{"click":"role:button:Collapse sessions sidebar"}` a `goto` times out (`goto hosts` waited 30 s on `.host-row`, 2026-11-20). Expand it first (`{"click":"role:button:Expand sessions sidebar"}`), or change pages with `{"eval":"(location.hash=\"#/hosts\", true)"}`. The collapse is kept in `localStorage` (`yard.sidebarCollapsed`), so a recipe that collapses it expands it again before it ends.
 - Fixed 2026-11-16 (#8): there was no layout below ~700 px; the 248 px sidebar left the session column about 140 px wide at 390 px.
 - The sidebar and drawer toggles move focus in a `requestAnimationFrame` after the click. An `eval` of `document.activeElement` straight after a step that is already satisfied (such as `{"expect":"role:region:Workspace","visible":false}` while it is hidden) can run before that frame. `desktop-sidebars-collapse-independently` failed 2 of 3 map runs that way on 2026-11-21, and `mobile-panels-have-close-controls` once (`activeElement` was not yet the button), while focus did land in every probe. Wait for focus instead: `{"expect":"css:button[aria-label=\"…\"]:focus"}`.
-- Open 2026-11-22 (#249, owner call): at 390 px the session header's branch chip shrinks to "ya…" (the shared `yard/` prefix) because `.bar code` may shrink with no minimum width. No recipe yet: the fix (hide the chip on phones, a minimum width, or show the end of the branch) is the owner's choice, and the recipe follows that choice.
+- The branch is on its own line under the title since 2026-12-24, so at 390 px it is no longer squeezed to "ya…" by the buttons (#249). `mobile-delete-ask-keeps-the-title` checks the title.

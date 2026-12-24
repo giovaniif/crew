@@ -4,15 +4,19 @@ import { Icon } from "./App";
 import { COPY, copyText } from "./CopyButton";
 import { inMobileApp, mobileHost, mobileLink, phonePageLink, phoneState, testFlightLink, type MobileStatus, type PhoneTarget } from "./mobile";
 
-const PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2";
+export const PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2";
 const CHECK = "M5 12l5 5 9-11";
 
 /** The address typed by hand, for hosts that list none a phone can open. */
 const TYPED = "yard.mobileHost";
 
 /** Shown in headers until a phone has connected to any of the hosts. */
+/** Whether to offer the iPhone app: no phone has it yet, and this is not one. */
+export const needsPhoneSetup = (mobile: MobileStatus, hostMobile: Record<string, MobileStatus>) =>
+  !mobile.configured && !Object.values(hostMobile).some((m) => m?.configured) && !inMobileApp();
+
 export function MobileSetupButton({ mobile, hostMobile, open }: { mobile: MobileStatus; hostMobile: Record<string, MobileStatus>; open(): void }) {
-  if (mobile.configured || Object.values(hostMobile).some((m) => m?.configured) || inMobileApp()) return null;
+  if (!needsPhoneSetup(mobile, hostMobile)) return null;
   return <button className="btn-icon mobile-setup-button" aria-label="Set up iPhone app" title="Set up iPhone app" onClick={open}><Icon d={PHONE} size={16} /></button>;
 }
 

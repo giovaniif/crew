@@ -2,15 +2,20 @@
 // beside them. Hosts and Subscriptions keep their own addresses, which much of
 // the app links to, and open here too.
 import { useEffect, useRef, type ReactNode } from "react";
-import { MenuButton } from "./App";
+import { Icon, MenuButton } from "./App";
 import type { Actions, Route } from "./store";
 
-const SECTIONS: { title: string; route: Route }[] = [
-  { title: "General", route: { page: "settings" } },
-  { title: "Hosts", route: { page: "hosts" } },
-  { title: "Subscriptions", route: { page: "subscriptions" } },
-  { title: "Connectors", route: { page: "settings", section: "connectors" } },
-  { title: "Voice", route: { page: "settings", section: "voice" } },
+const SERVER = "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01";
+const SLIDERS = "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4";
+const GAUGE = "M4 18a9 9 0 1 1 16 0M12 14l4-5";
+const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
+const MIC = "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3";
+const SECTIONS: { title: string; icon: string; route: Route }[] = [
+  { title: "General", icon: SLIDERS, route: { page: "settings" } },
+  { title: "Hosts", icon: SERVER, route: { page: "hosts" } },
+  { title: "Subscriptions", icon: GAUGE, route: { page: "subscriptions" } },
+  { title: "Connectors", icon: PLUG, route: { page: "settings", section: "connectors" } },
+  { title: "Voice", icon: MIC, route: { page: "settings", section: "voice" } },
 ];
 
 const sectionOf = (route: Route) => (route.page === "settings" ? (route.section ?? "general") : route.page);
@@ -38,6 +43,7 @@ export function SettingsShell({ route, actions, children }: { route: Route; acti
             const current = sectionOf(s.route) === section;
             return (
               <button key={s.title} className="settings-nav-item" aria-current={current ? "page" : undefined} onClick={() => actions.go(s.route)}>
+                <Icon d={s.icon} size={15} />
                 {s.title}
               </button>
             );

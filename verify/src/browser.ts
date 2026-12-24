@@ -113,6 +113,18 @@ function watch(page: Page, own: string): Watch {
   return w;
 }
 
+/** Waits for what is moving (a menu opening, a panel sliding) to arrive, so an
+ *  `eval` measures where it ends up. Spinners and other endless animations
+ *  don't count, and a slow one is not waited for past a second. */
+async function settled(page: Page): Promise<void> {
+  await page.evaluate(() => Promise.race([
+    new Promise((done) => setTimeout(done, 1000)),
+    Promise.allSettled(document.getAnimations()
+      .filter((a) => a.playState === "running" && Number.isFinite(a.effect?.getComputedTiming().endTime as number))
+      .map((a) => a.finished)),
+  ]).then(() => undefined));
+}
+
 /** Waits until no HTTP request is in flight and the WebSocket has been quiet for 700 ms. */
 async function settle(page: Page, w: Watch): Promise<boolean> {
   const end = Date.now() + SETTLE_MAX_MS;
@@ -550,6 +562,7 @@ async function runStep(page: Page, iso: Iso, step: Step, w: Watch, ctx: { dir: s
     return;
   }
   if (step.eval) {
+    await settled(page);
     const value = await page.evaluate(step.eval);
     ctx.notes.push({ step: ctx.idx, eval: step.eval, value });
     if (step.equals !== undefined && JSON.stringify(value) !== JSON.stringify(step.equals))

@@ -51,7 +51,7 @@ yv api '{"op":"session.interrupt","sessionId":"{{w1_sid}}"}'
 
 ```sh
 yv state --save think_cwd='sessions[id={{sid_think}}].cwd'
-yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":{"role":"button","name":"Delete","exact":true}},{"click":"role:button:Delete and remove worktree"},{"expect":"role:heading:What should we work on?"}]'
+yv drive 'session:{{sid_think}}' --viewport desktop --steps '[{"click":"role:button:Session actions"},{"click":"role:menuitem:Delete…"},{"click":"role:menuitem:Delete and remove worktree"},{"expect":"role:heading:What should we work on?"}]'
 sleep 1
 test ! -d "$(v think_cwd)"
 ```

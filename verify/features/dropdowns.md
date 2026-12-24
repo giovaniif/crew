@@ -73,7 +73,7 @@ Search a language list, recover from no results, move to a match and return
 focus to the original button on Escape.
 
 ```sh
-yv drive settings --steps '[{"click":"role:button:Spoken language"},{"fill":"label:Filter Spoken language","value":"TEST-absent"},{"expect":"role:status","text":"No matching options"},{"fill":"label:Filter Spoken language","value":"portu"},{"expect":"role:menuitemradio","count":1},{"press":"ArrowDown"},{"eval":"document.activeElement.textContent","equals":"Português"},{"press":"Escape"},{"eval":"document.activeElement.getAttribute(\u0027aria-label\u0027)","equals":"Spoken language"}]'
+yv drive settings --steps '[{"click":{"role":"button","name":"Voice","exact":true}},{"click":"role:button:Spoken language"},{"fill":"label:Filter Spoken language","value":"TEST-absent"},{"expect":"role:status","text":"No matching options"},{"fill":"label:Filter Spoken language","value":"portu"},{"expect":"role:menuitemradio","count":1},{"press":"ArrowDown"},{"eval":"document.activeElement.textContent","equals":"Português"},{"press":"Escape"},{"eval":"document.activeElement.getAttribute(\u0027aria-label\u0027)","equals":"Spoken language"}]'
 ```
 
 ### task-status-in-an-open-plan

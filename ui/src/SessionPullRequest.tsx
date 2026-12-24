@@ -2,14 +2,15 @@ import { useEffect } from "react";
 import { prLink } from "./prPeek";
 import type { PrResult } from "./protocol";
 
-export function SessionPullRequest({ sessionId, online, busy, pr, load, onReview }: {
+/** The session's pull request, when it has one with an address worth opening. */
+export const openPullRequest = (pr?: PrResult) => (pr && "number" in pr && prLink(pr.url) ? pr : null);
+
+export function SessionPullRequest({ sessionId, online, busy, pr, load }: {
   sessionId: string;
   online: boolean;
   busy: boolean;
   pr?: PrResult;
   load(id: string): void;
-  /** Opens the review page for this PR. */
-  onReview?: () => void;
 }) {
   useEffect(() => {
     if (!online || busy) return;
@@ -17,11 +18,9 @@ export function SessionPullRequest({ sessionId, online, busy, pr, load, onReview
     const timer = setInterval(() => load(sessionId), 60_000);
     return () => clearInterval(timer);
   }, [sessionId, online, busy, load]);
-  if (!pr || !("number" in pr) || !prLink(pr.url)) return null;
+  const found = openPullRequest(pr);
+  if (!found) return null;
   return (
-    <>
-      <a className="session-pr-link" href={pr.url} target="_blank" rel="noopener noreferrer" aria-label={`Pull request #${pr.number}`} title={pr.title}>PR #{pr.number}</a>
-      {onReview && <button className="btn-text session-review" onClick={onReview} aria-label={`Review pull request #${pr.number}`}>Review</button>}
-    </>
+    <a className="session-pr-link" href={found.url} target="_blank" rel="noopener noreferrer" aria-label={`Pull request #${found.number}`} title={found.title}>PR #{found.number}</a>
   );
 }

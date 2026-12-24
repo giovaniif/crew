@@ -9,6 +9,7 @@ import { slackChannelMuted, slackInboxWithMutes, useMutedSlackChannels } from ".
 import { SlackConversationPage } from "./SlackPage";
 import { Subscriptions, UsageBar, type UsageAccount } from "./UsageMeters";
 import { AnchoredPopover } from "./AnchoredPopover";
+import { HeaderMenu, HeaderMenuItem } from "./HeaderMenu";
 import { useSidebarPlacement, type Placement } from "./sidebarPlacement";
 import { shownHosts, useHiddenHosts } from "./sidebarHosts";
 import { HOST_NAME_LIMIT, nameFromDestination } from "./addHost";
@@ -26,7 +27,7 @@ import { accountChoices, accountLabel, accountName, accountOf, choiceOnEngine, D
 import { accountsOn, branchKey, cleanGroupName, GROUP_NAME_MAX, sidebarLayout, homeOn, loginKey, hostName, hostOf, hostOnline, modelsOn, routeHash, usageOn, useYard, type Actions, type PromptSkill, type Route, type State, type UploadTarget } from "./store";
 import { dragHasFiles, humanSize, isInlineImage, pastedFiles, tooLarge, tooMany } from "./attach";
 import { TerminalPane } from "./TerminalPane";
-import { SessionPullRequest } from "./SessionPullRequest";
+import { openPullRequest, SessionPullRequest } from "./SessionPullRequest";
 import { canLinkSession, SessionLinkMenu } from "./SessionLinks";
 import { ReviewPage } from "./ReviewPage";
 import { SessionRename } from "./SessionRename";
@@ -67,7 +68,7 @@ import { handoffLinks, layout, sessionSubagents, stillPinned } from "./thread";
 import { ActivityRow, LiveActivity, StepRow, SubagentRow, type ActivityActor } from "./ToolActivity";
 import { voiceCue, type Cue } from "./voice";
 import { useVoice } from "./useVoice";
-import { MobileSetup, MobileSetupButton } from "./MobileSetup";
+import { MobileSetup, MobileSetupButton, needsPhoneSetup, PHONE } from "./MobileSetup";
 import { CopyButton } from "./CopyButton";
 import { phoneTargets } from "./mobile";
 import { isAgentHome, loadChoice, loadFolder, loadHost, readRecent, rememberSession, validChoice, type Choice } from "./sessionDefaults";
@@ -172,6 +173,9 @@ const PENCIL = "M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4";
 const TRASH = "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3";
 const MENU = "M4 6h16M4 12h16M4 18h16";
 const LEFT_PANEL = "M3 5h18v14H3ZM9 5v14";
+const TERMINAL = "M5 7l5 5-5 5M12 18h7";
+const SUBAGENTS = "M6 4v12a3 3 0 0 0 3 3h8M6 10h11M19 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4M19 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4";
+const PROCESSES = "M3 12h4l3-8 4 16 3-8h4";
 const RIGHT_PANEL = "M3 5h18v14H3ZM15 5v14";
 const MIC = "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3";
 const STOP = "M7 7h10v10H7Z";
@@ -324,6 +328,9 @@ export function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = usePanelCollapsed("yard.sidebarCollapsed");
   const narrow = useMedia(NARROW);
   const sidebarHidden = !narrow && sidebarCollapsed;
+  // Panels move when they are opened or closed, not when the page first draws them.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => setSettled(true), []);
   const sidebarCollapseLabel = narrow ? "Close sessions" : "Collapse sessions sidebar";
   const sidebarExpandButton = useRef<HTMLButtonElement>(null);
   const sidebarCollapseButton = useRef<HTMLButtonElement>(null);
@@ -452,7 +459,7 @@ export function App() {
   return (
     <HistoryContext.Provider value={navigation}>
     <DrawerContext.Provider value={drawerCtx}>
-      <div className={`app ${drawer ? "drawer-open" : ""}`} inert={navigating || undefined} style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
+      <div className={`app ${drawer ? "drawer-open" : ""} ${settled ? "settled" : ""}`} inert={navigating || undefined} style={{ "--sidebar-w": `${sidebarW}px` } as CSSProperties}>
         <Sidebar
           state={state}
           seen={seen}
@@ -479,7 +486,6 @@ export function App() {
             seen={seen}
             layout={sessionLayout}
             nativeMenu={nativeMenu}
-            onImport={openImport}
             expand={
               <button ref={sidebarExpandButton} className="btn-icon rail-expand" aria-label="Expand sessions sidebar" title="Expand sessions sidebar" aria-controls="sidebar" aria-expanded={false} onClick={toggleSidebar}>
                 <Icon d={LEFT_PANEL} size={18} />
@@ -1313,7 +1319,7 @@ function SidebarPlacementMenu({ name, placement, groups, read, onPlace }: {
   );
 }
 
-function NewSessionButton({ state, actions, mark }: { state: State; actions: Actions; mark?: "approval" | "working" | null }) {
+function NewSessionButton({ state, actions, mark, onImport }: { state: State; actions: Actions; mark?: "approval" | "working" | null; /** Absent where the app's own menu has it. */ onImport?(): void }) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
@@ -1334,6 +1340,7 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agentEdit", id: "new" }); }}><Icon d={PLUS} size={14} />New mate</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "agents" }); }}><Icon d={AT} size={14} />Manage mates</button>
             <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); actions.go({ page: "archivedSessions" }); }}><Icon d={ARCHIVE} size={14} />Archived sessions</button>
+            {onImport && <button className="picker-item menu-item" role="menuitem" onClick={() => { close(); onImport(); }}><Icon d={IMPORT} size={14} />Import sessions</button>}
           </div>
         </AnchoredPopover>
       )}
@@ -1423,6 +1430,7 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   onNavigate(): void;
   collapseControl: ReactNode;
 }) {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const { pinned, ungrouped: active, groups, archived } = layout;
   const { placements, place } = useSidebarPlacement();
   const agentKey = (a: Agent) => `agent:${a.id}`;
@@ -1565,6 +1573,9 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       <div className="sidebar-heading">
         <span className="brand">Crew</span>
         <span className="spacer" />
+        <button className="btn-icon sidebar-search" onClick={onNavigate} aria-label="Go to session or page" title={`Search or jump to (${mac ? "⌘K" : "Ctrl K"})`} aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}>
+          <Icon d={SEARCH} size={16} />
+        </button>
         {collapseControl}
       </div>
       <div className="sidebar-top">
@@ -1573,39 +1584,13 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
           <span className="command-text">Search or jump to</span>
           <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        <NewSessionButton state={state} actions={actions} mark={archivedMark} />
+        <NewSessionButton state={state} actions={actions} mark={archivedMark} onImport={nativeMenu ? undefined : onImport} />
         {(approvals > 0 || route.page === "approvals") && (
           <button className={`nav-row nav-approvals ${route.page === "approvals" ? "active" : ""}`} aria-current={route.page === "approvals" ? "page" : undefined} onClick={() => actions.go({ page: "approvals" })}>
             <Icon d={APPROVE} />
             Approvals
             {approvals > 0 && <span className="nav-count" aria-label={`${approvals} waiting for you`}>{approvals}</span>}
           </button>
-        )}
-        <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
-          <Icon d={CLOCK} />
-          Automations
-          {runsMark && <span className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={RUNS_MARK[runsMark]} title={RUNS_MARK[runsMark]} />}
-        </button>
-        <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
-          <Icon d={PLUG} />
-          Connectors
-          {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />}
-        </button>
-        <button className={`nav-row ${route.page === "computer" ? "active" : ""}`} onClick={() => actions.go({ page: "computer" })}>
-          <Icon d={SCREEN} />
-          Computer
-        </button>
-        {!nativeMenu && (
-          <>
-            <button className="nav-row" onClick={onImport}>
-              <Icon d={IMPORT} />
-              Import
-            </button>
-            <button className={`nav-row ${inSettings(route) ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
-              <Icon d={GEAR} />
-              Settings
-            </button>
-          </>
         )}
       </div>
       <div className="session-list-frame">
@@ -1673,6 +1658,29 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
         </button>
       )}
       </div>
+      {/* Places visited now and then: always in reach, below the work itself. */}
+      <div className="sidebar-foot">
+        <button className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`} onClick={() => actions.go({ page: "automations" })}>
+          <Icon d={CLOCK} />
+          Automations
+          {runsMark && <span className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`} role="img" aria-label={RUNS_MARK[runsMark]} title={RUNS_MARK[runsMark]} />}
+        </button>
+        <button className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
+          <Icon d={PLUG} />
+          Connectors
+          {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />}
+        </button>
+        <button className={`nav-row ${route.page === "computer" ? "active" : ""}`} onClick={() => actions.go({ page: "computer" })}>
+          <Icon d={SCREEN} />
+          Computer
+        </button>
+        {!nativeMenu && (
+          <button className={`nav-row ${inSettings(route) ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
+            <Icon d={GEAR} />
+            Settings
+          </button>
+        )}
+      </div>
     </nav>
   );
 }
@@ -1680,13 +1688,12 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
 /** The sidebar folded to a column of icons: the same places and the same
  *  people, each a click away, with the marks that say something waits. The
  *  names are a hover away, so folding it never hides an approval or a reply. */
-function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expand }: {
+function SidebarRail({ state, actions, seen, layout, nativeMenu, expand }: {
   state: State;
   actions: Actions;
   seen: ReturnType<typeof useSeen>;
   layout: ReturnType<typeof sidebarLayout>;
   nativeMenu: boolean;
-  onImport(): void;
   expand: ReactNode;
 }) {
   const { route } = state;
@@ -1716,17 +1723,6 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
         {(approvals > 0 || route.page === "approvals") &&
           place(approvals > 0 ? `Approvals · ${approvals} waiting for you` : "Approvals", APPROVE, { page: "approvals" }, route.page === "approvals",
             approvals > 0 ? <span className="rail-count" aria-hidden="true">{approvals}</span> : undefined)}
-        {place(runsMark ? `Automations · ${RUNS_MARK[runsMark]}` : "Automations", CLOCK, { page: "automations" }, route.page === "automations" || route.page === "automation" || inRun,
-          runsMark ? dot(runsMark) : undefined)}
-        {place(asksConnector ? "Connectors · A session asks for a connector" : "Connectors", PLUG, { page: "connectors" }, route.page === "connectors",
-          asksConnector ? dot("approval") : undefined)}
-        {place("Computer", SCREEN, { page: "computer" }, route.page === "computer")}
-        {!nativeMenu && (
-          <>
-            <button className="rail-item" aria-label="Import" title="Import" onClick={onImport}><Icon d={IMPORT} size={17} /></button>
-            {place("Settings", GEAR, { page: "settings" }, inSettings(route))}
-          </>
-        )}
       </div>
       <div className="rail-list">
         {state.agents.length > 0 && (
@@ -1780,6 +1776,14 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
             })}
           </div>
         )}
+      </div>
+      <div className="rail-foot">
+        {place(runsMark ? `Automations · ${RUNS_MARK[runsMark]}` : "Automations", CLOCK, { page: "automations" }, route.page === "automations" || route.page === "automation" || inRun,
+          runsMark ? dot(runsMark) : undefined)}
+        {place(asksConnector ? "Connectors · A session asks for a connector" : "Connectors", PLUG, { page: "connectors" }, route.page === "connectors",
+          asksConnector ? dot("approval") : undefined)}
+        {place("Computer", SCREEN, { page: "computer" }, route.page === "computer")}
+        {!nativeMenu && place("Settings", GEAR, { page: "settings" }, inSettings(route))}
       </div>
     </nav>
   );
@@ -3844,11 +3848,29 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     if (noPane && !wide) closeWorkspace();
   };
   const computerButton = computer && !(computerOpen && workspaceShown) && (
-    <button className="btn-text computer-open" aria-label="Computer" title="Watch or use the agents' computer" onClick={openComputer}>
-      <Icon d={SCREEN} size={14} />
-      <span className="computer-open-label">Computer</span>
+    <button className="btn-icon computer-open" aria-label="Computer" title="Watch or use the agents' computer" onClick={openComputer}>
+      <Icon d={SCREEN} size={16} />
     </button>
   );
+  // A phone's bar has no room for the button above; its menu says it instead.
+  const computerItem = (close: () => void) => computerButton && (
+    <HeaderMenuItem className="menu-narrow" icon={SCREEN} onClick={() => { close(); openComputer(); }}>Computer</HeaderMenuItem>
+  );
+  const stopButton = busy && online && (
+    <button className="btn stop-turn" onClick={() => actions.interrupt(meta.id)}>
+      <Icon d={STOP} size={14} />
+      Stop
+    </button>
+  );
+  const workspaceToggle = wide ? (
+    <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
+      <Icon d={RIGHT_PANEL} size={18} />
+    </button>
+  ) : (
+    <button className="btn-icon workspace-toggle" ref={workspaceOpenButton} aria-label="Workspace" title="Workspace" aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={openWorkspace}><Icon d={RIGHT_PANEL} size={18} /></button>
+  );
+  const phoneSetup = needsPhoneSetup(state.mobile, state.hostMobile);
+  const pullRequest = openPullRequest(state.pr[meta.id]);
   const [canvas, setCanvas] = useState(false);
   const [canvasChat, setCanvasChat] = useState(false);
   const artifactOpener = useRef<HTMLButtonElement>(null);
@@ -4013,9 +4035,10 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     <SessionImages.Provider value={imageSession}>
     <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
     <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
+      {!wide && workspace && <div className="workspace-scrim" aria-hidden="true" onClick={closeWorkspace} />}
       <main
         className={`thread${linkDrop ? " session-link-drop" : ""}`}
-        inert={expanded && !canvasChat}
+        inert={(expanded && !canvasChat) || (!wide && workspace)}
         onDragOver={(event) => {
           const id = draggedSession?.current;
           const child = id ? state.sessions[id] : undefined;
@@ -4037,62 +4060,49 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
         }}
       >
         {agent ? (
-          <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
-            {busy && online && !meta.slackAccess && (
-              <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
-                Stop
-              </button>
-            )}
+          <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier} menu={computerItem} end={!noPane && workspaceToggle}>
+            {!meta.slackAccess && stopButton}
             {computerButton}
-            {!noPane &&
-              (wide ? (
-                <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
-                  <Icon d={RIGHT_PANEL} size={18} />
-                </button>
-              ) : (
-                <button className="btn-text workspace-toggle" ref={workspaceOpenButton} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={openWorkspace}>Workspace</button>
-              ))}
           </AgentBar>
         ) : (
-        <header className="bar">
+        <header className="bar session-bar">
           <MenuButton />
-          <h1>{meta.title}</h1>
-          <code className="muted">{meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}</code>
-          <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} onReview={() => actions.go({ page: "review", id: meta.id })} />
-          {sessionAccount && (
-            <span className="muted small session-account" title="The account this session runs under. It can't be changed mid-session.">
-              {sessionAccount}
-            </span>
+          <div className="bar-title">
+            <h1 title={meta.title}>{meta.title}</h1>
+            <div className="bar-meta">
+              <code title={meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}>{meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}</code>
+              <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} />
+              {sessionAccount && (
+                <span className="session-account" title="The account this session runs under. It can't be changed mid-session.">
+                  {sessionAccount}
+                </span>
+              )}
+              {host !== "local" && (
+                <span className="bar-host">
+                  <Cloud size={13} />
+                  {hostName(state, host)}
+                  {!online && " · offline"}
+                </span>
+              )}
+            </div>
+          </div>
+          {stopButton}
+          {pullRequest && (
+            <button className="btn session-review" onClick={() => actions.go({ page: "review", id: meta.id })} aria-label={`Review pull request #${pullRequest.number}`}>Review</button>
           )}
-          {host !== "local" && (
-            <span className="muted small bar-host">
-              <Cloud size={13} />
-              {hostName(state, host)}
-              {!online && " · offline"}
-            </span>
-          )}
-          <span className="spacer" />
-          <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
           {computerButton}
-          {wide ? (
-            <button className="btn-icon workspace-toggle-desktop" aria-label={workspaceLabel} title={workspaceLabel} aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={() => { collapseCanvas(); setWorkspaceCollapsed(!workspaceCollapsed); }}>
-              <Icon d={RIGHT_PANEL} size={18} />
-            </button>
-          ) : (
-            <button className="btn-icon workspace-toggle" ref={workspaceOpenButton} aria-label="Workspace" title="Workspace" aria-controls="session-workspace" aria-expanded={workspaceShown} onClick={openWorkspace}><Icon d={RIGHT_PANEL} size={18} /></button>
+          {(online || phoneSetup) && (
+            <HeaderMenu key={meta.id} label="Session actions">
+              {(close) => (
+                <>
+                  {computerItem(close)}
+                  {phoneSetup && <HeaderMenuItem icon={PHONE} onClick={() => { close(); actions.go({ page: "hosts" }); }}>Set up iPhone app</HeaderMenuItem>}
+                  {online && <DeleteItems worktree={!!(meta.branch && meta.repo)} onConfirm={(removeWorktree) => { close(); actions.remove(meta.id, removeWorktree); }} />}
+                </>
+              )}
+            </HeaderMenu>
           )}
-          {busy && online && (
-            <button className="btn-text" onClick={() => actions.interrupt(meta.id)}>
-              Stop
-            </button>
-          )}
-          {online && (
-            <DeleteButton
-              key={meta.id}
-              worktree={!!(meta.branch && meta.repo)}
-              onConfirm={(removeWorktree) => actions.remove(meta.id, removeWorktree)}
-            />
-          )}
+          {workspaceToggle}
           {linkDrop && <div className="session-link-drop-note" role="status">Drop to link to this session</div>}
         </header>
         )}
@@ -4265,45 +4275,31 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   );
 }
 
-/** Deleting asks for a second click; the ask lapses after a few seconds. A
- *  session in a worktree yardd made can take its worktree with it. */
-function DeleteButton({ worktree, onConfirm }: { worktree: boolean; onConfirm(removeWorktree: boolean): void }) {
-  const [armed, setArmed] = useState(false);
-  // The second click of a double click lands on the ask the first one just
-  // opened ("Delete and remove worktree", in a worktree session). It is not an
-  // answer: the ask stays up. A separate click, however quick, still answers.
-  const answer = (e: { detail: number }, removeWorktree?: boolean) => {
-    if (e.detail >= 2) return;
-    onConfirm(removeWorktree ?? false);
+/** Delete in the session's menu asks again, in place. A session in a worktree
+ *  yardd made can take its worktree with it. */
+function DeleteItems({ worktree, onConfirm }: { worktree: boolean; onConfirm(removeWorktree: boolean): void }) {
+  const [asking, setAsking] = useState(false);
+  // The second click of a double click lands on the answer the first one just
+  // put under the pointer. It is not an answer: the ask stays up.
+  const answer = (e: { detail: number }, removeWorktree: boolean) => {
+    if (e.detail < 2) onConfirm(removeWorktree);
   };
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), worktree ? 5000 : 3000);
-    return () => clearTimeout(timer);
-  }, [armed]);
-  if (worktree && armed) {
-    return (
-      <>
-        {/* A phone's bar has room for both choices only with short labels,
-            and only once its other controls step aside (bar-armed in styles.css). */}
-        <button className="btn-text bar-choice bar-armed" onClick={(e) => answer(e, false)}>
-          <span className="label-wide">Delete session</span>
-          <span className="label-narrow">Delete</span>
-        </button>
-        <button className="btn-text bar-choice bar-armed" onClick={(e) => answer(e, true)}>
-          <span className="label-wide">Delete and remove worktree</span>
-          <span className="label-narrow">Delete + worktree</span>
-        </button>
-      </>
-    );
-  }
+  if (!asking) return <HeaderMenuItem danger icon={TRASH} onClick={() => setAsking(true)}>Delete…</HeaderMenuItem>;
   return (
-    // The button keeps its one line beside the title. Armed, it is a bar-armed
-    // choice too: on a phone the side controls step aside so the title shows
-    // which session is about to go.
-    <button className={armed ? "btn-text bar-choice bar-armed" : "btn-text bar-choice"} onClick={(e) => (armed ? answer(e) : setArmed(true))}>
-      {armed ? "Delete session?" : "Delete"}
-    </button>
+    <div className="delete-ask" role="group" aria-label="Delete this session?">
+      <p className="small muted">Delete this session? This can't be undone.</p>
+      <button className="picker-item menu-item danger" role="menuitem" autoFocus onClick={(e) => answer(e, false)}>
+        <Icon d={TRASH} size={14} />Delete session
+      </button>
+      {worktree && (
+        <button className="picker-item menu-item danger" role="menuitem" onClick={(e) => answer(e, true)}>
+          <Icon d={TRASH} size={14} />Delete and remove worktree
+        </button>
+      )}
+      <button className="picker-item menu-item" role="menuitem" onClick={() => setAsking(false)}>
+        <Icon d={CLOSE} size={14} />Keep it
+      </button>
+    </div>
   );
 }
 
@@ -4856,6 +4852,9 @@ function WorkPane({
   onChat(): void;
 }) {
   const [paneW, setPaneW] = useWidth("yard.paneWidth", PANE_W);
+  // It slides when toggled, not when a session that has it open is first drawn.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => setSettled(true), []);
   const [artifactW, setArtifactW] = useWidth("yard.artifactPaneWidth", 780);
   const [tab, setTab] = useState<"terminal" | "agents" | "procs" | "file" | "computer" | "artifact">(artifact ? "artifact" : "terminal");
   const maxWidth = Math.max(300, window.innerWidth - 640);
@@ -4889,14 +4888,14 @@ function WorkPane({
     if (shown && tab === "terminal" && !artifactOnly) setTerminalUsed(true);
   }, [shown, tab, artifactOnly]);
   return (
-    <section id="session-workspace" className="pane" aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${width}px` } as CSSProperties}>
+    <section id="session-workspace" className={`pane ${settled ? "settled" : ""}`} aria-label="Workspace" hidden={!shown} style={{ "--pane-w": `${width}px` } as CSSProperties}>
       <Resizer width={width} min={300} max={maxWidth} initial={roomy ? 780 : PANE_W} dir={-1} cssVar="--pane-w" label="Resize the workspace pane" onWidth={roomy ? setArtifactW : setPaneW} />
       <header className="bar tabs workspace-tabs">
         <button ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}><Icon d={CLOSE} /></button>
         {!artifactOnly && <>
-          <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} onClick={() => chooseTab("terminal")}>Terminal</button>
-          <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} onClick={() => chooseTab("agents")}>Subagents</button>
-          <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} onClick={() => chooseTab("procs")}>Processes</button>
+          <button className={`tab ${tab === "terminal" ? "active" : ""}`} aria-pressed={tab === "terminal"} aria-label="Terminal" title="Terminal" onClick={() => chooseTab("terminal")}><Icon d={TERMINAL} size={14} /><span className="tab-label">Terminal</span></button>
+          <button className={`tab ${tab === "agents" ? "active" : ""}`} aria-pressed={tab === "agents"} aria-label="Subagents" title="Subagents" onClick={() => chooseTab("agents")}><Icon d={SUBAGENTS} size={14} /><span className="tab-label">Subagents</span></button>
+          <button className={`tab ${tab === "procs" ? "active" : ""}`} aria-pressed={tab === "procs"} aria-label="Processes" title="Processes" onClick={() => chooseTab("procs")}><Icon d={PROCESSES} size={14} /><span className="tab-label">Processes</span></button>
           {file && (
             <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
               <button className={`tab ${tab === "file" ? "active" : ""}`} aria-pressed={tab === "file"} aria-label={fileLabel(file.path)} title={file.path} onClick={() => chooseTab("file")}>
@@ -4943,7 +4942,7 @@ function WorkPane({
             </>
           ) : (
             <div className="workspace-empty">
-              <Icon d="M6 4v12a3 3 0 0 0 3 3h8M6 10h11M19 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4M19 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4" size={20} />
+              <Icon d={SUBAGENTS} size={20} />
               <p>No subagents in this session.</p>
             </div>
           )}

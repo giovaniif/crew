@@ -202,7 +202,7 @@ Viewports: desktop
 Across eight pane widths the header stays one row and every control stays inside it. Terminal and Processes switch without discarding the shell.
 
 ```sh
-yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"(async () => { const pane=document.querySelector(\".pane\"); for (const width of [300,350,400,440,441,460,520,600]) { pane.style.setProperty(\"--pane-w\",width+\"px\"); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const bar=pane.querySelector(\".tabs\").getBoundingClientRect(); const controls=[...pane.querySelectorAll(\".tabs button,.tabs select\")].filter(b=>b.getClientRects().length); if (Math.round(bar.height)!==52 || controls.some(b=>{ const r=b.getBoundingClientRect(); return r.left<bar.left || r.right>bar.right+.5 || r.bottom>bar.bottom; })) return {badWidth:width}; } return true; })()","equals":true},{"eval":"document.querySelector(\".pane\").style.setProperty(\"--pane-w\",\"300px\"); true","equals":true},{"click":"role:button:Terminal"},{"expect":"label:Terminal input"},{"click":"role:button:Processes"},{"expect":"css:.proc-table"},{"click":"role:button:Terminal"},{"expect":"label:Terminal input"},{"shot":"workspace-tabs"}]'
+yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"(async () => { const pane=document.querySelector(\".pane\"); for (const width of [300,350,400,440,441,460,520,600]) { pane.style.setProperty(\"--pane-w\",width+\"px\"); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const bar=pane.querySelector(\".tabs\").getBoundingClientRect(); const controls=[...pane.querySelectorAll(\".tabs button,.tabs select\")].filter(b=>b.getClientRects().length); if (Math.round(bar.height)!==56 || controls.some(b=>{ const r=b.getBoundingClientRect(); return r.left<bar.left || r.right>bar.right+.5 || r.bottom>bar.bottom; })) return {badWidth:width}; } return true; })()","equals":true},{"eval":"document.querySelector(\".pane\").style.setProperty(\"--pane-w\",\"300px\"); true","equals":true},{"click":"role:button:Terminal"},{"expect":"label:Terminal input"},{"click":"role:button:Processes"},{"expect":"css:.proc-table"},{"click":"role:button:Terminal"},{"expect":"label:Terminal input"},{"shot":"workspace-tabs"}]'
 ```
 
 ### manage-accounts-opens-logins
@@ -220,7 +220,7 @@ Sessions and Subscriptions stay accessible from page navigation. The sidebar
 keeps its session list and Usage entry.
 
 ```sh
-yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar-top button","hasText":"Sessions","exact":true},"count":0},{"expect":{"css":".sidebar-top button","hasText":"Subscriptions","exact":true},"count":0},{"press":"Meta+k"},{"fill":"role:combobox","value":"subscriptions"},{"press":"Enter"},{"expect":"role:heading:Subscriptions"}]'
+yv drive new --viewport desktop --steps '[{"expect":{"css":".sidebar .nav-row","hasText":"Sessions","exact":true},"count":0},{"expect":{"css":".sidebar .nav-row","hasText":"Subscriptions","exact":true},"count":0},{"press":"Meta+k"},{"fill":"role:combobox","value":"subscriptions"},{"press":"Enter"},{"expect":"role:heading:Subscriptions"}]'
 ```
 
 ### subscriptions-page-signed-out-account
