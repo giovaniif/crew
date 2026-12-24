@@ -6,7 +6,7 @@ use serde_json::json;
 #[tokio::test]
 async fn claude_five_hour_quota_resumes_only_when_requested_work_is_still_waiting() {
     let sb = Sandbox::new("claude-quota");
-    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let fixture = repo_root().join("apps/daemon/tests/fixtures/claude-quota");
     let d = sb.start_with(&[("YARD_SIDECAR", fixture.to_str().unwrap())]);
     let mut c = d.client().await;
     let setup = json!({ "engine": "claude", "model": "claude-haiku-5-5", "permission": "plan" });
@@ -31,7 +31,7 @@ async fn claude_five_hour_quota_resumes_only_when_requested_work_is_still_waitin
 #[tokio::test]
 async fn a_waiting_claude_session_resumes_after_restarting_yardd() {
     let sb = Sandbox::new("claude-quota-restart");
-    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let fixture = repo_root().join("apps/daemon/tests/fixtures/claude-quota");
     let env = [("YARD_SIDECAR", fixture.to_str().unwrap())];
     let first = sb.start_with(&env);
     let mut c = first.client().await;
@@ -55,7 +55,7 @@ async fn a_waiting_claude_session_resumes_after_restarting_yardd() {
 #[tokio::test]
 async fn handing_over_the_work_to_a_different_engine_cancels_the_resume() {
     let sb = Sandbox::new("claude-quota-handover");
-    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let fixture = repo_root().join("apps/daemon/tests/fixtures/claude-quota");
     let d = sb.start_with(&[("YARD_SIDECAR", fixture.to_str().unwrap())]);
     let mut c = d.client().await;
     let id = c.create(&sb.folder("project"), "TEST-continue in Codex [limit-delay=5000]", json!({ "engine": "claude", "model": "claude-haiku-5-5" })).await;
@@ -68,7 +68,7 @@ async fn handing_over_the_work_to_a_different_engine_cancels_the_resume() {
 
 #[tokio::test]
 async fn cross_host_handover_only_cancels_the_resume_after_creating_a_continuation() {
-    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let fixture = repo_root().join("apps/daemon/tests/fixtures/claude-quota");
     let env = [("YARD_SIDECAR", fixture.to_str().unwrap())];
     let hub_sb = Sandbox::new("claude-quota-hub");
     let remote_sb = Sandbox::new("claude-quota-remote");
@@ -130,7 +130,7 @@ async fn cross_host_handover_only_cancels_the_resume_after_creating_a_continuati
 #[tokio::test]
 async fn an_in_flight_handover_can_settle_after_the_source_restarts() {
     let sb = Sandbox::new("claude-quota-handover-restart");
-    let fixture = repo_root().join("crates/yardd/tests/fixtures/claude-quota");
+    let fixture = repo_root().join("apps/daemon/tests/fixtures/claude-quota");
     let env = [("YARD_SIDECAR", fixture.to_str().unwrap())];
     let first = sb.start_with(&env);
     let mut client = first.client().await;

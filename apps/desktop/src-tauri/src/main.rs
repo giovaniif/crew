@@ -97,7 +97,7 @@ fn bundled(resources: &Path) -> Option<Daemon> {
 }
 
 fn from_repo() -> Result<Daemon, String> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let binary = ["target/release/yardd", "target/debug/yardd"]
         .iter()
         .map(|p| root.join(p))

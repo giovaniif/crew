@@ -122,7 +122,7 @@ async fn board_tools_publish_revisions_and_keep_user_positions_in_their_session(
     let sandbox = Sandbox::new("board-tools");
     let daemon = sandbox.start();
     let mut client = daemon.client().await;
-    let graph: Value = serde_json::from_str(include_str!("../../../verify/fixtures/crew-board.json")).unwrap();
+    let graph: Value = serde_json::from_str(include_str!("../../../packages/fixtures/crew-board.json")).unwrap();
     let create = json!({
         "title": "Crew architecture", "nodes": graph["nodes"], "edges": graph["edges"], "groups": graph["groups"]
     });

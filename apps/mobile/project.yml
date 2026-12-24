@@ -19,7 +19,7 @@ targets:
     platform: iOS
     sources:
       - Crew
-      - path: ../verify/fixtures/crew-board.json
+      - path: ../../packages/fixtures/crew-board.json
         buildPhase: resources
     dependencies:
       - package: SwiftTerm

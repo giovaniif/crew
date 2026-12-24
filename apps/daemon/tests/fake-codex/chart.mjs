@@ -1,4 +1,4 @@
-const SERVER = new URL("../../../../verify/fakes/mcp-chart", import.meta.url).pathname;
+const SERVER = new URL("../../../../tools/verify/fakes/mcp-chart", import.meta.url).pathname;
 
 let child = null;
 let next = 1;

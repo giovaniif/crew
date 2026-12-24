@@ -62,7 +62,7 @@ test.skipIf(!real)(
   async () => {
     const { query } = await import("@anthropic-ai/claude-agent-sdk");
     const dir = mkdtempSync(join(tmpdir(), "yard-scope-"));
-    const chart = join(import.meta.dir, "../../../verify/fakes/mcp-chart");
+    const chart = join(import.meta.dir, "../../../tools/verify/fakes/mcp-chart");
     const server = (name: string) => ({ type: "stdio", command: chart, env: { MCP_CHART_LOG: join(dir, `${name}.log`) } });
     writeFileSync(join(dir, ".claude.json"), JSON.stringify({ mcpServers: { alpha: server("alpha"), metabase: server("metabase") } }));
     const run = async (scope: Parameters<typeof scopeProfile>[0]) => {

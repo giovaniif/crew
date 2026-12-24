@@ -21,12 +21,12 @@ impl FakeSlack {
 
     fn start_with(env: &[(&str, &str)]) -> FakeSlack {
         let mut child = Command::new("bun")
-            .arg(repo_root().join("verify/fakes/fake-slack"))
+            .arg(repo_root().join("tools/verify/fakes/fake-slack"))
             .envs(env.iter().copied())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .spawn()
-            .expect("bun runs verify/fakes/fake-slack");
+            .expect("bun runs tools/verify/fakes/fake-slack");
         let mut line = String::new();
         BufReader::new(child.stdout.take().unwrap()).read_line(&mut line).unwrap();
         let port = serde_json::from_str::<Value>(&line).expect("the fake prints its port")["port"].as_u64().unwrap() as u16;

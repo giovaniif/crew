@@ -207,10 +207,10 @@ export function composerKey(
   return enter ? { do: "send" } : null;
 }
 
+const literal = (s: string) => s.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+
 export function calledAgents(text: string, agents: CallableAgent[]): string[] {
-  return agents
-    .filter((a) => !a.person && new RegExp(`(^|[^a-z0-9._-])@${a.handle.replace(/[.]/g, "\\.")}(?![a-z0-9_-])(?!\\.[a-z0-9_-])`, "i").test(text))
-    .map((a) => a.id);
+  return agents.filter((a) => !a.person && new RegExp(`(^|[^a-z0-9._-])@${literal(a.handle)}(?![a-z0-9_-])(?!\\.[a-z0-9_-])`, "i").test(text)).map((a) => a.id);
 }
 
 export function initials(name: string): string {

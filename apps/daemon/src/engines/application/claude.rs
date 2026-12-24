@@ -14,7 +14,7 @@ pub fn sidecar_command(app: &App) -> Result<Command> {
     let mut cmd = match std::env::var_os("YARD_SIDECAR").filter(|s| !s.is_empty()) {
         Some(binary) => Command::new(binary),
         None => {
-            let script = app.root.join("sidecar/yard-claude/src/main.ts");
+            let script = app.root.join("packages/claude-sidecar/src/main.ts");
             if !script.exists() {
                 bail!("sidecar not found at {}", script.display());
             }

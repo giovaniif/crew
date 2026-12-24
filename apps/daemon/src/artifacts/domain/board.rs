@@ -230,7 +230,7 @@ mod tests {
     use super::*;
 
     fn crew() -> Board {
-        serde_json::from_str(include_str!("../../../../../verify/fixtures/crew-board.json")).unwrap()
+        serde_json::from_str(include_str!("../../../../../packages/fixtures/crew-board.json")).unwrap()
     }
 
     #[test]

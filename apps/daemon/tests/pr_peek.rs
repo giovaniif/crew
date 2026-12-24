@@ -10,7 +10,7 @@ const URL: &str = "https://github.com/test-owner/test-demo-app/pull/4242";
 fn start(sb: &Sandbox, delay_ms: u64) -> Daemon {
     let bin = sb.root.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    symlink(repo_root().join("verify/fakes/gh"), bin.join("gh")).unwrap();
+    symlink(repo_root().join("tools/verify/fakes/gh"), bin.join("gh")).unwrap();
     let view = json!({
         "number": 4242, "title": "TEST-fix the greeting", "url": URL, "state": "OPEN", "isDraft": false,
         "author": { "login": "test-author" }, "baseRefName": "main", "headRefName": "test-fix",

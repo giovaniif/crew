@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
-const ROOTS: &[&str] = &[".agents/skills", ".claude/skills", ".codex/skills", ".opencode/skills", ".gemini/skills", ".grok/skills"];
+const ROOTS: &[&str] = &[".agents/skills", ".agents/skills", ".codex/skills", ".opencode/skills", ".gemini/skills", ".grok/skills"];
 
 const MAX_SKILLS: usize = 400;
 

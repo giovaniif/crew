@@ -29,7 +29,7 @@ async fn a_merged_worktree_is_removed_and_nothing_else() {
     let sb = Sandbox::new("sweep");
     let bin = sb.root.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    symlink(repo_root().join("verify/fakes/gh"), bin.join("gh")).unwrap();
+    symlink(repo_root().join("tools/verify/fakes/gh"), bin.join("gh")).unwrap();
     let path = format!("{}:{}:{}", bin.display(), fake_bin().display(), std::env::var("PATH").unwrap_or_default());
     let repo = make_repo(&sb, "repo");
     let other = make_repo(&sb, "other");
@@ -72,7 +72,7 @@ async fn a_worktree_with_a_running_session_or_process_stays() {
     let sb = Sandbox::new("sweepbusy");
     let bin = sb.root.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    symlink(repo_root().join("verify/fakes/gh"), bin.join("gh")).unwrap();
+    symlink(repo_root().join("tools/verify/fakes/gh"), bin.join("gh")).unwrap();
     let path = format!("{}:{}:{}", bin.display(), fake_bin().display(), std::env::var("PATH").unwrap_or_default());
     let repo = make_repo(&sb, "repo");
     let d = sb.start_with(&[("PATH", &path), ("YARD_WORKTREE_SWEEP_SECS", "1")]);
@@ -113,7 +113,7 @@ async fn an_archived_worktree_with_nothing_of_its_own_is_removed() {
     let sb = Sandbox::new("sweeparch");
     let bin = sb.root.join("bin");
     fs::create_dir_all(&bin).unwrap();
-    symlink(repo_root().join("verify/fakes/gh"), bin.join("gh")).unwrap();
+    symlink(repo_root().join("tools/verify/fakes/gh"), bin.join("gh")).unwrap();
     let path = format!("{}:{}:{}", bin.display(), fake_bin().display(), std::env::var("PATH").unwrap_or_default());
     let repo = make_repo(&sb, "repo");
     let d = sb.start_with(&[("PATH", &path), ("YARD_WORKTREE_SWEEP_SECS", "1")]);

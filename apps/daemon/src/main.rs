@@ -163,7 +163,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/connector/callback", get(connectors::held::callback))
         .route("/slack/oauth", get(slack::oauth))
         .route("/slack/events", get(slack::events_probe).post(slack::events))
-        .fallback_service(ServeDir::new(root.join("ui/dist")))
+        .fallback_service(ServeDir::new(platform::paths::web_dist(&root)))
         .layer(middleware::from_fn(cache_headers))
         .with_state(app);
 

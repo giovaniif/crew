@@ -408,7 +408,7 @@ async function runTurn(threadId, cwd, turn, text) {
   const updateBoard = /\[update-crew-board (board-[a-f0-9]+)\]/.exec(behaviorText);
   const calls = toolMarkers(behaviorText);
   if (drawBoard) {
-    const fixture = new URL("../../../../verify/fixtures/crew-board.json", import.meta.url);
+    const fixture = new URL("../../../../packages/fixtures/crew-board.json", import.meta.url);
     calls.push({ tool: "board_create", args: { ...JSON.parse(readFileSync(fixture, "utf8")), title: "Crew architecture" } });
   }
   if (updateBoard) {

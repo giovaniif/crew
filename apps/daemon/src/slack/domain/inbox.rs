@@ -264,7 +264,7 @@ mod tests {
 
     #[test]
     fn the_reply_box_and_yardd_agree_on_what_calls_an_agent() {
-        let cases: Vec<Value> = serde_json::from_str(include_str!("handle-calls.json")).unwrap();
+        let cases: Vec<Value> = serde_json::from_str(include_str!("../../../../../packages/fixtures/slack-handle-calls.json")).unwrap();
         for c in cases {
             let (handle, text) = (c["handle"].as_str().unwrap(), c["text"].as_str().unwrap());
             let out = mention_handle(text, handle, "UA");

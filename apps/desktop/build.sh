@@ -2,7 +2,7 @@
 set -e
 
 here="$(cd "$(dirname "$0")" && pwd)"
-root="$(cd "$here/.." && pwd)"
+root="$(cd "$here/../.." && pwd)"
 cd "$root"
 
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-2}"
@@ -17,20 +17,22 @@ fi
 export YARD_BUILD_ID
 echo "build id: $YARD_BUILD_ID"
 
+echo "==> dependencies"
+bun install --frozen-lockfile --filter @crew/web --filter @crew/claude-sidecar --filter @crew/desktop
+
 echo "==> UI"
-(cd ui && bun install --frozen-lockfile && bunx vite build)
+(cd apps/web && bunx vite build)
 
 echo "==> Claude sidecar"
 mkdir -p target/sidecar
-(cd sidecar/yard-claude && bun install --frozen-lockfile \
+(cd packages/claude-sidecar \
   && bun build --compile src/main.ts --outfile "$root/target/sidecar/yard-claude")
 
 echo "==> yardd"
 cargo build --release -p yardd
 
 echo "==> app"
-(cd app && bun install --frozen-lockfile \
-  && bunx tauri build --bundles app --config src-tauri/tauri.bundle.json)
+(cd apps/desktop && bunx tauri build --bundles app --config src-tauri/tauri.bundle.json)
 
 echo
 echo "$root/target/release/bundle/macos/Crew.app"

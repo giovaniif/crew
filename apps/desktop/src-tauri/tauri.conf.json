@@ -4,7 +4,7 @@
   "version": "0.36.10",
   "identifier": "dev.crew.app",
   "build": {
-    "frontendDist": "../../ui/dist"
+    "frontendDist": "../../web/dist"
   },
   "app": {
     "windows": [],
