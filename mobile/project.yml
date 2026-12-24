@@ -4,8 +4,6 @@ options:
   deploymentTarget:
     iOS: "26.0"
 packages:
-  # The terminal emulator for a session's terminals (MIT). 1.10 is the newest
-  # release without a build-tool plugin, which xcodebuild would not run unattended.
   SwiftTerm:
     url: https://github.com/migueldeicaza/SwiftTerm
     exactVersion: 1.10.0

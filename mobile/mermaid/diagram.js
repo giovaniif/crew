@@ -15,8 +15,6 @@ const dark = {
   surface: "#2c2c2e", "surface-alt": "#3a3a3c", border: "#8e8e93", accent: "#64aeff",
 };
 
-// Only the trusted page runs script. Agent input goes through Pele, and the
-// SVG is displayed in an image document with links and images disabled.
 globalThis.renderDiagram = async function (source, darkMode) {
   const request = ++generation;
   let url;
@@ -51,7 +49,6 @@ globalThis.renderDiagram = async function (source, darkMode) {
   }
 };
 
-// The conversion is on demand. Only the semantic JSON crosses back to Swift.
 globalThis.convertDiagram = function (source) {
   try {
     return { graph: boardGraphFromMermaid(pele.parse(source, mermaidLimits)) };

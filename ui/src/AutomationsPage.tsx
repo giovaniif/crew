@@ -1,7 +1,3 @@
-// The Automations page and its form. Each host keeps its own automations;
-// this page lists them all as a grid of small cards, with the runs of each
-// (ordinary sessions whose metadata names the automation, kept out of the
-// sidebar) as a strip of marks.
 import { SelectPicker } from "./SelectPicker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Automation, AutomationWindow, Engine, Permission, Schedule, SessionMeta } from "./protocol";
@@ -36,19 +32,15 @@ import {
 } from "./App";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-/** Marks in a card's run strip; the runs list holds the rest. Ten fit beside the actions on the narrowest card. */
 const STRIP = 10;
 const PLAY = "M7 5v14l11-7Z";
 const PENCIL = "M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4";
 const LIST = "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01";
 
-/** The status line's mark: the session row marks, plus done (filled) and skipped (amber ring) for runs. */
 const STATUS_MARK: Record<CardStatus["tone"], string> = { live: "working", approval: "approval", ok: "done", bad: "failed", warn: "skipped", quiet: "idle" };
 
 const live = (s: SessionMeta) => s.status === "running" || s.status === "needs_approval" || s.status === "queued";
 
-/** The current time, refreshed so "in 12 min" does not go stale on an open
- *  page; every second while a run's elapsed time is shown. */
 function useNow(every: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -67,7 +59,6 @@ function Mark({ kind }: { kind: RunOutcome | string }) {
   );
 }
 
-/** Every run, newest first, with how long it took and a pin: pinning is how a run goes back to the sidebar. */
 function RunList({ name, runs, state, actions, now }: { name: string; runs: SessionMeta[]; state: State; actions: Actions; now: number }) {
   return (
     <ul className="automation-runs" aria-label="Runs, newest first">
@@ -123,11 +114,8 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
     setMessage(null);
     const r = await actions.runAutomation(host, a.id);
     setStarting(false);
-    // A run that could not start is already the last run, reason included:
-    // only a request yardd refused needs its own line.
     if (r.error) setMessage(r.error);
   };
-  // Skips and failures to start come from yardd's last run, with its reason.
   const reason = status.runId === null && (status.tone === "warn" || status.tone === "bad");
   const statusClass = `automation-status status-${status.tone}${reason ? " automation-reason" : ""}`;
   const statusBody = (
@@ -167,7 +155,6 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
           {statusBody}
         </button>
       ) : (
-        // No live region: "2 min ago" changes every minute and would be read out each time.
         <div className={statusClass} title={status.title}>
           {statusBody}
         </div>
@@ -189,8 +176,6 @@ function AutomationCard({ state, actions, host, a, now }: { state: State; action
           })}
         </div>
         <span className="spacer" />
-        {/* Runs shows up with the first run: left of Run now, so the button
-            just clicked stays under the pointer. */}
         {runs.length > 0 && (
           <button className="btn-icon" aria-label={`Runs: ${a.name}`} aria-expanded={open} title={open ? "Hide the runs" : `All ${runs.length} runs, to open or pin one`} onClick={() => setOpen(!open)}>
             <Icon d={LIST} size={14} />
@@ -290,17 +275,12 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
   const [skip, setSkip] = useState(existing?.skipWhileRunning ?? true);
   const [fiveHour, setFiveHour] = useState(existing?.maxFiveHour == null ? "" : String(existing.maxFiveHour));
   const [week, setWeek] = useState(existing?.maxWeek == null ? "" : String(existing.maxWeek));
-  // Null: a record from before the list, which keeps the default until a pick.
   const [mcp, setMcp] = useState<string[] | null>(existing ? existing.mcp ?? null : []);
   const [mcpTouched, setMcpTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Models, the home folder and branches arrive per host, after the first render.
-  // An automation being edited keeps its saved model even when the host no
-  // longer lists it (the picker names it by id): the default would switch its
-  // engine on save.
   useEffect(() => {
     if (editing) return;
     if (Object.values(models).some((l) => (l?.length ?? 0) > 0) && !models[choice.engine]?.some((m) => m.id === choice.model)) setChoice(loadChoice(models));
@@ -316,14 +296,12 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
 
   const recent = useMemo(() => {
     const fromSessions = Object.values(state.sessions)
-      // Agents' conversations run in the agents' own folders, not projects.
       .filter((s) => hostOf(s) === target && !s.agent && !isAgentHome(s.cwd))
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map((s) => s.repo || s.cwd);
     return [...new Set([...readRecent(target), ...fromSessions])].slice(0, 12);
   }, [state.sessions, target]);
 
-  // A limit the engine has no figure for is not offered, and is saved as none.
   const caps = usageCaps(choice.engine, metersFor(choice.engine, usageOn(state, target)).length > 0);
   const schedule: Schedule =
     kind === "interval" ? { kind, every: Number(every), unit } : kind === "daily" ? { kind, time } : kind === "weekly" ? { kind, day, time } : { kind };
@@ -366,7 +344,6 @@ export function AutomationForm({ state, actions, host: host0, id }: { state: Sta
         <h1>{editing ? "Edit automation" : "New automation"}</h1>
       </header>
       <div className="scroll">
-        {/* Not a <form>: the pickers' buttons would submit it. */}
         <div className="hosts-inner automation-form">
           <div className="automation-field">
             <label htmlFor="automation-name">Name</label>

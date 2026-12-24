@@ -8,7 +8,6 @@ export function SessionPullRequest({ sessionId, online, busy, pr, load, onReview
   busy: boolean;
   pr?: PrResult;
   load(id: string): void;
-  /** Opens the review page for this PR. */
   onReview?: () => void;
 }) {
   useEffect(() => {

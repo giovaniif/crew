@@ -1,7 +1,3 @@
-// Isolated environments: a yardd built from this checkout, on its own port,
-// with its own data dir, HOME and scripted engines. Never the live yardd on
-// 47717, never ~/.yard, never a real model unless asked for (`--engines real`).
-
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -20,9 +16,7 @@ export interface Iso {
   fake: string;
   work: string;
   engines: "fake" | "real";
-  /** Real engines, but Claude is the scripted sidecar (`--scripted-claude`). */
   scriptedClaude?: boolean;
-  /** What the daemon was built from. */
   build: Stamp;
   startedAt: string;
   url: string;
@@ -41,7 +35,6 @@ const STAMP = join(STATE, "build.json");
 const YARDD = join(ROOT, "target/debug/yardd");
 const TEST_FAKES = join(ROOT, "crates/yardd/tests/fake-codex");
 const OUR_FAKES = join(VERIFY, "fakes");
-/** An isolated daemon's host readings until a recipe writes others: idle CPU, no load or swap. */
 export const CALM_READINGS = { cpu: 0, load: 0, swapUsed: 0, swapTotal: 0 };
 
 export const isoFile = (name: string) => join(ISO_DIR, name, "iso.json");
@@ -60,7 +53,6 @@ function newest(dir: string, skip: RegExp = /node_modules|dist|target/): number 
 
 const mtime = (p: string) => (existsSync(p) ? statSync(p).mtimeMs : 0);
 
-/** Is target/debug/yardd and ui/dist built from the source as it is now? */
 export function buildFreshness(): { fresh: boolean; why: string[]; stamp: Stamp | null; head: ReturnType<typeof headState> } {
   const head = headState(ROOT, BUILD_PATHS);
   const stamp: Stamp | null = existsSync(STAMP) ? readJson(STAMP) : null;
@@ -83,7 +75,6 @@ export function jobs(): string {
   return process.env.CARGO_BUILD_JOBS || (process.platform === "darwin" ? "2" : "4");
 }
 
-/** Builds yardd and the UI from the checkout as it is, and stamps what was built. */
 export function build(force = false): Result {
   const before = buildFreshness();
   if (!force && before.fresh) return { ok: true, built: false, stamp: before.stamp };
@@ -134,17 +125,10 @@ async function health(port: number): Promise<string | null> {
   }
 }
 
-/**
- * A real-engine iso's scripted Claude (`--scripted-claude`): the fake sidecar,
- * and a `claude` first on PATH so `auth status`/`auth login` answer without the
- * real CLI. Codex stays real, so a design check (docs/VISUAL_TOOLS.md, W1) runs
- * the whole chain without a real Claude turn.
- */
 export function scriptedClaude(dir: string): { env: Record<string, string> } {
   const bin = join(dir, "scripted-claude");
   mkdirSync(bin, { recursive: true });
   const shim = join(bin, "claude");
-  // The fake `claude` keeps its login state in FAKE_CODEX_DIR, as in fake mode.
   writeFileSync(shim, `#!/bin/sh\nFAKE_CODEX_DIR="${dir}" exec "${join(TEST_FAKES, "claude")}" "$@"\n`, { mode: 0o755 });
   writeFileSync(join(dir, "claude-logged-in"), "");
   return { env: { PATH: `${bin}:${process.env.PATH ?? ""}`, YARD_SIDECAR: join(TEST_FAKES, "yard-claude") } };
@@ -176,9 +160,6 @@ export async function isoUp(a: Args): Promise<Result> {
   const port = await freePort();
   if (port === LIVE_PORT) fail("live-port", "refusing the live yardd's port");
 
-  // Agents usually run inside a Crew session, which inherits the live
-  // yardd's YARD_* settings (YARD_PORT=47717, YARD_WORKSPACE, YARD_BIND...).
-  // None of them may leak into an isolated daemon.
   const inherited = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("YARD_") && !k.startsWith("FAKE_"))) as Record<string, string>;
   const env: Record<string, string> = {
     ...inherited,
@@ -189,31 +170,22 @@ export async function isoUp(a: Args): Promise<Result> {
     YARD_HOST_NAME: str(a, "host-name", "iso-host")!,
     SHELL: "/bin/bash",
     BASH_SILENCE_DEPRECATION_WARNING: "1",
-    // Engines and terminals run in a keeper that outlives yardd (see
-    // keeper.rs). One whose yardd is gone for half an hour stops them, so a
-    // forgotten environment does not keep fakes running for ever.
     YARD_KEEPER_ORPHAN_SECS: "1800",
   };
-  // The live yardd's service markers: an isolated daemon is no service.
   delete env.INVOCATION_ID;
   delete env.SYSTEMD_EXEC_PID;
   if (engines === "fake") {
-    // Scripted engines first on PATH, a throwaway HOME, gh and ssh that never leave the machine.
     env.PATH = `${OUR_FAKES}:${TEST_FAKES}:${process.env.PATH}`;
     env.HOME = dirs.home;
     env.FAKE_CODEX_DIR = dirs.fake;
     env.FAKE_CODEX_WRITE = "1";
-    // The fake Claude sidecar's importable sessions live here.
     env.FAKE_CLAUDE_CWD = dirs.work;
     env.YARD_SIDECAR = join(TEST_FAKES, "yard-claude");
     env.YARD_SSH = join(OUR_FAKES, "ssh");
     env.YARD_WORKSPACE = dirs.work;
     env.GH_CONFIG_DIR = join(dirs.home, ".config/gh");
-    // Run from inside a Crew session, these name that session's real account folders.
     for (const k of ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "GROK_HOME"]) delete env[k];
-    // Session naming adds engine turns; recipes that check it pass --env YARD_SESSION_NAMES=on.
     env.YARD_SESSION_NAMES = "off";
-    // The review page's story is written by the fake Codex (verify/features/review.md).
     env.YARD_REVIEW_CODEX_MODEL = "fake-fast";
     if (!a.flags["logged-out"]) {
       writeFileSync(join(dirs.fake, "codex-logged-in"), "");
@@ -223,17 +195,11 @@ export async function isoUp(a: Args): Promise<Result> {
       writeFileSync(join(dirs.fake, "antigravity-logged-in"), "");
     }
   } else {
-    // Real engines need the real HOME for their logins; the data dir stays throwaway.
     env.YARD_SSH = join(OUR_FAKES, "ssh");
     env.YARD_WORKSPACE = dirs.work;
-    // Claude scripted, Codex real: the design chain without a Claude turn.
     if (scripted) Object.assign(env, scriptedClaude(dirs.fake).env);
   }
   if (a.flags.pressure) env.YARD_FORCE_PRESSURE = "1";
-  // The host's own load and swap would open overload episodes (and their
-  // banner) whenever this machine is busy. The daemon reads them from this
-  // file instead; a recipe writes it to make the host overloaded
-  // (crates/yardd/src/pressure.rs `Injected`, var `readings`).
   const readings = join(root, "readings.json");
   writeFileSync(readings, JSON.stringify(CALM_READINGS));
   env.YARD_TEST_READINGS = readings;
@@ -255,7 +221,6 @@ export async function isoUp(a: Args): Promise<Result> {
 async function startDaemon(root: string, data: string, port: number, env: Record<string, string>): Promise<{ pid: number; body: string }> {
   const log = join(data, "yardd.log");
   const fd = openSync(log, "a");
-  // Its own process group, so `iso down` stops yardd and every engine it started.
   const child = spawn(YARDD, [], { cwd: root, env, detached: true, stdio: ["ignore", fd, fd] });
   child.unref();
   const pid = child.pid!;
@@ -279,12 +244,6 @@ async function stopDaemon(pid: number, sig: NodeJS.Signals = "SIGTERM") {
   if (alive(pid)) killGroup(pid, "SIGKILL");
 }
 
-/**
- * Stops and starts the same daemon on the same port and data: what a user's
- * restart (an update) looks like. Its keeper stays, so running turns and
- * terminals go on. `--crash` kills yardd with SIGKILL instead; `--full` stops
- * the keeper too, as a reboot would.
- */
 export async function isoRestart(a: Args): Promise<Result> {
   const name = str(a, "name", DEFAULT_ISO)!;
   const iso = loadIso(name);
@@ -305,7 +264,6 @@ export async function isoRestart(a: Args): Promise<Result> {
   return { ok: true, iso: next, health: body, keeper: { before: keeper, after: keeperPid(iso.data), live: live?.trim() ?? null } };
 }
 
-/** The keeper of a data dir writes its pid next to its socket. */
 function keeperPid(data: string): number | null {
   const file = join(data, "keeper-v1.pid");
   if (!existsSync(file)) return null;
@@ -313,7 +271,6 @@ function keeperPid(data: string): number | null {
   return pid > 0 && alive(pid) ? pid : null;
 }
 
-/** SIGTERM makes a keeper stop its engines and terminals, then exit. */
 async function stopKeeper(data: string) {
   const pid = keeperPid(data);
   if (!pid) return;
@@ -345,11 +302,9 @@ export async function isoDown(a: Args): Promise<Result> {
     const f = isoFile(name);
     if (!existsSync(f)) continue;
     const iso: Iso = readJson(f);
-    // Only the process we started: its command line must be this checkout's yardd.
     const cmdline = existsSync(`/proc/${iso.pid}/cmdline`) ? readFileSync(`/proc/${iso.pid}/cmdline`, "utf8") : "";
     const ours = process.platform !== "linux" || cmdline.includes(YARDD) || !alive(iso.pid);
     if (ours) await stopDaemon(iso.pid);
-    // Its keeper, in a session of its own, holds the engines and terminals.
     if (ours) await stopKeeper(iso.data);
     if (!a.flags.keep && iso.root.startsWith(tmpdir())) rmSync(iso.root, { recursive: true, force: true });
     rmSync(join(ISO_DIR, name), { recursive: true, force: true });
@@ -370,7 +325,6 @@ export function isoLs(): Result {
   return { ok: true, isos: list };
 }
 
-/** Writes a small git repository with one commit. */
 function repo(dir: string, files: Record<string, string>) {
   for (const [path, body] of Object.entries(files)) {
     mkdirSync(join(dir, path, ".."), { recursive: true });
@@ -388,10 +342,6 @@ const DEMO_FILES = {
   "src/lib.rs": "fn kept() {}\n",
 };
 
-/**
- * Synthetic data: two repositories and one session per scripted behaviour.
- * Every name starts with TEST- so it is obviously not real.
- */
 export async function isoSeed(a: Args): Promise<Result> {
   const name = str(a, "name", DEFAULT_ISO)!;
   const iso = loadIso(name);
@@ -422,7 +372,6 @@ export async function isoSeed(a: Args): Promise<Result> {
       await make("sid_edit", "[edit] TEST-fix the greeting");
       await make("sid_claude", "TEST-hello from Claude", { engine: "claude", model: "claude-haiku-5-5", effort: "medium" });
       await make("sid_cmd", "[cmd] TEST-run the migration", {}, "approval_request");
-      // A pull request for the edit session's branch, answered by the fake gh.
       const branch = ws.sessions()[vars.sid_edit]?.branch;
       if (branch) {
         writeJson(join(iso.fake, "gh-pr.json"), fakePr(branch));
@@ -462,7 +411,6 @@ function fakePr(branch: string) {
         { __typename: "CheckRun", name: "build", workflowName: "CI", status: "IN_PROGRESS", conclusion: null, detailsUrl: "https://example.com/3" },
       ],
     },
-    // `gh pr diff` for the review page: the edit session's change, plus a test file.
     diff: [
       "diff --git a/src/lib.rs b/src/lib.rs",
       "index 1111111..2222222 100644",
@@ -481,7 +429,6 @@ function fakePr(branch: string) {
       "+}",
       "",
     ].join("\n"),
-    // More PRs for hover cards on links in a thread: merged and draft.
     peeks: {
       "https://github.com/test-owner/test-demo-app/pull/4100": {
         number: 4100,

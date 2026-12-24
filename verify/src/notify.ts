@@ -1,11 +1,3 @@
-// `notify`: reach the owner through Crew itself. The live yardd gets a
-// `notify` op and every connected window (the Mac app, the web page) shows it
-// as an OS notification. GitHub never notifies you of your own comments, and
-// agents post as the owner, so a PR comment alone reaches nobody.
-//
-// This is the one op allowed on the live daemon (port 47717). No Origin header
-// is sent, which yardd allows for non-browser local clients.
-
 import { type Args, str } from "./common";
 import { fail, Usage, type Result } from "./out";
 
@@ -38,7 +30,6 @@ export async function notify(message: string, opts: { title?: string; priority?:
         return;
       }
       if (m.op === "notify.sent") {
-        // The count includes this connection.
         return finish(m.windows > 1 ? { sent: true } : { sent: false, why: "yardd got it, but no Crew window is open to show it" });
       }
       if (m.op === "error" && m.for === "notify") {

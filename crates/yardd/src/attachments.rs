@@ -1,12 +1,3 @@
-//! Files and images attached to a prompt.
-//!
-//! The UI uploads each file over the WebSocket (`attach.put`) to the yardd
-//! that runs the session, which may be a remote host behind the hub, so the
-//! bytes end up where the agent can read them. Each one is saved as
-//! `<data dir>/attachments/<id>/<name>` with a `.meta.json` beside it, and a
-//! prompt then refers to it by id. Session events carry only the metadata;
-//! `attach.get` fetches the bytes back for thumbnails.
-
 use std::{fs, path::PathBuf};
 
 use anyhow::{bail, Context, Result};
@@ -15,26 +6,16 @@ use serde_json::{json, Value};
 
 use crate::state::App;
 
-/// Largest file accepted. With base64 and the JSON around it, one upload
-/// stays well under `WS_MAX_MESSAGE` on both hops (UI -> hub -> remote).
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
-/// Message and frame limit for every WebSocket yardd speaks, server and hub
-/// client alike. tungstenite's default 16 MiB frame limit is too close to a
-/// full-size upload once base64 is added.
 pub const WS_MAX_MESSAGE: usize = 32 * 1024 * 1024;
-/// Attachments on one prompt.
 pub const MAX_PER_MESSAGE: usize = 20;
 
-/// Images both engines take inline. Anything else is mentioned by path only.
 const INLINE_IMAGES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 fn root() -> PathBuf {
     crate::store::data_dir().join("attachments")
 }
 
-/// A file name that is safe as one path component: the last segment of
-/// whatever was sent, no control characters, and no leading dot or dash, so
-/// it can be neither hidden, nor `..`, nor read as an option by a tool.
 pub fn sanitize(name: &str) -> String {
     let last = name.rsplit(['/', '\\']).find(|s| !s.trim().is_empty()).unwrap_or("");
     let cleaned: String = last
@@ -44,7 +25,6 @@ pub fn sanitize(name: &str) -> String {
         .collect();
     let cleaned = cleaned.trim().trim_start_matches(['.', '-', ' ']);
     let mut out: String = cleaned.chars().take(120).collect();
-    // Keep the extension when a long name is cut, so the type still shows.
     if cleaned.chars().count() > 120 {
         if let Some(ext) = cleaned.rsplit_once('.').map(|(_, e)| e).filter(|e| e.len() <= 10 && !e.is_empty()) {
             out = format!("{}.{ext}", out.chars().take(119 - ext.len()).collect::<String>());
@@ -57,7 +37,6 @@ pub fn sanitize(name: &str) -> String {
     }
 }
 
-/// The image type the bytes really are, if one the engines take inline.
 fn sniff(bytes: &[u8]) -> Option<&'static str> {
     if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
         Some("image/png")
@@ -72,8 +51,6 @@ fn sniff(bytes: &[u8]) -> Option<&'static str> {
     }
 }
 
-/// The browser's type for the file, trusted only as far as it can hurt: an
-/// inline image type must match the bytes, since the engines decode it.
 fn mime_for(claimed: &str, bytes: &[u8]) -> String {
     if let Some(real) = sniff(bytes) {
         return real.to_string();
@@ -112,11 +89,9 @@ pub fn human_size(bytes: u64) -> String {
     }
 }
 
-/// `attach.put`: save one upload and describe it.
 pub fn put(app: &App, msg: &Value) -> Result<Value> {
     let name = sanitize(msg["name"].as_str().unwrap_or(""));
     let data = msg["data"].as_str().context("missing `data`")?;
-    // Refuse before decoding: the decoded size is known from the length.
     let approx = data.len() / 4 * 3;
     if approx > MAX_BYTES + 3 {
         return Err(over_cap(&name, approx));
@@ -140,7 +115,6 @@ pub fn put(app: &App, msg: &Value) -> Result<Value> {
         "size": bytes.len(),
         "path": path.to_string_lossy(),
     });
-    // The name cannot start with a dot, so this never collides with the file.
     fs::write(dir.join(".meta.json"), attachment.to_string()).context("could not save the attachment's details")?;
     Ok(attachment)
 }
@@ -156,7 +130,6 @@ fn load(id: &str) -> Result<Value> {
     let dir = root().join(id);
     let text = fs::read_to_string(dir.join(".meta.json")).with_context(|| format!("no attachment {id} on this host"))?;
     let mut meta: Value = serde_json::from_str(&text).context("unreadable attachment details")?;
-    // Rebuilt from our own folder, never taken from the file.
     let name = sanitize(meta["name"].as_str().unwrap_or(""));
     let path = dir.join(&name);
     if !path.is_file() {
@@ -168,8 +141,6 @@ fn load(id: &str) -> Result<Value> {
     Ok(meta)
 }
 
-/// The `attachments` of a `session.create` or `session.send`: ids from
-/// `attach.put`, turned into the records events and engines use.
 pub fn resolve(list: &Value) -> Result<Vec<Value>> {
     let ids = match list {
         Value::Null => return Ok(Vec::new()),
@@ -181,15 +152,12 @@ pub fn resolve(list: &Value) -> Result<Vec<Value>> {
     }
     ids.iter()
         .map(|v| {
-            // The UI sends ids; a full record is accepted for its id alone.
             let id = v.as_str().or_else(|| v["id"].as_str()).context("bad attachment id")?;
             load(id)
         })
         .collect()
 }
 
-/// The prompt text an engine sees: the user's text, then where each
-/// attachment is on disk, so the agent can open or copy it.
 pub fn prompt_text(text: &str, attachments: &[Value]) -> String {
     if attachments.is_empty() {
         return text.to_string();
@@ -210,8 +178,6 @@ pub fn prompt_text(text: &str, attachments: &[Value]) -> String {
     out
 }
 
-/// `attach.get`: an attachment's bytes, for a thumbnail in the thread. Only
-/// attachments that a prompt of this session carries can be read.
 pub fn get(app: &App, sid: &str, id: &str) -> Result<Value> {
     let known = {
         let map = app.sessions.lock().unwrap();

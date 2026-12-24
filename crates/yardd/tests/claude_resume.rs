@@ -1,4 +1,3 @@
-//! A rejected five-hour turn resumes on the same account and transcript.
 mod common;
 
 use common::*;

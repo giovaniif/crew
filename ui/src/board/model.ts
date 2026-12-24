@@ -21,7 +21,6 @@ export type BoardEdge = {
 
 export type BoardGroup = { id: string; label: string };
 
-/** Wire data. Only positions the user explicitly pinned belong in the graph. */
 export type Board = {
   nodes: BoardNode[];
   edges: BoardEdge[];

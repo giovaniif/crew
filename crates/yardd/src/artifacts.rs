@@ -1,5 +1,3 @@
-//! Canvas records live on the session's host. The log announces each saved
-//! revision and grants access to it, as it does for a widget.
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -30,8 +28,6 @@ enum Kind {
     Design,
 }
 
-/// Producers emit { type: "artifact", artifact: Draft }. The host assigns
-/// the owning session, revision, turn and time.
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Draft {
@@ -103,8 +99,6 @@ fn known_revision(
         .context("This session has no such artifact revision.")
 }
 
-/// Save before announcing. Use the same session lock as emit so edits and
-/// producer updates cannot overwrite each other or race with session deletion.
 fn save(
     app: &App,
     session: &mut Session,
@@ -165,7 +159,6 @@ pub fn publish(app: &App, sid: &str, artifact: Value) -> Result<()> {
     publish_with(app, sid, artifact, |_, _| {})
 }
 
-/// A full producer snapshot can preserve user edits that still await the engine.
 pub fn publish_with(
     app: &App,
     sid: &str,
@@ -203,8 +196,6 @@ pub fn publish_with(
     save(app, session, &file, versions, draft, None)
 }
 
-/// The data of an artifact's latest revision, for a producer that keeps
-/// what the owner added (the design artifact keeps its comments).
 pub fn latest_data(app: &App, sid: &str, id: &str) -> Option<Value> {
     read(app, sid, id, None, None).ok().map(|a| a.draft.data)
 }
@@ -402,8 +393,6 @@ fn edits_sent(session: &Session) -> usize {
         .map_or(0, |n| n as usize + 1)
 }
 
-/// Keep edit context until the host has sent it to an engine. The sequence
-/// lets an edit arriving while the engine starts wait for the following turn.
 pub fn pending_context(app: &App, sid: &str, before_turn: bool) -> Option<(usize, String)> {
     let map = app.sessions.lock().unwrap();
     let session = map.get(sid)?;

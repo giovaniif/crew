@@ -1,4 +1,3 @@
-//! Normalize the harnesses' full plan snapshots into the session's one todo artifact.
 use serde_json::{json, Value};
 use std::collections::HashMap;
 
@@ -54,7 +53,6 @@ fn summary(items: &[Value]) -> String {
     format!("{done} of {}", items.len())
 }
 
-/// While an owner edit waits, apply it over the next engine snapshot too.
 fn reconcile(previous: &Value, next: &mut Value) {
     let (Some(edited), Some(base), Some(incoming)) = (
         previous["data"]["items"].as_array(),
@@ -84,7 +82,6 @@ fn reconcile(previous: &Value, next: &mut Value) {
             _ => {}
         }
     }
-    // A snapshot in the same turn can introduce more steps.
     items.extend(
         incoming
             .iter()

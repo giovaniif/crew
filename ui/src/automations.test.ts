@@ -5,7 +5,7 @@ import * as A from "./automations";
 import { initial, reduce } from "./store";
 
 const MIN = 60_000;
-const at = (h: number, m = 0, day = 16) => new Date(2026, 10, day, h, m).getTime(); // 16 Nov 2026 is a Monday
+const at = (h: number, m = 0, day = 16) => new Date(2026, 10, day, h, m).getTime();
 
 describe("the schedule in words", () => {
   test("intervals", () => {
@@ -186,7 +186,6 @@ describe("the card at a glance", () => {
     expect(runSummary(done, now)).toBe("04:38 · 22m 33s · Done");
     const live = r("b", { status: "running", createdAt: now - 3 * MIN - 12_000, updatedAt: now - 3 * MIN });
     expect(runSummary(live, now)).toBe("09:56 · 3m 12s · Running");
-    // A run saved before yardd kept finishedAt falls back to its last change.
     expect(runSummary(r("c", { createdAt: at(8, 0), updatedAt: at(8, 1), lastTurn: "failed" }), now)).toBe("08:00 · 1m 0s · Failed");
   });
 
@@ -206,13 +205,11 @@ describe("the card at a glance", () => {
   test("a manual automation has no next run: it runs when started", () => {
     expect(scheduleLine(a({ schedule: { kind: "manual" }, nextRun: null }), now)).toBe("Manual · runs when started");
     expect(scheduleLine(a({ schedule: { kind: "manual" }, enabled: false, nextRun: null }), now)).toBe("Manual · off");
-    // The card cuts the first part when the line is too long, so the next run is always the second.
     expect(scheduleParts(a({ schedule: { kind: "interval", every: 5, unit: "minutes" }, window: { start: "21:00", end: "09:00", days: [1, 3, 5] }, nextRun: at(21) }), now)).toEqual(["Every 5 minutes · 21:00–09:00, Mon, Wed, Fri", "next today 21:00"]);
     expect(scheduleParts(a({ schedule: { kind: "manual" }, nextRun: null }), now)).toEqual(["Manual", "runs when started"]);
   });
 
   test("a run started for a pull request is labelled with it, a plain run by its time alone", () => {
-    // Built, not written out: the design check reads "#" and digits as a colour.
     const tag = `#${161}`;
     const pr = r("p", { title: `Loop verify ${tag} · 2026-11-16 04:38`, createdAt: at(4, 38), updatedAt: at(5, 0), finishedAt: at(5, 0) });
     expect(runTag(pr, "Loop verify")).toBe(tag);
@@ -221,7 +218,6 @@ describe("the card at a glance", () => {
     const plain = r("q", { title: "Loop patrol · 2026-11-16 04:38", createdAt: at(4, 38) });
     expect(runTag(plain, "Loop patrol")).toBe("");
     expect(runLabel(plain, "Loop patrol", now)).toBe("04:38");
-    // A run renamed by hand keeps no tag.
     expect(runTag(r("x", { title: "my notes" }), "Loop verify")).toBe("");
   });
 
@@ -245,7 +241,6 @@ describe("the card at a glance", () => {
     expect(cardStatus(a({ lastRun: { at: now - 60 * MIN, outcome: "started", sessionId: "a" } }), [failed], now)).toMatchObject({ tone: "bad", text: "Failed · 22m 33s · 1 h ago", runId: "a" });
     const stopped = { ...last, lastTurn: "interrupted" as const };
     expect(cardStatus(a(), [stopped], now)).toMatchObject({ tone: "quiet", text: "Stopped · 22m 33s · 1 h ago", runId: "a" });
-    // Its session was deleted: only when is known.
     expect(cardStatus(a({ lastRun: { at: now - 5 * MIN, outcome: "started", sessionId: "gone" } }), [], now)).toEqual({ tone: "ok", text: "Last: 5 min ago", title: "Last run 09:55", runId: null });
   });
 
@@ -258,7 +253,6 @@ describe("the card at a glance", () => {
       runId: null,
     });
     expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Claude 5-hour usage 47% is above 10%" } }), [], now).text).toBe("Skipped 3 h ago · 5-hour usage 47%");
-    // Grok's allowance is weekly, monthly or for a billing period.
     expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Grok monthly usage 60% is above 50%" } }), [], now).text).toBe("Skipped 3 h ago · monthly usage 60%");
     expect(cardStatus(a({ lastRun: { at: now - 3 * 3600_000, outcome: "skipped", reason: "Grok billing-period usage 60% is above 50%" } }), [], now).text).toBe("Skipped 3 h ago · billing-period usage 60%");
     const failed = cardStatus(a({ lastRun: { at: now - 20_000, outcome: "failed", reason: "/w/moved is not a folder" } }), [], now);
@@ -270,7 +264,6 @@ describe("the card at a glance", () => {
   });
 });
 
-// Read through the module so each claim fails on its own before the change.
 const usageCaps = (...args: unknown[]) => (A as any).usageCaps(...args);
 
 describe("usage limits name the engine's figures, or say they cannot apply", () => {

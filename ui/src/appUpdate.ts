@@ -1,9 +1,5 @@
 import { useEffect, useState } from "react";
 
-// The Mac app tells its page about a release it found (app/src-tauri
-// main.rs): it sets window.__CREW_UPDATE__ and fires `crew:update`.
-// `ready`: installed over the app, a restart runs it; otherwise only found.
-// A plain browser sets neither, so it never shows the notice.
 export type AppUpdate = { version: string; ready: boolean };
 
 export function readAppUpdate(value: unknown): AppUpdate | null {
@@ -13,16 +9,12 @@ export function readAppUpdate(value: unknown): AppUpdate | null {
   return { version, ready: ready === true };
 }
 
-/** Found and then installed are two things to say, so each is dismissed on its own. */
 export function updateKey(update: AppUpdate): string {
   return `${update.version}${update.ready ? ":ready" : ""}`;
 }
 
-// "notes": the app's window with the release notes and Install and Restart.
-// "restart": the app asks before it restarts into an installed release.
 export type UpdateAction = "notes" | "restart";
 
-/** The app hears this as a Tauri event; false where there is no app. */
 export function sendUpdateAction(action: UpdateAction, w: any = window): boolean {
   const emit = w.__TAURI__?.event?.emit;
   if (typeof emit !== "function") return false;
@@ -40,7 +32,6 @@ export function useAppUpdate(): { update: AppUpdate | null; dismiss: () => void 
   useEffect(() => {
     const heard = (e: Event) => setUpdate(readAppUpdate((e as CustomEvent).detail));
     window.addEventListener("crew:update", heard);
-    // The app may have spoken between the first render and this listener.
     setUpdate(readAppUpdate((window as any).__CREW_UPDATE__));
     return () => window.removeEventListener("crew:update", heard);
   }, []);

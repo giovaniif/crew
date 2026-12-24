@@ -1,13 +1,7 @@
-// Agent faces: small 3D characters drawn in SVG. One description builds both
-// the live avatar (AgentAvatar renders it as React elements, CSS moves its
-// parts) and a standalone SVG string (`avatarSvg`) whose colours and
-// gradients all live inside it, so serializing it and rasterizing it gives
-// the same picture (an agent's Slack app icon). Pure, so bun test covers it.
 import type { Agent, AgentColor, AgentFace, AgentPresetColor } from "./protocol";
 
 type RGB = readonly [number, number, number];
 
-/** Grok Bot's published avatar swatches, paired with Crew's preset names. */
 export const AGENT_RGB: Record<AgentPresetColor, RGB> = {
   blue: [16, 132, 254],
   green: [0, 201, 114],
@@ -38,7 +32,6 @@ export function matePaint(color: AgentColor) {
   };
   let rgb = accent;
   let strength = 1;
-  // Shade bright accents just enough to give white text at least 5:1 contrast.
   while (0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]) > 0.16) {
     strength *= 0.9;
     rgb = mix(BLACK, accent, strength);
@@ -55,23 +48,15 @@ const EYE_SHADE: RGB = [214, 220, 234];
 const mix = (a: RGB, b: RGB, t: number): RGB => [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t)) as unknown as RGB;
 const hex = (c: RGB) => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 
-/** An expression: the parts that differ between the eight faces. Geometry is
- *  in a 64-unit box with the head at (32, 34), radius 24. */
 export interface Expression {
-  /** Open round eyes, square screen eyes (bot), or the right one shut (wink). */
   eyes: "round" | "screen" | "wink";
-  /** Upper lids resting part-way down, 0 open to 1 shut. */
   lid?: number;
-  /** Lower lids pushed up by a big smile. */
   smiling?: boolean;
-  /** Where the pupils rest, in units from the eye's centre. */
   gaze?: [number, number];
-  /** An open mouth is filled; `tongue` is its centre height. */
   mouth: { d: string; open: boolean; tongue?: number; teeth?: boolean };
   glasses?: boolean;
   brows?: string;
   antenna?: boolean;
-  /** Resting head tilt in degrees. */
   tilt?: number;
 }
 
@@ -87,7 +72,6 @@ export const FACES: Record<AgentFace, Expression> = {
 };
 export const AGENT_FACES = Object.keys(FACES) as AgentFace[];
 
-/** The face an agent shows: its own, or a steady one picked from its id. */
 export function faceOf(agent: Pick<Agent, "face" | "id">): AgentFace {
   if (agent.face && agent.face in FACES) return agent.face;
   let h = 0;
@@ -95,27 +79,21 @@ export function faceOf(agent: Pick<Agent, "face" | "id">): AgentFace {
   return AGENT_FACES[h % AGENT_FACES.length];
 }
 
-/** A steady offset in seconds (negative: already part-way through), so agents
- *  side by side do not blink together. */
 export function blinkDelay(id: string): number {
   let h = 7;
   for (const ch of id) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
   return -((h % 50) / 10);
 }
 
-/** How much to draw: at 14-20 px the head fills the box and loses its shadow,
- *  rim and cheeks so the eyes stay readable; at 88 px it gets every sparkle. */
 export type Detail = "low" | "mid" | "high";
 export const detailFor = (px: number): Detail => (px <= 24 ? "low" : px >= 64 ? "high" : "mid");
 
-/** An SVG element, before it becomes React elements or text. */
 export interface SvgNode {
   tag: string;
   attrs: Record<string, string | number>;
   children: SvgNode[];
 }
 type Child = SvgNode | false | null | undefined;
-// Geometry is computed, so numbers are cut to two decimals to keep the markup short.
 const short = (v: string | number) => (typeof v === "number" ? +v.toFixed(2) : v.replace(/-?\d+\.\d{3,}/g, (m) => String(+(+m).toFixed(2))));
 const h = (tag: string, attrs: Record<string, string | number | undefined> = {}, ...children: Child[]): SvgNode => ({
   tag,
@@ -127,11 +105,6 @@ const stop = (offset: number, color: RGB, opacity = 1) => h("stop", { offset, "s
 const EYE_Y = 31;
 const EYE_DX = 9.5;
 
-/** The face as a tree of SVG elements. `uid` makes its gradient and clip ids
- *  unique on a page full of faces. Class names are what the CSS animates:
- *  face-body hops, face-bob breathes, face-tilt tilts, face-feature and
- *  face-look glance, face-lids blink, face-mouth talks, face-follow and
- *  face-follow-eyes follow the pointer. Without that CSS it is a still pose. */
 export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: Detail, uid: string): SvgNode {
   const x = FACES[agent.face];
   const base = agentRgb(agent.color);
@@ -142,7 +115,6 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
   const url = (n: string) => `url(#${id(n)})`;
   const low = detail === "low";
   const high = detail === "high";
-  // Small faces get bigger eyes and thicker lines.
   const eyeK = low ? 1.2 : 1;
   const rx = 6 * eyeK;
   const ry = 7 * eyeK;
@@ -153,14 +125,12 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
     x.eyes === "screen" ? h("rect", { x: eyeX(s) - rx, y: EYE_Y - ry * 0.85, width: rx * 2, height: ry * 1.7, rx: 2.6 * eyeK }) : h("ellipse", { cx: eyeX(s), cy: EYE_Y, rx, ry });
   const top = EYE_Y - (x.eyes === "screen" ? ry * 0.85 : ry);
   const eyeH = x.eyes === "screen" ? ry * 1.7 : ry * 2;
-  // The blinking lid, open: it and its edge line sit wholly above the eye.
   const lid = (s: number) => {
     const y = top - 1.8;
     const x0 = eyeX(s) - rx - 1;
     const x1 = eyeX(s) + rx + 1;
     return `M${x0} ${y - eyeH - 2}H${x1}V${y}Q${eyeX(s)} ${y + 2.2} ${x0} ${y}Z`;
   };
-  // The skin gradient's colour at a point, for parts that move across it.
   const skinAt = (px: number, py: number) => {
     const t = Math.min(1, Math.hypot(px - 25, py - 23) / 36);
     return t < 0.42 ? mix(light, base, t / 0.42) : mix(base, dark, (t - 0.42) / 0.58);
@@ -219,9 +189,6 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
       ),
     ),
   );
-  // Resting lids (calm's heavy lids, happy's cheeks pushing up) are drawn
-  // unclipped in the head's own gradient, so they melt into it with no seam;
-  // only the upper lid's edge line is clipped to the eye.
   const rest = (s: number) => {
     const x0 = eyeX(s) - rx - 0.6;
     const x1 = eyeX(s) + rx + 0.6;
@@ -241,8 +208,6 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
       h("g", { fill: url("skin") }, ...sides.flatMap((s) => [x.lid ? h("path", { d: rest(s).upper }) : null, x.smiling ? h("path", { d: rest(s).lower }) : null])),
       x.lid ? h("g", { "clip-path": url("eyes"), stroke: hex(ink), "stroke-opacity": 0.45, "stroke-width": 1 }, ...sides.map((s) => h("path", { d: rest(s).edge }))) : null,
     );
-  // Open lids rest just above the eye; the blink slides them down by their
-  // own height. Flat skin colour: a gradient would slide with them.
   const lids = h(
     "g",
     { "clip-path": url("eyes") },
@@ -280,9 +245,6 @@ export function faceTree(agent: { color: AgentColor; face: AgentFace }, detail: 
   );
 
   const face = h("g", { class: "face-follow" }, h("g", { class: "face-feature" }, whites, pupils, restLids, lids, cheeks, shut, glasses, brows, mouth));
-  // Small faces: the head fills the box (no room for a shadow) and grows 25 %.
-  // Card-sized ones grow 12 % and sit on a flatter shadow, so they read as
-  // large as the plain circles they replaced.
   const fit = low ? "matrix(1.25 0 0 1.25 -8 -10.5)" : high ? undefined : "matrix(1.12 0 0 1.12 -3.84 -3.08)";
   return h(
     "svg",
@@ -305,16 +267,12 @@ function serialize(n: SvgNode): string {
   return n.children.length ? `<${n.tag}${attrs}>${n.children.map(serialize).join("")}</${n.tag}>` : `<${n.tag}${attrs}/>`;
 }
 
-/** A steady id prefix for one standalone picture. */
 function prefixFor(s: string): string {
   let h = 5381;
   for (const ch of s) h = (h * 33 + ch.charCodeAt(0)) >>> 0;
   return `yf${h.toString(36)}`;
 }
 
-/** The agent's face as a standalone SVG document at `sizePx`, in its still
- *  pose: every colour and gradient inside it, ids unique to it (`idPrefix`
- *  for several in one page), so it rasterizes the same anywhere. */
 export function avatarSvg(agent: Pick<Agent, "color"> & Partial<Pick<Agent, "face" | "id">>, sizePx: number, idPrefix?: string): string {
   const face = faceOf({ face: agent.face ?? "", id: agent.id ?? "" });
   const tree = faceTree({ color: agent.color, face }, detailFor(sizePx), idPrefix ?? prefixFor(`${agent.id ?? ""}:${agent.color}:${face}:${sizePx}`));

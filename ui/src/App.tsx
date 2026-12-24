@@ -76,7 +76,6 @@ import { historyShortcut, navigationShortcut, type Attention, type NavigationEnt
 import { mateThreads, placeKind, placeLabel, placeRoute, threadPreview, threadTitle } from "./mateThreads";
 import { sendUpdateAction, useAppUpdate } from "./appUpdate";
 
-/** Permission modes, as Claude Code names them, and what each means per engine. */
 export const PERMISSIONS: ({ id: Permission; label: string } & Record<Engine, string>)[] = [
   {
     id: "ask",
@@ -127,15 +126,12 @@ const pct = (n: number) => `${Math.round(n)}%`;
 export const tilde = (path: string, home: string) => (home && path.startsWith(home) ? "~" + path.slice(home.length) : path);
 const capitalize = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** What the phone's Session setup chip shows and says. */
 export const setupSettings = (model: string, account: string, effort: string, permission: Permission | undefined) => ({
   model,
   effort,
   label: [model, account, capitalize(effort), (PERMISSIONS.find((p) => p.id === permission) ?? PERMISSIONS[0]).label].filter(Boolean).join(", "),
   full: permission === "full",
 });
-
-/* ---------- icons ---------- */
 
 export const Icon = ({ d, size = 14, width = 2 }: { d: string; size?: number; width?: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={width} strokeLinecap="round" strokeLinejoin="round">
@@ -144,7 +140,6 @@ export const Icon = ({ d, size = 14, width = 2 }: { d: string; size?: number; wi
 );
 export const PLUS = "M12 5v14M5 12h14";
 export const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
-/** A shield with a check: something waits for your yes. */
 const APPROVE = "M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3ZM9 12l2 2 4-4";
 export const IMPORT = "M12 3v12M7 10l5 5 5-5M5 21h14";
 export const CHEVRON_RIGHT = "M9 6l6 6-6 6";
@@ -171,16 +166,12 @@ const RIGHT_PANEL = "M3 5h18v14H3ZM15 5v14";
 const MIC = "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3";
 const STOP = "M7 7h10v10H7Z";
 const WAVES = "M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3";
-/** What the dot on the Automations row says. */
 const RUNS_MARK = { approval: "A run needs approval", working: "A run is working" } as const;
 const GROUP_MARK = { approval: "A session needs approval", working: "A session is working" } as const;
-/** What the dot on the Agents row says. */
 
-/** An agent's place: its one conversation, or the empty one before its first message. */
 function AgentView({ state, actions, id }: { state: State; actions: Actions; id: string }) {
   const agent = state.agents.find((a) => a.id === id);
   const chat = agent ? conversationOf(agent, state.sessions) : undefined;
-  // The agent asked for the user: seen once its conversation is in front of them.
   const asked = chat?.needsYou?.at;
   useEffect(() => {
     if (!asked) return;
@@ -196,8 +187,6 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
     };
   }, [asked, id]);
   if (!agent) return <AgentsPage state={state} actions={actions} />;
-  // A mate's record can reach the window before its host sends the session.
-  // A known conversation must not show the first-message layout in between.
   const host = agentHost(agent);
   if (!chat && agent.chat && host !== "local" && !Object.hasOwn(state.home, host)) {
     return (
@@ -213,7 +202,6 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
       </div>
     );
   }
-  // What it said on a host it moved away from stays there, a click away.
   const earlier = <EarlierConversations state={state} actions={actions} agent={agent} />;
   if (!chat) return <AgentStart key={agent.id} state={state} actions={actions} agent={agent} earlier={<>
     <AgentPlaces state={state} actions={actions} agent={agent} />
@@ -226,13 +214,10 @@ function AgentView({ state, actions, id }: { state: State; actions: Actions; id:
   );
 }
 
-/** An at sign: agents, which a message names as @Name. */
 const AT = "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1";
 const SEARCH = "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.3 15.3 20 20";
-/** A plug: the Connectors page. */
 const PLUG = "M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0ZM12 18v4";
 
-/** Marks something on a remote host. Labelled when it is the only sign of it. */
 export const Cloud = ({ size = 14, label }: { size?: number; label?: string }) =>
   label ? (
     <svg className="cloud" role="img" aria-label={label} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -244,15 +229,11 @@ export const Cloud = ({ size = 14, label }: { size?: number; label?: string }) =
     </span>
   );
 
-/* ---------- app shell ---------- */
-
 const SIDEBAR_W = 248;
 const PANE_W = 420;
-/** Where the sidebar stops being a column and becomes a drawer (the same width as in styles.css). */
 const NARROW = "(max-width: 700px)";
 const WORKSPACE_NARROW = "(max-width: 1100px)";
 
-/** Whether the sessions drawer is open, and how to open it, for each page's menu button. */
 const DrawerContext = createContext<{ open: boolean; show(trigger: HTMLButtonElement): void }>({ open: false, show: () => {} });
 
 export function App() {
@@ -266,7 +247,6 @@ export function App() {
       if (c.muted === null && slackChannelMuted(c, muted)) actions.slackMute(c.team, c.id, true, true);
     }
   }, [actions, inboxOnline, muted, yardState.slackInbox]);
-  // Keep the mate’s mirrored DM so opening its chat can mark it read on Slack.
   const slackInbox = personal
     ? slackInboxWithMutes(yardState.slackInbox, muted)
     : yardState.slackInbox.filter((c) => mateOfDm(c, yardState.agents, yardState.slack?.agentApps));
@@ -306,11 +286,8 @@ export function App() {
   const [navigating, setNavigating] = useState(false);
   const navigationOrigin = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
-    // The app is no longer inert after the palette unmounts. A destination
-    // dialog may already have focused its own input; leave that focus alone.
     if (!navigating && navigationOrigin.current?.isConnected && document.activeElement === document.body) navigationOrigin.current.focus({ preventScroll: true });
   }, [navigating]);
-  // Older shells and browsers still need the sidebar's entry points.
   const nativeMenu = (window as any).__CREW_APP_MENU__ === true;
   const appUpdate = useAppUpdate();
   const [sidebarW, setSidebarW] = useWidth("yard.sidebarWidth", SIDEBAR_W);
@@ -321,9 +298,6 @@ export function App() {
   const sidebarExpandButton = useRef<HTMLButtonElement>(null);
   const sidebarCollapseButton = useRef<HTMLButtonElement>(null);
   const drawerTrigger = useRef<HTMLButtonElement>(null);
-  // Below NARROW the sidebar is a drawer over the page. Picking anything in
-  // it, the backdrop or Escape closes it; so does crossing the breakpoint, so
-  // it never comes back open by surprise.
   const [drawer, setDrawer] = useState(false);
   const closeDrawer = () => {
     setDrawer(false);
@@ -378,14 +352,11 @@ export function App() {
     };
   }, [actions, navigating]);
   useEffect(() => {
-    // Bubbling, so a terminal or editor that takes the key first keeps it.
     const key = (e: globalThis.KeyboardEvent) => {
       if (e.defaultPrevented) return;
       const terminal = e.target instanceof Element && !!e.target.closest(".xterm");
       const way = historyShortcut(e, /Mac|iPhone|iPad/.test(navigator.platform), terminal);
       if (!way) return;
-      // The app keeps its own history: a browser's Cmd-[ would go back a
-      // second time, and from the first entry it would leave the app.
       e.preventDefault();
       if (way === "back" && navigation.back) history.back();
       if (way === "forward" && navigation.forward) history.forward();
@@ -400,11 +371,8 @@ export function App() {
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
-  // Routes that change without a pick (an import's or a notification's session opening) close it too.
   const where = routeHash(route);
   useEffect(() => setDrawer(false), [where]);
-  // A refusal of something picked in it (a row's Delete…) lands in the banner
-  // over the page, which the open drawer would hide behind its scrim.
   const errorsSeen = useRef(state.errorCount);
   useEffect(() => {
     if (state.errorCount === errorsSeen.current) return;
@@ -429,8 +397,6 @@ export function App() {
     [actions],
   );
   const draggedSession = useRef<string | null>(null);
-  // A file dropped beside the composer would otherwise make the page (or
-  // the app's webview) navigate to it.
   useEffect(() => {
     const guard = (e: DragEvent) => {
       if (dragHasFiles(e.dataTransfer)) e.preventDefault();
@@ -509,7 +475,6 @@ export function App() {
               </button>
             </div>
           )}
-          {/* The Mac app's own update, found in the background: a quiet line, never a dialog. */}
           {appUpdate.update && (
             <div className="banner banner-notice app-update" role="status">
               <span>Crew {appUpdate.update.version} is {appUpdate.update.ready ? "ready" : "available"}.</span>
@@ -524,7 +489,6 @@ export function App() {
           )}
           {route.page === "new" && (
             <>
-              {/* The page has no bar of its own; narrow windows need one for the menu button. */}
               <header className="bar new-bar">
                 <MenuButton />
                 <h2 className="label-narrow">New session</h2>
@@ -543,10 +507,9 @@ export function App() {
           {route.page === "agent" && <AgentView state={state} actions={actions} id={route.id} />}
           {route.page === "agentSessions" && <AgentSessionsPage key={route.id} state={state} actions={actions} id={route.id} />}
           {route.page === "agentEdit" &&
-            // A new agent is made at once and set up in its conversation.
             (route.id === "new" ? (
               <NewAgentRedirect state={state} actions={actions} />
-            ) : // Like the automation form: read once on mount, so it waits for the snapshot's list.
+            ) :
             state.agents.some((a) => a.id === route.id) ? (
               <AgentForm key={route.id} state={state} actions={actions} id={route.id} />
             ) : (
@@ -563,8 +526,6 @@ export function App() {
           {route.page === "slack" && personal && <SlackConversationPage key={`${route.team}/${route.channel}`} state={state} actions={actions} team={route.team} channel={route.channel} thread={route.thread} focus={route.focus} work={route.work} markFor={markFor} renderWork={(meta) => <PeekScope sessionId={meta.id} peek={actions.peekPr}><SessionView key={meta.id} meta={meta} state={state} actions={actions} embedded /></PeekScope>} />}
           {route.page === "connectors" && <ConnectorsPage state={state} actions={actions} />}
           {route.page === "automation" &&
-            // The form reads its automation once, on mount: after a reload it waits on the list
-            // until the host's snapshot has it, instead of opening blank and saving a copy.
             (route.id === "new" || state.automations[route.host]?.some((a) => a.id === route.id) ? (
               <AutomationForm key={`${route.host}/${route.id}`} state={state} actions={actions} host={route.host} id={route.id} />
             ) : (
@@ -587,9 +548,6 @@ export function App() {
   );
 }
 
-/** First in each page's bar on narrow windows: opens the sessions drawer, and
- *  the way back and forward (a wide window has both in the sidebar's heading).
- *  Hidden where the sidebar is a column. */
 export function MenuButton() {
   const { open, show } = useContext(DrawerContext);
   return (
@@ -604,9 +562,6 @@ export function MenuButton() {
 
 const HistoryContext = createContext<{ back: boolean; forward: boolean }>({ back: false, forward: false });
 
-/** Back and forward in each page's bar, on a narrow window, where the sidebar
- *  is a drawer. A wide window has the keyboard's ⌘[ and ⌘] alone: the
- *  owner's sidebar keeps its heading for the name and the collapse button. */
 export function HistoryControls() {
   const navigation = useContext(HistoryContext);
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -618,7 +573,6 @@ export function HistoryControls() {
   );
 }
 
-/** Whether a desktop panel is collapsed, kept per browser. */
 function usePanelCollapsed(key: string): [boolean, (collapsed: boolean) => void] {
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -632,13 +586,11 @@ function usePanelCollapsed(key: string): [boolean, (collapsed: boolean) => void]
     try {
       localStorage.setItem(key, String(value));
     } catch {
-      /* Storage can be unavailable in the webview. */
     }
   };
   return [collapsed, set];
 }
 
-/** A width the user drags, kept per browser. */
 export function useWidth(key: string, initial: number): [number, (w: number) => void] {
   const [width, setWidth] = useState(() => {
     try {
@@ -653,22 +605,17 @@ export function useWidth(key: string, initial: number): [number, (w: number) => 
     try {
       localStorage.setItem(key, String(Math.round(w)));
     } catch {
-      /* the width just isn't remembered */
     }
   };
   return [width, set];
 }
 
-/** A drag handle on a panel's edge. `dir` is 1 when dragging right widens the
- *  panel (a left sidebar), -1 when dragging left does (a right pane).
- *  Double-click restores the default; arrow keys nudge it. */
 export function Resizer(props: {
   width: number;
   min: number;
   max: number;
   initial: number;
   dir: 1 | -1;
-  /** The CSS variable on the handle's parent that holds the width. */
   cssVar: string;
   label: string;
   onWidth(w: number): void;
@@ -684,8 +631,6 @@ export function Resizer(props: {
     const el = e.currentTarget;
     el.setPointerCapture(e.pointerId);
     setDragging(true);
-    // While dragging only the CSS variable moves, so nothing re-renders;
-    // the width is kept on release.
     let w = startW;
     const move = (ev: PointerEvent) => {
       w = clamp(startW + dir * (ev.clientX - startX));
@@ -725,10 +670,6 @@ export function Resizer(props: {
   );
 }
 
-/** A session in the sidebar, with Pin, Archive and Delete in a menu on the
- *  row (the … button, or right-click). */
-/** The row's status mark. Shapes differ as well as colors, so the states
- *  read without color too; the label next to the model says it in words. */
 export function RowMark({ state }: { state: RowState }) {
   return (
     <span className={`mark mark-${state}`} aria-hidden="true">
@@ -737,28 +678,20 @@ export function RowMark({ state }: { state: RowState }) {
   );
 }
 
-/** Dragging a row onto a sidebar section moves it there; the Sidebar owns the drop side. */
 interface RowDrag {
   dragging: boolean;
   start(id: string): void;
   end(): void;
 }
 
-/** An agent in the sidebar, like a direct message: its face where a
- *  session shows its harness, the same status badge, and its name. Opens
- *  its one conversation. */
-/** What a mate's row says: its mark, and the line a hover shows. The
- *  sidebar's row and the collapsed rail's face read it the same way. */
 function agentRowInfo(state: State, agent: Agent, seen: ReturnType<typeof useSeen>) {
   const host = agentHost(agent);
   const online = host === "local" || hostOnline(state, host);
   const chat = conversationOf(agent, state.sessions);
   const status = agentStatus(agent, state.sessions, Date.now(), chat ? seen.seenAt(chat.id) : Infinity, online ? undefined : hostName(state, host));
-  // What it waits on from the owner reads as an approval does on a session row.
   const asks = !!(agent.request?.cwd || agent.request?.permission || agent.request?.slack) || !!chat?.needsYou;
   const unread = !!chat && seen.isUnread(chat.id);
   const mark: RowState = !chat ? (online ? "idle" : "offline") : asks && online ? "approval" : rowState(chat, seen.seenAt(chat.id), online, unread);
-  // Which host it lives on, as a remote session's row says it.
   const where = host === "local" ? "" : `On ${hostName(state, host)}`;
   const detail = [agent.about, where, asks ? "Asks you for something" : unread ? "Unread" : status.text].filter(Boolean).join(" · ");
   return { host, online, chat, asks, unread, mark, where, detail };
@@ -784,7 +717,6 @@ function AgentRow({ state, actions, agent, active, seen, menu, route }: {
   return (
     <>
       <div className={`session-item agent-item${threads.length ? " has-threads" : ""}`}>
-        {/* The twisty sits before the face, so it comes first. */}
         {threads.length > 0 && (
           <button
             className="agent-thread-toggle"
@@ -878,7 +810,6 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const mark = rowState(s, seenAt, online, unread);
   const [menu, setMenu] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  // The menu's group pages: the list of groups, then the name field for a new one.
   const [groupPage, setGroupPage] = useState<"list" | "new" | "links" | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [handingOver, setHandingOver] = useState(false);
@@ -891,7 +822,6 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
     setNewGroup("");
   };
   const rowAccount = accountLabel(accountsOn(state, host), s);
-  // A design session's frames, as its card counts them.
   const rowFrames = s.kind === "design" && s.design ? designProgress(s.design, s.status === "running") : null;
   const rowLimited = s.kind === "design" && !!s.design?.limit && !s.design.continuedIn && s.status !== "running";
   const rowPicked = s.kind === "design" && s.design ? pickedLabel(s.design) : null;
@@ -901,7 +831,6 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   const parentTitle = s.parent ? state.sessions[s.parent]?.title : handoffSource ? handoffSource.title : undefined;
   const isLinked = !!(s.parent || s.handoffFrom);
   const linkLabel = parentTitle ? `Linked to ${parentTitle}` : "Linked session";
-  // The row shows the title and icons; more detail is a hover away.
   const rowDetail = [rowAgent ? rowAgent.name : rowModel, ROW_LABEL[mark], rowAccount, isLinked ? linkLabel : "", host !== "local" ? `Runs on ${hostName(state, host)}` : ""].filter(Boolean).join(" · ");
   const worktree = !!(s.branch && s.repo);
   const remove = (removeWorktree: boolean) => {
@@ -915,7 +844,6 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   return (
     <div
       className={`session-item ${menu ? "menu-open" : ""} ${drag?.dragging ? "dragging" : ""}`}
-      // Like the menu's Move to group, only for a live row on a reachable host.
       draggable={!!drag && online && !s.archived}
       onDragStart={(e) => {
         if (!drag) return;
@@ -935,14 +863,12 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
         title={rowDetail}
         onClick={() => { onRead(); actions.go({ page: "session", id: s.id }); }}
       >
-        {/* The harness's mark, with what the session is doing as a badge on it. */}
         <span className="row-engine">
           <EngineIcon engine={s.engine} size={16} />
           <RowMark state={mark} />
         </span>
         <span className="session-text">
           <span className="session-title">{s.title}</span>
-          {/* The badge is colour and motion; screen readers get the words. */}
           <span className="sr-only">
             {" · "}
             {s.kind === "design" && "design · "}
@@ -960,7 +886,6 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
           <span className={`row-frames ${s.design?.picked?.status === "done" ? "ok" : ""}`} aria-hidden="true">{rowPicked}</span>
         ) : rowFrames && rowFrames.total > 0 && <span className="row-frames" aria-hidden="true">{rowFrames.done}/{rowFrames.total}</span>}
       </button>
-      {/* Shown on hover: archive in one click, the rest under ⋯. */}
       <button className="btn-icon row-archive" aria-label={`${s.archived ? "Restore" : "Archive"} ${s.title}`} title={s.archived ? "Restore" : "Archive"} disabled={!online} onClick={() => actions.setArchived(s.id, !s.archived)}>
         <Icon d={ARCHIVE} size={15} />
       </button>
@@ -1079,10 +1004,8 @@ function SessionRow({ state, actions, session: s, active, groups, seenAt, unread
   );
 }
 
-/** How long a drag rests on a collapsed group before it opens. */
 const SPRING_OPEN_MS = 600;
 
-/** Whether a media query matches, following changes. */
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
@@ -1095,8 +1018,6 @@ function useMedia(query: string): boolean {
   return matches;
 }
 
-/** Which groups the user folded in this browser, and (under a key of their
- *  own, so a group named Slack is not one) which of the sidebar's sections. */
 const COLLAPSED_KEY = "yard.groups.collapsed";
 const SECTIONS_KEY = "yard.sidebar.collapsed";
 function useCollapsedGroups(key = COLLAPSED_KEY): [Set<string>, (name: string) => void] {
@@ -1118,9 +1039,6 @@ function useCollapsedGroups(key = COLLAPSED_KEY): [Set<string>, (name: string) =
   return [collapsed, toggle];
 }
 
-/** A sidebar section's heading, which folds it: Pinned, Sessions, Slack,
- *  Agents. Folded, it shows what `children` says is inside (a count, a mark),
- *  so a folded section never hides that something waits. */
 export function SectionToggle({ label, open, onToggle, children }: { label: string; open: boolean; onToggle(): void; children?: ReactNode }) {
   return (
     <button className="list-head list-toggle section-toggle" aria-expanded={open} aria-label={label} onClick={onToggle}>
@@ -1133,10 +1051,6 @@ export function SectionToggle({ label, open, onToggle, children }: { label: stri
   );
 }
 
-/** A group's header: its name, count and chevron. Its menu renames
- *  or ungroups every member, archived sessions included. Collapsed, it
- *  hides its rows' marks, so it carries the Automations row's dot instead:
- *  a group folded days ago must not hide an approval. */
 function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string; count: number; open: boolean; onToggle(): void; onMove(group: string | null): void; mark: "approval" | "working" | null }) {
   const [menu, setMenu] = useState(false);
   const [renaming, setRenaming] = useState(false);
@@ -1145,7 +1059,6 @@ function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string
   const close = () => {
     setMenu(false);
   };
-  // Leaving the field by Escape or Enter must not commit a second time through blur.
   const done = useRef(false);
   const rename = () => {
     if (done.current) return;
@@ -1219,8 +1132,6 @@ function GroupHead({ name, count, open, onToggle, onMove, mark }: { name: string
   );
 }
 
-/** What a folded section of sessions still says: how many, and the dot a
- *  folded group carries when one of them works or waits for the user. */
 function FoldedMark({ sessions, count = sessions.length }: { sessions: SessionMeta[]; count?: number }) {
   const mark = runsAttention(sessions);
   return (
@@ -1331,7 +1242,6 @@ function NewSessionButton({ state, actions, mark }: { state: State; actions: Act
 
 function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => ReactNode, all?: Record<string, SessionMeta>) {
   const byId = new Map(sessions.map((session) => [session.id, session]));
-  // The sidebar looks up handovers by stable key across hosts.
   const handoverSources = new Map<string, string>();
   for (const session of Object.values(all ?? {})) {
     if (session.handoffKey) handoverSources.set(session.handoffKey, session.id);
@@ -1346,8 +1256,6 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
     let manual = !!session.parent;
     if (followsParent) {
       const seen = new Set([session.id]);
-      // Keep active work visible under its active ancestor when an intermediate
-      // continuation has been archived.
       while (parentId && !byId.has(parentId) && all[parentId]?.archived && !seen.has(parentId)) {
         seen.add(parentId);
         const skipped = all[parentId];
@@ -1364,8 +1272,6 @@ function sessionTrees(sessions: SessionMeta[], row: (session: SessionMeta) => Re
     candidates.set(session.id, parent.id);
   }
 
-  // A round-trip handover can close a loop through a manually chosen parent.
-  // Accept manual links first and leave any conflicting handover as a menu link.
   const parents = new Map<string, string>();
   for (const [child, parent] of [...manualParents, ...inferredParents]) {
     let ancestor: string | undefined = parent;
@@ -1438,13 +1344,9 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const [collapsed, toggleGroup] = useCollapsedGroups();
   const [folded, toggleSection] = useCollapsedGroups(SECTIONS_KEY);
   const { route } = state;
-  // Unread rows scrolled out of view, as Slack's sidebar marks them.
   const sessionList = useRef<HTMLDivElement>(null);
   const { above: unreadAbove, below: unreadBelow, jump: jumpToUnread } = useOffscreenUnread(sessionList);
   const narrow = useMedia(NARROW);
-  // The row being dragged. The ref answers dragover at once; the state (the
-  // dimmed row, the empty Sessions slot) renders a tick later, because
-  // changing the page inside dragstart can cancel the drag or tint its image.
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const endDrag = () => {
@@ -1460,8 +1362,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     },
     end: endDrag,
   });
-  // A section takes a drop only when it would change something; elsewhere the
-  // cursor says no and nothing lights up.
   const dropZone = (key: string, target: DropTarget) => ({
     className: `drop-zone ${over === key ? "drop-over" : ""}`,
     onDragOver: (e: ReactDragEvent<HTMLDivElement>) => {
@@ -1485,7 +1385,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       actions.place(id, update);
     },
   });
-  // A collapsed group opens after the drag rests on it for a moment.
   const overGroup = over?.startsWith("group:") ? over.slice(6) : null;
   useEffect(() => {
     if (overGroup === null || !collapsed.has(overGroup)) return;
@@ -1493,13 +1392,11 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
     return () => clearTimeout(t);
   }, [overGroup, collapsed]);
   const dragged = dragId ? state.sessions[dragId] : undefined;
-  // Runs of automations live on the Automations page, not in this list.
   const runs = Object.values(state.sessions).filter(hiddenFromSidebar);
   const runsMark = runsAttention(runs);
   const approvals = approvalCount(state.sessions, state.agents);
   const archivedMark = runsAttention(archived);
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
-  // Opened as a drawer, focus moves into it, so the keyboard is where the eyes are.
   const nav = useRef<HTMLElement>(null);
   useEffect(() => {
     if (open) nav.current?.querySelector<HTMLElement>(".nav-row")?.focus();
@@ -1516,7 +1413,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
       unread={seen.isUnread(s.id)}
       onUnread={() => seen.markUnread(s.id)}
       onRead={() => seen.markRead(s.id)}
-      // Touch has no HTML5 drag; in the phone drawer the row menu moves sessions.
       drag={narrow ? undefined : rowDrag(s.id)}
     />
   );
@@ -1545,7 +1441,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   const pinnedRoots = roots(pinned);
   const activeRoots = roots(active);
   const pinnedMembers = members(pinnedRoots);
-  // With no ungrouped rows there is nothing to drop on to leave a group, so a slot stands in.
   const ungroupSlot = activeRoots.length === 0 && !!dragged && !!dropUpdate(dragged, { kind: "ungrouped" });
   return (
     <nav ref={nav} id="sidebar" className="sidebar" aria-label="Sessions" hidden={hidden}>
@@ -1661,9 +1556,6 @@ function Sidebar({ state, seen, actions, sessions: all, layout, open, hidden, na
   );
 }
 
-/** The sidebar folded to a column of icons: the same places and the same
- *  people, each a click away, with the marks that say something waits. The
- *  names are a hover away, so folding it never hides an approval or a reply. */
 function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expand }: {
   state: State;
   actions: Actions;
@@ -1678,7 +1570,6 @@ function SidebarRail({ state, actions, seen, layout, nativeMenu, onImport, expan
   const runsMark = runsAttention(Object.values(state.sessions).filter(hiddenFromSidebar));
   const inRun = route.page === "session" && !!state.sessions[route.id]?.automation;
   const asksConnector = Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome));
-  // Top-level rows only: a child session opens from its parent, as in the sidebar.
   const listed = [...layout.pinned, ...layout.ungrouped, ...layout.groups.flatMap((g) => g.sessions)];
   const ids = new Set(listed.map((s) => s.id));
   const sessions = listed.filter((s) => !s.parent || !ids.has(s.parent));
@@ -1785,11 +1676,8 @@ function HostStatusChip({ state, actions, id }: { state: State; actions: Actions
   );
 }
 
-/** yardd's own verdict (the one its queue uses) when it sends one. */
 const hostPressure = (h: Host) =>
   h.pressure !== undefined ? !!h.pressure : h.load > h.cores || h.memUsed / h.memTotal > 0.9;
-
-/* ---------- model picker ---------- */
 
 export function effortFor(model: ModelInfo | undefined, wanted: string): string {
   if (!model) return wanted;
@@ -1797,8 +1685,6 @@ export function effortFor(model: ModelInfo | undefined, wanted: string): string 
   return model.defaultEffort ?? model.efforts[0] ?? wanted;
 }
 
-/** What the engine may do without asking. Changing it mid-session applies
- *  to Claude at once and to Codex from its next turn. */
 export function PermissionPicker({ engine, value, onChange }: { engine: Engine; value: Permission; onChange(p: Permission): void }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -1845,8 +1731,6 @@ export function PermissionPicker({ engine, value, onChange }: { engine: Engine; 
   );
 }
 
-/** Effort for the chosen model, its own chip next to the model's. A model
- *  without efforts (some OpenCode and Grok ones) runs as it is: no chip. */
 const EFFORT_DESCRIPTIONS: Record<string, string> = {
   minimal: "Responds quickly with little planning",
   low: "Suited to small edits and quick questions",
@@ -1910,7 +1794,6 @@ export function AccountPicker({
   host: string;
   engine: Engine;
   account: string;
-  /** The engines whose accounts may be picked; every engine the host lists when left out. */
   engines?: Engine[];
   onPick?(engine: Engine, account: string): void;
   onManage(): void;
@@ -2044,9 +1927,7 @@ export function ModelPicker(props: {
   engines: Engine[];
   onChange(next: Choice): void;
   speed?: { value: string; onChange(value: string): void; nextTurn?: boolean };
-  /** In a session, a model of another engine means a hand-off, never a silent switch. */
   handoff?: { blocked: boolean; onConfirm(next: Choice): void };
-  /** The account each engine runs on, where known: it lists only its plan's models. */
   accounts?: Partial<Record<Engine, string>>;
 }) {
   const { models, value, engines, onChange, handoff } = props;
@@ -2055,10 +1936,8 @@ export function ModelPicker(props: {
   const speedTrigger = useRef<HTMLButtonElement>(null);
   const [showSpeed, setShowSpeed] = useState(false);
   const [confirm, setConfirm] = useState<Choice | null>(null);
-  // Engines and OpenCode providers not in use start folded, opened on their own.
   const [expanded, setExpanded] = useState<Engine[]>([]);
   const [providersExpanded, setProvidersExpanded] = useState<string[]>([]);
-  // OpenCode can list a hundred models across its providers.
   const [filter, setFilter] = useState("");
   const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
   const filtering = words.length > 0;
@@ -2086,7 +1965,6 @@ export function ModelPicker(props: {
   const speedOpen = showSpeed && speedOptions.length > 0;
   useLayoutEffect(() => {
     if (!open || speedOpen) return;
-    // The hand-off confirmation is at the top, above the model just selected.
     if (confirm) popover.current?.scrollTo({ top: 0 });
     else selectedRow.current?.scrollIntoView({ block: "nearest" });
   }, [open, speedOpen, confirm]);
@@ -2182,7 +2060,6 @@ export function ModelPicker(props: {
                 {matches.map(({ engine, models: list }) => {
                   const isHandoff = !!handoff && engine !== value.engine;
                   const disabled = isHandoff && handoff.blocked;
-                  // Searching opens every matching engine and provider.
                   const folded = !filtering && engine !== value.engine && !expanded.includes(engine);
                   return (
                     <div key={engine} className="picker-group">
@@ -2262,24 +2139,17 @@ export function ModelPicker(props: {
   );
 }
 
-/* ---------- composer ---------- */
-
-/** A file in the composer, uploaded as soon as it is added so sending is quick. */
 interface PendingFile {
   key: string;
   name: string;
   size: number;
-  /** Absent for a file already on the host (a queued message given back by
-   *  Edit or Stop): it goes again by id, with nothing to upload. */
   file?: File;
-  /** Object URL for a local preview of an image. */
   preview?: string;
   state: "uploading" | "ready" | "error";
   error?: string;
 }
 
 type Upload = { target: string; promise: Promise<Attachment> };
-/** What a session's reply box keeps while another session is open (compose.ts). */
 type ComposerDraft = {
   text: string;
   quotes: (Quote & { key: string })[];
@@ -2293,39 +2163,23 @@ export function Composer(props: {
   rows: number;
   large?: boolean;
   busy?: boolean;
-  /** A turn is running: sending queues the message. Says when the agent gets it (see queuedHint). */
   queueing?: string;
-  /** Up arrow in an empty box: take the last queued message back to edit. True when it did. */
   onEditLastQueued?(): boolean;
-  /** Keep the text and files after sending, for a submit that can still fail. */
   keepText?: boolean;
-  /** Session whose terminal can add text here (see compose.ts). */
   appendFor?: string;
-  /** Key the box's draft is kept under while it is not shown; defaults to appendFor. */
   draft?: string;
-  /** Where attached files are stored: the host the prompt will run on. */
   target: UploadTarget;
-  /** Omit for text-only endpoints; the shared attachment control is disabled. */
   upload?(file: File, target: UploadTarget): Promise<Attachment>;
-  /** Speech to text on the host (`target`); dictation and voice mode use the
-   *  browser's own recognition without it. */
   transcribe?(audio: Blob, target: UploadTarget): Promise<string>;
-  /** Whether `transcribe` works for `target` (some connected host has it). */
   voiceReady?(target: UploadTarget): Promise<boolean>;
   maxLength?: number;
-  /** False leaves the draft in place when the endpoint rejects a submission. */
   onSubmit(text: string, attachments: Attachment[]): void | boolean | Promise<void | boolean>;
-  /** Hands-free voice mode for a session: what it has to say, numbered. */
   voice?: { scope: string; cue: { n: number; cue: Cue } | null; approval: boolean; carry?: boolean };
   settings?: { label: string; model: string; effort: string; full: boolean };
-  /** What the narrow box's setup button and popover are called: "Session setup" unless an agent's. */
   setupTitle?: string;
-  /** Agents an `@` offers. A message starting with one goes to it (the caller routes it). */
   mentions?: Agent[];
-  /** What a leading `@Name` does with this message, shown above the box; null says nothing. */
   mentionHint?(agent: Agent): string | null;
   skills?: { host: string; cwd: string; load: Actions["listSkills"] };
-  /** Opens the brief for a Claude design sub-session of this session. */
   onDesign?(): void;
   children: ReactNode;
 }) {
@@ -2351,23 +2205,16 @@ export function Composer(props: {
   const draftKey = props.draft ?? props.appendFor;
   const [kept] = useState(() => draftOf<ComposerDraft>(draftKey));
   const [text, setText] = useState(kept?.text ?? "");
-  // Parts of answers being replied to: cards above the text, each with its
-  // own comment, sent before the text (compose.ts).
   const [quotes, setQuotes] = useState<(Quote & { key: string })[]>(kept?.quotes ?? []);
-  // The card whose comment field takes the focus once it is on screen.
   const [focusQuote, setFocusQuote] = useState<string | null>(null);
-  // While they wait, the quoted parts are marked in the answers.
   useQuoteMarks(quotes);
-  // Terminal rows attached as context: cards too, sent as fenced blocks.
   const [snippets, setSnippets] = useState<(Snippet & { key: string })[]>(kept?.snippets ?? []);
   const [files, setFiles] = useState<PendingFile[]>(kept?.files ?? []);
   const [sending, setSending] = useState(false);
   const [dragging, setDragging] = useState(false);
-  // The upload under way or done for each file, and the target it went to.
   const uploads = useRef(kept?.uploads ?? new Map<string, Upload>());
   const picker = useRef<HTMLInputElement>(null);
   const targetKey = JSON.stringify(props.target);
-  // Start one line tall and grow with the text, up to a cap.
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (!props.appendFor) return;
@@ -2377,7 +2224,6 @@ export function Composer(props: {
       if (more.length) {
         const cards = more.map((q) => ({ ...q, key: newKey() }));
         setQuotes((q) => [...q, ...cards]);
-        // A new quote waits for its comment: its field, not the box, gets the caret.
         if (added.focusQuote) {
           setFocusQuote(cards[cards.length - 1].key);
           return;
@@ -2396,7 +2242,6 @@ export function Composer(props: {
       const el = area.current;
       if (!el) return;
       el.focus();
-      // After React writes the new value, put the caret at the end.
       requestAnimationFrame(() => {
         el.selectionStart = el.selectionEnd = el.value.length;
         el.scrollTop = el.scrollHeight;
@@ -2415,7 +2260,6 @@ export function Composer(props: {
 
   const settle = (key: string, entry: Upload) =>
     entry.promise.then(
-      // A newer upload of the same file (the host changed) owns the chip.
       () => uploads.current.get(key) === entry && patch(key, { state: "ready" }),
       (e) => uploads.current.get(key) === entry && patch(key, { state: "error", error: String(e?.message ?? e) }),
     );
@@ -2429,7 +2273,6 @@ export function Composer(props: {
     return promise;
   };
 
-  // A kept draft's uploads may have finished while its session was not shown.
   useEffect(() => {
     kept?.files.forEach((f) => {
       const u = uploads.current.get(f.key);
@@ -2467,11 +2310,9 @@ export function Composer(props: {
     const gone = files.find((f) => f.key === key);
     if (gone?.preview) URL.revokeObjectURL(gone.preview);
     setFiles((list) => list.filter((f) => f.key !== key));
-    // The clicked button is gone; Enter should still send.
     area.current?.focus();
   };
 
-  // Files go to the host the prompt runs on; picking another host re-sends them.
   useEffect(() => {
     files.forEach((f) => {
       const u = uploads.current.get(f.key);
@@ -2479,15 +2320,12 @@ export function Composer(props: {
     });
   }, [targetKey]);
 
-  // Previews are freed when the composer goes away, unless its session keeps
-  // them in a draft (then removing or sending the file frees them).
   const live = useRef(files);
   live.current = files;
   useEffect(() => () => !draftKey && live.current.forEach((f) => f.preview && URL.revokeObjectURL(f.preview)), []);
 
   const failed = files.some((f) => f.state === "error");
   const crowded = tooMany(files.length);
-  // Quotes alone can go, like files alone: "this" with the part pointed at.
   const canSend = (text.trim() !== "" || quotes.length > 0 || snippets.length > 0 || files.length > 0) && !failed && !crowded && !props.busy && !sending;
   const submit = async () => {
     const value = withQuotes(
@@ -2513,22 +2351,17 @@ export function Composer(props: {
         files.forEach((f) => f.preview && URL.revokeObjectURL(f.preview));
         uploads.current.clear();
         setFiles([]);
-        // Cleared here too: the box may have unmounted while the send waited on uploads.
         if (draftKey) keepDraft(draftKey, null);
       }
     } catch {
-      // The chip that failed says why.
     } finally {
       setSending(false);
     }
   };
-  // Dictation writes into the box; voice mode also sends after a pause.
   const textNow = useRef(text);
   textNow.current = text;
   const targetNow = useRef(props.target);
   targetNow.current = props.target;
-  // Speech-to-text on a host is used once a host says it has it; until then,
-  // and without one, the browser's own recognition is (useVoice).
   const [hostVoice, setHostVoice] = useState(false);
   const voiceTargetKey = `${props.target.host ?? ""}\n${props.target.sessionId ?? ""}`;
   useEffect(() => {
@@ -2536,8 +2369,6 @@ export function Composer(props: {
     let live = true;
     let tries = 0;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    // Asked again while no host has it: every second at first (the socket
-    // may still be opening), then once a minute.
     const check = () => {
       void props.voiceReady!(targetNow.current).then((ok) => {
         if (!live) return;
@@ -2564,7 +2395,6 @@ export function Composer(props: {
     transcribe: hostVoice && props.transcribe ? (audio) => props.transcribe!(audio, targetNow.current) : undefined,
   });
   const voiceOn = voice.mode.phase !== "off";
-  // `@` offers the agents; the pick replaces what was typed after it.
   const [caret, setCaret] = useState(0);
   const [pick, setPick] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -2623,7 +2453,6 @@ export function Composer(props: {
         return;
       }
       if (e.key === "Escape") {
-        // Only the list closes, not the page or the drawer behind it.
         e.preventDefault();
         e.stopPropagation();
         setDismissed(text);
@@ -2731,13 +2560,11 @@ export function Composer(props: {
               id={`mention-${a.id}`}
               role="option"
               aria-selected={i === pick}
-              // Keep the caret in the box while the pick is made.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(a)}
             >
               <AgentAvatar agent={a} size="sm" />
               <span className="mention-name">{a.name}</span>
-              {/* What gets typed, when it reads differently from the name. */}
               {handleOf(a) !== a.name && <span className="muted small mention-handle">@{handleOf(a)}</span>}
               {a.about && <span className="muted small mention-about">{a.about}</span>}
             </button>
@@ -2826,7 +2653,6 @@ export function Composer(props: {
             aria-label="Attach files"
             onChange={(e) => {
               addFiles(Array.from(e.currentTarget.files ?? []));
-              // Picking the same file again must fire a change.
               e.currentTarget.value = "";
             }}
           />
@@ -2876,8 +2702,6 @@ export function Composer(props: {
       {voice.error && (
         <div className="voice-error error-line small" role="alert">
           {voice.error}
-          {/* The app's window cannot listen; a browser can, and the app opens
-              it outside for this page. */}
           {voice.unavailable && voice.away && (
             <a className="voice-away" href={location.href} target="_blank" rel="noopener noreferrer">
               {voice.away}
@@ -2895,7 +2719,6 @@ const VOICE_PHASE: Record<string, string> = {
   speaking: "Reading aloud",
 };
 
-/** Voice mode's state over the reply box, with the ways out of it. */
 function VoiceBar({ state, phase, canSpeak, onStop, onEnd }: { state: string; phase: string; canSpeak: boolean; onStop(): void; onEnd(): void }) {
   return (
     <div className={`voice-bar voice-${phase}`}>
@@ -2917,10 +2740,6 @@ function VoiceBar({ state, phase, canSpeak, onStop, onEnd }: { state: string; ph
   );
 }
 
-/** A quote waiting in the reply box: two lines, More shows the rest. A
- *  quote of an answer (not terminal output) has its own comment field, so
- *  each comment goes with its part; numbered when there are several, as the
- *  marks in the answers are. */
 function QuoteCard(props: {
   text: string;
   label?: string;
@@ -2930,9 +2749,7 @@ function QuoteCard(props: {
   focus?: boolean;
   onFocused?(): void;
   onNote?(note: string): void;
-  /** Scroll the quoted part of the answer into view. */
   onShow?(): void;
-  /** Enter in the comment: back to the reply box. */
   onDone?(): void;
   onSend?(): void;
   onRemove(): void;
@@ -2951,7 +2768,6 @@ function QuoteCard(props: {
     field.current?.focus();
     props.onFocused?.();
   }, [props.focus]);
-  // The comment grows with its text, up to a few lines.
   useLayoutEffect(() => {
     const el = field.current;
     if (!el) return;
@@ -3007,9 +2823,6 @@ function QuoteCard(props: {
   );
 }
 
-/** The quoted parts waiting in a reply box, marked in the answers they came
- *  from (CSS Custom Highlight API, where the browser has it). One box shows
- *  at a time, so one name serves. */
 function useQuoteMarks(quotes: { range?: Range }[]) {
   useEffect(() => {
     const css = (globalThis as any).CSS;
@@ -3022,7 +2835,6 @@ function useQuoteMarks(quotes: { range?: Range }[]) {
   }, [quotes]);
 }
 
-/** Bring a quoted part of an answer into view. */
 function showQuoted(range: Range) {
   if (!range.startContainer.isConnected) return;
   const el = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
@@ -3054,8 +2866,6 @@ function PendingChip({ file, onRemove }: { file: PendingFile; onRemove(): void }
   );
 }
 
-/** An attachment of a sent prompt. Images load their bytes from the
- *  session's host; other files show their name, with the path on hover. */
 function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(a: Attachment): Promise<string> }) {
   const image = isInlineImage(a.mime);
   const gallery = useContext(SessionImages);
@@ -3091,16 +2901,10 @@ function SentAttachment({ attachment: a, load }: { attachment: Attachment; load(
   );
 }
 
-/* ---------- new session ---------- */
-
-/** The New session box's draft key: it has no session yet (compose.ts). */
 const NEW_TASK_DRAFT = "new";
 
 function NewSession({ state, actions, parent, onUsageAccount }: { state: State; actions: Actions; parent?: SessionMeta; onUsageAccount(account: UsageAccount): void }) {
-  // Where the session runs. A remote host can be picked only while connected.
   const [host, setHost] = useState(() => parent ? hostOf(parent) : loadHost());
-  // A configured host stays selected while reconnecting. Never silently send
-  // a remote task to another machine because its connection briefly dropped.
   const target = parent ? hostOf(parent) : host === "local" || !state.connected || state.hosts.some((h) => h.id === host) ? host : "local";
   const draftKey = parent ? `new:${parent.id}` : NEW_TASK_DRAFT;
   const online = hostOnline(state, target);
@@ -3114,8 +2918,6 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
   const [speed, setSpeed] = useState(STANDARD_SPEED.id);
   const tiers = choice.engine === "codex" ? models.codex?.find((model) => model.id === choice.model)?.serviceTiers : undefined;
   const serviceTier = tiers?.length ? tiers.find((tier) => tier.id === speed)?.id ?? STANDARD_SPEED.id : undefined;
-  // The account per engine on this host, remembered like the model. One that
-  // was removed meanwhile falls back to Default.
   const accounts = accountsOn(state, target);
   const [picked, setPicked] = useState<Record<string, string>>({});
   const pickKey = (engine: Engine) => `yard.account.${target}.${engine}`;
@@ -3129,7 +2931,6 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
   const pickAccount = (engine: Engine, id: string) => {
     localStorage.setItem(pickKey(engine), id);
     setPicked({ ...picked, [pickKey(engine)]: id });
-    // Picking an account under the other engine means running on it.
     const next = engine === choice.engine ? null : choiceOnEngine(models, engine, choice.effort);
     if (next) choose(next);
   };
@@ -3139,15 +2940,9 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
   });
   const [cwd, setCwd] = useState(() => parent?.repo || parent?.cwd || loadFolder(target));
   const previousTarget = useRef(target);
-  // What the worktree is cut from; empty means the folder's current branch.
   const [base, setBase] = useState<string | null>(null);
-  // From send until yardd answers. On success this page is replaced by the
-  // session; on failure the task stays in the box so nothing is retyped.
   const [pending, setPending] = useState(false);
   useEffect(() => setPending(false), [state.errorCount, state.connected]);
-  // The box keeps a half-typed task while another page is open (keepText
-  // leaves it in place after Send). Leaving while the create is in flight
-  // means the session took it: the reply opened it, so drop the draft.
   const sent = useRef(false);
   sent.current = pending;
   useEffect(
@@ -3158,7 +2953,6 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
     },
     [draftKey],
   );
-  // Models and the home folder arrive after the first render, and differ per host.
   useEffect(() => {
     const changed = previousTarget.current !== target;
     if (changed) choicePicked.current = false;
@@ -3171,19 +2965,14 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
     previousTarget.current = target;
   }, [models, target, workspace]);
 
-  // Recent picks first, then the folders of this host's sessions. A worktree
-  // session counts as the repository it was cut from.
   const recent = useMemo(() => {
     const fromSessions = Object.values(state.sessions)
-      // Agents' conversations run in the agents' own folders, not projects.
       .filter((s) => hostOf(s) === target && !s.agent && !isAgentHome(s.cwd))
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map((s) => s.repo || s.cwd);
     return [...new Set([...readRecent(target), ...fromSessions])].slice(0, 12);
   }, [state.sessions, target]);
 
-  // Every session in a repository gets a worktree, so the branches tell
-  // whether this folder is one and what it can start from.
   const branchList = state.branches[branchKey(target, cwd)];
   useEffect(() => {
     if (!cwd || !online) return;
@@ -3193,7 +2982,6 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
   const isRepo = !!branchList?.current;
   const inheritedBase = parent?.repo === cwd && parent?.branch && branchList?.branches?.includes(parent.branch) ? parent.branch : "";
   const startBase = base ?? inheritedBase;
-  // A remembered folder can be deleted since; Send would only be refused.
   const gone = !!branchList?.missing;
 
   const start = async (text: string, attachments: Attachment[]) => {
@@ -3201,12 +2989,10 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
       setLoggingIn(true);
       return;
     }
-    // The same for connectors: the page where each service is signed in.
     if (/^\/connect\s*$/.test(text.trim()) && !attachments.length) {
       actions.go({ page: "connectors" });
       return;
     }
-    // "@Reviewer look at #12" goes to the agent's chat, not a new session.
     const routed = parent ? null : leadingMention(text, state.agents);
     if (routed) {
       if (!routed.rest && !attachments.length) return false;
@@ -3286,7 +3072,6 @@ function NewSession({ state, actions, parent, onUsageAccount }: { state: State; 
             <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={startBase} onChange={setBase} />
           )}
           <span className="spacer" />
-          {/* Send is disabled until the host is back; say why rather than leave it grey. */}
           {target !== "local" && !online ? (
             <span className="muted small">{hostName(state, target)} is offline</span>
           ) : cwd && branchList && (gone ? (
@@ -3314,7 +3099,6 @@ const BRANCH = "M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 21a3 3 0 1 0 0-6 3 3
 const LAPTOP = "M4 5h16v11H4ZM2 20h20";
 const CHECK = "M5 12l5 5 9-11";
 
-/** Close an open menu on Escape, wherever focus is. */
 export function useEscape(open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return;
@@ -3324,7 +3108,6 @@ export function useEscape(open: boolean, close: () => void) {
   }, [open]);
 }
 
-/** A button under the prompt box that opens a menu below it. */
 function ChipMenu(props: {
   icon: ReactNode;
   label: ReactNode;
@@ -3395,7 +3178,6 @@ export function HostPicker(props: { state: State; value: string; onChange(host: 
   );
 }
 
-/** The desktop app's window exposes Tauri's IPC; a plain browser does not. */
 const tauriInvoke = (): ((cmd: string, args: object) => Promise<unknown>) | undefined =>
   (window as any).__TAURI__?.core?.invoke;
 
@@ -3403,19 +3185,15 @@ const parentOf = (path: string) => (path.lastIndexOf("/") <= 0 ? "/" : path.slic
 const joinPath = (dir: string, name: string) => (dir.endsWith("/") ? dir + name : `${dir}/${name}`);
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1) || path;
 
-/** Recent folders, a search that browses the host's folders as a path is
- *  typed, and the Finder dialog when the session runs on this Mac. */
 export function FolderPicker(props: {
   host: string;
   home: string;
-  /** The folder whose subfolders are offered first: the host's projects. */
   workspace: string;
   value: string;
   recent: string[];
   dirs: State["dirs"];
   listDirs(path: string, host: string): void;
   onChange(path: string): void;
-  /** Shown when no folder is chosen. */
   placeholder?: string;
 }) {
   const { host, home, workspace, value, recent } = props;
@@ -3430,8 +3208,6 @@ export function FolderPicker(props: {
     }
   }, [open]);
 
-  // A query starting with / or ~ is a path: list the folder it ends in and
-  // match the last segment against its subfolders.
   const browsing = query.startsWith("/") || query.startsWith("~");
   const expanded = query.replace(/^~(?=\/|$)/, home);
   const dir = browsing ? (expanded.endsWith("/") ? expanded.replace(/(.)\/+$/, "$1") : parentOf(expanded)) : "";
@@ -3443,7 +3219,6 @@ export function FolderPicker(props: {
     return () => clearTimeout(timer);
   }, [open, browsing, dir, host]);
 
-  // Without a path typed, the workspace's folders are listed under the recent ones.
   const projects = props.dirs[branchKey(host, workspace)];
   useEffect(() => {
     if (open && workspace) props.listDirs(workspace, host);
@@ -3457,14 +3232,10 @@ export function FolderPicker(props: {
         .filter((d) => d.name.toLowerCase().startsWith(lower) && (lower.startsWith(".") || !d.name.startsWith(".")))
         .slice(0, 200)
         .map((d) => ({ path: joinPath(dir, d.name), name: d.name, detail: "", git: d.git, browse: true }));
-      // The folder typed so far is itself a choice, unless yardd says it is not a folder there.
       const self = !stem && dir && !listing?.missing && !listing?.file && !listing?.error ? [{ path: dir, name: `Use ${tilde(dir, home)}`, detail: "" }] : [];
       return [...self, ...children];
     }
     const lower = query.toLowerCase();
-    // A recent folder is browsable like any other, so Tab on the highlighted
-    // one opens it instead of moving focus out of the search. Its git flag
-    // comes from the workspace listing it would otherwise appear in.
     const gitIn = new Map((projects?.dirs ?? []).map((d) => [joinPath(workspace, d.name), d.git]));
     const recents = recent
       .filter((p) => p.toLowerCase().includes(lower))
@@ -3565,7 +3336,6 @@ export function FolderPicker(props: {
         {browsing && listing?.missing && <div className="picker-empty">{tilde(listing.missing, home)} doesn’t exist.</div>}
         {browsing && listing?.file && <div className="picker-empty">{tilde(listing.file, home)} is a file, not a folder.</div>}
         {browsing && listing?.error && <div className="picker-empty">{listing.error}</div>}
-        {/* Only a typed last segment can leave this list empty ("Use <dir>" is offered otherwise); say why Enter does nothing. */}
         {browsing && listing && !listing.error && !listing.missing && !listing.file && rows.length === 0 && (
           <div className="picker-empty">
             No folder in {tilde(dir, home)} starts with “{stem}”.
@@ -3593,7 +3363,6 @@ export function FolderPicker(props: {
   );
 }
 
-/** What the new worktree is cut from. */
 export function BranchPicker(props: { current: string; branches: string[]; value: string; onChange(base: string): void }) {
   const { current, value } = props;
   const [open, setOpen] = useState(false);
@@ -3636,25 +3405,16 @@ export function BranchPicker(props: { current: string; branches: string[]; value
   );
 }
 
-/* ---------- session ---------- */
-
-/** The texts a thread draws with Slack's markup: an agent's answers (it writes
- *  `<@U0123>` when it means a person, because Slack does), and what came in
- *  from Slack (a watched notice's messages are escaped inside its tags). */
 function slackTextsOf(item: Item): string[] {
   if (item.kind === "assistant") return [item.text];
   if (item.kind !== "user" || item.origin?.kind !== "slack") return [];
   return item.origin.watched ? (watchedNotice(item.text)?.messages.map((m) => m.text) ?? []) : [item.text];
 }
 
-/** The ids a thread asks names for: Slack's own mentions in an answer, and the
- *  flattened ones a watched message's words carry. */
 function slackMentionIds(texts: string[], flat: boolean): string[] {
   return texts.flatMap((t) => mentionedIds(t, flat));
 }
 
-/** Slack members by id, for the thread's mentions: the ids it draws are asked
- *  of yardd once each (`slack.people`), and kept as the answers come. */
 function useSlackNames(items: Item[], agentId: string | undefined, actions: Actions): Record<string, string> {
   const [names, setNames] = useState<Record<string, string>>({});
   const asked = useRef(new Set<string>());
@@ -3709,8 +3469,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const thread = state.threads[meta.id];
   const items = thread?.items ?? [];
   const imageSession = useMemo(() => ({ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, images: sessionImages(items) }), [meta.id, meta.engine, actions, items]);
-  // A Slack mention shows the person, not their id: the ids the thread draws,
-  // resolved once each (slack.people).
   const slackNames = useSlackNames(items, meta.agent ?? undefined, actions);
   const changes = state.changes[meta.id];
   const busy = meta.status === "running" || meta.status === "needs_approval";
@@ -3718,7 +3476,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const online = hostOnline(state, host);
   const models = modelsOn(state, host);
 
-  // Stick to the bottom while new items arrive, unless the user scrolled up.
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
   const lastTop = useRef(0);
@@ -3726,10 +3483,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     const el = scroller.current;
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [items]);
-  // Not only new items move the bottom: the Working line appears with the
-  // status (sent just after the event), thumbnails load, the reply box grows
-  // with queued messages and cards. While pinned, any change in the
-  // thread's height or the visible area keeps the bottom in view.
   useEffect(() => {
     const el = scroller.current;
     const column = el?.firstElementChild;
@@ -3743,14 +3496,11 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     return () => watch.disconnect();
   }, []);
 
-  // The working tree has probably changed whenever a turn ends.
   const last = useRef(meta.status);
   useEffect(() => {
     if (last.current !== "idle" && meta.status === "idle") actions.loadChanges(meta.id);
     last.current = meta.status;
   }, [meta.status]);
-  // What voice mode says when the session reaches a new moment (voice.ts).
-  // What is already there when the session opens is not news.
   const said = useMemo(() => voiceCue(items), [items]);
   const saidKey = useRef(said?.key);
   const [cue, setCue] = useState<{ n: number; cue: Cue } | null>(null);
@@ -3766,7 +3516,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const handoffs = useMemo(() => handoffLinks(items, meta, state.sessions), [items, meta, state.sessions]);
   const lastItem = items[items.length - 1];
   const working = meta.status === "running" && !(lastItem?.kind === "assistant" && lastItem.streaming);
-  // The open turn's start, from yardd's clock.
   const turnStart = useMemo(() => {
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
@@ -3774,12 +3523,10 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     }
     return null;
   }, [items]);
-  // Files go to the session's own host, through the hub for a remote one.
   const uploadTarget = useMemo<UploadTarget>(() => ({ sessionId: meta.id }), [meta.id]);
   const [loggingIn, setLoggingIn] = useState(false);
   const accounts = accountsOn(state, host);
   const sessionAccount = accountLabel(accounts, meta);
-  // The engines' own /login cannot run inside a session; the app's does it.
   const place = state.slack?.places?.find((p) => p.sessionId === meta.id);
   const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
@@ -3791,23 +3538,15 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   const rows = useMemo(() => layout(items, running, mate), [items, running, mate]);
   const hasLiveWork = working && rows.some((r) => (r.type === "work" && r.live) || (r.type === "activity" && !!r.live));
   const paint = agent && matePaint(agent.color);
-  // A conversation an agent left behind when it moved: read, not answered.
   const sharedDm = agent?.chat === meta.id && state.slack?.agentApps?.[agent.id]?.ownerDmSync;
-  // Its Slack DM is this conversation: seen here, it is read in his Slack too.
   const mateDm = sharedDm ? state.slackInbox.find((c) => mateOfDm(c, [agent], state.slack?.agentApps) === agent.id) : undefined;
   useEffect(() => {
     if (mateDm && mateDm.unread > 0 && mateDm.lastTs > mateDm.lastRead) actions.slackRead(mateDm.team, mateDm.id, mateDm.lastTs);
   }, [mateDm?.team, mateDm?.id, mateDm?.lastTs, mateDm?.unread]);
   const earlier = !!agent && (isEarlierConversation(agent, meta.id) || (!!place && host !== agentHost(agent)));
-  // The agents live on the hub: a remote session's box offers them only in
-  // an agent's own conversation.
   const mentionable = host === "local" || !!agent;
-  // In an agent's conversation the box's pickers are the agent's: a pick
-  // saves it, and the conversation follows (agents.rs `follow`).
   const agentEdit = useAgentSave(actions, earlier ? undefined : agent?.id);
   const agentMove = useAgentMove(state, earlier ? undefined : agent, agentEdit.save);
-  // An agent in its own folder has no project: no terminal, subagents or
-  // processes to show.
   const noPane = !!agent && !agent.cwd;
   const [artifactTab, setArtifactTab] = useState<{ id: string; nonce: number } | null>(null);
   const [canvas, setCanvas] = useState(false);
@@ -3836,8 +3575,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     setArtifactTab((tab) => ({ id, nonce: (tab?.nonce ?? 0) + 1 }));
     if (wide) setWorkspaceCollapsed(false);
   };
-  // A design session is for its frames: on a wide screen it opens on them,
-  // once. On a phone the card in the thread opens them.
   const designOpened = useRef<string | null>(null);
   const hasDesign = meta.kind === "design" && items.some((item) => item.kind === "artifact" && item.artifact.id === "design");
   useEffect(() => {
@@ -3845,8 +3582,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     designOpened.current = meta.id;
     openArtifact("design");
   }, [hasDesign, wide, meta.id]);
-  // A file link opens the file in the workspace; where there is none (an
-  // agent with no folder), it downloads.
   const [openedFile, setOpenedFile] = useState<{ path: string; nonce: number } | null>(null);
   const [designing, setDesigning] = useState(false);
   useEffect(() => setOpenedFile(null), [meta.id]);
@@ -3883,27 +3618,22 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
       setLoggingIn(true);
       return;
     }
-    // The same for connectors: the page where each service is signed in.
     if (/^\/connect\s*$/.test(text.trim()) && !attachments.length) {
       actions.go({ page: "connectors" });
       return;
     }
-    // A reply that starts with another agent's @Name goes to that agent's chat.
     const routed = mentionable ? leadingMention(text, state.agents) : null;
     if (routed && routed.agent.id !== agent?.id) {
       if (!routed.rest && !attachments.length) return false;
       const r = await actions.askAgent(routed.agent.id, routed.rest, attachments.map((a) => a.id));
       return r.error ? false : undefined;
     }
-    // What you just sent is what you want to see: back to the bottom.
     pinned.current = true;
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
     actions.send(meta.id, text, attachments.map((a) => a.id));
   };
   const toAgent = (other: Agent) => (other.id === agent?.id ? null : `Goes to ${other.name}, not this ${agent ? "conversation" : "session"}`);
-  // Whose answers these are: the agent's face and name over each turn's answer,
-  // or just the hour in a session with no agent.
   const answerKeys = useMemo(() => {
     const keys = new Set<string>();
     let waiting = false;
@@ -3916,12 +3646,8 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     }
     return keys;
   }, [items, agent?.id]);
-  // The answer being written now: its face looks busy.
   const lastAnswerKey = useMemo(() => [...answerKeys].pop(), [answerKeys]);
   const loadAttachment = (a: Attachment) => actions.attachmentUrl(meta.id, a);
-  // Start anyway is out: hold the button until the session leaves the queue or
-  // yardd refuses, or a double click sends a second startNow that yardd
-  // answers with "this session is not queued".
   const [starting, setStarting] = useState(false);
   useEffect(() => setStarting(false), [meta.status, state.errorCount, state.connected]);
   const renderItem = (item: Item) => (
@@ -3940,13 +3666,11 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
     ) : item.kind === "design_handback" ? (
       <HandbackCard h={item.handback} meta={meta} actions={actions} />
     ) : item.kind === "note" && item.session && state.sessions[item.session]?.kind === "design" && state.sessions[item.session]?.parent === meta.id ? (
-      // The design this session started, live: its note becomes its card.
       <>
         <div className="note design-started"><EngineIcon engine="claude" size={13} /> You started a Claude design sub-session.</div>
         <DesignLive child={state.sessions[item.session]!} state={state} actions={actions} />
       </>
     ) : item.kind === "user" && (item.origin?.kind === "connector" || item.origin?.kind === "design") ? null : (
-    // ^ yardd's own word to the agent that the card was answered: the card says it.
     <ItemView
       item={item}
       link={handoffs[item.key]}
@@ -4099,8 +3823,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
             )}
             {working && !hasLiveWork && <LiveActivity entries={[]} since={turnStart} actor={actor} showWaitingRows={!mate} />}
             {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
-            {/* The turn is over but subagents it started still work (yardd's
-                `background`): said here, not only on the sidebar row. */}
             {!busy && !!meta.background?.length && (
               <LiveActivity
                 entries={[]}
@@ -4153,8 +3875,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
           )}
           {plan?.kind === "artifact" && <TodoProgress reference={plan.artifact} actions={actions} onOpen={openArtifact} />}
           <Composer
-            // yardd refuses a message to a queued session, so Send stays disabled:
-            // say why instead of a "Reply" that silently does nothing.
             placeholder={!online ? "Offline" : meta.status === "queued" ? "Queued: Start anyway to reply" : busy ? "Queue a message for the mate" : agent ? `Reply to ${agent.name}` : "Reply"}
             mentions={mentionable ? state.agents : undefined}
             mentionHint={toAgent}
@@ -4177,7 +3897,6 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
             voice={voice}
             settings={agent ? agentSettings(state, agent) : setupSettings(modelName(models, meta.engine, meta.model), accountName(accounts, meta.engine, accountOf(meta)), shownEffort(models, meta.engine, meta.model, meta.effort), meta.permission)}
             setupTitle={agent ? "Mate setup" : undefined}
-            // A design session designs itself; a mate's chat has its own ways.
             onDesign={!agent && meta.kind !== "design" && online ? () => setDesigning(true) : undefined}
           >
             {agent ? (
@@ -4224,13 +3943,8 @@ function SessionView({ meta, state, actions, before, embedded, draggedSession }:
   );
 }
 
-/** Deleting asks for a second click; the ask lapses after a few seconds. A
- *  session in a worktree yardd made can take its worktree with it. */
 function DeleteButton({ worktree, onConfirm }: { worktree: boolean; onConfirm(removeWorktree: boolean): void }) {
   const [armed, setArmed] = useState(false);
-  // The second click of a double click lands on the ask the first one just
-  // opened ("Delete and remove worktree", in a worktree session). It is not an
-  // answer: the ask stays up. A separate click, however quick, still answers.
   const answer = (e: { detail: number }, removeWorktree?: boolean) => {
     if (e.detail >= 2) return;
     onConfirm(removeWorktree ?? false);
@@ -4243,8 +3957,6 @@ function DeleteButton({ worktree, onConfirm }: { worktree: boolean; onConfirm(re
   if (worktree && armed) {
     return (
       <>
-        {/* A phone's bar has room for both choices only with short labels,
-            and only once its other controls step aside (bar-armed in styles.css). */}
         <button className="btn-text bar-choice bar-armed" onClick={(e) => answer(e, false)}>
           <span className="label-wide">Delete session</span>
           <span className="label-narrow">Delete</span>
@@ -4257,20 +3969,12 @@ function DeleteButton({ worktree, onConfirm }: { worktree: boolean; onConfirm(re
     );
   }
   return (
-    // The button keeps its one line beside the title. Armed, it is a bar-armed
-    // choice too: on a phone the side controls step aside so the title shows
-    // which session is about to go.
     <button className={armed ? "btn-text bar-choice bar-armed" : "btn-text bar-choice"} onClick={(e) => (armed ? answer(e) : setArmed(true))}>
       {armed ? "Delete session?" : "Delete"}
     </button>
   );
 }
 
-/**
- * Comment on part of an answer: selecting text inside one agent answer shows
- * a Comment button over the selection, which adds it to the reply box as a
- * quote card with its own comment field, and marks it in the answer.
- */
 function QuoteReply({ sessionId }: { sessionId: string }) {
   const [at, setAt] = useState<{ left: number; top: number; below: boolean; text: string; range: Range } | null>(null);
   useEffect(() => {
@@ -4279,15 +3983,12 @@ function QuoteReply({ sessionId }: { sessionId: string }) {
       const sel = document.getSelection();
       const box = sel && !sel.isCollapsed && sel.rangeCount > 0 ? answerOf(sel.anchorNode) : null;
       const text = sel?.toString() ?? "";
-      // One answer at a time: a selection that runs into a prompt or a tool call is not a quote.
       if (!box || box !== answerOf(sel!.focusNode) || !text.trim()) return setAt(null);
       const r = sel!.getRangeAt(0).getBoundingClientRect();
-      // Touch screens put their own copy menu above a selection; go below it.
       const below = r.top < 48 || window.matchMedia("(hover: none)").matches;
       setAt({ left: Math.min(Math.max(r.left + r.width / 2, 48), window.innerWidth - 48), top: below ? r.bottom : r.top, below, text, range: sel!.getRangeAt(0).cloneRange() });
     };
     document.addEventListener("selectionchange", update);
-    // The button is fixed to the window; the thread scrolls under it.
     window.addEventListener("scroll", update, true);
     window.addEventListener("resize", update);
     return () => {
@@ -4301,7 +4002,6 @@ function QuoteReply({ sessionId }: { sessionId: string }) {
     <button
       className={`btn quote-reply${at.below ? " below" : ""}`}
       style={{ left: at.left, top: at.top }}
-      // Keep the selection: a mousedown on a button would clear it before the click.
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => {
         quoteInComposer(sessionId, at.text, at.range);
@@ -4316,11 +4016,6 @@ function QuoteReply({ sessionId }: { sessionId: string }) {
   );
 }
 
-/**
- * Messages sent while a turn runs, as in Claude Code: the agent reads them at
- * its next step, in the same turn (OpenCode and Grok: in the next turn). Edit takes one back into the reply box;
- * Stop gives them all back. After a failed turn they go with the next message.
- */
 function PendingList({ pending, busy, hint, onSteer, onEdit, onRemove }: {
   pending: PendingMessage[];
   busy: boolean;
@@ -4354,10 +4049,7 @@ function PendingList({ pending, busy, hint, onSteer, onEdit, onRemove }: {
   );
 }
 
-/** `> ` lines in your own message show as quotes, not as `>` characters.
- *  Your text stays text: only the quote lines are picked out. */
 function BubbleText({ text }: { text: string }) {
-  // Comments on parts of answers: each part with its comment under it.
   const commented = splitComments(text);
   if (commented) {
     const rest = commented.text.replace(/^\n+/, "");
@@ -4380,8 +4072,6 @@ function BubbleText({ text }: { text: string }) {
       </div>
     );
   }
-  // Attached terminal output arrives as fenced blocks: shown as code, the
-  // text around them as before.
   const blocks = fenceSegments(text);
   if (blocks.length === 1 && !blocks[0].code) return <QuotedText text={text} />;
   return (
@@ -4417,7 +4107,6 @@ function QuotedText({ text, block }: { text: string; block?: boolean }) {
   );
 }
 
-/** A hand-off brief can run to hundreds of lines; fold long messages. */
 const FOLD_LINES = 12;
 
 function UserBubble({ text }: { text: string }) {
@@ -4439,7 +4128,6 @@ function UserBubble({ text }: { text: string }) {
   );
 }
 
-/** Preformatted text with Copy beside it: code, commands' output. */
 export function CopyBlock({ text, className, label = "Copy" }: { text: string; className: string; label?: string }) {
   return (
     <div className={`copy-block ${className}-block`}>
@@ -4454,7 +4142,6 @@ type OnDecide = (requestId: string, decision: "allow" | "allow_always" | "deny",
 export function ApprovalCard({ item, onDecide, asker }: {
   item: Extract<Item, {kind: "approval"}>;
   onDecide: OnDecide;
-  /** Who asks a question: "Claude", "Codex". */
   asker?: string;
 }) {
   if (item.questions?.length) return <QuestionCard item={item} questions={item.questions} onDecide={onDecide} asker={asker ?? "The mate"} />;
@@ -4497,9 +4184,6 @@ export function ApprovalCard({ item, onDecide, asker }: {
 );
 }
 
-/** The agent asks the user to choose (Claude's AskUserQuestion, Codex's
- *  request_user_input): choose, or type your own, then Send. Skip tells it the
- *  user chose not to answer. The agent's text: React text only. */
 function QuestionCard({ item, questions, onDecide, asker }: {
   item: Extract<Item, {kind: "approval"}>;
   questions: Question[];
@@ -4597,10 +4281,6 @@ export function QueueNotice({ reason, starting, onStart }: {reason: string; star
   );
 }
 
-/* ---------- a watched channel's notice ---------- */
-
-/** Where a notice's link goes: Slack's own page when it is one, else the host
- *  that serves it. Only an http(s) address is a link. */
 function noticeLink(url: string): { href: string; label: string } | null {
   const href = webHref(url);
   if (!href) return null;
@@ -4612,10 +4292,6 @@ function noticeLink(url: string): { href: string; label: string } | null {
   }
 }
 
-/** A watched channel's notice reads as the messages Slack showed: who wrote
- *  it, when, and what it said. yardd hands it to the agent as `<watched>` tags
- *  so it treats them as data (slack.rs `watched_text`); the tags are not for
- *  him to read, and a message of his own is never one. */
 function WatchedNotice({ notice, names }: { notice: NonNullable<ReturnType<typeof watchedNotice>>; names: Record<string, string> }) {
   return (
     <div className="watched-notice">
@@ -4644,26 +4320,19 @@ function WatchedNotice({ notice, names }: { notice: NonNullable<ReturnType<typeo
   );
 }
 
-/** A message's hour, on the reader's clock (`14:32`). */
 const hourOf = (at: number) => new Date(at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 function ItemView(props: {
   item: Item;
-  /** For a hand-off note: the session on the other side. */
   link?: string;
   onOpen(sessionId: string): void;
-  /** The session is still waiting in the queue. */
   queued: boolean;
-  /** Start anyway was clicked and yardd has not answered yet. */
   starting: boolean;
   loadAttachment(a: Attachment): Promise<string>;
   onStart(): void;
   onDecide: OnDecide;
-  /** Who asks a question card's questions: "Claude", "Codex". */
   asker?: string;
-  /** Whose face goes on a message from another agent. */
   agents: Agent[];
-  /** Slack members by id: a mention in an answer or a notice reads as the person. */
   names?: Record<string, string>;
   mate?: boolean;
 }) {
@@ -4736,7 +4405,6 @@ function ItemView(props: {
       );
     case "approval":
       return <ApprovalCard item={item} onDecide={onDecide} asker={props.asker} />;
-    // Drawn by the thread itself (ConnectCard, DesignCard): they need the session.
     case "connector":
     case "design":
       return null;
@@ -4746,8 +4414,6 @@ function ItemView(props: {
       return props.queued ? <QueueNotice reason={item.reason} starting={props.starting} onStart={props.onStart} /> : <div className="queued-line">Was queued: {item.reason}.</div>;
   }
 }
-
-/* ---------- diffs ---------- */
 
 function DiffLines({ diff }: { diff: string }) {
   const lines = diff.replace(/\n$/, "").split("\n");
@@ -4788,7 +4454,6 @@ function WorkPane({
   items: Item[];
   closeButton: RefObject<HTMLButtonElement | null>;
   onClose(): void;
-  /** A file a link opened: its tab shows while it is open. */
   file: { path: string; nonce: number } | null;
   onOpenFile(path: string): Promise<string | null>;
   onCloseFile(): void;
@@ -4895,14 +4560,9 @@ function WorkPane({
   );
 }
 
-/* ---------- markdown (rendered as elements, never as HTML) ---------- */
-
 const WEB_URL = /https?:\/\/(?:[^\s<>()\[\]{}"`']|\([^\s<>()]*\))+/;
 const INLINE = new RegExp(`(${[/\[`?[^\]`]+`?\]\([^)]+\)/.source, /`[^`]+`/.source, /\*\*[^*]+\*\*/.source, PR_URL_SOURCE, WEB_URL.source].join("|")})`, "gi");
 
-/** A link to a file on the session's host. Clicking opens it in the
- *  workspace; a failure to download one where there is no workspace shows
- *  next to the link. */
 function FileLink({ path, label }: { path: string; label: string }) {
   const open = useContext(FileLinks);
   const [busy, setBusy] = useState(false);
@@ -4945,10 +4605,6 @@ function webHref(raw: string): string | null {
   }
 }
 
-/** Slack writes a mention of a person as `<@U0123ABCD>`; an agent's answer is
- *  posted to Slack as it is, so the thread must not show the id. The names
- *  come from yardd (`slack.people`), and a member it could not name reads as
- *  "someone", never as an id. */
 function mentions(text: string, names: Record<string, string>): ReactNode[] {
   return mentionParts(text).map((part, i) =>
     "text" in part ? (
@@ -4986,7 +4642,6 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
   });
 }
 
-/** Wide tables scroll sideways in their own box, not the whole thread. */
 function MdTableView({ table }: { table: MdTable }) {
   const cls = (k: number) => (table.align[k] ? `align-${table.align[k]}` : undefined);
   return (
@@ -5017,8 +4672,6 @@ function MdTableView({ table }: { table: MdTable }) {
   );
 }
 
-/** An agent's answer, as Markdown. `names`: Slack members by id, so a mention
- *  it wrote for Slack (`<@U0123>`) reads as the person, in the thread too. */
 export function Markdown({ text, quotable, names }: { text: string; quotable?: boolean; names?: Record<string, string> }) {
   const blocks = fencedBlocks(text);
   return (
@@ -5085,8 +4738,6 @@ export function Markdown({ text, quotable, names }: { text: string; quotable?: b
   );
 }
 
-/* ---------- hosts ---------- */
-
 function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return <div className="muted small">Collecting CPU history.</div>;
   const points = values
@@ -5099,10 +4750,8 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
-/** `8` or `0.2`, without a trailing `.0`. */
 const gbLimit = (bytes: number) => String(Number((bytes / 1024 ** 3).toFixed(1)));
 
-/** The queue policy belongs with system capacity, not the session list. */
 function QueuePolicy({ host }: { host: Host }) {
   const limits = host.limits;
   if (!limits) return null;
@@ -5127,8 +4776,6 @@ function hostState(state: State, id: string): HostState {
 }
 const HOST_STATE_LABEL: Record<HostState, string> = { ok: "Healthy", busy: "Under pressure", down: "Offline", connecting: "Connecting" };
 
-/** yardd passes on what ssh or the socket said; turn the usual ones into
- *  what to do about it. The raw text stays available under Details. */
 function explainHostError(entry: HostEntry): { title: string; hint?: ReactNode; install?: boolean } {
   const err = entry.error ?? "";
   const dest = entry.destination ?? "";
@@ -5153,7 +4800,6 @@ function explainHostError(entry: HostEntry): { title: string; hint?: ReactNode; 
   return { title: err || "Not connected." };
 }
 
-/** An engine that cannot run here yet: not installed, or not logged in. */
 function EngineNotice({ state, host, engine, account = DEFAULT_ACCOUNT, onLogin }: { state: State; host: string; engine: Engine; account?: string; onLogin(): void }) {
   const st = account === DEFAULT_ACCOUNT ? state.engines[host]?.[engine] : state.engines[host]?.accounts?.[account];
   if (!st || (st.installed && st.loggedIn !== false)) return null;
@@ -5181,21 +4827,15 @@ function EngineNotice({ state, host, engine, account = DEFAULT_ACCOUNT, onLogin 
   );
 }
 
-/** Runs an engine's login on a host. Codex: open a link and enter a code
- *  there. Claude Code: open a link, sign in, paste the code it shows here. */
 function LoginDialog(props: { state: State; actions: Actions; host: string; engine: Engine; account?: string; onClose(): void }) {
   const { state, actions, host, engine, onClose } = props;
   const account = props.account ?? DEFAULT_ACCOUNT;
-  // Which login this is, when the engine has several: "Claude Code (Work)".
   const which = account === DEFAULT_ACCOUNT ? ENGINE_LABEL[engine] : `${ENGINE_LABEL[engine]} (${accountName(accountsOn(state, host), engine, account)})`;
   const current = state.logins[loginKey(host, engine, account)];
-  // Whatever was there before this dialog opened belongs to an older login.
   const before = useRef(current);
   const login = current === before.current ? undefined : current;
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
-  // The terminal login shown when Check login was pressed: a newer one means
-  // the check came back still logged out, which otherwise looks like nothing happened.
   const [checkedFrom, setCheckedFrom] = useState<LoginState | undefined>();
   const machine = hostName(state, host);
   const finished = login?.state === "done";
@@ -5223,7 +4863,6 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      /* the code stays selectable */
     }
   };
 
@@ -5388,8 +5027,6 @@ function LoginDialog(props: { state: State; actions: Actions; host: string; engi
   );
 }
 
-/** OpenCode's providers, connected ones first, and the ways into each one
- *  that work from the app. Picking a provider with one way in takes it. */
 function ProviderPicker({ providers, onPick }: { providers: LoginProvider[]; onPick(provider: string, method: number): void }) {
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -5435,10 +5072,8 @@ function ProviderPicker({ providers, onPick }: { providers: LoginProvider[]; onP
   );
 }
 
-/** A Claude Code session touched this recently may still be open somewhere. */
 const RECENT_MS = 10 * 60_000;
 
-/** "5 min ago": when a Claude Code session was last used. */
 function ago(ms: number): string {
   const min = Math.round((Date.now() - ms) / 60000);
   if (min < 1) return "just now";
@@ -5448,11 +5083,6 @@ function ago(ms: number): string {
   return new Date(ms).toLocaleDateString();
 }
 
-/**
- * Import a Claude Code session run outside Crew: the host's sessions
- * (from the Agent SDK) newest first; importing one opens it here, in its own
- * folder, and its next message continues the same conversation.
- */
 function ImportDialog({ state, actions, onClose }: { state: State; actions: Actions; onClose(): void }) {
   const [host, setHost] = useState("local");
   const [filter, setFilter] = useState("");
@@ -5469,7 +5099,6 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
     setPending(null);
     actions.listClaudeSessions(host);
   }, [host]);
-  // The import's `created` reply opens the session: the dialog's work is done.
   const opened = state.route.page === "session" ? state.route.id : null;
   const first = useRef(opened);
   useEffect(() => {
@@ -5520,7 +5149,6 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
                 <div className="import-text">
                   <div className="import-title">{s.title}</div>
                   <div className="muted small import-meta">
-                    {/* The folder and branch give way first: the age tells sessions in one folder apart. */}
                     <span className="import-where">
                       {s.cwd ? tilde(s.cwd, homeOn(state, host)) : "unknown folder"}
                       {s.gitBranch ? ` · ${s.gitBranch}` : ""}
@@ -5528,7 +5156,6 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
                     <span className="import-when">{` · ${ago(s.lastModified)}`}</span>
                   </div>
                   {!s.importedAs && Date.now() - s.lastModified < RECENT_MS && (
-                    // Two writers on one Claude Code conversation would interleave.
                     <div className="warn small">Used in the last 10 minutes: if it is still open in Claude Code, close it there first.</div>
                   )}
                 </div>
@@ -5559,7 +5186,6 @@ function ImportDialog({ state, actions, onClose }: { state: State; actions: Acti
   );
 }
 
-/** What the Hosts page can do with a host's accounts. */
 interface AccountActions {
   login(engine: Engine, account: string): void;
   add(engine: Engine, name: string): void;
@@ -5785,7 +5411,6 @@ function HostInspector({
   );
 }
 
-/** The installer's output while it runs, and its outcome when it failed. */
 function InstallLog({ install, machine }: { install: State["installs"][string]; machine: string }) {
   const lines = install.lines.filter((l) => !l.startsWith("@@"));
   const failure = install.lines.find((l) => l.startsWith("@@fail "))?.slice(7);
@@ -5807,7 +5432,6 @@ function InstallLog({ install, machine }: { install: State["installs"][string]; 
   );
 }
 
-/** What the installer found about the engines, with what to run for each that is not ready. */
 function EngineSummary({ install, machine }: { install: State["installs"][string]; machine: string }) {
   const engines = install.lines
     .filter((l) => l.startsWith("@@engine "))
@@ -5830,7 +5454,6 @@ function EngineSummary({ install, machine }: { install: State["installs"][string
   );
 }
 
-/** Each engine on a host and whether it is ready, with a login for one that is not. */
 function Engines(props: {
   engines: EngineStates;
   accounts: AccountEntry[];
@@ -5840,7 +5463,6 @@ function Engines(props: {
   onLogin?(engine: Engine): void;
 }) {
   const { engines, accounts, accountActions, errorCount, connected, onLogin } = props;
-  // The engine whose Add account form is open.
   const [adding, setAdding] = useState<Engine | null>(null);
   return (
     <div className="engines">
@@ -5857,8 +5479,6 @@ function Engines(props: {
               </span>
               <strong>{ENGINE_LABEL[engine]}</strong>
               <span className="muted small">{stateText(st)}</span>
-              {/* Either the install command or one action group sits at the right: a narrow row wraps the group whole instead of
-                  leaving Add account at the left, and an empty group would share the free space with the install command. */}
               {!st.installed ? (
                 <code className="engine-cmd">{ENGINE_INSTALL[engine]}</code>
               ) : (
@@ -5905,8 +5525,6 @@ function Engines(props: {
   );
 }
 
-/** An added account under its engine: its login state, Log in and Remove
- *  (which asks for a second click, like removing a host). */
 function AccountRow({ account, state: st, onLogin, onRemove }: { account: AccountEntry; state?: EngineState; onLogin?(): void; onRemove?(): void }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -5920,7 +5538,6 @@ function AccountRow({ account, state: st, onLogin, onRemove }: { account: Accoun
       <span className={`dot ${ready ? "host-dot-ok" : "host-dot-busy"}`} aria-hidden="true" />
       <span className="account-name">{account.name}</span>
       <span className="muted small">{st ? stateText(st) : "checking…"}</span>
-      {/* One group, like the engine row's: on a narrow row it goes under the state, after the dot, not back to the row's start. */}
       <span className="account-actions">
         {st?.installed && (st.loggedIn !== true || addsProviders(account.engine)) && onLogin && (
           <button className="btn engine-login" aria-label={`Log in ${account.name}`} onClick={onLogin}>
@@ -5932,10 +5549,6 @@ function AccountRow({ account, state: st, onLogin, onRemove }: { account: Accoun
             className="btn-text account-remove"
             aria-label={`Remove ${account.name}`}
             title="Deletes the account's login on this host"
-            // Disarm on the confirming click: if yardd refuses, the row should
-            // not keep offering a click that will be refused again. A double
-            // click's second click (detail 2) lands on the ask in this same
-            // button: it is not the second click asked for.
             onClick={(e) => {
               if (armed && e.detail >= 2) return;
               setArmed(!armed);
@@ -5953,10 +5566,6 @@ function AccountRow({ account, state: st, onLogin, onRemove }: { account: Accoun
 function AddAccount(props: { engine: Engine; accountIds: string[]; errorCount: number; connected: boolean; onAdd(name: string): void; onDone(): void }) {
   const { accountIds, errorCount, connected, onAdd, onDone } = props;
   const [name, setName] = useState("");
-  // The account ids known at the submit, until yardd answers. A refusal (a
-  // name already in use) keeps the form open with the name; the new account
-  // appearing closes it, and a dropped connection gives Add back. A timer used
-  // to close it whatever yardd said.
   const [sent, setSent] = useState<string[] | null>(null);
   const errors = useRef(errorCount);
   useEffect(() => {
@@ -6011,7 +5620,6 @@ function Stat({ label, value, big, detail, warn }: { label: string; value: numbe
   );
 }
 
-/** Removing asks for a second click, like deleting a session. */
 function RemoveHost({ onConfirm, onUpdate }: { onConfirm(): void; onUpdate?(): void }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -6021,8 +5629,6 @@ function RemoveHost({ onConfirm, onUpdate }: { onConfirm(): void; onUpdate?(): v
   }, [armed]);
   return (
     <div className="host-foot">
-      {/* The ask takes this button's place, so a double click's second click
-          (detail 2) lands on it: that is not the second click asked for. */}
       <button className="btn-text" onClick={(e) => (!armed ? setArmed(true) : e.detail < 2 && onConfirm())}>
         {armed ? "Click again to remove" : "Remove host"}
       </button>
@@ -6044,19 +5650,12 @@ function AddHost(props: { actions: Actions; hosts: HostEntry[]; errorCount: numb
   const [more, setMore] = useState(false);
   const [direct, setDirect] = useState(false);
   const [url, setUrl] = useState("");
-  // The host ids known when Add was clicked, until yardd answers. A new host
-  // appearing closes the form; an error keeps it open with what was typed, and
-  // a dropped connection gives Add back. Closing on the click itself lost the
-  // input whenever yardd refused.
   const [sent, setSent] = useState<string[] | null>(null);
   useEffect(() => setSent(null), [errorCount, connected]);
   useEffect(() => {
     if (sent && hosts.some((h) => !sent.includes(h.id))) onDone();
   }, [sent, hosts]);
   const finalName = (name.trim() || (direct ? "" : nameFromDestination(destination))).trim();
-  // A DNS label may be up to 63 characters, so a derived name can be one yardd
-  // refuses. Say so next to the Name field, opening Options to show it, rather
-  // than send it and get a banner about a field the user never saw.
   const tooLong = Array.from(finalName).length > HOST_NAME_LIMIT;
   useEffect(() => {
     if (tooLong) setMore(true);
@@ -6155,19 +5754,12 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
   const id = selected === "local" || state.hosts.some((h) => h.id === selected) ? selected : "local";
   const [login, setLogin] = useState<{ host: string; engine: Engine; account?: string } | null>(null);
   const page = useRef<HTMLDivElement>(null);
-  // Bumped by a tap on a host row, so tapping the selected host again also reveals it.
   const [reveal, setReveal] = useState(0);
   useEffect(() => {
     if (!reveal) return;
-    // On a phone the setup card and the host rows push the details below the
-    // fold, so a tap on a host only moved its border. Already in view: stay put.
     const heading = page.current?.querySelector<HTMLElement>(".host-inspector-heading");
     if (heading && heading.getBoundingClientRect().bottom > window.innerHeight) heading.scrollIntoView({ block: "start" });
   }, [reveal]);
-  // Sign in in the usage popover and the sidebar's host rows navigate here
-  // while Hosts may already be open; the state above only read the first
-  // route, so the URL changed and the page did not. `go` makes a new route
-  // object on every navigation, so this runs once per arrival.
   const [arrival, setArrival] = useState(0);
   const firstRoute = useRef(route);
   useEffect(() => {
@@ -6198,7 +5790,6 @@ function Hosts({ state, actions }: { state: State; actions: Actions }) {
       </header>
       <div className="scroll">
         <div className="focused-page" ref={page}>
-          {/* The session headers' phone shortcut leads here: keep setup first. */}
           <MobileSetup
             mobile={state.mobile}
             targets={phoneTargets(
@@ -6289,8 +5880,6 @@ function SessionRows({
   showHost?: boolean;
   search?: { query: string; clear: () => void };
 }) {
-  // An empty search result is not an empty list: "start a session" would
-  // read as if the user had none.
   if (!sessions.length && search?.query.trim())
     return (
       <div className="focused-empty" role="status">
@@ -6331,7 +5920,6 @@ function SessionRows({
             </span>
             <span className={`focused-session-state ${s.status === "needs_approval" ? "warn" : "muted"}`}>
               <span className={`dot dot-${s.status}`} />
-              {/* Archived sessions still run: past idle, the status is what the row is for. */}
               {!hostOnline(state, host) ? "Offline" : !s.archived ? STATUS_LABEL[s.status] : s.status === "idle" ? "Archived" : `Archived · ${STATUS_LABEL[s.status]}`}
             </span>
             <span className="focused-session-resources muted small">
@@ -6397,8 +5985,6 @@ function SessionsPage({ state, actions }: { state: State; actions: Actions }) {
   const sessions = Object.values(state.sessions)
     .filter((s) => !hiddenFromSidebar(s))
     .filter((s) => (filter === "archived" ? s.archived : filter === "all" || !s.archived))
-    // Search what the row shows, account included: "Work" should find the
-    // sessions that run on the Work login.
     .filter((s) =>
       `${s.title} ${s.cwd} ${ENGINE_NAME[s.engine]} ${accountName(accountsOn(state, hostOf(s)), s.engine, accountOf(s))} ${hostName(state, hostOf(s))}`
         .toLowerCase()

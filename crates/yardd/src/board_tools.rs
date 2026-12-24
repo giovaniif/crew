@@ -1,4 +1,3 @@
-//! MCP descriptions and argument types for the session's architecture boards.
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use serde_json::{json, Value};

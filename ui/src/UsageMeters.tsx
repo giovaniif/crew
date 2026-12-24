@@ -12,8 +12,6 @@ const LIMIT_ENGINES = ENGINES.filter(reportsLimits);
 const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 const day = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
-/** "1 full reset · 2 Fable resets · first expires Dec 16 · in 19 d": the
- *  resets an account holds, on the Subscriptions page. */
 function HeldResets({ row, now }: { row: Row; now: number }) {
   const { groups } = resetGroups(row.engine, row.usage, now);
   if (!groups.length) return null;
@@ -24,7 +22,6 @@ function HeldResets({ row, now }: { row: Row; now: number }) {
   return <div className="usage-full-resets"><span>{kinds} available</span>{expiry && <span className="muted">{expiry}</span>}</div>;
 }
 
-/** "full reset", "Fable reset": a reset's name mid-sentence, a model's name kept. */
 const resetWord = (name: string) => (name === "Full reset" || name === "Partial reset" ? name.toLowerCase() : name);
 
 function useNow() {
@@ -51,8 +48,6 @@ export const Bar = ({ meter }: { meter: Meter }) => (
 export type SubscriptionSource = UsageSource & { name?: string; engines?: EngineStates; online?: boolean };
 export type UsageAccount = { host: string; engine: Engine; account: string };
 
-/** Keep the existing cross-host deduplication and freshness rules. Identity
- * and host badges explain which login each report belongs to. */
 export function subscriptionRows(sources: SubscriptionSource[], now: number) {
   const groups = stripGroups(sources, [...LIMIT_ENGINES]);
   for (const source of sources)
@@ -82,8 +77,6 @@ export function subscriptionRows(sources: SubscriptionSource[], now: number) {
   });
 }
 
-/** The meter a chip shows: its account's fullest. None for an account that
- *  needs sign-in: its last report outlives the login, but is not shown. */
 export function chipMeter(row: Row): Meter | undefined {
   if (row.loggedIn === false) return undefined;
   return [...row.meters].sort((a, b) => b.percent - a.percent)[0];
@@ -92,7 +85,6 @@ export function chipMeter(row: Row): Meter | undefined {
 type Row = ReturnType<typeof subscriptionRows>[number];
 export type ResetAnswer = { outcome?: string; error?: string };
 
-/** What a reset that spent nothing came to, in words. */
 function outcomeText(outcome: string | undefined): string {
   switch (outcome) {
     case "already_used": return "This reset was already used.";
@@ -104,20 +96,15 @@ function outcomeText(outcome: string | undefined): string {
   }
 }
 
-/** "7:00 PM" today, "Dec 4" on another day. */
 const shortWhen = (at: number | null, now: number) =>
   at == null ? "" : new Date(at).toDateString() === new Date(now).toDateString() ? timeOfDay.format(at) : day.format(at);
 
-/** The account's host and id on it, to refresh or reset it there. */
 function target(row: Row, sources: SubscriptionSource[]) {
   const host = sources.find((s) => s.host === row.host && s.online !== false) ?? row.hosts.find((s) => s.online !== false);
   const account = row.account == null ? DEFAULT_ACCOUNT : host?.accounts.find((a) => a.engine === row.engine && a.name.toLowerCase() === row.account!.toLowerCase())?.id;
   return host && account ? { host: host.host, account } : null;
 }
 
-/** The bar along the bottom of the window: one chip per account with its
- *  fullest window and the resets it holds. A chip opens its account's card,
- *  where a reset is spent. */
 export function UsageBar({ sources, selected, onManageAccounts, onManage, onRefresh, onReset, hostStatus }: {
   sources: SubscriptionSource[];
   selected?: UsageAccount;
@@ -134,7 +121,6 @@ export function UsageBar({ sources, selected, onManageAccounts, onManage, onRefr
   const anchor = useRef<HTMLButtonElement | null>(null);
   if (!rows.length && !hostStatus?.length) return null;
   const resets = new Map(rows.map((r) => [r.key, r.loggedIn === false ? { groups: [], spent: 0 } : resetGroups(r.engine, r.usage, now)]));
-  // The one reset across every account that expires first gets the dot.
   const soonest = [...resets.values()].flatMap((r) => r.groups).filter((g) => g.expiresAt != null).sort((a, b) => a.expiresAt! - b.expiresAt!)[0];
   const selectedName = selected && sources.find((s) => s.host === selected.host)?.accounts.find((a) => a.id === selected.account)?.name;
   const isSelected = (r: Row) => !!selected && r.engine === selected.engine && (r.account ?? "Default").toLowerCase() === (selectedName ?? "Default").toLowerCase();
@@ -215,7 +201,6 @@ function UsageCard({ row, anchor, now, resets, soonest, where, onClose, onManage
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const [failure, setFailure] = useState("");
-  // The reset kind being confirmed, being spent, or just spent.
   const [confirm, setConfirm] = useState<string>();
   const [spending, setSpending] = useState(false);
   const [done, setDone] = useState<string>();
@@ -277,7 +262,6 @@ function UsageCard({ row, anchor, now, resets, soonest, where, onClose, onManage
       )}
       {(resets.groups.length > 0 || done) && (
         <div className="usage-card-resets">
-          {/* Apart from the rows: a kind whose last reset was spent has no row left. */}
           {done && <p className="usage-card-done" role="status">Reset used · limits refilled</p>}
           {resets.groups.map((g) => {
             const label = `${g.name}${g.count > 1 ? ` ×${g.count}` : ""}`;
@@ -339,11 +323,9 @@ export function Subscriptions({ sources, onManage }: { sources: SubscriptionSour
               ))}
             </div>
           </div>
-          {/* The last report outlives a lost sign-in; the popover hides it too. */}
           {r.loggedIn === false ? (
             <p className="muted small">
               Sign in to see usage.{" "}
-              {/* The sign-in state comes from r.host, so that host's logins hold the account. */}
               <button className="btn-text usage-link" aria-label={`Sign in — ${r.name}`} onClick={() => onManage(r.host)}>Sign in</button>
             </p>
           ) : r.meters.length ? (

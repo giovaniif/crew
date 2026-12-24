@@ -1,22 +1,3 @@
-//! Merged worktrees go away on their own. Every worktree under the worktree
-//! root, from any repository, is checked every few minutes; one whose HEAD is
-//! the head of a merged pull request is removed with its branch. Each build
-//! leaves gigabytes in a worktree, so keeping merged ones fills the disk.
-//!
-//! So is a spent one: every session that ran there is archived and its HEAD
-//! is already on another branch, local or remote. Automation runs that end
-//! without a PR (a patrol that found nothing, a verifier) leave one of these
-//! every hour, and no merge ever claims them. A repository without a GitHub
-//! remote gets this rule too.
-//!
-//! A worktree is left alone while anything could still need it: a session
-//! working, waiting for approval or queued in it, any process (a terminal, a
-//! dev server) whose folder is inside it, or uncommitted or untracked files.
-//! "Merged" is GitHub's word through the user's own `gh`: a squash or rebase
-//! merge leaves a branch git calls unmerged, and GitHub keeps the PR's head
-//! commit, so deleting the branch loses nothing. A repository without a
-//! GitHub remote is never swept.
-
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -33,15 +14,12 @@ use crate::{git::worktree_root, state::App};
 const DEFAULT_EVERY: Duration = Duration::from_secs(10 * 60);
 const GH_TIMEOUT: Duration = Duration::from_secs(30);
 
-/// `YARD_WORKTREE_SWEEP_SECS` sets the interval (tests use a second);
-/// `0` turns the sweep off.
 pub async fn run(app: Arc<App>) {
     let every = match std::env::var("YARD_WORKTREE_SWEEP_SECS").ok().and_then(|s| s.parse::<u64>().ok()) {
         Some(0) => return,
         Some(s) => Duration::from_secs(s),
         None => DEFAULT_EVERY,
     };
-    // Not at startup: restored sessions and the first host sample come first.
     let mut tick = tokio::time::interval_at(tokio::time::Instant::now() + every.min(Duration::from_secs(60)), every);
     tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
     loop {
@@ -62,7 +40,6 @@ async fn sweep(app: &Arc<App>) {
             continue;
         }
         let Some(path) = wt.to_str() else { continue };
-        // The local check first: it needs no network.
         let why = if archived_only(app, path) && spent(path).await {
             Why::Spent
         } else if let Some(pr) = merged_pr(path).await {
@@ -70,7 +47,6 @@ async fn sweep(app: &Arc<App>) {
         } else {
             continue;
         };
-        // gh took a while: a turn may have started there since.
         if busy_folders(app).iter().any(|b| b.starts_with(&wt)) {
             continue;
         }
@@ -78,8 +54,6 @@ async fn sweep(app: &Arc<App>) {
     }
 }
 
-/// `<root>/<repo>/<branch>` folders that are linked worktrees (`.git` is a
-/// file there), never the root or a main checkout.
 fn worktrees(root: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let Ok(repos) = std::fs::read_dir(root) else { return out };
@@ -95,10 +69,6 @@ fn worktrees(root: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// Folders something may still be using: sessions not at rest, and the
-/// current folder of every process (terminals, dev servers, agent tools).
-/// An idle Claude session keeps its CLI waiting in its folder; that one
-/// process does not count, `remove` stops it.
 fn busy_folders(app: &App) -> Vec<PathBuf> {
     let (mut busy, resting): (Vec<PathBuf>, Vec<String>) = {
         let map = app.sessions.lock().unwrap();
@@ -136,8 +106,6 @@ enum Why {
     Spent,
 }
 
-/// At least one session ran here and every one of them is archived: the
-/// owner put them away. A worktree no session knows stays.
 fn archived_only(app: &App, wt: &str) -> bool {
     let root = Path::new(wt);
     let map = app.sessions.lock().unwrap();
@@ -145,8 +113,6 @@ fn archived_only(app: &App, wt: &str) -> bool {
     here.peek().is_some() && here.all(|s| s.meta.archived)
 }
 
-/// Clean, and HEAD is on some branch besides the worktree's own, so removing
-/// the worktree and its branch loses no commit.
 async fn spent(wt: &str) -> bool {
     let Some((true, status)) = git(wt, &["status", "--porcelain"]).await else { return false };
     if !status.trim().is_empty() {
@@ -164,9 +130,6 @@ async fn spent(wt: &str) -> bool {
     refs.lines().map(str::trim).any(|r| !r.is_empty() && r != own && !r.ends_with("/HEAD"))
 }
 
-/// The number of the merged PR whose head is this worktree's HEAD, when the
-/// worktree is clean. `None` for anything else, including gh missing,
-/// logged out or slow: the next sweep asks again.
 async fn merged_pr(wt: &str) -> Option<u64> {
     let (ok, status) = git(wt, &["status", "--porcelain"]).await?;
     if !ok || !status.trim().is_empty() {
@@ -191,24 +154,18 @@ async fn merged_pr(wt: &str) -> Option<u64> {
     pick_merged(&serde_json::from_slice(&out.stdout).ok()?, head)
 }
 
-/// The search matches any PR that mentions the commit; only the one whose
-/// head it is counts, so a branch with commits after the merge stays.
 fn pick_merged(list: &Value, head: &str) -> Option<u64> {
     list.as_array()?.iter().find(|pr| pr["headRefOid"] == head).and_then(|pr| pr["number"].as_u64())
 }
 
 async fn remove(app: &Arc<App>, wt: &str, why: Why) {
-    // The main checkout, which owns the worktree: first in the list.
     let Some((true, list)) = git(wt, &["worktree", "list", "--porcelain"]).await else { return };
     let Some(main) = list.lines().next().and_then(|l| l.strip_prefix("worktree ")).map(str::to_string) else { return };
     let branch = git(wt, &["branch", "--show-current"]).await.map(|(_, b)| b.trim().to_string()).unwrap_or_default();
-    // An idle Claude session's CLI waits in the folder. Stopped, it keeps
-    // the conversation; a later message says the folder is gone.
     let sids = sessions_in(app, wt);
     for sid in &sids {
         crate::claude::kill(app, sid);
     }
-    // Never forced: git itself refuses if a file changed since the check.
     if let Err(e) = git_err(&main, &["worktree", "remove", "--", wt]).await {
         eprintln!("yardd: kept worktree {wt}: {e}");
         return;
@@ -219,15 +176,12 @@ async fn remove(app: &Arc<App>, wt: &str, why: Why) {
     };
     let mut text = format!("Worktree removed: {reason}.");
     if !branch.is_empty() {
-        // `-D`: after a squash merge git calls the branch unmerged; its tip is the PR head GitHub keeps.
-        // A spent worktree's tip is on another branch already.
         match git_err(&main, &["branch", "-D", "--", &branch]).await {
             Ok(()) => text = format!("Worktree and branch {branch} removed: {reason}."),
             Err(e) => eprintln!("yardd: removed worktree {wt}, kept branch {branch}: {e}"),
         }
     }
     eprintln!("yardd: {text} ({wt})");
-    // The sessions that ran there say why their folder is gone.
     for sid in &sids {
         app.emit(sid, json!({ "type": "note", "text": text }));
     }

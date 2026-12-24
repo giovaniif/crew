@@ -103,8 +103,6 @@ function route(from: PlacedNode, to: PlacedNode, nodes: PlacedNode[], offset: nu
     const a = start.outside;
     const b = end.outside;
     const preference = start.side === "left" || start.side === "right" ? "x" : "y";
-    // A healthy rank-to-rank path keeps the same trunk for every edge out
-    // of the node. Obstacle detours choose other lanes only when needed.
     const direct = elbow(a, b, preference, (a[preference] + b[preference]) / 2);
     if (clearPath(direct, obstacles) && start === ports[0][0]) {
       return simplify([start.tip, ...direct, end.tip]);
@@ -128,8 +126,6 @@ function route(from: PlacedNode, to: PlacedNode, nodes: PlacedNode[], offset: nu
       }
     }
   }
-  // Overlapping pins can block every port. Keep the relationship visible
-  // wherever it falls outside the overlapping nodes.
   const [start, end] = ports[0];
   return best ?? simplify([start.tip, ...elbow(start.outside, end.outside, firstAxis,
     (start.outside[firstAxis] + end.outside[firstAxis]) / 2), end.tip]);

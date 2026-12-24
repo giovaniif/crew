@@ -1,6 +1,3 @@
-// The evidence bundle: proofs tied to a claim and to the base and head commits.
-// A PR's claim is backed by artifacts, not prose. `verify` is the proof bar.
-
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { type Args, git, gitOut, headState, mergeBase, nowIso, readJson, REPO, ROOT, run, sha256File, str, VERIFY, writeJson } from "./common";
@@ -20,7 +17,6 @@ export interface Proof {
   id: number;
   ref: Ref;
   kind: Kind;
-  /** The commit the proof was taken at (the checkout's HEAD, or the build that served a screenshot). */
   at: string;
   dirty: boolean;
   viewports: string[];
@@ -40,7 +36,6 @@ export interface Bundle {
   repo: string;
   base: string;
   head: string;
-  /** Files changed between base and head, with git's status letter (A/M/D/R...). */
   changed: { status: string; path: string }[];
   ui: boolean;
   createdAt: string;
@@ -49,7 +44,6 @@ export interface Bundle {
 
 const file = (dir: string) => join(dir, "bundle.json");
 
-/** UI changes need both viewports and a design check. Deletions and renames count. */
 export const isUiPath = (p: string) => p.startsWith("ui/src/") || p.startsWith("ui/index.html") || p.startsWith("ui/public/");
 
 export function changedFiles(base: string, head: string, cwd = ROOT): { status: string; path: string }[] {
@@ -86,18 +80,14 @@ function init(dir: string, a: Args): Result {
   return { ok: true, dir: resolve(dir), bundle: b, hint: "record a base repro next: check out the base, `verify/yv iso up`, drive it, then `evidence add --ref base --kind repro --file <shot.json>`" };
 }
 
-/** Copies an artifact into the bundle so later edits to the original cannot change the proof. */
 function keep(dir: string, src: string, id: number): Artifact {
   if (!existsSync(src)) fail("no-file", `${src} does not exist`);
-  // Two files of one proof can share a name (a drive.json from each of two
-  // runs); copying both to one path keeps only the last and breaks its hash.
   let dest = join(dir, `p${id}-${basename(src)}`);
   for (let n = 2; existsSync(dest); n++) dest = join(dir, `p${id}-${n}-${basename(src)}`);
   copyFileSync(src, dest);
   return { path: basename(dest), sha256: sha256File(dest) };
 }
 
-/** A yv shot/drive/map JSON: what it proves, and which build produced it. */
 function readYvJson(path: string) {
   const j = JSON.parse(readFileSync(path, "utf8"));
   const pngs: string[] = [];
@@ -136,7 +126,6 @@ function add(dir: string, a: Args): Result {
   const text = str(a, "text");
   if (text) proof.text = text;
 
-  // pos: ["add", dir, ...files]
   const files = a.pos.slice(2);
   const flagFiles = a.flags.file;
   if (typeof flagFiles === "string") files.push(...flagFiles.split(","));
@@ -144,7 +133,6 @@ function add(dir: string, a: Args): Result {
     if (f.endsWith(".json")) {
       const y = readYvJson(f);
       if (y.build) {
-        // The proof is about the build that served the page, not whatever is checked out now.
         proof.at = y.build.sha;
         proof.dirty = y.build.dirty;
       }
@@ -167,7 +155,6 @@ function add(dir: string, a: Args): Result {
 
   const cmd = str(a, "cmd");
   if (cmd) {
-    // The CLI runs the command itself, so the exit code is observed, not reported.
     const t0 = Date.now();
     const r = run(["bash", "-c", cmd], { timeoutMs: Number(str(a, "timeout", "1800000")) });
     proof.cmd = cmd;
@@ -203,7 +190,6 @@ function add(dir: string, a: Args): Result {
   if (kind !== "note" && !proof.cmd && proof.artifacts.length === 0) throw new Usage(`a ${kind} proof needs --file, --cmd${kind === "design" ? "" : ""} or (for design/regression) nothing to run it now`);
   if (kind === "note" && !proof.text) throw new Usage('a note needs --text (e.g. "no-repro: <why>")');
 
-  // Where was it taken?
   if (kind !== "note") {
     if (ref === "head") {
       if (proof.at !== b.head) fail("wrong-ref", `this proof was taken at ${proof.at.slice(0, 12)}, the bundle's head is ${b.head.slice(0, 12)}`, "check out the head commit, rebuild (`verify/yv iso restart` builds), and take it again");
@@ -227,7 +213,6 @@ export interface Check {
 
 const hasNote = (b: Bundle, prefix: string) => b.proofs.some((p) => p.kind === "note" && p.text?.toLowerCase().startsWith(prefix));
 
-/** The proof bar. Pure over the bundle, the artifact files and the checkout's HEAD. */
 export function verifyBundle(dir: string, b: Bundle, checkoutHead: string | null): Check[] {
   const checks: Check[] = [];
   const P = (ref: Ref, kind: Kind) => b.proofs.filter((p) => p.ref === ref && p.kind === kind);
@@ -246,9 +231,6 @@ export function verifyBundle(dir: string, b: Bundle, checkoutHead: string | null
   });
 
   const baseApi = new Set(b.proofs.filter((p) => p.ref === "base").flatMap((p) => p.failedApi ?? []));
-  // Some fixes are a refusal: an op that now says no instead of doing the
-  // wrong thing, or an error reworded. Each such op is named, with a reason,
-  // in an `expected-api: <op>: <why>` note, so the verifier sees and judges it.
   const expectedOps = new Set(
     b.proofs
       .filter((p) => p.kind === "note" && p.text?.toLowerCase().startsWith("expected-api:"))
@@ -304,7 +286,6 @@ function show(dir: string): Result {
   return { ok: true, dir: resolve(dir), bundle: b, files: readdirSync(dir) };
 }
 
-/** A Markdown section for the PR body, built from the bundle. */
 export function markdown(dir: string, urls: Record<string, string> = {}): string {
   const b = load(dir);
   const checks = verifyBundle(dir, b, null);
@@ -326,7 +307,6 @@ export function markdown(dir: string, urls: Record<string, string> = {}): string
   return lines.join("\n");
 }
 
-/** A new head after review fixes: base proofs stay (same merge-base), head proofs must be taken again. */
 function retarget(dir: string, a: Args): Result {
   const b = load(dir);
   const head = gitOut(["rev-parse", str(a, "head", "HEAD")!]);
@@ -342,7 +322,6 @@ function retarget(dir: string, a: Args): Result {
   return { ok: true, head, dropped, kept: b.proofs.length, hint: "add the head proofs again: fix, test, design" };
 }
 
-/** Pushes the bundle and its artifacts to the asset branch; the PR links bundle.json. */
 function publish(dir: string, a: Args): Result {
   const b = load(dir);
   const files = readdirSync(dir).map((f) => join(dir, f));
@@ -356,15 +335,11 @@ function publish(dir: string, a: Args): Result {
   return { ok: true, bundleUrl: urls["bundle.json"], commit: j.commit, markdown: markdown(dir, urls), hint: "put `markdown` in the PR body's Verification section; the verifier fetches bundleUrl" };
 }
 
-/** The published file for one artifact under `prefix`: `<hash>-<name>`. */
 export function pickArtifact<T extends { path: string }>(tree: T[], prefix: string, art: { path: string; sha256: string }): T | undefined {
   const named = tree.filter((t) => t.path.startsWith(prefix) && t.path.endsWith(`-${art.path}`));
-  // A bundle published twice leaves two files with the same name under the
-  // prefix; the recorded hash picks the one this proof made.
   return named.find((t) => t.path === `${prefix}${art.sha256.slice(0, 12)}-${art.path}`) ?? named[0];
 }
 
-/** Downloads a published bundle (bundle.json URL) with its artifacts into dir. */
 async function fetchBundle(url: string, dir: string): Promise<Result> {
   if (!/^https:\/\/raw\.githubusercontent\.com\//.test(url)) throw new Usage("evidence fetch <raw.githubusercontent.com URL of bundle.json> <dir>");
   mkdirSync(dir, { recursive: true });
@@ -375,7 +350,6 @@ async function fetchBundle(url: string, dir: string): Promise<Result> {
   };
   const bundle: Bundle = JSON.parse((await get(url)).toString());
   writeFileSync(file(dir), JSON.stringify(bundle, null, 2) + "\n");
-  // Artifacts were pushed next to bundle.json, each name prefixed by its hash.
   const listing = url.replace(/[^/]+$/, "");
   const commit = url.split("/")[5];
   const tree = JSON.parse(run(["gh", "api", `repos/${REPO}/git/trees/${commit}?recursive=1`]).out || "{}");

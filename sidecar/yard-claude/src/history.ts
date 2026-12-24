@@ -1,6 +1,3 @@
-// A Claude Code session's transcript (the SDK's getSessionMessages) as yardd
-// events, so an imported session shows its history like any other. Pure: no
-// SDK calls here, so it is tested without an account.
 import { describe, patchFor, resultText, short } from "./tools";
 
 type Event = Record<string, any>;
@@ -14,7 +11,6 @@ export interface SessionRow {
   createdAt?: number;
 }
 
-/** What the import dialog lists for a session. */
 export function sessionRow(info: any): SessionRow {
   const title = String(info.customTitle || info.summary || info.firstPrompt || "Untitled Claude Code session")
     .replace(/\s+/g, " ")
@@ -23,7 +19,6 @@ export function sessionRow(info: any): SessionRow {
   return { sessionId: info.sessionId, title, cwd: info.cwd, gitBranch: info.gitBranch, lastModified: info.lastModified, createdAt: info.createdAt };
 }
 
-/** Prompts Claude Code writes for itself: slash commands, their output, caveats. */
 const BOOKKEEPING = /^\s*(<command-|<local-command-|<system-reminder>|Caveat: The messages below|\[Request interrupted)/;
 
 function promptText(content: unknown): string | null {
@@ -37,13 +32,11 @@ function promptText(content: unknown): string | null {
   return text || null;
 }
 
-/** The model the session's last answer came from, as the transcript records it. */
 export function lastModel(messages: any[]): string | null {
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i];
     if (m?.type !== "assistant" || m.parent_tool_use_id) continue;
     const model = m.message?.model;
-    // Claude Code writes "<synthetic>" for answers it made up itself (errors, interruptions).
     if (typeof model === "string" && model && !model.startsWith("<")) return model;
   }
   return null;
@@ -64,7 +57,6 @@ export function historyEvents(messages: any[], cwd: string): Event[] {
   };
 
   for (const m of messages) {
-    // Subagent chatter stays out of the main thread, as in a live session.
     if (m?.parent_tool_use_id) continue;
     const content = m?.message?.content;
     if (m?.type === "user") {

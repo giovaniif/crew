@@ -1,12 +1,3 @@
-//! Grok (xAI's Grok Build CLI, `grok`) beyond its sessions, which `acp`
-//! drives over `grok agent stdio`: its model list, whether it is logged in,
-//! and its login.
-//!
-//! The login is the CLI's device-code flow (`grok login --device-auth`) in a
-//! PTY: it prints a link and a code to enter there, then waits until the code
-//! is confirmed and exits 0. Grok keeps the credentials in its own
-//! `auth.json` under GROK_HOME; yardd never reads them.
-
 use std::{
     collections::HashMap,
     io::Read,
@@ -22,11 +13,8 @@ use tokio::process::Command;
 
 use crate::{accounts::DEFAULT, login::report, state::App};
 
-/// Logins in progress, by account: an id (a newer login replaces an older
-/// one) and how to stop it.
 pub type Logins = Mutex<HashMap<String, (u64, Box<dyn ChildKiller + Send + Sync>)>>;
 
-/// The models `initialize` lists (`_meta.modelState`), with their efforts.
 pub fn models_from(info: &Value) -> Vec<Value> {
     let state = &info["_meta"]["modelState"];
     let current = state["currentModelId"].as_str();
@@ -54,8 +42,6 @@ pub fn models_from(info: &Value) -> Vec<Value> {
         .collect()
 }
 
-/// Grok's models, from Default's agent (started here if it is not running).
-/// Added accounts share the list, like Codex's.
 pub async fn load_models(app: &Arc<App>) -> Result<()> {
     let c = crate::acp::client(app, "grok", DEFAULT).await?;
     let models = models_from(&c.info.lock().unwrap());
@@ -68,8 +54,6 @@ pub async fn load_models(app: &Arc<App>) -> Result<()> {
     Ok(())
 }
 
-/// What the first line of `grok models` says about the login: "You are not
-/// authenticated.", "You are using XAI_API_KEY.", or who is signed in.
 pub fn login_line(text: &str) -> Value {
     let first = text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
     if first.contains("not authenticated") || first.contains("not logged in") {
@@ -97,7 +81,6 @@ pub async fn status(app: &Arc<App>, account: &str) -> Value {
         Ok(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => json!({ "installed": false, "loggedIn": false }),
         Ok(Err(e)) => json!({ "installed": true, "loggedIn": null, "error": e.to_string() }),
         Ok(Ok(out)) => {
-            // Grok may have been installed after yardd's startup probe failed.
             if account == DEFAULT && !app.has_models("grok") {
                 let _ = load_models(app).await;
             }
@@ -106,11 +89,9 @@ pub async fn status(app: &Arc<App>, account: &str) -> Value {
     }
 }
 
-/// The link and code `grok login --device-auth` prints, once both are there.
 pub fn device_prompt(text: &str) -> Option<(String, String)> {
     let start = text.find("https://")?;
     let url: String = text[start..].chars().take_while(|c| !c.is_whitespace()).collect();
-    // The link is whole once something follows it.
     if text.len() <= start + url.len() {
         return None;
     }
@@ -144,7 +125,7 @@ pub fn start(app: &Arc<App>, account: &str) -> Result<()> {
     let account = account.to_string();
     let runtime = tokio::runtime::Handle::current();
     std::thread::spawn(move || {
-        let _master = pair.master; // the PTY stays open while the login runs
+        let _master = pair.master;
         let mut text = String::new();
         let mut shown = false;
         let mut chunk = [0u8; 8192];
@@ -172,11 +153,10 @@ pub fn start(app: &Arc<App>, account: &str) -> Result<()> {
             }
         };
         if !current {
-            return; // replaced or cancelled
+            return;
         }
         if ok && shown {
             report(&app, "grok", &account, "done", json!({}));
-            // An agent started logged out keeps saying so.
             crate::acp::restart_when_idle(&app, "grok", &account);
         } else {
             let error = crate::login::last_line(&text).unwrap_or_else(|| "The login did not finish.".into());
@@ -195,14 +175,8 @@ pub fn start(app: &Arc<App>, account: &str) -> Result<()> {
     Ok(())
 }
 
-/// The method Grok's agent answers its own /usage with (its "Usage limit"
-/// tab): the plan's credit allowance, no turn. ACP extension methods start
-/// with an underscore; without it the agent answers "Method not found".
 pub const BILLING: &str = "_x.ai/billing";
 
-/// Read an account's credit allowance from a Grok agent of its own, started
-/// for this and stopped after, like Claude's usage report: a running agent
-/// may hold a login from before the last sign-in.
 pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     let dir = app.accounts.config_dir("grok", account)?;
     let mut cmd = crate::acp::agent_command("grok", dir.as_deref())?;
@@ -215,14 +189,12 @@ pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     store_usage(app, account, &answer)
 }
 
-/// Keep what `_x.ai/billing` answered, if it holds an allowance.
 pub fn store_usage(app: &App, account: &str, answer: &Value) -> Result<()> {
     let usage = crate::usage::grok_from_billing(answer).context("Grok reported no usage limit")?;
     app.set_usage("grok", account, usage);
     Ok(())
 }
 
-/// What an ACP error about the login means to the person reading it.
 pub fn usage_error(message: &str) -> anyhow::Error {
     if message.contains("Authentication required") {
         anyhow::anyhow!("Grok needs you to sign in before it reports its usage limit")
@@ -231,7 +203,6 @@ pub fn usage_error(message: &str) -> anyhow::Error {
     }
 }
 
-/// `initialize`, then one request; the agent is killed when this returns.
 async fn ask_once(mut cmd: Command, method: &str) -> Result<Value> {
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
     let mut child = cmd.spawn().context("could not start Grok: is it installed here?")?;
@@ -269,9 +240,6 @@ async fn ask_once(mut cmd: Command, method: &str) -> Result<Value> {
     anyhow::bail!("Grok stopped before answering {method}")
 }
 
-/// Every Grok account's allowance at start and every few minutes, like
-/// Claude's (`YARD_CLAUDE_USAGE_EVERY_MS`). Not installed or not signed in
-/// is normal here and says nothing.
 pub async fn run_usage_refresh(app: Arc<App>) {
     let Some(every) = crate::claude::usage_every() else { return };
     loop {
@@ -289,7 +257,6 @@ pub async fn run_usage_refresh(app: Arc<App>) {
     }
 }
 
-/// After a sign-in or a new account, unless the refresh is turned off.
 pub fn refresh_usage_soon(app: &Arc<App>, account: &str) {
     if crate::claude::usage_every().is_none() {
         return;
@@ -312,7 +279,6 @@ mod tests {
 
     #[test]
     fn the_device_link_and_code_come_out_of_the_cli_output() {
-        // As `grok login --device-auth` 1.0.77 prints it.
         let text = "\r\nTo sign in, open this URL in your browser:\r\n\r\n  https://accounts.x.ai/oauth2/device?user_code=ABCD-EFGH\r\n\r\n  (Could not open browser automatically — open the URL above manually.)\r\n\r\nConfirm this code in your browser:\r\n\r\n  ABCD-EFGH\r\n\r\nWaiting for authorization...\r\n";
         assert_eq!(
             device_prompt(text),

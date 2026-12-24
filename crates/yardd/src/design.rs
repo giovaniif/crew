@@ -1,31 +1,3 @@
-//! Design sub-sessions (docs/VISUAL_TOOLS.md, W1): a Claude session that
-//! makes a Claude Design project for another session, its `parent`.
-//!
-//! It runs in the parent's folder (it changes no code there, so the folder is
-//! not taken from the parent) with Claude Code's artifact tools on (the
-//! sidecar's `design` start option). The sidecar reports the project's
-//! claude.ai link and each publish (`{ type: "design" }` lines). The frames
-//! Crew shows are plain HTML the session writes to `frames_dir`; after each
-//! publish, and when a turn ends, yardd copies them into its data folder as a
-//! numbered round, so a later round never overwrites what was reviewed.
-//!
-//! `Meta::design` holds what the windows show:
-//! `{ url?, title?, updatedAt?, version?, expected?, directions?, sizes?, ready?, brief?, limit?, continues?, continuedIn?, rounds: [{ round, at, version?, frames: [{ name, bytes }] }] }`.
-//! `ready` is the frames written since the last round (after each tool call
-//! the session makes), so a window can follow a round as it is drawn.
-//! `limit` (`{ window, resetsAt, at }`) says the account ran out of usage;
-//! `design.continue` then starts a new design session from the same `brief`
-//! on another account (`continues` / `continuedIn` link the two).
-//! Whether an account can design at all is read with its models, without a
-//! turn (`claude::refresh_models`), and kept with them.
-//!
-//! A session on another engine is offered `design_with_claude` (through the
-//! `crew` tools server, see `agent_tools`). It starts nothing: it posts a
-//! `design_request` card with the brief the agent drafted. The owner starts
-//! the design from it (`design.start` with its `requestId`) or keeps the
-//! work in the session (`design.decline`), and the card ends with
-//! `design_resolved`. A declined card tells the agent as its next message.
-
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -38,11 +10,8 @@ use tokio::sync::mpsc;
 use crate::state::{App, Meta};
 
 pub const KIND: &str = "design";
-/// A design session's model unless the request names one: Claude's best at taste.
 const MODEL: &str = "claude-opus-5-5";
 const EFFORT: &str = "high";
-/// What one frame may weigh, and how many one round keeps: frames are
-/// single screens, and a runaway session must not fill the disk.
 const MAX_FRAME_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_FRAMES: usize = 40;
 
@@ -50,8 +19,6 @@ pub fn is_design(meta: &Meta) -> bool {
     meta.kind.as_deref() == Some(KIND)
 }
 
-/// Where the session writes its frames: inside its folder, so Claude Code
-/// edits it without asking, and so the parent can read them by path.
 pub fn frames_dir(meta: &Meta) -> PathBuf {
     Path::new(&meta.cwd).join(".crew").join("design").join(&meta.id)
 }
@@ -60,7 +27,6 @@ fn rounds_dir(sid: &str) -> PathBuf {
     crate::store::data_dir().join("design").join(sid)
 }
 
-/// The sidecar's `start` option for a design session.
 pub fn start_option(meta: &Meta) -> Value {
     if !is_design(meta) {
         return Value::Null;
@@ -68,8 +34,6 @@ pub fn start_option(meta: &Meta) -> Value {
     json!({ "frames": frames_dir(meta).to_string_lossy() })
 }
 
-/// `.crew/` holds Crew's files for the repo, never the repo's own: it ignores
-/// itself, so `git status` stays clean without touching `.gitignore`.
 fn prepare_frames_dir(dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir).with_context(|| format!("could not make {}", dir.display()))?;
     if let Some(crew) = dir.ancestors().nth(2) {
@@ -81,7 +45,6 @@ fn prepare_frames_dir(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-/// The first message: the brief, then what the asking session said about it.
 fn first_message(parent: Option<&Meta>, msg: &Value) -> String {
     let mut text = String::new();
     if let Some(p) = parent {
@@ -114,7 +77,6 @@ fn first_message(parent: Option<&Meta>, msg: &Value) -> String {
     text
 }
 
-/// Frames the brief asks for: one per direction and size.
 fn expected_frames(msg: &Value) -> Option<u64> {
     let directions = msg["directions"].as_u64().filter(|n| *n > 0)?;
     let sizes = msg["sizes"].as_array().map(|l| l.len() as u64).filter(|n| *n > 0).unwrap_or(1);
@@ -123,8 +85,6 @@ fn expected_frames(msg: &Value) -> Option<u64> {
 
 pub const TOOL: &str = "design_with_claude";
 
-/// Who is offered the tool: sessions on another engine (a Claude session has
-/// the artifact tools itself, given an account that can design).
 pub fn offered(meta: &Meta) -> bool {
     meta.engine != "claude" && !is_design(meta) && meta.automation.is_none()
 }
@@ -152,7 +112,6 @@ pub fn definition() -> Value {
 
 const BRIEF_CHARS: usize = 2000;
 
-/// The card's fields from the agent's arguments: each list short, each item one line.
 fn request_fields(args: &Value) -> Value {
     let one = crate::agent_tools::one_line;
     let list = |key: &str, items: usize, chars: usize| -> Vec<String> {
@@ -172,7 +131,6 @@ fn request_fields(args: &Value) -> Value {
     })
 }
 
-/// `design_with_claude`: the card for the owner, and what the engine reads.
 pub fn request(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) {
     let Some(meta) = app.meta(sid) else { return ("This conversation is gone.".into(), true) };
     if meta.answering.iter().any(crate::origins::slack_guest) {
@@ -197,17 +155,14 @@ pub fn request(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) {
     (format!("The user now sees a card offering a Claude design sub-session with your brief. {waiting} A message tells you if they keep the design with you."), false)
 }
 
-/// The open card a `requestId` names, if it is still open.
 fn open_request(meta: &Meta, id: &str) -> Option<Value> {
     meta.needs_design.clone().filter(|r| r["requestId"] == id)
 }
 
-/// `design.decline { sessionId, requestId }`: the owner keeps the design in the session.
 async fn decline(app: &Arc<App>, msg: &Value) -> Result<()> {
     let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
     let id = msg["requestId"].as_str().filter(|s| !s.is_empty()).context("missing `requestId`")?;
     let meta = app.meta(sid).context("no such session")?;
-    // Answered already, in another window.
     if open_request(&meta, id).is_none() {
         return Ok(());
     }
@@ -222,15 +177,11 @@ async fn decline(app: &Arc<App>, msg: &Value) -> Result<()> {
     Ok(())
 }
 
-/// `design.start { sessionId?, cwd?, requestId?, brief, account?, model?, effort?, title?, screens?, sizes?, directions?, files? }`:
-/// a design session for `sessionId` (in its folder and branch), or on its
-/// own in `cwd`. Answers `created` like `session.create`.
 pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>>, msg: &Value) -> Result<String> {
     let parent = match msg["sessionId"].as_str().filter(|s| !s.is_empty()) {
         Some(id) => Some(app.meta(id).context("no such session")?),
         None => None,
     };
-    // Started from the agent's card: that card is answered by this.
     let request = msg["requestId"].as_str().filter(|s| !s.is_empty());
     if let (Some(id), Some(p)) = (request, &parent) {
         if open_request(p, id).is_none() {
@@ -264,7 +215,6 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         _ => None,
     });
     let mut text = first_message(parent.as_ref(), msg);
-    // Continuing a design that ran out of usage: its frames so far go along.
     let before = match msg["continues"].as_str() {
         Some(id) => {
             let old = app.meta(id).filter(is_design).context("no such design session")?;
@@ -281,8 +231,6 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
             text.push_str(&format!(" Its frames so far are already in your frames folder: {}. Start from them and keep what works.", names.join(", ")));
         }
     }
-    // Not exclusive: the parent keeps working in the folder, and this one
-    // writes only under `.crew/`.
     let sid = app.insert_session("claude", model, effort, &cwd, &title, worktree, false, account, None, None)?;
     let expected = expected_frames(msg);
     let directions = msg["directions"].as_u64().filter(|n| *n > 0);
@@ -291,13 +239,11 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         m.kind = Some(KIND.into());
         m.parent = parent.as_ref().map(|p| p.id.clone());
         m.title_source = Some("user".into());
-        // Writing its frames is the session's job; anything else still asks.
         m.permission = "acceptEdits".into();
         if let Some(p) = &parent {
             m.group = p.group.clone();
         }
         let strings = |k: &str| msg[k].as_array().map(|l| l.iter().filter_map(Value::as_str).map(str::to_string).collect::<Vec<_>>()).unwrap_or_default();
-        // What `design.continue` starts again from.
         let brief = json!({ "brief": brief, "screens": strings("screens"), "sizes": sizes, "directions": directions, "files": strings("files") });
         let mut d = json!({ "rounds": [], "expected": expected, "directions": directions, "sizes": sizes, "brief": brief });
         if let Some((id, _)) = &before {
@@ -330,7 +276,6 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
         app.emit(&p.id, json!({ "type": "note", "text": "Started a Claude design sub-session.", "session": sid }));
         app.emit(&sid, json!({ "type": "note", "text": format!("Designing for \"{}\".", p.title), "session": p.id }));
     }
-    // The picker's "Remember for <repo>"; on unless unticked.
     if msg["remember"] != json!(false) {
         remember(&repo_key(parent.as_ref().map(|p| p as &Meta), &cwd), account);
     }
@@ -345,7 +290,6 @@ pub async fn start(app: &Arc<App>, direct: Option<&mpsc::UnboundedSender<String>
     Ok(sid)
 }
 
-/// A `{ type: "design" }` line from the session's sidecar.
 pub fn line(app: &Arc<App>, sid: &str, msg: &Value) {
     if let Some(link) = msg.get("link").filter(|l| l.is_object()) {
         let Some(url) = link["url"].as_str().filter(|u| is_artifact_url(u)) else { return };
@@ -375,17 +319,14 @@ pub fn line(app: &Arc<App>, sid: &str, msg: &Value) {
     }
 }
 
-/// The sidecar checks this too; yardd does not trust a line to be a link it may show.
 fn is_artifact_url(url: &str) -> bool {
     url.strip_prefix("https://claude.ai/artifact/")
         .is_some_and(|id| !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
 }
 
-/// A design session's turn ended: frames it wrote without publishing count too.
 pub fn turn_ended(app: &Arc<App>, sid: &str) {
     let Some(meta) = app.meta(sid).filter(is_design) else { return };
     capture_later(app, sid);
-    // The turn that writes a picked direction's spec ends in its hand-back.
     if meta.design.as_ref().is_some_and(|d| d["picked"]["status"] == "writing") {
         let (app, sid) = (app.clone(), sid.to_string());
         tokio::spawn(async move {
@@ -396,9 +337,6 @@ pub fn turn_ended(app: &Arc<App>, sid: &str) {
     }
 }
 
-/// `design.pick { sessionId, direction, round? }` (D5): the owner picked a
-/// direction. The design session writes a short spec for it next to its
-/// frames; when that turn ends, the session that asked gets it all.
 async fn pick(app: &Arc<App>, msg: &Value) -> Result<()> {
     let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
     let meta = app.meta(sid).filter(is_design).context("not a design session")?;
@@ -418,7 +356,6 @@ async fn pick(app: &Arc<App>, msg: &Value) -> Result<()> {
         bail!("Claude is already writing the spec for direction {}", d["picked"]["direction"].as_str().unwrap_or("?"));
     }
     let spec = frames_dir(&meta).join(format!("spec-{letter}.md"));
-    // An older spec must not pass for this one.
     let _ = std::fs::remove_file(&spec);
     app.update_meta(sid, |m| {
         let d = m.design.get_or_insert_with(|| json!({ "rounds": [] }));
@@ -441,7 +378,6 @@ async fn pick(app: &Arc<App>, msg: &Value) -> Result<()> {
 
 const MAX_SPEC_BYTES: u64 = 64 * 1024;
 
-/// "B-iphone.html" reads "B · iPhone", as in the UI.
 fn frame_label(name: &str) -> String {
     let base = name.trim_end_matches(".html");
     match base.split_once('-') {
@@ -451,7 +387,6 @@ fn frame_label(name: &str) -> String {
     }
 }
 
-/// The spec's four sections, by heading, each cut short for the card.
 fn spec_sections(spec: &str) -> Value {
     let mut out = json!({ "tokens": "", "components": "", "states": "", "build": "" });
     let mut key: Option<&str> = None;
@@ -480,9 +415,6 @@ fn spec_sections(spec: &str) -> Value {
     out
 }
 
-/// The spec turn ended: copy the picked round's frames where the asking
-/// session can read them, then give it the link, the frames, the spec and
-/// the owner's comments, as a card and as its next turn.
 async fn hand_back(app: &Arc<App>, sid: &str) -> Result<()> {
     let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(()) };
     let d = meta.design.clone().unwrap_or(Value::Null);
@@ -568,8 +500,6 @@ async fn hand_back(app: &Arc<App>, sid: &str) -> Result<()> {
     Ok(())
 }
 
-/// A usage line from a design session's turn: a refused one means its
-/// account is out of usage, and says which window and when it resets.
 pub fn usage_line(app: &Arc<App>, sid: &str, usage: &Value) {
     let Some(meta) = app.meta(sid).filter(is_design) else { return };
     let had = meta.design.as_ref().is_some_and(|d| d["limit"].is_object());
@@ -598,8 +528,6 @@ pub fn usage_line(app: &Arc<App>, sid: &str, usage: &Value) {
     }
 }
 
-/// `design.continue { sessionId, account }`: a design out of usage goes on
-/// as a new design session on another account, from the same brief.
 async fn continue_on(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
     let id = msg["sessionId"].as_str().context("missing `sessionId`")?;
     let old = app.meta(id).filter(is_design).context("not a design session")?;
@@ -627,7 +555,6 @@ async fn continue_on(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg
     Ok(())
 }
 
-/// A design session finished a tool call: it may have written a frame.
 pub fn tool_done(app: &Arc<App>, sid: &str) {
     if !app.meta(sid).is_some_and(|m| is_design(&m)) {
         return;
@@ -640,7 +567,6 @@ pub fn tool_done(app: &Arc<App>, sid: &str) {
     });
 }
 
-/// `ready`: the frames that are new or changed since the last round.
 fn note_ready(app: &Arc<App>, sid: &str) -> Result<()> {
     let _one = CAPTURING.lock().unwrap_or_else(|e| e.into_inner());
     let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(()) };
@@ -657,8 +583,6 @@ fn note_ready(app: &Arc<App>, sid: &str) -> Result<()> {
     Ok(())
 }
 
-/// The frames in a folder, by name: regular `.html` files only (a link could
-/// lead out of it), 2 MB each and 40 at most.
 fn read_frames(dir: &Path) -> Vec<(String, Vec<u8>)> {
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut frames: Vec<(String, Vec<u8>)> = Vec::new();
@@ -680,7 +604,6 @@ fn read_frames(dir: &Path) -> Vec<(String, Vec<u8>)> {
     frames
 }
 
-/// The last saved round's frames, by name.
 fn last_round(sid: &str, design: &Value) -> Vec<(String, Vec<u8>)> {
     let Some(last) = design["rounds"].as_array().and_then(|r| r.last()) else { return Vec::new() };
     let Some(n) = last["round"].as_u64() else { return Vec::new() };
@@ -700,11 +623,8 @@ fn capture_later(app: &Arc<App>, sid: &str) {
     });
 }
 
-/// One capture at a time: two at once would both see the same change and
-/// make two rounds of it.
 static CAPTURING: Mutex<()> = Mutex::new(());
 
-/// The frames as they are now, by name, when they differ from the last round.
 pub fn capture(app: &Arc<App>, sid: &str) -> Result<Option<u64>> {
     let _one = CAPTURING.lock().unwrap_or_else(|e| e.into_inner());
     let Some(meta) = app.meta(sid).filter(is_design) else { return Ok(None) };
@@ -751,9 +671,6 @@ pub fn capture(app: &Arc<App>, sid: &str) -> Result<Option<u64>> {
     Ok(Some(round))
 }
 
-/// Review in Crew (D4): the rounds as the session's `design` artifact, one
-/// revision per round. The owner's comments are artifact edits; a new round
-/// keeps them.
 fn publish_artifact(app: &Arc<App>, sid: &str) {
     let Some(meta) = app.meta(sid) else { return };
     let d = meta.design.clone().unwrap_or(Value::Null);
@@ -785,7 +702,6 @@ fn publish_artifact(app: &Arc<App>, sid: &str) {
     }
 }
 
-/// A frame's file name: `<name>.html`, nothing that leaves the folder.
 fn frame_name_ok(name: &str) -> bool {
     name.len() <= 120
         && name.ends_with(".html")
@@ -793,15 +709,12 @@ fn frame_name_ok(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ' '))
 }
 
-/// `design.frame { sessionId, round, name }`: one captured frame's HTML;
-/// round 0 is the frame as drafted now, in the session's frames folder.
 fn frame(meta: &Meta, round: u64, name: &str) -> Result<String> {
     if !frame_name_ok(name) {
         bail!("no such frame");
     }
     if round == 0 {
         let path = frames_dir(meta).join(name);
-        // Not a link out of the folder.
         let ok = std::fs::symlink_metadata(&path).is_ok_and(|m| m.is_file() && m.len() <= MAX_FRAME_BYTES);
         if !ok {
             bail!("no such frame");
@@ -812,8 +725,6 @@ fn frame(meta: &Meta, round: u64, name: &str) -> Result<String> {
     std::fs::read_to_string(&path).map_err(|_| anyhow::anyhow!("no such frame"))
 }
 
-// Accounts.
-
 fn account_name(app: &App, account: &str) -> String {
     if account == crate::accounts::DEFAULT {
         return "Default".into();
@@ -821,8 +732,6 @@ fn account_name(app: &App, account: &str) -> String {
     app.accounts.all().into_iter().find(|a| a.id == account).map(|a| a.name).unwrap_or_else(|| account.to_string())
 }
 
-/// Whether the account can make Claude Design projects, from its last models
-/// read; `None` until one has answered.
 pub fn available(app: &App, account: &str) -> Option<bool> {
     app.claude_models.lock().unwrap()[account]["design"].as_bool()
 }
@@ -831,7 +740,6 @@ fn choices_file() -> PathBuf {
     crate::store::data_dir().join("design-accounts.json")
 }
 
-/// The repository a session works in: its checkout, not the worktree.
 fn repo_key(meta: Option<&Meta>, cwd: &str) -> String {
     meta.and_then(|m| m.repo.clone()).unwrap_or_else(|| cwd.to_string())
 }
@@ -851,7 +759,6 @@ fn remembered(repo: &str) -> Option<String> {
     all[repo].as_str().map(str::to_string)
 }
 
-/// How much of the account's plan is used, by its tighter window (0 to 1).
 fn used(app: &App, account: &str) -> Option<f64> {
     let usage = app.usage.lock().unwrap();
     let kept = if account == crate::accounts::DEFAULT { &usage["claude"] } else { &usage["accounts"][account] };
@@ -859,8 +766,6 @@ fn used(app: &App, account: &str) -> Option<f64> {
     ["five_hour", "seven_day"].iter().filter_map(|w| windows[*w]["utilization"].as_f64()).reduce(f64::max)
 }
 
-/// The account a new design starts on: the one last used for design in this
-/// repo, else the one with the most usage left, among those that can design.
 fn suggest(rows: &[Value], last: Option<&str>) -> Option<String> {
     let can = |r: &&Value| r["available"] != json!(false);
     if let Some(last) = last {
@@ -877,8 +782,6 @@ fn suggest(rows: &[Value], last: Option<&str>) -> Option<String> {
         .and_then(|r| r["account"].as_str().map(str::to_string))
 }
 
-/// `design.accounts { sessionId? | cwd? }`: every Claude account with whether
-/// it can design and how much of its plan is left, and the one to suggest.
 fn accounts(app: &Arc<App>, msg: &Value) -> Value {
     let meta = msg["sessionId"].as_str().and_then(|s| app.meta(s));
     let cwd = meta.as_ref().map(|m| m.cwd.clone()).or_else(|| msg["cwd"].as_str().map(str::to_string)).unwrap_or_default();
@@ -894,7 +797,6 @@ fn accounts(app: &Arc<App>, msg: &Value) -> Value {
             })
         })
         .collect();
-    // An account never read yet gets read now; the next ask has the answer.
     for r in &rows {
         if r["available"].is_null() {
             if let Some(a) = r["account"].as_str() {
@@ -1002,7 +904,6 @@ mod tests {
         ];
         assert_eq!(suggest(&rows, None).as_deref(), Some("w"));
         assert_eq!(suggest(&rows, Some("default")).as_deref(), Some("default"));
-        // A remembered account that can no longer design is passed over.
         assert_eq!(suggest(&rows, Some("x")).as_deref(), Some("w"));
     }
 }

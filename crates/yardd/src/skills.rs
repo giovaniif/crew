@@ -1,5 +1,3 @@
-//! Discover installed prompt skills on the host that will run the turn.
-
 use serde::Serialize;
 use std::{collections::BTreeMap, fs, io::Read, path::{Path, PathBuf}};
 
@@ -91,8 +89,6 @@ pub fn list(cwd: &str) -> Vec<Skill> {
     found.into_values().collect()
 }
 
-/// The transcript keeps the user's slash command. Every engine receives the
-/// same instruction to read the selected local skill.
 pub fn expand(cwd: &str, text: &str) -> String {
     let Some(command) = text.trim_start().strip_prefix('/') else { return text.to_string() };
     let (name, rest) = command.split_once(char::is_whitespace).unwrap_or((command, ""));

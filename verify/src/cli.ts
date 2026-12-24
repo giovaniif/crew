@@ -1,7 +1,3 @@
-// verify/yv: the one way agents drive Crew to prove a change works.
-// Every command prints a single JSON object, even on error.
-// Exit codes: 0 ok, 1 failed, 2 usage.
-
 import { parseArgs } from "./common";
 import { Fail, print, Usage, type Result } from "./out";
 

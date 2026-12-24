@@ -1,8 +1,3 @@
-// OS notifications: when a session needs the user, and how one is shown.
-// The rule and the status watcher are pure so they can be tested; showing
-// is the Web Notifications API in a browser and the Tauri notification
-// plugin in the desktop app (WKWebView has no `Notification`).
-
 import { useState } from "react";
 import type { AgentEvent, SessionMeta, Status } from "./protocol";
 import { duration } from "./thread";
@@ -10,12 +5,8 @@ import { inMobileApp } from "./mobile";
 
 export type Notice = "approval" | "finished" | "failed";
 
-/** A finished turn shorter than this is not worth a banner: the user was
- *  hardly away. Approvals and failures always are, since they wait on them. */
 export const MIN_TURN_MS = 60_000;
 
-/** What a session's change of status means for the user, if anything. A
- *  session seen for the first time (`prev` unset) is not news. */
 export function statusNotice(prev: Status | undefined, next: Status): Notice | null {
   if (prev === undefined || prev === next) return null;
   if (next === "needs_approval") return "approval";
@@ -27,31 +18,22 @@ export function statusNotice(prev: Status | undefined, next: Status): Notice | n
 export interface Where {
   enabled: boolean;
   focused: boolean;
-  /** The session shown in the window right now. */
   openSessionId: string | null;
 }
 
-/** Only when the user is not already looking at that session. A note that
- *  names no session is for the user wherever they are. */
 export function shouldNotify(where: Where, sessionId: string | null): boolean {
   if (!where.enabled) return false;
   return !(sessionId !== null && where.focused && where.openSessionId === sessionId);
 }
 
-/** What the current turn did, from its events, so a banner can say it. */
 export interface TurnInfo {
-  /** Local time the turn started; unknown for one already running at load. */
   startedAt?: number;
-  /** How long it took, set when it ends. */
   ms?: number;
-  /** The turn's latest answer. */
   answer?: string;
   approval?: { title: string; detail: string; question?: boolean };
   error?: string;
 }
 
-/** Agent text as one plain line for a banner. Untrusted, but a notification
- *  shows plain text only. */
 export function plainLine(text: string, max = 160): string {
   const line = text
     .replace(/```[^\n]*\n?/g, "")
@@ -80,16 +62,13 @@ export function noticeText(kind: Notice, title: string, info: TurnInfo = {}): { 
   return { title: title.trim() || "Crew", body };
 }
 
-/** Last known status of every session, to tell a change from a snapshot. */
 export class StatusWatcher {
   private seen = new Map<string, { status: Status; host: string }>();
   private ends = new Map<string, string>();
   private turns = new Map<string, TurnInfo>();
 
-  /** `now` is the page's clock: yardd's `at` would mix in a remote host's. */
   constructor(private now: () => number = () => Date.now()) {}
 
-  /** What a session's events say about its current turn. */
   event(id: string, ev: AgentEvent) {
     const turn = this.turns.get(id) ?? {};
     switch (ev.type) {
@@ -119,14 +98,11 @@ export class StatusWatcher {
     return this.turns.get(id) ?? {};
   }
 
-  /** A snapshot of one host's sessions: the new baseline, nothing to report. */
   seed(sessions: SessionMeta[], host = "local") {
     for (const [id, s] of this.seen) if (s.host === host) this.seen.delete(id);
     for (const s of sessions) this.seen.set(s.id, { status: s.status, host: s.host || "local" });
   }
 
-  /** How a turn ended (`turn_completed`'s status). yardd sends it just before
-   *  the session goes idle, and a failed turn ends idle too: this tells them apart. */
   turnEnded(id: string, status: string) {
     this.ends.set(id, status);
   }
@@ -138,11 +114,8 @@ export class StatusWatcher {
     const end = this.ends.get(session.id);
     this.ends.delete(session.id);
     if (kind !== "finished") return kind;
-    // A turn the user stopped needs no banner.
     if (end === "failed") return "failed";
     if (end === "interrupted") return null;
-    // Only what is worth leaving another app for: an automation's run reports
-    // on its own page, and a quick turn ends before the user is really away.
     if (session.automation) return null;
     const ms = this.turns.get(session.id)?.ms;
     return ms !== undefined && ms < MIN_TURN_MS ? null : kind;
@@ -165,11 +138,9 @@ export interface Note {
 const KEY = "yard.notifications";
 export const isEnabled = () => localStorage.getItem(KEY) === "on";
 
-/** The desktop app's window exposes Tauri's IPC; a plain browser does not. */
 const tauriInvoke = (): ((cmd: string, args?: object) => Promise<unknown>) | undefined =>
   (window as any).__TAURI__?.core?.invoke;
 
-/** Turning them on asks for permission the first time. */
 export async function enable(): Promise<"on" | "blocked" | "unsupported"> {
   if (inMobileApp()) {
     const granted = await (window as any).CrewMobile.requestNotifications();
@@ -199,10 +170,6 @@ export const HINT = {
   unsupported: "This browser cannot show notifications.",
 };
 
-/** What the switch shows for the stored choice and the browser's permission
- *  (`null`: the desktop app, which can only answer asynchronously). A
- *  permission revoked in the site's settings after the user turned them on
- *  would otherwise leave the switch saying On while nothing can show. */
 export function switchState(stored: boolean, permission: NotificationPermission | "unsupported" | null): { on: boolean; hint: string | null } {
   if (!stored || permission === null || permission === "granted") return { on: stored, hint: null };
   if (permission === "denied") return { on: false, hint: HINT.blocked };
@@ -213,7 +180,6 @@ export function switchState(stored: boolean, permission: NotificationPermission 
 const permissionNow = (): NotificationPermission | "unsupported" | null =>
   tauriInvoke() || inMobileApp() ? null : typeof Notification === "undefined" ? "unsupported" : Notification.permission;
 
-/** The sidebar switch: on or off, kept per browser. */
 export function useNotifySetting() {
   const [initial] = useState(() => switchState(isEnabled(), permissionNow()));
   const [on, setOn] = useState(initial.on);
@@ -232,10 +198,8 @@ export function useNotifySetting() {
   return { on, hint, toggle };
 }
 
-/** How long after a desktop banner the window's next focus counts as a click on it. */
 const CLICK_WINDOW_MS = 20_000;
 
-/** Shows notes for the messages yardd sends. `open` takes the user to a session. */
 export function createNotifier(opts: { openSessionId(): string | null; open(sessionId: string): void }) {
   const watcher = new StatusWatcher();
   const where = (): Where => ({
@@ -249,10 +213,6 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
     else if (note.url) window.open(note.url, "_blank", "noopener,noreferrer");
   };
 
-  // The desktop app reports a click on a banner through the plugin's
-  // `actionPerformed` listener, with the `extra` we attached. Should the
-  // listener not register, macOS still brings the window forward on a click,
-  // so a focus just after a banner is taken for one.
   let listening: Promise<boolean> | null = null;
   const listen = () =>
     (listening ??= (async () => {
@@ -294,7 +254,6 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
       return;
     }
     if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-    // One banner per session: a newer one replaces the older.
     const n = new Notification(note.title, { body: note.body, tag: note.sessionId ? `yard:${note.sessionId}` : undefined });
     n.onclick = () => {
       n.close();

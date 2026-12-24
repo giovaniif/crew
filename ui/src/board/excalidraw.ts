@@ -1,7 +1,6 @@
 import type { BoardLayout, Rect } from "./layout";
 import type { Board, BoardPoint } from "./model";
 
-// Excalidraw's v2 scene contains absolute element origins and local path points.
 export function excalidrawScene(board: Board, layout: BoardLayout, style: "sketch" | "clean",
   { ink, paper, noteFill }: { ink: string; paper: string; noteFill: string }) {
   const fontFamily = style === "sketch" ? 1 : 2;

@@ -224,7 +224,6 @@ describe("stripGroups", () => {
       ],
       ["claude"],
     );
-    // One Work, from the later report; Default is listed beside it, with nothing reported.
     expect(pick(groups)).toEqual(["claude/-@local", "claude/Work@server"]);
     expect(groups[0].reported).toBe(false);
   });
@@ -234,7 +233,6 @@ describe("stripGroups", () => {
       [{ host: "local", usage: { accounts: { gone: claude(0.5, NOW + HOUR) } }, accounts: [{ id: "a1", engine: "claude", name: "Work" }] }],
       ["claude"],
     );
-    // Default is listed next to it, also as not reported.
     expect(groups.map((g) => [g.engine, g.account, g.reported])).toEqual([
       ["claude", null, false],
       ["claude", "Work", false],

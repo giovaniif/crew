@@ -90,7 +90,6 @@ describe("dictation text", () => {
     expect(heardText([{ text: "old", final: true }, { text: " new", final: true }], markEnd([{ text: "old", final: true }]))).toBe("new");
   });
   test("WebKit's one growing result: words said after an echo still count", () => {
-    // Safari and WKWebView report a single interim result whose transcript grows.
     const echo = [{ text: "Voice mode on", final: false }];
     const used = markEnd(echo);
     expect(heardText(echo, used)).toBe("");
@@ -170,8 +169,6 @@ const answer = (text: string, key = "a"): Item => ({ kind: "assistant", key, ite
 const turn = (status: string, key = "t"): Item => ({ kind: "turn", key, start: 1, end: 2, status });
 
 describe("voiceCue", () => {
-  // Read from the session's items, not its status: a quick turn can go
-  // running and idle within one render, and must still be spoken.
   const cue = (items: Item[]) => voiceCue(items)?.cue ?? null;
   test("a finished turn speaks its last answer", () => {
     const items = [user("old", "u0"), answer("Old answer", "a0"), turn("completed", "t0"), user("hi"), turn("completed"), answer("First."), answer("**Final** answer.", "a2")];

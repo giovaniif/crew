@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import { BOARD_MIN_SCALE, MAX_SCALE, START_CAMERA, cameraTransform, keyCamera, panCamera, wheelCamera, zoomCamera } from "./camera";
 
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-9;
-/** The board point drawn under a viewport point, given `translate(x, y) scale(s)`. */
 const under = (camera: { x: number; y: number; scale: number }, x: number, y: number) => ({ x: (x - camera.x) / camera.scale, y: (y - camera.y) / camera.scale });
 
 test("zooming keeps what sits under the pointer under it", () => {
@@ -12,7 +11,6 @@ test("zooming keeps what sits under the pointer under it", () => {
   expect(after.scale).toBe(3);
   expect(near(under(after, point.x, point.y).x, under(before, point.x, point.y).x)).toBe(true);
   expect(near(under(after, point.x, point.y).y, under(before, point.x, point.y).y)).toBe(true);
-  // From the top-left corner: a 2x zoom at (100, 100) keeps (100, 100) where it is.
   expect(zoomCamera({ x: 0, y: 0, scale: 1 }, { x: 100, y: 100 }, 2)).toEqual({ x: -100, y: -100, scale: 2 });
 });
 
@@ -32,7 +30,6 @@ test("a plain wheel pans and a pinch or ⌘-scroll zooms, where the pointer is",
   expect(near(pinched.scale, 2)).toBe(true);
   const scrolled = wheelCamera(camera, { x: 100, y: 100 }, { deltaX: 0, deltaY: -200, ctrlKey: false, metaKey: true });
   expect(near(scrolled.scale, 2)).toBe(true);
-  // A trackpad pinch arrives in tiny steps: it grows a little, not all at once.
   const small = wheelCamera(camera, { x: 0, y: 0 }, { deltaX: 0, deltaY: -4, ctrlKey: true, metaKey: false });
   expect(small.scale > 1 && small.scale < 1.1).toBe(true);
 });

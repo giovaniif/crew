@@ -1,14 +1,3 @@
-//! Engines that speak ACP (the Agent Client Protocol: JSON-RPC over stdio):
-//! OpenCode (`opencode acp`), Grok (`grok agent stdio`), Gemini
-//! (`gemini --acp`) and Antigravity (`agy acp`). One agent process per engine and account, started on first use like Codex's app-server, holds
-//! all of that account's sessions. Its `session/update` notifications are
-//! normalized into session events here; `session/request_permission` becomes
-//! an approval, answered by the user or by the session's permission mode.
-//!
-//! The ACP session id is the session's engine ref, so a session restored after
-//! a restart, or one whose agent process was replaced, resumes with
-//! `session/resume` (or `session/load`, whose replayed history is ignored).
-
 use std::{
     collections::{HashMap, HashSet},
     path::Path,
@@ -34,22 +23,12 @@ use crate::{
     state::{App, Backend},
 };
 
-/// Tells a session attached to an older agent process from one on the
-/// current process, so it resumes before its next prompt.
 static EPOCH: AtomicU64 = AtomicU64::new(1);
 
-/// Request ids are reserved this many at a time; a yardd that adopts the
-/// agent starts past the saved mark (see `codex::ID_BLOCK`).
 const ID_BLOCK: u64 = 1000;
 
-/// How long Antigravity's mid-turn `session/prompt` steer waits to catch an
-/// immediate JSON-RPC rejection (e.g., pending permission or ended turn)
-/// before treating the prompt as accepted into the running turn.
 const STEER_ACK_WAIT: Duration = Duration::from_millis(150);
 
-/// Turn completion deferred from a steered `session/prompt` that finished the
-/// whole turn inside `STEER_ACK_WAIT`, so `sessions::deliver` records the
-/// steered `user_message` before `turn_completed`.
 pub struct DeferredFinish {
     client: Arc<Client>,
     sid: String,
@@ -63,31 +42,19 @@ impl DeferredFinish {
     }
 }
 
-/// Result of attempting native mid-turn steering on an ACP engine.
 pub enum SteerOutcome {
-    /// Delivered into the active turn.
     Steered(Option<DeferredFinish>),
-    /// The agent does not support native mid-turn injection (e.g. Gemini CLI
-    /// without `_meta.steering.supported` or older OpenCode).
     Unsupported,
 }
 
 type SteerWatcher = oneshot::Sender<Result<Option<DeferredFinish>, String>>;
 
-/// Tool output kept per call; a `cat` of a large file should not fill the log.
 const MAX_OUTPUT: usize = 50_000;
 
-/// `agy`'s folder for its app data inside an added account's folder, as
-/// t3code runs it.
 pub(crate) const AGY_APP_DATA_DIR: &str = "antigravity-acp";
 
-/// agy 1.5 keeps every profile's Google sign-in in one OS keyring entry
-/// unless it believes it runs over SSH, where it uses files in the profile.
 pub(crate) const AGY_SSH_CONNECTION: &str = "127.0.0.1 0 127.0.0.1 0";
 
-/// Variables that would sign agy in some other way than the account's Google
-/// login (an API key, a Vertex or Cloud project), or point it at another
-/// profile. A launch never passes them on.
 pub(crate) const AGY_CLEARED: [&str; 12] = [
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
@@ -103,8 +70,6 @@ pub(crate) const AGY_CLEARED: [&str; 12] = [
     "GEMINI_HOME",
 ];
 
-/// The command that runs an engine's ACP agent, for an added account's
-/// folder (`account`) or Default's own login (`None`).
 pub(crate) fn agent_command(engine: &str, account: Option<&Path>) -> Result<Command> {
     let mut cmd = match engine {
         "opencode" => {
@@ -119,20 +84,16 @@ pub(crate) fn agent_command(engine: &str, account: Option<&Path>) -> Result<Comm
         }
         "gemini" => {
             let mut cmd = Command::new("gemini");
-            // Override a saved yolo mode; yardd applies each session's choice.
             cmd.args(["--acp", "--approval-mode", "default"]).env("NO_BROWSER", "true");
             cmd
         }
         "antigravity" => {
             let mut cmd = Command::new("agy");
             cmd.arg("acp");
-            // The binary must not change under a running session.
             cmd.env("AGY_CLI_DISABLE_AUTO_UPDATE", "true");
             for var in AGY_CLEARED {
                 cmd.env_remove(var);
             }
-            // GEMINI_HOME alone still uses the default sign-in: the profile
-            // takes the flags, and file storage to keep its login apart.
             if let Some(dir) = account {
                 cmd.arg("--gemini-dir").arg(dir).args(["--app-data-dir", AGY_APP_DATA_DIR]);
                 cmd.env("GEMINI_HOME", dir).env("AGY_ACP_FORCE_FILE_STORAGE", "1");
@@ -151,18 +112,12 @@ pub(crate) fn agent_command(engine: &str, account: Option<&Path>) -> Result<Comm
     Ok(cmd)
 }
 
-/// The agent modes a permission mode wants, best first; the first one the
-/// session offers is set. What a mode does not enforce, `policy` does.
 pub fn wanted_modes(engine: &str, permission: &str) -> &'static [&'static str] {
     match (engine, permission) {
-        // Plan is optional in Gemini. Fall back to default (even after
-        // yolo), with edit refusals enforced by yardd's policy.
         ("gemini", "plan") => &["plan", "default"],
         ("gemini", "full") => &["yolo"],
         ("gemini", "acceptEdits") => &["auto_edit"],
         ("gemini", _) => &["default"],
-        // Antigravity has no mode that skips approvals: in Full access
-        // yardd's policy allows every request it asks.
         ("antigravity", "plan") => &["plan", "default"],
         ("antigravity", "acceptEdits") => &["accept-edits", "default"],
         ("antigravity", _) => &["default"],
@@ -174,17 +129,12 @@ pub fn wanted_modes(engine: &str, permission: &str) -> &'static [&'static str] {
 }
 
 struct Approval {
-    /// The JSON-RPC id the agent waits on.
     id: Value,
     sid: String,
     options: Vec<Value>,
-    /// Set when the request is a question (Antigravity's): its text, which
-    /// the card answers by.
     question: Option<String>,
 }
 
-/// One session's open stream: the text and thought items being built, and
-/// which tool calls were already announced.
 #[derive(Default)]
 struct Stream {
     text: Option<(String, String)>,
@@ -193,7 +143,6 @@ struct Stream {
     started: HashSet<String>,
     done: HashSet<String>,
     diffs: HashSet<String>,
-    /// Set while `session/load` replays history we already have.
     loading: bool,
 }
 
@@ -202,31 +151,19 @@ pub struct Client {
     pub account: String,
     pub epoch: u64,
     app: Arc<App>,
-    /// The agent, in the keeper (see `kept`).
     proc: Proc,
     pending: Mutex<HashMap<u64, oneshot::Sender<Result<Value, String>>>>,
-    /// Running `session/prompt`s: JSON-RPC id -> (our session, turn token).
-    /// Their answer ends the turn, so it is handled with the line that
-    /// carries it, and they are saved for a yardd that adopts the agent.
     prompts: Mutex<HashMap<u64, (String, u64)>>,
-    /// Short-lived watchers for mid-turn `session/prompt` steers (Antigravity)
-    /// to detect immediate rejections before recording the steered message.
     steers: Mutex<HashMap<u64, SteerWatcher>>,
     next: AtomicU64,
-    /// Ids up to here are taken, across restarts too (see codex's `ID_BLOCK`).
     reserved: AtomicU64,
-    /// ACP session id -> our session id
     sessions: Mutex<HashMap<String, String>>,
-    /// our request id -> the agent's waiting permission request
     approvals: Mutex<HashMap<String, Approval>>,
     streams: Mutex<HashMap<String, Stream>>,
-    /// ACP session id -> its latest `configOptions` and `modes`
     options: Mutex<HashMap<String, Value>>,
-    /// What `initialize` answered: capabilities, auth methods, Grok's models.
     pub info: Mutex<Value>,
 }
 
-/// The key of an engine's account in `App::acp`.
 pub fn key(engine: &str, account: &str) -> String {
     format!("{engine}/{account}")
 }
@@ -247,7 +184,6 @@ impl Client {
                 "initialize",
                 json!({
                     "protocolVersion": 1,
-                    // No file system or terminal of ours: the agent uses its own.
                     "clientCapabilities": { "fs": { "readTextFile": false, "writeTextFile": false }, "terminal": false },
                     "clientInfo": { "name": "crew", "title": "Crew", "version": env!("CARGO_PKG_VERSION") },
                 }),
@@ -294,8 +230,6 @@ impl Client {
         client
     }
 
-    /// The process ended (or was stopped): requests waiting on it fail, so a
-    /// running turn ends with an error, and the slot is freed for a new one.
     fn gone(self: &Arc<Self>, app: &Arc<App>) {
         self.pending.lock().unwrap().clear();
         self.steers.lock().unwrap().clear();
@@ -398,14 +332,11 @@ impl Client {
                     self.finish_prompt(app, &sid, token, result);
                     return;
                 }
-                // An answer nobody waits for (a request of a yardd that was
-                // restarted since) is dropped.
                 if let Some(tx) = self.pending.lock().unwrap().remove(&id) {
                     let _ = tx.send(result);
                 }
             }
             (true, Some("session/request_permission")) => self.on_permission(app, &msg["id"], &msg["params"]),
-            // File system and terminal requests: we offered neither.
             (true, Some(_)) => self.send(json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Crew" } })),
             (false, Some("session/update")) => {
                 let p = &msg["params"];
@@ -421,17 +352,10 @@ impl Client {
             return;
         }
         let kind = u["sessionUpdate"].as_str().unwrap_or("");
-        // Output with no turn is a prompt that Stop ended here and the agent
-        // kept running: shown, it would open a message no turn owns and the
-        // next answer would be appended to it. Updates carry no prompt id, so
-        // what such a prompt says during the next turn cannot be told apart.
         if matches!(kind, "agent_message_chunk" | "agent_thought_chunk" | "tool_call" | "tool_call_update") && !in_turn(app, sid) {
             return;
         }
         match kind {
-            // OpenCode reports the last step's context just before finishing
-            // the prompt. Let this turn finish. On the next ask, reuse the
-            // same bounded recap as a mate recovering from a full context.
             "usage_update" if self.engine == "opencode" && u["used"].as_u64().is_some_and(|n| n >= 200_000) => {
                 if in_turn(app, sid) && app.meta(sid).is_some_and(|m| m.agent.is_some() && m.slack_place.is_none() && m.fresh_context.is_none()) {
                     app.update_meta(sid, |m| m.fresh_context = Some("OpenCode reached 200,000 context tokens".into()));
@@ -490,8 +414,6 @@ impl Client {
         }
     }
 
-    /// Text or thinking in progress ends where a tool call starts, so the
-    /// thread shows them in the order they happened.
     fn close_text(&self, app: &Arc<App>, sid: &str) {
         let (text, thought) = {
             let mut streams = self.streams.lock().unwrap();
@@ -516,7 +438,6 @@ impl Client {
             if kind == "command" {
                 app.guard.command_started(sid, id, &cwd);
             }
-            // Crew's own tools read as what they did ("Messaged @Reviewer").
             let own = own_tool(u);
             let (title, detail) = match own.and_then(|t| crate::agent_tools::label(t, &u["rawInput"])) {
                 Some(own) => own,
@@ -542,8 +463,6 @@ impl Client {
         }
     }
 
-    /// A tool call's diffs, once, as soon as they are known: before the
-    /// approval that asks about them, like Codex's.
     fn diffs(&self, app: &Arc<App>, sid: &str, id: &str, content: &Value, cwd: &str) {
         let files: Vec<Value> = content
             .as_array()
@@ -587,8 +506,6 @@ impl Client {
             "edit" => "edit",
             _ => "other",
         };
-        // Crew's own tools act only on the session's own conversation
-        // and are capped, so they run unasked.
         if own_tool(call).is_some() && crate::agent_tools::served(app, &sid) {
             self.reply(id, json!({ "outcome": answer(&options, "allow") }));
             return;
@@ -603,7 +520,6 @@ impl Client {
             return;
         }
         let request_id = format!("acp-{}", self.take_id());
-        // Kept for a yardd that adopts this agent, so the owner can still answer.
         self.proc.save(app, &format!("acp-appr:{request_id}"), Some(json!({ "id": id, "sid": sid, "options": options })));
         self.approvals.lock().unwrap().insert(request_id.clone(), Approval { id: id.clone(), sid: sid.clone(), options, question: None });
         let (title, detail) = match approval_kind {
@@ -616,9 +532,6 @@ impl Client {
         );
     }
 
-    /// A question the agent asks through the permission method: the same
-    /// card as Codex's and Claude's, its choices the offered options. No
-    /// permission mode answers it, since any choice would be a guess.
     fn ask(&self, app: &Arc<App>, sid: &str, id: &Value, call: &Value, question: String, options: Vec<Value>) {
         let request_id = format!("acp-{}", self.take_id());
         self.proc.save(app, &format!("acp-appr:{request_id}"), Some(json!({ "id": id, "sid": sid, "options": options, "question": question })));
@@ -632,13 +545,10 @@ impl Client {
         );
     }
 
-    /// `resolved` is logged before the agent hears the answer, so nothing it
-    /// does next can come first in the log. It gets a question's answer.
     pub fn approve(&self, request_id: &str, decision: &str, answers: Option<&Value>, resolved: impl FnOnce(Option<Value>)) -> Result<()> {
         let a = self.approvals.lock().unwrap().remove(request_id).context("approval is no longer pending")?;
         let outcome = match &a.question {
             Some(question) => {
-                // Skip (deny) answers nothing.
                 let given = answers.filter(|_| decision != "deny").and_then(|g| g[question.as_str()].as_str());
                 resolved(given.map(|g| json!({ question.as_str(): g })));
                 chosen(&a.options, given)
@@ -653,7 +563,6 @@ impl Client {
         Ok(())
     }
 
-    /// Stop asking: a cancelled turn's open questions are answered `cancelled`, as ACP wants.
     fn cancel_approvals(&self, sid: &str) {
         let open: Vec<(String, Approval)> = {
             let mut map = self.approvals.lock().unwrap();
@@ -666,8 +575,6 @@ impl Client {
         }
     }
 
-    /// What a yardd that adopts this agent needs to know of one of its
-    /// sessions: whose it is and the options it offers.
     fn save_session(&self, acp_sid: &str) {
         let Some(sid) = self.session_of(acp_sid) else { return };
         if crate::private::internal(&sid) {
@@ -690,8 +597,6 @@ impl Client {
         }
     }
 
-    /// Set an option the agent offers (`configOptions`): `value` as ACP has it,
-    /// then in the `{ value }` shape Grok's docs show, if the first is refused.
     async fn set_option(&self, acp_sid: &str, config_id: &str, value: &str) -> Result<()> {
         let first = self
             .request("session/set_config_option", json!({ "sessionId": acp_sid, "configId": config_id, "value": value }))
@@ -714,8 +619,6 @@ impl Client {
         Ok(())
     }
 
-    /// Bring the agent's session in line with ours: model, effort and the
-    /// permission mode's agent mode (plan or not), where the agent offers them.
     async fn apply(&self, acp_sid: &str, model: &str, effort: &str, permission: &str) -> Result<()> {
         let opts = self.options.lock().unwrap().get(acp_sid).cloned().unwrap_or(Value::Null);
         let config = |category: &str| -> Option<Value> {
@@ -740,12 +643,10 @@ impl Client {
                 }
             }
         }
-        // Read again: a new model brings its own effort list.
         let opts = self.options.lock().unwrap().get(acp_sid).cloned().unwrap_or(Value::Null);
         let effort_option = opts["configOptions"].as_array().and_then(|l| l.iter().find(|o| o["category"] == "thought_level").cloned());
         if let Some(o) = effort_option {
             if !effort.is_empty() && o["currentValue"].as_str() != Some(effort) && values(&o).iter().any(|v| v == effort) {
-                // An effort the model does not take is not worth failing the turn for.
                 if let Err(e) = self.set_option(acp_sid, o["id"].as_str().unwrap_or("effort"), effort).await {
                     eprintln!("yardd: {} kept its effort: {e:#}", self.engine);
                 }
@@ -776,7 +677,6 @@ impl Client {
         Ok(())
     }
 
-    /// The text and thinking still open when a turn ends, as final events.
     fn flush(&self, app: &Arc<App>, sid: &str) {
         self.close_text(app, sid);
         if let Some(s) = self.streams.lock().unwrap().get_mut(sid) {
@@ -795,9 +695,6 @@ fn error_text(e: &Value) -> String {
     }
 }
 
-/// What yardd answers itself, by the session's permission mode: full access
-/// allows everything, Accept edits allows edits, Plan only refuses them.
-/// Anything else is the user's to answer.
 pub fn policy(permission: &str, kind: &str) -> Option<&'static str> {
     match (permission, kind) {
         ("full", _) => Some("allow"),
@@ -807,7 +704,6 @@ pub fn policy(permission: &str, kind: &str) -> Option<&'static str> {
     }
 }
 
-/// The outcome for a decision, from the options the agent offered.
 pub fn answer(options: &[Value], decision: &str) -> Value {
     let kinds: &[&str] = match decision {
         "allow" => &["allow_once", "allow_always"],
@@ -822,8 +718,6 @@ pub fn answer(options: &[Value], decision: &str) -> Value {
     json!({ "outcome": "cancelled" })
 }
 
-/// The question in a permission request, if it is one: Antigravity asks its
-/// own questions this way, marking the call `interaction_…`.
 fn question_of(engine: &str, call: &Value) -> Option<String> {
     if engine != "antigravity" || !call["toolCallId"].as_str().is_some_and(|t| t.starts_with("interaction_")) {
         return None;
@@ -835,8 +729,6 @@ fn choice_label(option: &Value) -> &str {
     option["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).or(option["optionId"].as_str()).unwrap_or("")
 }
 
-/// The option a question's answer names, by label or id; anything else
-/// (no answer, typed text) cancels the question.
 fn chosen(options: &[Value], given: Option<&str>) -> Value {
     let pick = given.and_then(|g| options.iter().find(|o| choice_label(o) == g || o["optionId"] == g));
     match pick.and_then(|o| o["optionId"].as_str()) {
@@ -845,7 +737,6 @@ fn chosen(options: &[Value], given: Option<&str>) -> Value {
     }
 }
 
-/// A tool call as the thread shows it: kind, title, detail.
 fn describe(call: &Value, cwd: &str) -> (&'static str, &'static str, String) {
     let title = call["title"].as_str().unwrap_or("").to_string();
     let path = call["locations"][0]["path"].as_str().map(|p| relative(p, cwd));
@@ -898,8 +789,6 @@ fn relative(path: &str, cwd: &str) -> String {
     path.strip_prefix(&prefix).unwrap_or(path).to_string()
 }
 
-/// Old text -> new text, with the unchanged lines at both ends kept as two
-/// lines of context: the patch the Claude sidecar builds for its edits.
 pub fn replace_patch(old: &str, new: &str) -> String {
     let a: Vec<&str> = old.split('\n').collect();
     let b: Vec<&str> = new.split('\n').collect();
@@ -920,21 +809,16 @@ pub fn replace_patch(old: &str, new: &str) -> String {
     out.join("\n")
 }
 
-/// The agent for an engine's account, started on first use.
 pub async fn client(app: &Arc<App>, engine: &str, account: &str) -> Result<Arc<Client>> {
     let cell = app.acp.lock().unwrap().entry(key(engine, account)).or_default().clone();
     let (app2, engine2, account2) = (app.clone(), engine.to_string(), account.to_string());
     cell.get_or_try_init(|| async move { Client::start(app2, engine2, account2).await }).await.cloned()
 }
 
-/// The agent if it is running, without starting one.
 pub fn running(app: &App, engine: &str, account: &str) -> Option<Arc<Client>> {
     app.acp.lock().unwrap().get(&key(engine, account)).and_then(|c| c.get().cloned())
 }
 
-/// Stop an account's agent when none of its sessions is mid-turn, so the next
-/// message starts a fresh one (after a login, which it may have cached).
-/// Its sessions resume there.
 pub fn restart_when_idle(app: &App, engine: &str, account: &str) {
     let busy = app.sessions.lock().unwrap().values().any(|s| {
         s.meta.engine == engine && s.meta.account == account && matches!(s.meta.status.as_str(), "running" | "needs_approval")
@@ -948,11 +832,6 @@ pub fn restart_when_idle(app: &App, engine: &str, account: &str) {
     }
 }
 
-/// The agent for a session's account, with the session attached to it:
-/// resumed when it was made by an earlier process (a yardd restart, or an
-/// agent that exited), or created when it never got as far as the agent.
-/// A session whose MCP servers changed since it was opened is reopened with
-/// the new list, between turns: the agent starts servers only then.
 async fn attached(app: &Arc<App>, sid: &str) -> Result<(Arc<Client>, String)> {
     let meta = app.meta(sid).context("no such session")?;
     let c = client(app, &meta.engine, &meta.account).await?;
@@ -965,7 +844,6 @@ async fn attached(app: &Arc<App>, sid: &str) -> Result<(Arc<Client>, String)> {
         let s = map.get(sid).context("no such session")?;
         match &s.backend {
             Backend::Acp { session_id, epoch, turn, servers: had, .. } if *epoch == c.epoch => {
-                // An agent that cannot reopen a session keeps what it has.
                 let keep = *had == servers || turn.is_some() || !(resumes || loads);
                 (true, keep.then(|| session_id.clone()), s.engine_ref.clone())
             }
@@ -984,7 +862,6 @@ async fn attached(app: &Arc<App>, sid: &str) -> Result<(Arc<Client>, String)> {
     let answer = if resumes {
         c.request("session/resume", params).await
     } else if loads {
-        // Map the session first, so its replayed history can be told apart and dropped.
         c.sessions.lock().unwrap().insert(acp_sid.clone(), sid.to_string());
         c.streams.lock().unwrap().entry(sid.to_string()).or_default().loading = true;
         let answer = c.request("session/load", params).await;
@@ -997,9 +874,6 @@ async fn attached(app: &Arc<App>, sid: &str) -> Result<(Arc<Client>, String)> {
     };
     let answer = match answer {
         Ok(answer) => answer,
-        // The agent still has the session and only refused the new list: a
-        // connector change must not break a conversation that works. It
-        // goes on with the servers it has, and is not asked again.
         Err(e) if live => {
             eprintln!("yardd: {} kept {sid}'s MCP servers: {e:#}", meta.engine);
             if let Some(Backend::Acp { servers: had, .. }) = app.sessions.lock().unwrap().get_mut(sid).map(|s| &mut s.backend) {
@@ -1013,17 +887,12 @@ async fn attached(app: &Arc<App>, sid: &str) -> Result<(Arc<Client>, String)> {
     Ok((c, acp_sid))
 }
 
-/// The MCP servers a session opens with: Crew's tools for an agent's
-/// conversation, and a bridge to each connector Crew holds that the
-/// session may use (`held::launches`). The agent loads the user's own
-/// config besides.
 fn mcp_servers(app: &App, sid: &str) -> Value {
     let mut servers: Vec<Value> = crate::agent_tools::launch(app, sid).map(|l| l.acp()).into_iter().collect();
     servers.extend(crate::held::launches(app, sid));
     json!(servers)
 }
 
-/// One of Crew's own tools, from an ACP tool call.
 fn own_tool(call: &Value) -> Option<&'static str> {
     [&call["title"], &call["_meta"]["toolName"], &call["_meta"]["name"]].into_iter().filter_map(Value::as_str).find_map(crate::agent_tools::own_tool)
 }
@@ -1038,8 +907,6 @@ pub async fn create(app: &Arc<App>, sid: &str) -> Result<()> {
     Ok(())
 }
 
-/// The prompt's content blocks: the text with attachments named by path, and
-/// images inline when the agent takes them.
 fn prompt(c: &Client, text: &str, files: &[Value]) -> Vec<Value> {
     let mut blocks = vec![json!({ "type": "text", "text": attachments::prompt_text(text, files) })];
     let images = c.info.lock().unwrap()["agentCapabilities"]["promptCapabilities"]["image"].as_bool() == Some(true);
@@ -1053,12 +920,9 @@ fn prompt(c: &Client, text: &str, files: &[Value]) -> Vec<Value> {
     blocks
 }
 
-/// Start a turn. `session/prompt` answers when the turn is over, so the
-/// answer is awaited in the background and ends the turn.
 pub async fn send(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Result<()> {
     let (c, acp_sid) = attached(app, sid).await?;
     let meta = app.meta(sid).context("no such session")?;
-    // A turn on a watched channel's notice runs in Plan.
     let permission = crate::origins::turn_permission(&meta.permission, &meta.answering);
     let wanted = (meta.model.clone(), meta.effort.clone(), permission.clone());
     let applied = match app.sessions.lock().unwrap().get(sid).map(|s| &s.backend) {
@@ -1076,9 +940,6 @@ pub async fn send(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Res
         }
     }
     let blocks = prompt(&c, text, files);
-    // The prompt's answer is the turn's end. It is handled with the line
-    // that carries it (`on_line`), saved first, so a yardd that restarts
-    // mid-turn still ends the turn when the answer comes.
     let id = c.take_id();
     c.prompts.lock().unwrap().insert(id, (sid.to_string(), token));
     if !crate::private::internal(sid) {
@@ -1088,9 +949,6 @@ pub async fn send(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Res
     Ok(())
 }
 
-/// Whether `initialize` advertised the ACP `_session/steering` extension
-/// (OpenCode 2.4+ puts `_meta.steering.supported` at the top level of the
-/// result; check `agentCapabilities._meta` too for spec variants).
 fn supports_acp_steering(info: &Value) -> bool {
     info["_meta"]["steering"]["supported"].as_bool() == Some(true)
         || info["agentCapabilities"]["_meta"]["steering"]["supported"].as_bool() == Some(true)
@@ -1101,10 +959,6 @@ fn is_method_not_found(err: &anyhow::Error) -> bool {
     msg.contains("Method not found") || msg.contains("unknown method") || msg.contains("-32601")
 }
 
-/// Whether `sid`'s live ACP engine can inject a queued message mid-turn
-/// without cancelling the active turn. Used to avoid popping/requeuing on
-/// step boundaries for engines (like current Gemini CLI) that only support
-/// explicit manual Steer via interrupt-and-send.
 pub fn can_auto_steer(app: &App, sid: &str) -> bool {
     let Ok((c, _, _)) = running_turn(app, sid) else { return false };
     let info = c.info.lock().unwrap().clone();
@@ -1121,11 +975,6 @@ fn running_turn(app: &App, sid: &str) -> Result<(Arc<Client>, String, u64)> {
     }
 }
 
-/// Inject a message into an active ACP turn:
-/// - `_session/steering` when `initialize` advertises `_meta.steering.supported` (OpenCode 2.4+, etc.)
-/// - concurrent `session/prompt` on Antigravity (`agy acp` steers a running turn on a second prompt)
-/// - `_x.ai/interject` on Grok
-/// - `SteerOutcome::Unsupported` when the agent lacks native mid-turn steering
 pub async fn steer(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Result<SteerOutcome> {
     let (c, acp_sid, token) = running_turn(app, sid)?;
     let info = c.info.lock().unwrap().clone();
@@ -1156,8 +1005,6 @@ pub async fn steer(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Re
             Ok(Ok(Err(e))) => Err(anyhow!("Antigravity session/prompt: {e}")),
             Ok(Err(_)) => Err(anyhow!("Antigravity stopped before answering session/prompt")),
             Err(_) => {
-                // Still running after the immediate-error window: accepted.
-                // If `on_line` already took the watcher, read its result.
                 if c.steers.lock().unwrap().remove(&id).is_some() {
                     Ok(SteerOutcome::Steered(None))
                 } else {
@@ -1183,7 +1030,6 @@ pub async fn steer(app: &Arc<App>, sid: &str, text: &str, files: &[Value]) -> Re
 
 impl Client {
     fn finish_prompt(&self, app: &Arc<App>, sid: &str, token: u64, res: Result<Value, String>) {
-        // Ended here already (Stop that the agent ignored): nothing more to say.
         let ours = match app.sessions.lock().unwrap().get_mut(sid).map(|s| &mut s.backend) {
             Some(Backend::Acp { turn, .. }) if *turn == Some(token) => {
                 *turn = None;
@@ -1192,7 +1038,6 @@ impl Client {
             _ => false,
         };
         self.flush(app, sid);
-        // A turn spends Grok's credits: read what is left, on the agent at hand.
         if self.engine == "grok" {
             if let Some(c) = running(app, &self.engine, &self.account) {
                 let app = app.clone();
@@ -1203,7 +1048,6 @@ impl Client {
                 });
             }
         }
-        // And Antigravity's quota, which only the CLI's own report gives.
         if self.engine == "antigravity" && self.account == crate::accounts::DEFAULT {
             crate::google::refresh_usage_soon(app);
         }
@@ -1237,10 +1081,6 @@ impl Client {
     }
 }
 
-/// An agent an earlier yardd started, still running in the keeper. Its
-/// sessions stay attached (no resume), a running prompt still ends its turn
-/// when the agent answers, open approvals can be answered, and the text and
-/// thinking it was streaming carry on from what was saved of them.
 pub fn adopt(app: &Arc<App>, engine: &str, account: &str, proc: Proc, out: mpsc::UnboundedReceiver<Out>, live: &HashMap<String, Value>) {
     let mut next = 1;
     let mut info = Value::Null;
@@ -1264,7 +1104,6 @@ pub fn adopt(app: &Arc<App>, engine: &str, account: &str, proc: Proc, out: mpsc:
     *c.info.lock().unwrap() = info;
     for (acp_sid, saved) in sessions {
         let Some(sid) = saved["sid"].as_str().map(str::to_string) else { continue };
-        // Read before taking `sessions`: it asks the session what it may use.
         let servers = mcp_servers(app, &sid);
         let sid_prompts: Vec<u64> = prompts.iter().filter(|(_, s)| *s == sid).map(|(id, _)| *id).collect();
         let token = (!sid_prompts.is_empty()).then(|| EPOCH.fetch_add(1, Ordering::Relaxed));
@@ -1298,9 +1137,6 @@ pub fn adopt(app: &Arc<App>, engine: &str, account: &str, proc: Proc, out: mpsc:
     }
 }
 
-/// A turn's stream as the log has it: the message and thought still open
-/// (their deltas so far), the tool calls announced and finished, and the
-/// last item number, so new items do not take an old one's id.
 fn rebuild_stream(events: &[Value], acp_sid: &str) -> Stream {
     let start = events.iter().rposition(|e| e["type"] == "turn_started").unwrap_or(0);
     let mut s = Stream::default();
@@ -1353,8 +1189,6 @@ fn current(app: &App, sid: &str) -> Result<(Arc<Client>, String)> {
     }
 }
 
-/// `session/cancel` is a notification: the agent ends the turn with
-/// `cancelled`, or Stop's grace period ends it here.
 pub fn interrupt(app: &Arc<App>, sid: &str) -> Result<()> {
     let (c, acp_sid) = current(app, sid)?;
     c.cancel_approvals(sid);
@@ -1366,14 +1200,9 @@ fn in_turn(app: &App, sid: &str) -> bool {
     matches!(app.sessions.lock().unwrap().get(sid).map(|s| &s.backend), Some(Backend::Acp { turn: Some(_), .. }))
 }
 
-/// The turn did not end after Stop: forget it, so a late answer says nothing.
-/// Its open text is closed here, or the next turn's first words would be
-/// appended to it.
 pub fn end_turn_here(app: &Arc<App>, sid: &str) {
     if let Ok((c, _)) = current(app, sid) {
         c.flush(app, sid);
-        // Its prompt no longer ends anything: a late answer is dropped, and
-        // a yardd that adopts the agent does not take the turn for running.
         let ids: Vec<u64> = c.prompts.lock().unwrap().iter().filter(|(_, (s, _))| s == sid).map(|(id, _)| *id).collect();
         for id in ids {
             c.prompts.lock().unwrap().remove(&id);
@@ -1399,7 +1228,6 @@ pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str
     })
 }
 
-/// A session being deleted: stop its turn and drop its mapping.
 pub fn forget(app: &Arc<App>, sid: &str) {
     if let Ok((c, acp_sid)) = current(app, sid) {
         c.cancel_approvals(sid);
@@ -1425,7 +1253,6 @@ mod tests {
         assert_eq!(answer(&options, "allow"), json!({ "outcome": "selected", "optionId": "once" }));
         assert_eq!(answer(&options, "allow_always"), json!({ "outcome": "selected", "optionId": "always" }));
         assert_eq!(answer(&options, "deny"), json!({ "outcome": "selected", "optionId": "reject" }));
-        // Nothing to reject with: cancelling is the only way to say no.
         assert_eq!(answer(&options[..2], "deny"), json!({ "outcome": "cancelled" }));
     }
 
@@ -1453,11 +1280,9 @@ mod tests {
     fn antigravity_modes_are_its_own() {
         assert_eq!(wanted_modes("antigravity", "plan"), ["plan", "default"]);
         assert_eq!(wanted_modes("antigravity", "acceptEdits"), ["accept-edits", "default"]);
-        // No bypass mode: `policy` allows every request in Full access.
         assert_eq!(wanted_modes("antigravity", "full"), ["default"]);
         assert_eq!(policy("full", "command"), Some("allow"));
         assert_eq!(wanted_modes("antigravity", "ask"), ["default"]);
-        // The others are unchanged.
         assert_eq!(wanted_modes("gemini", "full"), ["yolo"]);
         assert_eq!(wanted_modes("grok", "full"), ["bypassPermissions", "build", "default"]);
     }
@@ -1491,12 +1316,10 @@ mod tests {
         assert_eq!(env["AGY_ACP_FORCE_FILE_STORAGE"].as_deref(), Some("1"));
         assert_eq!(env["AGY_CLI_DISABLE_AUTO_UPDATE"].as_deref(), Some("true"));
         assert_eq!(env.get("GEMINI_API_KEY"), Some(&None));
-        // Set unless yardd already runs over SSH, whose value it keeps.
         match std::env::var("SSH_CONNECTION") {
             Ok(_) => assert!(!env.contains_key("SSH_CONNECTION")),
             Err(_) => assert_eq!(env["SSH_CONNECTION"].as_deref(), Some(AGY_SSH_CONNECTION)),
         }
-        // Gemini's added account is still one variable.
         let (args, env) = launch(&agent_command("gemini", Some(dir)).unwrap());
         assert_eq!(args, ["--acp", "--approval-mode", "default"]);
         assert_eq!(env["GEMINI_CLI_HOME"].as_deref(), Some("/data/accounts/a1"));

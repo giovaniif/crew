@@ -1,7 +1,3 @@
-//! The ACP engines (OpenCode, Grok, Gemini, Antigravity) end to end: the built daemon with the
-//! scripted `opencode` and `grok` in `tests/fake-codex` first on PATH. No
-//! turn reaches a model and no real login is used.
-
 mod common;
 
 use std::{fs, time::Duration};
@@ -13,7 +9,6 @@ fn acp_log(sb: &Sandbox) -> String {
     fs::read_to_string(sb.fake_state().join("acp.log")).unwrap_or_default()
 }
 
-/// Every prompt the fake agents received, with the session's model, effort and mode then.
 fn prompts(sb: &Sandbox) -> Vec<Value> {
     fs::read_to_string(sb.fake_state().join("acp-prompts.jsonl"))
         .unwrap_or_default()
@@ -49,7 +44,6 @@ async fn opencode_lists_its_models_and_reports_its_providers() {
     c.send(json!({ "op": "engines.status" })).await;
     let st = c.wait_for("engine status", |m| m["op"] == "engines").await;
     assert_eq!(st["engines"]["opencode"], json!({ "installed": true, "loggedIn": true, "providers": ["opencode"] }), "{st}");
-    // The others are still there.
     assert!(st["engines"]["codex"].is_object() && st["engines"]["claude"].is_object(), "{st}");
 }
 
@@ -107,7 +101,6 @@ async fn opencode_asks_before_a_command_and_takes_the_answer() {
     let req = c.wait_event(&sid, "approval_request", 0).await;
     assert_eq!(req["kind"], "command");
     assert_eq!(req["title"], "echo hi");
-    // Names the call it asks about, so the thread can say that call is waiting.
     assert_eq!(req["itemId"], started["itemId"]);
     c.wait_status(&sid, "needs_approval").await;
     c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" })).await;
@@ -116,7 +109,6 @@ async fn opencode_asks_before_a_command_and_takes_the_answer() {
     assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
     assert!(acp_log(&sb).contains(r#"answer {"outcome":{"optionId":"once","outcome":"selected"}}"#), "{}", acp_log(&sb));
 
-    // Denied: the agent hears "reject".
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "[cmd] again" })).await;
     let req = c.wait_event(&sid, "approval_request", next).await;
@@ -135,7 +127,6 @@ async fn opencode_edits_show_their_diff_and_follow_the_permission_mode() {
     let cwd = sb.folder("proj");
     fs::write(format!("{cwd}/notes.txt"), "old line\n").unwrap();
 
-    // Accept edits: allowed without asking, and the diff is shown.
     let sid = c.create(&cwd, "[edit] change it", json!({ "engine": "opencode", "model": "opencode/fake-free", "effort": "default", "permission": "acceptEdits" })).await;
     let change = c.wait_event(&sid, "file_change", 0).await;
     assert_eq!(change["files"][0]["path"], "notes.txt");
@@ -144,10 +135,7 @@ async fn opencode_edits_show_their_diff_and_follow_the_permission_mode() {
     assert!(!c.event_types(&sid).contains(&"approval_request".to_string()), "{:?}", c.event_types(&sid));
     assert_eq!(c.events(&sid).iter().find(|e| e["type"] == "tool_completed").unwrap()["ok"], true);
 
-    // Plan only: OpenCode's plan mode, and an edit is refused unasked.
     c.send(json!({ "op": "session.setPermission", "sessionId": sid, "permission": "plan" })).await;
-    // yardd handles each message in its own task: wait for the mode to land
-    // before sending, or the send can overtake it.
     c.wait_for("the new permission mode", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["permission"] == "plan").await;
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "[edit] change it again" })).await;
@@ -156,10 +144,7 @@ async fn opencode_edits_show_their_diff_and_follow_the_permission_mode() {
     assert_eq!(last.iter().rev().find(|e| e["type"] == "tool_completed").unwrap()["ok"], false);
     assert_eq!(prompts(&sb)[1]["mode"], "plan");
 
-    // Full access: commands run unasked.
     c.send(json!({ "op": "session.setPermission", "sessionId": sid, "permission": "full" })).await;
-    // yardd handles each message in its own task: wait for the mode to land
-    // before sending, or the send can overtake it.
     c.wait_for("the new permission mode", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["permission"] == "full").await;
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "[cmd] go" })).await;
@@ -177,7 +162,6 @@ async fn opencode_takes_the_model_and_effort_from_the_session() {
     let sid = c.create(&sb.folder("proj"), "hi", on("opencode", "opencode/fake-free", "high")).await;
     c.wait_turn_done(&sid, 0).await;
     assert_eq!(prompts(&sb)[0]["effort"], "high");
-    // A model the agent does not know fails the turn with its reason.
     c.send(json!({ "op": "session.setModel", "sessionId": sid, "model": "nope/none", "effort": "high" })).await;
     c.wait_for("the unknown model", |m| m["op"] == "session" && m["session"]["id"] == sid && m["session"]["model"] == "nope/none").await;
     let next = c.next_seq(&sid);
@@ -197,8 +181,6 @@ async fn messages_sent_during_an_opencode_turn_steer_via_acp_extension() {
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "after that" })).await;
     c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": "allow" })).await;
     c.wait_turn_done(&sid, 0).await;
-    // OpenCode advertises `_meta.steering.supported`: the message steers into
-    // the active turn at the next step via `_session/steering`.
     let events = c.events(&sid);
     let steered = events.iter().find(|e| e["type"] == "user_message" && e["text"] == "after that").expect("steered user_message");
     assert_eq!(steered["steered"], true, "{steered}");
@@ -229,7 +211,6 @@ async fn stop_ends_an_opencode_turn_even_when_it_does_not_listen() {
     assert_eq!(note["text"], "OpenCode did not stop the turn, so it was ended here.");
     assert_eq!(c.wait_turn_done(&sid, next).await["status"], "interrupted");
     c.drain_for(Duration::from_millis(300)).await;
-    // A later answer from the agent cannot end the turn twice.
     assert_eq!(c.events(&sid).iter().filter(|e| e["type"] == "turn_completed").count(), 2);
 }
 
@@ -243,7 +224,6 @@ async fn text_of_a_turn_ended_after_stop_does_not_run_into_the_next_answer() {
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
     c.wait_event(&sid, "note", 0).await;
     c.wait_turn_done(&sid, 0).await;
-    // The ended turn's text is closed as its own message.
     let first = c.events(&sid).into_iter().find(|e| e["type"] == "assistant_message").expect("the stuck turn's text, closed");
     assert_eq!(first["text"], "Working");
 
@@ -265,7 +245,6 @@ async fn output_of_a_turn_ended_after_stop_that_arrives_later_is_dropped() {
     c.wait_event(&sid, "assistant_delta", 0).await;
     c.send(json!({ "op": "session.interrupt", "sessionId": sid })).await;
     c.wait_turn_done(&sid, 0).await;
-    // The fake streams a thought and "Late words" 6 s after the cancel, 1 s after the turn was ended here.
     c.drain_for(Duration::from_secs(3)).await;
     assert!(acp_log(&sb).contains("opencode req session/cancel"));
     let late: Vec<_> = c.events(&sid).into_iter().filter(|e| e.to_string().contains("Late")).collect();
@@ -325,7 +304,6 @@ async fn opencode_providers_log_in_from_the_app() {
     let d = sb.start();
     let mut c = d.client().await;
 
-    // An API key: pick the provider, paste the key, its models appear.
     let mark = c.mark();
     c.send(json!({ "op": "login.start", "engine": "opencode" })).await;
     let offered = login_state(&mut c, mark, "opencode", "providers").await;
@@ -339,11 +317,9 @@ async fn opencode_providers_log_in_from_the_app() {
     c.wait_after(mark, "fakeprov models", |m| m["op"] == "models" && m["models"]["opencode"].as_array().is_some_and(|l| l.len() == 2)).await;
     let st = c.wait_after(mark, "fakeprov connected", |m| m["op"] == "engines" && m["engines"]["opencode"]["providers"].as_array().is_some_and(|p| p.len() == 2)).await;
     assert_eq!(st["engines"]["opencode"]["providers"], json!(["opencode", "fakeprov"]));
-    // yardd never keeps the key.
     assert!(!fs::read_dir(sb.data()).unwrap().flatten().any(|f| fs::read(f.path()).is_ok_and(|b| String::from_utf8_lossy(&b).contains("sk-fake-key"))));
     assert!(!d.log_text().contains("sk-fake-key"));
 
-    // A sign-in that gives back a code: a wrong one fails, the right one logs in.
     let mark = c.mark();
     c.send(json!({ "op": "login.start", "engine": "opencode" })).await;
     login_state(&mut c, mark, "opencode", "providers").await;
@@ -354,7 +330,6 @@ async fn opencode_providers_log_in_from_the_app() {
     let failed = login_state(&mut c, mark, "opencode", "failed").await;
     assert!(failed["error"].as_str().unwrap().contains("not accepted"), "{failed}");
 
-    // A device code: shown, and the server finishes by itself.
     let mark = c.mark();
     c.send(json!({ "op": "login.start", "engine": "opencode" })).await;
     login_state(&mut c, mark, "opencode", "providers").await;
@@ -381,7 +356,6 @@ async fn an_added_opencode_account_has_its_own_logins_and_sessions() {
     c.send(json!({ "op": "login.code", "engine": "opencode", "account": id, "code": "sk-work" })).await;
     login_state(&mut c, mark, "opencode", "done").await;
     let st = c.wait_after(mark, "the account's providers", |m| m["op"] == "engines" && m["accounts"][&id]["providers"].as_array().is_some_and(|p| p.len() == 2)).await;
-    // Default did not get the Work login.
     assert_eq!(st["engines"]["opencode"]["providers"], json!(["opencode"]));
     assert!(sb.data().join("accounts").join(&id).join("opencode/connected.json").exists());
 
@@ -427,9 +401,7 @@ async fn grok_lists_models_logs_in_with_a_device_code_and_runs_a_turn() {
     let st = c.wait_for("engine status", |m| m["op"] == "engines").await;
     assert_eq!(st["engines"]["grok"], json!({ "installed": true, "loggedIn": false }), "{st}");
 
-    // Logged out: the session says why.
     let cwd = sb.folder("proj");
-    // The agent refuses the session, so no turn starts.
     let sid = c.try_create(&cwd, "hello", grok()).await.unwrap();
     let err = c.wait_event(&sid, "error", 0).await;
     assert!(err["message"].as_str().unwrap().contains("Authentication required"), "{err}");
@@ -440,7 +412,6 @@ async fn grok_lists_models_logs_in_with_a_device_code_and_runs_a_turn() {
     let st = c.wait_after(mark, "grok logged in", |m| m["op"] == "engines" && m["engines"]["grok"]["loggedIn"] == true).await;
     assert_eq!(st["engines"]["grok"]["account"], "default@grok.example");
 
-    // The same session now works: it never reached the agent, so it starts there now.
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "hello again" })).await;
     assert_eq!(c.wait_turn_done(&sid, next).await["status"], "completed");
@@ -475,7 +446,6 @@ async fn grok_follows_the_permission_mode_with_its_own_modes() {
 
     c.send(json!({ "op": "session.setPermission", "sessionId": sid, "permission": "plan" })).await;
     c.send(json!({ "op": "session.setModel", "sessionId": sid, "model": "fake-large", "effort": "high" })).await;
-    // Each message is handled in its own task; let both changes land first.
     c.wait_for("plan mode on the larger model", |m| {
         m["op"] == "session" && m["session"]["id"] == sid && m["session"]["permission"] == "plan" && m["session"]["model"] == "fake-large"
     })
@@ -629,8 +599,6 @@ async fn gemini_accepts_edits_and_hands_off_with_the_conversation() {
 
 #[tokio::test]
 async fn grok_reports_its_credit_allowance_and_when_it_resets() {
-    // Grok's agent answers `_x.ai/billing` (what its /usage shows) with no
-    // turn; yardd keeps it as Grok's usage, one window with its reset time.
     let sb = Sandbox::new("grok-usage");
     let d = sb.start();
     let mut c = d.client().await;
@@ -654,8 +622,6 @@ async fn grok_reports_its_credit_allowance_and_when_it_resets() {
     assert!((5.0 * 86400.0..5.2 * 86400.0).contains(&left), "{usage}");
 }
 
-/// What a launch must never pass to agy: other ways to sign in, and another
-/// profile. The fake `agy` refuses to start when it sees any of them.
 const LEAKS: [(&str, &str); 4] = [("GEMINI_API_KEY", "leak"), ("GOOGLE_CLOUD_PROJECT", "leak"), ("GOOGLE_GENAI_USE_VERTEXAI", "true"), ("GEMINI_HOME", "/leak")];
 
 #[tokio::test]
@@ -685,7 +651,6 @@ async fn antigravity_lists_models_with_their_efforts_and_follows_the_permission_
     assert!(acp_log(&sb).contains("antigravity req session/set_config_option thought_level=\"low\""), "{}", acp_log(&sb));
     assert!(!c.events(&sid).iter().any(|e| e["type"] == "approval_request"));
 
-    // Full access: agy has no bypass mode, so it stays in default and yardd allows what it asks.
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.setPermission", "sessionId": sid, "permission": "full" })).await;
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "[cmd] full" })).await;
@@ -703,7 +668,6 @@ async fn antigravity_lists_models_with_their_efforts_and_follows_the_permission_
     assert_eq!(prompts(&sb)[2]["mode"], "plan");
     assert!(c.events(&sid).iter().any(|e| e["type"] == "assistant_message" && e["text"] == "Left it alone."));
 
-    // A restarted yardd reopens the session with session/resume.
     drop(c);
     d.stop();
     let d = sb.start_with(&LEAKS);
@@ -757,7 +721,6 @@ async fn antigravity_logged_out_offers_terminal_login_and_added_accounts_get_the
         login["command"],
         format!("GEMINI_HOME='{p}' AGY_ACP_FORCE_FILE_STORAGE=1 SSH_CONNECTION='127.0.0.1 0 127.0.0.1 0' agy acp --gemini-dir '{p}' --app-data-dir antigravity-acp --login")
     );
-    // What that command does, as the user would run it in a terminal.
     let out = std::process::Command::new(fake_bin().join("agy"))
         .args(["acp", "--gemini-dir", &p, "--app-data-dir", "antigravity-acp", "--login"])
         .env("GEMINI_HOME", &p)
@@ -792,7 +755,6 @@ async fn antigravity_steers_a_running_turn_and_selected_queued_message() {
     let cwd = sb.folder("proj");
     let agy = json!({ "engine": "antigravity", "model": "fake-small", "effort": "high", "permission": "full" });
 
-    // Auto-steer at a step boundary via concurrent `session/prompt`.
     let sid = c.create(&cwd, "[steps] TEST-go", agy.clone()).await;
     c.wait_event(&sid, "tool_started", 0).await;
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-also this" })).await;
@@ -805,7 +767,6 @@ async fn antigravity_steers_a_running_turn_and_selected_queued_message() {
     assert_eq!(answer["text"], "Echo: [steps] TEST-go | steered: TEST-also this", "{answer}");
     assert_eq!(events.iter().filter(|e| e["type"] == "turn_completed").count(), 1, "two prompts in one turn finish once");
 
-    // Manual Steer sends only the chosen queued message while the other stays queued.
     let sid2 = c.create(&cwd, "[slow] TEST-manual", agy).await;
     c.wait_event(&sid2, "assistant_delta", 0).await;
     c.send(json!({ "op": "session.send", "sessionId": sid2, "text": "TEST-keep queued" })).await;
@@ -860,8 +821,6 @@ async fn gemini_queues_non_destructively_and_manual_steer_interrupts_and_sends()
     let cwd = sb.folder("proj");
     let gem = on("gemini", "fake-small", "");
 
-    // Auto-steer does not cancel Gemini (it has no native mid-turn steer): the
-    // queued message runs cleanly as the next turn after the first finishes.
     let sid = c.create(&cwd, "[cmd] first", gem.clone()).await;
     let req = c.wait_event(&sid, "approval_request", 0).await;
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "after gemini" })).await;
@@ -873,8 +832,6 @@ async fn gemini_queues_non_destructively_and_manual_steer_interrupts_and_sends()
     assert!(next["event"]["steered"].is_null(), "{next}");
     assert_eq!(c.wait_turn_done(&sid, next["seq"].as_u64().unwrap()).await["status"], "completed");
 
-    // Explicit Steer interrupts the running turn and runs the chosen message
-    // immediately while leaving the other queued message for the turn after.
     let sid2 = c.create(&cwd, "[slow] long gemini", gem).await;
     c.wait_event(&sid2, "assistant_delta", 0).await;
     c.send(json!({ "op": "session.send", "sessionId": sid2, "text": "keep queued" })).await;

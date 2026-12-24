@@ -1,11 +1,3 @@
-//! Harness for yardd's integration tests: a sandbox per test, the built
-//! daemon started on a free port with the fake Codex first on PATH, and a
-//! WebSocket client that waits for messages with timeouts.
-//!
-//! Nothing here touches port 47717, `~/.yard` or a real engine: every daemon
-//! gets a temp data dir and a temp HOME, `codex` and `claude` resolve to the
-//! scripts in `tests/fake-codex`, and the Claude sidecar is the fake `claude`.
-
 #![allow(dead_code)]
 
 use std::{
@@ -24,7 +16,6 @@ use serde_json::{json, Value};
 use tokio::net::TcpStream;
 use tokio_tungstenite::{connect_async, tungstenite::Message, MaybeTlsStream, WebSocketStream};
 
-/// How long any single wait may take before the test fails.
 pub const WAIT: Duration = Duration::from_secs(20);
 
 pub const MODEL: &str = "fake-fast";
@@ -43,7 +34,6 @@ pub fn fake_bin() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake-codex")
 }
 
-/// A free loopback port, away from the user's yardd and LocalStack.
 pub fn free_port() -> u16 {
     loop {
         let port = std::net::TcpListener::bind("127.0.0.1:0")
@@ -57,8 +47,6 @@ pub fn free_port() -> u16 {
     }
 }
 
-/// A temp folder for one test: the daemon's data dir, HOME, the fake's state
-/// and work folders. Removed on drop unless the test failed, so it can be read.
 pub struct Sandbox {
     pub root: PathBuf,
 }
@@ -72,8 +60,6 @@ impl Sandbox {
         for sub in ["data", "home", "fake", "work"] {
             fs::create_dir_all(root.join(sub)).unwrap();
         }
-        // One spelling of the path (macOS temp is behind /var -> /private/var),
-        // so paths yardd reports compare equal to ours.
         let root = root.canonicalize().unwrap();
         Sandbox { root }
     }
@@ -86,7 +72,6 @@ impl Sandbox {
         self.root.join("home")
     }
 
-    /// The fake engine's log and thread list.
     pub fn fake_state(&self) -> PathBuf {
         self.root.join("fake")
     }
@@ -95,7 +80,6 @@ impl Sandbox {
         fs::read_to_string(self.fake_state().join("codex.log")).unwrap_or_default()
     }
 
-    /// The `input` of every `turn/start` the fake Codex received, in order.
     pub fn turn_inputs(&self) -> Vec<Value> {
         fs::read_to_string(self.fake_state().join("turn-inputs.jsonl"))
             .unwrap_or_default()
@@ -104,7 +88,6 @@ impl Sandbox {
             .collect()
     }
 
-    /// A new folder for sessions to run in.
     pub fn folder(&self, name: &str) -> String {
         let dir = self.root.join("work").join(name);
         fs::create_dir_all(&dir).unwrap();
@@ -125,7 +108,6 @@ impl Drop for Sandbox {
         if std::thread::panicking() {
             eprintln!("kept {} for inspection", self.root.display());
         } else {
-            // A file appearing mid-removal (a late log line) fails one pass.
             for _ in 0..3 {
                 if fs::remove_dir_all(&self.root).is_ok() || !self.root.exists() {
                     break;
@@ -135,7 +117,6 @@ impl Drop for Sandbox {
     }
 }
 
-/// A running yardd. Killed on drop, so a failing test leaves nothing behind.
 pub struct Daemon {
     child: Option<Child>,
     pub port: u16,
@@ -145,9 +126,6 @@ pub struct Daemon {
 
 impl Daemon {
     fn start(sandbox: &Sandbox, env: &[(&str, &str)]) -> Daemon {
-        // free_port() lets the port go before yardd binds it, so a test running
-        // in parallel can take it first. This yardd then exits, and /health is
-        // answered by the other test's daemon: try a fresh port instead.
         for _ in 0..5 {
             if let Some(daemon) = Daemon::try_start(sandbox, env) {
                 return daemon;
@@ -181,22 +159,13 @@ impl Daemon {
             .env("BASH_SILENCE_DEPRECATION_WARNING", "1")
             .env("FAKE_CODEX_DIR", sandbox.fake_state())
             .env("YARD_SIDECAR", fake_bin().join("claude"))
-            // A busy test machine must not queue sessions on its own; the
-            // queue test forces pressure instead. Its load did: on CI's 4
-            // cores a load of 6.7 held a watched channel's turn until the
-            // test timed out.
             .env("YARD_MIN_FREE_GB", "0")
             .env("YARD_TEST_IGNORE_LOAD", "1")
-            // Naming would add engine turns other tests count; tests/naming.rs turns it on.
             .env("YARD_SESSION_NAMES", "off")
-            // A test run from inside a Crew session inherits its account's
-            // folders; the fakes would then read and write the real ones under ~/.yard.
             .env_remove("CLAUDE_CONFIG_DIR")
             .env_remove("CODEX_HOME")
             .env_remove("GROK_HOME")
-            // No background Claude usage reads, except where a test asks for them.
             .env("YARD_CLAUDE_USAGE_EVERY_MS", "0")
-            // Nor model list reads: Claude keeps its built-in list.
             .env("YARD_CLAUDE_MODELS_EVERY_MS", "0")
             .env_remove("YARD_FORCE_PRESSURE")
             .env_remove("YARD_TEST_READINGS")
@@ -207,15 +176,9 @@ impl Daemon {
             .env_remove("YARD_HOST_NAME")
             .env_remove("YARD_BIND")
             .env_remove("YARD_CODEX_SANDBOX")
-            // A test run from inside the live yardd's service must not look
-            // like that service: its keeper would become a unit of the
-            // user's systemd instead of a child of the test's yardd.
             .env_remove("INVOCATION_ID")
             .env_remove("SYSTEMD_EXEC_PID")
             .env_remove("YARD_KEEPER")
-            // A keeper whose test is gone (a panic past every cleanup)
-            // stops its engines instead of keeping them for a yardd that
-            // never comes.
             .env("YARD_KEEPER_ORPHAN_SECS", "60")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -246,8 +209,6 @@ impl Daemon {
         fs::read_to_string(&self.log).unwrap_or_default()
     }
 
-    /// True once this yardd answers; false when it lost its port. `from` is
-    /// where this start's lines begin in the log (a restart appends to it).
     fn wait_ready(&mut self, from: usize) -> bool {
         let deadline = Instant::now() + WAIT;
         let port = format!(":{}", self.port);
@@ -265,7 +226,6 @@ impl Daemon {
                 }
                 panic!("yardd exited during startup ({status}):\n{text}");
             }
-            // Only our own yardd's log says it is listening on this port.
             if listening(&ours(self)) {
                 if let Ok(body) = http_get(self.port, "/health") {
                     if body.contains("yardd ") {
@@ -287,9 +247,6 @@ impl Daemon {
         Client::connect(&self.url()).await
     }
 
-    /// A normal stop of everything (SIGTERM): yardd flushes its store and
-    /// exits, then its keeper stops the engines and terminals, as when the
-    /// machine shuts down.
     pub fn stop(mut self) {
         let keeper = keeper_pid(&self.data);
         let kids = children(self.pid());
@@ -298,8 +255,6 @@ impl Daemon {
         reap(&kids);
     }
 
-    /// SIGKILL of yardd and its keeper: no flush, no cleanup, as after a
-    /// power cut.
     pub fn kill(mut self) {
         let keeper = keeper_pid(&self.data);
         let mut child = self.child.take().unwrap();
@@ -310,21 +265,16 @@ impl Daemon {
         reap(&kids);
     }
 
-    /// Stop yardd alone (SIGTERM), as an update does: its keeper keeps the
-    /// engines and terminals running for the next yardd.
     pub fn stop_yardd(mut self) {
         self.term_yardd();
     }
 
-    /// Kill yardd alone (SIGKILL), as a crash does: its keeper keeps the
-    /// engines and terminals running for the next yardd.
     pub fn crash_yardd(mut self) {
         let mut child = self.child.take().unwrap();
         let _ = child.kill();
         let _ = child.wait();
     }
 
-    /// The keeper this yardd uses, once it has one.
     pub fn keeper_pid(&self) -> Option<String> {
         keeper_pid(&self.data)
     }
@@ -360,12 +310,10 @@ impl Drop for Daemon {
     }
 }
 
-/// The keeper writes its pid next to its socket in the data dir.
 fn keeper_pid(data: &Path) -> Option<String> {
     fs::read_to_string(data.join("keeper-v1.pid")).ok().map(|s| s.trim().to_string()).filter(|s| !s.is_empty())
 }
 
-/// SIGTERM makes a keeper stop its engines and terminals, then exit.
 fn stop_keeper(pid: Option<String>, signal: &str) {
     let Some(pid) = pid else { return };
     let _ = Command::new("kill").args([signal, pid.as_str()]).stderr(Stdio::null()).status();
@@ -378,7 +326,6 @@ fn stop_keeper(pid: Option<String>, signal: &str) {
     }
 }
 
-/// The direct children of a process: the fake Codex, terminal shells, git.
 fn children(pid: u32) -> Vec<String> {
     let out = Command::new("pgrep")
         .arg("-P")
@@ -401,10 +348,6 @@ fn alive(pid: &str) -> bool {
         .is_ok_and(|s| s.success())
 }
 
-/// Wait for a stopped yardd's children to go: they exit on their own when
-/// yardd's end of their pipes or PTY closes. Whatever is still there after a
-/// few seconds is killed, so no test leaves a process (or a write into its
-/// sandbox) behind.
 fn reap(kids: &[String]) {
     let deadline = Instant::now() + Duration::from_secs(5);
     let mut left: Vec<&String> = kids.iter().collect();
@@ -419,7 +362,6 @@ fn reap(kids: &[String]) {
     }
 }
 
-/// A bare HTTP/1.1 GET, enough for `/health`.
 pub fn http_get(port: u16, path: &str) -> std::io::Result<String> {
     let mut s = StdTcpStream::connect(("127.0.0.1", port))?;
     s.set_read_timeout(Some(Duration::from_secs(2)))?;
@@ -432,8 +374,6 @@ pub fn http_get(port: u16, path: &str) -> std::io::Result<String> {
     Ok(out)
 }
 
-/// A WebSocket client that keeps every message it received, so a wait can
-/// find a message that arrived while the test waited for another.
 pub struct Client {
     ws: WebSocketStream<MaybeTlsStream<TcpStream>>,
     pub log: Vec<Value>,
@@ -462,8 +402,6 @@ impl Client {
             .expect("send failed");
     }
 
-    /// Several messages in one write, so the daemon reads them together, as
-    /// it does from a client that sends faster than it is scheduled.
     pub async fn send_burst(&mut self, msgs: &[Value]) {
         for msg in msgs {
             self.ws.feed(Message::Text(msg.to_string())).await.expect("send failed");
@@ -471,7 +409,6 @@ impl Client {
         self.ws.flush().await.expect("send failed");
     }
 
-    /// Where the log ends now; pass it to `wait_after` to ignore older messages.
     pub fn mark(&self) -> usize {
         self.log.len()
     }
@@ -480,7 +417,6 @@ impl Client {
         self.wait_after(0, what, pred).await
     }
 
-    /// The first message at or after `from` that matches, waiting for more as needed.
     pub async fn wait_after(
         &mut self,
         from: usize,
@@ -512,8 +448,6 @@ impl Client {
         }
     }
 
-    /// Read whatever arrives within `d` without waiting for anything specific.
-    /// Only used to show that something did *not* happen.
     pub async fn drain_for(&mut self, d: Duration) {
         let deadline = tokio::time::Instant::now() + d;
         while let Ok(Some(Ok(msg))) = tokio::time::timeout_at(deadline, self.ws.next()).await {
@@ -540,8 +474,6 @@ impl Client {
             .join("\n")
     }
 
-    /// Send a `session.create` (codex, fake model) and return the new id, or
-    /// yardd's error message.
     pub async fn try_create(
         &mut self,
         cwd: &str,
@@ -572,9 +504,6 @@ impl Client {
         }
     }
 
-    /// Create a session and wait until its first turn has started. Should the
-    /// test machine itself be under load, the session is started by hand
-    /// rather than left in the queue.
     pub async fn create(&mut self, cwd: &str, text: &str, extra: Value) -> String {
         let sid = self
             .try_create(cwd, text, extra)
@@ -594,7 +523,6 @@ impl Client {
         sid
     }
 
-    /// The first event of this type with `seq >= from_seq`.
     pub async fn wait_event(&mut self, sid: &str, ty: &str, from_seq: u64) -> Value {
         let what = format!("event `{ty}` (seq >= {from_seq}) in {sid}");
         let msg = self
@@ -607,12 +535,10 @@ impl Client {
         ev
     }
 
-    /// Wait for the turn that is running now (or the next one) to end.
     pub async fn wait_turn_done(&mut self, sid: &str, from_seq: u64) -> Value {
         self.wait_event(sid, "turn_completed", from_seq).await
     }
 
-    /// The next free sequence number in this session, as far as seen.
     pub fn next_seq(&self, sid: &str) -> u64 {
         self.log
             .iter()
@@ -631,7 +557,6 @@ impl Client {
             .clone()
     }
 
-    /// Wait for yardd to refuse an op, and return its message.
     pub async fn wait_error(&mut self, from: usize, op: &str) -> String {
         let what = format!("an error for `{op}`");
         self.wait_after(from, &what, |m| m["op"] == "error" && m["for"] == op)
@@ -641,7 +566,6 @@ impl Client {
             .to_string()
     }
 
-    /// Every event of a session seen so far, in order, deltas included.
     pub fn events(&self, sid: &str) -> Vec<Value> {
         let mut evs: Vec<(u64, Value)> = self
             .log
@@ -661,7 +585,6 @@ impl Client {
             .collect()
     }
 
-    /// The statuses this session went through, repeats folded.
     pub fn statuses(&self, sid: &str) -> Vec<String> {
         let mut out: Vec<String> = Vec::new();
         for m in &self.log {
@@ -675,9 +598,6 @@ impl Client {
         out
     }
 
-    /// `attach.put` one file. `target` is `{ "host": .. }`, `{ "sessionId": .. }`
-    /// or `{}` for this yardd. The stored attachment (with `hostId` when it
-    /// came through the hub), or yardd's error.
     pub async fn upload(
         &mut self,
         name: &str,
@@ -713,7 +633,6 @@ impl Client {
         Ok(a)
     }
 
-    /// `attach.get`: the bytes of an attachment of a session, or yardd's error.
     pub async fn fetch(&mut self, sid: &str, id: &str) -> Result<Vec<u8>, String> {
         let from = self.mark();
         self.send(json!({ "op": "attach.get", "sessionId": sid, "id": id }))
@@ -732,7 +651,6 @@ impl Client {
             .unwrap())
     }
 
-    /// `file.get`: the name and bytes of the file a link in the session names.
     pub async fn file(&mut self, sid: &str, path: &str) -> Result<(String, Vec<u8>), String> {
         let from = self.mark();
         self.send(json!({ "op": "file.get", "sessionId": sid, "path": path }))
@@ -752,7 +670,6 @@ impl Client {
         Ok((reply["name"].as_str().unwrap().to_string(), data))
     }
 
-    /// `session.open` and the history that comes back.
     pub async fn history(&mut self, sid: &str) -> Vec<Value> {
         let from = self.mark();
         self.send(json!({ "op": "session.open", "sessionId": sid }))
@@ -779,8 +696,6 @@ pub fn types(events: &[Value]) -> Vec<&str> {
         .collect()
 }
 
-/// `git` with a fixed identity and no user or system config, so the user's
-/// hooks and settings stay out of the test repos.
 pub fn git(dir: &str, args: &[&str], home: &Path) -> String {
     let out = Command::new("git")
         .args([
@@ -806,7 +721,6 @@ pub fn git(dir: &str, args: &[&str], home: &Path) -> String {
     String::from_utf8_lossy(&out.stdout).trim().to_string()
 }
 
-/// A repo with one commit on `main` and a `feature` branch one commit ahead.
 pub fn make_repo(sandbox: &Sandbox, name: &str) -> String {
     let dir = sandbox.folder(name);
     let home = sandbox.home();
@@ -822,14 +736,12 @@ pub fn make_repo(sandbox: &Sandbox, name: &str) -> String {
     dir
 }
 
-/// A session's saved status, read straight from yardd's database.
 pub fn saved_status(sandbox: &Sandbox, sid: &str) -> Option<String> {
     saved_meta(sandbox, sid)?["status"]
         .as_str()
         .map(str::to_string)
 }
 
-/// A session's metadata as yardd last wrote it to disk.
 pub fn saved_meta(sandbox: &Sandbox, sid: &str) -> Option<Value> {
     let conn = rusqlite::Connection::open_with_flags(
         sandbox.data().join("yard.db"),

@@ -15,7 +15,6 @@ test("an `only` list is Claude Code's MCP allowlist, with Crew's own server", ()
     managedSettings: { allowedMcpServers: [{ serverName: "handoff" }, { serverName: "crew" }] },
     env: { ENABLE_CLAUDEAI_MCP_SERVERS: "false" },
   });
-  // Empty: no server of the account's at all.
   expect(scopeProfile({ only: [] }, null)).toEqual({ managedSettings: { allowedMcpServers: [] }, env: { ENABLE_CLAUDEAI_MCP_SERVERS: "false" } });
 });
 
@@ -35,9 +34,6 @@ test("names that are not text are dropped", () => {
   expect(scopeProfile({ only: ["a", 3, "", null] as unknown[] }, null).managedSettings).toEqual({ allowedMcpServers: [{ serverName: "a" }] });
 });
 
-// Against the real Claude Code CLI, with no prompt (no turn, no usage) and a
-// config folder of its own holding two stdio servers. Opt in with
-// YARD_TEST_REAL_CLAUDE=1 on a machine with `claude` on PATH.
 const real = process.env.YARD_TEST_REAL_CLAUDE === "1" && !!Bun.which("claude");
 test.skipIf(!real)("Claude Code starts only the allowed servers, and none it denies", async () => {
   const { query } = await import("@anthropic-ai/claude-agent-sdk");
@@ -66,6 +62,5 @@ test.skipIf(!real)("Claude Code starts only the allowed servers, and none it den
   };
   expect(await run({ only: ["alpha"] })).toEqual(["alpha", "crew"]);
   expect(await run({ except: ["metabase"] })).toEqual(["alpha", "crew"]);
-  // Never even started: its process would have logged its first request.
   expect(existsSync(join(dir, "metabase.log"))).toBe(false);
 }, 60_000);

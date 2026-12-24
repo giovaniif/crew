@@ -1,14 +1,7 @@
-// Block parsing for the thread's Markdown. A blank line is not the only
-// block boundary: agents put a list right under "Changes:", a heading right
-// over its text, and summarise test runs as GFM tables. As source those read
-// as "- " lines and pipe soup. Everything stays text; App.tsx renders it.
-
 export type FencedBlock =
   | { kind: "text"; text: string }
   | { kind: "code"; language: string; body: string; complete: boolean };
 
-/** Line-based fences keep inline backticks and nested Markdown examples intact.
- *  An open fence stays code while the agent streams its remaining lines. */
 export function fencedBlocks(text: string): FencedBlock[] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const out: FencedBlock[] = [];
@@ -23,7 +16,6 @@ export function fencedBlocks(text: string): FencedBlock[] {
       prose.push(lines[i]);
       continue;
     }
-    // Preserve the newline before a fence as part of the preceding prose.
     if (prose.length) prose.push("");
     flush();
     const body: string[] = [];
@@ -47,23 +39,17 @@ export type Align = "left" | "center" | "right" | null;
 export interface MdTable {
   header: string[];
   align: Align[];
-  /** Each as long as the header: short rows are padded, long ones cut. */
   rows: string[][];
 }
 
 export type MdSegment =
   | { kind: "text"; lines: string[] }
-  /** `level` is the number of `#`s; the thread shows every level alike. */
   | { kind: "heading"; text: string; level: number }
-  /** `> ` lines; a document shows them as a quote. */
   | { kind: "quote"; lines: string[] }
   | { kind: "ul"; items: string[] }
-  /** `start` when the first item is not 1: steps split by code blocks keep their numbers. */
   | { kind: "ol"; items: string[]; start?: number }
   | { kind: "table"; table: MdTable };
 
-/** A row's cells: outer pipes dropped, split on pipes that are neither
- *  escaped (`\|`) nor inside inline code. */
 export function splitRow(line: string): string[] {
   let s = line.trim();
   if (s.startsWith("|")) s = s.slice(1);
@@ -97,18 +83,11 @@ function alignments(line: string): Align[] | null {
   return cells.map((c) => (c.startsWith(":") && c.endsWith(":") ? "center" : c.endsWith(":") ? "right" : c.startsWith(":") ? "left" : null));
 }
 
-// Closing hashes need a space before them, as in GFM: "## Use C#" keeps its "#".
 const HEADING = /^(#{1,6}) +(.+?)(?:\s+#+)?\s*$/;
 const QUOTE = /^ {0,3}> ?(.*)$/;
 const BULLET = /^\s*[-*+] +(.*)$/;
 const NUMBERED = /^\s*(\d{1,9})[.)] +(.*)$/;
 
-/** A paragraph's lines split into blocks. Headings, lists and tables start
- *  on any line, as in GFM; a numbered list that interrupts text must start
- *  at 1, so a sentence that begins "2024. " stays text. An indented line
- *  continues the list item above it. A table is a header row with a pipe,
- *  a delimiter row with as many cells, then every following line that has
- *  a pipe. */
 export function blockSegments(lines: string[]): MdSegment[] {
   const out: MdSegment[] = [];
   const last = () => out[out.length - 1];

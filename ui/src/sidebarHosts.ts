@@ -1,10 +1,7 @@
-// Which hosts contribute status chips and plan usage to the bottom bar.
-// The per-browser preference does not affect the Hosts page or pickers.
 import { useSyncExternalStore } from "react";
 
 export const HIDDEN_HOSTS_KEY = "yard.sidebar.hiddenHosts";
 
-/** The saved list of hidden host ids; anything unreadable hides nothing. */
 export function readHidden(raw: string | null): string[] {
   try {
     const list = JSON.parse(raw ?? "[]");
@@ -14,7 +11,6 @@ export function readHidden(raw: string | null): string[] {
   }
 }
 
-/** The hosts the bottom bar lists, in their usual order. */
 export const shownHosts = (all: string[], hidden: readonly string[]): string[] => all.filter((id) => !hidden.includes(id));
 
 export function withHostShown(hidden: readonly string[], id: string, show: boolean): string[] {
@@ -22,8 +18,6 @@ export function withHostShown(hidden: readonly string[], id: string, show: boole
   return show ? rest : [...rest, id];
 }
 
-// One list for every component on the page, so a switch on the Settings page
-// changes the sidebar at once; another tab's change arrives as `storage`.
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; list: string[] } | null = null;
 
@@ -50,5 +44,4 @@ export function setHostShown(id: string, show: boolean) {
   for (const fn of listeners) fn();
 }
 
-/** The hidden host ids, kept up to date. */
 export const useHiddenHosts = (): string[] => useSyncExternalStore(subscribe, snapshot);

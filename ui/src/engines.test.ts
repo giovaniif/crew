@@ -46,7 +46,6 @@ describe("engines", () => {
     const both: Models = { claude: [m("c")], codex: [m("x")] };
     expect(reviewEngine("claude", both)).toBe("codex");
     expect(reviewEngine("codex", both)).toBe("claude");
-    // No Codex models on the host: nobody else to ask.
     expect(reviewEngine("claude", { claude: [m("c")] })).toBeNull();
   });
 });

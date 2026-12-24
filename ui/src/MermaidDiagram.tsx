@@ -44,7 +44,6 @@ export async function renderMermaid(source: string) {
     });
     const themed = svg.replace(/^<svg\b[^>]*>/, (root) =>
       `${root}<style>:root{${variables}}</style>`);
-    // Keep agent output inside an image document, outside the application DOM.
     return { url: URL.createObjectURL(new Blob([themed], { type: "image/svg+xml" })), width, height, diagramType: type };
   } catch (error) {
     if (error instanceof pele.PeleError) throw new MermaidRenderError(error.message, error.line);

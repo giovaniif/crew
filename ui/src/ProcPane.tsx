@@ -5,19 +5,14 @@ import { ENGINE_HINT, procsBlank, procSummary, procTree, memText, pruneKills, ro
 import { duration } from "./thread";
 import { Icon } from "./App";
 
-/** How often the list is asked for while the tab is visible. The host sampler
- *  that produces it runs every 3 s. */
 const REFRESH_MS = 3000;
-/** An armed Stop or Force kill lapses, like Delete and Remove host. */
 const ARMED_MS = 4000;
 const CLOSE = "M18 6 6 18M6 6l12 12";
 
-/** The Processes tab: what the session is running right now. */
 export function ProcPane(props: { meta: SessionMeta; state: State; actions: Actions; visible: boolean }) {
   const { meta, state, actions, visible } = props;
   const rows = state.procs[meta.id];
   const connected = hostOnline(state, hostOf(meta));
-  // The tab's last kill of each pid; yardd keeps no record of them.
   const [kills, setKills] = useState<Record<number, KillState>>({});
 
   useEffect(() => {
@@ -77,32 +72,22 @@ export function ProcPane(props: { meta: SessionMeta; state: State; actions: Acti
   );
 }
 
-/** One process, its stop controls, and a line under it when a stop has
- *  something to say. Stopping asks for a second click. */
 function ProcLine(props: { row: ProcRow; depth: number; offers: ReturnType<typeof rowActions>; onKill(signal: KillSignal, tree: boolean): void }) {
   const { row, depth, offers, onKill } = props;
   const [armed, setArmed] = useState<"stop" | "force" | null>(null);
-  // The column clips a command to a few characters on a phone, and a touch
-  // screen never shows the title: a tap shows the whole line, wrapped.
   const [whole, setWhole] = useState(false);
   useEffect(() => {
     if (!armed) return;
     const timer = setTimeout(() => setArmed(null), ARMED_MS);
     return () => clearTimeout(timer);
   }, [armed]);
-  // A finished request changes what is offered; an old arming must not carry over.
   useEffect(() => setArmed(null), [offers.stop, offers.force]);
-  // The second click of a double click lands on the ask the first one just
-  // put in the x's place ("Stop?", "Force kill?"). It is not an answer: the
-  // ask stays up. A separate click, however quick, still answers.
   const fire = (e: { detail: number }, signal: KillSignal, tree: boolean) => {
     if (e.detail >= 2) return;
     setArmed(null);
     onKill(signal, tree);
   };
   const label = `${row.pid} ${shortCommand(row.cmd, 40)}`;
-  // Two choices side by side are wider than the pane leaves the last column:
-  // they go on a line under the row, as a note does, so the table keeps its widths.
   const choices = armed === "stop" && offers.stop && offers.withChildren;
 
   return (

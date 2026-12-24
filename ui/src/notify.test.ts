@@ -70,7 +70,6 @@ describe("StatusWatcher", () => {
     const w = new StatusWatcher();
     w.seed([meta("a", "running")]);
     w.seed([{ ...meta("h:1", "running"), host: "h" }], "h");
-    // `a` survives the reload of host h; h:1 restarts from its new snapshot.
     expect(w.change(meta("a", "idle"))).toBe("finished");
     expect(w.change({ ...meta("h:1", "running"), host: "h" })).toBeNull();
   });
@@ -79,7 +78,6 @@ describe("StatusWatcher", () => {
     w.seed([meta("a", "running")]);
     w.turnEnded("a", "failed");
     expect(w.change(meta("a", "idle"))).toBe("failed");
-    // The verdict is for that turn only.
     expect(w.change(meta("a", "running"))).toBeNull();
     w.turnEnded("a", "completed");
     expect(w.change(meta("a", "idle"))).toBe("finished");
@@ -145,7 +143,6 @@ describe("noticeText", () => {
     expect(noticeText("approval", "Fix login").title).toBe("Fix login");
     expect(noticeText("approval", "Fix login").body).toBe("Needs your approval");
     expect(noticeText("finished", "Fix login").body).toBe("Done");
-    // Claude's AskUserQuestion: a question, not an approval.
     const w = new StatusWatcher(() => 0);
     w.event("q", { type: "approval_request", requestId: "r", kind: "question", title: "Which **database**?", detail: "and 1 more" });
     expect(noticeText("approval", "Pick a stack", w.info("q")).body).toBe("Has a question · Which database?");

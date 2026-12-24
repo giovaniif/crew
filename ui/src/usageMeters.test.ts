@@ -19,7 +19,6 @@ const source = (loggedIn: boolean | null, usage = claude(0.47)): SubscriptionSou
   },
 });
 
-// Each account's chip in the usage bar shows its fullest window.
 const chip = (rows: ReturnType<typeof subscriptionRows>, account: string | null = null) => chipMeter(rows.find((r) => r.engine === "claude" && r.account === account)!);
 
 describe("chipMeter", () => {
@@ -28,8 +27,6 @@ describe("chipMeter", () => {
   });
 
   test("leaves out an account that needs sign-in, as its card does", () => {
-    // Meters outlive a lost sign-in; the card hides them ("Sign in to see usage"),
-    // so the chip must not show their percent either.
     expect(chip(subscriptionRows([source(false)], NOW))).toBeUndefined();
   });
 

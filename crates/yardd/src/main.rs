@@ -1,6 +1,3 @@
-//! yardd: owns agent processes, the per-session event log and host stats.
-//! Serves the UI and a WebSocket on 127.0.0.1 by default.
-
 mod accounts;
 mod agent_tools;
 mod board;
@@ -70,21 +67,12 @@ use tower_http::services::ServeDir;
 
 use state::App;
 
-/// Keep in step with `PORT` in app/src-tauri/src/main.rs.
-/// Not in 4510-4559: LocalStack publishes that whole range on 0.0.0.0, and a
-/// loopback bind next to it succeeds silently.
 const DEFAULT_PORT: u16 = 47717;
 
-/// Lets the shell tell yardd apart from anything else on the port, and an
-/// older yardd from the one it bundles: `yardd <version> <build id>`.
 async fn health() -> &'static str {
     concat!("yardd ", env!("CARGO_PKG_VERSION"), " ", env!("YARD_BUILD_ID"))
 }
 
-/// Whether restarting this yardd keeps its running turns and terminals:
-/// `keeper` when they run in a keeper outside it, `direct` when they would
-/// stop with it. An older yardd has no such page (they stop). The Mac app
-/// and the installers word their restart question by it.
 async fn live_update(axum::extract::State(app): axum::extract::State<Arc<App>>) -> &'static str {
     if app.keeper.live() {
         "keeper"
@@ -95,16 +83,12 @@ async fn live_update(axum::extract::State(app): axum::extract::State<Arc<App>>) 
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // An agent's engine starts this binary as its Crew tools' MCP server.
     if std::env::args().nth(1).as_deref() == Some("agent-tools") {
         return agent_tools::serve_stdio().await;
     }
-    // An ACP agent starts it as the bridge to a connector Crew holds.
     if std::env::args().nth(1).as_deref() == Some("mcp-proxy") {
         return held::serve_stdio().await;
     }
-    // The keeper of yardd's engines and terminals (see keeper.rs): the same
-    // binary, so an install ships nothing new.
     if std::env::args().nth(1).as_deref() == Some("keeper") {
         let args: Vec<String> = std::env::args().skip(2).collect();
         return keeper::main(&args).await;
@@ -113,11 +97,6 @@ async fn main() -> anyhow::Result<()> {
         .ok()
         .and_then(|p| p.parse().ok())
         .unwrap_or(DEFAULT_PORT);
-    // Loopback by default: the desktop app and SSH hosts reach it locally or
-    // through an SSH forward. The container image sets YARD_BIND=0.0.0.0, so
-    // its published port or reverse proxy can reach it. A list lets a yardd on
-    // a server keep loopback for SSH hosts and add the one address a reverse
-    // proxy can reach, such as a Docker network's gateway.
     let binds = parse_binds(&std::env::var("YARD_BIND").unwrap_or_default())?;
     let root: PathBuf = match std::env::var("YARD_ROOT") {
         Ok(p) => PathBuf::from(p),
@@ -129,7 +108,6 @@ async fn main() -> anyhow::Result<()> {
     let live = store.take_live();
     let app = Arc::new(App::new(root.clone(), port, store, &data));
     app.tools.load(&live);
-    // Agents' tools call back over loopback only, so they need yardd there.
     let loopback = binds.iter().find_map(|b| match b {
         b if b.is_loopback() => Some(*b),
         std::net::IpAddr::V4(v4) if v4.is_unspecified() => Some(std::net::Ipv4Addr::LOCALHOST.into()),
@@ -138,8 +116,6 @@ async fn main() -> anyhow::Result<()> {
     });
     app.tools.set_url(loopback.map(|ip| format!("http://{}/agent-tools", std::net::SocketAddr::new(ip, port))));
     app.held.set_base(loopback.map(|ip| format!("http://{}", std::net::SocketAddr::new(ip, port))));
-    // Engines and terminals an earlier yardd left running in the keeper go on:
-    // their turns are not closed out, and they are picked up where they were.
     kept::ack_saved(&app);
     let keeper = kept::current(&app).await;
     let alive = kept::alive_turns(&keeper, &live);
@@ -148,7 +124,6 @@ async fn main() -> anyhow::Result<()> {
     agents::retire(&app).await;
     remote::start(&app);
 
-    // On a normal stop, let the writer finish what is queued before exiting.
     let stopping = app.clone();
     tokio::spawn(async move {
         use tokio::signal::unix::{signal, SignalKind};
@@ -175,9 +150,6 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(approvals::run(app.clone()));
     tokio::spawn(release::run(app.clone()));
 
-    // Queued messages: into the running turn at a step, or the next turn.
-    // In order per session (tokio's Mutex queues waiters first come, first
-    // served), without one slow engine call holding up other sessions.
     let mut next_turns = app.take_next_turns();
     let runner = app.clone();
     tokio::spawn(async move {
@@ -197,28 +169,24 @@ async fn main() -> anyhow::Result<()> {
     tokio::spawn(agents::keep_settling(app.clone()));
     tokio::spawn(origins::run(app.clone(), app.take_replies()));
 
-    // Start Codex in the background so the model list is ready early.
     let boot = app.clone();
     tokio::spawn(async move {
         if let Err(e) = codex::load_models(&boot, accounts::DEFAULT).await {
             eprintln!("yardd: codex unavailable: {e:#}");
         }
     });
-    // OpenCode's list too, where it is installed; elsewhere it stays out of the pickers.
     let boot = app.clone();
     tokio::spawn(async move {
         if let Err(e) = opencode::load_models(&boot).await {
             eprintln!("yardd: opencode unavailable: {e:#}");
         }
     });
-    // Gemini and Antigravity list their models when a prompt-free session opens.
     for engine in ["gemini", "antigravity"] {
         let boot = app.clone();
         tokio::spawn(async move {
             let _ = google::status(&boot, engine, crate::accounts::DEFAULT).await;
         });
     }
-    // Grok lists its models when its agent starts, logged in or not.
     let boot = app.clone();
     tokio::spawn(async move {
         if let Err(e) = grok::load_models(&boot).await {
@@ -247,8 +215,6 @@ async fn main() -> anyhow::Result<()> {
             );
         }
     }
-    // Bind every address before serving any, so a bad one fails the start
-    // instead of leaving a yardd that answers on some addresses only.
     let mut listeners = Vec::new();
     for bind in &binds {
         let addr = std::net::SocketAddr::new(*bind, port);
@@ -258,17 +224,14 @@ async fn main() -> anyhow::Result<()> {
     let mut servers = tokio::task::JoinSet::new();
     for listener in listeners {
         let router = router.clone();
-        // The peer address lets /agent-tools and the connector routes answer local processes only.
         servers.spawn(async move { axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>()).await });
     }
-    // A server only returns on error; one that stops takes yardd down with it.
     if let Some(done) = servers.join_next().await {
         done??;
     }
     Ok(())
 }
 
-/// `YARD_BIND`: one IP address or a comma-separated list. Empty is loopback.
 fn parse_binds(list: &str) -> anyhow::Result<Vec<std::net::IpAddr>> {
     let mut binds = Vec::new();
     for b in list.split(',').map(str::trim).filter(|b| !b.is_empty()) {
@@ -283,10 +246,6 @@ fn parse_binds(list: &str) -> anyhow::Result<Vec<std::net::IpAddr>> {
     Ok(binds)
 }
 
-/// The app's web view (WKWebView) caches a page sent without Cache-Control by
-/// a guess based on its age, so after an update it kept showing the old
-/// index.html and its old bundle. The page must be re-checked on every load;
-/// Vite's hashed /assets/ files never change under one name.
 fn cache_control(path: &str, status: StatusCode) -> &'static str {
     if path.starts_with("/assets/") && status.is_success() {
         "public, max-age=31536000, immutable"
@@ -314,7 +273,6 @@ mod tests {
         assert_eq!(cache_control("/index.html", StatusCode::OK), "no-cache");
         assert_eq!(cache_control("/favicon.svg", StatusCode::OK), "no-cache");
         assert_eq!(cache_control("/assets/index-3rHqg71e.js", StatusCode::OK), "public, max-age=31536000, immutable");
-        // A missing asset must not be remembered as missing.
         assert_eq!(cache_control("/assets/gone.js", StatusCode::NOT_FOUND), "no-cache");
     }
 

@@ -25,7 +25,6 @@
   --rec-clear: rgba(180, 35, 24, 0);
   --add: #e8f5ec;
   --del: #fcebea;
-  /* GitHub's merged purple, toned to the theme like --ok-ink and --add. */
   --merged-ink: #7a3fd1;
   --merged-fill: #f3edfc;
   --surface-radius: 14px;
@@ -34,24 +33,19 @@
   --shadow-pop: 0 8px 28px rgba(0, 0, 0, 0.12);
   --scrim: rgba(0, 0, 0, 0.28);
   --off: #b8b8b8;
-  /* A QR code stays dark on light, whatever the theme, for cameras to read. */
   --qr-ink: #111111;
   --qr-paper: #ffffff;
-  /* Exported boards keep a light palette in the receiving app. */
   --board-export-ink: #1a1a1a;
   --board-export-paper: #ffffff;
   --board-export-note: #fff1bc;
   --mono: "JetBrains Mono", ui-monospace, monospace;
-  /* The harnesses' own brand colours, for their marks (EngineIcon.tsx). */
   --brand-claude: #d97757;
-  /* Text on the Claude mark colour, in light and dark. */
   --on-brand: #ffffff;
   --brand-gemini: #3186ff;
   --brand-gemini-green: #08b962;
   --brand-gemini-red: #f94543;
   --brand-gemini-yellow: #fabc12;
   --brand-antigravity: #4285f4;
-  /* The connected services' own brand colours, for their marks (connectorBrands.ts). */
   --brand-linear: #5e6ad2;
   --brand-sentry: #362d59;
   --brand-datadog: #632ca6;
@@ -65,7 +59,6 @@
   --brand-cloudflare: #f38020;
   --usage-track: #e4e4e7;
   --usage-warning: #c2410c;
-  /* Accent colours for connector marks. Mate colours are in faces.ts. */
   --agent-blue: #2f6fed;
   --agent-green: #1f8a4c;
   --agent-amber: #b7791f;
@@ -74,15 +67,11 @@
   --agent-teal: #0f8b8d;
   --agent-orange: #c2560c;
   --agent-slate: #556070;
-  /* Slack's aubergine, for its connector tile and the badge on messages from Slack. */
   --slack-ink: #4a154b;
   --slack-fill: #f5edf5;
-  /* Slack's own blue, for links and mentions in his messages. */
   --slack-link: #1264a3;
   --slack-link-fill: #e8f1f8;
-  /* Inline code in a Slack message, as Slack colours it. */
   --slack-code: #c0245c;
-  /* Tool-calling activity shimmer accent (overridden per mate colour / engine). */
   --activity-accent: var(--ink);
 }
 
@@ -96,7 +85,6 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 button, input, textarea { font: inherit; color: inherit; }
-/* Read by screen readers, not shown: a label the layout already makes plain. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
@@ -112,20 +100,13 @@ h1, h2, h3, p { margin: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pad { padding: 10px 12px; }
 
-/* shell */
 .app { display: flex; height: 100%; }
-/* The Mac app only (main.tsx adds `glass` when the shell put a sidebar
-   material behind the page): the window is see-through, the sidebar is the
-   material showing through it, and every other surface paints its own colour
-   so the rest of the app looks the same. Elsewhere none of this applies. */
 html.glass, html.glass body { background: transparent; }
 html.glass .app { background: transparent; }
 html.glass .main { background: var(--bg); }
 html.glass .sidebar,
 html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, transparent); }
 
-/* Back and forward live in each page's bar on a narrow window, whose sidebar is
-   a drawer (see .bar-lead below). A wide window has the keys alone. */
 .history-controls { display: flex; flex: none; align-items: center; gap: 2px; }
 .history-controls .btn-icon { width: 22px; height: 22px; color: var(--muted); }
 .history-controls .btn-icon:hover:not(:disabled) { color: var(--ink); }
@@ -149,11 +130,7 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 }
 .sidebar[hidden], .pane[hidden] { display: none; }
 .sidebar-heading { display: flex; align-items: center; gap: 2px; padding: 6px 8px 0 8px; }
-/* A mate's Slack threads fold under its row with a file-tree twisty in a
-   gutter before the face: always there, no box, darker under the pointer.
-   Every mate row in a list that has one keeps the gutter, so faces line up. */
 .agent-thread-toggle, .agent-thread, .agent-thread-more { border: 0; background: transparent; border-radius: 6px; color: var(--muted); text-align: left; font-size: 12px; }
-/* The twisty's target is the gutter at the row's full height. */
 .agent-thread-toggle { position: absolute; z-index: 1; top: 0; bottom: 0; left: 2px; display: grid; place-items: center; width: 18px; padding: 0; }
 .agent-thread-toggle:hover, .agent-thread-toggle:focus-visible { color: var(--ink); }
 .session-list:has(.agent-item.has-threads) .agent-row { padding-left: 21px; }
@@ -172,15 +149,9 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 @media (hover: none) { .agent-thread-more { min-height: 40px; } }
 .sidebar-collapse { flex: none; }
 .sidebar-rail { display: flex; flex: 0 0 48px; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 0; background: var(--side); border-right: 1px solid var(--line); }
-/* The overlay puts the native window controls over the top-left corner: the
-   sidebar and the rail start with a blank drag surface under them. */
 .titlebar-drag { display: none; }
 html.mac-overlay .titlebar-drag { display: block; flex: 0 0 38px; align-self: stretch; }
 html.mac-overlay .sidebar-rail { padding-top: 0; }
-/* The rail is narrower than the Mac window buttons (x 16 to 68 at the top):
-   the page's header starts its content clear of them while the rail is
-   folded, instead of the rail widening to span them. The scroll area spans
-   the rail so status dots and focus rings have room on both sides. */
 html.mac-overlay .app:has(> .sidebar-rail) .main .bar:not(.pane .bar, .slack-thread .bar) { padding-left: 34px; }
 .sidebar-rail { min-height: 0; }
 .sidebar-rail > .btn-icon { flex: none; width: 32px; height: 32px; color: var(--muted); }
@@ -188,15 +159,11 @@ html.mac-overlay .app:has(> .sidebar-rail) .main .bar:not(.pane .bar, .slack-thr
 .rail-places, .rail-group { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 32px; }
 .rail-list { display: flex; align-self: stretch; align-items: center; flex: 1 1 auto; flex-direction: column; gap: 6px; min-height: 0; padding: 0 0 12px; overflow-y: auto; scrollbar-width: none; }
 .rail-list::-webkit-scrollbar { display: none; }
-/* Sections part with a short hairline, not a rule across the column. */
 .rail-places::after, .rail-list > .rail-group + .rail-group::before { content: ""; flex: none; width: 18px; height: 1px; margin: 4px 0 2px; background: var(--line-strong); }
 .rail-list > .rail-group + .rail-group::before { margin: 0 0 6px; }
-/* Bare icons on the rail's own surface, as the sidebar's rows are: a fill
-   only under the pointer and on the open page. */
 .rail-item { --row-bg: var(--side); position: relative; display: grid; flex: none; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .rail-item:hover { --row-bg: var(--fill); background: var(--row-bg); color: var(--ink); }
 .rail-item.active { --row-bg: var(--fill-strong); background: var(--row-bg); color: var(--ink); }
-/* On the Mac's material a fill would be a grey tile: tint the material instead. */
 html.glass .rail-item:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, transparent); }
 .rail-item.offline { opacity: 0.5; }
@@ -204,25 +171,17 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .rail-count { position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px; background: var(--warn); color: var(--bg); font-size: 10px; font-weight: 600; line-height: 15px; text-align: center; box-shadow: 0 0 0 2px var(--row-bg); }
 .brand { padding: 0 2px 0 4px; font-size: 13px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); white-space: nowrap; }
 .sidebar-heading .brand { flex: 0 0 auto; }
-/* The command palette, as a field people can find: its own full-width row
-   under the name, with the shortcut at its end. A wide window drops the row —
-   the design's sidebar is the mates and sessions alone — and keeps ⌘K; the
-   drawer keeps it, because a phone has no key to press. */
 .command-button { display: flex; align-items: center; gap: 7px; width: 100%; height: 30px; margin: 2px 0 8px; padding: 0 9px; border: 0; border-radius: 8px; background: var(--fill); color: var(--muted); font-size: 12.5px; text-align: left; }
 @media (min-width: 701px) { .command-button { display: none; } }
 .command-button:hover { background: var(--fill-strong); color: var(--ink); }
 .command-button .command-text { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .command-button kbd { flex: none; color: var(--muted); font: 11px/1.5 var(--mono); font-weight: 400; }
-/* A touch phone has no key to press. Gated on input, not platform: an iPad with
-   a keyboard still has Cmd-K (and usually a pointer that can hover). */
 @media (hover: none) and (pointer: coarse) { .command-button kbd { display: none; } }
 .sidebar-top { padding: 0 8px 8px; }
 .sidebar-create { display: flex; align-items: center; border-radius: 8px; }
 .sidebar-create.active { background: var(--fill-strong); }
 .sidebar-create .nav-row { flex: 1; min-width: 0; }
 .sidebar-create .btn-icon { flex: none; }
-/* The list and its Unread pills, which float on the edge an unread row is
-   scrolled past (offscreenUnread.ts), as in Slack's sidebar. */
 .session-list-frame { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .unread-pill { position: absolute; left: 50%; transform: translateX(-50%); z-index: 2; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border: 0; border-radius: 999px; background: var(--info); color: #fff; font-size: 12px; font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / 0.18); cursor: pointer; }
 .unread-pill:hover { filter: brightness(1.08); }
@@ -243,15 +202,12 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
   text-align: left;
 }
 .nav-row { height: 36px; padding: 0 10px; font-weight: 500; }
-/* One-line rows: the harness's mark with the activity as a badge on it, then
-   the title. Model, status and account are in the tooltip (and read out). */
 .session-row { --row-bg: var(--side); gap: 9px; padding: 8px 10px 8px 9px; }
 .session-row:hover { --row-bg: var(--fill); }
 .session-row.active { --row-bg: var(--fill-strong); }
 .row-engine { position: relative; flex: none; display: grid; place-items: center; width: 18px; height: 18px; }
 .row-engine .engine-icon { color: var(--ink); }
 .session-row.offline .engine-icon { opacity: 0.5; }
-/* The badge sits on the mark's corner, cut out of it by a ring of the row's own background. */
 .row-engine .mark { position: absolute; right: -5px; bottom: -5px; width: 13px; height: 13px; border-radius: 50%; background: var(--row-bg); }
 .row-engine .mark-idle, .row-engine .mark-offline, .row-engine .mark-bang { display: none; }
 .row-engine .mark-working::before { width: 10px; height: 10px; border-width: 2px; }
@@ -259,13 +215,11 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .row-engine .mark-queued::before { width: 7px; height: 7px; border-width: 1.5px; }
 .row-engine .mark-answered::before, .row-engine .mark-unread::before { width: 8px; height: 8px; box-shadow: none; }
 .row-engine .mark-failed::before { width: 8px; height: 8px; }
-/* An agent in the sidebar: its face in the harness's place, a little larger so it reads. */
 .row-engine.row-agent-face { width: 20px; height: 20px; }
 .host-row { height: 32px; padding: 0 10px; font-size: 12px; }
 .host-row code { font-size: 11px; color: var(--muted); }
 .host-row code.warn { color: var(--warn-ink); }
 .nav-row:hover, .session-row:hover, .host-row:hover { background: var(--fill); }
-/* The row's own buttons (⋯, a mate's chevron) sit over it: pointing at one keeps the row lit. */
 .session-item:hover > :where(.session-row:not(.active)) { --row-bg: var(--fill); background: var(--fill); }
 .nav-row.active, .session-row.active, .host-row.active { background: var(--fill-strong); }
 .session-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
@@ -278,9 +232,6 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .dot-needs_approval { background: var(--warn); }
 .dot-error { background: var(--bad-ink); }
 
-/* Session row marks: a ring that turns while working, an amber badge that
-   breathes while it waits on the user, a solid blue dot for an answer not
-   opened yet, red for a failure, a hollow ring when quiet. */
 .mark { flex: none; position: relative; display: inline-grid; place-items: center; width: 14px; height: 14px; }
 .mark::before { content: ""; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; }
 .mark-idle::before { border: 1.5px solid var(--muted); opacity: 0.6; }
@@ -302,34 +253,27 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .banner { display: flex; align-items: center; gap: 12px; padding: 8px 24px; background: var(--fill); font-size: 12px; color: var(--muted); }
 .banner-error { color: var(--bad-ink); justify-content: space-between; }
 .banner-notice { color: var(--ink); justify-content: space-between; }
-/* A refusal can quote a title or path with no spaces; without wrapping it set the row's width and pushed Dismiss off a phone screen. */
 .banner > span { min-width: 0; overflow-wrap: anywhere; }
 .banner > button { flex-shrink: 0; }
 .app-update { flex-wrap: wrap; row-gap: 4px; }
 .banner > .app-update-actions { display: flex; flex-shrink: 0; gap: 2px; margin-right: -10px; }
 
-/* buttons */
 .btn-primary, .btn, .btn-text, .btn-quiet, .btn-icon { height: 32px; border-radius: 8px; }
 .btn-primary { padding: 0 14px; border: 0; background: var(--ink); color: #fff; font-weight: 500; }
-/* A disabled primary button kept full ink and read as one that ignores the click. */
 .btn-primary:disabled { opacity: 0.5; }
 .btn { padding: 0 12px; border: 1px solid var(--line-strong); background: var(--bg); }
-/* An outlined button that cannot be used read exactly like a live one, so a click that did nothing looked broken. */
 .btn:disabled { color: var(--muted); border-color: var(--line); }
 .btn-text { padding: 0 10px; border: 0; background: transparent; color: var(--muted); }
 .btn-text:hover, .btn-quiet:hover, .btn-icon:hover { background: var(--fill); }
 .btn-quiet { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; margin-left: -8px; border: 0; background: transparent; }
-/* A long label shrinks with its ellipsis; the icon beside it keeps its size. */
 .btn-quiet svg { flex-shrink: 0; }
 .btn-icon { display: flex; align-items: center; justify-content: center; width: 32px; border: 0; background: transparent; color: var(--muted); }
 
-/* bars */
 .bar { display: flex; align-items: center; gap: 12px; flex: none; min-height: 52px; padding: 8px 24px; border-bottom: 1px solid var(--line); }
 .bar h1, .bar h2 { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar code { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
 
-/* session */
 .session { flex: 1 1 0; min-height: 0; display: flex; }
 .thread { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 .thread .scroll { padding: 28px 24px; }
@@ -361,7 +305,6 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .tool { display: flex; flex-direction: column; gap: 2px; margin: -6px 0; }
 .tool-row { display: flex; align-items: center; gap: 8px; max-width: 100%; padding: 3px 0; border: 0; background: transparent; color: var(--muted); text-align: left; }
 .tool-row code { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The ellipsized text gives way, never the step's label or its state ("· not answered"). */
 .tool-row .tool-label, .tool-row > .muted, .tool-row > .bad, .tool-row .step-state { flex: none; white-space: nowrap; }
 .tool-chevron { display: inline-flex; flex: none; transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 .tool-chevron.open { transform: rotate(90deg); }
@@ -380,8 +323,6 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .proc-table th.num, .proc-table td.num { padding-left: 12px; text-align: right; white-space: nowrap; font-family: var(--mono); }
 .proc-cmd { max-width: 0; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proc-cmd code { font-size: 12px; }
-/* In the dock and on phones, the command gets its own line. Preserve the
-   table headers for assistive technology and put metrics below each command. */
 @container workspace (max-width: 560px) {
   .proc-table, .proc-table tbody, .proc-table tr:not(.proc-row), .proc-table tr:not(.proc-row) td { display: block; }
   .proc-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -398,11 +339,9 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
   .proc-table .proc-act .proc-kill { width: 32px; height: 32px; }
   .proc-table .proc-act .btn-text, .proc-table .proc-choices .btn-text { height: 32px; }
 }
-/* The toggle clips where the cell did, its right padding included. */
 .proc-table td.proc-cmd { padding-right: 0; }
 .proc-cmd-toggle { display: block; width: 100%; padding: 0 2px 0 0; border: 0; background: transparent; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .proc-row.whole .proc-cmd-toggle { white-space: normal; overflow-wrap: anywhere; }
-/* A wrapped command keeps the row's numbers and Stop on its first line. */
 .proc-table .proc-row.whole td { vertical-align: top; }
 .proc-tag { margin-right: 6px; padding: 2px 6px; background: var(--fill); border-radius: 6px; font-size: 11px; color: var(--muted); }
 .proc-table td.proc-act { padding: 2px 0 2px 8px; white-space: nowrap; text-align: right; vertical-align: middle; }
@@ -443,13 +382,11 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .queued-line .btn { height: 28px; }
 .queued-line + .composer { margin-top: 8px; }
 
-/* composer */
 .composer { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 10px 16px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--bg); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05); }
 .composer textarea { width: 100%; border: 0; outline: 0; resize: none; background: transparent; font-size: 14px; line-height: 1.5; }
 .composer textarea { display: block; overflow-y: auto; }
 .composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .send { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--ink); color: #fff; }
-/* When the tools fill the row (mobile), Send wraps to a line of its own: keep it at the right. */
 .composer-row .send { margin-left: auto; }
 .composer-controls { display: contents; }
 
@@ -459,7 +396,6 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .composer-drop { border-color: var(--ink); border-style: dashed; background: var(--side); }
 .attach-btn { width: 30px; height: 30px; margin-left: -6px; }
 
-/* voice: dictation pulses red while the microphone is open; voice mode shows its state over the text */
 .mic-btn, .voice-btn { margin-left: 0; }
 .mic-btn.listening { color: var(--bad-ink); background: var(--del); animation: mic-ring 1.4s ease-in-out infinite; }
 .mic-btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
@@ -475,7 +411,6 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .voice-waiting .voice-dot { background: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .mic-btn.listening, .voice-listening .voice-dot, .voice-speaking .voice-dot { animation: none; } }
 
-/* quotes from the agent's answers, waiting in the reply box: two lines, More for the rest */
 .composer-quotes { display: flex; flex-direction: column; gap: 6px; }
 .quote-card { display: flex; align-items: flex-start; gap: 2px; padding: 4px 4px 4px 10px; border-left: 2px solid var(--line-strong); border-radius: 0 8px 8px 0; background: var(--side); }
 .quote-card-text { flex: 1 1 0; min-width: 0; padding: 3px 0; font-size: 12px; line-height: 1.5; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -483,10 +418,6 @@ html.glass .rail-item.active { background: color-mix(in srgb, var(--ink) 11%, tr
 .quote-card .btn-text, .quote-card .btn-icon { flex: none; height: 24px; border-radius: 6px; }
 .quote-card .btn-text { padding: 0 6px; font-size: 12px; }
 .quote-card .btn-icon { width: 24px; }
-/* Terminal rows: a header line (where from, how many lines, More, ×) over
-   monospace text that keeps its columns. */
-/* A quote of an answer has its own comment under it, numbered when there are
-   several, like its mark in the answer. */
 .quote-card.commented { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: start; column-gap: 4px; }
 .quote-card.commented > .quote-card-text { grid-column: 2; }
 .quote-card.commented > .quote-card-note { grid-column: 1 / -1; }
@@ -495,9 +426,7 @@ button.quote-card-number { cursor: pointer; }
 button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .quote-card-note { display: block; width: 100%; min-height: 28px; margin: 4px 0 2px; padding: 4px 8px; resize: none; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.45; }
 .quote-card-note:focus { outline: none; border-color: var(--line-strong); }
-/* The parts quoted in the reply box, marked where they are in the answers. */
 ::highlight(yard-quoted) { background-color: var(--info-soft); }
-/* A sent reply with comments: each part, then its comment. */
 .bubble-comments { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .bubble-comment { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 2px; }
 .bubble-comment > .bubble-quote, .bubble-comment > .bubble-comment-note { grid-column: 2; }
@@ -509,10 +438,7 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .quote-card.snippet .quote-card-text { grid-row: 2; grid-column: 1 / -1; font-family: var(--mono); font-size: 11px; white-space: pre; overflow-wrap: normal; -webkit-line-clamp: 3; }
 .quote-card.snippet.open .quote-card-text { overflow: auto; }
 
-/* attachments */
 .attachments { display: flex; flex-wrap: wrap; gap: 6px; }
-/* Many chips scroll in their own row: at phone width they stack one per row,
-   and twenty of them pushed Send and the session header off the screen. */
 .composer > .attachments { max-height: 160px; overflow-y: auto; }
 .attachment { display: flex; align-items: center; gap: 8px; max-width: 240px; height: 44px; padding: 0 6px 0 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
 .attachment-thumb, .attachment-icon { flex: none; width: 34px; height: 34px; border-radius: 7px; }
@@ -527,11 +453,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .attachment-remove { flex: none; display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
 .attachment-remove:hover { background: var(--fill); color: var(--ink); }
 
-/* a sent prompt's attachments, right-aligned above its bubble */
 .user-message { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 85%; }
 .user-message .bubble { max-width: 100%; }
-/* A watched channel's notice is Slack's, not his: it reads as the messages
-   Slack showed, across the column, with its badge above it. */
 .user-message-notice { align-self: stretch; max-width: 100%; align-items: stretch; }
 .user-message-notice .origin-badge { align-self: flex-start; }
 .watched-notice { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); overflow-wrap: anywhere; }
@@ -553,7 +476,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .sent-image img { display: block; max-width: 176px; max-height: 132px; object-fit: contain; }
 @media (prefers-reduced-motion: reduce) { .send-wait { animation: none; } }
 
-/* picker */
 .picker { position: relative; }
 .picker-group { display: flex; flex-direction: column; gap: 2px; }
 .picker-head { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px 4px; font-size: 12px; color: var(--muted); }
@@ -568,11 +490,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .picker-model svg { flex: none; }
 .picker-fold { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; text-align: left; font-size: 13px; color: var(--muted); }
 .picker-fold:hover { background: var(--fill); color: var(--ink); }
-/* Narrow screens: the picker is a sheet over the bottom of the window, not a
-   popover next to a button that may sit near the right edge. */
 @media (max-width: 700px) {
 }
-/* plan usage: a compact strip in the sidebar, one block per engine account */
 .usage-label { white-space: nowrap; }
 .usage-percent { text-align: right; font-variant-numeric: tabular-nums; }
 .level-warn .usage-percent { color: var(--warn-ink); }
@@ -587,7 +506,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .effort { flex: 1 1 0; height: 30px; padding: 0 8px; border: 0; border-radius: 6px; background: var(--fill); }
 .effort.active { background: var(--ink); color: #fff; }
 
-/* new session */
 .new { flex: 1 1 0; display: flex; align-items: center; justify-content: center; padding: 48px 24px; overflow: auto; }
 .new-inner { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 10px; }
 .new h1 { margin-bottom: 10px; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; text-align: center; }
@@ -599,7 +517,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .check { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .check input { width: 15px; height: 15px; margin: 0; accent-color: var(--ink); }
 
-/* pane tabs and terminal */
 .tabs { gap: 4px; align-items: stretch; padding-top: 0 !important; padding-bottom: 0 !important; }
 .tab { padding: 0 8px; border: 0; border-bottom: 2px solid transparent; border-top: 2px solid transparent; background: transparent; color: var(--muted); font-weight: 500; }
 .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
@@ -623,21 +540,17 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .term { flex: 1 1 0; min-height: 0; padding: 12px 4px 8px 14px; overflow: hidden; }
 .term-host { flex: 1 1 0; min-width: 0; min-height: 0; overflow: hidden; }
 .term .xterm { height: 100%; }
-/* xterm's stylesheet paints the viewport black; it shows below the last row. */
 .term .xterm-viewport { background-color: var(--bg) !important; }
 
-/* changes pane */
 .pane { position: relative; flex: 0 0 var(--pane-w, 420px); width: var(--pane-w, 420px); min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
 .pane .bar { padding: 8px 12px 8px 16px; }
 .pane-body { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
-/* A card clips its overflow, so it would shrink to its header once the list outgrows the pane. The pane scrolls instead. */
 .pane-body > .card { flex-shrink: 0; }
 .file-list { display: flex; flex-direction: column; gap: 2px; }
 .file-row { display: flex; justify-content: space-between; gap: 12px; padding: 5px 2px; font-size: 12px; }
 .file-row code:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1100px) { .pane { display: none; } }
 
-/* pull request pane */
 .pane a { color: inherit; }
 .pr-head { display: flex; align-items: baseline; gap: 8px; }
 .pr-head h2 { flex: 1 1 0; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
@@ -663,10 +576,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .pr-body { white-space: pre-wrap; overflow-wrap: anywhere; }
 .pr-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-top: 4px; }
 
-/* PR links in answers and their hover card */
 .prose a { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .prose a:hover { text-decoration-color: currentColor; }
-/* A file the agent linked: reads as a link, downloads from the session's host. */
 .prose .file-link { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; cursor: pointer; }
 .prose .file-link:hover { text-decoration-color: currentColor; }
 .prose .file-link svg { margin-right: 4px; vertical-align: -1px; color: var(--muted); }
@@ -688,9 +599,7 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .pr-peek-lines { font-family: var(--mono); font-size: 11px; }
 .pr-peek-error { color: var(--bad-ink); }
 
-/* hosts */
 .hosts { --page-width: 1000px; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-/* The page title and content share a column. Editors keep shorter line lengths. */
 .hosts:is(.settings, :has(.automation-form)) { --page-width: 744px; }
 .hosts-inner, .focused-page { width: 100%; max-width: var(--page-width); margin-inline: auto; padding: 24px 32px 48px; display: flex; flex-direction: column; gap: 20px; }
 @media (min-width: 701px) {
@@ -726,7 +635,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .fill-warn { background: var(--warn); }
 .spark { width: 100%; height: 36px; color: #9a9a9a; }
 
-/* per-session usage */
 .usage { display: flex; flex-direction: column; gap: 8px; margin-top: 28px; }
 .usage h2 { font-size: 14px; font-weight: 600; }
 .usage-toggle { display: flex; align-items: center; gap: 0; width: 100%; padding: 0; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; }
@@ -739,7 +647,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .usage-title { max-width: 0; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .usage td.reason { text-align: right; color: var(--warn-ink); }
 
-/* remote hosts */
 .cloud { flex: none; display: inline-flex; color: var(--muted); }
 .dot-offline { border: 1.5px solid #c4c4c4; }
 .session-row.offline .session-title { color: var(--muted); }
@@ -762,8 +669,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .voice-progress { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 28px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .voice-progress-bar { position: absolute; inset: 0 auto 0 0; background: var(--fill-strong); transition: width 0.3s; }
 .voice-progress > .muted { position: relative; }
-/* The name truncates in its own box: an ellipsis never applies to a flex
-   container's text, and clipping here would take the cloud icon with it. */
 .settings-host-name { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; gap: 6px; }
 .host-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .host-row code.bad { color: var(--bad-ink); }
@@ -783,16 +688,11 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .form-grid input, .form-grid select { min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .form-grid input { font-family: var(--mono); font-size: 12px; }
 
-/* new session: host, folder and branch under the prompt box */
 .new-chips, .composer-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 6px; min-height: 30px; }
 .chip { display: flex; align-items: center; gap: 6px; max-width: 260px; height: 28px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; }
 .chip:hover, .chip[aria-expanded="true"] { background: var(--fill); color: var(--ink); }
 .chip-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A label cut with "…" gives up its own room, not the icons'. */
 .chip svg { flex-shrink: 0; }
-/* On a phone a wide menu hanging from a chip further along the row ran past the
-   right edge, and focusing its search scrolled the page sideways. There it
-   hangs from the row instead, across its width. */
 @media (max-width: 700px) {
   .new-chips { position: relative; }
   .new-chips .picker-wide { position: static; }
@@ -803,8 +703,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .menu-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; cursor: pointer; }
 .menu-item.cursor { background: var(--fill); }
 .menu-aside { flex: none; margin-left: auto; }
-/* A host name may be a whole IPv6 address or 40 characters with no spaces:
-   it is cut, so the icon and the aside keep their room. */
 .menu-item > svg { flex: none; }
 .menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-divider { height: 1px; margin: 2px 0; background: var(--line); }
@@ -812,7 +710,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .folder-detail { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-open { margin-left: auto; width: 24px; height: 24px; }
 
-/* hosts: sidebar rows and the Hosts page */
 .host-row { background: transparent !important; }
 .host-row:hover { background: var(--fill) !important; }
 .host-stat { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -822,11 +719,8 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .host-dot-connecting { border: 1.5px solid var(--warn); }
 .hosts .bar .btn { display: flex; align-items: center; gap: 6px; height: 30px; }
 .add-host { gap: 14px; padding: 18px 20px; }
-/* A host card matches an automation's: small, so hosts sit side by side in
-   the grid, with the details opening under it. */
 .hosts-inner.host-list { max-width: none; }
 .host-list > .add-host { max-width: 560px; }
-/* Closed cards share a row height; expanded details grow independently. */
 .host-grid:not(:has(.host-details)) { align-items: stretch; }
 .host-grid > .host-card { min-width: 0; gap: 8px; padding: 12px 10px 6px 14px; border-radius: 12px; background: var(--bg); }
 .host-grid > .host-empty { min-width: 0; }
@@ -869,7 +763,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .field { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--bg); font-family: var(--mono); font-size: 13px; outline: 0; }
 .field:focus { border-color: var(--ink); }
 .add-host .form-grid .check { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-/* The name can be a whole IPv6 address or a long custom name: wrapped, it was cut off inside the 32 px button and pushed Cancel to its own line. One line, ellipsis; the field above shows it whole. */
 .add-host-actions { flex-wrap: nowrap; }
 .add-host-actions > button { flex: none; }
 .add-host-actions > .btn-primary { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -882,7 +775,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .engine-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .engine-cmd { margin-left: auto; padding: 2px 6px; border-radius: 5px; background: var(--fill); font-family: var(--mono); font-size: 11.5px; user-select: all; }
 
-/* permission mode picker */
 .permission { color: var(--muted); }
 .permission:hover, .permission[aria-expanded="true"] { color: var(--ink); }
 .permission-full { color: var(--warn-ink); }
@@ -892,12 +784,9 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .choice-menu .picker-item > svg { grid-column: 2; grid-row: 1; }
 .permission-label { font-weight: 500; }
 
-/* Engine logins */
 .engine-notice { display: flex; align-items: center; gap: 10px; max-width: 680px; margin: 0 auto 8px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--fill); font-size: 13px; }
 .new-inner .engine-notice { margin: 14px 0 0; max-width: none; }
-/* The message wraps, not the button: .btn-primary has a fixed height. */
 .engine-notice .btn-primary { flex: none; white-space: nowrap; }
-/* An account name has no spaces when it is a slug or an email: break it anywhere, or it pushes Log in off a phone screen. */
 .engine-notice-text { min-width: 0; overflow-wrap: anywhere; }
 .engine-notice code { padding: 1px 5px; border-radius: 5px; background: var(--fill-strong); font-family: var(--mono); font-size: 11.5px; user-select: all; }
 .engine-login { margin-left: auto; height: 26px; padding: 0 10px; font-size: 12px; }
@@ -935,7 +824,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .navigation-empty { padding: 16px 8px; }
 .navigation-footer { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .navigation-cancel { display: none; }
-/* Arrows, Enter and Esc mean nothing without a keyboard; same input gate as .brand kbd. */
 @media (hover: none) and (pointer: coarse) {
   .navigation-footer, .navigation-esc { display: none; }
   .navigation-cancel { display: inline; }
@@ -949,7 +837,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .login-code input { flex: 1; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--ink); font-family: var(--mono); font-size: 12.5px; }
 .login-done { display: flex; align-items: center; gap: 8px; color: var(--ok-ink); }
 
-/* Panel resize handles: a thin hit area over the panel's border. */
 .resizer { position: relative; z-index: 5; flex: none; width: 0; cursor: col-resize; touch-action: none; outline: 0; }
 .resizer::before { content: ""; position: absolute; top: 0; bottom: 0; left: -4px; width: 8px; }
 .resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: transparent; transition: background 0.12s; }
@@ -959,7 +846,6 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 body:has(.resizer.dragging) { cursor: col-resize; user-select: none; }
 body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer-events: none; }
 
-/* Work log: Cloudflare-inspired smooth tool calling, live activity & folds */
 .disclosure-panel {
   display: grid;
   grid-template-rows: 0fr;
@@ -1001,7 +887,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   transition: background 0.14s ease, color 0.14s ease;
 }
 .fold-row:hover { background: var(--fill); color: var(--ink); }
-/* The line over a turn whose messages stay in view: it says how long, it opens nothing. */
 .fold-row.fold-row-static:hover { background: transparent; color: var(--muted); }
 .activity-head-label { flex: none; white-space: nowrap; font-weight: 500; }
 .activity-count, .activity-elapsed, .activity-sep { flex: none; white-space: nowrap; }
@@ -1023,7 +908,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .fold-body { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
 .fold-body > .note, .fold-body > .approval, .fold-body > .card { margin-left: 2px; }
 
-/* Live Cloudflare-style activity line + shimmering ticker */
 .working.activity-live {
   display: flex;
   flex-direction: column;
@@ -1088,7 +972,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 .activity-waiting { width: 100%; margin-top: 2px; }
 
-/* Shared step icon, spinner, and diff spacing */
 .step-diff { margin: 4px 0; }
 .step-icon {
   flex: none;
@@ -1158,7 +1041,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .thought { margin-left: 10px; }
 }
 
-/* TanStack AI (@tanstack/ai-react/ui createChatUI) card deck */
 .tsai-head { gap: 7px; }
 .tsai-badge {
   flex: none;
@@ -1280,21 +1162,17 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .tsai-subagent-body { padding: 6px 8px 8px; }
 }
 
-/* Sidebar sections and row menus */
 .list-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 4px; border: 0; background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 500; text-align: left; }
 .list-toggle:hover { color: var(--ink); }
 .session-item { position: relative; }
-/* Archive and ⋯ appear at the row's end while the pointer is on it. */
 .row-archive, .row-more { position: absolute; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); opacity: 0; }
 .row-more { right: 6px; }
 .row-archive { right: 34px; }
 .session-item:hover :is(.row-archive, .row-more), .session-item:focus-within :is(.row-archive, .row-more), .session-item.menu-open .row-more { opacity: 1; }
 .session-item:hover .session-row, .session-item:focus-within .session-row, .session-item.menu-open .session-row { padding-right: 64px; }
-/* A group header has only ⋯, so it needs room for one button, and its count stays readable. */
 .group-head:is(:hover, :focus-within, .menu-open) .group-toggle { padding-right: 36px; }
 .row-archive:hover, .row-more:hover, .session-item.menu-open .row-more { background: var(--fill-strong); color: var(--ink); }
 .row-archive:disabled { opacity: 0; pointer-events: none; }
-/* Touch has no hover: ⋯ stays at the end; Archive is in its menu. */
 @media (hover: none) {
   .session-item .session-row, .group-head .group-toggle { padding-right: 36px; }
   .row-more { opacity: 1; }
@@ -1318,7 +1196,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .session-link-drop > .bar { position: relative; }
 .session-link-drop-note { position: absolute; z-index: 2; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 13px; white-space: nowrap; pointer-events: none; }
 .group-zone { margin-top: 4px; }
-/* Drag a row onto a section to move it there: the section under the pointer lights up, the row being dragged dims. */
 .drop-zone { display: flex; flex-direction: column; gap: 2px; border-radius: 8px; }
 .drop-zone.drop-over { background: var(--info-soft); box-shadow: inset 0 0 0 1px var(--info); }
 .drop-zone.drop-over .session-row, .drop-zone.drop-over .list-head { background: transparent; }
@@ -1331,11 +1208,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .sidebar-create .btn-icon .dot { position: absolute; top: 4px; right: 4px; }
 .row-menu-note { padding: 4px 8px 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }
 
-/* reply to part of an answer: the button over a selection */
 .quote-reply { position: fixed; z-index: 40; display: flex; align-items: center; gap: 6px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12); transform: translate(-50%, calc(-100% - 6px)); }
 .quote-reply.below { transform: translate(-50%, 6px); }
 
-/* messages queued behind a running turn, above the reply box */
 .pending { max-width: 680px; margin: 0 auto 8px; display: flex; flex-direction: column; gap: 4px; }
 .pending-row { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--side); }
 .pending-text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1343,9 +1218,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .pending-row .pending-action { flex: none; height: 26px; padding: 0 8px; }
 .pending-row .pending-steer { color: var(--ink); font-weight: 600; }
 .subagents-pane { flex: 1 1 0; min-height: 0; overflow: auto; gap: 8px; }
-/* One card per subagent. Cards drop the thread's negative tool margins (which
-   made them overlap); a two-column grid keeps the chevron in its own column
-   and the title, its type and state, and the latest step on one left edge. */
 .subagents-pane > .subagent { flex: none; gap: 0; margin: 0; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
 .btn-quiet.tool-row.subagent-head { display: grid; grid-template-columns: 12px minmax(0, 1fr); align-items: start; gap: 6px 8px; width: 100%; height: auto; margin-left: 0; padding: 10px 12px; border-radius: 10px; }
 .btn-quiet.tool-row.subagent-head:hover:not(:disabled) { background: var(--side); }
@@ -1356,7 +1228,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .subagent-latest > code { min-width: 0; color: var(--muted); }
 .subagents-pane .subagent > .agent-body { margin: 0 8px 8px 16px; padding-left: 16px; border-left: 1px solid var(--line-strong); }
 
-/* import from Claude Code */
 .import-modal { width: min(560px, 100%); }
 .import-filter { flex: 1 1 160px; min-width: 0; height: 32px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); }
 .import-list { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; border-top: 1px solid var(--line); }
@@ -1368,17 +1239,13 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .import-when { flex-shrink: 0; white-space: pre; }
 .import-title { font-weight: 500; }
 
-/* automations: the page, a grid of small cards, and the form */
 .nav-row .dot { margin-left: auto; }
-/* The Agents row: the most pressing state of any agent's conversation. */
 .dot-agents.dot-working { background: var(--ok); }
 .dot-agents.dot-approval { background: var(--warn); }
 .dot-agents.dot-failed { background: var(--bad-ink); }
-/* An agent asked for the user: amber like an approval, breathing like the card's mark. */
 .dot-agents.dot-needsYou { background: var(--warn); animation: breathe 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .dot-agents.dot-needsYou { animation: none; } }
 .hosts-inner.automation-list { gap: 24px; }
-/* The empty state keeps the Hosts page's width; only the grid spreads out. */
 .automation-list > .host-empty { max-width: 496px; }
 .automation-grid, .host-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; align-items: start; }
 .automation-host { display: flex; flex-direction: column; gap: 10px; }
@@ -1389,12 +1256,10 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .automation-head:has(.switch[aria-checked="false"]) { color: var(--muted); }
 .automation-name { font-size: 14px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .automation-when { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* A card's schedule line gives way before its next run: the schedule words are cut, the next run stays whole. */
 .automation-when-split { display: flex; min-width: 0; }
 .automation-when-schedule { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .automation-when-next { flex: none; white-space: pre; }
 .automation-reason { color: var(--warn-ink); overflow-wrap: anywhere; }
-/* One line: what is going on now, or how the last run went. */
 .automation-status, .btn-quiet.automation-status { display: flex; align-items: center; gap: 6px; min-width: 0; height: 26px; margin: 2px 0 0 -4px; padding: 0 4px; border-radius: 6px; font-size: 12px; color: var(--muted); text-align: left; }
 .automation-status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .automation-status.status-live { color: var(--ok-ink); }
@@ -1404,8 +1269,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .automation-foot > .btn-icon { width: 32px; height: 32px; }
 .automation-strip { display: flex; align-items: center; min-width: 0; margin-left: -3px; overflow: hidden; }
 .btn-icon.run-mark { flex: none; width: 14px; height: 24px; border-radius: 4px; }
-/* Run outcomes next to the row marks: done is a filled dot, a failure a
-   square, a skip an amber ring, so they read without colour too. */
 .mark-done::before { width: 8px; height: 8px; background: var(--ok); }
 .mark-stopped::before { border: 1.5px solid var(--muted); opacity: 0.6; }
 .mark-skipped::before { border: 1.5px solid var(--warn); }
@@ -1437,7 +1300,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .automation-limits label .field { flex: none; margin-left: auto; width: 96px; }
 .automation-pickers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 6px; }
 .automation-schedule .field { width: auto; min-width: 0; font-family: inherit; }
-/* HH:MM is five characters: the time fields share Repeat every's width, so a window reads on one row on a phone. */
 .automation-schedule input[type="number"], .automation-schedule input[type="text"] { width: 80px; }
 .automation-days { gap: 0; }
 .automation-days [aria-pressed="true"] { background: var(--fill); color: var(--ink); font-weight: 600; }
@@ -1445,14 +1307,12 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .automation-limits label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .automation-limits .field { width: 120px; }
 .automation-limits .field:disabled { background: var(--fill); border-color: var(--line); cursor: default; }
-/* An agent's or automation's connectors: one checkbox each, wrapping; a long server name wraps inside its own item. */
 .connector-picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .connector-picks .check { white-space: normal; min-width: 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); cursor: pointer; }
 .connector-picks .check:has(:checked) { background: var(--side); border-color: var(--line-strong); }
 .connector-pick-name { overflow-wrap: anywhere; }
 .danger { color: var(--bad-ink); }
 
-/* Connectors page */
 .cx-head { display: flex; align-items: flex-start; gap: 8px; }
 .cx-head-text { flex: 1 1 0; min-width: 0; display: grid; gap: 4px; }
 .cx-head h1 { font-size: 22px; font-weight: 600; letter-spacing: -.025em; }
@@ -1480,11 +1340,9 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-section-head p { margin-left: auto; text-align: right; }
 .cx-count { font-variant-numeric: tabular-nums; }
 .cx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
-/* Below a long Available list: how much of it search can still reach. */
 .cx-more { grid-column: 1 / -1; margin: 0; padding: 2px; }
 .cx-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px 0; }
 
-/* One card per service, whatever account or source lists it. */
 .cx-card { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); transition: border-color .12s, box-shadow .12s; }
 .cx-card:hover { border-color: var(--line-strong); background: var(--side); }
 .cx-card-bad, .cx-card-bad:hover { border-color: var(--line-strong); }
@@ -1494,7 +1352,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-top .cx-state { grid-column: 3; grid-row: 1 / span 2; }
 .cx-asked, .cx-foot, .cx-flow, .cx-pick { grid-column: 1 / -1; }
 .cx-name { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
-/* The name opens the card's sheet; its hit area is the whole card, under the card's own controls. */
 .cx-open { min-width: 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; overflow-wrap: anywhere; }
 .cx-open::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
 .cx-open:focus-visible { outline: 0; }
@@ -1519,7 +1376,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 @media (prefers-reduced-motion: no-preference) { .cx-state-busy::before, .cx-spin { animation: spin .8s linear infinite; } }
 .cx-spin-line { display: flex; align-items: center; gap: 8px; }
 
-/* A service's face: its mark on a tint of its own colour, or its initial. */
 .cx-tile { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; color: var(--ink); background: color-mix(in srgb, currentColor 9%, var(--bg)); }
 .cx-tile svg { width: 55%; height: 55%; }
 .cx-tile-sm { width: 28px; height: 28px; border-radius: 8px; }
@@ -1529,7 +1385,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-tile-sm.cx-tile-letter { font-size: 12px; }
 .cx-tile-empty { background: none; outline: 1px dashed var(--line-strong); outline-offset: -1px; color: var(--muted); }
 :is(.cx-card-bad, .cx-card-asked) .cx-tile { background: var(--bg); box-shadow: 0 0 0 1px var(--line); }
-/* The services' own brand colours, for their marks (connectorBrands.ts); the others draw in the text colour. */
 .cx-brand-linear { color: var(--brand-linear); }
 .cx-brand-sentry { color: var(--brand-sentry); }
 .cx-brand-datadog { color: var(--brand-datadog); }
@@ -1551,7 +1406,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-tint-6 { color: var(--agent-orange); }
 .cx-tint-7 { color: var(--agent-slate); }
 
-/* Where it works: one engine mark per account. */
 .cx-who { display: flex; align-items: center; padding-right: 4px; }
 .cx-acct { display: grid; place-items: center; width: 22px; height: 22px; margin-right: -4px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 1px var(--line-strong); }
 .cx-acct-off { box-shadow: none; outline: 1px dashed var(--off); outline-offset: -1px; }
@@ -1560,7 +1414,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-acct-warn::after, .cx-acct-bad::after { content: ""; position: absolute; right: -2px; top: -2px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--bg); background: var(--warn); }
 .cx-acct-bad::after { background: var(--bad-ink); }
 
-/* Available: quieter, one action. */
 .cx-avail { position: relative; display: flex; align-self: start; align-items: center; gap: 12px; min-width: 0; min-height: 62px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
 .cx-avail-text { display: grid; flex: 1 1 0; min-width: 0; }
 .cx-avail-text strong { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -1569,7 +1422,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-avail-own { border-style: dashed; border-color: var(--line-strong); }
 .cx-avail .btn { gap: 4px; }
 
-/* A sign-in running inside the card or sheet that started it. */
 .cx-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--fill); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .cx-flow-done { display: flex; align-items: center; gap: 8px; background: var(--add); color: var(--ok-ink); }
 .cx-flow-done span { flex: 1 1 0; }
@@ -1580,7 +1432,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-pick { display: grid; gap: 6px; margin-top: 10px; }
 .cx-pick .cx-flow-actions { margin-top: 6px; }
 
-/* The connect card in a conversation: the approval card's family, with the service's face. */
 .connect { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border: 1px solid var(--line-strong); border-radius: 12px; font-size: 13px; line-height: 1.45; }
 .connect-head { display: flex; align-items: center; gap: 12px; }
 .connect-title { display: grid; flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
@@ -1594,7 +1445,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .connect-line { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); }
 .connect-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--ok-ink); font-weight: 500; }
 
-/* Design with Claude: the agent's card (D1) and the brief (D2), in the connect card's family with Claude's colour. */
 .design-card { border-color: color-mix(in srgb, var(--brand-claude) 35%, var(--line-strong)); }
 .design-mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: color-mix(in srgb, var(--brand-claude) 12%, var(--bg)); }
 .design-brief { display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--fill); }
@@ -1658,7 +1508,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .design-thumb-box { position: relative; display: grid; place-items: center; width: 112px; height: 70px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); }
 .design-thumb.phone .design-thumb-box { width: 38px; height: 82px; }
 .design-thumb.waiting .design-thumb-box, .design-thumb.missing .design-thumb-box { border-style: dashed; background: var(--fill); }
-/* A 1440 x 900 frame shown at 112 px wide; a 390 x 844 one at 38 px. */
 .design-thumb-box iframe { position: absolute; top: 0; left: 0; width: 1440px; height: 900px; border: 0; transform: scale(0.0778); transform-origin: 0 0; pointer-events: none; }
 .design-thumb.phone .design-thumb-box iframe { width: 390px; height: 844px; transform: scale(0.0974); }
 .design-review { display: flex; flex: 1 1 0; flex-direction: column; gap: 12px; min-height: 0; padding: 12px; }
@@ -1718,7 +1567,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .modal-backdrop:has(.design-dialog) { padding: 12px; }
 }
 
-/* Inside a card: a sheet at the side; from the bottom on a phone. */
 .cx-sheet-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end; background: var(--scrim); }
 .cx-sheet { display: flex; flex-direction: column; width: min(440px, 100%); height: 100%; background: var(--bg); box-shadow: -12px 0 40px rgba(0, 0, 0, .1); outline: 0; }
 .cx-sheet-head { display: flex; align-items: flex-start; gap: 14px; padding: 22px 16px 18px 22px; }
@@ -1741,7 +1589,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .cx-own .field { font-family: inherit; }
 .cx-own-where { display: flex; align-items: center; gap: 8px; }
 @media (max-width: 700px) {
-  /* The bar above already names the page and has Check again. */
   .cx-head { display: contents; }
   .cx-head-text, .cx-head .cx-refresh { display: none; }
   .cx-sheet-scroll { flex: 0 1 auto; }
@@ -1785,7 +1632,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .btn-small { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; font-size: 12px; text-decoration: none; color: inherit; white-space: nowrap; }
 .btn-primary.btn-small { color: var(--bg); justify-content: center; }
 
-/* MCP Apps widgets in the thread */
 .widget { margin: 4px 0 6px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
 .widget-bare { border-color: transparent; }
 .widget-frame { display: block; width: 100%; border: 0; background: transparent; transition: height 0.15s ease; }
@@ -1793,9 +1639,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .widget-status { padding: 6px 12px; border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) { .widget-frame { transition: none; } }
 
-/* Narrow windows (phones): the sidebar is a drawer over the page, opened by
-   the menu button first in each page's bar, so the page keeps the full width.
-   Last in the file so it wins over the wide rules above. */
 .menu-button, .bar-narrow, .drawer-backdrop, .label-narrow { display: none; }
 .bar-choice { flex: none; white-space: nowrap; }
 @media (max-width: 700px) {
@@ -1806,12 +1649,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .label-narrow { display: inline; }
   .label-wide { display: none; }
   .bar { gap: 8px; padding: 8px 16px 8px 12px; }
-  /* The title keeps more of the bar than the branch beside it. */
   .bar code { flex-shrink: 4; }
-  /* A delete ask (the two worktree choices, or the single "Delete
-     session?") needs most of a phone's bar. For the few seconds it is armed,
-     the branch, PR link and side controls step aside so it stays on screen
-     beside a readable title; the title and Stop remain. */
   .bar:has(.bar-armed) > :is(code, .session-pr-link, .session-review, .session-account, .bar-host, .mobile-setup-button, .workspace-toggle) { display: none; }
   .app > .resizer { display: none; }
   .sidebar {
@@ -1830,7 +1668,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .banner { padding: 8px 16px; }
   .thread .scroll { padding: 20px 16px; }
   .dock { padding: 0 12px 12px; }
-  /* A note in the dock starts where the thread's text does (16px), not at the composer's edge. */
   .dock > .offline-note { padding: 0 4px; }
   .new { padding: 32px 16px; }
   .hosts-inner { padding: 20px 16px; }
@@ -1838,7 +1675,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 @media (max-width: 700px) and (prefers-reduced-motion: reduce) { .sidebar, .app.drawer-open .sidebar { transition: none; } }
 
-/* The workspace remains available on a phone, one full-width view at a time. */
 .workspace-toggle, .workspace-close { display: none; }
 .workspace-toggle-desktop { flex: none; order: 1; }
 .workspace-toggle-desktop[aria-expanded="true"] { background: var(--fill); color: var(--ink); }
@@ -1877,7 +1713,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .workspace-open .tabs { flex-wrap: wrap; align-items: center; gap: 4px; }
 }
 @media (max-width: 700px) {
-  /* 16px keeps iOS from zooming the page when the editor takes focus. */
   input, textarea, [contenteditable="true"] { font-size: 16px; }
   .composer textarea { font-size: 16px; }
   .field { font-size: 16px; }
@@ -1891,7 +1726,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .phone-address .phone-copy { margin-left: -10px; }
 }
 
-/* OpenCode's login: a provider list and the ways into one; a filter for long model lists */
 .provider-list { list-style: none; margin: 0; padding: 0; max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 2px; }
 .provider-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .provider-methods { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 8px 8px; }
@@ -1899,15 +1733,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .picker-filter { height: 32px; margin: 0 4px 4px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--bg); color: var(--ink); font-size: 12.5px; }
 .provider-filter { flex: none; }
 
-/* Agents: avatars, cards, the start page, @mentions in the composer. */
 .agent-avatar { flex: none; display: inline-grid; place-items: center; border-radius: 50%; user-select: none; }
 .agent-avatar > svg { display: block; overflow: visible; }
-/* Faces are alive (the drawing is faces.ts). They breathe, blink every 5.2 s,
-   glance aside and tilt their head now and then; while the agent works they
-   bounce, look around and talk; reached for, they hop with a squash and a
-   stretch; the big ones look at a nearby pointer (--look-x/y, AgentsPage).
-   Each agent has its own offset (--blink-delay), so faces side by side do
-   not move together. Lengths are in the face's 64-unit box. */
 .agent-avatar :is(.face-body, .face-bob, .face-tilt, .face-feature, .face-look, .face-lids, .face-mouth, .face-shadow, .face-follow, .face-follow-eyes) { transform-box: fill-box; transform-origin: center; }
 .agent-avatar :is(.face-body, .face-bob) { transform-origin: 50% 100%; }
 .agent-avatar .face-mouth { transform-origin: 50% 25%; }
@@ -1926,7 +1753,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .agent-avatar.is-busy .face-look { animation: face-scan 2.4s infinite ease-in-out; }
 .agent-avatar.is-busy .face-mouth { animation: face-talk 0.5s infinite ease-in-out; }
 .agent-avatar.is-following :is(.face-feature, .face-look), .agent-avatar.is-still :is(.face-lids, .face-bob, .face-tilt, .face-feature, .face-look) { animation: none; }
-/* A happy hop when you reach for it. */
 :is(.agent-card-head, .agent-face-option, .agent-start-face):hover .agent-avatar .face-body { animation: face-hop 0.7s ease-out; }
 :is(.agent-card-head, .agent-face-option, .agent-start-face):hover .agent-avatar .face-shadow { animation: face-shadow-hop 0.7s ease-out; }
 @keyframes face-blink { 0%, 92%, 100% { transform: translateY(0); } 95% { transform: translateY(100%); } }
@@ -1952,10 +1778,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .agent-avatar-lg { width: 48px; height: 48px; }
 .agent-avatar-xl { width: 88px; height: 88px; }
 .agent-card { gap: 6px; }
-/* Cards in a row share its height and keep their footer on the bottom edge, so
-   a two-line description does not push one card's buttons below its neighbour's
-   (as on the Hosts page): the status line and footer sit at the bottom. An open
-   chats list lets its row size to content. */
 .agents .automation-grid:not(:has(.automation-runs)) { align-items: stretch; }
 .agent-card > .automation-status { margin-top: auto; }
 .agent-card-head { display: flex; align-items: center; gap: 10px; min-width: 0; padding-right: 4px; }
@@ -1968,7 +1790,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .agent-start-face { display: flex; justify-content: center; margin-bottom: 4px; }
 .new.agent-start h1 { margin-bottom: 0; }
 .agent-start-about { text-align: center; margin-bottom: 10px; overflow-wrap: anywhere; }
-/* A remote agent's card line: the cloud, then host and how it runs, cut as one line. */
 .agent-runs-remote { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .agent-runs-remote > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .agent-places { margin-bottom: 12px; text-align: left; }
@@ -2001,25 +1822,18 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .mate-bubble .prose .file-link svg { color: inherit; }
 .mate-bubble :is(.copy-block, .md-table, .mermaid) { border-radius: 10px; background: var(--bg); color: var(--ink); }
 .mate-bubble .code { border-color: transparent; }
-/* A message's hour, on the reader's clock: beside the agent's name, under a
-   bubble, or on its own above an answer in a session with no agent. */
 .msg-time { color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
 .bubble-time { align-self: flex-end; margin-top: -4px; }
-/* Above a message the user did not type: who sent it. Right-aligned with the bubble. */
 .origin-badge { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: 0 4px -2px 0; font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .origin-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--off); }
-/* From Slack: the dot in Slack's aubergine, like its connector tile. */
 .origin-slack .origin-dot { background: var(--slack-ink); }
 .row-agent .agent-avatar { display: inline-grid; margin-right: 4px; vertical-align: -2px; }
-/* Colours sit on the faces' grid, one under each face, so both rows line up. */
 .agent-faces, .agent-colors { display: grid; grid-template-columns: repeat(8, 48px); justify-content: space-between; gap: 10px; }
 .btn-icon.agent-swatch { justify-self: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; }
 .agent-swatch-dot { border: 1px solid var(--line-strong); flex: none; width: 24px; height: 24px; border-radius: 50%; }
 .agent-custom-colour { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .agent-custom-colour input { cursor: pointer; width: 36px; height: 30px; padding: 3px; border-radius: var(--item-radius); border: 1px solid var(--line-strong); background: var(--bg); }
 .btn-icon.agent-swatch[aria-pressed="true"] { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
-/* The agent form: one centred column. The agent's face and name on top, then
-   a card per concern, and a footer that stays in reach while scrolling. */
 .hosts-inner.agent-form { gap: 20px; container-type: inline-size; }
 .agent-form-hero { display: flex; align-items: center; gap: 16px; }
 .agent-form-hero > .agent-avatar-xl { flex: none; }
@@ -2036,7 +1850,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .agent-form-where { display: flex; flex-direction: column; gap: 6px; }
 .form-actions { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 0 max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
 .agent-form-delete { gap: 8px; flex-wrap: wrap; }
-/* Text buttons carry 10px of padding; pull the first one onto the cards' edge. */
 .agent-form-delete > .btn-text:first-child { margin-left: -10px; }
 @container (max-width: 480px) {
   .agent-faces, .agent-colors { grid-template-columns: repeat(4, 48px); row-gap: 14px; }
@@ -2058,7 +1871,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .agent-bar .bar-host svg { flex: none; }
   .agent-bar .bar-host span { overflow: hidden; text-overflow: ellipsis; }
 }
-/* The face, name and what it is for change where they are shown. */
 .btn-quiet.agent-face-button { flex: none; height: auto; margin: 0; padding: 2px; border-radius: 50%; }
 .agent-bar > .agent-face-button { margin: -2px -4px -2px -2px; }
 .agent-start-face > .agent-face-button { padding: 4px; }
@@ -2087,8 +1899,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .agent-move > svg { flex: none; color: var(--muted); }
 .dock > .agent-edit-error { max-width: 680px; margin: 0 auto 8px; }
 
-/* Focused pages keep host summaries stable, with one inspector below them. */
-/* Full-width cards: drop .btn-quiet's text-aligning -8px. */
 .focused-page > .host-empty, .focused-hosts > .host-summary { margin-left: 0; }
 .focused-page > .host-empty { height: auto; }
 .archived-session-list { display: flex; flex-direction: column; gap: 2px; }
@@ -2118,8 +1928,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .host-system > div { display: grid; grid-template-columns: minmax(100px, .6fr) minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .host-system dt { color: var(--muted); }
 .host-system dd { margin: 0; overflow-wrap: anywhere; }
-/* Overload episodes (PressurePanel.tsx): the banner while one lasts, the
-   history on the System tab, the note under a stalled turn. */
 .pressure-history { display: flex; flex-direction: column; gap: 8px; }
 .pressure-history h3 { font-size: 14px; font-weight: 600; }
 .pressure-history > .btn-text { align-self: flex-start; }
@@ -2132,7 +1940,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .pressure-tops code { min-width: 0; max-width: 100%; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pressure-tops .pressure-session { margin-left: 0; padding: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stall-note { color: var(--warn-ink); }
-/* The same engine marks and status dots used in the session list. */
 .engine-mark { display: grid; place-items: center; position: relative; width: 28px; height: 28px; border-radius: var(--item-radius); background: var(--fill); grid-row: 1 / 3; }
 .engine-mark .dot { position: absolute; right: -1px; bottom: -1px; box-shadow: 0 0 0 2px var(--bg); }
 .engine-row strong { font-weight: 600; }
@@ -2155,8 +1962,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .focused-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 36px 16px; text-align: center; }
 .focused-empty strong { font-weight: 500; }
 .focused-session-row { height: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, .35fr) 80px; gap: 16px; align-items: center; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; }
-/* A full-width row: drop .btn-quiet's text-aligning -8px, and its rounded
-   corners, which curved the ends of the divider under each row. */
 .focused-session-row { margin-left: 0; border-radius: 0; }
 .focused-session-row:hover { background: var(--side); }
 .focused-session-identity { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -2247,8 +2052,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .subscription-meter strong { font-weight: 500; }
 .subscription-note { margin: 20px 0 12px; }
 .subscription-meters .usage-full-resets { grid-column: 1 / -1; justify-content: flex-start; gap: 0 12px; }
-/* A length, not 100%: a percentage resolves against the picker's own
-   shrink-to-fit width and clips the chip to "Codex · Def…" beside free space. */
 .account-trigger { max-width: min(230px, calc(100vw - 70px)); }
 .account-avatar { flex: none; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 5px; background: var(--fill-strong); color: var(--ink); font-size: 11px; }
 .account-trigger-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -2260,7 +2063,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .account-option small { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .account-detail { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px 0; overflow-wrap: anywhere; }
 
-/* Follow the resized pane independently of window width. */
 .pane { --workspace-inset: 12px; container-type: inline-size; container-name: workspace; }
 .pane .workspace-tabs { flex-wrap: nowrap; gap: 6px; padding-inline: var(--workspace-inset); }
 .workspace-tabs .tab { flex: none; padding-inline: 10px; white-space: nowrap; align-self: center; height: 32px; border: 0; border-radius: var(--item-radius); }
@@ -2323,8 +2125,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .composer-setup > svg { flex: none; }
 .setup-model { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .setup-effort { color: var(--muted); }
-/* minmax(0, …): an auto column grows to the longest name's full width and
-   pushes every row past the sheet; this one lets the account name ellipsize. */
 .setup-options { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .setup-options .picker > button { margin: 0; display: flex; justify-content: flex-start; width: 100%; max-width: 100%; padding: 0 8px; height: 40px; }
 .setup-options .picker > button > svg:last-child, .setup-options .picker > button > .muted:last-child { margin-left: auto; flex: none; }
@@ -2333,8 +2133,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .session-pr-link:hover { color: var(--ink); text-decoration-color: currentColor; }
 .usage-full-resets { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .usage-link.btn-text { flex: none; height: 28px; padding: 4px 0; border-radius: 4px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-/* The bar along the bottom of the window: a chip per account, its fullest
-   window and the resets it holds. A chip opens its account's card above it. */
 .usage-bar { flex: none; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 8px; border-top: 1px solid var(--line); }
 .usage-accounts, .usage-hosts { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .usage-accounts { flex: 1; }
@@ -2356,17 +2154,14 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .usage-chip-resets { position: relative; display: inline-flex; align-items: center; height: 16px; padding: 0 6px; border-radius: 8px; background: var(--fill-strong); font-size: 11px; font-weight: 600; }
 .usage-chip-resets .usage-dot { position: absolute; top: -1px; right: -1px; }
 .usage-dot { flex: none; width: 6px; height: 6px; border-radius: 3px; background: var(--warn); }
-/* The account's card: the same box as the other popovers, nothing inside it boxed. */
 .usage-popover { width: min(300px, calc(100vw - 16px)); padding: 8px; font-size: 12.5px; }
 .usage-card-head { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 0 0 4px; }
 .usage-card-head strong { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .usage-card-who { min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .usage-card-head .btn-icon { width: 28px; height: 28px; }
 .usage-card-head .btn-icon > span { display: flex; }
-/* One grid for every row, so the label column is as wide as the longest label. */
 .usage-card-limits { display: grid; grid-template-columns: minmax(0, max-content) minmax(48px, 1fr) 34px max-content; grid-auto-rows: minmax(28px, auto); align-items: center; gap: 0 8px; padding: 0 4px; font-variant-numeric: tabular-nums; }
 .usage-card-limit { display: contents; }
-/* Two lines, not an ellipsis: "Week · Claude and GPT" (Antigravity) must keep its group. */
 .usage-card-label { max-width: 128px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .usage-card-limit .bar-track { background: var(--usage-track); }
 .usage-card-limit .usage-percent { font-weight: 600; }
@@ -2388,7 +2183,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 }
 .connectors .connectors-inner { padding: 36px 40px 56px; }
 .connectors-mobile-header { display: none; }
-/* Header, rows and footer each draw their own line, so the card has no gap. */
 .slack-card { padding: 0; gap: 0; }
 .connectors-card-head { align-items: center; gap: 10px 14px; padding: 14px 16px; background: var(--side); border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; }
 .connectors-card-attention { border-color: var(--warn-border); }
@@ -2400,8 +2194,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-card .connector { padding-block: 12px; }
 .connector-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 6px 16px; border-top: 1px solid var(--line); }
 .connector-card-footer .connector-add { margin: 0; }
-/* Messaging: the Slack connector, under the accounts. Its rows reuse the
-   connector rows, so names, dots and controls line up with the cards above. */
 .connector-apps { display: grid; gap: 12px; }
 .connector-section-head { display: grid; gap: 4px; }
 .connector-section-head h2 { font-size: 15px; font-weight: 600; }
@@ -2412,7 +2204,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-state-warn { color: var(--warn-ink); }
 .slack-status-line { overflow-wrap: anywhere; }
 .slack-hint { padding-left: 15px; line-height: 1.5; }
-/* Setting rows keep the dot's place, so every name starts at the same x. */
 .dot-spacer { visibility: hidden; }
 .slack-setup { display: grid; gap: 12px; padding: 14px 16px 16px; border-bottom: 1px solid var(--line); }
 .slack-setup p { margin: 0; line-height: 1.5; }
@@ -2440,7 +2231,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .form-actions .action-detail { display: none; }
   .form-actions > .btn-text.danger { font-size: 12px; padding-inline: 2px; }
   .form-actions .btn-primary { padding-inline: 10px; }
-  /* The card is a bottom sheet: touch-sized rows, nothing else added. */
   .usage-popover { border-radius: 16px 16px 0 0; padding: 12px 16px calc(8px + env(safe-area-inset-bottom)); }
   .usage-card-limits { grid-auto-rows: minmax(40px, auto); }
   .usage-card-reset, .usage-card-head { min-height: 40px; }
@@ -2463,8 +2253,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .new-connectors-shortcut { display: flex; flex: none; }
 }
 
-/* ---------- file view: a file an agent linked, opened in the workspace ---------- */
-/* Its tab sits after the three fixed ones and gives way first when the pane is narrow. */
 .workspace-tabs .file-tab { flex: 0 1 auto; display: inline-flex; align-items: center; min-width: 0; }
 .workspace-tabs .file-tab .tab { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 200px; height: 100%; padding-right: 2px; }
 .file-tab .tab svg { flex: none; color: var(--muted); }
@@ -2472,7 +2260,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .workspace-tabs .file-tab-close { width: 22px; height: 22px; border-radius: 6px; }
 
 .file-view { flex: 1 1 0; min-height: 0; gap: 0; padding: 0; overflow: hidden; }
-/* Name and actions on one line; what it is and where it lives under the name, full width. */
 .file-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "badge name reload download" "badge meta meta meta" ". path path path"; column-gap: 10px; align-items: center; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); }
 .file-badge { grid-area: badge; align-self: start; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--fill); color: var(--muted); }
 .file-name { grid-area: name; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
@@ -2487,13 +2274,11 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .file-empty strong { color: var(--ink); font-weight: 600; }
 .file-empty .btn { margin-top: 6px; }
 
-/* Markdown reads like a document: the thread's text, with heading sizes and room around it. */
 .file-doc { flex: 1 1 0; min-height: 0; overflow: auto; padding: 18px 20px 28px; }
 .file-doc .prose h3[data-level="1"] { font-size: 20px; line-height: 1.3; }
 .file-doc .prose h3[data-level="2"] { margin-top: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 16px; }
 .file-doc .prose h3[data-level="1"] + h3, .file-doc .prose > h3:first-child { margin-top: 0; }
 
-/* A data grid: header and row numbers stay put while the cells scroll. */
 .file-table { flex: 1 1 0; min-height: 0; overflow: auto; }
 .file-table:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
 .file-table table { min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12.5px; line-height: 1.45; font-variant-numeric: tabular-nums; }
@@ -2505,17 +2290,12 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .file-table tbody tr:hover td { background: var(--fill); }
 .file-table tbody tr:hover .row-num { background: var(--fill-strong); }
 
-/* Text with line numbers that copying leaves out. */
 .file-text { flex: 1 1 0; min-height: 0; overflow: auto; margin: 0; padding: 12px 0; font: 12px/1.6 var(--mono); counter-reset: line; }
 .file-line { display: block; padding-right: 16px; white-space: pre; }
 .file-line-hit { background: var(--warn-fill); }
 .file-line-hit::before { color: var(--warn-ink); }
 .file-line::before { counter-increment: line; content: counter(line); display: inline-block; width: 40px; margin-right: 14px; padding-right: 10px; border-right: 1px solid var(--line); color: var(--off); text-align: right; user-select: none; }
 
-/* Images, including SVG documents, on a checkerboard so transparency reads. */
-
-/* HTML artifacts stay in an opaque frame; zoom belongs to the host, so it also
-   works when the artifact has no controls of its own. */
 .file-preview-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 38px; padding: 4px 12px; border-bottom: 1px solid var(--line); background: var(--side); }
 .file-zoom { display: flex; align-items: center; gap: 2px; }
 .file-zoom .btn-icon { width: 28px; height: 28px; font-size: 16px; }
@@ -2523,7 +2303,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .file-html { flex: 1 1 0; min-height: 0; overflow: auto; background: var(--bg); }
 .file-html iframe { display: block; border: 0; background: var(--bg); transform-origin: top left; }
 
-/* Beside three fixed tabs a name gets a few letters, so a narrow pane shows the icon: the name heads the view. */
 @container workspace (max-width: 560px) {
   .file-tab-name { display: none; }
   .workspace-tabs .file-tab .tab { padding-right: 0; }
@@ -2535,7 +2314,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .file-download { padding-inline: 10px; }
 }
 
-/* What an agent asks for: one row per thing, above the reply box. */
 .agent-requests { display: flex; flex-direction: column; gap: 6px; max-width: 680px; margin: 0 auto 8px; }
 .agent-request { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 10px 8px 12px; border: 1px solid var(--warn-border); border-radius: 10px; background: var(--warn-fill); font-size: 13px; }
 .agent-request-text { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
@@ -2551,7 +2329,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .agent-sessions-button { text-transform: capitalize; }
 }
 .agent-card-slack { display: flex; align-items: center; gap: 4px; }
-/* An agent's own Slack app: the dialog. */
 .slack-modal { width: min(500px, 100%); max-height: 84vh; overflow-y: auto; }
 .slack-modal a.btn, .slack-setup a.btn { align-self: flex-start; color: var(--ink); text-decoration: none; }
 .slack-progress { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: slack-step; }
@@ -2579,11 +2356,8 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-watch input { margin: 0; }
 .slack-watch-filter, .slack-watch-filter label { display: grid; gap: 6px; }
 .slack-watch-filter button { justify-self: start; }
-/* Agents' avatars drawn out of sight, for their Slack apps' icons (SlackIcon.tsx). */
 .slack-icon-source { position: fixed; left: -10000px; top: 0; width: 1px; height: 1px; overflow: hidden; pointer-events: none; }
-/* On a phone the header keeps Slack's mark only; its name stays for screen readers. */
 @media (max-width: 700px) { .agent-slack-label { display: none; } }
-/* The page the setup QR code opens on the iPhone. */
 .phone-welcome { min-height: 100%; display: flex; justify-content: center; align-items: flex-start; padding: max(32px, env(safe-area-inset-top)) 16px 32px; background: var(--bg); }
 .phone-welcome .host-card { width: 100%; max-width: 420px; align-items: stretch; gap: 14px; line-height: 1.5; }
 .phone-welcome-icon { align-self: center; border-radius: 13px; }
@@ -2592,10 +2366,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .phone-welcome-open { display: flex; align-items: center; justify-content: center; height: 44px; font-size: 16px; text-decoration: none; }
 .phone-welcome .login-steps a { color: var(--ink); text-decoration: underline; }
 .phone-welcome-browser { align-self: center; display: inline-flex; align-items: center; color: var(--muted); text-decoration: none; }
-/* Copy on code, commands and their output. It sits beside the text, never
-   over it: a long first line scrolls under nothing. Shown on hover where
-   there is one; on touch screens, which have none, always, under the block
-   so the code keeps the phone's whole width. */
 .btn-icon.copy-btn { flex: none; width: 26px; height: 24px; padding: 0; border-radius: 6px; }
 .copy-btn:hover { background: var(--fill); color: var(--ink); }
 .copy-btn.copied { color: var(--ok-ink); }
@@ -2607,8 +2377,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .tool-line:hover .copy-btn, .copy-block:hover .copy-corner, .approval-what-row:hover .copy-btn,
 .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; }
 .approval-what-row { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; }
-/* Centred on the command's first line (1lh at the command's size), overhanging
-   it rather than making the card taller. */
 .approval-what-row .copy-btn { margin-block: calc((1lh - 24px) / 2); }
 .approval-what-row .approval-what { flex: 1; min-width: 0; }
 @media (hover: none) {
@@ -2618,7 +2386,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .copy-block > .tool-output { margin-bottom: 0; }
 }
 
-/* The agent's questions (Claude's AskUserQuestion, Codex's request_user_input), inside the approval card. */
 .question-card { gap: 14px; }
 .question { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .question-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -2638,7 +2405,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .question-other { font-family: inherit; }
 .question-answer { padding: 7px 12px; border-radius: 9px; background: var(--fill); overflow-wrap: anywhere; white-space: pre-wrap; }
 
-/* A sidebar section's heading folds it; its chevron follows the name, as Archived's does. */
 .section-toggle { width: 100%; }
 .section-toggle .tool-chevron { opacity: 0; transition: opacity 0.12s, transform 0.1s; }
 .section-toggle:is(:hover, :focus-visible, [aria-expanded="false"]) .tool-chevron { opacity: 1; }
@@ -2652,7 +2418,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .section-options.on { color: var(--slack-ink); }
 @media (hover: none) { .section-options { opacity: 1; } }
 .section-filter { font-weight: 400; }
-/* Keep the search field visible as a long list of languages or voices scrolls. */
 .select-panel:has(> .menu-search) { display: flex; flex-direction: column; }
 .select-panel > .menu-search { flex: none; margin-bottom: 6px; }
 .select-panel > .choice-menu { overflow-y: auto; overscroll-behavior: contain; }
@@ -2673,8 +2438,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-sync-status .slack-sync-bar { width: 72px; }
 .slack-import-summary { justify-content: space-between; color: var(--muted); }
 
-/* Slack's conversation and thread share a quiet, two-line header. The title
-   and favorite stay together; the kind is secondary, never another button. */
 .slack-page { flex-direction: row; background: var(--bg); }
 .slack-page .bar { min-height: 64px; padding: 8px 16px; gap: 10px; }
 .slack-page .bar h1, .slack-page .bar h2 { flex: 0 1 auto; margin: 0; font-size: 17px; font-weight: 700; line-height: 22px; letter-spacing: -0.01em; }
@@ -2690,14 +2453,12 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-messages { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 12px 0 10px; }
 .slack-older { display: block; margin: 0 auto 8px; }
 .slack-empty { padding: 24px; text-align: center; }
-/* A day: one line across, its date in a pill on it, as Slack draws it. */
 .slack-day { position: relative; display: flex; justify-content: center; margin: 18px 0 8px; }
 .slack-day:first-child { margin-top: 4px; }
 .slack-day::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line); }
 .slack-day span { position: relative; padding: 3px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--bg); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 18px; }
 .slack-reply-count { justify-content: flex-start; margin: 8px 0 4px; padding-left: 20px; }
 .slack-reply-count span { padding: 0 8px 0 0; border: 0; border-radius: 0; color: var(--muted); font-weight: 400; }
-/* A message: the hover tint runs edge to edge, the picture in its own column. */
 .slack-message { position: relative; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 3px 20px; }
 .slack-message:hover, .slack-message.picked { background: var(--side); }
 .slack-message-head { margin-top: 8px; padding-top: 7px; }
@@ -2717,7 +2478,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-pre { margin: 4px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--side); font-family: var(--mono); font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .slack-quote { margin: 2px 0; padding-left: 12px; border-left: 4px solid var(--line-strong); }
 .slack-mention { padding: 0 2px 1px; border-radius: 3px; background: var(--slack-link-fill); color: var(--slack-link); font-weight: 500; }
-/* An attachment: Slack's coloured bar down its left, the words beside it. */
 .slack-attachment { position: relative; display: grid; gap: 2px; max-width: 720px; margin: 4px 0; padding: 2px 0 2px 16px; }
 .slack-attachment::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 2px; background: var(--bar, var(--line-strong)); }
 .slack-attachment-author { font-size: 13px; font-weight: 600; }
@@ -2731,7 +2491,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-fields dd { margin: 0; }
 .slack-files { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; margin-top: 4px; }
 .slack-file-permission { display: inline-block; margin-top: 4px; color: var(--slack-link); }
-/* A file: a picture shows itself, a video plays, anything else is a line with Save and its link to Slack. */
 .slack-file { display: grid; gap: 4px; max-width: min(100%, 420px); min-width: 0; }
 .slack-file-plain { display: inline-flex; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .slack-file-caption, .slack-pending .slack-file { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -2758,22 +2517,17 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .slack-reaction { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 7px; border: 1px solid transparent; border-radius: 12px; background: var(--fill); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
 .slack-reaction:hover { border-color: var(--line-strong); background: var(--bg); }
 .slack-reaction.mine { border-color: var(--slack-link); background: var(--slack-link-fill); color: var(--slack-link); }
-/* "N replies": a generous row, with View thread on hover like Slack and
-   always visible where there is no hover to discover it. */
 .slack-replies { display: flex; align-items: center; gap: 10px; width: min(100%, 480px); min-height: 30px; margin: 6px 0 0 -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .slack-replies strong { color: var(--slack-link); font-size: 13px; font-weight: 700; }
 .slack-replies .muted { margin-left: auto; visibility: hidden; white-space: nowrap; }
 .slack-replies:is(:hover, :focus-visible) { border-color: var(--line-strong); background: var(--bg); }
 .slack-replies:is(:hover, :focus-visible) .muted { visibility: visible; }
-/* A message's actions float at its top right: on hover, or on a phone when it is tapped. */
 .slack-actions { position: absolute; top: -14px; right: 20px; z-index: 1; display: none; align-items: center; gap: 2px; padding: 2px 4px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); box-shadow: var(--shadow-pop); }
 .slack-message.picked .slack-actions { display: flex; }
 @media (hover: hover) {
   .slack-message:hover .slack-actions, .slack-actions:focus-within { display: flex; }
 }
 .slack-action { width: 28px; height: 28px; font-size: 15px; }
-/* Slack's composer: the message first, then formatting at the left and Send
-   at the right. The routing hint is quiet and spans the last line. */
 .slack-compose { flex: none; padding: 6px 20px 18px; background: var(--bg); }
 .slack-composer { gap: 2px; padding: 6px 8px 8px; border-color: var(--line-strong); border-radius: 12px; box-shadow: none; }
 .slack-composer:focus-within { border-color: var(--muted); box-shadow: 0 0 0 1px var(--muted); }
@@ -2804,29 +2558,24 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .slack-compose { padding: 6px 10px 12px; }
   .slack-composer textarea { font-size: 16px; }
   .slack-page .bar .slack-kind { display: none; }
-  /* A thread takes the whole page on a phone. */
   .slack-has-thread .slack-main, .slack-with-agent-work > :is(.slack-main, .slack-thread) { display: none; }
   .slack-thread { width: 100%; border-left: 0; }
   .slack-thread > .resizer { display: none; }
 }
 
-/* His channels on the Slack card: each with an Import switch. */
 .slack-channel-picker { display: grid; gap: 8px; padding: 8px 0 0 15px; }
 .slack-auto-import { display: flex; align-items: center; gap: 10px; padding: 6px 6px 10px 0; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
 .slack-channel-list { display: grid; max-height: 320px; margin: 0; padding: 0 6px 0 0; overflow-y: auto; list-style: none; scrollbar-gutter: stable; }
 .slack-channel { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .slack-channel-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-/* Calling an agent: the composer's @ list, over the Slack reply box. */
 .slack-compose { position: relative; }
 .slack-compose .mention-list { left: 20px; right: 20px; bottom: calc(100% - 2px); }
-/* Centred in the row, as the session composer's @ list is. */
 .slack-mention-list .picker-item { display: flex; align-items: center; gap: 8px; width: 100%; }
 .slack-mention-list .slack-face { width: 20px; height: 20px; font-size: 9px; }
 @media (max-width: 700px) {
   .slack-compose .mention-list { left: 14px; right: 14px; }
 }
 
-/* Approvals: everything waiting on the owner, and its sidebar row's count. */
 .nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--warn); color: var(--bg); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
 .approvals-intro { margin: 0 0 16px; }
 .approval-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -2837,7 +2586,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .approval-entry-links { gap: 10px; flex-wrap: wrap; }
 .approval-entry .approval { margin: 0; background: var(--bg); }
 
-/* Canvas artifacts sit in the answer, with their controls in the workspace. */
 .artifact-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }
 .artifact-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
 .artifact-card-selected { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
@@ -2890,7 +2638,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .artifact-sheet .artifact-view-bar { min-height: 56px; }
 }
 
-/* The same session plan in the card, above the composer and in Canvas. */
 .todo-card-list { display: grid; gap: 4px; padding: 10px 14px; background: var(--bg); }
 .todo-card-step { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12px; }
 .todo-card-step > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2932,7 +2679,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .todo-grip, .todo-check, .todo-status { min-height: 40px; }
 }
 
-/* Image review uses the file pane, Canvas or an attachment sheet. */
 .image-gallery { display: flex; flex: 1 1 0; min-width: 0; min-height: 0; flex-direction: column; overflow: auto; }
 .image-bar, .image-compare, .image-markup, .image-send { display: flex; flex: none; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .image-bar strong { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono); font-size: 12px; white-space: nowrap; }
@@ -2988,7 +2734,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .btn.image-tile { flex-basis: 84px; }
 }
 
-/* Mermaid keeps its source beside the last diagram that rendered. */
 .mermaid-artifact { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; overflow: auto; }
 .mermaid-artifact-tools { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .mermaid-modes { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--fill); }
@@ -3017,7 +2762,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .mermaid-panes-split .mermaid-source { border-top: 1px solid var(--line); border-left: 0; }
 }
 
-/* Markdown's workspace keeps plain text editing and rendered review side by side. */
 .markdown-editor { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; min-width: 0; overflow: auto; }
 .markdown-editor-bar, .markdown-editor-actions, .markdown-review-head { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 .markdown-editor-bar > .markdown-editor-path { flex: 1 1 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px var(--mono); }
@@ -3044,8 +2788,6 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
   .markdown-editor-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, minmax(120px, 1fr)); min-height: 240px; }
   .markdown-editor-split .markdown-editor-preview { border-left: 0; border-top: 1px solid var(--line); }
 }
-/* Review page (ReviewPage.tsx): timeline | story | status rail. Few words,
-   few borders: the code is the content and everything else stays quiet. */
 .session-review { flex: none; height: 24px; padding: 0 6px; font-size: 12px; }
 .rv { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; height: 100%; }
 .rv-bar { gap: 8px; }
@@ -3179,7 +2921,6 @@ button.rv-st:hover { background: var(--side); }
   .rv-order button { padding: 0 8px; }
   .rv-tl-time { opacity: 1; }
 }
-/* A phone's bar already has the menu and Back; the order switch and History stay. */
 @media (max-width: 700px) {
   .rv-back, .rv-num { display: none; }
   .rv-bar { gap: 4px; }

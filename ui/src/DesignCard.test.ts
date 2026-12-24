@@ -35,7 +35,6 @@ test("between turns, the last round is what shows", () => {
   const p = designProgress(brief({ rounds: [round(1, all.slice(0, 3)), round(2, all)] }), false);
   expect(p.slots.every((s) => s.state === "ready" && s.round === 2)).toBe(true);
   expect([p.done, p.total, p.next, p.round]).toEqual([4, 4, null, 2]);
-  // A frame the round lacks is missing, not drafting.
   const short = designProgress(brief({ rounds: [round(1, all.slice(0, 3))] }), false);
   expect(short.slots[3].state).toBe("missing");
   expect(short.done).toBe(3);
@@ -52,7 +51,6 @@ test("without a brief's shape, the frames it made are the slots", () => {
   const p = designProgress({ rounds: [round(1, ["hero.html", "A-desktop.html"])] }, false);
   expect(p.slots.map((s) => s.name)).toEqual(["hero.html", "A-desktop.html"]);
   expect(p.total).toBe(2);
-  // Frames off the brief's grid still show, after it.
   const extra = designProgress(brief({ directions: 1, sizes: ["desktop"], ready: ["A-desktop.html", "extra.html"] }), true);
   expect(extra.slots.map((s) => s.name)).toEqual(["A-desktop.html", "extra.html"]);
   expect(extra.total).toBe(1);

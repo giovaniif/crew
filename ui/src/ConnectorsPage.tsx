@@ -1,9 +1,3 @@
-// The Connectors page: one card per service (Linear, Sentry, ...) across every
-// engine account on a host, whether it works there, and a way to sign it in.
-// Each account's MCP servers (claude.ai connectors, plugins, config files,
-// ChatGPT apps, and the set Crew holds for OpenCode, Grok, Gemini and Antigravity)
-// are merged by service in connectors.ts. Opening the page asks yardd to list
-// them; for Claude that starts Claude Code with no prompt, so it spends no usage.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EngineIcon } from "./EngineIcon";
 import { SelectPicker } from "./SelectPicker";
@@ -28,37 +22,25 @@ const CHECK = "M5 12.5l4.5 4.5L19 7.5";
 const OUT = "M14 5h5v5M19 5l-8 8M11 6H6v12h12v-5";
 const CLOCK = "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z";
 
-/** Engines that run their own MCP sign-ins; each account has its own list. */
 const OWN: Engine[] = ["claude", "codex"];
-/** Engines Crew holds connectors for: one set per host. */
 const HELD: Engine[] = ["opencode", "grok", "gemini", "antigravity"];
 
-/** A service a session on the host asked for and still waits on (`request_connector`). */
 interface Ask {
   session: SessionMeta;
   requestId: string;
-  /** The service's id, as `groupServices` names it. */
   id: string;
   name: string;
 }
 
-/** The account whose connectors a session's engine gets. */
 const accountOfSession = (s: SessionMeta) => (OWN.includes(s.engine) ? `${s.engine}\n${s.account || DEFAULT_ACCOUNT}` : `crew\n${DEFAULT_ACCOUNT}`);
 
-/** A sign-in the page is walking through: one service on one or more accounts,
- *  one after another. Kept here, not in the card, so the card can move between
- *  sections (Available to Connected) without losing it. */
 interface Flow {
   service: Service;
-  /** Where the card stays until the flow is dismissed. */
   section: ServiceSection;
   targets: ConnectTarget[];
-  /** "pick": choosing accounts; "run": at `targets[at]`; "done": all through. */
   phase: "pick" | "run" | "done";
   at: number;
-  /** What the current target is waiting on. */
   step?: "add" | "auth";
-  /** Account keys left out while picking. */
   skipped: string[];
 }
 
@@ -84,8 +66,6 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const shown = useMemo(() => accounts.filter((a) => scope === "all" || accountKey(a) === scope), [accounts, scope]);
   const keyOf = (a: ConnectorAccount) => mcpKey(host, a.engine, a.account);
 
-  // One probe per engine at a time. A ready account can still be viewed
-  // on its own while the all-accounts list waits for a slower engine.
   const [recheck, setRecheck] = useState<string[]>([]);
   const listable = useMemo(() => accounts.filter((a) => !a.signedOut), [accounts]);
   const loading = listable.some((a) => recheck.includes(keyOf(a)) || state.mcp[keyOf(a)]?.loading);
@@ -125,7 +105,6 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     () => groupServices(shown.map((account) => ({ account, servers: inventory[keyOf(account)]?.servers ?? [] }))),
     [host, shown, inventory],
   );
-  // A request made in a run nobody watched still stands under Needs you.
   const asks = useMemo<Ask[]>(() => Object.values(state.sessions)
     .filter((session) => hostOf(session) === host)
     .flatMap((session) =>
@@ -139,7 +118,6 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
       const known = KNOWN.find((k) => k.id === a.id);
       return { id: a.id, name: a.name, about: "", brand: known?.brand, known, entries: [] };
     });
-    // A service just added still has its card while its account list catches up.
     const byId = new Map<string, Service>();
     for (const service of [...listed, ...asked, ...availableToAdd(listed), ...Object.values(flows).map((f) => f.service)]) {
       if (!byId.has(service.id)) byId.set(service.id, service);
@@ -150,7 +128,6 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const sectionFor = (s: Service): ServiceSection => flows[s.id]?.section ?? (asks.some((a) => a.id === s.id) ? "needs" : s.entries.length ? sectionOf(s) : "available");
   const inSection = (section: ServiceSection) => found.filter((s) => sectionFor(s) === section);
 
-  // Only where the account's servers are known: one that could not be listed might have it already.
   const startable = (s: Service) => shown.filter((a) => inventory[keyOf(a)]?.servers).map((a) => targetFor(s, a)).filter((t): t is ConnectTarget => !!t && (t.kind === "auth" || t.kind === "add"));
   const start = (s: Service, only?: ConnectorAccount) => {
     const targets = startable(s).filter((t) => !only || accountKey(t.account) === accountKey(only));
@@ -167,14 +144,11 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
       return { ...f, [id]: { ...f[id], ...change } };
     });
 
-  // Signed in from the page: the sessions that asked for it on those accounts hear it, as from
-  // their own card. An agent's conversation keeps its card: whether the agent may use it is asked there.
   const finished = (id: string, flow: Flow) => {
     const on = new Set(flow.targets.map((t) => accountKey(t.account)));
     for (const a of asks) if (a.id === id && !a.session.agent && on.has(accountOfSession(a.session))) actions.connectorResolve(a.session.id, a.requestId, a.name, "connected");
     patch(id, { phase: "done", step: undefined });
   };
-  // Walk every running flow: add the server where it is missing, sign it in, then the next account.
   useEffect(() => {
     for (const [id, flow] of Object.entries(flows)) {
       if (flow.phase !== "run") continue;
@@ -226,8 +200,6 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
       <Icon d={REFRESH} size={15} />
     </button>
   );
-  // Publish the assembled list once per scope so late account results cannot
-  // insert cards or move Messaging while someone is scrolling it.
   const checking = online && shown.some((a) => {
     const status = inventory[keyOf(a)];
     return !a.signedOut && !status?.servers && !status?.error;
@@ -285,7 +257,6 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                   </p>
                 ))}
                 {online && shown.filter((a) => inventory[keyOf(a)]?.error && !inventory[keyOf(a)]?.servers).map((a) =>
-                  // A yardd from before it held connectors itself refuses the engine.
                   a.engine === "crew" && /listed for Claude and Codex|unknown engine/i.test(inventory[keyOf(a)]!.error!) ? (
                     <p key={accountKey(a)} className="cx-notice muted" role="status">Update Crew on {hostName(state, host)} to connect services for {a.name}.</p>
                   ) : (
@@ -359,7 +330,6 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   );
 }
 
-/** "Personal" where the engine's mark says the rest; "Codex" for an engine's only account. */
 function scopeLabel(a: ConnectorAccount, all: ConnectorAccount[]): string {
   if (a.engine === "crew") return a.engineName;
   return all.filter((b) => b.engine === a.engine).length > 1 ? a.name : a.engineName;
@@ -378,11 +348,9 @@ function Section({ title, count, note, children }: { title: string; count?: numb
   );
 }
 
-/** A service's face: its brand mark on a tint of its colour, or its initial. */
 export function ServiceTile({ service, size = "lg" }: { service: Pick<Service, "name" | "brand" | "id">; size?: "sm" | "md" | "lg" | "xl" }) {
   const mark = service.brand ? BRAND_MARKS[service.brand] : undefined;
   if (!mark) {
-    // The same service keeps its colour: picked from its id.
     const tint = [...service.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 8, 0);
     return <span className={`cx-tile cx-tile-${size} cx-tile-letter cx-tint-${tint}`} aria-hidden="true">{(service.name.match(/[A-Za-z0-9]/)?.[0] ?? "?").toUpperCase()}</span>;
   }
@@ -393,14 +361,11 @@ export function ServiceTile({ service, size = "lg" }: { service: Pick<Service, "
   );
 }
 
-/** The engine's mark; Crew's set shows the first engine it serves. */
 function AccountMark({ account, size }: { account: ConnectorAccount; size: number }) {
   const engine: Engine = account.engine === "crew" ? (HELD.find((e) => account.engineName.startsWith(ENGINE_NAME[e])) ?? "opencode") : account.engine;
   return <EngineIcon engine={engine} size={size} />;
 }
 
-/** Where a service works: one mark per account. Solid: connected. A dot:
- *  listed there but signed out or broken. Dashed: not there. */
 function AccountMarks({ service, accounts }: { service: Service; accounts: ConnectorAccount[] }) {
   if (accounts.length < 2) return null;
   return (
@@ -433,7 +398,6 @@ interface FlowProps {
 }
 
 interface CardProps extends FlowProps {
-  /** Sessions that asked for this service and still wait on it. */
   asks: Ask[];
   onSession(id: string): void;
   service: Service;
@@ -451,7 +415,6 @@ function ServiceCard(props: CardProps) {
   const retry = broken && targetFor(service, broken.account);
   const widgets = service.entries.some((e) => e.server.appTools > 0);
   const state = flow && flow.phase !== "done" ? "busy" : service.entries.some((e) => e.server.status === "connected") && !broken ? "ok" : broken ? "bad" : service.entries.some((e) => e.server.status === "pending") ? "busy" : null;
-  // A session waits on it: that is what the card says, whatever else is true of it.
   const waiting = props.asks.length > 0 && state !== "busy" && state !== "bad";
   const label = waiting ? "Asked for" : state === "busy" ? (flow ? "Signing in" : "Connecting") : state === "ok" ? "Connected" : state === "bad" ? "Not working" : null;
   const own = service.entries.length > 0 && !service.known;
@@ -487,7 +450,6 @@ function ServiceCard(props: CardProps) {
   );
 }
 
-/** "mcp.linear.app" from an origin. */
 const originHost = (origin: string) => origin.replace(/^https?:\/\//, "");
 
 function AvailableCard({ service, targets, onConnect, onOpen, accounts }: CardProps) {
@@ -509,12 +471,8 @@ function AvailableCard({ service, targets, onConnect, onOpen, accounts }: CardPr
   );
 }
 
-/** The page is served by the yardd on this very machine (the desktop app, or
- *  a browser on the host itself), so a sign-in redirect to localhost reaches
- *  the CLI waiting for it. Behind a proxy, "local" is a server elsewhere. */
 const pageOnLoopback = () => ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 
-/** A flow's current step, drawn inside the card or sheet that started it. */
 function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onClose, onRetry }: FlowProps) {
   if (!flow) return null;
   if (flow.phase === "pick") {
@@ -578,8 +536,6 @@ function FlowPanel({ flow, state, actions, host, onPick, onContinue, onSkip, onC
   );
 }
 
-/** A sign-in that has a page to visit: the link, and for a host the browser
- *  cannot reach, a place to paste the address it ends on. */
 export function SignIn({ auth, name, host, hostLabel, onPaste, onClose }: { auth: McpAuthState; name: string; host: string; hostLabel: string; onPaste(url: string): void; onClose(): void }) {
   const [url, setUrl] = useState("");
   return (
@@ -611,8 +567,6 @@ export function SignIn({ auth, name, host, hostLabel, onPaste, onClose }: { auth
   );
 }
 
-/** Inside a card: how the service stands on each account, which agents and
- *  automations may use it, and taking it out. */
 function ServiceSheet(props: FlowProps & { service: Service; accounts: ConnectorAccount[]; onConnect(account: ConnectorAccount): void; onDone(): void; onRecheck(): void }) {
   const { service, accounts, state, actions, host, flow } = props;
   useEscape(true, props.onDone);
@@ -682,9 +636,6 @@ function AccountRow({ account, service, state, actions, host, busy, onConnect }:
         ) : (
           <button
             className={`btn-text btn-small ${confirm ? "bad" : ""}`}
-            // Remove turns into Confirm in this same button, so a double
-            // click's second click (detail 2) lands on it: not the
-            // confirmation asked for. A separate click still removes.
             onClick={(e) => {
               if (!confirm) setConfirm(true);
               else if (e.detail < 2) actions.mcpRemove(host, account.engine, account.account, entry.server.name);
@@ -699,12 +650,9 @@ function AccountRow({ account, service, state, actions, host, busy, onConnect }:
   );
 }
 
-/** The account whose connectors an agent's or automation's sessions get. */
 const accountOfRun = (engine: Engine, account: string | undefined) =>
   OWN.includes(engine) ? { engine, account: account || DEFAULT_ACCOUNT } : { engine: "crew" as const, account: DEFAULT_ACCOUNT };
 
-/** Which agents and automations on this host may use the service: the same
- *  `mcp` list their own forms save, seen from the connector's side. */
 function WhoMayUse({ service, state, actions, host }: { service: Service; state: State; actions: Actions; host: string }) {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -758,8 +706,6 @@ function WhoMayUse({ service, state, actions, host }: { service: Service; state:
   );
 }
 
-/** "Your own server": any https MCP address under a name, added to one
- *  account's config; its sign-in opens right after, in its new card. */
 function OwnServer({ accounts, taken, onAdd, onClose }: { accounts: ConnectorAccount[]; taken: Service[]; onAdd(name: string, url: string, account: ConnectorAccount): void; onClose(): void }) {
   useEscape(true, onClose);
   const [name, setName] = useState("");

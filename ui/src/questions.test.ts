@@ -13,7 +13,6 @@ describe("question answers", () => {
     p = typeOther(one, p, "  DuckDB ");
     expect(p.labels).toEqual([]);
     expect(answerOf(one, p)).toBe("DuckDB");
-    // Picking an option again clears what was typed.
     expect(toggle(one, p, "Postgres")).toEqual({ labels: ["Postgres"], other: "" });
   });
 

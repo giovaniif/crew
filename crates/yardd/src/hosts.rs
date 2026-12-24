@@ -1,6 +1,3 @@
-//! Host stats: CPU, load, memory and disk, sampled every few seconds, plus
-//! what each session uses (see `guard`).
-
 use std::{
     sync::{Arc, OnceLock},
     time::Duration,
@@ -12,12 +9,8 @@ use sysinfo::{Disks, ProcessRefreshKind, System, UpdateKind};
 use crate::state::App;
 
 const SAMPLE_SECS: u64 = 3;
-/// One hour of CPU history.
 const HISTORY: usize = (3600 / SAMPLE_SECS) as usize;
 
-/// The name the UI shows for the machine yardd runs on. "This Mac" is the
-/// desktop app's own wording; a box or container shows its hostname, or
-/// YARD_HOST_NAME when set.
 pub fn local_name() -> &'static str {
     static NAME: OnceLock<String> = OnceLock::new();
     NAME.get_or_init(|| {
@@ -38,8 +31,6 @@ pub async fn run(app: Arc<App>, mut restored_priority: Vec<String>) {
         tokio::time::sleep(Duration::from_secs(SAMPLE_SECS)).await;
         sys.refresh_cpu();
         sys.refresh_memory();
-        // The folder is read once per process; `guard` uses it to attribute
-        // Codex commands.
         sys.refresh_processes_specifics(
             ProcessRefreshKind::new()
                 .with_cpu()
@@ -48,15 +39,11 @@ pub async fn run(app: Arc<App>, mut restored_priority: Vec<String>) {
                 .with_cwd(UpdateKind::OnlyIfNotSet),
         );
 
-        // On Linux sysinfo counts iowait in total CPU time, outside work time.
-        // A disk-stalled thread can raise load without making the CPU busy.
         let injected = app.pressure.injected();
         let cpu = injected.cpu.unwrap_or_else(|| sys.global_cpu_info().cpu_usage());
         let cores = sys.cpus().len();
-        // Tests replace what the host reads (`pressure::Injected`).
         let load = injected.load.unwrap_or_else(|| System::load_average().one);
         let mem_total = sys.total_memory();
-        // `available_memory()` reads 0 on macOS, which would show 100% used.
         let mem_used = match injected.mem_free {
             Some(free) => mem_total.saturating_sub(free),
             None => sys.used_memory().min(mem_total),
@@ -64,7 +51,6 @@ pub async fn run(app: Arc<App>, mut restored_priority: Vec<String>) {
         let swap_total = injected.swap_total.unwrap_or_else(|| sys.total_swap());
         let swap_used = injected.swap_used.unwrap_or_else(|| sys.used_swap()).min(swap_total);
 
-        // The data volume on macOS, the root volume elsewhere.
         let disks = Disks::new_with_refreshed_list();
         let disk = disks
             .iter()
@@ -108,7 +94,6 @@ pub async fn run(app: Arc<App>, mut restored_priority: Vec<String>) {
             swap_injected: injected.swap_used.is_some() || injected.swap_total.is_some(),
         };
         let guarded = crate::guard::sample(&app, &sys, &readings, &injected);
-        // Slack places saved by an older yardd bypass the queue on startup too.
         for sid in restored_priority.drain(..) {
             let app = app.clone();
             tokio::spawn(async move { crate::sessions::start_queued(&app, &sid).await });

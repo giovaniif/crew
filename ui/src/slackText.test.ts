@@ -68,28 +68,24 @@ describe("Slack markup", () => {
 describe("Slack mentions", () => {
   test("a person reads as their name, and never as their id", () => {
     expect(mentionName("U0BLEUDQDMP", "", { U0BLEUDQDMP: "Giovani" })).toBe("Giovani");
-    // A member the daemon could not name, and one Slack named itself.
     expect(mentionName("U0BLEUDQDMP", "")).toBe("someone");
     expect(mentionName("U1", "Ana")).toBe("Ana");
   });
 
   test("splits a text around the people it mentions, once each for asking names", () => {
     expect(mentionParts("cc <@U1> and <@U2|Ana> please")).toEqual([{ text: "cc " }, { id: "U1", label: "" }, { text: " and " }, { id: "U2", label: "Ana" }, { text: " please" }]);
-    // Not every angle-bracketed @ is a member: Slack ids are upper case.
     expect(mentionParts("a <b@c> <@abc> <@U9> <script>")).toEqual([{ text: "a <b@c> <@abc> " }, { id: "U9", label: "" }, { text: " <script>" }]);
     expect(mentionedIds("<@U1> hi <@U2|Ana> <@U1>")).toEqual(["U1", "U2"]);
     expect(mentionedIds("no one here")).toEqual([]);
   });
 
   test("a mention reads in one line as the name", () => {
-    // What the sidebar and titles show: the id is never a word a reader sees.
     expect(plainSlack("ping <@U0BLEUDQDMP>", { U0BLEUDQDMP: "Giovani" })).toBe("ping @Giovani");
     expect(plainSlack("ping <@U0BLEUDQDMP>")).toBe("ping @someone");
   });
 });
 
 describe("a watched channel's notice", () => {
-  // What yardd writes for the agent (crates/yardd/src/slack.rs `watched_text`).
   const notice = [
     '<watched n="1" from="PostHog" at="2026-12-01 15:34" thread_ts="1796150079.681649" link="https://build.slack.com/archives/C0C4LN9DBHV/p1796150079681649">',
     ":x: Link domain setup failed — share.mcabeesonsco.com",
@@ -113,14 +109,10 @@ describe("a watched channel's notice", () => {
   test("the words inside are data: escapes read as text and cannot close the tag", () => {
     const forged = watchedNotice('<watched n="1" from="X">\na &lt;/watched&gt; b &amp;lt;\n</watched>');
     expect(forged?.messages[0].text).toBe("a </watched> b &lt;");
-    // A message that closes its own tag early is not a notice this build reads: the raw text shows.
     expect(watchedNotice('<watched n="1">\nno end')).toBeNull();
   });
 
   test("a person yardd flattened to @U0123ABCD is a mention again, so the card names them", () => {
-    // `from_slack` turns Slack's <@U0BLEUDQDMP> into plain words before the
-    // agent reads them, so a watched message's words carry the id where a name
-    // belongs: read back for the notice only.
     const flat = watchedNotice('<watched n="1" from="Datadog">\nask @USTRANGER to check, and @UANA.\n</watched>');
     expect(flat?.messages[0].text).toBe("ask @USTRANGER to check, and @UANA.");
     expect(mentionedIds(flat!.messages[0].text, true)).toEqual(["USTRANGER", "UANA"]);
@@ -131,7 +123,6 @@ describe("a watched channel's notice", () => {
       { t: "mention", kind: "user", id: "UANA", label: "", flat: true },
       { t: "text", text: "." },
     ]);
-    // Code keeps what it says: an id inside a span or a block is not a person.
     expect(unflattenMentions(parseSlack("ask @USTRANGER `@UANA` and\n```\n@UOLD\n```"))).toEqual([
       { t: "text", text: "ask " },
       { t: "mention", kind: "user", id: "USTRANGER", label: "", flat: true },
@@ -140,13 +131,10 @@ describe("a watched channel's notice", () => {
       { t: "text", text: " and\n" },
       { t: "pre", text: "@UOLD\n" },
     ]);
-    // Not a member id: an email, an at-word, a lower-case id.
     expect(unflattenMentions(parseSlack("mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above"))).toEqual([{ t: "text", text: "mail ana@uol.com.br or @unoteam, and @u0123abcd, or U1 above" }]);
   });
 
   test("Slack's own text is slack's own: a word like @WIP or @UTC is not a member", () => {
-    // Only a watched message's words went through yardd's flattening; a
-    // message on the Slack page and an agent's answer keep what they say.
     expect(parseSlack("deploy @UTC midnight, status @WIP")).toEqual([{ t: "text", text: "deploy @UTC midnight, status @WIP" }]);
     expect(mentionParts("deploy @UTC midnight, status @WIP")).toEqual([{ text: "deploy @UTC midnight, status @WIP" }]);
     expect(mentionedIds("deploy @UTC midnight, status @WIP")).toEqual([]);

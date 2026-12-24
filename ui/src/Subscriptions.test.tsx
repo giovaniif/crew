@@ -17,7 +17,6 @@ describe("Subscriptions page", () => {
   });
 
   test("an account that needs sign-in offers Sign in, not its last usage, as the popover does", () => {
-    // The last report outlives a lost sign-in (#358); the popover and the trigger hide it.
     const html = renderToStaticMarkup(<Subscriptions sources={[source(false)]} onManage={() => {}} />);
     expect(html).toContain("Needs sign-in");
     expect(html).not.toContain("% used");

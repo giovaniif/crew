@@ -13,7 +13,6 @@ async fn a_phone_connection_updates_other_clients_and_survives_restart() {
     let snapshot = desktop.wait_for("snapshot", |m| m["op"] == "snapshot").await;
     assert_eq!(snapshot["mobile"]["configured"], false);
     assert_eq!(snapshot["mobile"]["testFlightUrl"], "https://testflight.apple.com/join/AbCd1234");
-    // Only an address a phone can open is offered for its QR code.
     assert_eq!(snapshot["mobile"]["origins"], json!(["https://yard.example.ts.net"]));
 
     let mut phone = daemon.client().await;
@@ -22,7 +21,6 @@ async fn a_phone_connection_updates_other_clients_and_survives_restart() {
     assert_eq!(status["mobile"]["configured"], true);
     assert_eq!(status["mobile"]["live"], json!(["Test iPhone"]));
     assert_eq!(status["mobile"]["devices"][0]["name"], "Test iPhone");
-    // Saying so again on the same socket is the same phone, not a second one.
     phone.send(json!({ "op": "mobile.connected", "device": "Test iPhone" })).await;
 
     drop(phone);

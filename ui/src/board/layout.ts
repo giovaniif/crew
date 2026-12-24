@@ -43,8 +43,6 @@ function ranks(nodes: BoardNode[], incoming: Map<string, string[]>, outgoing: Ma
   const remaining = new Map(nodes.map(node => [node.id, incoming.get(node.id)!.length]));
   const rank = new Map(nodes.map(node => [node.id, 0]));
   while (remaining.size) {
-    // A cycle gets a deterministic start at its largest fan-out. Its return
-    // edges are still routed after placement.
     const next = [...remaining.keys()].sort((a, b) =>
       remaining.get(a)! - remaining.get(b)! ||
       outgoing.get(b)!.length - outgoing.get(a)!.length || compare(a, b)
@@ -78,7 +76,6 @@ function satellitesOf(nodes: BoardNode[], edges: BoardEdge[]): Satellite[] {
       result.push({ node, parent, side: 1 });
     }
   }
-  // A resource serving another satellite must still have an anchor.
   const peripheral = new Set(result.map(entry => entry.node.id));
   return result.filter(entry => !entry.parent || !peripheral.has(entry.parent));
 }
@@ -126,8 +123,6 @@ export function layoutBoard(board: Board, previous?: BoardLayout): BoardLayout {
     if (placed.has(node.id)) return;
     const rect = { x, y, ...sizes.get(node.id)! };
     const size = axis === "x" ? "width" : "height";
-    // Jump past each obstacle. Runtime depends on node count even for a
-    // pin a million pixels away from the graph.
     for (const other of [...placed.values()].sort((a, b) => direction * (a[axis] - b[axis]))) {
       if (overlaps(rect, other, COLUMN_GAP)) {
         rect[axis] = direction === 1 ? other[axis] + other[size] + COLUMN_GAP : other[axis] - rect[size] - COLUMN_GAP;

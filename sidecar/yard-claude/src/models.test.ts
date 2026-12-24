@@ -3,8 +3,6 @@ import { pickerModels } from "./models";
 
 const ALL = ["low", "medium", "high", "xhigh", "max"];
 
-// The shape Claude Code 2.1.327 answers `supportedModels()` with on a Max plan
-// (trimmed): alias rows carry the id they resolve to.
 const reported = [
   { value: "default", resolvedModel: "claude-opus-5-5", displayName: "Default (recommended)", description: "Opus 5.5 · Best for everyday, complex tasks", supportsEffort: true, supportedEffortLevels: ALL },
   { value: "opus", resolvedModel: "claude-opus-5-5", displayName: "Opus 5.5", description: "For complex work", supportsEffort: true, supportedEffortLevels: ALL },
@@ -21,7 +19,6 @@ test("every model Claude reports, by its full id and name, the plan's default ma
     { id: "claude-fable-5-2", name: "Fable 5.2", efforts: ALL, defaultEffort: "high" },
     { id: "claude-sonnet-5-5", name: "Sonnet 5.5", efforts: ALL, defaultEffort: "medium" },
     { id: "claude-haiku-5-5", name: "Haiku 5.5", efforts: ALL, defaultEffort: "medium" },
-    // Claude Code offers no effort on it.
     { id: "claude-haiku-4-5-20251001", name: "Haiku 4.5", efforts: [] },
     { id: "claude-opus-4-6", name: "Opus 4.6", efforts: ["low", "medium", "high", "max"], defaultEffort: "high" },
   ]);

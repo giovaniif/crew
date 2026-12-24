@@ -1,7 +1,3 @@
-//! Stamps the build id of the yardd this shell bundles. app/build.sh sets
-//! YARD_BUILD_ID for both builds; otherwise both fall back to the git short
-//! hash. Keep in step with crates/yardd/build.rs.
-
 use std::process::Command;
 
 fn git(args: &[&str]) -> Option<String> {

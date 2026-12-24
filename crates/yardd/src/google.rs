@@ -1,10 +1,3 @@
-//! Google's two agents beyond their sessions, which `acp` drives: Gemini CLI
-//! (`gemini --acp`) and Antigravity CLI (`agy acp`). Both keep their own
-//! Google login and expose models on session/new rather than initialize, so
-//! a short-lived, prompt-free session discovers them and checks the login
-//! without spending a model turn. The sign-in is left to the CLI in a
-//! terminal, including on remote hosts: yardd never sees a Google token.
-
 use std::{path::Path, sync::Arc, time::Duration};
 
 use anyhow::{bail, Context, Result};
@@ -13,10 +6,8 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 use crate::state::App;
 
-/// Efforts in the order pickers list them.
 const EFFORTS: [&str; 7] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
-/// The models a session/new answer offers, in the picker's shape.
 pub fn models_from(engine: &str, answer: &Value) -> Vec<Value> {
     if engine == "antigravity" {
         let found = antigravity_models(answer);
@@ -36,10 +27,6 @@ pub fn models_from(engine: &str, answer: &Value) -> Vec<Value> {
         .collect()
 }
 
-/// Antigravity offers each model once in its `model` option and once per
-/// effort in `availableModels` (`gemini-4-neon-high`). The option's ids are
-/// what it switches with, and the suffixes say which efforts each model
-/// takes; the `thought_level` option lists them all, whichever the model.
 fn antigravity_models(answer: &Value) -> Vec<Value> {
     let options = answer["configOptions"].as_array().cloned().unwrap_or_default();
     let option = |category: &str| options.iter().find(|o| o["category"] == category || o["id"] == category);
@@ -78,8 +65,6 @@ pub fn publish_models(app: &App, engine: &str, answer: &Value) {
     app.broadcast(json!({ "op": "models", "models": all }));
 }
 
-/// A private probe process never shares an active session's agent. Dropping
-/// it kills it, including on timeout, so a login check cannot stop a turn.
 async fn probe(app: &Arc<App>, engine: &str, account: &str) -> Result<Value> {
     let dir = app.accounts.config_dir(engine, account)?;
     let mut cmd = crate::acp::agent_command(engine, dir.as_deref())?;
@@ -90,7 +75,6 @@ async fn probe(app: &Arc<App>, engine: &str, account: &str) -> Result<Value> {
     let mut child = cmd.spawn()?;
     let mut input = child.stdin.take().with_context(|| format!("{label} stdin"))?;
     let mut output = BufReader::new(child.stdout.take().with_context(|| format!("{label} stdout"))?).lines();
-    // No prompt is sent: session/new initializes a chat but runs no inference.
     let requests = [
         ("initialize", json!({ "protocolVersion": 1, "clientCapabilities": {}, "clientInfo": { "name": "crew", "version": env!("CARGO_PKG_VERSION") } })),
         ("session/new", json!({ "cwd": cwd, "mcpServers": [] })),
@@ -110,7 +94,6 @@ async fn probe(app: &Arc<App>, engine: &str, account: &str) -> Result<Value> {
                 answer = msg["result"].clone();
                 break;
             }
-            // We offer no client capabilities. Refuse unexpected requests.
             if !msg["id"].is_null() && msg["method"].is_string() {
                 input.write_all(format!("{}\n", json!({ "jsonrpc": "2.0", "id": msg["id"], "error": { "code": -32601, "message": "not supported by Crew" } })).as_bytes()).await?;
                 input.flush().await?;
@@ -120,8 +103,6 @@ async fn probe(app: &Arc<App>, engine: &str, account: &str) -> Result<Value> {
     Ok(answer)
 }
 
-/// Whether an agent's refusal means "sign in first": both answer session/new
-/// with `-32000 Authentication required` while logged out.
 pub fn needs_login(message: &str) -> bool {
     let lower = message.to_lowercase();
     ["authentication", "authenticate", "api key", "log in", "login"].iter().any(|s| lower.contains(s))
@@ -141,9 +122,6 @@ pub async fn status(app: &Arc<App>, engine: &str, account: &str) -> Value {
             if !answer["error"].is_null() {
                 let message = answer["error"]["message"].as_str().unwrap_or("the login check failed");
                 let needs_login = needs_login(message);
-                // The picker can offer Gemini and its login before it is
-                // authenticated: its Auto model is valid on any account.
-                // Antigravity has no such id, so it waits for a sign-in.
                 if engine == "gemini" && needs_login && !app.has_models("gemini") {
                     publish_models(app, engine, &json!({ "models": { "currentModelId": "auto", "availableModels": [{ "modelId": "auto", "name": "Auto (Gemini)" }] } }));
                 }
@@ -151,7 +129,6 @@ pub async fn status(app: &Arc<App>, engine: &str, account: &str) -> Value {
             }
             publish_models(app, engine, &answer);
             let mut state = json!({ "installed": true, "loggedIn": true });
-            // "Google AI Ultra": the subscription, as the account picker shows Claude's plan.
             if let Some(tier) = answer["_meta"]["antigravity"]["tier"]["name"].as_str().filter(|t| !t.is_empty()) {
                 state["plan"] = json!(tier);
             }
@@ -160,10 +137,6 @@ pub async fn status(app: &Arc<App>, engine: &str, account: &str) -> Value {
     }
 }
 
-/// Read Antigravity's limits with `agy usage --json`, the CLI's own report
-/// (its `/usage`): no turn, and the CLI does the asking, as for every other
-/// engine. It takes no profile flags, so it reads only the default sign-in:
-/// an added account has no source for its limits.
 pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     if account != crate::accounts::DEFAULT {
         bail!("Antigravity reports its limits only for its default sign-in");
@@ -190,8 +163,6 @@ pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     Ok(())
 }
 
-/// Antigravity's limits at start and every few minutes, like Grok's. Not
-/// installed or not signed in is normal here and says nothing.
 pub async fn run_usage_refresh(app: Arc<App>) {
     let Some(every) = crate::claude::usage_every() else { return };
     loop {
@@ -200,7 +171,6 @@ pub async fn run_usage_refresh(app: Arc<App>) {
     }
 }
 
-/// After a sign-in or a turn, unless the refresh is turned off.
 pub fn refresh_usage_soon(app: &Arc<App>) {
     if crate::claude::usage_every().is_none() {
         return;
@@ -222,9 +192,6 @@ fn quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', "'\\''"))
 }
 
-/// What the user runs in a terminal to sign an account in. Antigravity's
-/// added accounts need the same flags and variables as their agent
-/// (`acp::agent_command`), so the login lands in their folder.
 pub fn login_command(engine: &str, dir: Option<&Path>) -> String {
     let Some(dir) = dir else {
         return match engine {
@@ -270,7 +237,6 @@ pub async fn start(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
 mod tests {
     use super::*;
 
-    /// Shaped like agy 1.5.28's session/new.
     fn agy_answer() -> Value {
         json!({
             "sessionId": "s",
@@ -310,11 +276,9 @@ mod tests {
                 json!({ "id": "gemini-pro-orchestrator", "name": "Orchestrator (Carbon)", "efforts": [], "isDefault": false }),
             ]
         );
-        // Without the option, the plain list Gemini uses.
         let mut plain = agy_answer();
         plain["configOptions"] = json!([]);
         assert_eq!(models_from("antigravity", &plain)[0]["id"], "gemini-4-neon-high");
-        // Gemini is unchanged: availableModels as they are.
         assert_eq!(models_from("gemini", &agy_answer()).len(), 7);
     }
 

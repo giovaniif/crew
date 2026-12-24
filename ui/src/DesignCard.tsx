@@ -1,7 +1,3 @@
-// Design with Claude (docs/VISUAL_TOOLS.md, W1): the card an agent posts
-// with `design_with_claude` (D1), and the brief the owner writes or edits
-// before a Claude design sub-session starts (D2). Nothing starts until he
-// picks; the design runs beside the session, which keeps working.
 import { useEffect, useRef, useState } from "react";
 import { AnchoredPopover } from "./AnchoredPopover";
 import { EngineIcon } from "./EngineIcon";
@@ -21,7 +17,6 @@ export const DESIGN_SIZES: { id: string; name: string; size: string }[] = [
 
 const sizeName = (id: string) => DESIGN_SIZES.find((s) => s.id === id)?.name ?? id;
 
-/** "2 screens · Desktop and iPhone · 3 directions". */
 export function briefSummary(b: DesignBrief): string {
   const parts: string[] = [];
   if (b.screens.length) parts.push(b.screens.length === 1 ? b.screens[0] : `${b.screens.length} screens`);
@@ -30,7 +25,6 @@ export function briefSummary(b: DesignBrief): string {
   return parts.join(" · ");
 }
 
-/** The accounts a design could run on, with yardd's suggestion picked. */
 function useDesignAccounts(sessionId: string, actions: Actions) {
   const [rows, setRows] = useState<DesignAccount[] | null>(null);
   const [account, setAccount] = useState("");
@@ -59,7 +53,6 @@ type Accounts = ReturnType<typeof useDesignAccounts>;
 
 const PLANS: Record<string, string> = { max: "Max", team: "Team", pro: "Pro", enterprise: "Enterprise" };
 
-/** "max" → "Claude Max", from `claude auth status`. */
 export function planName(type: string | null | undefined): string | null {
   if (!type) return null;
   return `Claude ${PLANS[type] ?? type[0].toUpperCase() + type.slice(1)}`;
@@ -72,12 +65,9 @@ export interface AccountFacts {
   login: string | null;
   loggedOut: boolean;
   meters: { label: "5h" | "Week"; left: number; level: Level; resetsAt: number | null }[];
-  /** "Low on 5-hour usage, resets 7:40 PM". */
   low: string | null;
 }
 
-/** What the picker says of a Claude account: its plan and login (from the
- *  host's engine status), and what is left of its 5-hour and week windows. */
 export function accountFacts(account: string, engines: EngineStates | undefined, usage: Usage, now: number): AccountFacts {
   const e = account === DEFAULT_ACCOUNT ? engines?.claude : engines?.accounts?.[account];
   const meters = metersFor("claude", usageForAccount(usage, "claude", account), now)
@@ -90,7 +80,6 @@ export function accountFacts(account: string, engines: EngineStates | undefined,
 
 const repoName = (meta: SessionMeta) => (meta.repo || meta.cwd).replace(/\/+$/, "").split("/").pop() || meta.cwd;
 
-/** D1b: every Claude account on the host, as radios. */
 function AccountList({ accounts, meta, state, actions, onPick }: { accounts: Accounts; meta: SessionMeta; state: State; actions: Actions; onPick?(): void }) {
   const host = hostOf(meta);
   const now = Date.now();
@@ -149,7 +138,6 @@ function RememberBox({ accounts, meta }: { accounts: Accounts; meta: SessionMeta
 
 const ORG_NOTE = "The project lives in this account's claude.ai. Teammates in its organization may see it.";
 
-/** The card's account: "Work · Claude Team", opening the full list. */
 function AccountPicker({ accounts, meta, state, actions }: { accounts: Accounts; meta: SessionMeta; state: State; actions: Actions }) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -181,7 +169,6 @@ export function DesignCard({ item, meta, state, actions }: { item: Card; meta: S
   const engine = ENGINE_NAME[meta.engine];
   if (item.outcome === "started") {
     const child = item.session ? state.sessions[item.session] : undefined;
-    // Its live card follows, from the note the start leaves.
     if (child?.kind === "design") return null;
     return (
       <div className="connect-line design-line" role="status">
@@ -266,15 +253,12 @@ function OpenCard({ item, meta, state, actions }: { item: Card; meta: SessionMet
 
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 
-/** D2: the brief, the account and what comes back, before a design starts. */
 export function DesignBriefDialog({ session, state, actions, initial, requestId, drafter, onClose }: {
   session: SessionMeta;
   state: State;
   actions: Actions;
   initial?: DesignBrief;
-  /** The agent's card this answers, when it came from one. */
   requestId?: string;
-  /** Who drafted `initial`. */
   drafter?: string;
   onClose(): void;
 }) {
@@ -367,27 +351,20 @@ export function DesignBriefDialog({ session, state, actions, initial, requestId,
   );
 }
 
-// D3: the design session, live, in the thread of the session it designs for.
-
 export type SlotState = "ready" | "drafting" | "waiting" | "missing";
 export interface Slot {
   name: string;
   label: string;
   state: SlotState;
-  /** Which saved round shows it, 0 for the draft on disk, null for none. */
   round: number | null;
 }
 
-/** "A-desktop.html" → "A · desktop", "C-iphone.html" → "C · iPhone". */
 export function frameLabel(name: string): string {
   const base = name.replace(/\.html$/, "");
   const m = /^([A-Z])-(desktop|iphone)$/.exec(base);
   return m ? `${m[1]} · ${m[2] === "iphone" ? "iPhone" : "desktop"}` : base;
 }
 
-/** Each frame the brief asked for (direction × size), and where it stands.
- *  While the session works, `ready` frames are this round's so far and the
- *  first missing one is being drawn; between turns, the last round shows. */
 export function designProgress(d: DesignState, running: boolean) {
   const last = d.rounds[d.rounds.length - 1];
   const saved = new Set(last?.frames.map((f) => f.name) ?? []);
@@ -412,7 +389,6 @@ export function designProgress(d: DesignState, running: boolean) {
   return { slots, done, total, next, round: last?.round ?? null };
 }
 
-/** A frame, small: its HTML in an opaque sandbox with no scripts. */
 function Thumb({ child, slot, actions }: { child: SessionMeta; slot: Slot; actions: Actions }) {
   const [html, setHtml] = useState<string | null>(null);
   const version = slot.round === 0 ? (child.design?.ready ?? []).join() + child.updatedAt : String(slot.round);
@@ -441,21 +417,17 @@ function Thumb({ child, slot, actions }: { child: SessionMeta; slot: Slot; actio
 
 const WINDOW_NAME: Record<string, string> = { five_hour: "5-hour", seven_day: "weekly" };
 
-/** "Personal hit its 5-hour limit (resets 7:40 PM)". */
 export function limitTitle(account: string, limit: { window: string | null; resetsAt: number | null }): string {
   const name = (limit.window && WINDOW_NAME[limit.window]) ?? "usage";
   const at = typeof limit.resetsAt === "number" ? ` (resets ${timeOfDay.format(limit.resetsAt > 1e12 ? limit.resetsAt : limit.resetsAt * 1000)})` : "";
   return `${account} hit its ${name} limit${at}`;
 }
 
-/** Where a design out of usage could go on: the account, other than the one
- *  it ran on, that can design and has the most left. */
 export function continueOn(rows: DesignAccount[], current: string): DesignAccount | null {
   const left = (a: DesignAccount) => (typeof a.used === "number" ? a.used : 0.5);
   return rows.filter((a) => a.account !== current && a.available !== false).sort((a, b) => left(a) - left(b))[0] ?? null;
 }
 
-/** D3b: the account ran out; go on elsewhere, or wait for the reset. */
 function OutOfUsage({ child, account, progress, state, actions }: { child: SessionMeta; account: string; progress: ReturnType<typeof designProgress>; state: State; actions: Actions }) {
   const limit = child.design!.limit!;
   const accounts = useDesignAccounts(child.id, actions);

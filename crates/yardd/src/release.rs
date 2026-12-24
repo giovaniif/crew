@@ -1,24 +1,9 @@
-//! Idle engines let go of their session, so a finished session holds no
-//! connections. Every loaded Codex thread keeps its own MCP clients, and every
-//! Claude sidecar is a Claude Code process with its own; left loaded, one per
-//! session piled up (one per automation run) into dozens of open connections
-//! to one server.
-//!
-//! A session whose turn is over, with no subagent still at work, no approval
-//! waiting and no queued message, is released after `window()` without
-//! activity: its Codex thread is unsubscribed (`thread/unsubscribe`, which
-//! unloads it) or its Claude sidecar stopped. Its backend goes back to
-//! `Pending` with the engine id kept, so the next turn resumes it first, as
-//! after a yardd restart. An automation's run is released as soon as it ends.
-
 use std::{sync::Arc, time::Duration};
 
 use crate::state::{now_ms, App, Backend, Meta};
 
 const DEFAULT_WINDOW: Duration = Duration::from_secs(5 * 60);
 
-/// How long a session stays idle before its engine is released.
-/// `YARD_RELEASE_IDLE_MS` overrides it (the tests use a fraction of a second).
 pub fn window() -> Duration {
     std::env::var("YARD_RELEASE_IDLE_MS")
         .ok()
@@ -27,13 +12,10 @@ pub fn window() -> Duration {
         .unwrap_or(DEFAULT_WINDOW)
 }
 
-/// Nothing is going on or waiting in the session.
 pub fn quiet(m: &Meta) -> bool {
     m.status == "idle" && m.background.is_empty() && m.pending.is_empty()
 }
 
-/// Release the session's engine at the next sweep once it is quiet, without
-/// waiting out the window (its setup changed).
 pub fn soon(app: &App, sid: &str) {
     if let Some(s) = app.sessions.lock().unwrap().get_mut(sid) {
         s.active_at = 0;
@@ -41,12 +23,6 @@ pub fn soon(app: &App, sid: &str) {
     app.release_now.notify_one();
 }
 
-/// Work the engine itself keeps for later, by the tools the agent called
-/// (the sidecar flags them `keepsAlive`, see sidecar/yard-claude/src/tools.ts):
-/// a wakeup (`ScheduleWakeup`), a `Monitor` or a background command started
-/// in the latest turn holds the engine until a later turn ends without one.
-/// A cron job (`CronCreate`) lives in the process until `CronDelete`
-/// (`endsCron`), whatever turns come after.
 pub fn keeps_alive(events: &[serde_json::Value]) -> Option<&str> {
     let start = events.iter().rposition(|e| e["type"] == "turn_started").unwrap_or(0);
     let latest = events[start..].iter().filter(|e| e["type"] == "tool_started").find_map(|e| e["keepsAlive"].as_str().filter(|k| *k != "cron"));
@@ -57,7 +33,6 @@ pub fn keeps_alive(events: &[serde_json::Value]) -> Option<&str> {
     cron.and_then(|e| e["keepsAlive"].as_str())
 }
 
-/// Sessions whose engine is due to be released, with their engine.
 fn due(app: &App, window_ms: u64) -> Vec<(String, String)> {
     let now = now_ms();
     let candidates: Vec<(String, String, u64)> = {
@@ -73,10 +48,6 @@ fn due(app: &App, window_ms: u64) -> Vec<(String, String)> {
             .map(|s| (s.meta.id.clone(), s.meta.engine.clone(), s.active_at))
             .collect()
     };
-    // Stopping a Claude sidecar ends every process under it: not while the
-    // agent left one running, judged on a sample taken after the session's
-    // last activity. Codex's shared app-server cannot tell whose a process
-    // is once its command item has ended, so Codex sessions are not checked.
     let sampled = app.guard.sampled_at();
     candidates
         .into_iter()
@@ -85,7 +56,6 @@ fn due(app: &App, window_ms: u64) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Release one session's engine if it is (still) quiet. True if it was.
 pub async fn release(app: &Arc<App>, sid: &str, engine: &str) -> bool {
     match engine {
         "codex" => match crate::codex::release(app, sid).await {

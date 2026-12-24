@@ -1,9 +1,3 @@
-//! Engine logins from the app, so a server or the web version never needs a
-//! terminal for them. Codex logs in through its own app-server (device code:
-//! a link and a code to enter). Claude Code has no such API, so
-//! `claude auth login` runs in a PTY: its sign-in link is shown in the app,
-//! and the code the page gives back is typed into it.
-
 use std::{
     collections::HashMap,
     io::{Read, Write},
@@ -28,18 +22,13 @@ struct ClaudeLogin {
     timed_out: bool,
 }
 
-/// How long a Claude login waits for its code. A closed tab never sends
-/// `login.cancel`, and ending a login when its window's socket drops would
-/// break a phone that leaves the app for the sign-in page, so it ends on time.
 fn claude_login_timeout() -> Duration {
     Duration::from_millis(std::env::var("YARD_CLAUDE_LOGIN_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(15 * 60 * 1000))
 }
 
-/// Logins in progress are per account: Default and an added one can run at once.
 #[derive(Default)]
 pub struct Logins {
     claude: Mutex<HashMap<String, ClaudeLogin>>,
-    /// account -> Codex login id
     codex: Mutex<HashMap<String, String>>,
     pub opencode: crate::opencode::Logins,
     pub grok: crate::grok::Logins,
@@ -54,8 +43,6 @@ pub fn report(app: &App, engine: &str, account: &str, state: &str, extra: Value)
     app.broadcast(msg);
 }
 
-/// Whether each engine is installed and logged in, for the app to offer a login.
-/// `engines` is each engine's Default login; `accounts` has the added ones by id.
 pub async fn status(app: &Arc<App>) -> Value {
     let added = app.accounts.all();
     let one = |engine: String, account: String| async move { (engine.clone(), account.clone(), engine_status(app, &engine, &account).await) };
@@ -94,14 +81,12 @@ async fn claude_status(app: &Arc<App>, account: &str) -> Value {
         Ok(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => json!({ "installed": false, "loggedIn": false }),
         Ok(Err(e)) => json!({ "installed": true, "loggedIn": null, "error": e.to_string() }),
         Ok(Ok(out)) => {
-            // Logged out exits 1 but still prints the JSON.
             let v: Value = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
             match v["loggedIn"].as_bool() {
                 Some(logged_in) => json!({
                     "installed": true,
                     "loggedIn": logged_in,
                     "account": v["email"].as_str().or_else(|| v["account"]["email"].as_str()),
-                    // "max", "team", "pro": the design account picker shows it.
                     "plan": v["subscriptionType"].as_str(),
                 }),
                 None => json!({ "installed": true, "loggedIn": null, "error": "could not read `claude auth status`" }),
@@ -119,8 +104,6 @@ async fn codex_status(app: &Arc<App>, account: &str) -> Value {
         Ok(res) => {
             let info = &res["account"];
             let logged_in = !info.is_null();
-            // Codex may have been installed or signed in after yardd's
-            // startup probe failed, leaving its model list empty.
             if (account == DEFAULT || logged_in) && !app.has_models("codex") {
                 let _ = crate::codex::load_models(app, account).await;
             }
@@ -161,7 +144,6 @@ async fn start_codex(app: &Arc<App>, account: &str) -> Result<()> {
     Ok(())
 }
 
-/// `account/login/completed` from the Codex app-server.
 pub fn codex_completed(app: &Arc<App>, account: &str, p: &Value) {
     let ours = {
         let mut current = app.logins.codex.lock().unwrap();
@@ -179,7 +161,6 @@ pub fn codex_completed(app: &Arc<App>, account: &str, p: &Value) {
         let app = app.clone();
         let account = account.to_string();
         tokio::spawn(async move {
-            // Models and limits depend on the account.
             let _ = crate::codex::load_models(&app, &account).await;
             app.broadcast(status(&app).await);
         });
@@ -191,7 +172,6 @@ pub fn codex_completed(app: &Arc<App>, account: &str, p: &Value) {
 
 fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
     cancel_claude(app, account);
-    // Wide, so the link is never wrapped.
     let pair = native_pty_system().openpty(PtySize { cols: 2000, rows: 40, pixel_width: 0, pixel_height: 0 })?;
     let mut cmd = CommandBuilder::new("claude");
     cmd.args(["auth", "login"]);
@@ -233,7 +213,7 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
     let account = account.to_string();
     let runtime = tokio::runtime::Handle::current();
     std::thread::spawn(move || {
-        let _master = pair.master; // the PTY stays open while the login runs
+        let _master = pair.master;
         let mut text = String::new();
         let mut url_sent = false;
         let mut chunk = [0u8; 8192];
@@ -249,7 +229,6 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
                     report(&app, "claude", &account, "url", json!({ "url": url }));
                 }
             }
-            // A wrong code leaves it prompting again; say so and stop.
             if text.contains("Invalid code") {
                 let _ = app.logins.claude.lock().unwrap().get_mut(&account).map(|l| l.killer.kill());
                 break;
@@ -265,7 +244,7 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
             }
         };
         let Some(timed_out) = timed_out else {
-            return; // replaced or cancelled
+            return;
         };
         let logged_in = ok && !text.contains("Invalid code");
         if logged_in {
@@ -281,12 +260,9 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
             };
             report(&app, "claude", &account, "failed", json!({ "error": error }));
         }
-        // This is a plain thread (it reads a terminal): anything async goes
-        // through the runtime. The new login's limits come without a turn.
         runtime.spawn(async move {
             if logged_in {
                 crate::claude::refresh_usage_soon(&app, &account);
-                // Another login may be another plan, with other models.
                 crate::claude::refresh_models_soon(&app, &account);
             }
             app.broadcast(status(&app).await)
@@ -295,8 +271,6 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
     Ok(())
 }
 
-/// The code from the sign-in page, typed into `claude auth login`; for
-/// OpenCode, a provider's API key or sign-in code.
 pub async fn code(app: &Arc<App>, engine: &str, account: &str, code: &str) -> Result<()> {
     let code = code.trim();
     if code.is_empty() || code.contains(['\r', '\n']) {
@@ -323,7 +297,7 @@ pub async fn cancel(app: &Arc<App>, engine: &str, account: &str) -> Result<()> {
         "claude" => cancel_claude(app, account),
         "opencode" => crate::opencode::cancel(app, account),
         "grok" => crate::grok::cancel(app, account),
-        "gemini" | "antigravity" => {} // The CLI login runs in the user's terminal.
+        "gemini" | "antigravity" => {}
         "codex" => {
             let old = app.logins.codex.lock().unwrap().remove(account);
             if let (Some(id), Some(client)) = (old, app.codex_running(account)) {
@@ -342,10 +316,7 @@ fn cancel_claude(app: &Arc<App>, account: &str) {
     }
 }
 
-/// A sidecar started while logged out keeps failing, so idle Claude sessions
-/// get a fresh one with their next message.
 fn restart_idle_claude(app: &Arc<App>, account: &str) {
-    // The connectors process too: it holds the old login's connector list.
     crate::mcp::forget(app, account);
     let mut map = app.sessions.lock().unwrap();
     for s in map.values_mut() {
@@ -363,8 +334,6 @@ pub fn strip_claude_env_tokio(cmd: &mut Command) {
     }
 }
 
-/// Drop terminal escapes: CSI (`ESC [ … final`) and OSC (`ESC ] … BEL` or
-/// `ESC ] … ESC \`), which is how the CLI wraps its link.
 pub fn strip_ansi(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     let mut chars = s.chars().peekable();
@@ -397,7 +366,6 @@ pub fn strip_ansi(s: &str) -> String {
 fn sign_in_url(text: &str) -> Option<String> {
     let start = text.find("https://")?;
     let url: String = text[start..].chars().take_while(|c| !c.is_whitespace()).collect();
-    // The whole link has arrived once something follows it.
     (text.len() > start + url.len() && url.contains("oauth")).then_some(url)
 }
 
@@ -419,7 +387,6 @@ mod tests {
         let text = strip_ansi(raw);
         assert!(text.contains("visit: https://claude.com/cai/oauth/authorize?code=true&state=abc\r\n"));
         assert_eq!(sign_in_url(&text).as_deref(), Some("https://claude.com/cai/oauth/authorize?code=true&state=abc"));
-        // Half a link is not a link yet.
         assert_eq!(sign_in_url("visit: https://claude.com/cai/oau"), None);
     }
 }

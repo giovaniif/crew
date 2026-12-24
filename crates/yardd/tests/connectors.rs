@@ -1,7 +1,3 @@
-//! Connectors (MCP servers and their sign-ins) and MCP Apps widgets, end to
-//! end against the scripted engines: the fake Codex's MCP methods and the fake
-//! Claude sidecar's `connectors` mode, both backed by verify/fakes/mcp-chart.
-
 mod common;
 
 use std::fs;
@@ -27,7 +23,6 @@ async fn auth_state(c: &mut Client, from: usize, server: &str, state: &str) -> V
     c.wait_after(from, &what, |m| m["op"] == "mcp.auth" && m["server"] == server && m["state"] == state).await
 }
 
-/// The redirect_uri query parameter of a sign-in link, decoded.
 fn redirect_of(url: &str) -> String {
     let enc = url.split("redirect_uri=").nth(1).unwrap().split('&').next().unwrap();
     enc.replace("%3A", ":").replace("%2F", "/")
@@ -47,7 +42,6 @@ async fn codex_servers_are_listed_and_a_pasted_redirect_signs_one_in() {
     assert_eq!((oauth["status"].as_str(), oauth["origin"].as_str()), (Some("needs-auth"), Some("https://mcp.fake-oauth.example")));
     let app = row(&st, "GitHub");
     assert_eq!((app["status"].as_str(), app["installUrl"].as_str(), app["source"].as_str()), (Some("needs-auth"), Some("https://chatgpt.com/apps/github"), Some("chatgpt")));
-    // `app/list` is the marketplace: its apps are not this account's.
     assert!(st["servers"].as_array().unwrap().iter().all(|s| s["name"] != "00Todo"), "a marketplace app is not a connector: {st}");
 
     let from = c.mark();
@@ -57,13 +51,11 @@ async fn codex_servers_are_listed_and_a_pasted_redirect_signs_one_in() {
     let redirect = redirect_of(open["url"].as_str().unwrap());
     assert!(redirect.starts_with("http://127.0.0.1:"), "{redirect}");
 
-    // Anything but the sign-in's own loopback page is refused.
     let from = c.mark();
     c.send(json!({ "op": "mcp.callback", "engine": "codex", "server": "fake-oauth", "url": "http://evil.example:80/callback?code=x" })).await;
     let failed = auth_state(&mut c, from, "fake-oauth", "failed").await;
     assert!(failed["error"].as_str().unwrap().contains("not the sign-in's own page"), "{failed}");
 
-    // The address the browser could not open, pasted: yardd delivers it on this host.
     let from = c.mark();
     c.send(json!({ "op": "mcp.callback", "engine": "codex", "server": "fake-oauth", "url": format!("{redirect}?code=TEST-code&state=s1") })).await;
     auth_state(&mut c, from, "fake-oauth", "done").await;
@@ -88,8 +80,6 @@ async fn claude_connectors_sign_in_and_running_sessions_dial_again() {
     let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap();
     assert!(log.contains(&format!("cwd={}", sb.home().display())), "runs in the home folder: {log}");
 
-    // A claude.ai connector: its page, then done once claude.ai has it; the
-    // running session is told to dial it again.
     let from = c.mark();
     c.send(json!({ "op": "mcp.auth", "engine": "claude", "server": "claude.ai Datadog" })).await;
     let open = auth_state(&mut c, from, "claude.ai Datadog", "open").await;
@@ -97,7 +87,6 @@ async fn claude_connectors_sign_in_and_running_sessions_dial_again() {
     auth_state(&mut c, from, "claude.ai Datadog", "done").await;
     let after = c.wait_after(from, "the status after the sign-in", |m| m["op"] == "mcp" && m["engine"] == "claude").await;
     assert_eq!(row(&after, "claude.ai Datadog")["status"], "connected");
-    // The sidecar logs the line when it reads it, a moment after yardd sends it.
     let mut log = String::new();
     for _ in 0..50 {
         log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap();
@@ -108,7 +97,6 @@ async fn claude_connectors_sign_in_and_running_sessions_dial_again() {
     }
     assert!(log.contains("reconnect claude.ai Datadog"), "{log}");
 
-    // A server whose redirect lands on this host: the pasted address finishes it.
     let from = c.mark();
     c.send(json!({ "op": "mcp.auth", "engine": "claude", "server": "plugin:engineering:sentry" })).await;
     assert_eq!(auth_state(&mut c, from, "plugin:engineering:sentry", "open").await["paste"], true);
@@ -120,13 +108,11 @@ async fn claude_connectors_sign_in_and_running_sessions_dial_again() {
     c.send(json!({ "op": "mcp.callback", "engine": "claude", "server": "plugin:engineering:sentry", "url": "http://localhost:39999/callback?code=TEST" })).await;
     auth_state(&mut c, from, "plugin:engineering:sentry", "done").await;
 
-    // An unknown account is refused before anything starts.
     let from = c.mark();
     c.send(json!({ "op": "mcp.status", "engine": "claude", "account": "nope" })).await;
     c.wait_error(from, "mcp.status").await;
 }
 
-/// `widget.get` / `widget.call` with a ref, and the reply that answers it.
 async fn ask(c: &mut Client, mut msg: Value) -> Value {
     let r = format!("r{}", c.mark());
     msg["ref"] = json!(r);
@@ -171,13 +157,11 @@ async fn a_codex_chart_is_kept_served_and_can_load_more_after_a_restart() {
     check_widget(&mut c, &sid, &id, "only read-only tools").await;
     assert_eq!(fs::read_dir(sb.data().join("widgets")).unwrap().count(), 1);
 
-    // After a restart the thread still shows it, and its button resumes the thread.
     d.stop();
     let d = sb.start();
     let mut c = d.client().await;
     let more = ask(&mut c, json!({ "op": "widget.call", "sessionId": sid, "id": id, "tool": "refresh_chart", "arguments": { "points": 4 } })).await;
     assert_eq!(more["result"]["structuredContent"]["data"].as_array().map(Vec::len), Some(4), "{more}");
-    // A widget of another session is not served here.
     let other = c.create(&sb.folder("other"), "TEST-plain", json!({})).await;
     let got = ask(&mut c, json!({ "op": "widget.get", "sessionId": other, "id": id })).await;
     assert!(got["error"].as_str().unwrap().contains("has no widget"), "{got}");
@@ -248,7 +232,6 @@ async fn linear_is_added_to_each_engine_signed_in_and_removed() {
     let mut c = d.client().await;
     let linear = "https://mcp.linear.app/mcp";
 
-    // Codex: added through `codex mcp add`, then signed in through the pasted loopback redirect.
     let done = change(&mut c, json!({ "op": "mcp.add", "engine": "codex", "name": "linear", "url": linear })).await;
     assert_eq!(done["state"], "done", "{done}");
     let st = status(&mut c, "codex").await;
@@ -261,13 +244,11 @@ async fn linear_is_added_to_each_engine_signed_in_and_removed() {
     c.send(json!({ "op": "mcp.callback", "engine": "codex", "server": "linear", "url": format!("{redirect}?code=TEST&state=s1") })).await;
     auth_state(&mut c, from, "linear", "done").await;
     assert_eq!(row(&status(&mut c, "codex").await, "linear")["status"], "connected");
-    // The same name again is the CLI's refusal, shown as is.
     let again = change(&mut c, json!({ "op": "mcp.add", "engine": "codex", "name": "linear", "url": linear })).await;
     assert_eq!(again["state"], "failed");
     assert!(again["error"].as_str().unwrap().contains("already has a server named linear"), "{again}");
     assert!(sb.codex_log().contains(r#"config write mcp_servers.linear {"url":"https://mcp.linear.app/mcp"}"#));
 
-    // Claude: `claude mcp add --scope user`, then a pasted address.
     let done = change(&mut c, json!({ "op": "mcp.add", "engine": "claude", "name": "linear", "url": linear })).await;
     assert_eq!(done["state"], "done", "{done}");
     assert_eq!(row(&status(&mut c, "claude").await, "linear")["status"], "needs-auth");
@@ -287,7 +268,6 @@ async fn linear_is_added_to_each_engine_signed_in_and_removed() {
     let st = status(&mut c, "claude").await;
     assert!(st["servers"].as_array().unwrap().iter().all(|s| s["name"] != "linear"), "{st}");
 
-    // Not a name or not https: refused before any CLI runs.
     let from = c.mark();
     c.send(json!({ "op": "mcp.add", "engine": "codex", "name": "--evil", "url": linear })).await;
     assert!(c.wait_error(from, "mcp.add").await.contains("Name it"));
@@ -307,7 +287,6 @@ async fn every_claude_account_has_its_limits_without_running_a_turn() {
     let accounts = c.wait_after(from, "the accounts list", |m| m["op"] == "accounts" && m["accounts"].as_array().is_some_and(|l| !l.is_empty())).await;
     let id = accounts["accounts"][0]["id"].as_str().unwrap().to_string();
 
-    // No session exists: both limits come from the usage report alone.
     let got = c
         .wait_for("both accounts' limits", |m| {
             m["op"] == "usage" && m["usage"]["claude"]["windows"]["five_hour"]["utilization"] == 0.47 && m["usage"]["accounts"][id.as_str()]["windows"]["five_hour"]["utilization"] == 0.91
@@ -318,9 +297,6 @@ async fn every_claude_account_has_its_limits_without_running_a_turn() {
     let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap();
     assert!(log.contains(&format!("usage config={}", sb.data().join("accounts").join(&id).display())), "{log}");
 
-    // A login reads the account's limits again, and still reports the login:
-    // the login runs on a plain thread, and starting the read from there once
-    // killed it before it said so.
     let reads = |sb: &Sandbox| fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap().matches(&format!("usage config={}", sb.data().join("accounts").join(&id).display())).count();
     let before = reads(&sb);
     let from = c.mark();

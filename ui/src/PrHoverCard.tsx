@@ -10,8 +10,6 @@ interface Peeker {
 
 const PeekContext = createContext<Peeker | null>(null);
 
-/** Gives the PR links in a session's thread their hover cards, asked
- *  through the session so they run on its host with that host's gh. */
 export function PeekScope({ sessionId, peek, children }: { sessionId: string; peek(sessionId: string, url: string): Promise<PeekResult>; children: ReactNode }) {
   const value = useMemo<Peeker>(
     () => ({ peek: (url) => peek(sessionId, url), cached: (url) => prPeeks.settled(peekKey(sessionId, url)) }),
@@ -25,9 +23,6 @@ const CLOSE_DELAY = 150;
 const GAP = 6;
 const EDGE = 8;
 
-/** A GitHub PR link in agent Markdown. `href` must pass `prLink`. A mouse
- *  resting on it, or keyboard focus, opens the PR's card; a touch just
- *  follows the link, since there is no hover to end the card. */
 export function PrLink({ href, children }: { href: string; children: ReactNode }) {
   const link = prLink(href)!;
   const peeker = useContext(PeekContext);
@@ -53,14 +48,12 @@ export function PrLink({ href, children }: { href: string; children: ReactNode }
     setOpen(false);
     setPos(null);
   };
-  // Asked when the pointer arrives, so the answer is often in by the time the card opens.
   const enter = () => {
     clearTimeout(timer.current);
     if (!peeker || open) return;
     const known = peeker.cached(link.url);
     if (known) setResult(known);
     else {
-      // A stale answer may stay up while it refreshes; a stale failure may not.
       setResult((r) => (r && "error" in r ? null : r));
       peeker.peek(link.url).then((r) => mounted.current && setResult(r));
     }
@@ -72,7 +65,6 @@ export function PrLink({ href, children }: { href: string; children: ReactNode }
   };
   const byMouse = (e: PointerEvent) => e.pointerType !== "touch";
 
-  // Under the link, above it when there is no room, always inside the window.
   useLayoutEffect(() => {
     if (!open || !anchor.current || !card.current) return;
     const at = anchor.current.getClientRects()[0] ?? anchor.current.getBoundingClientRect();
@@ -86,7 +78,6 @@ export function PrLink({ href, children }: { href: string; children: ReactNode }
 
   useEffect(() => {
     if (!open) return;
-    // A fixed card would drift away from its link.
     const scrolled = (e: Event) => !card.current?.contains(e.target as Node) && close();
     const key = (e: KeyboardEvent) => e.key === "Escape" && close();
     window.addEventListener("scroll", scrolled, true);

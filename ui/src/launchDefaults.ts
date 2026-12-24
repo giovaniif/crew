@@ -1,7 +1,6 @@
 import type { Choice } from "./sessionDefaults";
 import { ENGINES } from "./engines";
 
-/** Switchy had its own defaults until the host agent replaced it; the agent keeps its settings in yardd. */
 export type DefaultTarget = "sessions";
 export interface LaunchDefaults {
   host: string;

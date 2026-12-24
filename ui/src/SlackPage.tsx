@@ -1,10 +1,4 @@
 import { setSlackChannelMuted, slackChannelMuted, useMutedSlackChannels } from "./slackMute";
-// The owner's own Slack in Crew: a conversation's page (messages
-// drawn as Slack draws them: pictures, grouped by author and day, attachments
-// as cards, Load older, threads in a pane he can resize, reactions, and a
-// reply box with formatting that posts as him). yardd's slack/inbox.rs keeps
-// them; Slack's text is untrusted and drawn as React elements only
-// (slackText.ts).
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SlackAttachment, SlackConversation, SlackFile, SlackMessage, SessionMeta, SlackPage as Page, SlackPerson } from "./protocol";
 import { dragHasFiles, humanSize, pastedFiles, tooLarge } from "./attach";
@@ -26,23 +20,18 @@ const CHECK = "m5 12 5 5 9-11";
 const PAPERCLIP = "M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48";
 const DOWNLOAD = "M12 4v11M7 10l5 5 5-5M5 20h14";
 const PLAY = "M8 5v14l11-7Z";
-/** Files in one message, as Slack's own limit. */
 const MAX_FILES = 10;
-/** A file's bytes by where it is: asked of yardd, which fetches it as him. */
 type FetchFile = (ts: string, id: string, thumb: boolean) => Promise<{ url?: string; mime?: string; error?: string }>;
 const BELL = "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4";
 const BELL_OFF = "M10 21h4M9 3a6 6 0 0 1 9 5c0 1 .1 2 .3 3M6 8c0 7-3 7-3 9h14M3 3l18 18";
 const STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8Z";
-/** Reactions offered on a message: these first, the rest under More. */
 const QUICK = ["thumbsup", "white_check_mark", "eyes"];
 const MORE = ["joy", "pray", "tada", "heart", "fire", "raised_hands"];
 const THREAD_W = 400;
 export const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
 
-/** A picture's address the page may load: what yardd lets through, checked again. */
 const pictured = (src: string | undefined) => (src && /^(https:\/\/|http:\/\/127\.0\.0\.1:)/.test(src) ? src : undefined);
 
-/** A person's (or an app's) picture; their initials when there is none, or it does not load. */
 export function SlackFace({ name, src, className = "" }: { name: string; src?: string; className?: string }) {
   const [broken, setBroken] = useState<string | null>(null);
   const url = pictured(src);
@@ -55,7 +44,6 @@ function ConversationFace({ c }: { c: SlackConversation }) {
   return <span className={`slack-face slack-face-${c.kind}`} aria-hidden="true">{c.kind === "mpim" ? c.name.split(",").length + 1 : "#"}</span>;
 }
 
-/** How far a load is: a bar, moving on its own while the total is not known. */
 export function SyncBar({ done, total }: { done: number; total: number }) {
   return (
     <span className={`slack-sync-bar ${total ? "" : "unknown"}`} role="progressbar" aria-label="Import progress" aria-valuemin={0} aria-valuemax={total || undefined} aria-valuenow={total ? done : undefined}>
@@ -92,10 +80,8 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
   const mine = slackMe(state);
   const me = mine?.userId ?? "";
   const connected = mine?.step === "ready";
-  // Through a host's Slack, only that host's agents can be called: it makes the mention.
   const from = state.slackFrom;
   const callable = callableAgents(from ? state.agents.filter((a) => a.id.startsWith(`${from}~`)) : state.agents, state.slack?.agentApps, team);
-  // The workspace's people, for @: asked once per connection.
   const [people, setPeople] = useState<SlackPerson[]>([]);
   useEffect(() => {
     let live = true;
@@ -103,19 +89,13 @@ export function SlackConversationPage({ state, actions, team, channel, thread, f
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connected, state.connected, team]);
   const mentionable = mentionablePeople(people);
-  // Files show and can be shared once his app may (an app approved before
-  // files were asked for says so on the Connectors page).
   const canFiles = connected && !!mine?.files;
   const fetchFile: FetchFile = (ts, id, thumb) => actions.slackFile(team, channel, ts, id, thumb);
   useEffect(() => {
     actions.slackLoad(team, channel);
-    // Reload when file access changes so stored placeholders can be resolved.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [team, channel, state.connected, canFiles]);
-  // Read up to the newest message shown, here and in Slack.
   const newest = page?.messages.filter(topLevel).at(-1)?.ts;
   useEffect(() => {
     if (!thread && !work && newest && conversation && newest > conversation.lastRead) actions.slackRead(team, channel, newest);
@@ -206,7 +186,6 @@ function ThreadPane({ state, actions, team, channel, ts, focus, workBar, me, con
   const page = state.slackPages[pageKey(team, channel, ts)];
   useEffect(() => {
     actions.slackLoad(team, channel, { thread: ts });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [team, channel, ts, canFiles]);
   return (
     <>
@@ -234,9 +213,7 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
   onThread?: (ts: string) => void;
   react(ts: string, name: string, add: boolean): Promise<{ error?: string }>;
   filter?: (m: SlackMessage) => boolean;
-  /** A thread: its first message stands apart from the replies. */
   thread?: boolean;
-  /** Fetches a file's bytes; none while his app may not read files. */
   file?: FetchFile;
   focus?: string;
 }) {
@@ -245,8 +222,6 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
   const last = messages.at(-1)?.ts;
   const first = messages[0]?.ts;
   const atBottom = useRef(true);
-  // New messages keep the view at the bottom when it was there; an older page
-  // added on top keeps the reader where they were.
   const height = useRef(0);
   useLayoutEffect(() => {
     const el = box.current;
@@ -270,7 +245,6 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
   const users = page?.users ?? {};
   const faces = page?.faces ?? {};
   const name = (m: SlackMessage) => users[m.user] || m.username || m.user || "Someone";
-  // On a touch screen a tap picks the message whose actions show.
   const [picked, setPicked] = useState<string | null>(null);
   return (
     <div
@@ -292,7 +266,6 @@ function MessageList({ page, me, onOlder, onThread, react, filter, thread, file,
       {messages.map((m, i) => {
         const prev = messages[i - 1];
         const day = !prev || new Date(Number(prev.ts) * 1000).toDateString() !== new Date(Number(m.ts) * 1000).toDateString();
-        // In a thread the first message is the one answered: the replies start a group of their own.
         const head = startsGroup(prev, m) || (!!thread && i === 1);
         return (
           <Fragment key={m.ts}>
@@ -310,7 +283,6 @@ function MessageRow({ m, focused, head, root, name, face, users, me, onThread, r
   m: SlackMessage;
   focused: boolean;
   head: boolean;
-  /** The message a thread answers, above its reply separator. */
   root: boolean;
   name: string;
   face?: string;
@@ -419,14 +391,8 @@ function MessageRow({ m, focused, head, root, name, face, users, me, onThread, r
   );
 }
 
-/** What a file is, in a word. */
 const fileWhat = (f: SlackFile) => (f.kind?.startsWith("image/") ? "Image" : f.kind?.startsWith("video/") ? "Video" : f.kind?.startsWith("audio/") ? "Audio" : "File");
 
-/** A file in a message. A picture shows itself (Slack's smaller copy, the
- *  whole one on a click); a video or a sound plays once asked for (its bytes
- *  come whole); anything else saves. Every one keeps its link to Slack. With
- *  no `fetch` (his app may not read files, or the message was kept before
- *  files could be fetched) it is that link only. */
 function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Promise<{ url?: string; mime?: string; error?: string }> }) {
   const what = fileWhat(f);
   const image = what === "Image";
@@ -446,8 +412,6 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
     return () => {
       live = false;
     };
-    // The file is the same for the life of its message.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f.id, f.kind, f.thumb, !!fetch]);
   const whole = async (): Promise<{ url?: string; mime?: string }> => {
     if (!fetch) return {};
@@ -470,7 +434,6 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
   };
   const play = async () => {
     const r = await whole();
-    // Drawn only as what it says it is: a video in a player, a picture as a picture.
     if (r.url && (r.mime?.startsWith("video/") || r.mime?.startsWith("audio/") || r.mime?.startsWith("image/"))) setFull(r.url);
   };
   const size = f.size ? humanSize(f.size) : "";
@@ -531,8 +494,6 @@ function FileView({ f, fetch }: { f: SlackFile; fetch?: (thumb: boolean) => Prom
   );
 }
 
-/** An attachment as Slack draws one: a coloured bar, then its author, title
- *  (a link when it has one), text, fields and footer. */
 function Attachment({ a, users }: { a: SlackAttachment; users: Record<string, string> }) {
   const color = a.color === "good" ? "var(--ok)" : a.color === "warning" ? "var(--warn)" : a.color === "danger" ? "var(--bad-ink)" : a.color && /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : undefined;
   const link = a.titleLink && /^https?:\/\//i.test(a.titleLink) ? a.titleLink : null;
@@ -587,10 +548,8 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
   agents: CallableAgent[];
   people: CallableAgent[];
   send(text: string, mentions: string[], people: string[]): Promise<{ error?: string }>;
-  /** Shares files with the text as their comment; none while his app may not. */
   upload?(files: File[], text: string, mentions: string[], people: string[]): Promise<{ error?: string }>;
 }) {
-  // Files waiting to go with the message.
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -611,8 +570,6 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
-  // The selection to restore once a picked handle or a format is in the box:
-  // placed right after the redraw, before the next key can land.
   const selectAfter = useRef<[number, number] | null>(null);
   useLayoutEffect(() => {
     const at = selectAfter.current;
@@ -621,25 +578,20 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
     box.current.focus();
     box.current.setSelectionRange(at[0], at[1]);
   }, [text]);
-  // The box grows with what is written, up to its CSS limit.
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
-  // The @ list: its highlighted row, and the text it was closed on by Escape
-  // (it stays closed until he types).
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState<string | null>(null);
-  // People he picked from the list: of two with one name, the picked one is meant.
   const [picked, setPicked] = useState<string[]>([]);
   const listId = useId();
   const query = agents.length || people.length ? mentionQuery(text, caret) : null;
   const suggestions = query === null || dismissed === text ? [] : suggestMentions(agents, people, query);
   const highlighted = Math.min(active, suggestions.length - 1);
   useEffect(() => setActive(0), [query, suggestions.length]);
-  // A long list scrolls to keep the highlighted row in sight.
   useEffect(() => {
     if (suggestions.length) document.getElementById(`${listId}-${highlighted}`)?.scrollIntoView({ block: "nearest" });
   }, [listId, highlighted, suggestions.length]);
@@ -662,7 +614,6 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
     const [start, end] = selection();
     edit(applyFormat(text, start, end, f));
   };
-  // The link form: its address, and the selection it will replace.
   const [link, setLink] = useState<{ url: string; label: string; start: number; end: number } | null>(null);
   const linkButton = useRef<HTMLButtonElement>(null);
   const openLink = () => {
@@ -706,7 +657,6 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
               aria-selected={i === highlighted}
               tabIndex={-1}
               className={`picker-item menu-item ${i === highlighted ? "active" : ""}`}
-              // Keep the caret in the box while the pick is made.
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => pick(a)}
             >
@@ -780,14 +730,12 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
           }}
           onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
           onPaste={(e) => {
-            // A copied picture or file is attached; copied text is pasted as text.
             const pasted = pastedFiles(e.clipboardData);
             if (!pasted.length) return;
             e.preventDefault();
             add(pasted);
           }}
           onKeyDown={(e) => {
-            // Slack's own keys for the marks.
             const mark = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey ? FORMATS.find((f) => f.keys === e.key.toLowerCase()) : undefined;
             if (mark) {
               e.preventDefault();
@@ -801,7 +749,6 @@ function SlackComposer({ placeholder, disabled, agents, people, send, upload }: 
             else if (k.do === "pick") pick(k.agent);
             else if (k.do === "send") void go();
             else {
-              // Only the list closes, not the thread pane or the drawer behind it.
               e.stopPropagation();
               setDismissed(text);
             }

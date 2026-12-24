@@ -1,10 +1,3 @@
-// Slack's message markup (mrkdwn) read into a small tree the page renders as
-// React elements, never HTML: the text is other people's, untrusted. Bold
-// (*x*), italics (_x_), strikes (~x~), inline code, code blocks, quotes (> at
-// a line's start), links (<url|label>, only http, https and mailto), mentions
-// of people, channels and groups, @here, and emoji shortcodes (a common few
-// drawn, the rest kept as :name:).
-
 export type SlackNode =
   | { t: "text"; text: string }
   | { t: "bold" | "italic" | "strike"; children: SlackNode[] }
@@ -12,9 +5,6 @@ export type SlackNode =
   | { t: "pre"; text: string }
   | { t: "quote"; children: SlackNode[] }
   | { t: "link"; href: string; children: SlackNode[] }
-  /** `user`: id, a name to show when the map has none; `channel`, `group`, `special`: label only.
-   *  `flat`: read out of the words a watched message carries (`@U0123`), not Slack's
-   *  own markup: a word that is no member's (`@WIP`) stays the word it was. */
   | { t: "mention"; kind: "user" | "channel" | "group" | "special"; id: string; label: string; flat?: boolean }
   | { t: "emoji"; name: string; char: string | null };
 
@@ -27,17 +17,14 @@ const EMOJI: Record<string, string> = {
   partying_face: "🥳", heart_eyes: "😍", see_no_evil: "🙈", facepalm: "🤦", shrug: "🤷", coffee: "☕", bug: "🐛", zap: "⚡",
 };
 
-/** An emoji shortcode's character, skin tone aside; null when not one of ours. */
 export function emojiChar(name: string): string | null {
   return EMOJI[name.replace(/::skin-tone-\d$/, "")] ?? null;
 }
 
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-/** Slack markup as nodes. */
 export function parseSlack(text: string): SlackNode[] {
   const out: SlackNode[] = [];
-  // Code blocks first: nothing inside them is markup.
   const parts = text.split("```");
   parts.forEach((part, i) => {
     if (i % 2 === 1 && i < parts.length - 1) {
@@ -50,7 +37,6 @@ export function parseSlack(text: string): SlackNode[] {
   return merge(out);
 }
 
-/** Lines starting with `>` (or `&gt;`) become quotes. */
 function blocks(text: string): SlackNode[] {
   const out: SlackNode[] = [];
   const lines = text.split("\n");
@@ -137,7 +123,6 @@ function inline(s: string): SlackNode[] {
   return out;
 }
 
-/** What is between `<` and `>`: a mention, a special, or a link. */
 function angle(inner: string): SlackNode {
   const bar = inner.indexOf("|");
   const target = bar < 0 ? inner : inner.slice(0, bar);
@@ -152,7 +137,6 @@ function angle(inner: string): SlackNode {
   return { t: "text", text: label || href };
 }
 
-/** Neighbouring text nodes as one. */
 function merge(nodes: SlackNode[]): SlackNode[] {
   const out: SlackNode[] = [];
   for (const n of nodes) {
@@ -163,27 +147,15 @@ function merge(nodes: SlackNode[]): SlackNode[] {
   return out;
 }
 
-/** One message in a watched channel's notice, as yardd framed it for the
- *  agent (`slack.rs` `watched_text`): the tags are its, the words are
- *  Slack's. */
 export interface WatchedMessage {
-  /** Who wrote it: a person's name, or an integration's. */
   from: string;
-  /** When, on his clock (`2026-12-01 15:34`), empty when unidentified. */
   at: string;
-  /** The Slack message's ts: the thread's key, and a stable React key. */
   ts: string;
-  /** A link Slack gave it (an alert's, say), when it has one. */
   link: string;
-  /** The same words came again this many times inside the window. */
   repeated: number;
-  /** Slack's markup. */
   text: string;
 }
 
-/** A watched channel's notice read back into its messages, and the line
- *  counting the ones too many to list; null when the text is not one (an
- *  owner's message, or a form this build does not know). */
 export function watchedNotice(text: string): { messages: WatchedMessage[]; more: string | null } | null {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   const messages: WatchedMessage[] = [];
@@ -192,9 +164,6 @@ export function watchedNotice(text: string): { messages: WatchedMessage[]; more:
   while (i < lines.length) {
     const open = /^<watched ((?:[a-z_]+="[^"]*")(?: [a-z_]+="[^"]*")*)>$/.exec(lines[i]);
     if (!open) {
-      // Only the counting line, and blank space, may sit outside the tags: a
-      // message of his own that happens to start with a word we know is not
-      // one of these.
       if (/^\(\d+ more messages in .* were not listed\.\)$/.test(lines[i])) more = lines[i];
       else if (lines[i].trim()) return null;
       i++;
@@ -225,14 +194,10 @@ export function watchedNotice(text: string): { messages: WatchedMessage[]; more:
   return messages.length ? { messages, more } : null;
 }
 
-/** A mention of a person by id, with the name we know for them: Slack shows
- *  `@Ana`, never `@U0123ABCD`, which is what the id reads as to anyone. */
 export function mentionName(id: string, label: string, names: Record<string, string> = {}): string {
   return names[id] || label || "someone";
 }
 
-/** A text split around the people it mentions: what he reads as it is, then
- *  each `<@U0123>` (`label`: Slack's own name for them, when it gave one). */
 export type MentionPart = { text: string } | { id: string; label: string };
 
 export function mentionParts(text: string): MentionPart[] {
@@ -247,15 +212,8 @@ export function mentionParts(text: string): MentionPart[] {
   return parts;
 }
 
-/** Slack's member id, as it survives yardd's flattening of a watched
- *  message: `@U0123ABCD`. A word that starts with U or W and goes on in
- *  capitals (`@WIP`, `@UTC`) is a candidate too: the page names one only
- *  when Slack does. */
 const FLAT_MEMBER = /(^|[\s(\[{])@([UW][A-Z0-9]{2,})(?![A-Za-z0-9_-])/g;
 
-/** A watched message's words with the people yardd flattened back as
- *  mentions (`flat`, so an unknown one stays the word it was). Code, links and
- *  quotes' words are as they are: a member's id inside them is text. */
 export function unflattenMentions(nodes: SlackNode[]): SlackNode[] {
   return nodes.flatMap((n) => {
     if (n.t !== "text") return "children" in n ? [{ ...n, children: unflattenMentions(n.children) }] : [n];
@@ -273,9 +231,6 @@ export function unflattenMentions(nodes: SlackNode[]): SlackNode[] {
   });
 }
 
-/** The members a text mentions, each once: the ids the thread asks yardd for
- *  names of (`slack.people`). `flat`: the text is a watched message's words,
- *  where yardd flattened Slack's own markup (`from_slack`). */
 export function mentionedIds(text: string, flat = false): string[] {
   const ids: string[] = [];
   for (const part of mentionParts(text)) if ("id" in part && !ids.includes(part.id)) ids.push(part.id);
@@ -283,7 +238,6 @@ export function mentionedIds(text: string, flat = false): string[] {
   return ids;
 }
 
-/** The text a message reads as in one line (previews, titles). */
 export function plainSlack(text: string, names: Record<string, string> = {}): string {
   const walk = (nodes: SlackNode[]): string =>
     nodes

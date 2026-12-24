@@ -1,6 +1,3 @@
-// The review page's model: a PR's hunks as chapters (from the written story,
-// or by folder until there is one), the session's moments grouped under them,
-// and the prompts the page sends to the session.
 import type { Item, ReviewChapter, ReviewData, ReviewHunk, ReviewMoment } from "./protocol";
 
 export interface Chapter {
@@ -12,14 +9,12 @@ export interface Chapter {
   cites: number[];
   add: number;
   del: number;
-  /** The earliest moment that wrote one of its hunks, for build order. */
   firstMoment: number | null;
 }
 
 const TESTS = /(^|\/)(tests?|__tests__|spec|fixtures?|testdata|e2e)\/|\.(test|spec)\.[a-z]+$|_test\.(go|py|rs)$|(^|\/)demo\.json$/i;
 const ROUTINE = /(^|\/)(Cargo\.lock|bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|go\.sum|Podfile\.lock)$|\.snap$/;
 
-/** Where a file goes when no story groups it: tests, routine, or its folder. */
 export function areaOf(file: string): { kind: ReviewChapter["kind"]; title: string } {
   if (TESTS.test(file)) return { kind: "tests", title: "Tests and fixtures" };
   if (ROUTINE.test(file)) return { kind: "routine", title: "Routine changes" };
@@ -44,16 +39,12 @@ function chapter(key: string, c: Omit<ReviewChapter, "hunks"> & { hunks: ReviewH
 
 const KIND_ORDER: Record<ReviewChapter["kind"], number> = { main: 0, tests: 1, routine: 2 };
 
-/** The chapters in story order: the story's own order for its main chapters,
- *  then tests, then routine. Without a story, folders by size. A story
- *  written for an older head still groups the hunks it knows by file. */
 export function chaptersOf(data: Pick<ReviewData, "hunks" | "story">): Chapter[] {
   const byId = new Map(data.hunks.map((h) => [h.id, h]));
   const placed = new Set<string>();
   const out: Chapter[] = [];
   const story = data.story;
   if (story) {
-    // Hunk ids move with the head, so a stale story is matched by file too.
     const fileChapter = new Map<string, number>();
     story.chapters.forEach((c, n) => c.hunks.forEach((id) => {
       const h = byId.get(id);
@@ -85,11 +76,9 @@ export function chaptersOf(data: Pick<ReviewData, "hunks" | "story">): Chapter[]
     if (!story) extra.sort((a, b) => b.add + b.del - (a.add + a.del));
     out.push(...extra);
   }
-  // Stable: main chapters keep their order, tests and routine go last.
   return out.map((c, n) => ({ c, n })).sort((a, b) => KIND_ORDER[a.c.kind] - KIND_ORDER[b.c.kind] || a.n - b.n).map(({ c }) => c);
 }
 
-/** The same chapters in the order the work happened. */
 export function buildOrder(chapters: Chapter[]): Chapter[] {
   return [...chapters].sort((a, b) => (a.firstMoment ?? Infinity) - (b.firstMoment ?? Infinity));
 }
@@ -99,10 +88,6 @@ export const REVIEW_MARK = "Review of PR #";
 export const AFTER_REVIEW = "after";
 export const EARLIER = "earlier";
 
-/** Which timeline group each moment is under: a chapter key, `after` for
- *  everything from the first message the review page sent, or `earlier`. A
- *  moment that wrote code goes with that code; a message, answer or commit
- *  with the next step that did; an attempt with the chapter of its file. */
 export function groupMoments(moments: ReviewMoment[], chapters: Chapter[]): Map<number, string> {
   const ofHunk = new Map<string, string>();
   for (const c of chapters) for (const h of c.hunks) ofHunk.set(h.id, c.key);
@@ -129,15 +114,12 @@ export function groupMoments(moments: ReviewMoment[], chapters: Chapter[]): Map<
   return out;
 }
 
-/** The moments worth a row: the owner's messages, commits, thrown-away
- *  attempts, anything a chapter cites, and everything after the review began. */
 export function shownMoment(m: ReviewMoment, cited: Set<number>, group: string | undefined): boolean {
   if (cited.has(m.id)) return true;
   if (group === AFTER_REVIEW) return m.kind !== "edit" && m.kind !== "test";
   return m.kind === "you" || m.kind === "commit" || m.kind === "attempt";
 }
 
-/** A timeline row's label: a few words, or what the review page sent. */
 export function momentLabel(m: Pick<ReviewMoment, "kind" | "label" | "text">): string {
   const text = m.text ?? m.label;
   if (m.kind === "you" && text.startsWith(REVIEW_MARK)) return /^[^\n]*, comments:/.test(text) ? "Your comments" : "Your question";
@@ -145,7 +127,6 @@ export function momentLabel(m: Pick<ReviewMoment, "kind" | "label" | "text">): s
   return shortLabel(m.label);
 }
 
-/** A short label: the first few words, for a timeline row. */
 export function shortLabel(text: string, words = 4): string {
   const flat = text.replace(/^\s*(Review of PR #\d+[^:]*:\s*)/, "").replace(/\s+/g, " ").trim();
   const parts = flat.split(" ");
@@ -164,14 +145,12 @@ function where(t: ReviewTarget): string {
   return `\`${t.file}\`${t.line ? ` line ${t.line}` : ""} ("${t.chapter}")`;
 }
 
-/** The prompt for Ask why. The session wrote the code, so it can say why. */
 export function questionPrompt(pr: number, t: ReviewTarget, question: string): string {
   const code = t.code ? `\n\n\`\`\`\n${t.code}\n\`\`\`` : "";
   const q = question.trim() || "Why this change?";
   return `${REVIEW_MARK}${pr}, a question on ${where(t)}:${code}\n\n${q}\n\nAnswer in at most two short sentences. Change nothing.`;
 }
 
-/** The prompt for one or more review comments, sent together. */
 export function commentPrompt(pr: number, comments: { target: ReviewTarget; text: string }[]): string {
   const list = comments.map((c, n) => {
     const code = c.target.code ? `\n   \`${c.target.code.trim()}\`` : "";
@@ -180,8 +159,6 @@ export function commentPrompt(pr: number, comments: { target: ReviewTarget; text
   return `${REVIEW_MARK}${pr}, comments:\n\n${list.join("\n")}\n\nAddress them, commit and push, then reply in at most two short sentences.`;
 }
 
-/** The session's answer to a message the review page sent: the first
- *  assistant text after that message, or nothing yet. */
 export function replyTo(items: Item[], sent: string): { state: "unsent" | "waiting" | "answered"; text?: string } {
   let at = -1;
   for (let n = items.length - 1; n >= 0; n--) {
@@ -214,7 +191,6 @@ export function rollup(data: Pick<ReviewData, "pr">): Rollup {
   };
 }
 
-/** A time for a timeline row: "7:42 PM". */
 export function clock(ms: number): string {
   if (!ms) return "";
   return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });

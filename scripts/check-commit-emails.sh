@@ -1,18 +1,6 @@
 #!/bin/bash
-# Fails when a commit names an email GitHub would credit to a stranger.
-#
-# GitHub links <username>@users.noreply.github.com to whoever owns that
-# username. An agent once made up "giovani@users.noreply.github.com" with
-# `git -c user.email=...`, and a stranger became a contributor on main.
-#
-#   scripts/check-commit-emails.sh --range <base>..<head>   # CI
-#   scripts/check-commit-emails.sh --install                # local commit hook
-#   <hooks>/commit-msg <message file>                       # what --install sets up
 set -euo pipefail
 
-# Known addresses, plus GitHub's <id>+<username> form: its numeric id is not
-# something one guesses, so other contributors need no entry here. Someone who
-# commits with a normal address gets added to this list.
 allowed() {
   case "$1" in
     riccog.25@gmail.com | giovaniif@users.noreply.github.com) return 0 ;;
@@ -22,7 +10,7 @@ allowed() {
 }
 
 bad=0
-check() { # <where> <role> <email>
+check() {
   local email
   email="$(printf '%s' "$3" | tr '[:upper:]' '[:lower:]')"
   allowed "$email" && return 0
@@ -30,7 +18,6 @@ check() { # <where> <role> <email>
   bad=1
 }
 
-# Reads a commit message on stdin, prints the email of each co-author line.
 coauthors() { sed -nE 's/^[[:space:]]*[Cc][Oo]-[Aa][Uu][Tt][Hh][Oo][Rr][Ee][Dd]-[Bb][Yy]:.*<([^>]*)>.*$/\1/p'; }
 
 ident_email() { git var "$1" | sed -E 's/^.*<([^>]*)>.*$/\1/'; }
@@ -42,7 +29,6 @@ case "${1:-}" in
       echo "$hook exists and is not this check; not replacing it" >&2
       exit 1
     fi
-    # A copy, not a link: every worktree shares it, whatever it has checked out.
     mkdir -p "$(dirname "$hook")"
     cp "$0" "$hook"
     chmod +x "$hook"

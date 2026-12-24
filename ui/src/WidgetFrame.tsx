@@ -1,6 +1,3 @@
-// A tool call's MCP Apps widget in the thread: the chart a Datadog query
-// draws, a table, a form. The HTML runs in a sandboxed frame (see widget.ts for
-// what it may do); this component is the host it talks to.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { WidgetRef } from "./protocol";
 import type { Actions } from "./store";
@@ -11,7 +8,6 @@ const START_HEIGHT = 180;
 export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; app: WidgetRef; actions: Actions }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  // Mounted only once near the screen: a long thread may hold many widgets.
   const [near, setNear] = useState(false);
   const [record, setRecord] = useState<WidgetRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +43,6 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
   useEffect(() => {
     if (!record || !source) return;
     const win = () => frame.current?.contentWindow ?? null;
-    // An opaque-origin frame can only be addressed with "*"; what it gets is its own data.
     const send = (msg: object) => win()?.postMessage({ jsonrpc: "2.0", ...msg }, "*");
     const env = (): HostEnv => ({
       maxWidth: box.current?.clientWidth ?? 600,
@@ -59,10 +54,8 @@ export function WidgetFrame({ sessionId, app, actions }: { sessionId: string; ap
     let pending = 0;
     let lastCall = Promise.resolve();
     const allowNotionEmbed = notionPanel && notionConsent;
-    // Notion may start its embed handshake while reporting the initial load.
     const limit = allowNotionEmbed ? 3 : 1;
     const onMessage = (e: MessageEvent) => {
-      // Only this widget's own frame; never another frame or window.
       if (!win() || e.source !== win() || e.origin !== "null") return;
       const msg = e.data;
       const step = route(msg, env(), heightNow);

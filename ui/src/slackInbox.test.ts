@@ -2,8 +2,6 @@ import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackConversation, SlackMessage } from "./protocol";
 import { applyFormat, applyLink, applyMessage, callableAgents, calledAgents, composerKey, initials, linkUrl, mateOfDm, mateOfSlackRoute, mentionablePeople, mentionedPeople, mentionQuery, mergePage, pageKey, slackImportConversations, startsGroup, suggestAgents, suggestMentions, withoutMateDms } from "./slackInbox";
 import { initial, parseHash, reduce, routeHash } from "./store";
-// The same cases yardd's `mention_handle` is tested on: the box must say a
-// message calls an agent exactly when yardd will make it a mention.
 import handleCalls from "../../crates/yardd/src/slack/handle-calls.json";
 
 const msg = (ts: string, extra: Partial<SlackMessage> = {}): SlackMessage => ({ ts, user: "U1", text: `m${ts}`, edited: false, deleted: false, replyCount: 0, reactions: [], files: [], ...extra });
@@ -13,12 +11,10 @@ describe("the Slack inbox's pages", () => {
   test("merge by ts, oldest first; Load older sets whether more is left", () => {
     let p = mergePage(undefined, [msg("3"), msg("4")], { U1: "Ana" }, true, false);
     expect(p.messages.map((m) => m.ts)).toEqual(["3", "4"]);
-    // A page that was only waiting (Loading…) takes its first answer's `more`.
     expect(mergePage({ messages: [], users: {}, faces: {}, more: false, loading: true }, [msg("3")], {}, true, false).more).toBe(true);
     p = mergePage(p, [msg("1"), msg("2")], {}, false, true);
     expect(p.messages.map((m) => m.ts)).toEqual(["1", "2", "3", "4"]);
     expect(p.more).toBe(false);
-    // Reopened: the newest page again keeps what was loaded and known.
     p = mergePage(p, [msg("3"), msg("4", { text: "edited" })], {}, true, false);
     expect(p.messages.map((m) => m.text)).toEqual(["m1", "m2", "m3", "edited"]);
     expect(p.more).toBe(false);
@@ -36,7 +32,6 @@ describe("the Slack inbox's pages", () => {
     next = applyMessage(next, "T", "D1", msg("2", { replyCount: 2 }), {});
     expect(next[pageKey("T", "D1")].messages[1].replyCount).toBe(2);
     expect(next[pageKey("T", "D1", "2")].messages[0].replyCount).toBe(2);
-    // A reply also sent to the conversation shows there too; an unloaded conversation stays unloaded.
     next = applyMessage(next, "T", "D1", msg("5", { threadTs: "2", subtype: "thread_broadcast" }), {});
     expect(next[pageKey("T", "D1")].messages.map((m) => m.ts)).toEqual(["1", "2", "5"]);
     expect(applyMessage(next, "T", "D9", msg("6"), {})).toBe(next);
@@ -77,9 +72,7 @@ describe("calling an agent from the reply box", () => {
     ];
     const apps = {
       g1: app({ handle: "reviewer", botUser: "UAGENT" }),
-      // An agent's app on the server, listed by the hub under its prefixed id.
       "h1~g2": app({ handle: "far", botUser: "UAGENT2" }),
-      // An older host says no bot user: yardd could not make it a mention.
       "h2~g3": app({ handle: "old-host", botUser: undefined }),
       g4: app({ handle: "elsewhere", teamId: "T9" }),
       g5: app({ handle: "halfway", step: "appToken" }),
@@ -100,22 +93,16 @@ describe("calling an agent from the reply box", () => {
   test("keys work the list like Slack's own picker", () => {
     const key = (k: string, extra: { shiftKey?: boolean; composing?: boolean } = {}) => ({ key: k, shiftKey: false, composing: false, ...extra });
     const two = agents;
-    // Up and down move the highlight, round the ends.
     expect(composerKey(key("ArrowDown"), two, 0, "")).toEqual({ do: "move", to: 1 });
     expect(composerKey(key("ArrowDown"), two, 1, "")).toEqual({ do: "move", to: 0 });
     expect(composerKey(key("ArrowUp"), two, 0, "")).toEqual({ do: "move", to: 1 });
-    // Enter or Tab writes the highlighted one: a bare @ is not sent.
     expect(composerKey(key("Enter"), two, 1, "")).toEqual({ do: "pick", agent: two[1] });
     expect(composerKey(key("Tab"), two, 0, "")).toEqual({ do: "pick", agent: two[0] });
     expect(composerKey(key("Enter"), [two[0]], 0, "rev")).toEqual({ do: "pick", agent: two[0] });
-    // Escape closes the list, sending nothing.
     expect(composerKey(key("Escape"), two, 0, "")).toEqual({ do: "close" });
-    // The handle typed in full is a complete mention: Enter sends it.
     expect(composerKey(key("Enter"), [two[0]], 0, "reviewer")).toEqual({ do: "send" });
-    // No list: Enter sends, the other keys are the box's own.
     expect(composerKey(key("Enter"), [], 0, null)).toEqual({ do: "send" });
     for (const k of ["ArrowDown", "ArrowUp", "Tab", "Escape"]) expect(composerKey(key(k), [], 0, null)).toBeNull();
-    // Shift+Enter is a new line and an IME's Enter its own, list or not.
     expect(composerKey(key("Enter", { shiftKey: true }), two, 0, "")).toBeNull();
     expect(composerKey(key("Enter", { shiftKey: true }), [], 0, null)).toBeNull();
     expect(composerKey(key("Enter", { composing: true }), two, 0, "")).toBeNull();
@@ -223,12 +210,10 @@ describe("his Slack from another device", () => {
     expect(s.slackInbox.map((c) => c.id)).toEqual(["D1"]);
     s = server(s, { op: "slack.inbox", hostId: "h1", conversations: [conv("D1"), conv("D2")] });
     expect(s.slackInbox).toHaveLength(2);
-    // Its pages are taken from that host only.
     s = server(s, { op: "slack.inbox.messages", hostId: "h1", team: "T", channel: "D1", messages: [msg("1")], users: {}, more: false });
     expect(s.slackPages[pageKey("T", "D1")].messages).toHaveLength(1);
     s = server(s, { op: "slack.inbox.messages", team: "T", channel: "D2", messages: [msg("1")], users: {}, more: false });
     expect(s.slackPages[pageKey("T", "D2")]).toBeUndefined();
-    // Connected here too: this yardd's own is shown, and the other's pages go.
     s = server(s, { op: "slack", slack: view(ready, { h1: { me: ready } }) });
     expect(s.slackFrom).toBeNull();
     expect(s.slackInbox).toEqual([]);
@@ -255,7 +240,6 @@ describe("a mate's Slack DM", () => {
 
   test("is the mate whose bot it is with, when their messages are shared", () => {
     expect(mateOfDm(dm("D1", "UBOT1"), agents, apps)).toBe("g1");
-    // Another workspace's DM with the same bot id, a person, an older yardd's app (no sync said).
     expect(mateOfDm(dm("D2", "UBOT1", "T2"), agents, apps)).toBeUndefined();
     expect(mateOfDm(dm("D3", "UANA"), agents, apps)).toBeUndefined();
     expect(mateOfDm(dm("D4", "UBOT2"), agents, apps)).toBeUndefined();

@@ -1,13 +1,3 @@
-//! Crew shell: a window on yardd's UI.
-//!
-//! The shell holds no agent state. It starts yardd if nothing is listening,
-//! then loads yardd's page. yardd is not a child that dies with the window:
-//! sessions keep running after the app is closed.
-//!
-//! The .app carries a release yardd, the compiled Claude sidecar and the UI
-//! under `Contents/Resources/yard` (see app/build.sh). Run from the repo with
-//! `cargo run` and those are absent, so it falls back to the repo's builds.
-
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::{
@@ -39,16 +29,12 @@ mod instance;
 #[cfg(any(target_os = "macos", all(unix, test)))]
 mod relaunch;
 
-/// Keep in step with `DEFAULT_PORT` in crates/yardd/src/main.rs.
 const DEFAULT_PORT: u16 = 47717;
 
-/// The build id of the yardd bundled with this shell; app/build.sh stamps
-/// both with the same one.
 const BUILD_ID: &str = env!("YARD_BUILD_ID");
 
 const OLDER_DAEMON: &str = "an older daemon is running, quit it to update";
 
-/// How often a running app looks for a new release, after the check at launch.
 const UPDATE_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
 
 const CHECK_UPDATES: &str = "check-updates";
@@ -56,32 +42,22 @@ const OPEN_SETTINGS: &str = "open-settings";
 const IMPORT_SESSIONS: &str = "import-sessions";
 const OPEN_NAVIGATION: &str = "open-navigation";
 
-/// One update check at a time: the timer's and the menu's would otherwise
-/// download the same release twice.
 static CHECKING: AtomicBool = AtomicBool::new(false);
-/// The menu and the page can both confirm Restart while yardd is stopping.
 static RESTARTING: AtomicBool = AtomicBool::new(false);
 
-/// The release found by the last check, until the restart into it.
 static FOUND: Mutex<Option<Found>> = Mutex::new(None);
 
-/// The page's "What's new" and "Restart" (or "Update") on its update notice.
 const UPDATE_ACTION: &str = "crew:update-action";
 
-/// Notes longer than this end with a pointer to the release page: the
-/// dialog grows with its text.
 const NOTES_MAX: usize = 1800;
 
 #[derive(Clone)]
 struct Found {
     version: String,
     notes: String,
-    /// None once it is installed over this copy: a restart runs it.
     update: Option<Update>,
 }
 
-/// WebKit chooses a collision-free destination when the download starts, but
-/// its Finished event on macOS carries no path. Keep it by URL until then.
 #[derive(Default)]
 struct DownloadPaths(Mutex<HashMap<Url, Option<PathBuf>>>);
 
@@ -91,8 +67,6 @@ impl DownloadPaths {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .entry(url)
-            // Finished names only the URL. Two in flight for one URL are
-            // ambiguous, so never guess which of their paths to reveal.
             .and_modify(|saved| *saved = None)
             .or_insert_with(|| Some(destination.to_path_buf()));
     }
@@ -103,10 +77,8 @@ impl DownloadPaths {
     }
 }
 
-/// "Check for Updates…", which says what a check found.
 struct UpdateMenuItem(MenuItem<Wry>);
 
-/// `CREW_PORT` lets a second copy run next to the real one.
 fn port() -> u16 {
     std::env::var("CREW_PORT")
         .ok()
@@ -114,8 +86,6 @@ fn port() -> u16 {
         .unwrap_or(DEFAULT_PORT)
 }
 
-/// What to start: the yardd binary, the folder it serves `ui/dist` from, and
-/// the compiled sidecar (None: yardd runs the TypeScript one with Bun).
 struct Daemon {
     binary: PathBuf,
     root: PathBuf,
@@ -131,7 +101,6 @@ fn bundled(resources: &Path) -> Option<Daemon> {
 }
 
 fn from_repo() -> Result<Daemon, String> {
-    // app/src-tauri -> repo root
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let binary = ["target/release/yardd", "target/debug/yardd"]
         .iter()
@@ -141,15 +110,11 @@ fn from_repo() -> Result<Daemon, String> {
     Ok(Daemon { binary, root, sidecar: None })
 }
 
-/// yardd's `/health` body, or None if nothing or something else answers.
-/// A bare TCP connect is not enough: another program can hold the port
-/// (LocalStack did, on 4517).
 fn health(port: u16) -> Option<String> {
     let body = get(port, "/health")?;
     body.starts_with("yardd ").then_some(body)
 }
 
-/// A page's body from the yardd on `port`, if it answers 200.
 fn get(port: u16, path: &str) -> Option<String> {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     let mut stream = TcpStream::connect_timeout(&addr, Duration::from_millis(300)).ok()?;
@@ -165,10 +130,6 @@ fn get(port: u16, path: &str) -> Option<String> {
     Some(response.split_once("\r\n\r\n")?.1.trim().to_string())
 }
 
-/// What restarting the running yardd does to its work, in the restart
-/// question. A yardd that runs its engines and terminals in a keeper
-/// (`/live` says `keeper`) hands them to the next one; an older one, or one
-/// without a keeper, takes a running turn down with it.
 fn restart_effect(port: u16) -> &'static str {
     if get(port, "/live").as_deref() == Some("keeper") {
         "Sessions, running turns and terminals carry on."
@@ -177,13 +138,10 @@ fn restart_effect(port: u16) -> &'static str {
     }
 }
 
-/// `yardd <version> <build id>`. A yardd from before build ids has none.
 fn build_of(health: &str) -> Option<&str> {
     health.split_whitespace().nth(2)
 }
 
-/// Apps opened from Finder get a bare PATH with no `codex` or `claude`.
-/// Ask the user's login shell for theirs.
 fn login_path() -> Option<String> {
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
     let out = Command::new(shell)
@@ -196,7 +154,6 @@ fn login_path() -> Option<String> {
 }
 
 fn start_yardd(daemon: &Daemon, port: u16) -> Result<(), String> {
-    // A test copy with its own data folder logs there, not in ~/.yard.
     let data_dir = std::env::var("YARD_DATA_DIR").ok().filter(|d| !d.is_empty());
     let log_dir = match &data_dir {
         Some(dir) => PathBuf::from(dir),
@@ -227,13 +184,11 @@ fn start_yardd(daemon: &Daemon, port: u16) -> Result<(), String> {
     if let Some(path) = login_path() {
         cmd.env("PATH", path);
     }
-    // Do not hand a parent Claude Code session's markers down to agents.
     for (key, _) in std::env::vars() {
         if key == "CLAUDECODE" || key.starts_with("CLAUDE_CODE_") || key.starts_with("CLAUDE_AGENT_SDK") {
             cmd.env_remove(key);
         }
     }
-    // Spawned and not waited on: yardd outlives this process on purpose.
     cmd.spawn().map_err(|e| format!("could not start yardd: {e}"))?;
 
     let deadline = Instant::now() + Duration::from_secs(10);
@@ -246,8 +201,6 @@ fn start_yardd(daemon: &Daemon, port: u16) -> Result<(), String> {
     Err(format!("yardd did not start listening within 10 seconds. See {}", log_dir.join("yardd.log").display()))
 }
 
-/// Stops the yardd listening on `port` and waits for the port to free up.
-/// yardd flushes its log on SIGTERM; sessions come back when it starts again.
 fn stop_yardd(port: u16) -> Result<(), String> {
     let out = Command::new("/usr/sbin/lsof")
         .args(["-nP", "-t", &format!("-iTCP:{port}"), "-sTCP:LISTEN"])
@@ -268,9 +221,6 @@ fn stop_yardd(port: u16) -> Result<(), String> {
     Err(format!("yardd on port {port} did not stop"))
 }
 
-/// Restarts the app, and the background yardd with it, so both run the
-/// installed version: sessions come back; running turns and terminals go on
-/// in the keeper, which the stop leaves alone (it is not on the port).
 fn restart_now(app: &AppHandle, port: u16) {
     if RESTARTING.swap(true, Ordering::SeqCst) {
         return;
@@ -278,8 +228,6 @@ fn restart_now(app: &AppHandle, port: u16) {
     if let Err(e) = stop_yardd(port) {
         eprintln!("crew: {e}");
     }
-    // The stopped yardd was the last thing using the bundle's paths, so an
-    // app still in its Switchyard folder takes its name now.
     #[cfg(target_os = "macos")]
     {
         if let Some((from, to)) = pending_rename() {
@@ -288,8 +236,6 @@ fn restart_now(app: &AppHandle, port: u16) {
                 return;
             }
         }
-        // A legacy bundle the app cannot rename can still reopen from its
-        // existing path, such as after an administrator-authorized update.
         if let Some(bundle) = tauri::process::current_binary(&app.env())
             .ok().as_deref().and_then(bundle_name::bundle_of)
         {
@@ -305,8 +251,6 @@ fn restart_now(app: &AppHandle, port: u16) {
     app.restart();
 }
 
-/// The rename a packaged app still owes its folder (`bundle_name`): the old
-/// bundle and the Crew.app it becomes.
 fn pending_rename() -> Option<(PathBuf, PathBuf)> {
     if !cfg!(target_os = "macos") {
         return None;
@@ -324,9 +268,6 @@ fn pending_rename() -> Option<(PathBuf, PathBuf)> {
     }
 }
 
-/// A yardd started from inside `bundle` serves its UI and starts engines from
-/// paths in it; renaming the folder under it would break both. Unsure counts
-/// as yes.
 #[cfg(target_os = "macos")]
 fn yardd_runs_from(bundle: &Path, port: u16) -> bool {
     if health(port).is_none() {
@@ -345,8 +286,6 @@ fn yardd_runs_from(bundle: &Path, port: u16) -> bool {
     })
 }
 
-/// Renames the bundle and opens the renamed copy. False leaves this process
-/// running as it was (the folder needs an administrator, or the open failed).
 #[cfg(target_os = "macos")]
 fn rename_and_relaunch(from: &Path, to: &Path) -> bool {
     if let Err(e) = bundle_name::rename(from, to) {
@@ -363,7 +302,6 @@ fn rename_and_relaunch(from: &Path, to: &Path) -> bool {
     }
 }
 
-/// Asked first: the message says what happens to running turns (`restart_effect`).
 fn ask_restart(app: &AppHandle, port: u16, message: String) {
     let handle = app.clone();
     app.dialog()
@@ -390,8 +328,6 @@ fn set_found(app: &AppHandle, found: Option<Found>) {
     show_update(app);
 }
 
-/// Says what a check found where the user looks, without a dialog or
-/// taking focus: the app menu's item, and a notice on the page.
 fn show_update(app: &AppHandle) {
     let found = found();
     if let Some(item) = app.try_state::<UpdateMenuItem>() {
@@ -408,18 +344,10 @@ fn show_update(app: &AppHandle) {
     }
 }
 
-/// The left sidebar is a macOS sidebar material behind the page, so it reads
-/// as glass over whatever is behind the window, the way the system's own
-/// sidebars do. The page leaves the sidebar clear (`.glass`, set from
-/// `__CREW_GLASS__`) and paints everything else itself, so the rest of
-/// the app looks the same; platforms without the material never get the flag
-/// and keep the page's colour.
 #[cfg(target_os = "macos")]
 fn sidebar_glass(window: Option<&tauri::WebviewWindow>) {
     let Some(window) = window else { return };
     if let Err(e) = window_vibrancy::apply_vibrancy(window, window_vibrancy::NSVisualEffectMaterial::Sidebar, None, None) {
-        // A page left clear over an opaque window is still readable: the
-        // sidebar keeps its own tint, without the blur.
         eprintln!("crew: could not put the sidebar material behind the page: {e}");
     }
 }
@@ -427,12 +355,8 @@ fn sidebar_glass(window: Option<&tauri::WebviewWindow>) {
 #[cfg(not(target_os = "macos"))]
 fn sidebar_glass(_window: Option<&tauri::WebviewWindow>) {}
 
-/// The page reads `window.__CREW_UPDATE__` when it starts and hears
-/// `crew:update` after. Only this window sets them, so a browser on
-/// the same yardd never shows the notice.
 fn tell_page(window: &tauri::WebviewWindow, found: Option<&Found>) {
     let state = match found {
-        // The version comes from latest.json: JSON-encoded, never spliced in raw.
         Some(f) => serde_json::json!({ "version": f.version, "ready": f.update.is_none() }),
         None => serde_json::Value::Null,
     };
@@ -445,7 +369,6 @@ fn tell_page(window: &tauri::WebviewWindow, found: Option<&Found>) {
     }
 }
 
-/// A CHANGELOG section as plain text for a native dialog.
 fn plain_notes(markdown: &str) -> String {
     let mut out = String::new();
     for line in markdown.lines() {
@@ -457,7 +380,6 @@ fn plain_notes(markdown: &str) -> String {
             text = text.trim_start_matches('#').trim().to_string();
         }
         text = text.replace("**", "").replace('`', "");
-        // [label](url) -> label
         let mut from = 0;
         while let Some(open) = text[from..].find('[').map(|i| from + i) {
             let Some(end) = text[open..].find(']').map(|i| open + i) else { break };
@@ -469,7 +391,6 @@ fn plain_notes(markdown: &str) -> String {
             text = format!("{}{}{}", &text[..open], &text[open + 1..end], &text[close + 1..]);
             from = end - 1;
         }
-        // One blank line between paragraphs at most, none at the start.
         if text.is_empty() && (out.is_empty() || out.ends_with("\n\n")) {
             continue;
         }
@@ -485,8 +406,6 @@ fn plain_notes(markdown: &str) -> String {
     format!("{cut}\n…and more in the release notes on GitHub.")
 }
 
-/// The one window an update shows: its notes, then Install and Restart or
-/// Later. A release that is not downloaded yet is installed first.
 fn show_notes(app: &AppHandle, port: u16, found: Found) {
     let current = app.package_info().version.to_string();
     let notes = match plain_notes(&found.notes) {
@@ -512,19 +431,15 @@ fn show_notes(app: &AppHandle, port: u16, found: Found) {
         });
 }
 
-/// Waits for a running check: a background download of the same release
-/// must finish, not race a second one.
 async fn take_check() {
     while CHECKING.swap(true, Ordering::SeqCst) {
         tokio::time::sleep(Duration::from_millis(250)).await;
     }
 }
 
-/// Downloads and installs `found`, unless that already happened.
 async fn install_found(app: &AppHandle, found: Found) -> Result<(), String> {
     let Some(update) = found.update.clone() else { return Ok(()) };
     take_check().await;
-    // The background check may have installed it while this one waited.
     let result = if found_is_installed(&found.version) {
         Ok(())
     } else {
@@ -551,10 +466,6 @@ fn found_from(update: Update) -> Found {
     Found { version: update.version.clone(), notes: update.body.clone().unwrap_or_default(), update: Some(update) }
 }
 
-/// The timer's check: a newer release is downloaded and installed in place
-/// with no dialog; the menu item and the page's notice then offer the
-/// restart. Only for the packaged app: a build run from the repo has
-/// nothing to replace.
 async fn check_in_background(app: &AppHandle) -> Result<(), String> {
     if CHECKING.swap(true, Ordering::SeqCst) {
         return Ok(());
@@ -567,7 +478,6 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
             return Ok(());
         }
         let found = found_from(update.clone());
-        // If the download fails, the menu and the notice still offer it.
         set_found(app, Some(found.clone()));
         eprintln!("crew: installing {}", found.version);
         update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
@@ -579,9 +489,6 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
     result
 }
 
-/// The menu item: exactly one answer. A release already found gets its
-/// notes window; otherwise a check, after any running one, answers "latest
-/// version" or with the notes window.
 async fn check_when_asked(app: &AppHandle, port: u16) {
     take_check().await;
     let result = match found() {
@@ -664,14 +571,10 @@ mod tests {
     }
 }
 
-/// Make sure our yardd is serving `port`. Returns a problem for the title.
 fn ensure_yardd(resources: Option<PathBuf>, port: u16) -> Option<String> {
-    // CREW_BUILD_ID stands in for the bundled id, to test a mismatch
-    // without a second build.
     let expected = std::env::var("CREW_BUILD_ID").unwrap_or_else(|_| BUILD_ID.to_string());
     match health(port) {
         Some(body) if build_of(&body) == Some(expected.as_str()) => None,
-        // It may hold live sessions: never stop it, just say so.
         Some(body) => {
             eprintln!("crew: port {port} has `{body}`, this app bundles build {expected}");
             Some(OLDER_DAEMON.to_string())
@@ -686,9 +589,6 @@ fn ensure_yardd(resources: Option<PathBuf>, port: u16) -> Option<String> {
     }
 }
 
-/// Links the page opens in a new tab (sign-in pages, pull requests,
-/// notifications) go to the default browser. WebKit drops them otherwise:
-/// the window has no tabs to put them in.
 fn open_outside(url: &Url) {
     if !matches!(url.scheme(), "http" | "https") {
         eprintln!("crew: not opening {}: only web links leave the app", url.scheme());
@@ -699,7 +599,6 @@ fn open_outside(url: &Url) {
     }
 }
 
-/// Keep infrequent navigation in the Mac app menu, beside the standard items.
 fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::default(app)?;
     let check = MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?;
@@ -718,8 +617,6 @@ fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 }
 
 fn main() {
-    // LaunchServices normally activates the running app. If it starts another
-    // process anyway, quit before it can touch yardd or create a second window.
     #[cfg(target_os = "macos")]
     let _instance = match std::env::home_dir()
         .ok_or_else(|| std::io::Error::other("home directory unavailable"))
@@ -733,9 +630,6 @@ fn main() {
         }
     };
 
-    // An app updated in place from Switchyard keeps the old folder, and macOS
-    // names it after the folder. With no yardd running from inside it, it is
-    // renamed and opened again as Crew.app; otherwise the restart does it.
     #[cfg(target_os = "macos")]
     if let Some((from, to)) = pending_rename() {
         if !yardd_runs_from(&from, port()) && rename_and_relaunch(&from, &to) {
@@ -759,7 +653,6 @@ fn main() {
                     let _ = window.show();
                     let _ = window.unminimize();
                     let _ = window.set_focus();
-                    // Fixed menu destinations, never agent or session text.
                     let destination = serde_json::to_string(destination).expect("static destination");
                     let script = format!("window.dispatchEvent(new CustomEvent('crew:navigate', {{ detail: {destination} }}))");
                     if let Err(e) = window.eval(&script) {
@@ -799,15 +692,10 @@ fn main() {
                 let builder = builder.initialization_script(
                     "window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;",
                 );
-                // The matching page leaves space for the lights before it
-                // paints. Keep the native title bar with an older daemon or
-                // when the title needs to show a startup error.
                 if problem.is_none() {
                     builder
                         .title_bar_style(tauri::TitleBarStyle::Overlay)
                         .hidden_title(true)
-                        // Give the controls an inset at the rounded corner.
-                        // The page reserves 38 points in .titlebar-drag.
                         .traffic_light_position(tauri::LogicalPosition::new(16.0, 20.0))
                         .initialization_script("window.__CREW_MAC_OVERLAY__ = true;")
                 } else {
@@ -815,12 +703,8 @@ fn main() {
                 }
             };
             builder
-                // The sidebar material is behind the page: what the page leaves
-                // clear shows it, and everything else paints its own colour.
                 .transparent(cfg!(target_os = "macos"))
                 .title(title)
-                // A reload, or yardd restarting, loads a page that has not
-                // heard about an update found earlier.
                 .on_page_load(|window, payload| {
                     if payload.event() == PageLoadEvent::Finished {
                         tell_page(&window, found().as_ref());
@@ -828,23 +712,11 @@ fn main() {
                 })
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(900.0, 600.0)
-                // Tauri's own file-drop handler would swallow drops, and the
-                // composer attaches files through the page's HTML5 drop events.
                 .disable_drag_drop_handler()
                 .on_new_window(|url, _| {
                     open_outside(&url);
                     NewWindowResponse::Deny
                 })
-                // Dictation and voice mode: WebKit asks the host app before
-                // the page opens the microphone. The window shows yardd's
-                // page (links leave for the browser above), so the microphone
-                // is granted without a WebKit prompt on top of macOS's own.
-                // Without a handler wry grants every capture request; the
-                // camera, which nothing uses, is now refused.
-                // A file an agent linked downloads from yardd's page as a
-                // blob. Without a handler wry cancels every download; with
-                // one, WebKit saves it to ~/Downloads under a free name, and
-                // Finder shows it, since the window has no download list.
                 .on_download(move |_, event| {
                     match event {
                         DownloadEvent::Requested { url, destination } => downloads.requested(url, destination),
@@ -871,8 +743,6 @@ fn main() {
             }
 
             if packaged {
-                // The app was updated while an older yardd kept running (the
-                // restart was put off, or this is the first update-aware build).
                 if problem.as_deref() == Some(OLDER_DAEMON) {
                     ask_restart(
                         app.handle(),

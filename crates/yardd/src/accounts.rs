@@ -1,14 +1,3 @@
-//! Accounts: more than one login per engine on this host. Each engine has a
-//! Default account (the login the CLI already has, run with the environment
-//! yardd was started in) plus added ones, each with its own config folder
-//! under `<data dir>/accounts/<id>`: `CLAUDE_CONFIG_DIR` for Claude Code,
-//! `CODEX_HOME` for Codex, `XDG_DATA_HOME` for OpenCode (its logins and
-//! sessions live in `opencode/` there; its config stays the user's), `GROK_HOME`
-//! for Grok, `GEMINI_CLI_HOME` for Gemini (`.gemini/` inside), and for
-//! Antigravity `GEMINI_HOME` plus `agy acp --gemini-dir` (see
-//! `acp::agent_command`). yardd never reads what is in those folders; the
-//! CLIs keep their own login files there. Saved in `accounts.json`.
-
 use std::{
     path::PathBuf,
     sync::Mutex,
@@ -18,7 +7,6 @@ use anyhow::{bail, Context, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-/// The account id of an engine's own, unchanged login.
 pub const DEFAULT: &str = "default";
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -28,15 +16,9 @@ pub struct Account {
     pub name: String,
 }
 
-/// Why an account cannot be removed yet, naming the sessions on it: the
-/// user has to find and delete them, and an archived one is not in the
-/// sidebar. `sessions` are (title, archived) pairs.
 pub fn in_use(sessions: &[(String, bool)]) -> String {
-    // Archived ones first: they are the ones the user cannot see, so they
-    // must not fall under "N more".
     let mut sessions = sessions.to_vec();
     sessions.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    // A title can be a whole first message; the banner has one line.
     let name = |(title, archived): &(String, bool)| {
         let short: String = if title.chars().count() > 50 { title.chars().take(49).collect::<String>() + "…" } else { title.clone() };
         format!("\"{short}\"{}", if *archived { " (archived)" } else { "" })
@@ -62,17 +44,12 @@ pub struct Accounts {
     list: Mutex<Vec<Account>>,
 }
 
-/// The variable that points an engine's CLI at an account's folder.
 pub fn env_var(engine: &str) -> &'static str {
     match engine {
         "codex" => "CODEX_HOME",
-        // OpenCode has no variable of its own for this. Commands its agent
-        // runs see the moved data folder too.
         "opencode" => "XDG_DATA_HOME",
         "grok" => "GROK_HOME",
         "gemini" => "GEMINI_CLI_HOME",
-        // Not enough alone: agy also takes the folder as flags
-        // (`acp::agent_command`).
         "antigravity" => "GEMINI_HOME",
         _ => "CLAUDE_CONFIG_DIR",
     }
@@ -91,7 +68,6 @@ impl Accounts {
         Accounts { dir: data.join("accounts"), file, list: Mutex::new(list) }
     }
 
-    /// The added accounts, for the UI. Default is implicit.
     pub fn list(&self) -> Value {
         json!(*self.list.lock().unwrap())
     }
@@ -100,7 +76,6 @@ impl Accounts {
         self.list.lock().unwrap().clone()
     }
 
-    /// Whether `account` is a real choice for `engine`: Default always is.
     pub fn check(&self, engine: &str, account: &str) -> Result<()> {
         if account == DEFAULT || self.list.lock().unwrap().iter().any(|a| a.id == account && a.engine == engine) {
             return Ok(());
@@ -108,8 +83,6 @@ impl Accounts {
         bail!("no such {engine} account `{account}` on this host")
     }
 
-    /// The folder to run an engine's CLI in for `account`, or `None` for
-    /// Default, which runs with yardd's own environment.
     pub fn config_dir(&self, engine: &str, account: &str) -> Result<Option<PathBuf>> {
         if account == DEFAULT {
             return Ok(None);
@@ -141,13 +114,11 @@ impl Accounts {
         Ok(account)
     }
 
-    /// Forget the account and delete its folder, and with it its login.
     pub fn remove(&self, id: &str) -> Result<Account> {
         let mut list = self.list.lock().unwrap();
         let i = list.iter().position(|a| a.id == id).context("no such account")?;
         let account = list.remove(i);
         self.save(&list)?;
-        // Ids are `a<hex>`, so this can only be a folder yardd made.
         let _ = std::fs::remove_dir_all(self.dir.join(&account.id));
         Ok(account)
     }

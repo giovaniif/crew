@@ -13,7 +13,6 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
   variant?: string;
 }) {
   const depth = useContext(Depth);
-  // Archived rows retain their own action menus, which open above this list.
   const layer = (variant === "archived-popover" ? 36 : 60) + depth * 2;
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -63,7 +62,6 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
     resize.observe(el);
     window.addEventListener("resize", position);
     const onScroll = (event: Event) => {
-      // A menu belongs to a single row, which can scroll out of the sidebar.
       if (rowMenu && (!(event.target instanceof Node) || !el.contains(event.target))) close.current();
       else position();
     };
@@ -117,7 +115,6 @@ export function AnchoredPopover({ anchor, label, children, onClose, onEscape, va
         <Depth.Provider value={depth + 1}>{children}</Depth.Provider>
       </div>
     </>,
-    // A modal dialog makes everything outside it inert, including body portals.
     anchor.current?.closest("dialog[open]") ?? document.body,
   );
 }

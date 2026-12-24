@@ -24,18 +24,11 @@ import {
 } from "./filePreview";
 import type { Actions, FileRead } from "./store";
 
-/** Opens a file a link in the conversation names. Resolves with an error to
- *  show beside the link when it could not (no workspace: it downloads). Null
- *  outside a session, where links stay code. */
 export const FileLinks = createContext<((path: string) => Promise<string | null>) | null>(null);
 
-/** One file in the workspace: a preview for Markdown, CSV/TSV, images, HTML
- *  artifacts, Mermaid diagrams and other text, with Download for anything. */
 export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
   sessionId: string;
-  /** As the link wrote it; yardd resolves it on the session's host. */
   path: string;
-  /** Bumped when the same link is clicked again, which reads it again. */
   nonce: number;
   home: string;
   actions: Actions;
@@ -56,7 +49,6 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
       live = false;
     };
   }, [sessionId, path, nonce, again]);
-  // A different file starts blank instead of showing the last one's content.
   useEffect(() => setRead(null), [sessionId, path]);
 
   const file = read && !("error" in read) ? read : null;
@@ -104,7 +96,6 @@ export function FileView({ sessionId, path, nonce, home, actions, onOpen }: {
   );
 }
 
-/** Preview a sent file after its host or Slack connection resolves access. */
 export function AttachmentPreview({ name, image, load, onClose }: {
   name: string;
   image?: SessionImage;
@@ -155,7 +146,6 @@ export function AttachmentPreview({ name, image, load, onClose }: {
   );
 }
 
-/** The tab's name for a link before yardd answers: its last part, without a position. */
 export function fileLabel(path: string): string {
   const last = path.replace(/^(?:file:\/\/(?:localhost)?|sandbox:)/i, "").replace(/\/+$/, "").split("/").pop() ?? "";
   return last.replace(/#L\d.*$/, "").replace(/(?::\d+(?:-\d+)?){1,2}$/, "") || "File";
@@ -185,7 +175,6 @@ function FileBody({ file, imagePath, markdownPath, kind, line, onOpen }: { markd
     if (markdownPath) return <MarkdownEditor path={markdownPath} fallback={text} />;
     return (
       <div className="file-doc">
-        {/* Links inside the document resolve from its own folder. */}
         <FileLinks.Provider value={onOpen}>
           <Markdown text={text} />
         </FileLinks.Provider>
@@ -216,8 +205,6 @@ const ZOOM_MIN = 50;
 const ZOOM_MAX = 200;
 const ZOOM_STEP = 25;
 
-/** A self-contained HTML artifact gets the same opaque, offline sandbox as an
- *  MCP widget, but no bridge to tools or the host page. */
 function FileHtml({ name, text, line }: { name: string; text: string; line: number | null }) {
   const [source, setSource] = useState(false);
   const [zoom, setZoom] = useState(100);
@@ -301,7 +288,6 @@ function FileTable({ name, text }: { name: string; text: string }) {
   );
 }
 
-/** Numbered lines; the line a link named (`a.ts:42`) is marked and scrolled to. */
 function FileText({ text, line }: { text: string; line: number | null }) {
   const lines = useMemo(() => {
     const all = text.split("\n");

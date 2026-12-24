@@ -5,8 +5,6 @@ import { recognitionProblem } from "./voice";
 const SPEECH = 0.1;
 const ROOM = 0.003;
 
-/** Feeds `level` every 50 ms from `from` for `ms`, returning the first verdict
- *  that is not "go" and when it came. */
 function run(seg: Segmenter, level: number, from: number, ms: number): { verdict: string; at: number } {
   for (let t = from; t <= from + ms; t += 50) {
     const verdict = seg.feed(level, t);

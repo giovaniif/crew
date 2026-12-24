@@ -1,7 +1,3 @@
-//! Session names from the conversation (`naming.rs`): the fake Codex stands in
-//! for `gpt-5.6-luna` (as `fake-fast`) and the fake sidecar for Haiku. No model
-//! is reached.
-
 mod common;
 
 use std::{
@@ -14,7 +10,6 @@ use serde_json::{json, Value};
 
 const ON: [(&str, &str); 2] = [("YARD_SESSION_NAMES", "on"), ("YARD_NAMING_CODEX_MODEL", "fake-fast")];
 
-/// What each naming turn on the fake Codex was given.
 fn naming_inputs(sb: &Sandbox) -> Vec<String> {
     sb.turn_inputs()
         .iter()
@@ -50,7 +45,6 @@ async fn a_session_is_named_from_its_task_while_its_first_turn_runs() {
     let sb = Sandbox::new("naming-start");
     let d = sb.start_with(&ON);
     let mut c = d.client().await;
-    // `[slow]` keeps the first turn running until it is interrupted.
     let sid = c.create(&sb.folder("proj"), "[name] [slow] hey can you look at the sidebar", json!({})).await;
 
     let session = titled(&mut c, &sid, "Fake named session").await;
@@ -70,20 +64,16 @@ async fn a_session_is_named_again_after_its_first_and_third_turns() {
 
     let session = titled(&mut c, &sid, "Fake named session").await;
     assert_eq!(session["titleSource"], "auto");
-    // The store writes behind the broadcast.
     until("the title on disk", || saved_meta(&sb, &sid).is_some_and(|m| m["title"] == "Fake named session" && m["titleSource"] == "auto")).await;
 
-    // Once from the task as it started, once after the first turn.
     until("naming after the first turn", || naming_inputs(&sb).len() == 2).await;
     let input = &naming_inputs(&sb)[1];
     assert!(input.contains("\n\nUser: [name] hey can you look at the sidebar it overflows\nAssistant: Echo:"), "{input}");
-    // A private, read-only, ephemeral thread that never asks for approval.
     let starts = fs::read_to_string(sb.fake_state().join("thread-starts.jsonl")).unwrap();
     let naming: Value = starts.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).find(|s| s["ephemeral"] == true).expect("a naming thread");
     assert_eq!((naming["sandbox"].as_str(), naming["approvalPolicy"].as_str()), (Some("read-only"), Some("never")));
     assert!(!c.log.iter().any(|m| m["op"] == "session" && m["session"]["id"].as_str().is_some_and(|id| crate_private(id))));
 
-    // Not after the second turn; again after the third, with more context.
     turn(&mut c, &sid, "and the group header too").await;
     c.drain_for(Duration::from_millis(500)).await;
     assert_eq!(naming_inputs(&sb).len(), 2);
@@ -101,7 +91,6 @@ async fn a_title_typed_by_the_user_is_never_replaced() {
     let sid = c.create(&sb.folder("proj"), "[name] first task", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
     titled(&mut c, &sid, "Fake named session").await;
-    // From the task, then after the first turn.
     until("both namings", || naming_inputs(&sb).len() == 2).await;
 
     c.send(json!({ "op": "session.rename", "sessionId": sid, "title": " My own name " })).await;
@@ -127,7 +116,6 @@ async fn haiku_names_the_session_when_codex_fails() {
     let session = titled(&mut c, &sid, "Claude named session").await;
     assert_eq!(session["titleSource"], "auto");
     assert!(!naming_inputs(&sb).is_empty(), "Codex was asked first");
-    // Haiku, in a tool-less private sidecar.
     let log = fs::read_to_string(sb.fake_state().join("sidecar.log")).unwrap_or_default();
     assert!(log.lines().any(|l| l.contains("start pid=") && l.contains("restricted=true")), "{log}");
     assert!(!c.log.iter().any(|m| m["op"] == "session" && m["session"]["id"].as_str().is_some_and(|id| crate_private(id))));
@@ -136,7 +124,6 @@ async fn haiku_names_the_session_when_codex_fails() {
 #[tokio::test]
 async fn with_no_naming_model_the_title_stays() {
     let sb = Sandbox::new("naming-none");
-    // The fake lists neither model.
     let d = sb.start_with(&[("YARD_SESSION_NAMES", "on"), ("YARD_NAMING_CLAUDE_MODEL", "claude-none")]);
     let mut c = d.client().await;
     let sid = c.create(&sb.folder("proj"), "[name] fix the login", json!({})).await;
@@ -161,13 +148,10 @@ async fn naming_can_be_turned_off() {
     assert_eq!(saved_meta(&sb, &sid).unwrap()["title"], "[name] anything");
 }
 
-/// A private engine thread's id (crates/yardd/src/private.rs).
 fn crate_private(id: &str) -> bool {
     id.starts_with("private-") || id.starts_with("switchy-")
 }
 
-/// A private naming thread disables the user's MCP servers; Codex's null
-/// optional fields are left out, not sent as empty strings.
 #[tokio::test]
 async fn codex_nullable_config_does_not_break_the_restricted_thread() {
     let sb = Sandbox::new("naming-null-config");

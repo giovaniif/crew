@@ -25,7 +25,6 @@ interface ArtifactRenderer {
   View?: ComponentType<ArtifactViewProps>;
 }
 
-/** Kind-specific views register here. The thread and workspace only know this interface. */
 export const artifactKinds: Record<ArtifactKind, ArtifactRenderer> = {
   board: { label: "Board", icon: "M3 4h7v6H3zM14 14h7v6h-7zM10 7h7v7", Card: BoardCard, View: BoardView },
   mermaid: { label: "Mermaid", icon: "M5 3v18M19 3v18M5 8h14m0 8H5m10-12 4 4-4 4m-6 0-4 4 4 4", Card: MermaidCard, View: MermaidView },

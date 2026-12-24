@@ -1,5 +1,3 @@
-//! Relaunch a Mac bundle after its old process leaves LaunchServices.
-
 use std::{
     ffi::OsStr,
     io,
@@ -27,9 +25,6 @@ fn launch_after_exit(
     bundle: &Path,
     args: &[&OsStr],
 ) -> io::Result<Child> {
-    // Give the old app time to unregister. A normal open then activates an
-    // instance LaunchServices already knows, including one the Dock started
-    // during this gap. A hung shutdown must never trigger a second window.
     let mut command = Command::new("/bin/sh");
     command
         .args([

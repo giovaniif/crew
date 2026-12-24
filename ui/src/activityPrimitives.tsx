@@ -1,5 +1,3 @@
-// Shared leaf primitives used by both the Cloudflare-style and TanStack AI
-// tool-calling views so there are zero circular imports between them.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Agent, Engine } from "./protocol";
 import { duration, type StepCategory } from "./thread";
@@ -21,13 +19,10 @@ const STEP_PATHS: Record<StepCategory, string> = {
   other: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z",
 };
 
-/** Who is doing the work: a named Mate (animated 3D face + its bubble accent)
- *  or a coding session's Engine (engine mark + brand accent). */
 export type ActivityActor =
   | { kind: "agent"; agent: Agent }
   | { kind: "engine"; engine: Engine };
 
-/** Accent CSS token for live shimmer & active state accents. */
 export function actorStyle(actor?: ActivityActor): CSSProperties | undefined {
   if (!actor) return undefined;
   if (actor.kind === "agent") {
@@ -38,8 +33,6 @@ export function actorStyle(actor?: ActivityActor): CSSProperties | undefined {
   return undefined;
 }
 
-/** Seconds since `since` (ms), ticking via direct DOM write so a long thread
- *  never re-renders every second. */
 export function Elapsed({ since }: { since: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -53,8 +46,6 @@ export function Elapsed({ since }: { since: number }) {
   return <span ref={ref} />;
 }
 
-/** Smooth height + opacity collapsible container (CSS grid-rows 0fr -> 1fr).
- *  Mounts immediately on open and unmounts once the close transition ends. */
 export function Disclosure({ open, className = "", children }: { open: boolean; className?: string; children: ReactNode }) {
   const [closing, setClosing] = useState(false);
   const [shown, setShown] = useState(open);
@@ -97,7 +88,6 @@ export function Disclosure({ open, className = "", children }: { open: boolean; 
   );
 }
 
-/** Crisp category icon inside a soft circular node. */
 export function StepIcon({ category, state }: { category: StepCategory; state: "running" | "ok" | "failed" | "waiting" | "skipped" }) {
   return (
     <span className={`step-icon step-icon-${state}`} aria-hidden="true">

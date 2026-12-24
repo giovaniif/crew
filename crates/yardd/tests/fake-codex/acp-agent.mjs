@@ -1,34 +1,3 @@
-// A scripted ACP agent (Agent Client Protocol, JSON-RPC lines on stdio), the
-// part `opencode acp` and `grok agent stdio` share in these fakes. No turn
-// ever reaches a model.
-//
-// A turn's behaviour is picked by a marker in the prompt:
-//   [cmd]    a command that asks permission, then runs ("hi") or is refused
-//   [edit]   an edit of notes.txt with a diff, asking permission first; the
-//            file is written when allowed and FAKE_CODEX_WRITE is set
-//   [think]  two thought chunks, then a reply
-//   [slow]   one chunk, then waits for session/cancel (stopReason cancelled)
-//   [stuck]  one chunk, then never ends, whatever it is asked
-//   [late]   like [stuck], but 6 s after session/cancel (past Stop's grace)
-//            it streams a thought and "Late words", then still never ends
-//   [fail]   the prompt fails with an error
-//   [exit]   the agent process exits mid-turn
-//   [steps]  a thought, three commands 400 ms apart, then "Echo: " and,
-//            600 ms later, the prompt's first line
-//   [question] (antigravity) a question asked like agy asks one, through
-//            session/request_permission with an `interaction_` call:
-//            "Picked <option id>" or "No answer"
-//   [[tool NAME {json}]]  calls Crew's agent tool NAME through the
-//            `crew` server in the session's `mcpServers` (see
-//            agent-tools.mjs): a `crew_NAME` tool call that asks
-//            permission first, then "Called NAME: <result>" per call
-//   other    "Echo: <prompt>" in three chunks
-//
-// FAKE_CODEX_DIR gets `acp.log` (a line per start, request and answer) and
-// `acp-prompts.jsonl` (every prompt with the session's model, effort and
-// mode at that moment). Sessions are saved in the engine's state folder, so a
-// restarted agent resumes one it made and refuses one it never saw.
-
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { afterCalls, callTools, toolMarkers } from "./agent-tools.mjs";
 
@@ -54,10 +23,7 @@ export function runAgent({ engine, state, account, loggedIn }) {
       write({ id, method, params });
     });
   const cancelled = new Map();
-  // Active turns by ACP session id: holds steered inputs and extra concurrent
-  // prompt ids (Antigravity's mid-turn `session/prompt` steering).
   const active = new Map();
-  // Each session's `crew` server, as session/new, resume or load gave it.
   const tools = new Map();
   const keepTools = (sid, servers) => tools.set(sid, (servers ?? []).find((s) => s.name === "crew") ?? null);
 
@@ -75,7 +41,6 @@ export function runAgent({ engine, state, account, loggedIn }) {
     : MODELS.map((m) => m.modelId);
   if (engine === "opencode" && process.env.YARD_TEST_OPENCODE_V2 === "1") modelIds.push("opencode-go/fake-go");
   const effortId = engine === "opencode" ? "effort" : engine === "antigravity" ? "thought_level" : "reasoning_effort";
-  // agy lists every level, whichever the model; `availableModels` says which a model takes.
   const efforts = engine === "antigravity" ? ["low", "medium", "high", "xhigh"] : ["default", "low", "high"];
   const configOptions = (s) => {
     const list = [
@@ -98,7 +63,6 @@ export function runAgent({ engine, state, account, loggedIn }) {
       : engine === "antigravity"
       ? { currentModeId: s.mode, availableModes: ["default", "accept-edits", "plan"].map((id) => ({ id, name: id })) }
       : undefined;
-  // agy's session/new: one id per model and effort beside the model option, and the plan's tier.
   const antigravity = (s) => ({
     models: {
       currentModelId: `${s.model}-${s.effort}`,
@@ -276,8 +240,6 @@ export function runAgent({ engine, state, account, loggedIn }) {
         if (cancelled.get(sid)) return finish({ stopReason: "cancelled" });
       }
       const steered = run.steered.length ? ` | steered: ${run.steered.join(" / ")}` : "";
-      // The answer streams in two parts with a pause between, so a yardd
-      // restarted in the pause has to finish a message it did not start.
       update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: "Echo: " } });
       await sleep(600);
       update(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: `${text.split("\n")[0]}${steered}` } });
@@ -373,9 +335,6 @@ export function runAgent({ engine, state, account, loggedIn }) {
         run.steered.push(p.text ?? "");
         return write({ id: msg.id, result: { ok: true } });
       }
-      // Grok's credit allowance, as its agent answers the TUI's /usage. The
-      // field names are the ones in grok 1.0.77's BillingConfig; the nesting
-      // and value types are a guess (no signed-in account to read one from).
       case "_x.ai/billing": {
         if (engine !== "grok") return write({ id: msg.id, error: { code: -32601, message: "Method not found" } });
         if (!loggedIn()) return write({ id: msg.id, error: { code: -32000, message: "Authentication required", data: "Authentication required to fetch billing data" } });

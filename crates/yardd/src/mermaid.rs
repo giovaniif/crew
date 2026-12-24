@@ -9,7 +9,6 @@ use tokio::sync::mpsc::UnboundedSender;
 
 use crate::state::App;
 
-/// Completed Mermaid fences in a final answer become independently editable.
 pub fn publish(app: &App, sid: &str, text: &str) {
     for source in diagrams(text) {
         let kind = source
@@ -90,7 +89,6 @@ pub fn open_file(app: &App, direct: &UnboundedSender<String>, msg: &Value) -> Re
         "This Mermaid source is too large."
     );
 
-    // Reopening the same file revision keeps the user's edits to the Canvas copy.
     let mut hash = DefaultHasher::new();
     path.canonicalize()?.hash(&mut hash);
     source.hash(&mut hash);

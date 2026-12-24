@@ -1,7 +1,3 @@
-// Translates Switchyard/Crew's normalized thread items (tools, thinking,
-// nested subagents, file diffs) into real TanStack AI `UIMessage`,
-// `ToolCallPart`, `ToolResultPart`, `SubagentHandle`, and `ChatUIHost` shapes
-// consumed by `@tanstack/ai-react/ui`'s `createChatUI`.
 import type {
   ActivityPart,
   MessagePart,
@@ -63,15 +59,10 @@ function toolToSubagentHandle(entry: ToolItem): SubagentHandle {
   };
 }
 
-/** Converts Switchyard activity entries into one TanStack AI `UIMessage` whose
- *  parts are paired by `selectMessageUI` (`tool-call` + `tool-result`,
- *  `thinking`, `subagent`, and `activity` for diffs). */
 export function entriesToUIMessage(id: string, entries: ActivityItem[]): UIMessage {
   const parts: Array<MessagePart> = [];
   for (const entry of entries) {
     if (entry.kind === "reasoning") {
-      // Carry streaming flag via an activity wrapper when still streaming so
-      // `ThinkingPart` can stay open while streaming and collapse on finish.
       const part: ActivityPart = {
         type: "activity",
         activityType: "reasoning",
@@ -138,7 +129,6 @@ export function entriesToUIMessage(id: string, entries: ActivityItem[]): UIMessa
 const noop = () => {};
 const noopAsync = async () => {};
 
-/** Builds a `ChatUIHost` snapshot for `@tanstack/ai-react/ui`'s `<UI.Chat />`. */
 export function buildChatUIHost(id: string, entries: ActivityItem[], running: boolean): ChatUIHost {
   const message = entriesToUIMessage(id, entries);
   const subagents: Array<SubagentHandle> = [];

@@ -1,7 +1,3 @@
-// Settings, Voice: per host, the language you speak and the whisper model
-// that turns it into words (yardd's voice.rs keeps both in voice.json); per
-// browser, the voice that reads answers aloud (readingVoice.ts).
-
 import { useEffect, useRef, useState } from "react";
 import type { VoiceInfo, VoiceModel } from "./protocol";
 import { hostName, hostOnline, type Actions, type State, type VoiceChange } from "./store";
@@ -9,7 +5,6 @@ import { HostPicker } from "./App";
 import { SelectPicker } from "./SelectPicker";
 import { loadReading, saveReading, voicesFor, type ReadingChoice, type VoiceLike } from "./readingVoice";
 
-/** whisper's codes, Auto first, then the languages most asked for. */
 export const LANGUAGES: readonly { value: string; label: string }[] = [
   { value: "auto", label: "Detect automatically (slower)" },
   { value: "en", label: "English" },
@@ -30,8 +25,6 @@ export const LANGUAGES: readonly { value: string; label: string }[] = [
   { value: "zh", label: "中文" },
 ];
 
-/** The models worth showing for a language: English-only ones only for
- *  English (they hear every other language as English). */
 export function modelsFor(models: readonly VoiceModel[], language: string): VoiceModel[] {
   return models.filter((m) => !m.englishOnly || language === "en");
 }
@@ -40,7 +33,6 @@ function size(mb: number): string {
   return mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${mb} MB`;
 }
 
-/** The browser's voices, kept up to date: most browsers fill the list late. */
 function useBrowserVoices(): VoiceLike[] {
   const synth = (window as any).speechSynthesis as SpeechSynthesis | undefined;
   const read = (): VoiceLike[] => {
@@ -82,8 +74,6 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
     }
   };
 
-  // The first host that can transcribe, so a Mac whose own yardd has no
-  // whisper opens on the server that does the work.
   useEffect(() => {
     if (!state.connected || chosenHost.current) return;
     chosenHost.current = true;
@@ -100,14 +90,12 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
             return;
           }
         } catch {
-          // Try the next host.
         }
       }
       if (first === asked.current) void load("local");
     })();
   }, [state.connected]);
 
-  // A download reports its progress through the status.
   const downloading = voice?.download?.file;
   useEffect(() => {
     if (!downloading) return;
@@ -127,13 +115,11 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   };
   const language = voice?.language ?? "en";
   const changeLanguage = (next: string) => {
-    // The reading voice follows the language you speak.
     const keep = reading.voice && voicesFor(voices, next).some((v) => v.voiceURI === reading.voice);
     changeReading({ lang: next, ...(keep ? { voice: reading.voice } : {}) });
     void load(host, { language: next });
   };
 
-  // An older Crew on that host answers without the lists.
   const knowsSettings = !!voice && Array.isArray(voice.models);
   const languages = LANGUAGES.some((l) => l.value === language) ? LANGUAGES : [...LANGUAGES, { value: language, label: language }];
   const models = knowsSettings ? modelsFor(voice.models, language) : [];

@@ -1,14 +1,9 @@
-// Every limit window an engine reports, with when it resets, for every engine
-// and account: the owner asked to see "the resets the harnesses give us, like
-// the full reset, weekly reset, etc" without digging for them.
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as U from "./usage";
 import * as M from "./UsageMeters";
 import type { SubscriptionSource } from "./UsageMeters";
 
-// Read through the modules so each test fails on its own claim, not on a
-// missing export, before the change.
 const { metersFor, noLimitsNote, reportsLimits } = U;
 const fullResets = (...a: Parameters<typeof U.fullResets>) => U.fullResets(...a);
 const { Subscriptions, UsageBar, subscriptionRows, chipMeter } = M;
@@ -53,8 +48,6 @@ const source = (now: number): SubscriptionSource => ({
   engines: { claude: { installed: true, loggedIn: true }, codex: { installed: true, loggedIn: true }, opencode: { installed: true } } as any,
 });
 
-// The resets a Max account held on 2026-11-27, as the sidecar reads them:
-// a spent monthly full reset, a free one, two Fable resets.
 const claudeResets = (now: number) => [
   { id: "full-reset-2611", name: "Full reset", label: "One full limit reset", left: 0, total: 1, endsAt: at(now + 13 * DAY), clears: ["five_hour", "seven_day"], usableNow: false, givesBackWeekly: false },
   { id: "free_reset_oct_2026", name: "Full reset", label: "Free limit reset", left: 1, total: 1, endsAt: at(now + 19 * DAY), clears: ["five_hour", "seven_day"], usableNow: true, givesBackWeekly: false },
@@ -73,9 +66,7 @@ describe("the usage bar", () => {
     expect(html).toContain('aria-label="Codex · Default usage"');
     expect(html).toContain("91%");
     expect(html).toContain("52%");
-    // Claude holds 3 (the spent one is not counted), Codex 3.
     expect(html.match(/aria-label="3 resets"/g)?.length).toBe(2);
-    // Only the reset that expires first anywhere (Codex's, in 13 days) is flagged.
     expect(html.match(/usage-dot/g)?.length).toBe(1);
   });
 
@@ -144,8 +135,6 @@ describe("Codex full resets and per-model limits", () => {
     expect(html).toContain("3 full resets available");
   });
 
-  // Codex 0.171's schema: `credits` is null when only `availableCount` is known,
-  // and the backend may cap the list below it. The count is availableCount.
   const withCredits = (now: number, resetCredits: unknown) => ({ codex: { ...codex(now), resetCredits } }) as any;
 
   test("only the count known (no credit rows): the count, with no expiry", () => {

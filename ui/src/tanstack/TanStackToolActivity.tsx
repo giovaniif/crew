@@ -1,7 +1,3 @@
-// TanStack AI (`@tanstack/ai-react/ui`) tool-calling card deck.
-// Built on `createChatUI` so tool calls, streaming thinking blocks, nested
-// subagents, and diff activities render through TanStack AI's typed, memoized
-// part dispatch (`toolsComponents`, `subagentsComponents`, `activitiesComponents`).
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createChatUI, type ActivityProps, type SubagentProps, type ToolProps } from "@tanstack/ai-react/ui";
 import type { Item } from "../protocol";
@@ -22,7 +18,6 @@ import { buildChatUIHost, type YardSubagentMetadata, type YardToolMetadata } fro
 
 const RenderItemContext = createContext<((item: Item) => ReactNode) | undefined>(undefined);
 
-/** Shared status pill used by TanStack AI tool cards, subagents, and headers. */
 export function LifecyclePill({
   state,
   label,
@@ -40,9 +35,6 @@ export function LifecyclePill({
   );
 }
 
-/** Reusable TanStack AI tool card registered in `createChatUI`'s
- *  `toolsComponents` map (shared across command, read, edit, search, board,
- *  context, and other tool kinds). */
 function TanStackToolCard({ part, result }: ToolProps<any, any>) {
   const [open, setOpen] = useState(false);
   const meta = part.metadata as YardToolMetadata | undefined;
@@ -132,9 +124,6 @@ function TanStackToolCard({ part, result }: ToolProps<any, any>) {
   );
 }
 
-/** TanStack AI reasoning/thinking part: stays open while streaming and
- *  automatically collapses when thinking finishes (matching TanStack AI's
- *  `ThinkingPart` lifecycle, styled on Crew's design tokens). */
 function TanStackReasoningCard({ part }: ActivityProps<any, any>) {
   const data = part.content as { text: string; streaming: boolean; key: string };
   const [open, setOpen] = useState(data.streaming);
@@ -170,15 +159,12 @@ function TanStackReasoningCard({ part }: ActivityProps<any, any>) {
   );
 }
 
-/** TanStack AI diff activity renderer (for Mate activity drawers). */
 function TanStackDiffActivity({ part }: ActivityProps<any, any>) {
   const render = useContext(RenderItemContext);
   const item = part.content as Item;
   return <div className="step-diff">{render?.(item)}</div>;
 }
 
-/** TanStack AI `SubagentProps` card: renders the subagent header pill and
- *  recursively mounts TanStack AI's `<Parts />` slot for nested tool calls. */
 function TanStackSubagentCard({ subagent, Parts }: SubagentProps<any, any>) {
   const [open, setOpen] = useState(false);
   const meta = subagent.metadata as unknown as YardSubagentMetadata | undefined;
@@ -233,8 +219,6 @@ function TanStackSubagentCard({ subagent, Parts }: SubagentProps<any, any>) {
   );
 }
 
-/** Module-scoped TanStack AI UI kit created via `@tanstack/ai-react/ui`'s
- *  `createChatUI`, binding typed tool, thinking, subagent, and diff widgets. */
 const TanStackUI = createChatUI(undefined as any, {
   components: {
     layout: ({ Messages }) => (
@@ -269,8 +253,6 @@ const TanStackUI = createChatUI(undefined as any, {
   },
 });
 
-/** Renders any list of Switchyard `ActivityItem`s through TanStack AI's
- *  `createChatUI` engine. */
 export function TanStackPartsDeck({
   id,
   entries,

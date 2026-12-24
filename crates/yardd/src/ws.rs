@@ -1,5 +1,3 @@
-//! WebSocket API for the UI.
-
 use std::{collections::HashMap, path::{Path, PathBuf}, sync::Arc};
 
 use anyhow::{bail, Context, Result};
@@ -28,18 +26,12 @@ pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, State(app): State
     }
     let agent = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("none");
     eprintln!("yardd: client connected, origin {origin}, agent {agent}");
-    // Browsers always send Origin; another yardd sends none.
     let browser = headers.contains_key("origin");
     ws.max_message_size(attachments::WS_MAX_MESSAGE)
         .max_frame_size(attachments::WS_MAX_MESSAGE)
         .on_upgrade(move |socket| client(socket, app, browser))
 }
 
-/// This socket can run commands, so a web page in the user's browser must not
-/// be able to open it. Browsers always send Origin; allow only our own page,
-/// the Tauri window and the origins listed in YARD_ALLOW_ORIGIN. Non-browser
-/// local clients send none. Matching Origin against the Host header is
-/// deliberately not done: a rebound DNS name would pass it.
 fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
     let Some(origin) = headers.get("origin").and_then(|v| v.to_str().ok()) else {
         return true;
@@ -54,8 +46,6 @@ fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
     allowed_origins().iter().any(|o| o == origin)
 }
 
-/// YARD_ALLOW_ORIGIN: extra page origins, comma separated, such as the URL a
-/// container is served on behind a reverse proxy.
 pub fn allowed_origins() -> Vec<String> {
     parse_origins(&std::env::var("YARD_ALLOW_ORIGIN").unwrap_or_default())
 }
@@ -71,22 +61,14 @@ fn parse_origins(list: &str) -> Vec<String> {
 async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
     let (mut sink, mut stream) = socket.split();
     let mut rx = app.tx.subscribe();
-    // Replies meant for this client only.
     let (direct, mut direct_rx) = mpsc::unbounded_channel::<String>();
-    // The snapshot goes out before the loop: queued, `select!` could send a
-    // broadcast first, and the UI replaces its state with a snapshot, so a
-    // change that overtook it was lost.
     if sink.send(Message::Text(app.snapshot().to_string())).await.is_err() {
         return;
     }
-    // This client's own connection to each remote host.
     let mut pipes: HashMap<String, remote::Pipe> = HashMap::new();
     let mut host_ids = app.remotes.ids();
     let ids = host_ids.borrow_and_update().clone();
     remote::sync_pipes(&app, &mut pipes, &ids, &direct);
-    // Keep terminal input and shared identity changes in wire order.
-    // Parallel tasks could swap two keys or restore a Slack identity after
-    // the same hub sent its disconnect.
     let (serial, mut serial_rx) = mpsc::unbounded_channel::<Value>();
     {
         let app = app.clone();
@@ -100,11 +82,6 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
         });
     }
 
-    // A session's messages and settings apply one after another, in the
-    // order sent, for the same reason: two sent in a row could be queued
-    // swapped (the agent reads them out of order), or a group cleared right
-    // after it was set could end up set. None of them waits on anything; the
-    // turn a message opens runs on in its own task (`send`).
     let (ordered, mut ordered_rx) = mpsc::unbounded_channel::<Value>();
     {
         let app = app.clone();
@@ -118,8 +95,6 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
         });
     }
 
-    // Set once this client says it is a phone's app: it shows as connected
-    // until the socket closes.
     let mut phone: Option<String> = None;
 
     loop {
@@ -128,7 +103,6 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                 Ok(text) => {
                     if sink.send(Message::Text(text)).await.is_err() { break; }
                 }
-                // Fell behind: resync from a fresh snapshot.
                 Err(broadcast::error::RecvError::Lagged(_)) => {
                     if sink.send(Message::Text(app.snapshot().to_string())).await.is_err() { break; }
                 }
@@ -144,16 +118,10 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
             incoming = stream.next() => match incoming {
                 Some(Ok(Message::Text(text))) => {
                     let msg: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
-                    // A hand-over carries an agent's Slack tokens, and the
-                    // hosted-copy ops speak for a hub: only another yardd (no
-                    // Origin) sends them. Checked before routing, so no id in
-                    // the op can send one on to a host either.
                     if browser && !msg["op"].as_str().is_none_or(|op| crate::agents::window_may_send(op) && !handoff::internal(&msg)) {
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
                         continue;
                     }
-                    // Never route device credentials, even if the request
-                    // also carries a host id. Acknowledge on this socket only.
                     if msg["op"] == "mobile.push" {
                         let enabled = app.mobile.push.as_ref().filter(|_| phone.is_some())
                             .and_then(|push| push.register(&msg).ok());
@@ -164,9 +132,6 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         let _ = direct.send(reply.to_string());
                         continue;
                     }
-                    // An op for a session on another host goes to that host, as
-                    // does one for an agent that host owns, unless it moves the
-                    // agent away (the hub hands it over: `agents::transfer`).
                     let host = if crate::slack::is_access_approval(&msg) { crate::slack::approval_host(&app, &msg) } else { remote::route(&msg) };
                     if let Some(host) = host.filter(|h| !crate::agents::moves_away(&msg, h)) {
                         let sent = match crate::agents::refusal(&app, &msg, &host) {
@@ -176,8 +141,6 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                                 None => Err(anyhow::anyhow!("no such host")),
                             },
                         };
-                        // A window opening an agent's conversation while its host
-                        // is away has nothing to clear yet: not an error to show.
                         if let Err(e) = sent {
                             if msg["op"] != "agent.seen" {
                                 let _ = direct.send(remote::error_for(&host, &msg, &e));
@@ -186,7 +149,6 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         continue;
                     }
                     if msg["op"] == "mobile.connected" {
-                        // A phone resyncing on the same socket is still the one phone.
                         if phone.is_none() {
                             match app.mobile.connected(msg["device"].as_str()) {
                                 Ok(name) => phone = Some(name),
@@ -217,7 +179,6 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
             }
         }
     }
-    // A hub's connection: calls passed to it will not be answered.
     app.tools.conn_closed(&direct);
     if let Some(name) = phone {
         app.mobile.disconnected(&name);
@@ -225,13 +186,10 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
     }
 }
 
-/// Ops that run one after another per client (see `client`), in `in_order`,
-/// which cannot wait on anything: the next one waits for each.
 const IN_ORDER: [&str; 12] = [
     "session.send",
     "artifact.get",
     "artifact.edit",
-    // It sends the session a message, so it keeps its place among them.
     "connector.resolve",
     "session.unqueue",
     "session.steer",
@@ -243,8 +201,6 @@ const IN_ORDER: [&str; 12] = [
     "session.update",
 ];
 
-/// A window's message, put in its place at once (`sessions::take_message`);
-/// the turn it opens runs in its own task, so the next op need not wait.
 fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
     let sid = str_field(msg, "sessionId")?;
     let text = msg["text"].as_str().unwrap_or("").trim();
@@ -264,16 +220,12 @@ fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
     Ok(())
 }
 
-/// An op's failure. `ref` comes back when the op had one, so a client
-/// waiting on that one request (an upload) can tell it failed.
 pub(crate) fn error_reply(msg: &Value, e: &anyhow::Error) -> String {
     error_value(msg, e).to_string()
 }
 
 pub(crate) fn error_value(msg: &Value, e: &anyhow::Error) -> Value {
     let mut reply = json!({ "op": "error", "message": format!("{e:#}"), "for": msg["op"] });
-    // A hand-over refusal says which it is, so a hub never reads it from
-    // the wording (`agents::Refusal`).
     if let Some(code) = crate::agents::refusal_code(e) {
         reply["code"] = json!(code);
     }
@@ -290,8 +242,6 @@ pub(crate) fn error_value(msg: &Value, e: &anyhow::Error) -> Value {
     reply
 }
 
-/// A question's answers (`session.approve`): question text to answer, text
-/// only, at most four. They go to the engine as they are.
 fn answers_of(msg: &Value) -> Result<Option<Value>> {
     let Some(answers) = msg.get("answers").filter(|a| !a.is_null()) else { return Ok(None) };
     let map = answers.as_object().context("answers must map each question to its answer")?;
@@ -314,7 +264,6 @@ fn check_service_tier(app: &App, engine: &str, model: &str, tier: &str) -> Resul
     Ok(())
 }
 
-/// A notification is a line or two of text: cut what an agent sends too long.
 fn clip(text: &str, max: usize) -> String {
     if text.chars().count() <= max {
         return text.to_string();
@@ -323,7 +272,6 @@ fn clip(text: &str, max: usize) -> String {
     format!("{cut}…")
 }
 
-/// The account a login op is for; Default when it names none.
 fn account_field(msg: &Value) -> &str {
     msg["account"].as_str().filter(|a| !a.is_empty()).unwrap_or(crate::accounts::DEFAULT)
 }
@@ -332,9 +280,6 @@ fn dim(msg: &Value, key: &str, fallback: u16) -> u16 {
     msg[key].as_u64().and_then(|n| u16::try_from(n).ok()).unwrap_or(fallback)
 }
 
-/// Subfolders of `path` for the folder picker, which browses whichever host
-/// a session will run on. Symlinked folders count; hidden ones are included
-/// and the UI decides whether to show them.
 fn list_dirs(path: &str) -> Result<Vec<Value>> {
     let dir = Path::new(path);
     if !dir.is_absolute() {
@@ -353,29 +298,20 @@ fn list_dirs(path: &str) -> Result<Vec<Value>> {
         })
         .collect();
     dirs.sort_by_key(|(name, _)| name.to_lowercase());
-    // A home folder with thousands of entries should not flood the socket.
     dirs.truncate(2000);
     Ok(dirs.into_iter().map(|(name, git)| json!({ "name": name, "git": git })).collect())
 }
 
-/// Why the picker cannot list a typed absolute path, in words it can show.
 enum Unlistable {
-    /// The first folder on the path that does not exist.
     Missing(String),
-    /// The first entry on the path that is a file, not a folder.
     File(String),
 }
 
-/// The shortest prefix of an absolute `path` that does not exist or is a
-/// file. A typo can sit anywhere up the path, and the picker names that
-/// prefix rather than an io error for the folder it asked about.
 fn first_unlistable(path: &str) -> Option<Unlistable> {
     let path = Path::new(path);
     if !path.is_absolute() {
         return None;
     }
-    // Rebuilt from components, so `README.md/` is checked as `README.md`:
-    // a trailing slash on a file reads as "not a directory", not as a file.
     let mut prefix = PathBuf::new();
     for part in path.components() {
         prefix.push(part);
@@ -384,19 +320,12 @@ fn first_unlistable(path: &str) -> Option<Unlistable> {
             Ok(meta) if meta.is_dir() => {}
             Ok(_) => return Some(Unlistable::File(named())),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Some(Unlistable::Missing(named())),
-            // A folder the daemon may not read still exists: the io error says it best.
             Err(_) => return None,
         }
     }
     None
 }
 
-/// Start a session from a `session.create` message. `direct` gets `created`
-/// as soon as the session exists (the UI opens it), with the message's `ref`;
-/// automations pass `None` and a title of their own, and tag the session with
-/// their id; an agent's chat is tagged with the agent's. `origin`: where the
-/// first message came from when the owner did not type it (set by yardd
-/// only, never read from a client's message).
 pub async fn create_session(
     app: &Arc<App>,
     direct: Option<&mpsc::UnboundedSender<String>>,
@@ -445,10 +374,6 @@ pub async fn create_session(
         None => title_from(first),
     };
 
-    // The worktree (and its setup) comes first: if it cannot be made,
-    // no session exists. Without one, the folder must be free.
-    // `worktree` asks for one where possible: a folder outside a
-    // repository, or in one with no commits, runs in place.
     let asked = msg["worktree"].as_bool().unwrap_or(false);
     let in_place = asked && !git::can_branch(cwd).await?;
     let (sid, setup) = if asked && !in_place {
@@ -458,7 +383,6 @@ pub async fn create_session(
         let worktree = Worktree { branch: wt.branch, repo: wt.repo };
         (app.insert_session(engine, model, effort, &wt.cwd, &title, Some(worktree), false, account, automation, agent)?, wt.setup)
     } else {
-        // An agent's own folder holds no code: a new chat may start while another runs.
         let exclusive = !agent.is_some_and(|a| Path::new(cwd).starts_with(crate::agents::home(a)));
         (app.insert_session(engine, model, effort, cwd, &title, None, exclusive, account, automation, agent)?, None)
     };
@@ -496,7 +420,6 @@ pub async fn create_session(
         let _ = direct.send(created.to_string());
     }
     sessions::begin(app, &sid, text, &files, origin).await;
-    // A title from the task now, rather than its first line until a turn ends.
     if app.meta(&sid).is_some_and(|m| crate::naming::due_at_start(&m)) {
         app.name_later(&sid);
     }
@@ -546,9 +469,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         }
         "git.branches" => {
             let cwd = str_field(msg, "cwd")?;
-            // New session asks this for the folder it remembers, which may be
-            // gone since. Say so, so the page can tell before the user writes
-            // a task that `session.create` would then refuse.
             let reply = if !Path::new(cwd).is_dir() {
                 json!({ "op": "git.branches", "cwd": cwd, "missing": true })
             } else {
@@ -575,8 +495,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             }
             let _ = direct.send(json!({ "op": "usage.refreshed", "ref": msg["ref"] }).to_string());
         }
-        // Spend one of an account's limit resets. `id` names the grant (Claude)
-        // or credit (Codex); the limits are read again before the answer.
         "usage.reset" => {
             let account = account_field(msg);
             let id = msg["id"].as_str().filter(|s| !s.is_empty());
@@ -601,7 +519,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             }
         }
         "login.code" => crate::login::code(app, str_field(msg, "engine")?, account_field(msg), str_field(msg, "code")?).await?,
-        // OpenCode: the provider and way in picked in the login dialog.
         "login.choose" => {
             let account = account_field(msg);
             app.accounts.check("opencode", account)?;
@@ -622,7 +539,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 crate::grok::refresh_usage_soon(app, &added.id);
             }
             app.broadcast_accounts();
-            // The new account's login state, for the Hosts page.
             let app = app.clone();
             tokio::spawn(async move { app.broadcast(crate::login::status(&app).await) });
         }
@@ -633,17 +549,14 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 bail!(crate::accounts::in_use(&used));
             }
             let found = app.accounts.all().into_iter().find(|a| a.id == id).context("no such account")?;
-            // A login still waiting on the account would write into a deleted folder.
             crate::login::cancel(app, &found.engine, id).await?;
             let removed = app.accounts.remove(id)?;
             crate::mcp::forget(app, &removed.id);
-            // Its app-server (and the login it holds open) goes with it.
             let gone = app.codex.lock().unwrap().remove(&removed.id);
             if let Some(client) = gone.and_then(|cell| cell.get().cloned()) {
                 client.shutdown();
             }
             app.guard.clear_codex_server(&removed.id);
-            // A model only it had leaves the picker.
             claude::publish_models(app);
             let agent = app.acp.lock().unwrap().remove(&crate::acp::key(&removed.engine, &removed.id));
             if let Some(client) = agent.and_then(|cell| cell.get().cloned()) {
@@ -666,7 +579,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let _ = direct.send(reply.to_string());
         }
         "attach.put" => {
-            // Answered with the client's `ref`, so concurrent uploads match up.
             let mut reply = match attachments::put(app, msg) {
                 Ok(attachment) => json!({ "op": "attach.stored", "attachment": attachment }),
                 Err(e) => json!({ "op": "attach.stored", "error": format!("{e:#}") }),
@@ -674,15 +586,12 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             reply["ref"] = msg["ref"].clone();
             let _ = direct.send(reply.to_string());
         }
-        // Speech to text for dictation and voice mode (`voice.rs`).
         "voice.transcribe" => {
             let out = direct.clone();
             crate::voice::handle(msg, move |reply| {
                 let _ = out.send(reply.to_string());
             });
         }
-        // Settings, Voice: the spoken language, the model, and fetching one.
-        // Each answers with the host's voice status (and the error, if any).
         "voice.status" | "voice.configure" | "voice.model.get" => {
             let done = match msg["op"].as_str() {
                 Some("voice.configure") => crate::voice::configure(msg),
@@ -704,8 +613,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             reply["ref"] = msg["ref"].clone();
             let _ = direct.send(reply.to_string());
         }
-        // The file behind a link in the conversation, to download. Failures
-        // come back on the same op so the link can say what went wrong.
         "file.get" => {
             let sid = str_field(msg, "sessionId")?;
             let path = str_field(msg, "path")?;
@@ -725,11 +632,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             if app.meta(sid).is_some_and(|m| m.slack_access.is_some()) {
                 bail!("Use Deny on the Slack access card to decline this request.");
             }
-            // Like Esc in Claude Code: what was queued comes back to the
-            // reply box of the window that stopped the turn, unsent.
             let items = app.take_all_queued(sid, |_| true);
-            // Messages from elsewhere are not the owner's to edit: their
-            // senders hear that the turn stopped before reading them.
             let (theirs, items): (Vec<Value>, Vec<Value>) = items.into_iter().partition(|i| crate::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromCrew"] != true);
             if !theirs.is_empty() {
                 let origins = theirs.iter().map(|i| i["origin"].clone()).collect();
@@ -763,15 +666,11 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 delete_session(app, sid, &meta).await;
                 return Ok(());
             }
-            // Everything that could refuse runs before anything is deleted.
             let (Some(branch), Some(repo)) = (meta.branch.clone(), meta.repo.clone()) else {
                 bail!("this session has no worktree that yardd made");
             };
-            // The sidebar deletes any session, and its refusal shows over the
-            // one that is open, so it names the session it refused.
             let refused = || format!("\"{}\" was not deleted", meta.title);
             let top = git::removable_worktree(&meta.cwd, &repo).await.with_context(refused)?;
-            // git prints the real path; a session may hold a symlinked spelling.
             let real = |p: &str| std::fs::canonicalize(p).unwrap_or_else(|_| p.into());
             let top_real = real(&top);
             let others = app
@@ -805,16 +704,11 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             };
             let _ = direct.send(json!({ "op": "changes", "sessionId": sid, "changes": changes }).to_string());
         }
-        // The session's processes as of the last host sample. Asked for, not
-        // broadcast: only the pane that shows them wants them.
         "session.procs" => {
             let sid = str_field(msg, "sessionId")?;
             app.meta(sid).context("no such session")?;
             let _ = direct.send(json!({ "op": "session.procs", "sessionId": sid, "procs": app.guard.procs(sid) }).to_string());
         }
-        // Stop one of the session's processes from the Processes tab. The
-        // pid is checked against the session's tree read now, not trusted
-        // from the client (see `guard::kill`).
         "session.kill" => {
             let sid = str_field(msg, "sessionId")?;
             app.meta(sid).context("no such session")?;
@@ -823,7 +717,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let sig = guard::Sig::parse(signal).with_context(|| format!("unknown signal `{signal}`: term or kill"))?;
             let tree = msg["tree"].as_bool().unwrap_or(false);
             let mut reply = guard::kill(app, sid, pid, msg["start"].as_u64(), sig, tree).await;
-            // The tab waits on this one request.
             if !msg["ref"].is_null() {
                 reply["ref"] = msg["ref"].clone();
             }
@@ -852,7 +745,6 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         "term.resize" => pty::resize(app, str_field(msg, "termId")?, dim(msg, "cols", 80), dim(msg, "rows", 24))?,
         "term.close" => pty::close(app, str_field(msg, "termId")?)?,
         op if op.starts_with("automation.") => crate::automations::handle(app, direct, msg).await?,
-        // Older pressure episodes than the `host` message carries, newest first.
         "host.pressure" => {
             let limit = msg["limit"].as_u64().unwrap_or(20).clamp(1, 100) as usize;
             let (episodes, more) = app.pressure.page(msg["before"].as_u64(), limit);
@@ -881,9 +773,6 @@ fn not_private(msg: &Value) -> Result<()> {
     Ok(())
 }
 
-/// The ops in `IN_ORDER`, which a window's worker runs one after another.
-/// Not async, so none of them can wait on anything: an await added here
-/// does not compile, rather than holding back every later op of the window.
 fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
     not_private(msg)?;
     match msg["op"].as_str().unwrap_or("") {
@@ -897,8 +786,6 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
                 }
             }
         }
-        // Taken back to edit (or dropped): the asking window gets it, if it
-        // had not reached the agent yet.
         "session.unqueue" => {
             let sid = str_field(msg, "sessionId")?;
             let item = app.take_queued(sid, str_field(msg, "id")?, false);
@@ -920,7 +807,6 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
             let effort = str_field(msg, "effort")?;
             let meta = app.meta(sid).context("no such session")?;
             let clear_tier = meta.service_tier.as_deref().is_some_and(|tier| !codex::supports_service_tier(app, model, tier));
-            // A queued Claude session has no sidecar yet; it starts on the new model.
             if meta.engine == "claude" && meta.model != model && meta.status != "queued" {
                 claude::set_model(app, sid, model)?;
             }
@@ -953,9 +839,6 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
             if permission != "plan" && crate::private::restricted(app, sid) {
                 bail!("The host agent only reads: its chats stay in Plan only.");
             }
-            // Codex and the ACP engines take the mode with their next turn (yardd
-            // answers an ACP engine's later questions by the new mode at once); a
-            // running Claude sidecar switches now, a queued one starts in it.
             if meta.engine == "claude" && meta.status != "queued" {
                 claude::set_permission(app, sid, &crate::origins::turn_permission(permission, &meta.answering))?;
             }
@@ -970,7 +853,6 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
             {
                 bail!("Enter a session name on one line with 1 to {SESSION_TITLE_LIMIT} characters.");
             }
-            // A typed title is the user's: never replaced by a generated one (see `naming`).
             if !app.update_meta(sid, |m| {
                 m.title = title.to_string();
                 m.title_source = Some("user".into());
@@ -996,13 +878,11 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
                 app.link_session(sid, parent)?;
             }
         }
-        // Sidebar housekeeping.
         "session.update" => {
             let sid = str_field(msg, "sessionId")?;
             app.meta(sid).context("no such session")?;
             let pinned = msg["pinned"].as_bool();
             let archived = msg["archived"].as_bool();
-            // A name sets the group; null or a blank name clears it; absent leaves it.
             let group = match &msg["group"] {
                 Value::String(g) => Some(Some(g.trim().chars().take(60).collect::<String>()).filter(|g| !g.is_empty())),
                 Value::Null if msg.get("group").is_some() => Some(None),
@@ -1014,7 +894,6 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
                 }
                 if let Some(p) = pinned {
                     m.pinned = p;
-                    // Pinning an archived run brings it back to the list.
                     if p {
                         m.archived = false;
                     }
@@ -1025,7 +904,6 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
                         m.claude_resume_at = None;
                         m.claude_resume_hold = None;
                     }
-                    // An archived session leaves the pinned list too.
                     if a {
                         m.pinned = false;
                     }
@@ -1037,9 +915,6 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
     Ok(())
 }
 
-/// Show `{ title, body?, sessionId?, url? }` as an OS notification in every
-/// open window. Answers how many windows were connected (counting a caller
-/// on the socket), so a caller can tell nobody was there.
 pub fn notify(app: &App, msg: &Value) -> Result<usize> {
     let title = msg["title"].as_str().map(str::trim).filter(|t| !t.is_empty()).context("missing `title`")?;
     let mut note = json!({ "op": "notify", "title": clip(title, 120) });
@@ -1049,7 +924,6 @@ pub fn notify(app: &App, msg: &Value) -> Result<usize> {
     if let Some(sid) = msg["sessionId"].as_str().filter(|s| !s.is_empty()) {
         note["sessionId"] = json!(sid);
     }
-    // The window opens this on a click, so only web pages are allowed.
     if let Some(url) = msg["url"].as_str().filter(|u| !u.is_empty()) {
         if !(url.starts_with("https://") || url.starts_with("http://")) {
             bail!("`url` must be an http(s) link");
@@ -1061,9 +935,7 @@ pub fn notify(app: &App, msg: &Value) -> Result<usize> {
     Ok(windows)
 }
 
-/// Stop the session's engine and terminal and forget it.
 pub async fn delete_session(app: &Arc<App>, sid: &str, meta: &crate::state::Meta) {
-    // A queued session has no engine yet: this just drops it from the queue.
     app.guard.forget(sid);
     match meta.engine.as_str() {
         "codex" => codex::forget(app, sid).await,
@@ -1081,9 +953,6 @@ pub async fn delete_session(app: &Arc<App>, sid: &str, meta: &crate::state::Meta
 
 const SESSION_TITLE_LIMIT: usize = 60;
 
-/// A session's title from its first line: at most 60 characters. A longer
-/// line is cut at a word and marked "…", so it does not read like a typo
-/// (the whole prompt is still the first message).
 pub(crate) fn title_from(first: &str) -> String {
     let first = first.trim();
     if first.chars().count() <= SESSION_TITLE_LIMIT {
@@ -1091,8 +960,6 @@ pub(crate) fn title_from(first: &str) -> String {
     }
     let head: String = first.chars().take(SESSION_TITLE_LIMIT - 1).collect();
     let next = first.chars().nth(SESSION_TITLE_LIMIT - 1);
-    // A word that runs past the cut is dropped, unless that would leave less
-    // than half the title: then a long word (a pasted URL) is cut through.
     let at_word = head.rsplit_once(char::is_whitespace).map(|(h, _)| h).filter(|h| h.trim_end().chars().count() >= SESSION_TITLE_LIMIT / 2);
     let cut = if next.is_some_and(char::is_whitespace) { head.as_str() } else { at_word.unwrap_or(head.as_str()) };
     format!("{}…", cut.trim_end())

@@ -1,18 +1,3 @@
-//! Pressure episodes: each stretch of time the host was overloaded, kept so
-//! that afterwards someone can say what happened. An episode opens on the
-//! first sample under pressure (95% CPU busy or more, or free memory
-//! under the guard's floor: what holds the queue, so the Hosts page and the
-//! episode never disagree), keeps its peaks and who
-//! used the most at its worst sample (sessions, and processes that belong to
-//! no session, which are often the culprit), and closes once the host has
-//! been calm for a minute. Episodes are saved in `pressure.json` in the data
-//! dir: a week of them, at most `KEEP` (the open one too, so a box that hard
-//! resets mid-episode still has it).
-//!
-//! Nothing here stops anything. The windows are told (the `host` message
-//! carries the open episode and the recent ones, plus the running turns that
-//! went quiet meanwhile) and decide with the owner.
-
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
@@ -27,28 +12,14 @@ use crate::state::{now_ms, App};
 
 const KEEP_MS: u64 = 7 * 24 * 3600 * 1000;
 const KEEP: usize = 100;
-/// Closed episodes every `host` message carries; `host.pressure` pages the rest.
 const RECENT: usize = 5;
-/// Contributors kept per ranking: the top by CPU and the top by memory.
 const TOP: usize = 3;
-/// Swap at least this full, with free memory under the floor too, is noted
-/// as a reason beside `memory`: the host has nowhere left to go. Never by
-/// itself: Linux leaves stale pages in swap long after the pressure is over,
-/// so a calm host with memory to spare can sit at 100% for days. Occupancy
-/// plus the free memory the sampler already reads needs nothing new; PSI
-/// (`/proc/pressure/memory`) or paging rates would say more, but only on
-/// Linux and with a second source to keep.
 const SWAP_FULL: f64 = 0.9;
-/// Leave a little headroom for a new engine and the daemon driving it.
 pub const CPU_BUSY_PERCENT: f32 = 95.0;
-/// Below both, a session or process is no contributor at all: a calm
-/// helper would only crowd the list.
 const MIN_CORES: f64 = 0.05;
 const MIN_MEM: u64 = 64 * 1024 * 1024;
-/// How often an open episode's new peaks are written out.
 const SAVE_EVERY_MS: u64 = 30_000;
 
-/// What the sampler read this round, after any test readings.
 pub struct Readings {
     pub cpu: f32,
     pub load: f64,
@@ -58,27 +29,18 @@ pub struct Readings {
     pub mem_free: u64,
     pub swap_used: u64,
     pub swap_total: u64,
-    /// The readings file set the CPU, or the swap: counted even where the
-    /// test machine's own are ignored (`YARD_TEST_IGNORE_LOAD`).
     pub cpu_injected: bool,
     pub swap_injected: bool,
 }
 
-/// One process's or session's use in the readings file.
 #[derive(Clone, Copy, Deserialize)]
 pub struct Use {
-    /// Percent of one core, as sysinfo counts.
     #[serde(default)]
     pub cpu: f32,
     #[serde(default)]
     pub mem: u64,
 }
 
-/// For tests only: `YARD_TEST_READINGS` names a JSON file read every sample.
-/// Each field it sets replaces what the host read; `sessions` and `procs`
-/// (by session id and pid) replace what those used. No file reads nothing.
-/// The queue decides on the same readings as the episodes (`memFree` always,
-/// `cpu` unless `YARD_TEST_IGNORE_LOAD`), on purpose: one sample, one answer.
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Injected {
@@ -112,7 +74,6 @@ pub struct SessionTop {
     pub id: String,
     pub title: String,
     pub engine: String,
-    /// The automation's name, for one of its runs.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub automation: Option<String>,
     pub cpu_cores: f64,
@@ -129,7 +90,6 @@ pub struct ProcTop {
     pub mem_bytes: u64,
 }
 
-/// Who used the most at the episode's worst sample.
 #[derive(Clone, Default, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Top {
@@ -139,7 +99,6 @@ pub struct Top {
     pub swap_used: u64,
     pub sessions: Vec<SessionTop>,
     pub procs: Vec<ProcTop>,
-    /// How bad that sample was (`score`); a worse one replaces it.
     #[serde(default)]
     pub score: f64,
 }
@@ -149,11 +108,8 @@ pub struct Top {
 pub struct Episode {
     pub id: String,
     pub start: u64,
-    /// None while it lasts.
     pub end: Option<u64>,
-    /// The last sample under pressure: the end, should yardd stop mid-episode.
     pub last_seen: u64,
-    /// Every kind of pressure seen during it: `cpu`, `memory`, `swap`, `forced`.
     pub reasons: Vec<String>,
     pub peak: Peak,
     pub top: Top,
@@ -168,10 +124,8 @@ struct Saved {
 
 #[derive(Default)]
 struct Log {
-    /// Oldest first.
     closed: Vec<Episode>,
     open: Option<Episode>,
-    /// The first calm sample since the last one under pressure.
     calm_since: Option<u64>,
     saved_at: u64,
 }
@@ -189,7 +143,6 @@ fn secs_env(key: &str, default: u64) -> u64 {
     std::env::var(key).ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(default) * 1000
 }
 
-/// Older than a week, or beyond the cap, oldest first.
 fn prune(closed: &mut Vec<Episode>, now: u64) {
     closed.retain(|e| now.saturating_sub(e.end.unwrap_or(e.last_seen)) <= KEEP_MS);
     if closed.len() > KEEP {
@@ -203,7 +156,6 @@ impl Pressure {
         let file = dir.join("pressure.json");
         let saved: Saved = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         let mut closed = saved.episodes;
-        // One that was open when yardd stopped ended with its last sample.
         for e in &mut closed {
             if e.end.is_none() {
                 e.end = Some(e.last_seen);
@@ -221,7 +173,6 @@ impl Pressure {
         }
     }
 
-    /// The test readings, or nothing outside tests.
     pub fn injected(&self) -> Injected {
         let Some(path) = &self.readings else { return Injected::default() };
         std::fs::read(path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
@@ -237,8 +188,6 @@ impl Pressure {
         log.saved_at = now_ms();
     }
 
-    /// Closed episodes, newest first, that started before `before`, and
-    /// whether older ones remain.
     pub fn page(&self, before: Option<u64>, limit: usize) -> (Vec<Episode>, bool) {
         let log = self.log.lock().unwrap();
         let older: Vec<&Episode> = log.closed.iter().rev().filter(|e| before.is_none_or(|b| e.start < b)).collect();
@@ -247,13 +196,10 @@ impl Pressure {
     }
 }
 
-/// How bad a sample is: CPU busy fraction plus memory and swap used per GB of RAM.
 fn score(r: &Readings) -> f64 {
     f64::from(r.cpu) / 100.0 + (r.mem_used + r.swap_used) as f64 / r.mem_total.max(1) as f64
 }
 
-/// The top `TOP` by CPU and the top `TOP` by memory, once each, largest
-/// memory first; nothing that uses next to nothing.
 fn pick<T: Clone>(rows: &[T], cpu: impl Fn(&T) -> f64, mem: impl Fn(&T) -> u64, same: impl Fn(&T, &T) -> bool) -> Vec<T> {
     let mut by_cpu: Vec<&T> = rows.iter().filter(|r| cpu(r) >= MIN_CORES).collect();
     by_cpu.sort_by(|a, b| cpu(b).total_cmp(&cpu(a)));
@@ -269,8 +215,6 @@ fn pick<T: Clone>(rows: &[T], cpu: impl Fn(&T) -> f64, mem: impl Fn(&T) -> u64, 
     out
 }
 
-/// Who uses the most now: sessions (from the guard's attribution) and the
-/// processes that belong to none.
 fn contributors(app: &Arc<App>, sys: &System, usage: &HashMap<String, (f32, u64)>, listed: &HashSet<u32>, injected: &Injected) -> (Vec<SessionTop>, Vec<ProcTop>) {
     let mut used: HashMap<&str, (f32, u64)> = usage.iter().map(|(sid, u)| (sid.as_str(), *u)).collect();
     for (sid, u) in &injected.sessions {
@@ -294,7 +238,6 @@ fn contributors(app: &Arc<App>, sys: &System, usage: &HashMap<String, (f32, u64)
             .collect()
     };
     let mut sessions = pick(&sessions, |s| s.cpu_cores, |s| s.mem_bytes, |a, b| a.id == b.id);
-    // The automation's id becomes its name; a deleted one says nothing.
     for s in &mut sessions {
         s.automation = s.automation.take().and_then(|id| app.automations.get(&id)).map(|a| a.name);
     }
@@ -330,8 +273,6 @@ fn size(bytes: u64) -> String {
     }
 }
 
-/// What the OS notification says, and the session it opens when the worst
-/// contributor is one. By CPU when it is saturated, by memory otherwise.
 fn notice(name: &str, ep: &Episode) -> Value {
     let by_cpu = ep.reasons.iter().any(|r| r == "cpu");
     let session = ep.top.sessions.iter().max_by(|a, b| if by_cpu { a.cpu_cores.total_cmp(&b.cpu_cores) } else { a.mem_bytes.cmp(&b.mem_bytes) });
@@ -368,10 +309,6 @@ fn notice(name: &str, ep: &Episode) -> Value {
     note
 }
 
-/// Called by the guard on every host sample with this round's readings, the
-/// kinds of pressure it found, what each session used and every pid a
-/// session lists. Opens, grows or closes the episode and returns the fields
-/// it adds to the `host` message.
 pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static str>, usage: &HashMap<String, (f32, u64)>, listed: &HashSet<u32>, injected: &Injected) -> Value {
     let p = &app.pressure;
     let now = now_ms();
@@ -452,8 +389,6 @@ pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static
         app.broadcast(note);
     }
 
-    // A turn that is running but has said nothing for a while, while the
-    // host is overloaded: the windows say why it is slow. Not failed.
     let mut stalled: Vec<Value> = Vec::new();
     if under {
         let map = app.sessions.lock().unwrap();
@@ -473,10 +408,6 @@ pub fn observe(app: &Arc<App>, sys: &System, r: &Readings, reasons: Vec<&'static
     })
 }
 
-/// Which kinds of pressure this sample shows: the queue's own (CPU, memory,
-/// forced), plus `swap` beside `memory` when swap is nearly full as well
-/// (`SWAP_FULL`). The test machine's own CPU and swap count for nothing
-/// under `YARD_TEST_IGNORE_LOAD`; test readings do.
 pub fn reasons(r: &Readings, forced: bool, ignore_real: bool, min_free: u64) -> Vec<&'static str> {
     let mut out = Vec::new();
     if forced {
@@ -550,8 +481,6 @@ mod tests {
         assert!(reasons(&r(3.0, 10, (1, 10)), false, false, 2).is_empty());
         assert_eq!(reasons(&r(95.0, 10, (0, 0)), false, false, 2), ["cpu"]);
         assert_eq!(reasons(&r(1.0, 1, (0, 0)), false, false, 2), ["memory"]);
-        // Linux leaves stale pages in swap long after the pressure is over:
-        // full swap on a host with memory to spare is no pressure.
         assert!(reasons(&r(1.0, 10, (10, 10)), false, false, 2).is_empty(), "swap full, host calm");
         assert_eq!(reasons(&r(95.0, 10, (10, 10)), false, false, 2), ["cpu"], "full swap adds nothing to CPU pressure");
         assert_eq!(reasons(&r(1.0, 1, (9, 10)), false, false, 2), ["memory", "swap"], "nowhere left to go");

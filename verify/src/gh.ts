@@ -1,9 +1,3 @@
-// GitHub helpers for babysitting: PR status in one object, review threads with
-// their ids, reply-and-resolve, and re-requesting the reviewer bot.
-// Everything goes through the user's `gh` login; every agent comment carries
-// AGENT_MARK so a human's comment can be told apart from an agent's (both post
-// as the same account).
-
 import { join } from "node:path";
 import { type Args, need, readJson, REPO, run, str, VERIFY } from "./common";
 import { fail, Usage, type Result } from "./out";
@@ -100,7 +94,6 @@ export function checksSummary(rollup: any[]) {
   });
 }
 
-/** The newest verifier verdict comment, if any. */
 export function latestVerdict(comments: any[]) {
   for (const c of [...comments].reverse()) {
     const m = String(c.body).match(VERDICT_RE);
@@ -109,7 +102,6 @@ export function latestVerdict(comments: any[]) {
   return null;
 }
 
-/** Human comments: by the owner, without the agent marker, after the head commit. */
 export function humanReplies(comments: any[], owner: string) {
   return comments
     .filter((c) => c.author?.login === owner && !String(c.body).includes(AGENT_MARK) && !VERDICT_RE.test(String(c.body)))

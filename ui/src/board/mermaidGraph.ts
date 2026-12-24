@@ -17,7 +17,6 @@ function addStateGraph(doc: StateModel["rootDoc"], nodes: Map<string, string>, e
     if (label || !nodes.has(state.id)) nodes.set(state.id, boardLabel(label, state.id));
   }
 
-  // The model's states and relations indices only describe the root level.
   for (const statement of doc) {
     if (typeof statement === "string") continue;
     if (statement.stmt === "state") {

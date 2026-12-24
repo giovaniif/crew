@@ -1,26 +1,3 @@
-//! The keeper: `yardd keeper`, a small process that owns yardd's long-lived
-//! children (engine processes and terminals) so that restarting yardd, for an
-//! update or after a crash, does not take them down.
-//!
-//! It knows nothing about engines or sessions. It spawns what yardd asks for
-//! (a command with pipes, or in a PTY), forwards input, keeps each process's
-//! output with byte offsets, records exits and kills on request. yardd
-//! acknowledges the output it has processed (see `kept` and `store::line`);
-//! the keeper keeps everything after that, so a new yardd replays exactly
-//! what the old one had not finished. Terminals keep their last 256 KB of
-//! scrollback instead.
-//!
-//! One client at a time talks to it over a Unix socket in the data dir
-//! (mode 0600, same user only), JSON lines with base64 data. A newer client
-//! replaces an older one. The same core also runs inside yardd when no
-//! keeper can be started (`Core::new(true)`): then the children die with
-//! yardd, as they always did.
-//!
-//! It exits when it has had no live process and no client for a minute, on
-//! `shutdown`, or on SIGTERM (which kills its children: that is a deliberate
-//! stop of everything). Keep it boring: every change here ships to keepers
-//! that outlive the yardd that started them, so the protocol only grows.
-
 use std::{
     collections::{HashMap, VecDeque},
     io::{Read, Write},
@@ -41,17 +18,10 @@ use tokio::{
     sync::{mpsc, Notify},
 };
 
-/// Bumped only for a change an older yardd or keeper cannot live with. New
-/// optional fields and new ops do not bump it: unknown ops are answered with
-/// an error, unknown fields ignored.
 pub const PROTOCOL: u64 = 1;
 
-/// A pipe's output nobody has acknowledged yet. Past this the keeper stops
-/// reading, so the process waits on its pipe instead of losing output.
 const PIPE_LIMIT: usize = 32 << 20;
-/// A terminal keeps its scrollback, like yardd's own (`pty::SCROLLBACK_BYTES`).
 const PTY_KEEP: usize = 256 * 1024;
-/// How long a keeper with no process and no client waits before it exits.
 const IDLE: Duration = Duration::from_secs(60);
 
 fn b64(bytes: &[u8]) -> String {
@@ -78,15 +48,11 @@ struct Proc {
     pid: u32,
     tag: Value,
     pty: Option<Pty>,
-    /// Output kept for the client: `buf[0]` is at byte offset `start`.
     buf: VecDeque<u8>,
     start: u64,
-    /// `{ code, signal }` once it exited.
     exit: Option<Value>,
-    /// The current client gets this process's output as it comes.
     attached: bool,
     input: Option<mpsc::UnboundedSender<Input>>,
-    /// Woken when an ack makes room in a full pipe.
     room: Arc<Notify>,
     started: u64,
 }
@@ -118,14 +84,10 @@ struct Client {
 pub struct Core {
     procs: Mutex<HashMap<String, Proc>>,
     client: Mutex<Option<Client>>,
-    /// When the last client left; None while one is connected.
     alone_since: Mutex<Option<Instant>>,
     next: AtomicU64,
-    /// Process ids are unique across keepers: yardd keys saved offsets by them.
     epoch: String,
-    /// Inside yardd there is nobody to replay to: output goes once sent.
     in_process: bool,
-    /// Told to go (`shutdown`).
     shutdown: Notify,
 }
 
@@ -142,8 +104,6 @@ impl Core {
         })
     }
 
-    /// A new client: the previous one, if any, is dropped. Returns where to
-    /// send its lines and where its answers come out.
     pub fn connect(self: &Arc<Self>) -> (mpsc::UnboundedSender<String>, mpsc::UnboundedReceiver<String>) {
         let n = self.next.fetch_add(1, Ordering::Relaxed);
         let (out_tx, out_rx) = mpsc::unbounded_channel();
@@ -187,7 +147,6 @@ impl Core {
         }
     }
 
-    /// To whoever is connected now (output and exits).
     fn send_current(&self, msg: Value) {
         if let Some(c) = self.client.lock().unwrap().as_ref() {
             let _ = c.tx.send(msg.to_string());
@@ -270,7 +229,6 @@ impl Core {
                 if msg["force"].as_bool() == Some(true) || self.live() == 0 {
                     self.send(n, answer(Ok(json!({ "op": "ok" }))));
                     self.stop_all();
-                    // `main` exits, its socket removed, once the answer is out.
                     self.shutdown.notify_one();
                 } else {
                     self.send(n, answer(Err(anyhow::anyhow!("{} processes are still running", self.live()))));
@@ -342,7 +300,6 @@ impl Core {
         tokio::spawn(async move {
             let mut chunk = vec![0u8; 64 * 1024];
             loop {
-                // Wait while the unread output is at the limit.
                 loop {
                     let full = core.procs.lock().unwrap().get(&id).map(|p| p.buf.len() >= PIPE_LIMIT);
                     match full {
@@ -381,7 +338,6 @@ impl Core {
         let mut writer = pair.master.take_writer()?;
         let (input, mut inputs) = mpsc::unbounded_channel::<Input>();
         self.insert(id, Proc { pid, tag, pty: Some(Pty { master: pair.master }), buf: VecDeque::new(), start: 0, exit: None, attached: true, input: Some(input), room: Arc::new(Notify::new()), started: now_ms() });
-        // PTY reads and writes block, so they get plain threads.
         std::thread::spawn(move || {
             while let Some(i) = inputs.blocking_recv() {
                 match i {
@@ -446,7 +402,6 @@ impl Core {
         }
     }
 
-    /// Send the client what it has not seen yet, then keep it posted.
     fn attach(&self, id: &str, from: u64) -> Result<()> {
         let mut procs = self.procs.lock().unwrap();
         let p = procs.get_mut(id).context("no such process")?;
@@ -456,8 +411,6 @@ impl Core {
         let rest: Vec<u8> = p.buf.iter().skip(skip).copied().collect();
         p.attached = true;
         let mut out = json!({ "op": "out", "id": id, "offset": from, "data": b64(&rest), "replay": true });
-        // Kept output starting later than asked: some was dropped (a pipe is
-        // never trimmed past an ack, so only a terminal's old scrollback).
         if asked < from {
             out["gap"] = json!(true);
         }
@@ -474,8 +427,6 @@ impl Core {
         }
     }
 
-    /// Pipes: SIGKILL, as yardd always ended an engine. Terminals: SIGHUP,
-    /// then SIGKILL if the shell is still there a moment later.
     fn kill(&self, id: &str) {
         let target = self.procs.lock().unwrap().get(id).filter(|p| p.exit.is_none()).map(|p| (p.pid, p.pty.is_some()));
         let Some((pid, pty)) = target else { return };
@@ -489,8 +440,6 @@ impl Core {
         signal(pid, libc::SIGHUP);
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(250));
-            // Reaped by now, or still there: a pid reused within 250 ms is
-            // not a risk worth keeping a handle for.
             if unsafe { libc::kill(pid as i32, 0) } == 0 {
                 signal(pid, libc::SIGKILL);
             }
@@ -530,9 +479,6 @@ fn signal_of(status: Option<std::process::ExitStatus>) -> Option<i32> {
     status.and_then(|s| s.signal())
 }
 
-/// The socket's path for a data dir. Unix socket paths are short (104 bytes
-/// on macOS), so a long data dir (a test's temp folder on a Mac) gets one in
-/// a private folder under /tmp instead, named by a hash of the data dir.
 pub fn socket_path(data: &Path) -> PathBuf {
     let name = format!("keeper-v{PROTOCOL}.sock");
     let preferred = data.join(&name);
@@ -543,7 +489,6 @@ pub fn socket_path(data: &Path) -> PathBuf {
     PathBuf::from(format!("/tmp/yard-{uid}")).join(format!("{:016x}-{name}", hash(&data.to_string_lossy())))
 }
 
-/// FNV-1a: stable across builds, unlike std's hasher.
 pub fn hash(s: &str) -> u64 {
     let mut h: u64 = 0xcbf29ce484222325;
     for b in s.bytes() {
@@ -553,7 +498,6 @@ pub fn hash(s: &str) -> u64 {
     h
 }
 
-/// `yardd keeper --socket <path>`: serve until idle.
 pub async fn main(args: &[String]) -> Result<()> {
     let mut socket = None;
     let mut i = 0;
@@ -565,9 +509,6 @@ pub async fn main(args: &[String]) -> Result<()> {
         i += 1;
     }
     let socket = PathBuf::from(socket.context("usage: yardd keeper --socket <path>")?);
-    // Lingering with live processes and no yardd is the point; without
-    // processes too, it goes. Tests and throwaway daemons set an orphan limit
-    // so a test that stops its yardd does not leave its engines running.
     let orphan = std::env::var("YARD_KEEPER_ORPHAN_SECS").ok().and_then(|s| s.parse::<u64>().ok()).map(Duration::from_secs);
 
     if let Some(dir) = socket.parent() {
@@ -577,7 +518,6 @@ pub async fn main(args: &[String]) -> Result<()> {
             std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
         }
     }
-    // A socket file nobody answers on is left from a keeper that died.
     if socket.exists() {
         if tokio::net::UnixStream::connect(&socket).await.is_ok() {
             bail!("a keeper already answers on {}", socket.display());
@@ -598,7 +538,6 @@ pub async fn main(args: &[String]) -> Result<()> {
         let socket = socket.clone();
         let pid_file = pid_file.clone();
         move || {
-            // Only our own socket: a newer keeper may have taken the name.
             if std::fs::read_to_string(&pid_file).ok().as_deref() == Some(&std::process::id().to_string()) {
                 let _ = std::fs::remove_file(&socket);
                 let _ = std::fs::remove_file(&pid_file);
@@ -620,7 +559,6 @@ pub async fn main(args: &[String]) -> Result<()> {
                     std::process::exit(0);
                 }
                 _ = watch.shutdown.notified() => {
-                    // Let the answer reach the socket first.
                     tokio::time::sleep(Duration::from_millis(100)).await;
                     leave();
                     std::process::exit(0);
@@ -649,7 +587,6 @@ pub async fn main(args: &[String]) -> Result<()> {
     let uid = unsafe { libc::getuid() };
     loop {
         let (stream, _) = listener.accept().await?;
-        // The socket is 0600 already; a peer of another user is refused anyway.
         if stream.peer_cred().map(|c| c.uid()).ok() != Some(uid) {
             continue;
         }
@@ -669,7 +606,6 @@ pub async fn main(args: &[String]) -> Result<()> {
                     break;
                 }
             }
-            // Dropping `to_core` disconnects this client.
         });
     }
 }
@@ -707,7 +643,6 @@ mod tests {
         assert_eq!(first["offset"], 0);
         assert_eq!(data(&first), b"one\n");
 
-        // The first yardd goes away having processed nothing.
         drop(tx);
         drop(rx);
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -723,7 +658,6 @@ mod tests {
         let again = next(&mut rx, "out").await;
         assert_eq!((again["offset"].as_u64(), data(&again)), (Some(0), b"one\n".to_vec()));
 
-        // Acknowledged output is gone: the next client starts after it.
         tx.send(json!({ "op": "ack", "id": id, "offset": 4 }).to_string()).unwrap();
         tx.send(json!({ "op": "write", "id": id, "data": b64(b"x\n") }).to_string()).unwrap();
         let two = next(&mut rx, "out").await;
@@ -735,7 +669,6 @@ mod tests {
         let (tx, mut rx) = core.connect();
         tx.send(json!({ "op": "attach", "id": id, "from": 0 }).to_string()).unwrap();
         let replay = next(&mut rx, "out").await;
-        // Asked from 0, but 0..4 was acknowledged: it starts where it kept.
         assert_eq!((replay["offset"].as_u64(), data(&replay)), (Some(4), b"two x\n".to_vec()));
         let exit = next(&mut rx, "exit").await;
         assert_eq!(exit["exit"]["code"], 0);
@@ -770,7 +703,6 @@ mod tests {
         let core = Core::new(false);
         let (old_tx, mut old_rx) = core.connect();
         let (tx, mut rx) = core.connect();
-        // The replaced client hears nothing more.
         old_tx.send(json!({ "op": "hello", "ref": 1 }).to_string()).unwrap();
         tx.send(json!({ "op": "frobnicate", "ref": 2 }).to_string()).unwrap();
         let refused = next(&mut rx, "error").await;

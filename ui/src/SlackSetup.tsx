@@ -1,12 +1,3 @@
-// Putting an agent in Slack as an app of its own, so people @mention it by
-// name, step by step as Orca's bots do: a configuration token once per
-// workspace, the agent's app made from it, the install approved in Slack
-// (which comes back to Crew on its own when it has an https address),
-// then one app-level token for its Socket Mode connection. A public address
-// for Slack's events (YARD_SLACK_PUBLIC_URL, opt-in, not offered here) drops
-// that last step. yardd's slack.rs does the work; this dialog only shows the
-// steps it still needs. The owner's own Slack, on the Connectors page, goes
-// the same way with an app of his (SlackCard.tsx).
 import { useEffect, useMemo, useState } from "react";
 import type { Agent, SlackAgentApp, SlackAppMember } from "./protocol";
 import type { Actions, SlackAppOp, State } from "./store";
@@ -14,12 +5,10 @@ import { Icon, PERMISSIONS } from "./App";
 import { hostSlack, matchingMembers, setupSteps, tokensNeeded } from "./slack";
 import { agentHost } from "./agents";
 
-/** Slack, drawn as the hash of its logo. */
 export const SLACK_MARK = "M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15";
 const CLOSE = "M6 6l12 12M18 6L6 18";
 const APPS = "https://api.slack.com/apps";
 
-/** Where the agent's app stands, in words. */
 export function slackConnection(s: SlackAgentApp | undefined): string | null {
   if (!s || s.step !== "ready") return null;
   if (s.state === "connected") return "Connected";
@@ -50,8 +39,6 @@ export function TokenField({ label, placeholder, busy, button, onSubmit }: { lab
   );
 }
 
-/** Load the directory once per dialog, only after a search starts. Client-side
- *  filtering keeps typing responsive while Slack returns later pages. */
 function useSlackMembers(actions: Actions, agentId: string, started: boolean) {
   const [people, setPeople] = useState<SlackAppMember[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -183,8 +170,6 @@ function SlackAccess({ agent, app, actions }: { agent: Agent; app: SlackAgentApp
 }
 
 export function SlackSetup({ state, actions, agent, onClose }: { state: State; actions: Actions; agent: Agent; onClose(): void }) {
-  // The app is made and runs on the agent's own host: that host's
-  // workspaces and addresses count (`hostSlack`).
   const view = hostSlack(state.slack, agentHost(agent));
   const s = state.slack?.agentApps?.[agent.id];
   const workspaces = view?.workspaces ?? [];
@@ -217,11 +202,8 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
     if (r.error) setError(r.error);
     return r;
   };
-  // The install comes back to this page's address when Slack may be sent
-  // there, else to another https address Crew has.
   const origin = window.location.origin;
   const create = (teamId: string) => run("slack.app.create", { teamId, origin });
-  // A new workspace's token, and the agent's app there, in one step.
   const grant = (token: string) => run("slack.grant", { token, origin });
   const handle = s?.handle || agent.name.toLowerCase();
   const http = s ? !!s.eventsUrl : !!view?.publicUrl;
@@ -420,4 +402,3 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
     </div>
   );
 }
-

@@ -1,13 +1,6 @@
 import { useId } from "react";
 import type { Engine } from "./protocol";
 
-// The agent harnesses' own marks, so a row says Claude or Codex at a glance
-// instead of "CC" and "CX". Artwork from LobeHub's icons (lobehub/lobe-icons,
-// @lobehub/icons-static-svg 1.106.0, MIT, © LobeHub): claude-color, codex,
-// gemini-color, grok and opencode, all on a 24×24 grid. Brand colours are
-// the --brand-* tokens in styles.css; marks without one draw in the text colour.
-// Antigravity's is our own simple arch, not Google's artwork.
-
 interface Gradient {
   x1: number;
   y1: number;
@@ -36,9 +29,7 @@ export const ENGINE_LOGOS: Record<Engine, Logo> = {
   antigravity: { paths: [{ d: ANTIGRAVITY, fill: "var(--brand-antigravity)" }] },
 };
 
-/** An engine's mark. Decorative unless `label` is given. */
 export function EngineIcon({ engine, size = 16, label }: { engine: Engine; size?: number; label?: string }) {
-  // Gradient ids are document-wide: each icon needs its own.
   const id = useId();
   const logo = ENGINE_LOGOS[engine];
   if (!logo) return null;
@@ -66,7 +57,6 @@ export function EngineIcon({ engine, size = 16, label }: { engine: Engine; size?
         </defs>
       )}
       {logo.paths.map((p, i) => (
-        // Colours are CSS tokens, and an SVG attribute does not take var(), so they go in style.
         <path key={i} d={p.d} fill={p.gradient !== undefined ? `url(#${id}-${p.gradient})` : undefined} style={p.fill ? { fill: p.fill } : undefined} fillRule={p.evenodd ? "evenodd" : undefined} clipRule={p.evenodd ? "evenodd" : undefined} />
       ))}
     </svg>

@@ -1,14 +1,8 @@
-// Which connectors (MCP servers) an agent's or automation's sessions get
-// (yardd's scope.rs). The list is the account's, as the Connectors page shows
-// it; `value` null is the default for a record saved before the list existed:
-// every server but Metabase. Claude and Codex have a list per account; the
-// other engines share the set Crew holds for them on the host.
 import { useEffect } from "react";
 import { connectorOn, displayName, pickableConnectors, shortError, toggleConnector } from "./connectors";
 import type { ConnectorEngine, Engine } from "./protocol";
 import { hostOnline, mcpKey, type Actions, type State } from "./store";
 
-/** Engines that list their own servers per account; the others get Crew's. */
 const OWN_ENGINES: Engine[] = ["claude", "codex"];
 
 export function ConnectorPicker({ state, actions, host, engine, account, value, onChange, who }: {
@@ -19,7 +13,6 @@ export function ConnectorPicker({ state, actions, host, engine, account, value, 
   account: string;
   value: string[] | null;
   onChange(list: string[]): void;
-  /** "It" or "Each run", for the hint. */
   who: string;
 }) {
   const own = OWN_ENGINES.includes(engine);

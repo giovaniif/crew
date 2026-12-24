@@ -1,11 +1,3 @@
-//! Terminals: any number of PTYs per session, each running the user's login
-//! shell in the session folder. Output is kept in a ring buffer so a client
-//! that attaches later (or reconnects) gets the scrollback.
-//!
-//! The PTY itself lives in the keeper (see `kept`), so a shell and what runs
-//! in it outlive a yardd restart; the keeper keeps the same scrollback, from
-//! which a restarted yardd rebuilds its own, offsets and all.
-
 use std::{
     collections::{HashMap, VecDeque},
     sync::{Arc, Mutex},
@@ -23,8 +15,6 @@ use crate::{
 
 const SCROLLBACK_BYTES: usize = 256 * 1024;
 
-/// `total` counts every byte the PTY ever produced. Chunks carry their offset
-/// so a client can drop what its scrollback snapshot already covered.
 struct Scroll {
     buf: VecDeque<u8>,
     total: u64,
@@ -33,9 +23,7 @@ struct Scroll {
 struct Term {
     session_id: String,
     title: String,
-    /// Creation order across all sessions, for listing.
     seq: u64,
-    /// The shell is gone but the tab stays, with its output, until closed.
     exited: bool,
     proc: Proc,
     scroll: Arc<Mutex<Scroll>>,
@@ -45,7 +33,6 @@ struct Term {
 struct Inner {
     map: HashMap<String, Term>,
     seq: u64,
-    /// Last title number handed out per session, so titles are not reused.
     titles: HashMap<String, u32>,
 }
 
@@ -80,8 +67,6 @@ fn list_changed(app: &App, session_id: &str) {
     app.broadcast(json!({ "op": "term.listChanged", "sessionId": session_id }));
 }
 
-/// Attach to the session's first live terminal, or start one. Kept for
-/// clients that know only one terminal per session.
 pub async fn open(app: &Arc<App>, session_id: &str, cols: u16, rows: u16) -> Result<Value> {
     {
         let inner = app.terms.inner.lock().unwrap();
@@ -99,7 +84,6 @@ pub async fn open(app: &Arc<App>, session_id: &str, cols: u16, rows: u16) -> Res
     new(app, session_id, cols, rows).await
 }
 
-/// Start another terminal in the session.
 pub async fn new(app: &Arc<App>, session_id: &str, cols: u16, rows: u16) -> Result<Value> {
     let meta = app.meta(session_id).context("no such session")?;
     crate::git::ensure_folder(&meta.cwd)?;
@@ -107,7 +91,6 @@ pub async fn new(app: &Arc<App>, session_id: &str, cols: u16, rows: u16) -> Resu
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
     let mut cmd = tokio::process::Command::new(&shell);
     cmd.arg("-l").current_dir(&meta.cwd).env("TERM", "xterm-256color");
-    // yardd may have been started from inside a Claude Code session.
     for (key, _) in std::env::vars() {
         if key == "CLAUDECODE" || key.starts_with("CLAUDE_CODE_") || key.starts_with("CLAUDE_AGENT_SDK") {
             cmd.env_remove(&key);
@@ -128,8 +111,6 @@ pub async fn new(app: &Arc<App>, session_id: &str, cols: u16, rows: u16) -> Resu
     Ok(reply)
 }
 
-/// A terminal an earlier yardd started, still in the keeper: its tab comes
-/// back with the same id, title and scrollback, and its shell carries on.
 pub fn adopt(app: &Arc<App>, tag: &Value, proc: Proc, out: mpsc::UnboundedReceiver<Out>, exited: bool) {
     let (Some(sid), Some(term_id)) = (tag["sid"].as_str(), tag["termId"].as_str()) else { return };
     let title = tag["title"].as_str().unwrap_or("1").to_string();
@@ -169,8 +150,6 @@ fn add(app: &Arc<App>, session_id: &str, term_id: &str, title: &str, proc: Proc,
             };
             {
                 let mut s = scroll.lock().unwrap();
-                // A restarted yardd starts from the keeper's scrollback,
-                // which does not begin at 0.
                 if s.total == 0 && s.buf.is_empty() {
                     s.total = offset;
                 }
@@ -186,8 +165,6 @@ fn add(app: &Arc<App>, session_id: &str, term_id: &str, title: &str, proc: Proc,
                 "data": b64(&data),
             }));
         }
-        // The shell exited (or the PTY closed). A closed terminal is already
-        // gone from the map; an exited one stays listed until closed.
         let session = {
             let mut inner = reader_app.terms.inner.lock().unwrap();
             inner.map.get_mut(&reader_id).map(|term| {
@@ -203,7 +180,6 @@ fn add(app: &Arc<App>, session_id: &str, term_id: &str, title: &str, proc: Proc,
     reply
 }
 
-/// The session's terminals, oldest first.
 pub fn list(app: &Arc<App>, session_id: &str) -> Value {
     let inner = app.terms.inner.lock().unwrap();
     let mut terms: Vec<(&String, &Term)> = inner.map.iter().filter(|(_, t)| t.session_id == session_id).collect();
@@ -215,7 +191,6 @@ pub fn list(app: &Arc<App>, session_id: &str) -> Value {
     json!({ "op": "term.list", "sessionId": session_id, "terms": terms })
 }
 
-/// Scrollback for one terminal, sized to the client that attaches.
 pub fn attach(app: &Arc<App>, term_id: &str, cols: u16, rows: u16) -> Result<Value> {
     let inner = app.terms.inner.lock().unwrap();
     let term = inner.map.get(term_id).context("terminal is closed")?;
@@ -236,8 +211,6 @@ pub fn input(app: &Arc<App>, term_id: &str, data: &str) -> Result<()> {
 pub fn resize(app: &Arc<App>, term_id: &str, cols: u16, rows: u16) -> Result<()> {
     let inner = app.terms.inner.lock().unwrap();
     let term = inner.map.get(term_id).context("terminal is closed")?;
-    // A client fits its view before the attach reply says the shell exited;
-    // with no shell there is nothing to resize, and nothing went wrong.
     if !term.exited {
         let (c, r) = clamp(cols, rows);
         term.proc.resize(c, r);
@@ -245,17 +218,14 @@ pub fn resize(app: &Arc<App>, term_id: &str, cols: u16, rows: u16) -> Result<()>
     Ok(())
 }
 
-/// Kill a terminal's shell (if it still runs) and drop its tab.
 pub fn close(app: &Arc<App>, term_id: &str) -> Result<()> {
     let term = app.terms.inner.lock().unwrap().map.remove(term_id).context("terminal is closed")?;
     let session_id = term.session_id.clone();
-    // The keeper hangs the shell up, then kills it if it lingers.
     term.proc.forget(app);
     list_changed(app, &session_id);
     Ok(())
 }
 
-/// Each live terminal's session and shell process, for per-session usage.
 pub fn shell_pids(app: &Arc<App>) -> Vec<(String, u32)> {
     let inner = app.terms.inner.lock().unwrap();
     inner
@@ -266,10 +236,6 @@ pub fn shell_pids(app: &Arc<App>) -> Vec<(String, u32)> {
         .collect()
 }
 
-/// Kill every terminal of the session, which is being deleted. No
-/// `term.listChanged`: an open pane would ask for the list of a session that
-/// is gone by then, and the refusal showed as a "no such session" banner.
-/// `session.deleted` closes the pane.
 pub fn close_session(app: &Arc<App>, session_id: &str) {
     let gone: Vec<Term> = {
         let mut inner = app.terms.inner.lock().unwrap();

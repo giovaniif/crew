@@ -1,40 +1,3 @@
-//! Agents' own tools: reaching the owner (`notify_owner`), messaging another
-//! agent (`message_agent`, `list_agents`), editing their own memory
-//! (`remember`, `set_memory`) and posting in a Slack thread they were asked
-//! in, as their own Slack app (`slack_reply`).
-//!
-//! One implementation for every engine: yardd is also a small stdio MCP
-//! server (`yardd agent-tools`). A user-made agent's conversation hands its
-//! engine that server (Claude: the SDK's `mcpServers`; Codex: a thread-local
-//! `mcp_servers.crew` override; ACP: `mcpServers` on `session/new`,
-//! `session/resume` and `session/load`), with a key that names that one
-//! conversation. The server answers `initialize` itself and passes
-//! `tools/list` and `tools/call` to the running yardd over loopback
-//! (`POST /agent-tools`, the key as a bearer token), so the tools act on the
-//! daemon's state and the key decides who is calling. Private threads are
-//! never given the server.
-//!
-//! Every other session gets the board tools and `request_connector`, which
-//! puts a card in the thread for the owner to sign a service in (Linear,
-//! Sentry, ...). It gives the session nothing by itself: the owner connects,
-//! or does not, and the session hears which as its next message. The agents'
-//! tools stay an agent's alone. A session on an engine other than Claude also
-//! gets `design_with_claude` (see `design`): a card offering the owner a
-//! Claude design sub-session, which likewise starts nothing by itself.
-//!
-//! An agent on a remote host runs there, from a hidden copy of its record
-//! (`agents::save_hosted`), but its tools act on the hub: the record, its
-//! memory, the other agents and the owner's windows are all there. So the
-//! remote's engine still talks to the remote's yardd, over the remote's own
-//! loopback with a key for that one conversation, and the remote passes the
-//! call on over the connection the hub already keeps open to it (`remote::
-//! monitor`). That connection names its hub (`agent.hosted.hub`); a copy
-//! names the hub that pushed it (`Agent::hub`), and its calls go to that hub
-//! only (`agent.hub.call`, answered with `agent.hosted.answer`). The hub acts
-//! only for an agent whose host is the remote asking. No port is opened:
-//! the hub dials the remote, as before. Answers an agent owes another agent
-//! go back the same way (`agent.hub.owed`).
-
 use std::{
     collections::{HashMap, VecDeque},
     net::SocketAddr,
@@ -62,10 +25,7 @@ use crate::{
     state::{now_ms, App},
 };
 
-/// The MCP server's name, as engines show it (`mcp__crew__remember`).
 pub const SERVER: &str = "crew";
-/// How often one agent may reach the owner, message other agents, and post
-/// in Slack on its own, per hour.
 pub const NOTIFY_PER_HOUR: usize = 3;
 pub const MESSAGES_PER_HOUR: usize = 30;
 pub const SLACK_PER_HOUR: usize = 20;
@@ -74,29 +34,17 @@ const MESSAGE_BYTES: usize = 20_000;
 
 #[derive(Default)]
 pub struct Tools {
-    /// Where the stdio server reaches yardd: set by main when yardd listens
-    /// on loopback. Unset, no engine is offered the tools.
     url: Mutex<Option<String>>,
-    /// Key -> the agent conversation it was made for. One per conversation
-    /// for this yardd's life; a restart makes new ones.
     keys: Mutex<HashMap<String, String>>,
-    /// `<agent id>:<tool>` -> when it was used in the last hour.
     used: Mutex<HashMap<String, VecDeque<u64>>>,
-    /// This yardd as a hub: its id, made once and kept in the data folder.
     hub_id: std::sync::OnceLock<String>,
-    /// On a remote: the hubs connected now, by id, and how to reach each.
     hubs: Mutex<HashMap<String, mpsc::UnboundedSender<String>>>,
-    /// Calls passed to a hub, waiting for its answer, by `ref`.
     pending: Mutex<HashMap<String, (mpsc::UnboundedSender<String>, oneshot::Sender<Value>)>>,
-    /// Answers owed on a hub that was not connected when the turn ended.
     outbox: Mutex<Vec<(String, Value)>>,
     next_ref: std::sync::atomic::AtomicU64,
 }
 
-/// How long a remote waits for its hub to answer a passed-on call: under the
-/// stdio server's own 60 s.
 const HUB_ANSWER: Duration = Duration::from_secs(50);
-/// How long a call waits for the hub to connect again after a blip.
 const HUB_RECONNECT: Duration = Duration::from_secs(5);
 const OUTBOX_MAX: usize = 200;
 
@@ -105,7 +53,6 @@ impl Tools {
         *self.url.lock().unwrap() = url;
     }
 
-    /// Drop a conversation's key; returns the keys it had.
     pub fn forget(&self, sid: &str) -> Vec<String> {
         let mut gone = Vec::new();
         self.keys.lock().unwrap().retain(|k, s| {
@@ -117,8 +64,6 @@ impl Tools {
         gone
     }
 
-    /// Keys an earlier yardd made: an engine that outlived it (in the
-    /// keeper) still calls with its conversation's key.
     pub fn load(&self, live: &HashMap<String, Value>) {
         let mut keys = self.keys.lock().unwrap();
         for (k, v) in live {
@@ -142,7 +87,6 @@ impl Tools {
         self.keys.lock().unwrap().get(key).cloned()
     }
 
-    /// This yardd's id as a hub, which the remotes running its agents know it by.
     pub fn hub_id(&self) -> String {
         self.hub_id
             .get_or_init(|| {
@@ -159,10 +103,7 @@ impl Tools {
             .clone()
     }
 
-    /// A hub's connection said which hub it is (`agent.hosted.hub`). Answers
-    /// it still owed go out now.
     pub fn hub_connected(&self, hub: &str, conn: &mpsc::UnboundedSender<String>) {
-        // The outbox first, as `owed_to_hub` takes it: nothing slips between.
         let mut outbox = self.outbox.lock().unwrap();
         self.hubs.lock().unwrap().insert(hub.to_string(), conn.clone());
         let (now, later): (Vec<_>, Vec<_>) = std::mem::take(&mut *outbox).into_iter().partition(|(h, _)| h == hub);
@@ -172,13 +113,11 @@ impl Tools {
         }
     }
 
-    /// A client went away: if it was a hub, calls waiting on it fail now.
     pub fn conn_closed(&self, conn: &mpsc::UnboundedSender<String>) {
         self.hubs.lock().unwrap().retain(|_, c| !c.same_channel(conn));
         self.pending.lock().unwrap().retain(|_, (c, _)| !c.same_channel(conn));
     }
 
-    /// `agent.hosted.answer`: a hub answered a call, on the connection it was asked on.
     pub fn answered(&self, conn: &mpsc::UnboundedSender<String>, msg: &Value) {
         let Some(r) = msg["ref"].as_str() else { return };
         let mut pending = self.pending.lock().unwrap();
@@ -193,7 +132,6 @@ impl Tools {
         self.hubs.lock().unwrap().get(hub).filter(|c| !c.is_closed()).cloned()
     }
 
-    /// Pass a call to the hub and wait for its answer.
     async fn ask_hub(&self, hub: &str, mut msg: Value) -> Result<Value> {
         let deadline = tokio::time::Instant::now() + HUB_RECONNECT;
         let conn = loop {
@@ -222,8 +160,6 @@ impl Tools {
         }
     }
 
-    /// Count a use against the hourly cap; refused with when the oldest use
-    /// leaves the window.
     pub fn take(&self, agent: &str, tool: &str, max: usize, now: u64) -> std::result::Result<(), u64> {
         let mut used = self.used.lock().unwrap();
         let times = used.entry(format!("{agent}:{tool}")).or_default();
@@ -238,12 +174,10 @@ impl Tools {
     }
 }
 
-/// 32 random bytes as hex, from the kernel.
 pub(crate) fn random_key() -> String {
     let mut bytes = [0u8; 32];
     let read = std::fs::File::open("/dev/urandom").and_then(|mut f| std::io::Read::read_exact(&mut f, &mut bytes));
     if read.is_err() {
-        // No /dev/urandom: hash what differs per process and call (never seen on macOS or Linux).
         use std::hash::{BuildHasher, Hasher};
         for (i, chunk) in bytes.chunks_mut(8).enumerate() {
             let mut h = std::collections::hash_map::RandomState::new().build_hasher();
@@ -254,7 +188,6 @@ pub(crate) fn random_key() -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// The agent a conversation belongs to, if it is a user-made agent's.
 fn agent_of(app: &App, sid: &str) -> Option<crate::agents::Agent> {
     if crate::private::internal(sid) {
         return None;
@@ -263,25 +196,18 @@ fn agent_of(app: &App, sid: &str) -> Option<crate::agents::Agent> {
     app.agents.get(&id)
 }
 
-/// The agent whose conversation gets the tools: a user-made agent's, or a
-/// hub's agent that runs here when that hub answers its tools.
 fn tool_agent(app: &App, sid: &str) -> Option<crate::agents::Agent> {
     agent_of(app, sid).filter(|a| !a.hosted || !a.hub.is_empty())
 }
 
-/// Whether the session's engine gets the agents' tools: a user-made agent's
-/// conversation, while yardd listens on loopback.
 pub fn offered(app: &App, sid: &str) -> bool {
     app.tools.url.lock().unwrap().is_some() && tool_agent(app, sid).is_some()
 }
 
-/// Whether the session's engine gets the server at all: any session of the
-/// owner's or an agent's.
 pub fn served(app: &App, sid: &str) -> bool {
     app.tools.url.lock().unwrap().is_some() && !crate::private::internal(sid) && app.meta(sid).is_some()
 }
 
-/// How an engine starts the tools' MCP server for one conversation.
 pub struct Launch {
     pub command: String,
     pub args: Vec<String>,
@@ -289,22 +215,18 @@ pub struct Launch {
 }
 
 impl Launch {
-    /// The Agent SDK's `mcpServers` entry.
     pub fn claude(&self) -> Value {
         json!({ "type": "stdio", "command": self.command, "args": self.args, "env": self.env_map() })
     }
 
-    /// Codex's `mcp_servers.<name>` table, as a thread-local config override.
     pub fn codex(&self) -> Value {
         json!({ "command": self.command, "args": self.args, "env": self.env_map() })
     }
 
-    /// ACP's `McpServerStdio`.
     pub fn acp(&self) -> Value {
         self.acp_named(SERVER)
     }
 
-    /// The same for another server (a held connector's bridge, see `held`).
     pub fn acp_named(&self, name: &str) -> Value {
         let env: Vec<Value> = self.env.iter().map(|(k, v)| json!({ "name": k, "value": v })).collect();
         json!({ "name": name, "command": self.command, "args": self.args, "env": env })
@@ -315,14 +237,12 @@ impl Launch {
     }
 }
 
-/// The MCP server a session's engine launches, or none (see `served`).
 pub fn launch(app: &App, sid: &str) -> Option<Launch> {
     let url = app.tools.url.lock().unwrap().clone()?;
     if !served(app, sid) {
         return None;
     }
     let command = std::env::current_exe().ok()?.to_string_lossy().into_owned();
-    // After an update the running binary's file is replaced: name the new one.
     let command = command.strip_suffix(" (deleted)").map(str::to_string).unwrap_or(command);
     let key = app.tools.key_for(sid);
     if !crate::private::internal(sid) {
@@ -338,9 +258,6 @@ pub fn launch(app: &App, sid: &str) -> Option<Launch> {
 pub const TOOLS: [&str; 9] = ["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", CONNECTOR_TOOL, crate::design::TOOL];
 pub const CONNECTOR_TOOL: &str = "request_connector";
 
-/// One of our tools, from the name an engine shows for an MCP call: Claude's
-/// `mcp__crew__remember`, OpenCode's `crew_remember`, or any other
-/// spelling that names the server and ends with the tool.
 pub fn own_tool(shown: &str) -> Option<&'static str> {
     let shown = shown.trim().to_ascii_lowercase();
     if !shown.contains(SERVER) {
@@ -349,7 +266,6 @@ pub fn own_tool(shown: &str) -> Option<&'static str> {
     TOOLS.into_iter().chain(crate::board_tools::NAMES).find(|t| shown.ends_with(t) && !shown[..shown.len() - t.len()].ends_with(|c: char| c.is_ascii_alphanumeric()))
 }
 
-/// How a call reads in the thread: a title and one line of detail.
 pub fn label(tool: &str, args: &Value) -> Option<(String, String)> {
     let s = |k: &str| args[k].as_str().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ");
     Some(match tool {
@@ -366,8 +282,6 @@ pub fn label(tool: &str, args: &Value) -> Option<(String, String)> {
     })
 }
 
-/// The tools, described for the calling agent: the agents it can message
-/// are named in `message_agent`'s description as they are now.
 fn definitions(app: &App, me: &crate::agents::Agent) -> Value {
     let others = others(app, me);
     let names = if others.is_empty() {
@@ -378,7 +292,6 @@ fn definitions(app: &App, me: &crate::agents::Agent) -> Value {
     described(&names)
 }
 
-/// The tools, with `names` saying which agents there are.
 fn described(names: &str) -> Value {
     let text = |d: &str| json!({ "type": "string", "description": d });
     json!([
@@ -456,13 +369,10 @@ fn described(names: &str) -> Value {
     ])
 }
 
-/// Two names or handles that are the same ignoring case.
 fn same(a: &str, b: &str) -> bool {
     a.to_lowercase() == b.to_lowercase()
 }
 
-/// The agents `me` can message: every agent this yardd lists, its hosts'
-/// included (`agents::everyone`).
 fn others(app: &App, me: &crate::agents::Agent) -> Vec<crate::agents::Agent> {
     crate::agents::everyone(app).into_iter().filter(|a| a.id != me.id).collect()
 }
@@ -471,19 +381,12 @@ pub fn at_clock(ms: u64) -> String {
     chrono::DateTime::from_timestamp_millis(ms as i64).map(|t| t.with_timezone(&chrono::Local).format("%H:%M").to_string()).unwrap_or_default()
 }
 
-/// Who calls a tool: an agent, from one of its conversations.
 struct Caller {
     me: crate::agents::Agent,
-    /// The conversation as this yardd's windows name it (`<host>~<id>` for
-    /// one on a remote).
     sid: String,
-    /// The origins its running turn answers (`Meta::answering`).
     answering: Vec<Value>,
 }
 
-/// What a tool did, beyond the text the model reads: the call for the
-/// owner to mark on the conversation, and the memory as it is now. A
-/// conversation on a remote gets both from the hub's answer.
 #[derive(Default)]
 struct Done {
     text: String,
@@ -497,8 +400,6 @@ impl From<String> for Done {
     }
 }
 
-/// Run one tool for the agent whose conversation `sid` is, here. Answers the
-/// text the model reads and whether it is an error.
 async fn call(app: &Arc<App>, sid: &str, tool: &str, args: &Value) -> (String, bool) {
     let Some(me) = agent_of(app, sid) else { return ("This conversation no longer belongs to an agent.".into(), true) };
     let caller = Caller { me, sid: sid.to_string(), answering: app.meta(sid).map(|m| m.answering).unwrap_or_default() };
@@ -519,8 +420,6 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
     }
     let (me, sid) = (&caller.me, caller.sid.as_str());
     let arg = |k: &str| args[k].as_str().unwrap_or("").trim().to_string();
-    // A turn on a watched channel's notice read text anyone could write: it
-    // changes nothing of its own that later turns would trust.
     let read_only = caller.answering.iter().any(origins::read_only);
     if read_only && matches!(tool, "remember" | "set_memory" | "update_setup") {
         bail!("Not done: this turn works on a notice from a watched Slack channel, so it is read-only and cannot change your memory or setup. Suggest the change in your answer and the user can ask for it.");
@@ -550,7 +449,6 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 bail!("Not sent: the message is empty.");
             }
             let others = others(app, me);
-            // By handle; a model may well write the name as it reads.
             let is = |a: &crate::agents::Agent| same(crate::agents::mention(a), &to) || same(&a.name, &to);
             let Some(target) = others.iter().find(|a| same(crate::agents::mention(a), &to)).or_else(|| others.iter().find(|a| is(a))).cloned() else {
                 if is(me) {
@@ -574,13 +472,10 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
             if let Some(session) = &reply_session {
                 origin["replySession"] = json!(session);
             }
-            // Passing a watched notice on to another agent does not get it more access.
             if read_only {
                 origin["readOnly"] = json!(true);
             }
             let text = clip(&text, MESSAGE_BYTES);
-            // Delivery may start the target's engine: the tool answers now,
-            // and a message that cannot be delivered comes back as a reply.
             let (app2, target2, me) = (app.clone(), target.clone(), me.clone());
             tokio::spawn(async move {
                 if let Err(e) = crate::agents::deliver(&app2, &target2.id, &text, &origin).await {
@@ -624,7 +519,6 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
             if text.is_empty() {
                 bail!("Not posted: the text is empty.");
             }
-            // The Slack message that started this turn, if one did.
             let origin = caller.answering.iter().find(|o| origins::kind(o) == "slack" && o["fromCrew"] != true);
             let thread = crate::slack::thread_for(&app.slack, &me.id, &arg("channel"), &arg("thread_ts"), origin)?;
             if let Err(until) = app.tools.take(&me.id, tool, SLACK_PER_HOUR, now_ms()) {
@@ -636,8 +530,6 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
     }
 }
 
-/// `POST /agent-tools`: the stdio server's calls. Only from this machine, and
-/// only with a key yardd made for an agent's conversation.
 pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, body: Bytes) -> Response {
     let refuse = |code: StatusCode, why: &str| (code, Json(json!({ "error": why }))).into_response();
     if !peer.ip().is_loopback() || headers.contains_key("origin") {
@@ -653,9 +545,6 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
     if !served(&app, &sid) {
         return refuse(StatusCode::UNAUTHORIZED, "this conversation is gone");
     }
-    // Crew tools bypass the engine sandbox. Check before dispatch, including
-    // tools served on this host and calls forwarded to a hub. In particular
-    // a teammate must not change shared setup or enlist a different bot.
     if req["method"] == "tools/call"
         && !matches!(req["params"]["name"].as_str(), Some("list_agents" | "notify_owner" | crate::board_tools::READ))
         && app.meta(&sid).is_some_and(|m| m.answering.iter().any(|o| origins::slack_permission(o).is_some()))
@@ -663,13 +552,10 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
         let text = "This Crew tool is unavailable to Slack teammates. Reply in the current thread through your final answer.";
         return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": true })).into_response();
     }
-    // A connector is signed in on the host the session runs on, whoever
-    // the session is: answered here, never passed to a hub.
     if req["method"] == "tools/call" && req["params"]["name"] == CONNECTOR_TOOL {
         let (text, error) = request_connector(&app, &sid, &req["params"]["arguments"]);
         return Json(json!({ "content": [{ "type": "text", "text": text }], "isError": error })).into_response();
     }
-    // Likewise a design card: the design runs beside the session, on its host.
     let design = app.meta(&sid).is_some_and(|m| crate::design::offered(&m));
     if req["method"] == "tools/call" && req["params"]["name"] == crate::design::TOOL {
         let (text, error) = if design { crate::design::request(&app, &sid, &req["params"]["arguments"]) } else { ("This conversation has no such tool.".to_string(), true) };
@@ -707,7 +593,6 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
         return match req["method"].as_str() {
             Some("tools/list") => {
                 let mut answer = to_hub(&app, &me, &sid, &req).await;
-                // An answer that is not a list (the hub is away) passes as it is.
                 if answer["tools"].is_array() {
                     answer["tools"] = with_session_tools(answer["tools"].take());
                 }
@@ -729,7 +614,6 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
     }
 }
 
-/// How long a request's words may be: a name and a line of reason.
 const SERVICE_CHARS: usize = 60;
 const REASON_CHARS: usize = 300;
 
@@ -743,20 +627,14 @@ fn connector_definition() -> Value {
     })
 }
 
-/// One line of an agent's words for a card: no line breaks or control
-/// characters, cut to `max`.
 pub fn one_line(text: &str, max: usize) -> String {
     clip(&text.split_whitespace().collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_control()).collect::<String>(), max)
 }
 
-/// The requests a session still has cards for (`Meta::needs_connector`).
 fn open_requests(meta: &crate::state::Meta) -> Vec<Value> {
     meta.needs_connector.as_ref().and_then(Value::as_array).cloned().unwrap_or_default()
 }
 
-/// `request_connector`: the card for the owner, and what the engine reads.
-/// An automation's run has no one at the thread, so it is told to go on;
-/// its request stays on the run and on the Connectors page for the owner.
 fn request_connector(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) {
     let Some(meta) = app.meta(sid) else { return ("This conversation is gone.".into(), true) };
     if meta.answering.iter().any(origins::slack_guest) {
@@ -789,10 +667,8 @@ pub fn new_request_id() -> String {
     random_key()[..16].to_string()
 }
 
-/// How many cards one conversation may have open: an agent that keeps asking cannot fill the thread.
 const MAX_REQUESTS: usize = 6;
 
-/// "Linear", "Linear and Sentry", "Linear, Sentry and Vercel".
 fn listed(names: &[String]) -> String {
     match names {
         [] => String::new(),
@@ -801,7 +677,6 @@ fn listed(names: &[String]) -> String {
     }
 }
 
-/// What the session reads once every card it asked for is answered.
 fn answered_text(connected: &[String], skipped: &[String]) -> String {
     let mut text = String::new();
     if !connected.is_empty() {
@@ -820,11 +695,6 @@ fn answered_text(connected: &[String], skipped: &[String]) -> String {
     text
 }
 
-/// `connector.resolve { sessionId, requestId, service, outcome }`: the owner
-/// connected the service or skipped it on the card. The thread records it.
-/// Once every card the session asked for is answered, it hears all of it in
-/// one message, which starts the turn the requests ended: an agent that
-/// asked for three services is not restarted three times.
 pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Option<crate::sessions::Taken>> {
     let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
     let id = msg["requestId"].as_str().filter(|s| !s.is_empty()).context("missing `requestId`")?;
@@ -835,7 +705,6 @@ pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Option<crate::se
     let meta = app.meta(sid).context("no such session")?;
     let mut requests = open_requests(&meta);
     let known = requests.iter_mut().find(|c| c["requestId"] == id);
-    // A card from before a restart lost its mark, or one already answered in another window.
     let service = match &known {
         Some(c) if !c["outcome"].is_null() => return Ok(None),
         Some(c) => c["service"].as_str().unwrap_or("").to_string(),
@@ -849,7 +718,6 @@ pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Option<crate::se
         Some(c) => c["outcome"] = json!(outcome),
         None => requests.push(json!({ "requestId": id, "service": service, "outcome": outcome })),
     }
-    // An automation's run went on without it and has ended: nothing waits.
     if meta.automation.is_some() {
         requests.retain(|c| c["outcome"].is_null());
         app.update_meta(sid, |m| m.needs_connector = (!requests.is_empty()).then(|| json!(requests)));
@@ -866,16 +734,12 @@ pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Option<crate::se
     Ok(Some(crate::sessions::take_message(app, sid, &answered_text(&connected, &skipped), &[], Some(&origin))?))
 }
 
-/// A call from a hub's agent that runs here: its hub runs it. The
-/// conversation gets the call for the owner, and the copy its memory, from
-/// the answer. Answers what the stdio server hands the engine.
 async fn to_hub(app: &Arc<App>, me: &crate::agents::Agent, sid: &str, req: &Value) -> Value {
     let method = req["method"].as_str().unwrap_or("");
     let answering = app.meta(sid).map(|m| m.answering).unwrap_or_default();
     let msg = json!({ "op": "agent.hub.call", "agentId": me.id, "sessionId": sid, "method": method, "params": req["params"], "answering": answering });
     let failed = |why: String| {
         if method == "tools/list" {
-            // The tools still work once the hub is back; only the names are unknown.
             json!({ "tools": described("Which agents there are is not known right now; list_agents names them.") })
         } else {
             json!({ "content": [{ "type": "text", "text": format!("Not done: {why}. Try again later, or put it in your answer.") }], "isError": true })
@@ -898,14 +762,10 @@ async fn to_hub(app: &Arc<App>, me: &crate::agents::Agent, sid: &str, req: &Valu
     answer["result"].clone()
 }
 
-/// On the hub: what a remote passed on for one of this hub's agents that
-/// runs there (`agent.hub.call`, `agent.hub.owed`). Only for an agent whose
-/// host is the remote asking. Answers what goes back to the remote, if anything.
 pub async fn from_host(app: &Arc<App>, host: &str, msg: &Value) -> Option<Value> {
     let id = msg["agentId"].as_str().unwrap_or("");
     let remote_sid = msg["sessionId"].as_str().unwrap_or("");
     let me = app.agents.get(id).filter(|a| !a.hosted && a.host == host && !remote_sid.is_empty() && !remote_sid.contains(crate::remote::SEP));
-    // As this hub's windows name the conversation.
     let sid = format!("{host}{}{remote_sid}", crate::remote::SEP);
     let origins_in = |v: &Value| -> Vec<Value> { v.as_array().map(|l| l.iter().filter_map(origins::from_hub).collect()).unwrap_or_default() };
     match msg["op"].as_str() {
@@ -939,8 +799,6 @@ pub async fn from_host(app: &Arc<App>, host: &str, msg: &Value) -> Option<Value>
             Some(answer)
         }
         Some("agent.hub.owed") => {
-            // One of this hub's agents kept there, or one that host owns,
-            // answering messages this hub delivered (`origins::reply`).
             let owned = || -> Option<crate::agents::Agent> {
                 let h = app.remotes.agents_of(host)?;
                 let a = h.agents.list.iter().find(|a| a["id"] == id)?;
@@ -961,10 +819,6 @@ pub async fn from_host(app: &Arc<App>, host: &str, msg: &Value) -> Option<Value>
     }
 }
 
-/// On a remote: an agent answered messages that came from `hub` (its
-/// agents, or Slack through it): a hub's agent kept here, or one of this
-/// host's own that the hub delivered a message to. Sent now, or when the hub
-/// connects again.
 pub fn owed_to_hub(app: &App, hub: &str, a: &crate::agents::Agent, owed: &origins::Owed) {
     if hub.is_empty() {
         eprintln!("yardd: {}'s hub does not take answers back; dropped one", a.name);
@@ -983,9 +837,6 @@ pub fn owed_to_hub(app: &App, hub: &str, a: &crate::agents::Agent, owed: &origin
     outbox.push((hub.to_string(), msg));
 }
 
-/// `yardd agent-tools`: the stdio MCP server an agent's engine launches.
-/// Answers `initialize` and `ping` itself and passes tool calls to yardd
-/// (`YARD_TOOLS_URL`, `YARD_TOOLS_KEY`).
 pub async fn serve_stdio() -> Result<()> {
     let url = std::env::var("YARD_TOOLS_URL").context("YARD_TOOLS_URL is not set")?;
     let key = std::env::var("YARD_TOOLS_KEY").context("YARD_TOOLS_KEY is not set")?;
@@ -993,7 +844,6 @@ pub async fn serve_stdio() -> Result<()> {
     let mut out = tokio::io::stdout();
     while let Some(line) = lines.next_line().await? {
         let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
-        // Notifications (`notifications/initialized`) want no answer.
         let Some(id) = msg.get("id").cloned() else { continue };
         let method = msg["method"].as_str().unwrap_or("");
         let answer = match method {
@@ -1005,7 +855,6 @@ pub async fn serve_stdio() -> Result<()> {
             "ping" => json!({ "result": {} }),
             "tools/list" | "tools/call" => match post(&url, &key, &json!({ "method": method, "params": msg["params"] }), Duration::from_secs(60)).await {
                 Ok(result) => json!({ "result": result }),
-                // A model reads a failed call; it cannot read a protocol error.
                 Err(e) if method == "tools/call" => {
                     json!({ "result": { "content": [{ "type": "text", "text": format!("Crew did not answer: {e:#}") }], "isError": true } })
                 }
@@ -1023,8 +872,6 @@ pub async fn serve_stdio() -> Result<()> {
     Ok(())
 }
 
-/// One JSON POST to yardd over loopback: plain HTTP/1.1, so the server modes
-/// (this one and `held`'s bridge) need no HTTP client.
 pub(crate) async fn post(url: &str, key: &str, body: &Value, wait: Duration) -> Result<Value> {
     let rest = url.strip_prefix("http://").context("yardd's address must be an http:// address")?;
     let (host, path) = match rest.split_once('/') {
@@ -1080,7 +927,6 @@ mod tests {
             assert!(t.take("g1", "notify_owner", 3, 1000 + i).is_ok());
         }
         assert_eq!(t.take("g1", "notify_owner", 3, 2000), Err(1000 + HOUR_MS));
-        // Another agent, or another tool, has its own count.
         assert!(t.take("g2", "notify_owner", 3, 2000).is_ok());
         assert!(t.take("g1", "message_agent", 3, 2000).is_ok());
         assert!(t.take("g1", "notify_owner", 3, 1000 + HOUR_MS).is_ok());

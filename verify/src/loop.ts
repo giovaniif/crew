@@ -1,16 +1,3 @@
-// `loop`: the agent loops on the live yardd. Every loop is a yardd automation
-// named `Loop <kind>` that `loop automations --apply` creates or updates, so
-// its runs live on the Automations page and never in the sidebar. patrol,
-// maintain and review run on a schedule. verify and babysit are manual
-// automations: `loop run verify|babysit --pr N` starts a run of one with that
-// PR's prompt (`automation.run` with `prompt` and `title`). A scheduled loop
-// run by hand (`loop run patrol`) is still an ordinary session.
-//
-// This is the only code in verify/ that talks to the live yardd (47717). It
-// reads the snapshot, creates sessions and runs, saves the loop automations
-// and archives finished loop sessions. It never deletes a session and never
-// touches a session it did not start.
-
 import { existsSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync, unlinkSync } from "node:fs";
 import { cpus, homedir, loadavg } from "node:os";
 import { join } from "node:path";
@@ -20,16 +7,11 @@ import { fail, Usage, type Result } from "./out";
 
 const KINDS = ["patrol", "maintain", "review", "verify", "babysit"] as const;
 type Kind = (typeof KINDS)[number];
-/** The loops yardd schedules as automations. */
 const SCHEDULED = ["patrol", "maintain", "review"] as const;
-/** The loops started per pull request: manual automations, one prompt per run. */
 const PER_PR = ["verify", "babysit"] as const;
 const perPr = (kind: string) => (PER_PR as readonly string[]).includes(kind);
-// Also the automation's name: yardd titles its runs `<name> · <date>`, so
-// tidy, status, log and the busy check find them by the same prefix.
 const TITLE = (kind: string) => `Loop ${kind}`;
 const PAUSED = () => join(SHARED, "loops", "paused");
-/** A yardd from before manual automations refuses the schedule by name (serde's message). */
 const OLD_YARDD = /unknown variant `manual`/;
 const OLD_WINDOW = /unknown field [`'"]?window|does not support active windows/i;
 
@@ -58,7 +40,6 @@ async function live(url: string): Promise<{ ws: Live; snap: any }> {
     if (Date.now() > end) fail("no-snapshot", "the live yardd sent no snapshot");
     await sleep(25);
   }
-  // Usage and models can follow the snapshot.
   await sleep(500);
   return { ws: { send: (m) => sock.send(JSON.stringify(m)), log, close: () => sock.close() }, snap: log.find((m) => m.op === "snapshot") };
 }
@@ -78,14 +59,11 @@ function usageOf(ws: Live): any {
   return u;
 }
 
-/** Why this run should not start now, or null. */
 function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg: any, force: boolean, paused = PAUSED()): string | null {
   if (existsSync(paused)) return `loops are paused (${paused}); verify/yv loop resume`;
   if (force) return null;
   const busy = sessions.find((s) => s.title.startsWith(TITLE(kind)) && ["running", "needs_approval", "queued"].includes(s.status) && Date.now() - s.createdAt < 3 * 3600_000);
   if (busy && kind !== "verify" && kind !== "babysit") return `a ${kind} run is still going: "${busy.title}" (${busy.status})`;
-  // Verifier and babysit runs are what land PRs: the owner wants them to run
-  // whatever the usage (2026-11-15). The scheduled loops keep the budget.
   if (kind === "verify" || kind === "babysit") return null;
   const per = loadavg()[0] / cpus().length;
   if (per > cfg.budget.maxLoadPerCore) return `machine busy: load ${loadavg()[0].toFixed(1)} on ${cpus().length} cores`;
@@ -97,8 +75,6 @@ function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg
     if (s !== undefined && s > b.secondaryMax) return `Codex weekly usage ${s}% is above ${b.secondaryMax}%`;
   }
   if (engine === "claude") {
-    // yardd refreshes Claude usage only during Claude turns: a 5-hour figure
-    // whose window has already reset is stale, not a reason to skip.
     const reset = usage.claude?.resetsAt;
     const f = reset && Date.now() / 1000 > reset ? null : usage.claude?.fiveHour;
     const w = usage.claude?.sevenDay;
@@ -108,7 +84,6 @@ function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg
   return null;
 }
 
-/** What every loop is told about how it runs. */
 function unattended(started: string, budget: string): string {
   return `${started} It runs unattended in its own worktree, branched from origin/main, with full access. Nobody is watching live: never wait for an answer in this session; questions for the owner go to the PR thread or \`verify/yv notify\`.\n\n${budget} Read the clock with \`date -u\`; never estimate times.`;
 }
@@ -132,32 +107,18 @@ function prompt(kind: Kind, l: any, start: Date, pr: number | null, asRun = fals
 
 const task = (l: any) => `Read and follow ${l.skill} exactly. Also read CLAUDE.md and .claude/skills/verify/SKILL.md before you start.`;
 
-/**
- * A scheduled loop's prompt. An automation's prompt is fixed, so where
- * `prompt()` writes the start and end times this tells the agent to read them.
- */
 function automationPrompt(kind: Kind, l: any): string {
   const started = `This session is a run of the Crew automation "${TITLE(kind)}" (schedule and settings: verify/loops.json, installed by \`verify/yv loop automations --apply\`).`;
   const budget = `Your budget is ${l.minutes} minutes from the start of this run: run \`date -u\` first and note the start time and the end time (start plus ${l.minutes} minutes).`;
   return `${task(l)}\n\n${unattended(started, budget)}`;
 }
 
-/**
- * A per-PR loop's saved prompt. Each run from `loop run` brings its own; this
- * one only runs when someone presses Run now on the Automations page.
- */
 function manualPrompt(kind: Kind): string {
   return `This automation is started per pull request by \`verify/yv loop run ${kind} --pr N\`, which gives each run its own prompt. This run was started without one (Run now on the Automations page), so there is no pull request to work on: say so in one line and stop.`;
 }
 
-/**
- * The fields `automation.save` gets for one loop. `l` is the loop's settings,
- * with a run's engine, model and effort overrides when `loop run` saves it.
- */
 function automationSpec(kind: Kind, cfg: any, checkout: string, model: string, l: any = cfg.loops[kind]): Record<string, unknown> {
   if (perPr(kind)) {
-    // Verifier and babysit runs ignore the usage budget (see skipReason), and
-    // two PRs may be verified at once: no yardd skip rules either.
     return {
       name: TITLE(kind),
       prompt: manualPrompt(kind),
@@ -194,9 +155,7 @@ function automationSpec(kind: Kind, cfg: any, checkout: string, model: string, l
   };
 }
 
-/** The keys of `want` whose value differs in `have`. */
 function changed(want: Record<string, unknown>, have: any): string[] {
-  // yardd writes a schedule's keys in its own order.
   const canon = (v: unknown): string =>
     v && typeof v === "object" && !Array.isArray(v)
       ? `{${Object.keys(v).sort().map((k) => `${k}:${canon((v as any)[k])}`).join(",")}}`
@@ -206,7 +165,6 @@ function changed(want: Record<string, unknown>, have: any): string[] {
 
 type Request = (msg: { op: string; [k: string]: unknown }, want: string, ms?: number) => Promise<any>;
 
-/** Sends one op with a `ref` and resolves its reply, or yardd's error for it. */
 function requester(ws: Live, url: string): Request {
   return async (msg, want, ms = 15000) => {
     const ref = `yv-${Math.random().toString(36).slice(2)}`;
@@ -222,7 +180,6 @@ function requester(ws: Live, url: string): Request {
   };
 }
 
-/** The automation named like `spec`, and what saving `spec` would do to it. */
 function planFor(list: any[], spec: Record<string, unknown>): { have: any; action: "create" | "update" | "unchanged"; changes: string[] } {
   const same = list.filter((x) => x.name === spec.name);
   if (same.length > 1) fail("duplicate-automations", `${same.length} automations are named "${spec.name}": ${same.map((x) => x.id).join(", ")}`, "delete the extras on the Automations page");
@@ -231,25 +188,18 @@ function planFor(list: any[], spec: Record<string, unknown>): { have: any; actio
   return { have, changes, action: !have ? "create" : changes.length ? "update" : "unchanged" };
 }
 
-/**
- * Saves `spec` when it differs from what yardd has. An existing automation
- * keeps its Enabled switch: the owner may have turned it off on the page.
- * `refused` is yardd's error (an old yardd refuses a manual schedule).
- */
 async function ensure(request: Request, list: any[], spec: Record<string, unknown>): Promise<{ automation: any; action: string; changes: string[]; refused?: string }> {
   const p = planFor(list, spec);
   if (p.action === "unchanged") return { automation: p.have, action: "unchanged", changes: [] };
   const automation = p.have ? { id: p.have.id, ...spec } : { ...spec, enabled: true };
   const r = await request({ op: "automation.save", automation }, "automation.saved");
   if (r.op === "error") return { automation: p.have ?? null, action: "refused", changes: p.changes, refused: String(r.message) };
-  // Older serde builds may silently discard unknown fields instead of refusing them.
   if (spec.window && changed({ window: spec.window }, r.automation).length) {
     return { automation: r.automation, action: "refused", changes: p.changes, refused: "yardd does not support active windows (automation.save discarded window)" };
   }
   return { automation: r.automation, action: p.have ? "updated" : "created", changes: p.changes };
 }
 
-/** Archives finished loop sessions beyond the newest few, and frees their build output. */
 function tidy(ws: Live, sessions: any[], keep: number): { archived: string[]; pruned: string[] } {
   const archived: string[] = [];
   const pruned: string[] = [];
@@ -264,7 +214,6 @@ function tidy(ws: Live, sessions: any[], keep: number): { archived: string[]; pr
       }
     }
     for (const s of done) {
-      // A finished run's target/ is gigabytes; its source stays for reading.
       const idleFor = Date.now() - (s.updatedAt ?? s.createdAt);
       const target = join(s.cwd ?? "", "target");
       if (idleFor > 2 * 3600_000 && s.cwd?.includes("/wt/") && existsSync(join(target, "CACHEDIR.TAG"))) {
@@ -286,7 +235,6 @@ async function runLoop(a: Args): Promise<Result> {
   for (const k of ["engine", "model", "effort"]) if (str(a, k)) l[k] = str(a, k);
   const checkout = expand(str(a, "checkout") ?? cfg.checkout);
   if (!existsSync(join(checkout, ".git"))) fail("no-checkout", `${checkout} is not a checkout`, "verify/loops/install.sh sets it up");
-  // An isolated yardd (proofs, tests) keeps its records and pause flag apart from the live loops'.
   const isoName = str(a, "iso");
   const iso = isoName ? loadIso(isoName) : null;
   const url = iso ? `ws://127.0.0.1:${iso.port}/ws` : cfg.yardUrl;
@@ -301,7 +249,6 @@ async function runLoop(a: Args): Promise<Result> {
     const sessions = sessionsOf(ws);
     const usage = usageOf(ws);
     const tidied = a.flags["dry-run"] ? { archived: [], pruned: [] } : tidy(ws, sessions, cfg.keepFinishedSessions ?? 0);
-    // A logged-out engine cannot run a loop: fall back when the config allows it.
     let engines: any = null;
     {
       const from = ws.log.length;
@@ -333,7 +280,6 @@ async function runLoop(a: Args): Promise<Result> {
     if (!why && !model) fail("no-model", `the yardd at ${url} lists no ${l.engine} models`);
     const request = requester(ws, url);
 
-    // verify and babysit: a run of their manual automation, so it stays out of the sidebar.
     let auto: { id: string | null; action: string; changes: string[] } | null = null;
     let oldYardd: string | null = null;
     if (perPr(kind) && !why) {
@@ -345,7 +291,6 @@ async function runLoop(a: Args): Promise<Result> {
       else {
         const e = await ensure(request, list, spec);
         if (e.refused && OLD_YARDD.test(e.refused)) {
-          // Never fail the patrol over this: start the run the old way and say why.
           oldYardd = `the yardd at ${url} predates manual automations (automation.save: ${e.refused}); started an ordinary session, which shows in the sidebar. Update yardd, then run verify/yv loop automations --apply`;
         } else if (e.refused) {
           fail("automation-error", `automation.save: ${e.refused}`);
@@ -362,7 +307,6 @@ async function runLoop(a: Args): Promise<Result> {
     if (auto) {
       const msg = { op: "automation.run", id: auto.id, force: true, prompt: text, title: `#${pr}` };
       if (a.flags["dry-run"]) return { ok: true, dryRun: true, url, automation: { name: TITLE(kind), id: auto.id, action: auto.action, changes: auto.changes }, would: msg, fellBack, usage, tidied };
-      // A run fetches origin before it cuts the worktree (up to 60 s in yardd).
       const r = await request(msg as { op: string }, "automation.ran", 120000);
       if (r.op === "error") fail("run-failed", `automation.run: ${r.message}`);
       if (r.outcome !== "started") fail("run-failed", `${TITLE(kind)} did not start: ${r.outcome}${r.reason ? `: ${r.reason}` : ""}`);
@@ -392,20 +336,11 @@ async function runLoop(a: Args): Promise<Result> {
 
 const TIMER = (kind: string) => `crew-loop-${kind}.timer`;
 
-/** The old systemd timer of a scheduled loop: `enabled`, `disabled`, `not-found`… */
 function timerState(kind: string): { timer: string; enabled: string; active: string } {
   const q = (verb: string) => run(["systemctl", "--user", verb, TIMER(kind)]).out.trim() || "unknown";
   return { timer: TIMER(kind), enabled: q("is-enabled"), active: q("is-active") };
 }
 
-/**
- * Creates or updates every loop's automation on a yardd (the live one by
- * default), found by name so a second run edits instead of adding: the
- * scheduled loops, and verify and babysit as manual ones. An existing
- * automation keeps its Enabled switch: the owner may have turned one off on
- * the page. Applied to the live yardd, it also turns off the old systemd
- * timers that started the scheduled loops.
- */
 async function installAutomations(a: Args): Promise<Result> {
   const cfg = loopsConfig();
   const iso = str(a, "iso");
@@ -433,7 +368,6 @@ async function installAutomations(a: Args): Promise<Result> {
       nextRun: x.nextRun ? new Date(x.nextRun).toISOString() : null,
       lastRun: x.lastRun ?? null,
     });
-    // Only the live yardd's loops had timers; an isolated one leaves them alone.
     const touchTimers = !iso;
     if (!a.flags.apply) {
       return {
@@ -449,7 +383,6 @@ async function installAutomations(a: Args): Promise<Result> {
     for (const p of plan) {
       const e = await ensure(request, list, p.spec);
       if (e.refused && perPr(p.kind) && OLD_YARDD.test(e.refused)) {
-        // The scheduled loops still go in; loop run falls back to sessions until yardd is updated.
         saved.push({ name: p.spec.name, action: "needs-newer-yardd", error: e.refused, hint: "update yardd, then rerun verify/yv loop automations --apply" });
         continue;
       }
@@ -485,7 +418,6 @@ async function status(): Promise<Result> {
       .map((s) => ({ id: s.id, title: s.title, status: s.status, archived: !!s.archived, branch: s.branch, cwd: s.cwd }));
     const dir = join(SHARED, "loops");
     const last = existsSync(dir) ? Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith(".last.json")).map((f) => [f.replace(".last.json", ""), readJson(join(dir, f))])) : {};
-    // The loops' state lives in yardd, on their automations.
     const names: string[] = KINDS.map(TITLE);
     const automations = (snap.automations ?? [])
       .filter((x: any) => names.includes(x.name))
@@ -496,7 +428,6 @@ async function status(): Promise<Result> {
   }
 }
 
-/** Read-only: a loop session's recent events, summarised. */
 async function logOf(a: Args): Promise<Result> {
   const sid = a.pos[1];
   if (!sid) throw new Usage("loop log <sessionId> [--last n]");
@@ -529,13 +460,11 @@ async function logOf(a: Args): Promise<Result> {
   }
 }
 
-/** Archives every finished loop session now (a timer runs this every few minutes). */
 async function tidyNow(): Promise<Result> {
   const cfg = loopsConfig();
   const { ws } = await live(cfg.yardUrl);
   try {
     const t = tidy(ws, sessionsOf(ws), cfg.keepFinishedSessions ?? 0);
-    // Let the session.update ops leave before the socket closes.
     await sleep(500);
     return { ok: true, ...t };
   } finally {

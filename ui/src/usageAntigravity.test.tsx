@@ -1,6 +1,3 @@
-// Antigravity's limits in the usage bar: agy reports them itself (`agy usage
-// --json`, read by yardd without a turn), per model group, a 5-hour and a
-// weekly bucket each. The owner saw no Antigravity chip after 0.35.0.
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as U from "./usage";
@@ -9,7 +6,6 @@ import * as A from "./automations";
 import type { SubscriptionSource } from "./UsageMeters";
 import type { EngineStates } from "./protocol";
 
-// Read through the modules so each test fails on its own claim before the change.
 const { metersFor, noLimitsNote, reportsLimits } = U;
 const { UsageBar, subscriptionRows, chipMeter } = M;
 
@@ -18,7 +14,6 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const at = (ms: number) => Math.floor(ms / 1000);
 
-/** What yardd keeps from `agy usage --json` (usage::antigravity_from_usage). */
 const agy = (gemini5h: number, resets = at(NOW + 3 * HOUR)) => ({
   windows: {
     "gemini-weekly": { utilization: 0.12, resetsAt: at(NOW + 6 * DAY), label: "Week · Gemini", order: 0 },
@@ -91,7 +86,6 @@ describe("Antigravity's limits", () => {
   });
 
   test("an added account has no source for its limits, so no chip of its own", () => {
-    // `agy usage` takes no profile flags: it reads only the default sign-in.
     const rows = subscriptionRows([source({ accounts: [{ id: "acct_agy", engine: "antigravity", name: "TEST-Work" }] })], NOW);
     expect(rows.filter((r) => r.engine === "antigravity").map((r) => r.name)).toEqual(["Antigravity · Default"]);
   });

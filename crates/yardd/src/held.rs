@@ -1,23 +1,3 @@
-//! Connectors Crew holds itself, for the engines that speak ACP
-//! (OpenCode, Grok, Gemini). Claude and Codex run their own OAuth (`mcp.rs`);
-//! these engines have no sign-in yardd can drive, so yardd does it: it signs
-//! in to a remote MCP server (the MCP authorization spec: OAuth 2.1 with
-//! PKCE, discovery and dynamic client registration), keeps the tokens, and
-//! gives each ACP session a stdio bridge to every connected server instead of
-//! the token.
-//!
-//! One set per host, shared by every ACP engine and account, addressed with
-//! the `mcp.*` ops under the engine name `crew` (see `mcp.rs` for the
-//! shapes). Kept in `<data dir>/held-connectors.json`, mode 0600.
-//!
-//! The bridge is `yardd mcp-proxy`: the session's agent starts it like any
-//! stdio MCP server, and it passes each JSON-RPC message to the running yardd
-//! over loopback (`POST /connector-proxy`, with a key that names one session
-//! and one connector). yardd sends it on as MCP Streamable HTTP with the
-//! token, refreshing it when due, so the token never leaves this process.
-//!
-//! Tokens and client secrets are never broadcast, logged or put in an error.
-
 use std::{
     collections::HashMap,
     net::SocketAddr,
@@ -45,25 +25,18 @@ use crate::{
     state::{now_ms, App},
 };
 
-/// The engine name the `mcp.*` ops use for these connectors.
 pub const ENGINE: &str = "crew";
 const ACCOUNT: &str = crate::accounts::DEFAULT;
 const FILE: &str = "held-connectors.json";
 const MAX_CONNECTORS: usize = 100;
 
-/// A sign-in's `state` is good for this long.
 const SIGN_IN: Duration = Duration::from_secs(15 * 60);
-/// Refresh an access token that expires within this.
 const REFRESH_AHEAD_MS: u64 = 60_000;
-/// Metadata, registration and token calls.
 const OAUTH_WAIT: Duration = Duration::from_secs(20);
-/// One request of a status check, and the whole check of one connector.
 const CHECK_STEP: Duration = Duration::from_secs(15);
 const CHECK: Duration = Duration::from_secs(45);
-/// A tool call can be slow.
 const CALL_WAIT: Duration = Duration::from_secs(10 * 60);
 const NOTE_WAIT: Duration = Duration::from_secs(30);
-/// An answer larger than this is cut off rather than kept in memory.
 const MAX_ANSWER: usize = 32 * 1024 * 1024;
 const PROTOCOL: &str = "2025-06-18";
 
@@ -71,24 +44,19 @@ const PROTOCOL: &str = "2025-06-18";
 struct Connector {
     name: String,
     url: String,
-    /// The authorization server found for it at the last sign-in.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     auth: Option<AuthServer>,
-    /// Crew's registration with that server.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     client: Option<Registration>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     tokens: Option<Tokens>,
-    /// The server answered without a sign-in when last asked.
     #[serde(default)]
     open: bool,
-    /// How many tools it listed when last connected.
     #[serde(default)]
     tools: u64,
 }
 
 impl Connector {
-    /// A session can be given it: signed in, or it needs no sign-in.
     fn usable(&self) -> bool {
         self.tokens.is_some() || self.open
     }
@@ -110,10 +78,8 @@ struct Registration {
     client_id: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     client_secret: Option<String>,
-    /// How the server said this client authenticates at the token endpoint.
     #[serde(default)]
     auth_method: String,
-    /// What it was registered for: another server or redirect needs a new one.
     issuer: String,
     redirect_uri: String,
 }
@@ -123,12 +89,10 @@ struct Tokens {
     access: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     refresh: Option<String>,
-    /// In ms; none when the server did not say.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     expires_at: Option<u64>,
 }
 
-/// A sign-in waiting for its redirect.
 struct Pending {
     name: String,
     verifier: String,
@@ -136,8 +100,6 @@ struct Pending {
     at: u64,
 }
 
-/// One session's bridge to one connector, and where its MCP session with the
-/// server stands.
 struct Bridge {
     sid: String,
     connector: String,
@@ -146,15 +108,11 @@ struct Bridge {
 
 #[derive(Clone, Default)]
 struct Upstream {
-    /// The `Mcp-Session-Id` the server handed out.
     session: Option<String>,
-    /// The protocol version `initialize` settled on.
     version: Option<String>,
-    /// The agent's `initialize`, replayed if the server forgets the session.
     init: Option<Value>,
 }
 
-/// The connector has no usable sign-in.
 #[derive(Debug)]
 struct NeedsAuth;
 
@@ -166,8 +124,6 @@ impl std::fmt::Display for NeedsAuth {
 
 impl std::error::Error for NeedsAuth {}
 
-/// The authorization server said no to a token request (as opposed to not
-/// answering): the grant is gone.
 #[derive(Debug)]
 struct Refused(String);
 
@@ -182,15 +138,9 @@ impl std::error::Error for Refused {}
 pub struct Held {
     file: PathBuf,
     list: Mutex<Vec<Connector>>,
-    /// Sign-ins in progress, by their `state`.
     pending: Mutex<HashMap<String, Pending>>,
-    /// Bridge key -> the session and connector it was made for.
     keys: Mutex<HashMap<String, Arc<Bridge>>>,
-    /// One refresh at a time per connector: two sessions must never spend
-    /// the same refresh token.
     refreshing: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
-    /// yardd on loopback (`http://127.0.0.1:<port>`), set by main. Unset, no
-    /// session is given a bridge.
     base: Mutex<Option<String>>,
     http: OnceLock<reqwest::Client>,
 }
@@ -218,7 +168,6 @@ impl Held {
         *self.base.lock().unwrap() = base;
     }
 
-    /// A deleted session's bridges stop working.
     pub fn forget(&self, sid: &str) {
         self.keys.lock().unwrap().retain(|_, b| b.sid != sid);
     }
@@ -241,7 +190,6 @@ impl Held {
         self.list.lock().unwrap().iter().find(|c| c.name == name).cloned()
     }
 
-    /// Change the list and save it.
     fn edit<R>(&self, f: impl FnOnce(&mut Vec<Connector>) -> R) -> R {
         let mut list = self.list.lock().unwrap();
         let out = f(&mut list);
@@ -251,13 +199,10 @@ impl Held {
         out
     }
 
-    /// Change one connector, if it is still there.
     fn update(&self, name: &str, f: impl FnOnce(&mut Connector)) -> bool {
         self.edit(|list| list.iter_mut().find(|c| c.name == name).map(f).is_some())
     }
 
-    /// Written aside and renamed, so a crash leaves the old file; the new
-    /// one is private before anything is in it.
     fn save(&self, list: &[Connector]) -> std::io::Result<()> {
         use std::io::Write;
         use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -270,8 +215,6 @@ impl Held {
         std::fs::rename(&tmp, &self.file)
     }
 
-    /// No redirect is followed anywhere: a token or a registration must not
-    /// travel to wherever a server points, and neither should the rest.
     fn http(&self) -> &reqwest::Client {
         self.http.get_or_init(|| {
             crate::slack::crypto();
@@ -292,7 +235,6 @@ impl Held {
     }
 }
 
-/// A network error without the address it was for.
 fn net(e: reqwest::Error) -> anyhow::Error {
     let what = if e.is_timeout() {
         "it did not answer in time"
@@ -304,8 +246,6 @@ fn net(e: reqwest::Error) -> anyhow::Error {
     anyhow!("{what}")
 }
 
-/// An address yardd may call or send a browser to: `https`, or plain `http`
-/// on this machine (local servers and the tests).
 fn endpoint(url: &str, what: &str) -> Result<Url> {
     let refuse = || anyhow!("{what} is not an https address");
     let u = Url::parse(url).map_err(|_| refuse())?;
@@ -322,8 +262,6 @@ fn endpoint(url: &str, what: &str) -> Result<Url> {
     Ok(u)
 }
 
-/// What `mcp.add` takes: the name rule every connector has, and a plain
-/// `https` address or `http` on this machine with a port.
 fn check_new(name: &str, url: &str) -> Result<()> {
     if url.starts_with("http://") {
         crate::mcp::check_new_server(name, "https://name.check")?;
@@ -333,7 +271,6 @@ fn check_new(name: &str, url: &str) -> Result<()> {
     } else {
         crate::mcp::check_new_server(name, url)?;
     }
-    // The agents' own tools already use this name in every session.
     if name.eq_ignore_ascii_case(crate::agent_tools::SERVER) {
         bail!("That name is taken by Crew's own tools");
     }
@@ -347,12 +284,10 @@ fn random(bytes: usize) -> Result<String> {
     Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(buf))
 }
 
-/// PKCE's S256 challenge for a verifier.
 fn challenge(verifier: &str) -> String {
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(ring::digest::digest(&ring::digest::SHA256, verifier.as_bytes()))
 }
 
-/// A parameter of a `WWW-Authenticate` challenge, quoted or not.
 fn challenge_param(header: &str, name: &str) -> Option<String> {
     let mut rest = header;
     while let Some(i) = rest.find(name) {
@@ -370,9 +305,6 @@ fn challenge_param(header: &str, name: &str) -> Option<String> {
     None
 }
 
-/// Where a well-known document may be for `of`: with its path inserted after
-/// the well-known part (RFC 8414, RFC 9728), then appended to it where
-/// OpenID Connect does that, then at the root.
 fn well_known(of: &Url, name: &str, appended: bool) -> Vec<Url> {
     let path = of.path().trim_end_matches('/').to_string();
     let mut root = of.clone();
@@ -394,8 +326,6 @@ fn well_known(of: &Url, name: &str, appended: bool) -> Vec<Url> {
     out
 }
 
-/// Scope names as one space-separated parameter; anything that is not a
-/// plain token is left out.
 fn scopes(v: &Value) -> String {
     let ok = |s: &&str| !s.is_empty() && s.len() <= 200 && s.chars().all(|c| c.is_ascii_graphic() && c != '"' && c != '\\');
     match v {
@@ -405,8 +335,6 @@ fn scopes(v: &Value) -> String {
     }
 }
 
-/// The JSON-RPC messages of the complete events in `buf` (a `text/event-
-/// stream` body so far); what is left in `buf` is an event still arriving.
 fn sse_messages(buf: &mut Vec<u8>) -> Vec<Value> {
     let mut out = Vec::new();
     loop {
@@ -432,7 +360,6 @@ fn sse_messages(buf: &mut Vec<u8>) -> Vec<Value> {
     out
 }
 
-/// What an MCP server answered to one POST.
 struct Reply {
     status: StatusCode,
     messages: Vec<Value>,
@@ -440,7 +367,6 @@ struct Reply {
 }
 
 impl Reply {
-    /// The answer to the request with this id.
     fn answer(&self, id: &Value) -> Option<&Value> {
         self.messages.iter().find(|m| &m["id"] == id && m.get("method").is_none())
     }
@@ -451,9 +377,6 @@ fn is_request(msg: &Value) -> bool {
 }
 
 impl Held {
-    /// One JSON-RPC message to an MCP server over Streamable HTTP. The
-    /// answer is a JSON body or an event stream; a stream is read until the
-    /// request's own answer arrives.
     async fn post(&self, url: &str, token: Option<&str>, up: &Upstream, body: &Value, wait: Duration) -> Result<Reply> {
         let mut req = self
             .http()
@@ -489,7 +412,6 @@ impl Held {
                 buf.extend_from_slice(&chunk);
                 if stream {
                     messages.extend(sse_messages(&mut buf));
-                    // The server may hold the stream open after the answer.
                     if want.as_ref().is_some_and(|id| messages.iter().any(|m| &m["id"] == id && m.get("method").is_none())) {
                         break;
                     }
@@ -513,8 +435,6 @@ impl Held {
         serde_json::from_slice::<Value>(&res.bytes().await.ok()?).ok().filter(Value::is_object)
     }
 
-    /// Find the connector's authorization server. `None`: the server answers
-    /// without a sign-in.
     async fn discover(&self, c: &Connector) -> Result<Option<AuthServer>> {
         let url = endpoint(&c.url, "the connector's address")?;
         let probe = self
@@ -533,8 +453,6 @@ impl Held {
         let asked = probe.headers().get("www-authenticate").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
         drop(probe);
 
-        // The protected resource's own metadata: where the server said, then
-        // the well-known places.
         let mut places: Vec<Url> = challenge_param(&asked, "resource_metadata").and_then(|u| endpoint(&u, "the metadata address").ok()).into_iter().collect();
         places.extend(well_known(&url, "oauth-protected-resource", false));
         let mut resource = None;
@@ -546,7 +464,6 @@ impl Held {
         }
         let issuer = match resource.as_ref().and_then(|r| r["authorization_servers"][0].as_str()) {
             Some(issuer) => endpoint(issuer, "the authorization server's address")?,
-            // An older server is its own authorization server.
             None => endpoint(&url.origin().ascii_serialization(), "the connector's address")?,
         };
         let mut found = None;
@@ -564,7 +481,6 @@ impl Held {
         if meta["code_challenge_methods_supported"].as_array().is_some_and(|l| !l.iter().any(|m| m == "S256")) {
             bail!("{}'s sign-in does not support PKCE (S256)", c.name);
         }
-        // The server's challenge names the scopes it wants now; its metadata, all it has.
         let scope = match challenge_param(&asked, "scope").map(|s| scopes(&json!(s))).filter(|s| !s.is_empty()) {
             Some(s) => s,
             None => resource.as_ref().map(|r| scopes(&r["scopes_supported"])).unwrap_or_default(),
@@ -581,8 +497,6 @@ impl Held {
         }))
     }
 
-    /// Crew's client at the authorization server: the saved one while
-    /// it still fits, or a new dynamic registration (RFC 7591).
     async fn registration(&self, c: &Connector, auth: &AuthServer, redirect: &str) -> Result<Registration> {
         if let Some(r) = c.client.as_ref().filter(|r| r.redirect_uri == redirect && r.issuer == auth.issuer) {
             return Ok(r.clone());
@@ -623,8 +537,6 @@ impl Held {
         })
     }
 
-    /// One call to the token endpoint. A refusal (`Refused`) is told apart
-    /// from a server that did not answer.
     async fn token_call(&self, auth: &AuthServer, client: &Registration, mut form: Vec<(&'static str, String)>) -> Result<Tokens> {
         form.push(("client_id", client.client_id.clone()));
         let mut req = self.http().post(endpoint(&auth.token_endpoint, "token address")?).header("accept", "application/json").timeout(OAUTH_WAIT);
@@ -652,8 +564,6 @@ impl Held {
     }
 }
 
-/// An OAuth error body as a short line: the code and what the server said
-/// about it, which never hold a credential of ours.
 fn oauth_error(v: &Value, status: StatusCode) -> String {
     let plain = |s: &str| clip(&s.chars().filter(|c| !c.is_control()).collect::<String>(), 200);
     match (v["error"].as_str(), v["error_description"].as_str()) {
@@ -678,8 +588,6 @@ fn redirect_uri(app: &App) -> String {
     format!("http://127.0.0.1:{}/connector/callback", app.port)
 }
 
-/// Forget a connector's sign-in and say so to every window: it reads
-/// `needs-auth` and sessions stop getting it.
 fn drop_tokens(app: &Arc<App>, name: &str) {
     let mut dropped = false;
     app.held.update(name, |c| {
@@ -691,8 +599,6 @@ fn drop_tokens(app: &Arc<App>, name: &str) {
     }
 }
 
-/// A new access token for the connector, unless another caller got one
-/// while this one waited (`stale` is the token the caller had).
 async fn refresh(app: &Arc<App>, name: &str, stale: &str) -> Result<String> {
     let h = &app.held;
     let lock = h.refreshing.lock().unwrap().entry(name.to_string()).or_default().clone();
@@ -709,7 +615,6 @@ async fn refresh(app: &Arc<App>, name: &str, stale: &str) -> Result<String> {
     let form = vec![("grant_type", "refresh_token".to_string()), ("refresh_token", refresh.clone()), ("resource", c.url.clone())];
     match h.token_call(&auth, &client, form).await {
         Ok(mut new) => {
-            // A server that does not rotate refresh tokens sends none back.
             new.refresh.get_or_insert(refresh);
             let access = new.access.clone();
             h.update(name, |c| c.tokens = Some(new));
@@ -723,8 +628,6 @@ async fn refresh(app: &Arc<App>, name: &str, stale: &str) -> Result<String> {
     }
 }
 
-/// One message to a connector with its sign-in: the token is refreshed
-/// first when it is about to expire, and once more if the server refuses it.
 async fn call(app: &Arc<App>, name: &str, up: &Upstream, body: &Value, wait: Duration) -> Result<Reply> {
     let h = &app.held;
     let c = h.get(name).ok_or(NeedsAuth)?;
@@ -752,7 +655,6 @@ async fn call(app: &Arc<App>, name: &str, up: &Upstream, body: &Value, wait: Dur
     Ok(reply)
 }
 
-/// End an MCP session the server handed out, if it takes that.
 async fn end_session(app: &Arc<App>, name: &str, up: &Upstream) {
     let (Some(session), Some(c)) = (&up.session, app.held.get(name)) else { return };
     let Ok(url) = endpoint(&c.url, "the connector's address") else { return };
@@ -763,7 +665,6 @@ async fn end_session(app: &Arc<App>, name: &str, up: &Upstream) {
     let _ = req.send().await;
 }
 
-/// Connect to a connector as a session would and count its tools.
 async fn count_tools(app: &Arc<App>, name: &str) -> Result<u64> {
     let mut up = Upstream::default();
     let answer_of = |reply: &Reply, id: u64| -> Result<Value> {
@@ -784,7 +685,6 @@ async fn count_tools(app: &Arc<App>, name: &str) -> Result<u64> {
     let mut tools = 0u64;
     let mut cursor = Value::Null;
     let mut listed = Ok(());
-    // Pages, with a bound in case a server keeps handing out cursors.
     for page in 0..20u64 {
         let mut params = json!({});
         if !cursor.is_null() {
@@ -808,13 +708,11 @@ async fn count_tools(app: &Arc<App>, name: &str) -> Result<u64> {
     listed?;
     app.held.update(name, |c| {
         c.tools = tools;
-        // It answered with no token: sessions can use it as it is.
         c.open = c.tokens.is_none();
     });
     Ok(tools)
 }
 
-/// One connector as the Connectors page lists it.
 async fn row(app: &Arc<App>, c: Connector) -> Value {
     let mut row = json!({ "name": c.name, "status": "needs-auth", "source": ENGINE, "tools": c.tools, "appTools": 0 });
     if let Ok(u) = Url::parse(&c.url) {
@@ -851,15 +749,12 @@ fn auth_failed(app: &App, server: &str, e: &anyhow::Error) {
     auth_note(app, server, json!({ "state": "failed", "error": clip(&format!("{e:#}"), 500) }));
 }
 
-/// After a sign-in: tell every window and list again. Sessions pick the
-/// connector up with their next turn (`acp::attached`).
 fn signed_in(app: &Arc<App>, name: &str) {
     auth_note(app, name, json!({ "state": "done" }));
     let app = app.clone();
     tokio::spawn(async move { broadcast_status(&app).await });
 }
 
-/// The `mcp.*` ops for `engine: "crew"`.
 pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
     let field = |key: &str| msg[key].as_str().map(str::trim).filter(|s| !s.is_empty()).with_context(|| format!("missing `{key}`")).map(str::to_string);
     let app = app.clone();
@@ -933,8 +828,6 @@ async fn changed(app: &Arc<App>, name: &str, result: Result<()>) {
     broadcast_status(app).await;
 }
 
-/// Start a sign-in: find the authorization server, register with it, and
-/// hand the windows the page to open.
 async fn auth(app: &Arc<App>, name: &str) -> Result<()> {
     let h = &app.held;
     let c = h.get(name).with_context(|| format!("Crew holds no connector named {name}"))?;
@@ -966,17 +859,13 @@ async fn auth(app: &Arc<App>, name: &str) -> Result<()> {
     }
     {
         let mut pending = h.pending.lock().unwrap();
-        // A second Connect replaces the first: only the newest link works.
         pending.retain(|_, p| p.name != name);
         pending.insert(state, Pending { name: name.to_string(), verifier, redirect, at: now_ms() });
     }
-    // The redirect lands on this host's loopback; from a browser on another
-    // machine it cannot load, so the address is pasted back.
     auth_note(app, name, json!({ "state": "open", "url": url.as_str(), "paste": true }));
     Ok(())
 }
 
-/// Trade the authorization code for tokens and keep them.
 async fn exchange(app: &Arc<App>, p: &Pending, code: &str) -> Result<()> {
     let h = &app.held;
     let c = h.get(&p.name).with_context(|| format!("{} was removed", p.name))?;
@@ -996,7 +885,6 @@ async fn exchange(app: &Arc<App>, p: &Pending, code: &str) -> Result<()> {
     Ok(())
 }
 
-/// What the browser was sent back with: finish the sign-in it names.
 async fn finish(app: &Arc<App>, p: &Pending, q: &HashMap<String, String>) -> Result<()> {
     if let Some(error) = q.get("error") {
         let text = q.get("error_description").unwrap_or(error);
@@ -1006,7 +894,6 @@ async fn finish(app: &Arc<App>, p: &Pending, q: &HashMap<String, String>) -> Res
     exchange(app, p, code).await
 }
 
-/// `mcp.callback`: the address the browser ended on, pasted by the user.
 async fn pasted(app: &Arc<App>, server: &str, url: &str) -> Result<()> {
     let u = Url::parse(url).ok().context("Paste the whole address the browser ended on")?;
     let q: HashMap<String, String> = u.query_pairs().into_owned().collect();
@@ -1029,8 +916,6 @@ fn page(code: StatusCode, title: &str, text: &str) -> Response {
     (code, Html(html)).into_response()
 }
 
-/// `GET /connector/callback`: where a sign-in's redirect lands when the
-/// browser runs on this machine. The `state` decides which sign-in it is.
 pub async fn callback(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, Query(q): Query<HashMap<String, String>>) -> Response {
     if !peer.ip().is_loopback() {
         return page(StatusCode::FORBIDDEN, "Not from here", "A sign-in finishes on the machine that runs Crew.");
@@ -1052,10 +937,7 @@ pub async fn callback(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInf
     }
 }
 
-/// The bridges a session's ACP agent is given: one stdio MCP server per
-/// connector that is signed in and that the session's scope allows.
 pub fn launches(app: &App, sid: &str) -> Vec<Value> {
-    // yardd's own engine threads (naming and the like) work without tools.
     if crate::private::internal(sid) {
         return Vec::new();
     }
@@ -1071,7 +953,6 @@ pub fn launches(app: &App, sid: &str) -> Vec<Value> {
         .filter(|c| c.usable() && scope.as_ref().is_none_or(|s| s.allows(&c.name)))
         .map(|c| c.name.clone())
         .collect();
-    // The same list twice must read the same: a change reopens the session.
     names.sort();
     names
         .into_iter()
@@ -1086,8 +967,6 @@ pub fn launches(app: &App, sid: &str) -> Vec<Value> {
         .collect()
 }
 
-/// What the bridge's client reads when a message could not be passed on:
-/// a failed tool call for the model, a protocol error otherwise.
 fn refusal(msg: &Value, why: &str) -> Vec<Value> {
     if !is_request(msg) {
         return Vec::new();
@@ -1101,8 +980,6 @@ fn refusal(msg: &Value, why: &str) -> Vec<Value> {
     vec![answer]
 }
 
-/// Pass one of the agent's messages to the connector and collect what
-/// comes back for it.
 async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Value>> {
     let name = &bridge.connector;
     let request = is_request(msg);
@@ -1116,8 +993,6 @@ async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Val
         bridge.upstream.lock().unwrap().clone()
     };
     let mut reply = call(app, name, &up, msg, wait).await?;
-    // The server forgot the session (it restarted, or let it expire): open a
-    // new one as the agent did, then ask again.
     if reply.status == StatusCode::NOT_FOUND && up.session.is_some() && !starting {
         if let Some(mut init) = up.init.clone() {
             init["id"] = json!("crew-reopen");
@@ -1148,8 +1023,6 @@ async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Val
     Ok(reply.messages)
 }
 
-/// `POST /connector-proxy`: a bridge's messages. Only from this machine,
-/// and only with a key yardd made for one session and one connector.
 pub async fn proxy(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, body: Bytes) -> Response {
     let refuse = |code: StatusCode, why: &str| (code, Json(json!({ "error": why }))).into_response();
     if !peer.ip().is_loopback() || headers.contains_key("origin") {
@@ -1163,15 +1036,12 @@ pub async fn proxy(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<S
         return refuse(StatusCode::BAD_REQUEST, "expected JSON");
     };
     let answer = |messages: Vec<Value>| Json(json!({ "messages": messages })).into_response();
-    // The bridge is going away: let the server drop its side too.
     if msg["crew"] == "close" {
         let up = std::mem::take(&mut *bridge.upstream.lock().unwrap());
         end_session(&app, &bridge.connector, &Upstream { init: None, ..up }).await;
         return answer(Vec::new());
     }
     let name = &bridge.connector;
-    // The scope is read now, not when the key was made: a list the owner
-    // shortened applies to a session that is still open.
     let allowed = app.meta(&bridge.sid).is_some() && crate::scope::of_session(&app, &bridge.sid).is_none_or(|s| s.allows(name));
     if !allowed {
         return answer(refusal(&msg, &format!("{name} is not available to this conversation.")));
@@ -1183,9 +1053,6 @@ pub async fn proxy(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<S
     }
 }
 
-/// `yardd mcp-proxy`: the stdio MCP server an ACP agent starts for one
-/// connector. Every line goes to yardd (`YARD_CONNECTOR_URL`,
-/// `YARD_CONNECTOR_KEY`), which talks to the real server.
 pub async fn serve_stdio() -> Result<()> {
     let url = std::env::var("YARD_CONNECTOR_URL").context("YARD_CONNECTOR_URL is not set")?;
     let key = std::env::var("YARD_CONNECTOR_KEY").context("YARD_CONNECTOR_KEY is not set")?;
@@ -1199,7 +1066,6 @@ pub async fn serve_stdio() -> Result<()> {
         }
     });
     async fn pass(url: &str, key: &str, msg: &Value, tx: &tokio::sync::mpsc::UnboundedSender<Value>) {
-        // Past yardd's own wait for the server, so its answer wins.
         match crate::agent_tools::post(url, key, msg, CALL_WAIT + Duration::from_secs(30)).await {
             Ok(v) => {
                 for m in v["messages"].as_array().into_iter().flatten() {
@@ -1217,8 +1083,6 @@ pub async fn serve_stdio() -> Result<()> {
     let mut lines = BufReader::new(tokio::io::stdin()).lines();
     while let Some(line) = lines.next_line().await? {
         let Ok(msg) = serde_json::from_str::<Value>(&line) else { continue };
-        // Requests run side by side, so a slow tool call holds up nothing.
-        // `initialize`, notifications and answers keep their order.
         if is_request(&msg) && msg["method"] != "initialize" {
             let (url, key, tx) = (url.clone(), key.clone(), tx.clone());
             calls.spawn(async move { pass(&url, &key, &msg, &tx).await });
@@ -1291,7 +1155,6 @@ mod tests {
 
     #[test]
     fn pkce_is_s256() {
-        // RFC 7636, appendix B.
         assert_eq!(challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
         assert_ne!(random(32).unwrap(), random(32).unwrap());
         assert_eq!(random(32).unwrap().len(), 43);

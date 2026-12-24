@@ -7,7 +7,6 @@ export interface Placement {
 
 const PLACEMENT_KEY = "yard.sidebar.placement";
 
-/** Slack and agent placements are sidebar preferences in this browser. */
 export function useSidebarPlacement() {
   const [placements, setPlacements] = useState<Record<string, Placement>>(() => {
     try {
@@ -28,7 +27,6 @@ export function useSidebarPlacement() {
       try {
         localStorage.setItem(PLACEMENT_KEY, JSON.stringify(next));
       } catch {
-        // The placement still applies in this window.
       }
       return next;
     });

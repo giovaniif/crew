@@ -68,7 +68,6 @@ describe("a message from Slack in the thread", () => {
     expect(originLabel({ ...origin, channelName: "Direct message", sharedDm: true })?.text).toBe("Via Slack");
     expect(originLabel({ ...origin, channelName: "", userName: "" })?.text).toBe("From U1 on Slack · C1");
     expect(originLabel({ kind: "slack" })?.text).toBe("From someone on Slack");
-    // A watched channel's notice: where it came from and how many.
     expect(originLabel({ ...origin, channelName: "#alerts", userName: "Datadog", watched: true, count: 3 })?.text).toBe("Watched on Slack · #alerts · 3 messages");
     expect(originLabel({ ...origin, channelName: "#alerts", userName: "Datadog", watched: true, count: 1 })?.text).toBe("Watched on Slack · #alerts · from Datadog");
     const [mine] = applyEvent([], { type: "user_message", text: "hi", origin: { kind: "user" } }, 0);
@@ -83,14 +82,12 @@ describe("an agent's own Slack app", () => {
     expect(tokensNeeded(view({ publicUrl: "https://slack.example.com", canRedirect: true }))).toBe(1);
     expect(tokensNeeded(view({ publicUrl: "", canRedirect: true }))).toBe(2);
     expect(tokensNeeded(view({ canRedirect: false }))).toBe(3);
-    // An older yardd says neither.
     expect(tokensNeeded(view())).toBe(3);
   });
 
   test("numbers only the steps it still takes", () => {
     expect(setupSteps(view({ publicUrl: "https://slack.example.com" }), undefined)).toEqual(["Token", "Approve"]);
     expect(setupSteps(view(), undefined)).toEqual(["Token", "Approve", "Connect"]);
-    // A made app keeps the way it was made, whatever the address is now.
     expect(setupSteps(view(), app({ eventsUrl: "https://slack.example.com/slack/events" }))).toEqual(["Token", "Approve"]);
     expect(setupSteps(view({ publicUrl: "https://slack.example.com" }), app({ eventsUrl: "" }))).toEqual(["Token", "Approve", "Connect"]);
   });
@@ -102,7 +99,6 @@ describe("an agent's own Slack app", () => {
     expect(svg).toContain('<rect width="24" height="24" fill="teal"/>');
     expect(svg).toContain('<stop offset="0" stop-color="white"/><stop offset="0.7" stop-color="transparent"/>');
     expect(svg).toContain(face);
-    // A colour that is not one cannot break out of its attribute: no icon.
     expect(avatarIconSvg(face, { background: '"/><script>', light: "", clear: "" })).toBeNull();
     expect(avatarIconSvg(face, { background: "teal", light: '"><x', clear: "" })).toContain('stop-color="transparent"');
   });
@@ -116,29 +112,22 @@ describe("an agent's own Slack app", () => {
   });
 
   test("has one key per picture, whichever window drew it", () => {
-    // A page names a face's gradients after where React mounted it (useId),
-    // and a phone-sized window mounts it elsewhere than a desktop one.
     const paint = { background: "crimson", light: "white", clear: "transparent" };
     const drawn = (uid: string, color: "rose" | "teal" = "rose") => avatarIconSvg(avatarSvg({ color, face: "glasses" }, 88, uid), paint) ?? "";
     expect(avatarSvg({ color: "rose", face: "glasses" }, 88, "f_r_2_")).toContain('id="f_r_2_-skin"');
     expect(iconKey(drawn("f_r_2_"))).toBe(iconKey(drawn("f_r_3_")));
-    // As the page inlines computed style: references quoted inside url().
     const styled = (uid: string) => avatarIconSvg(`<svg><defs><radialGradient id="${uid}-skin"/><clipPath id="${uid}-skin-2"/></defs><circle fill="url(&quot;#${uid}-skin&quot;)" clip-path="url(&quot;#${uid}-skin-2&quot;)"/></svg>`, paint) ?? "";
     expect(iconKey(styled("f_r_2_"))).toBe(iconKey(styled("f_r_7_")));
-    // Each reference still names its own gradient.
     const ids = [...styled("f_r_2_").matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     expect(new Set(ids).size).toBe(3);
     for (const id of ids) expect(styled("f_r_2_")).toContain(`#${id}`);
-    // Another colour is another picture.
     expect(iconKey(drawn("f_r_2_", "teal"))).not.toBe(iconKey(drawn("f_r_2_")));
   });
 
   test("waits for an offline host instead of being refused on every page view", () => {
     expect(sendsIcon("v1-new", "v1-old", "", true)).toBe(true);
     expect(sendsIcon("v1-new", "v1-new", "", true)).toBe(false);
-    // Tried once in this window: a refusal is shown in its dialog, not retried.
     expect(sendsIcon("v1-new", "v1-old", "v1-new", true)).toBe(false);
-    // Its host is offline: not sent, and not counted as tried, so it goes once the host is back.
     expect(sendsIcon("v1-new", "v1-old", "", false)).toBe(false);
   });
 });
@@ -149,7 +138,6 @@ describe("an agent's own app on its host", () => {
     expect(hostSlack(view, "local")?.workspaces?.[0].teamId).toBe("T1");
     expect(hostSlack(view, "h1")?.workspaces?.[0].teamId).toBe("T2");
     expect(tokensNeeded(hostSlack(view, "h1"))).toBe(3);
-    // A host that has said nothing yet offers no workspace.
     expect(hostSlack(view, "h2")?.workspaces).toEqual([]);
     expect(hostSlack(null, "h1")).toBeNull();
   });

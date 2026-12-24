@@ -2,10 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { createDesign, designAvailable, designPrompt, type DesignLine } from "./design";
 
-// The artifact messages of a real design turn (2026-12-05, claude 2.1.337,
-// SDK 0.3.323, Opus 5.5 on a Max plan): "a single 390x844 frame saying
-// hello". Trimmed to the Artifact and claude-artifacts calls, their results
-// (cut short), session_metadata and task_started.
 const REAL = readFileSync(new URL("./design.fixture.jsonl", import.meta.url), "utf8")
   .split("\n")
   .filter(Boolean)

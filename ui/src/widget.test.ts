@@ -49,7 +49,6 @@ test("only the official Notion panel can embed a child with its real origin", ()
 });
 
 describe("messages from the widget", () => {
-  /** `id` null makes a notification. */
   const msg = (method: string, params?: unknown, id: number | null = 1) => (id === null ? { jsonrpc: "2.0", method, params } : { jsonrpc: "2.0", id, method, params });
 
   test("initialize answers with the host and its context", () => {

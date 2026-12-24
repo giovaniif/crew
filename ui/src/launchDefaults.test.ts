@@ -81,8 +81,6 @@ test("a removed default host falls back without dropping the saved model", () =>
     effort: "low",
     cwd: "/test",
   });
-  // New session asked for "gone" and runs on local because it was removed.
   expect(loadChoice(models, "local", "gone")).toEqual(choice);
-  // Picking local on purpose still restores what was last used there.
   expect(loadChoice(models, "local", "local").model).toBe("other");
 });

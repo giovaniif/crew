@@ -1,8 +1,3 @@
-// Review a Claude design in Crew (docs/VISUAL_TOOLS.md, W1 D4). yardd
-// publishes each captured round as the design session's `design` artifact;
-// this is its view. Comments are pins on a frame, saved as artifact edits so
-// each one reaches the designer with its next turn; "Ask for a revision"
-// sends the request with the round's unsent pins as a normal message.
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import type { ArtifactViewProps } from "./artifactKinds";
 import type { Artifact, DesignPick } from "./protocol";
@@ -13,11 +8,9 @@ export interface DesignComment {
   id: string;
   round: number;
   frame: string;
-  /** Where on the frame, as fractions of its width and height. */
   x: number;
   y: number;
   text: string;
-  /** Already sent to the designer with a revision request. */
   sent?: boolean;
 }
 
@@ -33,7 +26,6 @@ export interface DesignData {
   sizes: string[];
   rounds: DesignRound[];
   comments: DesignComment[];
-  /** The direction picked for hand-back (D5), and how far its spec is. */
   picked: DesignPick | null;
 }
 
@@ -44,7 +36,6 @@ const record = (v: unknown): Record<string, unknown> => (v && typeof v === "obje
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const fraction = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : null);
 
-/** The link opens Claude Design and nothing else. */
 function designUrl(v: unknown): string | null {
   if (typeof v !== "string") return null;
   try {
@@ -64,7 +55,6 @@ function comment(v: unknown): DesignComment | null {
   return { id: c.id, round: c.round, frame: c.frame, x, y, text: c.text, ...(c.sent === true ? { sent: true } : {}) };
 }
 
-/** The artifact's data, typed. It comes over the wire, so what does not fit is dropped. */
 export function designData(raw: unknown): DesignData {
   const d = record(raw);
   const rounds: DesignRound[] = list(d.rounds).flatMap((v) => {
@@ -86,19 +76,16 @@ export function designData(raw: unknown): DesignData {
   return { url: designUrl(d.url), directions, sizes, rounds, comments, picked };
 }
 
-/** A frame's pins in one round, numbered in the order they were made. */
 export function pinsOn(comments: DesignComment[], round: number, frame: string) {
   return comments.filter((c) => c.round === round && c.frame === frame).map((c, i) => ({ ...c, n: i + 1 }));
 }
 
-/** The context line a comment adds to the designer's next turn. */
 export function commentChange(c: DesignComment): string {
   return `Comment on ${frameLabel(c.frame)} (R${c.round}): ${c.text}`;
 }
 
 const percent = (f: number) => Math.round(f * 100);
 
-/** The message a revision request sends: the owner's words, then where each unsent pin of the round sits. */
 export function revisionMessage(text: string, comments: DesignComment[], round: number): string {
   const pins = comments.filter((c) => c.round === round && !c.sent);
   const lines = [`Revision request for round ${round}:`];
@@ -114,7 +101,6 @@ export function revisionMessage(text: string, comments: DesignComment[], round: 
 const SIZE: Record<string, { w: number; h: number }> = { desktop: { w: 1440, h: 900 }, iphone: { w: 390, h: 844 } };
 const sizeOf = (frame: string) => (frame.includes("iphone") ? "iphone" : "desktop");
 
-/** The scale that fits a frame's natural width into its box. */
 function useFit(width: number) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.25);
@@ -166,7 +152,6 @@ function Frame({ artifact, round, frame, comments, draft, setDraft, save, remove
   const mine = draft?.frame === frame ? draft : null;
   const pin = (e: MouseEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    // A keyboard press has no pointer: the pin goes in the middle.
     const at = e.detail === 0 || !r.width ? { x: 0.5, y: 0.5 } : { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
     setDraft({ frame, x: Math.min(1, Math.max(0, at.x)), y: Math.min(1, Math.max(0, at.y)), text: mine?.text ?? "" });
   };
@@ -232,14 +217,11 @@ function Frame({ artifact, round, frame, comments, draft, setDraft, save, remove
   );
 }
 
-/** The frames on a board the owner moves with a drag, a wheel or the keys;
- *  a click that ends a drag is not a click on a frame. */
 function Board({ children }: { children: ReactNode }) {
   const [camera, setCamera] = useState<Camera>(START_CAMERA);
   const [panning, setPanning] = useState(false);
   const board = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; from: { x: number; y: number }; camera: Camera; moved: boolean } | null>(null);
-  // Every finger on the board, so a second one turns the drag into a pinch.
   const fingers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<number | null>(null);
   const swallow = useRef(0);
@@ -260,7 +242,6 @@ function Board({ children }: { children: ReactNode }) {
       setCamera((now) => wheelCamera(now, at, event));
     };
     el.addEventListener("wheel", onWheel, { passive: false });
-    // A trackpad pinch in Safari and the Mac app comes as its own gesture, not a wheel.
     let gesture = 0;
     const start = () => { gesture = 1; };
     const change = (event: Event) => {
@@ -282,12 +263,9 @@ function Board({ children }: { children: ReactNode }) {
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
-    // The zoom pill and a comment box answer their own presses; a drag never
-    // starts on them, so selecting text in the box does not move the board.
     if ((event.target as Element).closest(".design-zoom, textarea, input, select, button, a")) return;
     fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.current.size > 1) {
-      // A second finger makes it a pinch, from the gap the two started at.
       const [a, b] = [...fingers.current.values()];
       drag.current = null;
       pinch.current = Math.hypot(a.x - b.x, a.y - b.y);
@@ -316,8 +294,6 @@ function Board({ children }: { children: ReactNode }) {
       if (Math.hypot(dx, dy) < 4) return;
       active.moved = true;
       setPanning(true);
-      // Capture only once it is a drag: capturing on press would retarget the
-      // click away from a frame or a button.
       try {
         event.currentTarget.setPointerCapture(event.pointerId);
       } catch {}
@@ -334,7 +310,6 @@ function Board({ children }: { children: ReactNode }) {
     if (active.moved) swallow.current = Date.now() + 400;
   };
   const key = (event: KeyboardEvent<HTMLDivElement>) => {
-    // Only the board itself: a comment box inside it keeps its own +, - and arrows.
     if (event.target !== event.currentTarget) return;
     const next = keyCamera(camera, event.key, middle());
     if (!next) return;
@@ -357,7 +332,6 @@ function Board({ children }: { children: ReactNode }) {
       onClickCapture={(event) => {
         if (Date.now() >= swallow.current) return;
         swallow.current = 0;
-        // The zoom pill answers its own clicks; only a frame is left alone after a drag.
         if ((event.target as Element).closest(".design-zoom")) return;
         event.preventDefault();
         event.stopPropagation();
@@ -388,7 +362,6 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
   const latest = d.rounds[d.rounds.length - 1]?.round ?? null;
   const [picked, setPicked] = useState<number | null>(null);
   const round = d.rounds.find((r) => r.round === picked) ?? d.rounds[d.rounds.length - 1];
-  // A new round moves the view to it.
   useEffect(() => setPicked(null), [latest]);
   const [filter, setFilter] = useState<Filter>("both");
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -419,7 +392,6 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
     if (!ask.trim() && !unsent.length) return;
     setSending(true);
     const text = revisionMessage(ask, d.comments, round.round);
-    // Marked sent first, so the edit's context line rides this same turn.
     if (unsent.length) {
       const ids = new Set(unsent.map((c) => c.id));
       const result = await edit(
@@ -509,7 +481,6 @@ export function DesignView({ artifact, actions, edit }: ArtifactViewProps) {
   );
 }
 
-/** The thread's card: where the design stands, in a line. */
 export function DesignArtifactCard({ artifact }: { artifact: Artifact }) {
   const d = designData(artifact.data);
   const last = d.rounds[d.rounds.length - 1];

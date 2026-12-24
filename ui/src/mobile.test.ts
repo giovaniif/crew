@@ -45,13 +45,11 @@ test("a host's phones read as connected now, last seen, or none yet", () => {
   const now = 10 * 60 * 60_000;
   expect(phoneState({ configured: true, live: ["Ana's iPhone"], devices: [{ name: "Ana's iPhone", lastSeen: now }] }, now)).toEqual({ kind: "live", text: "Ana's iPhone connected now" });
   expect(phoneState({ configured: true, live: [], devices: [{ name: "iPhone", lastSeen: now - 3 * 60 * 60_000 }] }, now).text).toBe("iPhone · last seen 3 h ago");
-  // An older yardd only knows that one connected.
   expect(phoneState({ configured: true }, now)).toEqual({ kind: "seen", text: "An iPhone has connected" });
   expect(phoneState(undefined, now).kind).toBe("never");
 });
 
 test("the QR code opens the host's page, which any iPhone Camera opens even without the app", () => {
-  // A crew:// code gives the Camera nothing to offer until the app is installed.
   expect(phonePageLink("https://yard.test")).toBe("https://yard.test/?phone");
   const withInvite = phonePageLink("https://yard.test:8443", "https://testflight.apple.com/join/AbCd1234")!;
   expect(new URL(withInvite).searchParams.get("testflight")).toBe("https://testflight.apple.com/join/AbCd1234");
@@ -63,9 +61,7 @@ test("the QR code opens the host's page, which any iPhone Camera opens even with
     invite: "https://testflight.apple.com/join/AbCd1234",
     browser: "https://yard.test:8443/",
   });
-  // A forged invitation in the address is dropped, and plain pages are not the phone page.
   expect(phonePage("https://yard.test/?phone&testflight=javascript:alert(1)")?.invite).toBeNull();
   expect(phonePage("https://yard.test/")).toBeNull();
-  // Served over plain http there is nothing the app could connect to.
   expect(phonePage("http://100.64.0.1:47717/?phone")?.app).toBeNull();
 });

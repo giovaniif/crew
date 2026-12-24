@@ -1,6 +1,3 @@
-// The CLI's own tests: the pure parts that decide pass or fail.
-// Run with `cd verify && bun test`, or `verify/yv selftest`.
-
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -148,14 +145,10 @@ describe("land gate scan", () => {
     expect(codes([file("crates/yardd/src/claude.rs", "@@\n+fn run() {}\n+#[cfg(test)]\n+mod tests {\n+    fn t() { let _ = std::fs::remove_dir_all(dir); }\n+}")])).toEqual([]);
     expect(codes([file("crates/yardd/tests/daemon.rs", "@@\n+    std::fs::remove_dir_all(&root).ok();")])).toEqual([]);
     expect(codes([file("crates/yardd/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;\n+#[cfg(test)]\n+mod tests {}")])).toContain("data-loss");
-    // A test added to an existing module: git names the module in the hunk header.
     expect(codes([file("crates/yardd/src/git.rs", "@@ -408,6 +452,9 @@ mod tests {\n     }\n+    #[tokio::test]\n+    async fn t() { let _ = std::fs::remove_dir_all(&dir); }\n }")])).toEqual([]);
-    // The module ends at its closing brace: code after it in the same hunk is real code.
     expect(codes([file("crates/yardd/src/git.rs", "@@ -408,6 +452,9 @@ mod tests {\n     fn t() {}\n }\n \n+pub fn wipe(p: &Path) { let _ = std::fs::remove_dir_all(p); }")])).toContain("data-loss");
     expect(codes([file("crates/yardd/src/git.rs", "@@ -1,3 +1,4 @@ pub async fn changes(cwd: &str) -> Result<Value> {\n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
-    // A hunk past the module's brace keeps the `mod tests {` header when only comments follow it.
     expect(codes([file("crates/yardd/src/git.rs", "@@ -10,3 +10,4 @@ mod tests {\n // kept for later\n // more\n \n+pub fn wipe(p: &std::path::Path) { let _ = std::fs::remove_dir_all(p); }")])).toContain("data-loss");
-    // A file module (`mod tests;`) opens no region.
     expect(codes([file("crates/yardd/src/git.rs", "@@ -10,3 +10,4 @@ mod tests;\n \n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
   });
   test("security boundary, data loss and secrets", () => {
@@ -287,9 +280,7 @@ describe("evidence proof bar", () => {
     const note = (text: string) => P({ kind: "note", text, artifacts: [] });
     expect(failed(bundle([...fix, note("expected-api: term.open: the fix refuses instead of opening in ~")]))).toEqual(["api-failures"]);
     expect(failed(bundle([...fix, note("expected-api: term.open: refuses"), note("expected-api: changes: clearer message")]))).toEqual([]);
-    // The op must match whole: a note for `term` does not excuse `term.open`.
     expect(failed(bundle([...fix, note("expected-api: term: x"), note("expected-api: changes: y")]))).toEqual(["api-failures"]);
-    // A note without a reason excuses nothing.
     expect(failed(bundle([...fix, note("expected-api: term.open"), note("expected-api: changes: y")]))).toEqual(["api-failures"]);
   });
   test("a test that passed on base proves nothing", () => {
@@ -367,7 +358,6 @@ describe("loop automations", () => {
     expect(p).toContain(".claude/skills/patrol/SKILL.md");
     expect(p).toContain("50 minutes");
     expect(p).toContain("date -u");
-    // Nothing per run: no time of day baked in.
     expect(p).not.toMatch(/\d\d:\d\d/);
   });
   test("a schedule saved by yardd in another key order is not a change", () => {
@@ -379,11 +369,9 @@ describe("loop automations", () => {
     for (const kind of ["verify", "babysit"] as const) {
       const s = loopTest.automationSpec(kind, cfg, "/tmp/loops", "claude-opus-5-5");
       expect(s).toMatchObject({ name: `Loop ${kind}`, cwd: "/tmp/loops", engine: "claude", effort: cfg.loops[kind].effort, permission: "full", base: "main", schedule: { kind: "manual" }, skipWhileRunning: false, maxFiveHour: null, maxWeek: null });
-      // The saved prompt only runs from Run now: it names no PR and stops.
       expect(s.prompt).toBe(loopTest.manualPrompt(kind));
       expect(String(s.prompt)).toContain(`loop run ${kind} --pr N`);
     }
-    // A run's engine override is saved onto the automation, since a run cannot change it.
     const codex = loopTest.automationSpec("verify", cfg, "/x", "gpt-5.6-luna", { ...cfg.loops.verify, engine: "codex", effort: "low" });
     expect(codex).toMatchObject({ engine: "codex", model: "gpt-5.6-luna", effort: "low" });
   });
@@ -418,7 +406,6 @@ describe("loop automations", () => {
     expect("enabled" in body).toBe(false);
     expect(await loopTest.ensure(saved, [{ id: "a1", ...spec }], spec)).toMatchObject({ action: "unchanged" });
     expect(sent).toEqual([]);
-    // What a yardd from before manual automations answers.
     const old = yardd(() => ({ op: "error", message: "invalid automation: unknown variant `manual`, expected one of `interval`, `daily`, `weekly`" }));
     const r = await loopTest.ensure(old, [], spec);
     expect(r.action).toBe("refused");
@@ -437,7 +424,6 @@ describe("loop automations", () => {
 
 describe("land watch", () => {
   test("a job that never got a runner is not a regression; a failed one is", () => {
-    // GitHub marks the run failed and the job cancelled when no macOS runner is free (#67's merge).
     expect(regressedJobs([{ name: "dmg", conclusion: "cancelled" }])).toEqual([]);
     expect(regressedJobs([{ name: "dmg", conclusion: "cancelled" }, { name: "linux", conclusion: "success" }])).toEqual([]);
     expect(regressedJobs([{ name: "dmg", conclusion: "failure" }, { name: "ui", conclusion: "cancelled" }])).toEqual(["dmg"]);
@@ -445,7 +431,6 @@ describe("land watch", () => {
   });
 
   test("a failed job is re-run once before it counts as a regression", () => {
-    // #125's merge: the macOS stapler lost its connection to Apple (error 68); the re-run passed.
     expect(regressionAfterRetry(1, ["dmg"])).toBe(false);
     expect(regressionAfterRetry(2, ["dmg"])).toBe(true);
     expect(regressionAfterRetry(2, [])).toBe(false);

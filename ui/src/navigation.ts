@@ -12,7 +12,6 @@ export interface NavigationEntry {
   id: string;
   title: string;
   detail: string;
-  /** Matched by search but not shown. */
   search?: string;
   group: "Sessions" | "Mates" | "Pages" | "Slack" | Attention;
   mark?: RowState;
@@ -23,7 +22,6 @@ export interface NavigationEntry {
 
 const PAGES: NavigationEntry[] = [
   { id: "new", title: "New session", detail: "Start a conversation", group: "Pages", route: { page: "new" } },
-  // Switchy's page became this one; the old name still finds it.
   { id: "agents", title: "Mates", detail: "Your named mates: @mention them anywhere, or in Slack", search: "agents agent bots switchy assistant ask", group: "Pages", route: { page: "agents" } },
   { id: "approvals", title: "Approvals", detail: "What sessions and mates wait on you for", search: "approve allow deny questions waiting needs approval permission", group: "Pages", route: { page: "approvals" } },
   { id: "automations", title: "Automations", detail: "Scheduled work and runs", group: "Pages", route: { page: "automations" } },
@@ -36,13 +34,9 @@ const PAGES: NavigationEntry[] = [
   { id: "import", title: "Import", detail: "Claude Code sessions", group: "Pages", action: "import" },
 ];
 
-/** Search the whole session catalog, including archived conversations and runs.
- *  The empty query lists recent sessions the sidebar shows: an hourly
- *  automation's archived runs would otherwise be all of them. */
 export function navigationEntries(sessions: SessionMeta[], context: { localName: string; hosts: Pick<HostEntry, "id" | "name">[]; slackInbox?: SlackConversation[]; slack?: { agentApps?: Record<string, SlackAgentApp> } | null; agents?: Pick<Agent, "id" | "name" | "handle" | "about" | "chat" | "previous" | "host">[] }, query: string, attention: (s: SessionMeta) => Attention | undefined = () => undefined, markFor: (s: SessionMeta) => RowState | undefined = () => undefined): NavigationEntry[] {
   const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
   const matches = (e: NavigationEntry) => words.every((word) => `${e.title} ${e.detail} ${e.search ?? ""}`.toLowerCase().includes(word));
-  // Agents' conversations are reached through their agent, below.
   const own = sessions.filter((s) => !isAgentConversation(s, context.agents ?? []));
   const ranked = own.map((session) => ({ session, mark: words.length ? undefined : attention(session) }));
   const recent = ranked.filter(({ session, mark }) =>
@@ -50,8 +44,6 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
   ).sort((a, b) => b.session.updatedAt - a.session.updatedAt || a.session.id.localeCompare(b.session.id));
   const rows = recent.map(({ session: s, mark }): NavigationEntry => {
     const host = s.host === "local" ? context.localName : context.hosts.find((h) => h.id === s.host)?.name ?? s.host;
-    // A worktree's path is mostly yardd's data dir, which pushed the branch out
-    // of view: show the repository's name, and keep the full paths searchable.
     const folder = s.repo || s.cwd;
     const name = folder.replace(/\/+$/, "").split("/").pop() || folder;
     return {
@@ -64,19 +56,16 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
   const byId = new Map(sessions.map((session) => [session.id, session]));
   const agents = (context.agents ?? [])
     .map((a): NavigationEntry => {
-      // A host's agent names its host, as a remote session's row does.
       const host = a.host && a.host !== "local" ? (context.hosts.find((h) => h.id === a.host)?.name ?? a.host) : "";
       const chat = a.chat ? byId.get(a.chat) : undefined;
       const mark = chat && !words.length ? attention(chat) : undefined;
       return { id: `agent-${a.id}`, title: a.name, detail: [a.about || "Mate", host].filter(Boolean).join(" · "), search: `@${handleOf(a)} agent ${host}`, group: mark ?? "Mates", mark: chat ? markFor(chat) : undefined, engine: chat?.engine, route: { page: "agent", id: a.id } };
     })
     .filter(matches);
-  // Enter should open Sessions even when earlier page descriptions mention sessions.
   const title = words.join(" ");
   const pages = PAGES.filter(matches).sort((a, b) =>
     Number(b.title.toLowerCase() === title) - Number(a.title.toLowerCase() === title),
   );
-  // The empty palette is for Crew work; a Slack conversation shows after a search.
   const slack = withoutMateDms(context.slackInbox ?? [], context.agents ?? [], context.slack?.agentApps)
     .map((c): NavigationEntry => ({
       id: `slack-${c.team}/${c.id}`,
@@ -102,22 +91,15 @@ export function navigationEntries(sessions: SessionMeta[], context: { localName:
   ];
 }
 
-/** The highlighted row, followed by id; the top row when it is gone or none was picked. */
 export function selectedIndex(rows: Pick<NavigationEntry, "id">[], active: string | null): number {
   const i = active === null ? -1 : rows.findIndex((r) => r.id === active);
   return i < 0 ? 0 : i;
 }
 
-/** Keep the Mac's Ctrl-K editing shortcut and composition keys intact. */
 export function navigationShortcut(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "repeat" | "isComposing">, mac: boolean): boolean {
   return e.key.toLowerCase() === "k" && (e.metaKey || (!mac && e.ctrlKey)) && !e.shiftKey && !e.altKey && !e.repeat && !e.isComposing;
 }
 
-/** Cmd-[ and Cmd-] (Ctrl off Apple platforms) walk the app's history, as Go
- *  back and Go forward do. The character on the key decides, so a Brazilian
- *  keyboard's [ works; a layout with no [ at all (Cyrillic) uses the key where
- *  a US keyboard has it, as browsers do for their own Back. A terminal reads
- *  Ctrl-[ as Escape and Ctrl-] as a control character, so it keeps them. */
 export function historyShortcut(e: Pick<KeyboardEvent, "key" | "code" | "metaKey" | "ctrlKey" | "shiftKey" | "altKey" | "isComposing">, mac: boolean, inTerminal = false): "back" | "forward" | undefined {
   if (e.shiftKey || e.altKey || e.isComposing) return;
   if (mac ? !e.metaKey || e.ctrlKey : e.metaKey === e.ctrlKey) return;

@@ -30,7 +30,6 @@ describe("dropUpdate", () => {
 
   test("a pinned session dropped on a group is unpinned, so it shows in the group", () => {
     expect(dropUpdate(meta({ pinned: true }), { kind: "group", name: "Release" })).toEqual({ group: "Release", pinned: false });
-    // Pinned and already named: the group stays, only the pin goes.
     expect(dropUpdate(meta({ pinned: true, group: "Release" }), { kind: "group", name: "Release" })).toEqual({ pinned: false });
   });
 

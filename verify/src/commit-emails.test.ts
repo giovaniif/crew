@@ -9,7 +9,6 @@ const STRANGER = "giovani@users.noreply.github.com";
 let dir = "";
 
 function run(cmd: string[], env: Record<string, string> = {}) {
-  // The caller's own GIT_* (a hook, a rebase) must not reach the test repository.
   const clean = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
   const r = Bun.spawnSync(cmd, {
     cwd: dir,
@@ -43,7 +42,6 @@ describe("commit emails", () => {
       const hook = commit(config, args, env);
       expect(hook.code).not.toBe(0);
       expect(hook.err).toContain(STRANGER);
-      // An agent can skip the hook; the range check still finds it.
       expect(commit(config, [...args, "--no-verify"], env).code).toBe(0);
       const ci = range();
       expect(ci.code).toBe(1);

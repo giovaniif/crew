@@ -1,9 +1,3 @@
-//! Resource guard: what each session's processes use, and a queue that holds
-//! new sessions while the host is busy. Nothing running is ever stopped for
-//! its size: a per-session memory cap was tried and removed (2026-11-15).
-//! The only kill here is one the user asks for (`kill`), checked against the
-//! session's process tree read at that moment.
-
 use std::{
     collections::{HashMap, HashSet, VecDeque},
     path::PathBuf,
@@ -20,9 +14,7 @@ const GB: f64 = 1024.0 * 1024.0 * 1024.0;
 
 struct Limits {
     min_free: u64,
-    /// `YARD_FORCE_PRESSURE=1`, for testing the queue.
     forced: bool,
-    /// For tests only: keep the test host's CPU use out of the queue rule.
     ignore_host_cpu: bool,
 }
 
@@ -35,7 +27,6 @@ fn gb_env(key: &str, default: f64) -> u64 {
     (gb * GB) as u64
 }
 
-/// `8` or `0.2`: whole numbers without a decimal.
 fn gb_text(bytes: u64) -> String {
     let gb = bytes as f64 / GB;
     if (gb - gb.round()).abs() < 0.05 {
@@ -45,50 +36,33 @@ fn gb_text(bytes: u64) -> String {
     }
 }
 
-/// A Codex command between `item/started` and `item/completed`.
 #[derive(Clone)]
 struct Command {
     cwd: PathBuf,
-    /// Seconds since the epoch, comparable with a process start time.
     since: u64,
 }
 
-/// One process of a session, as of the last sample.
 #[derive(Clone)]
 struct ProcRow {
     pid: u32,
     ppid: u32,
     name: String,
     cmd: String,
-    /// Percent of one core.
     cpu: f32,
     mem: u64,
-    /// Seconds since the epoch.
     start: u64,
-    /// `agent`: what the engine runs. `terminal`: the session's shells.
     origin: &'static str,
-    /// The engine's own process (the Claude sidecar or its CLI), which
-    /// `kill` refuses: the session's Stop and Delete are the ways to end it.
     engine: bool,
 }
 
 #[derive(Default)]
 struct Inner {
-    /// Session -> its processes at the last sample, for `session.procs`.
     procs: HashMap<String, Vec<ProcRow>>,
-    /// Claude session -> its sidecar.
     sidecars: HashMap<String, u32>,
-    /// Each account's `codex app-server`, and each ACP agent (OpenCode, Grok)
-    /// keyed `<engine>/<account>`. It cannot be split by session, but
-    /// the commands it runs are its children and can.
     codex_servers: HashMap<String, u32>,
-    /// Codex session -> running command item.
     commands: HashMap<String, HashMap<String, Command>>,
-    /// Session id and why it waits, oldest first.
     queue: VecDeque<(String, String)>,
-    /// From the last sample; None when the host is fine.
     pressure: Option<String>,
-    /// When `procs` was last sampled, in ms.
     sampled_at: u64,
 }
 
@@ -115,7 +89,6 @@ impl Guard {
         self.inner.lock().unwrap().sidecars.insert(sid.to_string(), pid);
     }
 
-    /// Only if it is still this sidecar: a resumed session may have a newer one.
     pub fn clear_sidecar(&self, sid: &str, pid: u32) {
         let mut inner = self.inner.lock().unwrap();
         if inner.sidecars.get(sid) == Some(&pid) {
@@ -153,12 +126,10 @@ impl Guard {
         }
     }
 
-    /// A finished turn has no commands left, whatever events were missed.
     pub fn turn_done(&self, sid: &str) {
         self.inner.lock().unwrap().commands.remove(sid);
     }
 
-    /// The session is being deleted.
     pub fn forget(&self, sid: &str) {
         let mut inner = self.inner.lock().unwrap();
         inner.sidecars.remove(sid);
@@ -167,8 +138,6 @@ impl Guard {
         inner.queue.retain(|(id, _)| id != sid);
     }
 
-    /// The session's process tree at the last sample (at most 3 s old), for
-    /// `session.procs`. The ages are worked out now.
     pub fn procs(&self, sid: &str) -> Vec<Value> {
         let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
         let inner = self.inner.lock().unwrap();
@@ -194,18 +163,10 @@ impl Guard {
             .collect()
     }
 
-    /// When the processes were last sampled (ms), 0 before the first sample.
     pub fn sampled_at(&self) -> u64 {
         self.inner.lock().unwrap().sampled_at
     }
 
-    /// A process a Claude session's agent left running (a background shell,
-    /// a `Monitor`, a watcher a subagent started), as of the last sample:
-    /// stopping the sidecar would kill it. Not the engine (sidecar and CLI),
-    /// not its MCP servers, not the terminal's shells. A process the CLI runs
-    /// is the agent's when it is a shell given a command (`sh -c …`, how
-    /// Claude Code runs Bash), or below one; any other child of the CLI is an
-    /// MCP server. Anything the sidecar runs itself is the agent's.
     pub fn agent_work(&self, sid: &str) -> Option<String> {
         let inner = self.inner.lock().unwrap();
         let rows = inner.procs.get(sid)?;
@@ -214,7 +175,6 @@ impl Guard {
         rows.iter()
             .filter(|r| r.origin == "agent" && !r.engine)
             .find(|r| {
-                // Walk up to the process right below the engine.
                 let mut top = *r;
                 while let Some(parent) = row(top.ppid).filter(|p| !p.engine && p.pid != top.pid) {
                     top = parent;
@@ -231,13 +191,10 @@ impl Guard {
         inner.pressure.clone()
     }
 
-    /// Actual host pressure, independent of other sessions already waiting.
     pub fn current_pressure(&self) -> Option<String> {
         self.pressure(&self.inner.lock().unwrap())
     }
 
-    /// Why a new session has to wait, or None to start it now. Sessions that
-    /// are already waiting go first.
     pub fn admit(&self) -> Option<String> {
         let inner = self.inner.lock().unwrap();
         if let Some(reason) = self.pressure(&inner) {
@@ -257,8 +214,6 @@ impl Guard {
         }
     }
 
-    /// Remove the session from the queue. True if it was there, so exactly
-    /// one caller gets to start it.
     pub fn take(&self, sid: &str) -> bool {
         let mut inner = self.inner.lock().unwrap();
         let before = inner.queue.len();
@@ -267,7 +222,6 @@ impl Guard {
     }
 }
 
-/// Every process below `root`, and `root` itself, children before parents.
 fn tree(children: &HashMap<Pid, Vec<Pid>>, root: Pid, out: &mut Vec<Pid>, seen: &mut HashSet<Pid>) {
     if !seen.insert(root) {
         return;
@@ -286,10 +240,6 @@ struct SessionUse {
     mem: u64,
 }
 
-/// Called by the host sampler after it refreshed `sys` (memory and processes).
-/// Measures each session, starts one queued session if the host has room,
-/// records pressure episodes (`pressure`), and returns the fields it adds to
-/// the `host` message.
 pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings, injected: &crate::pressure::Injected) -> Value {
     let guard = &app.guard;
     let limits = &guard.limits;
@@ -319,8 +269,6 @@ pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings
         inner.sampled_at = crate::state::now_ms();
     }
 
-    // One per sample, so a burst of starts cannot push the host straight
-    // back under pressure.
     let next = {
         let mut inner = guard.inner.lock().unwrap();
         if guard.pressure(&inner).is_none() {
@@ -362,9 +310,6 @@ pub fn sample(app: &Arc<App>, sys: &System, readings: &crate::pressure::Readings
     out
 }
 
-/// Each session's processes in `sys`, what they use, and the engines' own
-/// pids: Claude sidecars and their CLIs, and the shared Codex app-servers and
-/// ACP agents.
 fn attribute(app: &Arc<App>, sys: &System) -> (HashMap<String, Vec<ProcRow>>, HashMap<String, SessionUse>, HashSet<u32>) {
     let (sidecars, codex_servers, commands) = {
         let inner = app.guard.inner.lock().unwrap();
@@ -374,10 +319,6 @@ fn attribute(app: &Arc<App>, sys: &System) -> (HashMap<String, Vec<ProcRow>>, Ha
     let procs = sys.processes();
     let mut children: HashMap<Pid, Vec<Pid>> = HashMap::new();
     for (pid, p) in procs {
-        // On Linux sysinfo also lists every thread, with its process as the
-        // parent and the process's whole memory as its own. Counted, a CLI
-        // with 30 threads looked 30 times its size; killed, a thread id takes
-        // the whole process down, which is how the cap killed Claude Code.
         if p.thread_kind().is_some() {
             continue;
         }
@@ -386,10 +327,6 @@ fn attribute(app: &Arc<App>, sys: &System) -> (HashMap<String, Vec<ProcRow>>, Ha
         }
     }
 
-    // A sidecar's own child is the Claude CLI the SDK starts; the agent's
-    // commands run below that. The CLI is told apart by name, so a process
-    // the sidecar runs directly (the scripted sidecar's `sleep`) stays the
-    // session's to stop.
     let mut engines: HashSet<u32> = codex_servers.iter().copied().collect();
     for pid in sidecars.values() {
         engines.insert(*pid);
@@ -408,8 +345,6 @@ fn attribute(app: &Arc<App>, sys: &System) -> (HashMap<String, Vec<ProcRow>>, Ha
         let rows = listed.entry(sid.to_string()).or_default();
         let mut pids = Vec::new();
         tree(&children, Pid::from_u32(root), &mut pids, &mut HashSet::new());
-        // Children come first in `pids`; the list reads better parent first,
-        // and the UI orders it anyway.
         for pid in pids {
             let Some(p) = procs.get(&pid) else { continue };
             u.cpu += p.cpu_usage();
@@ -431,16 +366,9 @@ fn attribute(app: &Arc<App>, sys: &System) -> (HashMap<String, Vec<ProcRow>>, Ha
             });
         }
     };
-    // The whole sidecar tree: the sidecar, the CLI and what it runs.
     for (sid, pid) in &sidecars {
         add(sid, *pid, "agent");
     }
-    // Codex reports an id of its own as `processId`, not an OS pid. So each
-    // child of the app-server goes to the session with a running command in
-    // that folder (or above it, for a shell that ran `cd`) that started no
-    // later than the process did, the latest when several match. Helpers the
-    // server keeps for itself match no command. Two sessions running
-    // commands in one folder at the same moment can be mixed up.
     for server in codex_servers {
         for child in children.get(&Pid::from_u32(server)).into_iter().flatten() {
             let Some(p) = procs.get(child) else { continue };
@@ -460,20 +388,15 @@ fn attribute(app: &Arc<App>, sys: &System) -> (HashMap<String, Vec<ProcRow>>, Ha
     for (sid, pid) in pty::shell_pids(app) {
         add(&sid, pid, "terminal");
     }
-    // The closure holds `usage` and `listed` until here.
     (listed, usage, engines)
 }
 
-/// `bash -c '…'`, `/bin/zsh -c -l …`: a shell running a command line, as
-/// Claude Code runs every Bash call (an MCP server that is a shell script
-/// runs as `bash script.sh`, without `-c`).
 fn is_shell_command(cmd: &str) -> bool {
     let mut words = cmd.split_whitespace();
     let shell = words.next().and_then(|w| w.rsplit('/').next()).unwrap_or("");
     ["sh", "bash", "zsh", "dash", "fish"].contains(&shell) && words.any(|w| w.starts_with('-') && !w.starts_with("--") && w.contains('c'))
 }
 
-/// The signal `session.kill` sends.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Sig {
     Term,
@@ -496,8 +419,6 @@ impl Sig {
         }
     }
 
-    /// How long the process gets to end before the reply says it is still
-    /// running. SIGTERM gives it time to clean up; SIGKILL cannot be caught.
     fn grace(self) -> Duration {
         match self {
             Sig::Term => Duration::from_secs(3),
@@ -506,15 +427,6 @@ impl Sig {
     }
 }
 
-/// What `session.kill` may signal: `pid`, and with `tree` every process below
-/// it in the session's list, children before parents, each with its start
-/// time. `Err` says why the request is refused.
-///
-/// Only a process the session's tree lists right now qualifies, and never
-/// pid 0 or 1, yardd itself, an engine's own process (a Claude sidecar or its
-/// CLI, a Codex app-server or ACP agent, which other sessions may share), or
-/// a process another session lists too. A `start` that differs from the
-/// listed one means the pid was reused since the UI saw it.
 fn targets(
     listed: &HashMap<String, Vec<ProcRow>>,
     engines: &HashSet<u32>,
@@ -545,8 +457,6 @@ fn targets(
         return Err(format!("pid {pid} is now a different process"));
     }
 
-    // Children before parents, so a parent that waits on its children sees
-    // them go rather than restarting them; all are signalled in one pass.
     fn below(rows: &[ProcRow], row: &ProcRow, out: &mut Vec<(u32, u64)>, seen: &mut HashSet<u32>) {
         if !seen.insert(row.pid) {
             return;
@@ -573,7 +483,6 @@ fn targets(
     Ok(picked)
 }
 
-/// Still there as the same process, and not a zombie waiting to be reaped.
 fn alive(sys: &mut System, pid: u32, start: u64) -> bool {
     let pid = Pid::from_u32(pid);
     sys.refresh_process_specifics(pid, ProcessRefreshKind::new())
@@ -582,11 +491,6 @@ fn alive(sys: &mut System, pid: u32, start: u64) -> bool {
             .is_some_and(|p| p.start_time() == start && !matches!(p.status(), ProcessStatus::Zombie | ProcessStatus::Dead))
 }
 
-/// `session.kill`: read the process table now, check the request against the
-/// session's tree in it (`targets`), signal from that same read, then wait a
-/// moment to tell whether the processes ended. Answers `session.killed` with
-/// `result` `killed`, `running` (still there: SIGKILL is the next step) or
-/// `refused` with a `reason`.
 pub async fn kill(app: &Arc<App>, sid: &str, pid: u32, start: Option<u64>, sig: Sig, tree: bool) -> Value {
     let reply = |result: &str, reason: Option<String>, running: &[u32]| {
         let mut out = json!({
@@ -649,8 +553,6 @@ pub async fn kill(app: &Arc<App>, sid: &str, pid: u32, start: Option<u64>, sig: 
         tokio::time::sleep(Duration::from_millis(100)).await;
     };
 
-    // The list the UI refreshes from is the last sample, up to 3 s old: drop
-    // what ended so the row goes at once.
     if let Some(rows) = app.guard.inner.lock().unwrap().procs.get_mut(sid) {
         rows.retain(|r| !pids.contains(&r.pid) || running.contains(&r.pid));
     }
@@ -671,7 +573,6 @@ mod tests {
         ProcRow { pid, ppid, name: "p".into(), cmd: "p".into(), cpu: 0.0, mem: 0, start, origin: "agent", engine }
     }
 
-    /// Sidecar 10 (engine) -> CLI 11 (engine) -> shell 12 -> 13, 14; terminal 20.
     fn fixture() -> (HashMap<String, Vec<ProcRow>>, HashSet<u32>) {
         let mut listed = HashMap::new();
         listed.insert(
@@ -697,13 +598,10 @@ mod tests {
         };
         set(vec![sidecar.clone(), cli.clone(), mcp.clone(), mcp_kid.clone()]);
         assert_eq!(guard.agent_work("s1"), None, "only the engine and an MCP server");
-        // A background Bash call: Claude Code's shell, and what it runs.
         set(vec![sidecar.clone(), cli.clone(), mcp.clone(), with_cmd(14, 11, "/bin/bash -c -l source snapshot.sh && eval 'gh pr checks --watch'", false), with_cmd(15, 14, "gh pr checks --watch", false)]);
         assert!(guard.agent_work("s1").is_some_and(|w| w.contains("pid 14") || w.contains("pid 15")));
-        // Run by the sidecar itself.
         set(vec![sidecar.clone(), cli.clone(), with_cmd(16, 10, "sleep 30", false)]);
         assert!(guard.agent_work("s1").is_some());
-        // The terminal's shells are not the engine's to keep.
         set(vec![sidecar, cli, ProcRow { origin: "terminal", ..with_cmd(17, 1, "bash -c x", false) }]);
         assert_eq!(guard.agent_work("s1"), None);
         assert!(is_shell_command("zsh -lc 'echo'"));
@@ -729,13 +627,9 @@ mod tests {
         assert!(refused(&listed, 7, None).contains("own daemon"));
         assert!(refused(&listed, 10, None).contains("agent"));
         assert!(refused(&listed, 11, None).contains("agent"));
-        // A shared app-server is never in a session's list, and still refused by name.
         assert!(refused(&listed, 99, None).contains("agent"));
-        // Another session's process.
         assert!(refused(&listed, 30, None).contains("not one of this session's"));
-        // The pid now names a process that started later.
         assert!(refused(&listed, 12, Some(999)).contains("different process"));
-        // Listed by two sessions.
         listed.get_mut("s2").unwrap().push(row(13, 12, 103, false));
         assert!(refused(&listed, 13, None).contains("shared"));
         assert!(targets(&listed, &engines, 7, "s1", 12, None, true).unwrap_err().contains("shared"));

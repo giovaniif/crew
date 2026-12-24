@@ -1,10 +1,3 @@
-//! `file.get`: the file behind a link an agent wrote, for the page to download.
-//!
-//! Agents link the files they make in every dialect: an absolute path, one
-//! relative to the session's folder, `~/…`, `file://…`, ChatGPT's
-//! `sandbox:/mnt/data/…`, often with a line number (`a.ts:42`, `a.ts#L42`).
-//! All of them resolve here, on the host the session runs on.
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -20,7 +13,6 @@ pub fn get(app: &App, sid: &str, raw: &str) -> Result<Value> {
     let home = std::env::var("HOME").unwrap_or_default();
     let path = resolve(raw, Path::new(&meta.cwd), Path::new(&home))?;
     let size = fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
-    // The reply crosses the remote-host link as one frame, like an upload.
     if size > MAX_BYTES as u64 {
         bail!("{} is {}; files over {} can't be downloaded here yet", path.display(), human_size(size), human_size(MAX_BYTES as u64));
     }
@@ -35,14 +27,12 @@ pub fn get(app: &App, sid: &str, raw: &str) -> Result<Value> {
     }))
 }
 
-/// The first existing file a link destination can mean.
 pub fn resolve(raw: &str, cwd: &Path, home: &Path) -> Result<PathBuf> {
     let raw = raw.trim().trim_start_matches('<').trim_end_matches('>');
     if raw.is_empty() {
         bail!("the link has no path");
     }
     let (body, sandbox) = if let Some(rest) = strip_prefix_ci(raw, "file://") {
-        // `file://host/path` names a host we can't reach; only local ones.
         let rest = rest.strip_prefix("localhost").unwrap_or(rest);
         if !rest.starts_with('/') {
             bail!("{raw} is not a local file");
@@ -64,8 +54,6 @@ pub fn resolve(raw: &str, cwd: &Path, home: &Path) -> Result<PathBuf> {
             }
         }
     }
-    // ChatGPT's sandbox folder doesn't exist here; the agent meant the file it
-    // wrote, which lives in the session's folder.
     if sandbox {
         if let Some(name) = Path::new(body).file_name() {
             tried.push(cwd.join(name));
@@ -105,9 +93,6 @@ fn absolute(path: &str, cwd: &Path, home: &Path) -> PathBuf {
     }
 }
 
-/// The path as written, then without a trailing position: `#L4`, `#L4-L9`,
-/// `#L4C2`, `:4`, `:4:2`, `:4-9`. A file may really end in `:4`, so the full
-/// text comes first.
 fn without_position(path: &str) -> Vec<String> {
     let mut out = vec![path.to_string()];
     let mut cut = path;
@@ -137,8 +122,6 @@ fn is_line_range(s: &str) -> bool {
     !s.is_empty() && s.chars().next().is_some_and(|c| c.is_ascii_digit()) && s.chars().all(|c| c.is_ascii_digit() || c == '-')
 }
 
-/// `%20` and friends, when the text has any; `None` when nothing changes or
-/// the escapes are not valid UTF-8.
 fn percent_decode(s: &str) -> Option<String> {
     if !s.contains('%') {
         return None;

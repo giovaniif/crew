@@ -23,9 +23,7 @@ test("the artifact's data reads as rounds, directions and comments, whatever is 
   expect(d.comments).toHaveLength(3);
   const empty = designData({});
   expect(empty).toMatchObject({ rounds: [], directions: [], comments: [], url: null });
-  // Junk from an agent is dropped, not trusted.
   expect(designData({ rounds: "x", comments: [{ id: 1 }, null] }).comments).toEqual([]);
-  // A link that is not Claude Design's is not shown.
   expect(designData({ url: "javascript:alert(1)" }).url).toBeNull();
 });
 

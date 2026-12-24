@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { applyEvent, type AgentEvent, type ArtifactRef, type Item } from "./protocol";
 
-/** Fold events in order, numbering them as yardd does. */
 const fold = (events: AgentEvent[], items: Item[] = [], first = 0): Item[] =>
   events.reduce((acc, ev, i) => applyEvent(acc, ev, first + i), items);
 
@@ -31,7 +30,6 @@ describe("applyEvent", () => {
   });
 
   test("a command that started before a steered message still completes after it", () => {
-    // Steering happens at a step's start, so the completion arrives after the steered message.
     const items = fold([
       { type: "user_message", text: "run the steps" },
       { type: "turn_started", at: 1_000 },
@@ -57,7 +55,6 @@ describe("applyEvent", () => {
   });
 
   test("an id reused in a later turn makes a new item under its own question", () => {
-    // A restarted Claude sidecar used to count its ids from 1 again.
     const items = fold([
       { type: "user_message", text: "first" },
       { type: "assistant_message", itemId: "text-1", text: "Not logged in" },
@@ -83,7 +80,6 @@ describe("applyEvent", () => {
       { type: "turn_completed", status: "completed" },
     ]);
     expect(items[1]).toEqual({ kind: "reasoning", key: "e1", itemId: "r1", text: "Looking at the code", streaming: false });
-    // An empty final block (thinking omitted) adds nothing.
     expect(fold([{ type: "reasoning", itemId: "r2", text: "" }])).toEqual([]);
   });
 
@@ -100,14 +96,12 @@ describe("applyEvent", () => {
       { kind: "assistant", key: "e2", itemId: "m1", text: "Hello", streaming: true },
     ]);
 
-    // The final text wins over what was streamed, and the item keeps its key.
     const done = applyEvent(items, { type: "assistant_message", itemId: "m1", text: "Hello!" }, 4);
     expect(done[2]).toEqual({ kind: "assistant", key: "e2", itemId: "m1", text: "Hello!", streaming: false });
     expect(done).toHaveLength(3);
   });
 
   test("a message carries the hour it was sent, so the thread can show it", () => {
-    // yardd stamps user_message and assistant_message with its clock (emit).
     const items = fold([
       { type: "user_message", text: "hi", at: 1796259190123 },
       { type: "turn_started", at: 1796259190123 },
@@ -115,7 +109,6 @@ describe("applyEvent", () => {
     ]);
     expect(items[0]).toMatchObject({ kind: "user", at: 1796259190123 });
     expect(items[2]).toMatchObject({ kind: "assistant", at: 1796259200000 });
-    // A log from an older yardd has no clock: the item has no hour, and nothing is drawn.
     const old = fold([{ type: "user_message", text: "hi" }, { type: "assistant_message", itemId: "m", text: "hello" }]);
     expect(old[0]).not.toHaveProperty("at");
     expect(old[2]).not.toHaveProperty("at");
@@ -169,7 +162,6 @@ describe("applyEvent", () => {
     ]);
     const resolved = applyEvent(asked, { type: "approval_resolved", requestId: "r1", decision: "allow_always" }, 1);
     expect(resolved[0]).toMatchObject({ decision: "allow_always" });
-    // A resolve for another request changes nothing.
     expect(applyEvent(asked, { type: "approval_resolved", requestId: "r2", decision: "deny" }, 1)).toEqual(asked);
   });
 
@@ -194,9 +186,7 @@ describe("applyEvent", () => {
     const ended = applyEvent(live, { type: "turn_completed", status: "interrupted" }, 5);
     expect(ended[0]).toMatchObject({ kind: "assistant", text: "part", streaming: false });
     expect(ended[1]).toMatchObject({ kind: "tool", state: "failed" });
-    // Nobody answered it: closed, but not recorded as a denial.
     expect(ended[2]).toMatchObject({ kind: "approval", decision: null, unanswered: true });
-    // A tool that already finished stays ok.
     expect(ended[3]).toMatchObject({ kind: "tool", state: "ok" });
     expect(ended).toHaveLength(4);
   });
@@ -321,8 +311,6 @@ describe("a call that waits for an approval", () => {
     expect(tool(items)).toMatchObject({ state: "failed", asked: "unanswered" });
   });
 
-  // ACP engines fail the asked call on Stop before the turn ends, so the call
-  // is no longer running when turn_completed arrives.
   test("a call the engine failed while it waited is still unanswered at turn end", () => {
     const items = fold([
       ...asked,

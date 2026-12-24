@@ -1,8 +1,3 @@
-//! `session.kill`: stopping one of a session's processes from the Processes
-//! tab. yardd checks every pid against the session's process tree read at
-//! that moment, so these tests start real processes (a terminal's `sleep`,
-//! the scripted Claude sidecar's background `sleep 30`) and kill only those.
-
 mod common;
 
 use std::{
@@ -17,9 +12,6 @@ fn alive(pid: u64) -> bool {
     Command::new("kill").args(["-0", &pid.to_string()]).stderr(Stdio::null()).status().is_ok_and(|s| s.success())
 }
 
-/// Ask `session.procs` until the list has a process whose command line
-/// contains `needle`: the list comes from the host sampler, a few seconds
-/// behind.
 async fn procs_with(c: &mut Client, sid: &str, needle: &str) -> Vec<Value> {
     for _ in 0..15 {
         let from = c.mark();
@@ -41,8 +33,6 @@ fn find<'a>(procs: &'a [Value], name: &str, needle: &str) -> &'a Value {
         .unwrap_or_else(|| panic!("no `{name}` process with `{needle}` in {procs:?}"))
 }
 
-/// Send `session.kill` and return its `session.killed` reply. An error reply
-/// (an older yardd: "unknown op") fails the test with its message.
 async fn kill(c: &mut Client, mut msg: Value) -> Value {
     let from = c.mark();
     let pid = msg["pid"].clone();
@@ -55,7 +45,6 @@ async fn kill(c: &mut Client, mut msg: Value) -> Value {
     reply
 }
 
-/// A Codex session with a terminal open, and the terminal's id.
 async fn session_with_terminal(c: &mut Client, sb: &Sandbox) -> (String, String) {
     let sid = c.create(&sb.folder("proj"), "hi", json!({})).await;
     c.wait_turn_done(&sid, 0).await;
@@ -83,17 +72,14 @@ async fn stopping_a_command_in_the_sessions_terminal_ends_it() {
     assert_eq!(reply["result"], "killed", "{reply}");
     assert_eq!(reply["sessionId"], sid);
     assert_eq!(reply["signal"], "term");
-    // The tab waits on its own request.
     assert_eq!(reply["ref"], "r1");
     assert_eq!(reply["running"], json!([]));
     assert!(!alive(pid), "pid {pid} still runs");
 
-    // The next list leaves it out at once, not a sample later.
     let from = c.mark();
     c.send(json!({ "op": "session.procs", "sessionId": sid })).await;
     let after = c.wait_after(from, "a session.procs reply", |m| m["op"] == "session.procs").await;
     assert!(!after["procs"].as_array().unwrap().iter().any(|p| p["pid"] == pid), "{after}");
-    // The terminal's shell is untouched.
     assert!(after["procs"].as_array().unwrap().iter().any(|p| p["origin"] == "terminal"), "{after}");
 }
 
@@ -103,7 +89,6 @@ async fn a_process_that_ignores_sigterm_is_still_running_until_force_killed() {
     let d = sb.start();
     let mut c = d.client().await;
     let (sid, term) = session_with_terminal(&mut c, &sb).await;
-    // SIGTERM stays ignored across the exec.
     c.send(json!({ "op": "term.input", "termId": term, "data": "sh -c 'trap \"\" TERM; exec sleep 301'\n" })).await;
 
     let procs = procs_with(&mut c, &sid, "sleep 301").await;
@@ -152,7 +137,6 @@ async fn refuses_a_pid_that_is_not_the_sessions() {
     let sleep = find(&procs, "sleep", "sleep 303");
     let pid = sleep["pid"].as_u64().unwrap();
 
-    // A process of this test's own, outside any session.
     let mut outsider = Command::new("sleep").arg("30").spawn().unwrap();
     let opid = outsider.id() as u64;
     let refused = |reply: &Value, why: &str| {
@@ -173,18 +157,15 @@ async fn refuses_a_pid_that_is_not_the_sessions() {
     let own = d.pid() as u64;
     refused(&kill(&mut c, json!({ "sessionId": sid, "pid": own, "signal": "kill" })).await, "own daemon");
     assert!(alive(own));
-    // A start time that is not the listed one: the pid was reused.
     let start = sleep["start"].as_u64().unwrap() + 1000;
     refused(&kill(&mut c, json!({ "sessionId": sid, "pid": pid, "start": start, "signal": "term" })).await, "different process");
     assert!(alive(pid));
 
-    // Another session cannot stop this session's process.
     let other = c.create(&sb.folder("other"), "hi", json!({})).await;
     c.wait_turn_done(&other, 0).await;
     refused(&kill(&mut c, json!({ "sessionId": other, "pid": pid, "signal": "term" })).await, "not one of this session's processes");
     assert!(alive(pid));
 
-    // Malformed requests are errors, not kills.
     for bad in [json!({ "sessionId": sid, "pid": pid, "signal": "hup" }), json!({ "sessionId": sid, "pid": pid }), json!({ "sessionId": "nope", "pid": pid, "signal": "term" })] {
         let from = c.mark();
         let mut msg = bad.clone();
@@ -202,7 +183,6 @@ async fn the_agents_own_process_is_refused_and_its_commands_are_not() {
     let d = sb.start_with(&[("YARD_SIDECAR", sidecar.to_str().unwrap())]);
     let mut c = d.client().await;
     let extra = json!({ "engine": "claude", "model": "claude-haiku-5-5" });
-    // The scripted sidecar leaves a `sleep 30` running under itself.
     let sid = c.create(&sb.folder("proj"), "[subagent] look around", extra).await;
     assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
 
@@ -217,7 +197,6 @@ async fn the_agents_own_process_is_refused_and_its_commands_are_not() {
     }
     assert!(alive(apid), "the sidecar was killed");
 
-    // What the agent started is the session's to stop.
     let sleep = find(&procs, "sleep", "sleep 30");
     assert_eq!(sleep["engine"], false);
     let pid = sleep["pid"].as_u64().unwrap();
@@ -225,7 +204,6 @@ async fn the_agents_own_process_is_refused_and_its_commands_are_not() {
     assert_eq!(reply["result"], "killed", "{reply}");
     assert!(!alive(pid));
 
-    // The session still takes a turn.
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "still there?" })).await;
     assert_eq!(c.wait_turn_done(&sid, next).await["status"], "completed");
@@ -261,7 +239,6 @@ async fn session_kill_goes_through_the_hub() {
     let sleep = find(&procs, "sleep", "sleep 30");
     let pid = sleep["pid"].as_u64().unwrap();
     let reply = kill(&mut c, json!({ "sessionId": sid, "pid": pid, "start": sleep["start"], "signal": "term" })).await;
-    // The reply carries the hub's id for the session, like every session op.
     assert_eq!(reply["sessionId"], sid);
     assert_eq!(reply["result"], "killed", "{reply}");
     assert!(!alive(pid));

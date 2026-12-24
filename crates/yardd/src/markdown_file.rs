@@ -1,4 +1,3 @@
-//! Read and replace a UTF-8 Markdown file beneath a session's working directory.
 use std::{
     collections::hash_map::DefaultHasher,
     ffi::CString,
@@ -23,7 +22,6 @@ const MAX_BYTES: usize = 1024 * 1024;
 static WRITES: Mutex<()> = Mutex::new(());
 
 fn open_at(dir: &File, name: &CString, flags: libc::c_int) -> Result<File> {
-    // The directory fd stays open during the call and the owned fd is closed by File.
     let fd = unsafe {
         libc::openat(
             dir.as_raw_fd(),
@@ -122,8 +120,6 @@ fn write(app: &App, dir: &File, name: &CString, base: &str, text: &str) -> Resul
             current == base && stat.ino() == meta.ino() && stat.dev() == meta.dev(),
             "The file changed on disk. Reload it before saving."
         );
-        // Both entries are resolved against the same held folder. Replacing a
-        // link never follows it.
         let fd = dir.as_raw_fd();
         let result = unsafe { libc::renameat(fd, tmp.as_ptr(), fd, name.as_ptr()) };
         if result != 0 {
@@ -171,7 +167,6 @@ pub fn handle(app: &App, direct: &UnboundedSender<String>, msg: &Value) -> Resul
         let relative = resolved
             .strip_prefix(cwd)
             .context("Markdown editing stays inside the session folder")?;
-        // Normalize the lexical path before deriving the card's stable id.
         relative.components().collect::<std::path::PathBuf>()
     } else {
         let requested = Path::new(path);

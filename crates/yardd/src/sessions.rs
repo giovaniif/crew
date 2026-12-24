@@ -1,24 +1,11 @@
-//! Starting sessions and turns. Shared by everything that can begin work:
-//! the new-session page today, hand-off and the queue next.
-
 use std::{sync::Arc, time::Duration};
 
 use serde_json::{json, Value};
 
 use crate::{acp, claude, codex, state::{App, Backend, Delivery}};
 
-/// How long Stop waits for the engine to end the turn before ending it itself.
 const STOP_GRACE: Duration = Duration::from_secs(5);
 
-/// Start the engine for a session that was just registered with
-/// `App::new_session`, then run its first turn. Failures become events in the
-/// session rather than errors, so the session shows what went wrong.
-///
-/// While the host is under pressure an ordinary session keeps its prompt in
-/// the queue until there is room. An agent's Slack place starts immediately.
-///
-/// `origin`: where the first message came from when the owner did not type
-/// it (see `origins`).
 pub async fn begin(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value], origin: Option<&Value>) {
     let items = [item(text, attachments, origin)];
     let wait = if mark_priority_start(app, sid) { None } else { app.guard.admit() };
@@ -35,7 +22,6 @@ pub async fn begin(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value],
         app.guard.enqueue(sid, &reason);
         return;
     }
-    // A restricted session gets a fresh engine with each turn (agents::prepare).
     if !crate::private::restricted(app, sid) && !app.meta(sid).is_some_and(|m| m.slack_place.is_some()) {
         if let Err(e) = start_engine(app, sid).await {
             record(app, sid, &items, false);
@@ -46,27 +32,18 @@ pub async fn begin(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value],
     send_turn(app, sid, &items).await;
 }
 
-/// A message for a session: queued while a turn runs (see Meta::pending),
-/// else the next turn, with anything still queued going first.
 pub async fn send_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], origin: Option<&Value>) -> anyhow::Result<()> {
     let next = take_message(app, sid, text, files, origin)?;
     follow_up(app, sid, next).await;
     Ok(())
 }
 
-/// What a message taken by `take_message` still needs.
 pub enum Taken {
-    /// Nothing: it waits in the queue, or a guest's turn took it.
     Done,
-    /// A Slack place's queue: deliver its next turn.
     Deliver,
-    /// It opened a turn: run it on the engine.
     Run(String, Vec<Value>),
 }
 
-/// The part of `send_message` that puts the message in its place (the
-/// queue, or a turn it opens), with no await in it: a caller that takes
-/// messages one after another keeps them in the order they were sent.
 pub fn take_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], origin: Option<&Value>) -> anyhow::Result<Taken> {
     app.cancel_claude_resume(sid, false);
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
@@ -88,7 +65,6 @@ pub fn take_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], orig
     })
 }
 
-/// The rest of `send_message`, once `take_message` placed the message.
 pub async fn follow_up(app: &Arc<App>, sid: &str, next: Taken) {
     match next {
         Taken::Done => {}
@@ -97,7 +73,6 @@ pub async fn follow_up(app: &Arc<App>, sid: &str, next: Taken) {
     }
 }
 
-/// One message: its text, attachments and, unless the owner typed it, origin.
 pub fn item(text: &str, attachments: &[Value], origin: Option<&Value>) -> Value {
     let mut item = json!({ "text": text, "attachments": attachments });
     if crate::origins::is_tagged(origin) {
@@ -106,9 +81,6 @@ pub fn item(text: &str, attachments: &[Value], origin: Option<&Value>) -> Value 
     item
 }
 
-/// The `user_message` event. Attachments ride along (metadata only) so the
-/// thread can show them after a reload and on other clients; so does the
-/// origin of a message the owner did not type.
 fn user_message(text: &str, attachments: &[Value], origin: Option<&Value>) -> Value {
     let mut ev = json!({ "type": "user_message", "text": text });
     if !attachments.is_empty() {
@@ -120,11 +92,6 @@ fn user_message(text: &str, attachments: &[Value], origin: Option<&Value>) -> Va
     ev
 }
 
-/// Log messages that go to the engine together, and note where they came
-/// from: the turn's answer is owed to those origins. The owner's messages
-/// read as one, as before; once any came from elsewhere, each is its own
-/// message, so each keeps its badge. `steered`: they joined the running turn
-/// (whose `answering` the caller already grew).
 fn record(app: &App, sid: &str, items: &[Value], steered: bool) {
     let tagged = origins_of(items);
     let mut events = Vec::new();
@@ -137,21 +104,18 @@ fn record(app: &App, sid: &str, items: &[Value], steered: bool) {
             events.push(user_message(i["text"].as_str().unwrap_or(""), &files, Some(&i["origin"])));
         }
     }
-    // Before the events: a turn that ends at once must still owe its answer.
     if !steered && (!tagged.is_empty() || app.meta(sid).is_some_and(|m| !m.answering.is_empty())) {
         app.update_meta(sid, |m| m.answering = tagged);
     }
     for mut ev in events {
         if steered {
             ev["steered"] = json!(true);
-            // When the agent got it, so the thread can time the work after it.
             ev["at"] = json!(crate::state::now_ms());
         }
         app.emit(sid, ev);
     }
 }
 
-/// Slack requests can otherwise wait for hours without a visible reply.
 fn mark_priority_start(app: &App, sid: &str) -> bool {
     let priority = app.meta(sid).is_some_and(|m| m.priority_slack_place());
     if priority {
@@ -162,8 +126,6 @@ fn mark_priority_start(app: &App, sid: &str) -> bool {
     priority
 }
 
-/// Start a session taken off the queue, with the prompt it was queued with.
-/// Its `user_message` is already in the log.
 pub async fn start_queued(app: &Arc<App>, sid: &str) {
     mark_priority_start(app, sid);
     let queued = {
@@ -200,15 +162,12 @@ pub async fn start_engine(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
     }
 }
 
-/// Several queued messages go to the agent as one, as in Claude Code.
 pub fn combine(items: &[Value]) -> (String, Vec<Value>) {
     let text = items.iter().filter_map(|i| i["text"].as_str()).filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n");
     let attachments = items.iter().flat_map(|i| i["attachments"].as_array().cloned().unwrap_or_default()).collect();
     (text, attachments)
 }
 
-/// Deliver queued messages: into the running turn at a step, or as the next
-/// turn once it completed.
 pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
     match when {
         Delivery::NextTurn => {
@@ -232,16 +191,11 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
             }
             let manual = matches!(when, Delivery::SteerOne(_));
             let is_acp = matches!(engine.as_str(), "opencode" | "grok" | "gemini" | "antigravity");
-            // Auto-steering at a step only runs on engines that inject mid-turn
-            // without cancelling; engines without native steering still steer
-            // when the user explicitly clicks Steer (interrupt-and-send).
             if !manual && is_acp && !acp::can_auto_steer(app, sid) {
                 return;
             }
             let items: Vec<Value> = match when {
                 Delivery::SteerOne(id) => {
-                    // A watched channel's notice never joins a turn that may act:
-                    // it stays queued for a read-only turn of its own.
                     let one: Vec<Value> = app.take_queued(sid, &id, true).into_iter().collect();
                     if one.iter().any(|i| !crate::origins::can_steer(&i["origin"])) {
                         app.requeue(sid, one);
@@ -255,8 +209,6 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
                 return;
             }
             let (text, attachments) = engine_input(app, sid, &items);
-            // Owed before the engine reads them, so a turn that ends right
-            // after still answers them.
             let tagged = origins_of(&items);
             if !tagged.is_empty() {
                 app.update_meta(sid, |m| m.answering.extend(tagged.iter().cloned()));
@@ -303,8 +255,6 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
                     }
                 }
                 Err(e) => {
-                    // The turn may have ended under us: back in the queue,
-                    // and on to the next turn if it already completed.
                     eprintln!("yardd: could not steer {sid}: {e:#}");
                     if !tagged.is_empty() {
                         app.update_meta(sid, |m| m.answering.retain(|o| !tagged.contains(o)));
@@ -319,16 +269,12 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
     }
 }
 
-/// Record the messages and hand them to the session's engine as one turn.
 pub async fn send_turn(app: &Arc<App>, sid: &str, items: &[Value]) {
     if let Some((text, attachments)) = open_turn(app, sid, items) {
         run_engine_turn(app, sid, &text, &attachments).await;
     }
 }
 
-/// Log the messages and open their turn, before any await, so a message
-/// taken right after finds the session running. The engine's input, unless
-/// a guest's turn took them.
 fn open_turn(app: &Arc<App>, sid: &str, items: &[Value]) -> Option<(String, Vec<Value>)> {
     record(app, sid, items, false);
     if let [item] = items {
@@ -342,8 +288,6 @@ fn open_turn(app: &Arc<App>, sid: &str, items: &[Value]) -> Option<(String, Vec<
     Some((text, attachments))
 }
 
-/// What the engine reads for messages that go together: each framed with
-/// where it came from (see `origins::engine_text`), joined like `combine`.
 fn engine_input(app: &App, sid: &str, items: &[Value]) -> (String, Vec<Value>) {
     let cwd = app.meta(sid).map(|m| m.cwd).unwrap_or_default();
     let framed: Vec<Value> = items
@@ -393,7 +337,6 @@ pub async fn resume_slack_access(app: &Arc<App>, sid: &str, text: &str, origin: 
 
 async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) {
     crate::slack::mirror_dm_prompts(app, sid).await;
-    // The engines run it in Plan (origins::turn_permission); the owner sees why.
     if app.meta(sid).is_some_and(|m| m.permission != "plan" && m.answering.iter().any(crate::origins::read_only)) {
         let text = "This turn is read-only (Plan): it works on a notice from a watched Slack channel. Anything it wants to change waits for your approval.";
         app.emit(sid, json!({ "type": "note", "text": text }));
@@ -402,9 +345,6 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         let mode = crate::origins::turn_permission(&m.permission, &m.answering);
         app.emit(sid, json!({ "type": "note", "text": format!("Slack teammate permissions for this turn: {mode}.") }));
     }
-    // The sweep removes a merged PR's worktree under an idle session. An
-    // engine started there fails its own way: Claude Code's SDK reports
-    // ENOENT as a libc mismatch, which sends the user after the wrong thing.
     if let Some(meta) = app.meta(sid) {
         if crate::git::ensure_folder(&meta.cwd).is_err() {
             let e = anyhow::anyhow!("This session's folder no longer exists: {}. Start a new session to keep working.", meta.cwd);
@@ -415,7 +355,6 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
     let edits = crate::artifacts::pending_context(app, sid, true);
     let input = edits.as_ref().map(|(_, context)| format!("{context}\n\n{text}"));
     let original = input.as_deref().unwrap_or(text);
-    // An agent's session gives its engine more than the user typed.
     let (text, mut chat_style) = match crate::agents::prepare(app, sid, original).await {
         Ok(prepared) => prepared,
         Err(e) => {
@@ -434,10 +373,6 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         }
     }
     let mut sent = send_to(app, sid, &engine, &text, attachments).await;
-    // A conversation outlives its engine thread. Codex's app-server can lose
-    // one (replaced, its rollout gone, another account): any session carries on
-    // in a new thread, primed with its own conversation, rather than failing
-    // every message from then on with "thread not found".
     if let Err(e) = &sent {
         if engine == "codex" && crate::codex::thread_lost(e) && !crate::agents::may_refresh(app, sid) {
             eprintln!("yardd: {sid}: {e:#}; opening a new Codex thread for this conversation");
@@ -461,8 +396,6 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
             };
         }
     }
-    // Not `fail_turn`: a Claude sidecar that died as this was sent ends the
-    // turn from its own task too, and only one of them may.
     if let Err(e) = sent {
         app.fail_open_turn(sid, &format!("{e:#}"));
     } else {
@@ -483,9 +416,6 @@ async fn send_to(app: &Arc<App>, sid: &str, engine: &str, text: &str, attachment
     }
 }
 
-/// The user answered an approval. Engines call this before passing the answer on.
-/// Answer a session's approval, from a window or from Slack: each engine
-/// logs `approval_resolved` itself, before it passes the answer on.
 pub async fn approve(app: &Arc<App>, sid: &str, request_id: &str, decision: &str, answers: Option<&Value>) -> anyhow::Result<()> {
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
     match meta.engine.as_str() {
@@ -504,7 +434,6 @@ pub fn fail_turn(app: &Arc<App>, sid: &str, error: &anyhow::Error) {
     app.emit(sid, json!({ "type": "turn_completed", "status": "failed" }));
 }
 
-/// Where the session's latest turn starts in its log, if it is still running.
 fn running_turn(app: &App, sid: &str) -> Option<usize> {
     let map = app.sessions.lock().unwrap();
     let s = map.get(sid)?;
@@ -514,10 +443,6 @@ fn running_turn(app: &App, sid: &str) -> Option<usize> {
     s.events.iter().rposition(|e| e["type"] == "turn_started")
 }
 
-/// Stop the running turn. Asks the engine first; if it cannot be asked, or
-/// the turn is still open after `STOP_GRACE`, ends the turn here so Stop
-/// always works: a Claude sidecar is killed (its next message resumes the
-/// conversation), a Codex turn is closed on our side.
 pub async fn interrupt(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
     app.cancel_claude_resume(sid, true);
@@ -528,7 +453,6 @@ pub async fn interrupt(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
         return Ok(());
     }
     let asked = match meta.engine.as_str() {
-        // A wedged app-server may never answer.
         "codex" => match tokio::time::timeout(STOP_GRACE, codex::interrupt(app, sid)).await {
             Ok(r) => r,
             Err(_) => Err(anyhow::anyhow!("Codex did not answer turn/interrupt")),
@@ -566,15 +490,12 @@ fn force_stop(app: &Arc<App>, sid: &str, engine: &str) {
         format!("{} did not stop the turn, so it was ended here.", crate::engines::name(engine))
     };
     app.emit(sid, json!({ "type": "note", "text": text }));
-    // Ended before the kill, so the sidecar's exit does not report a failure.
     app.emit(sid, json!({ "type": "turn_completed", "status": "interrupted" }));
     if engine == "claude" {
         claude::kill(app, sid);
     }
 }
 
-/// Send now waits for the interrupted turn rather than steering the edit
-/// into it. If another window already started a turn with the edit, it wins.
 pub async fn send_artifact_now(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
     if crate::artifacts::pending_context(app, sid, false).is_none() {
         return Ok(());

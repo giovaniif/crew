@@ -1,18 +1,3 @@
-//! yardd's side of the keeper (see `keeper`): finding or starting it, and the
-//! small process handle every engine and terminal is spawned through.
-//!
-//! A process gives back its output as lines with the byte offset where each
-//! ends (pipes) or as chunks with their offset (terminals), then its exit.
-//! A reader that processes a line holds `Proc::processed` while it does: the
-//! events it emits and the line's end offset are saved in one transaction
-//! (`store::line`), and only then is the keeper told it may drop the line.
-//! A yardd that restarts, or crashes, asks the keeper for what comes after
-//! the saved offset: nothing is lost and nothing is handled twice.
-//!
-//! Without an outside keeper (it could not start, `YARD_KEEPER=off`, or it
-//! speaks a protocol this yardd does not) the same keeper core runs inside
-//! yardd: everything works as before, and children die with yardd.
-
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -33,22 +18,16 @@ use tokio::{
 
 use crate::{keeper, state::App};
 
-/// The protocols this yardd speaks. A keeper with another one is left to
-/// finish its processes and is replaced once it has none (`replace_later`).
 const SUPPORTED: std::ops::RangeInclusive<u64> = 1..=keeper::PROTOCOL;
 
 pub enum Out {
-    /// A line without its newline, and the offset just after it.
     Line(String, u64),
-    /// Terminal output and the offset of its first byte.
     Data(Vec<u8>, u64),
-    /// The process exited, or the keeper went away with it.
     Exit,
 }
 
 struct Sink {
     lines: bool,
-    /// Bytes of an unfinished line, which starts at `at`.
     pending: Vec<u8>,
     at: u64,
     tx: mpsc::UnboundedSender<Out>,
@@ -63,7 +42,6 @@ impl Sink {
         }
         let data = if offset < seen { &data[(seen - offset) as usize..] } else { data };
         if offset > seen {
-            // Output was dropped in between: a half line before it is garbage.
             eprintln!("yardd: {} bytes of a process's output were lost", offset - seen);
             self.pending.clear();
             self.at = offset;
@@ -86,18 +64,14 @@ impl Sink {
     }
 }
 
-/// One connection to a keeper.
 pub struct Keeper {
     tx: mpsc::UnboundedSender<String>,
     sinks: Mutex<HashMap<String, Sink>>,
-    /// Spawn requests waiting for their id, with the sink for their output.
     spawning: Mutex<HashMap<u64, Sink>>,
     replies: Mutex<HashMap<u64, oneshot::Sender<Value>>>,
     next: AtomicU64,
-    /// An outside keeper: its processes outlive this yardd.
     pub outside: bool,
     dead: AtomicBool,
-    /// What its `hello` said: protocol, version, pid and its processes.
     pub hello: Mutex<Value>,
 }
 
@@ -137,7 +111,6 @@ impl Keeper {
             }
             "exit" => {
                 if let Some(sink) = self.sinks.lock().unwrap().remove(msg["id"].as_str().unwrap_or("")) {
-                    // A last line without its newline still counts.
                     if sink.lines && !sink.pending.is_empty() {
                         let end = sink.at + sink.pending.len() as u64;
                         let _ = sink.tx.send(Out::Line(String::from_utf8_lossy(&sink.pending).into_owned(), end));
@@ -147,8 +120,6 @@ impl Keeper {
             }
             _ => {
                 let Some(r) = msg["ref"].as_u64() else { return };
-                // Before any of its output is read: the keeper sends the
-                // answer first, so the sink must be in place by then.
                 if msg["op"] == "spawned" {
                     if let (Some(sink), Some(id)) = (self.spawning.lock().unwrap().remove(&r), msg["id"].as_str()) {
                         self.sinks.lock().unwrap().insert(id.to_string(), sink);
@@ -163,7 +134,6 @@ impl Keeper {
         }
     }
 
-    /// The keeper went away: its processes went with it (their pipes closed).
     fn lost(&self) {
         self.dead.store(true, Ordering::Relaxed);
         if self.outside {
@@ -203,12 +173,10 @@ impl Keeper {
         Ok(reply)
     }
 
-    /// Processes the keeper had when this yardd connected.
     pub fn procs(&self) -> Vec<Value> {
         self.hello.lock().unwrap()["procs"].as_array().cloned().unwrap_or_default()
     }
 
-    /// Take over a process an earlier yardd started: its output from `from`.
     pub fn adopt(self: &Arc<Self>, p: &Value, from: u64, lines: bool) -> (Proc, mpsc::UnboundedReceiver<Out>) {
         let id = p["id"].as_str().unwrap_or("").to_string();
         let (tx, rx) = mpsc::unbounded_channel();
@@ -218,7 +186,6 @@ impl Keeper {
         (proc, rx)
     }
 
-    /// The output up to `offset` was handled and saved.
     pub fn ack(&self, id: &str, offset: u64) {
         if self.outside {
             self.send(json!({ "op": "ack", "id": id, "offset": offset }));
@@ -226,7 +193,6 @@ impl Keeper {
     }
 }
 
-/// A process the keeper runs for yardd.
 #[derive(Clone)]
 pub struct Proc {
     pub id: String,
@@ -254,24 +220,19 @@ impl Proc {
         self.keeper.send(json!({ "op": "kill", "id": self.id }));
     }
 
-    /// Done with it: the keeper drops its record (killing it if it still runs).
     pub fn forget(&self, app: &App) {
         self.keeper.send(json!({ "op": "forget", "id": self.id }));
         app.store.live_drop_prefix(&live_prefix(&self.id));
     }
 
-    /// Its processes outlive this yardd, so what it handled is worth saving.
     pub fn kept(&self) -> bool {
         self.keeper.outside
     }
 
-    /// Hold while handling the line that ends at `end`: its events and this
-    /// offset are saved together, then the keeper may drop the line.
     pub fn processed(&self, app: &App, end: u64) -> Option<crate::store::LineGuard> {
         self.kept().then(|| app.store.line(&self.id, end))
     }
 
-    /// A value kept with this process across restarts (see `live_prefix`).
     pub fn save(&self, app: &App, key: &str, value: Option<Value>) {
         if self.kept() {
             app.store.live(&format!("{}{key}", live_prefix(&self.id)), value);
@@ -279,35 +240,26 @@ impl Proc {
     }
 }
 
-/// Saved values of a process start with this; they go with it.
 pub fn live_prefix(id: &str) -> String {
     format!("p:{id}:")
 }
 
-/// What a saved process value is called without its prefix.
 pub fn saved<'a>(live: &'a HashMap<String, Value>, id: &str) -> impl Iterator<Item = (&'a str, &'a Value)> {
     let prefix = live_prefix(id);
     live.iter().filter_map(move |(k, v)| k.strip_prefix(&prefix).map(|rest| (rest, v)))
 }
 
-/// What to run: built from a `tokio::process::Command` so the engines keep
-/// building theirs as before.
 pub struct Spec {
     pub program: String,
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
     pub cwd: Option<String>,
-    /// Pass the process's stderr through to the keeper's log.
     pub stderr: bool,
     pub pty: Option<(u16, u16)>,
     pub tag: Value,
 }
 
 impl Spec {
-    /// The command as yardd would have run it: yardd's environment with the
-    /// command's changes, in yardd's folder unless it names one. The keeper
-    /// may be older than this yardd and have another environment, so the
-    /// whole of it is sent.
     pub fn from_command(cmd: &tokio::process::Command, tag: Value) -> Spec {
         let std = cmd.as_std();
         let mut env: HashMap<String, String> = std::env::vars().collect();
@@ -339,11 +291,9 @@ impl Spec {
     }
 }
 
-/// Where the keeper connection lives in `App`.
 #[derive(Default)]
 pub struct Slot {
     current: Arc<Mutex<Option<Arc<Keeper>>>>,
-    /// One start at a time.
     starting: tokio::sync::Mutex<()>,
 }
 
@@ -352,14 +302,11 @@ impl Slot {
         self.current.lock().unwrap().clone()
     }
 
-    /// True when this yardd's children survive its restart.
     pub fn live(&self) -> bool {
         self.get().is_some_and(|k| k.outside && k.alive())
     }
 }
 
-/// Start a process through the keeper. Lines: JSON-lines engines; a PTY
-/// (`spec.pty`) gives chunks.
 pub async fn spawn(app: &App, spec: Spec) -> Result<(Proc, mpsc::UnboundedReceiver<Out>)> {
     let keeper = current(app).await;
     let (tx, rx) = mpsc::unbounded_channel();
@@ -382,8 +329,6 @@ pub async fn spawn(app: &App, spec: Spec) -> Result<(Proc, mpsc::UnboundedReceiv
     Ok((Proc { id, pid, keeper }, rx))
 }
 
-/// The keeper to use now: the one connected, else a fresh connection (and
-/// keeper), else one inside this yardd.
 pub async fn current(app: &App) -> Arc<Keeper> {
     if let Some(k) = app.keeper.get().filter(|k| k.alive()) {
         return k;
@@ -418,7 +363,6 @@ async fn inside() -> Arc<Keeper> {
     k
 }
 
-/// Connect to the data dir's keeper, starting one if none answers.
 async fn outside(app: &App) -> Result<Arc<Keeper>> {
     if !enabled() {
         bail!("turned off by YARD_KEEPER");
@@ -438,8 +382,6 @@ async fn outside(app: &App) -> Result<Arc<Keeper>> {
     bail!("the keeper did not answer on {}", socket.display())
 }
 
-/// A keeper this yardd cannot speak to is left alone, never stopped: it may
-/// hold another yardd's live turns. It exits by itself once it has none.
 fn check(app: &App, k: Arc<Keeper>) -> Result<Arc<Keeper>> {
     let protocol = k.hello.lock().unwrap()["protocol"].as_u64().unwrap_or(0);
     if SUPPORTED.contains(&protocol) {
@@ -449,7 +391,6 @@ fn check(app: &App, k: Arc<Keeper>) -> Result<Arc<Keeper>> {
     bail!("the keeper speaks protocol {protocol}, this yardd {SUPPORTED:?}")
 }
 
-/// Retry now and then, so the keeper is used once the old one has gone.
 fn replace_later(slot: Arc<Mutex<Option<Arc<Keeper>>>>) {
     static WAITING: AtomicBool = AtomicBool::new(false);
     if WAITING.swap(true, Ordering::Relaxed) {
@@ -503,7 +444,6 @@ async fn connect(socket: &Path) -> Result<Arc<Keeper>> {
     Ok(k)
 }
 
-/// This binary, even after an update replaced the file it ran from.
 fn exe() -> Result<PathBuf> {
     let exe = std::env::current_exe()?;
     let text = exe.to_string_lossy();
@@ -513,16 +453,12 @@ fn exe() -> Result<PathBuf> {
     })
 }
 
-/// yardd runs as a systemd service (not merely below one): its restart
-/// would kill everything in its cgroup, so the keeper needs a unit of its own.
 fn under_systemd() -> bool {
     if std::env::var_os("INVOCATION_ID").is_none() {
         return false;
     }
     match std::env::var("SYSTEMD_EXEC_PID") {
         Ok(pid) => pid.trim() == std::process::id().to_string(),
-        // systemd before 248 does not say; then the service's own process
-        // is the one systemd started.
         Err(_) => std::fs::read_to_string(format!("/proc/{}/comm", unsafe { libc::getppid() })).is_ok_and(|c| c.trim() == "systemd"),
     }
 }
@@ -554,8 +490,6 @@ fn launch(data: &Path, socket: &Path) -> Result<()> {
         .stdin(std::process::Stdio::null())
         .stdout(log.try_clone()?)
         .stderr(log);
-    // Its own session: no terminal hangup, no signal to yardd's group (the
-    // Mac app, `verify/yv iso`) reaches it.
     unsafe {
         use std::os::unix::process::CommandExt;
         cmd.pre_exec(|| {
@@ -564,17 +498,12 @@ fn launch(data: &Path, socket: &Path) -> Result<()> {
         });
     }
     let mut child = cmd.spawn().context("could not start the keeper")?;
-    // Reaped if it exits while this yardd runs; it outlives yardd otherwise.
     std::thread::spawn(move || {
         let _ = child.wait();
     });
     Ok(())
 }
 
-/// Sessions whose turn goes on in a process the keeper still has: a Claude
-/// sidecar, a Codex app-server with the session's turn (or its `turn/start`)
-/// open, an ACP agent with the session's prompt open. Their turns are not
-/// closed out at startup.
 pub fn alive_turns(keeper: &Keeper, live: &HashMap<String, Value>) -> std::collections::HashSet<String> {
     let mut alive = std::collections::HashSet::new();
     for p in keeper.procs() {
@@ -613,10 +542,6 @@ pub fn alive_turns(keeper: &Keeper, live: &HashMap<String, Value>) -> std::colle
     alive
 }
 
-/// Take over every process the keeper had when this yardd started: each
-/// goes back to its session, engine account or terminal, and reads on from
-/// the output the last yardd had not handled. One whose owner is gone (a
-/// deleted session, a private thread, a removed account) is stopped.
 pub fn reattach(app: &Arc<App>, keeper: &Arc<Keeper>, live: &HashMap<String, Value>) {
     let procs = keeper.procs();
     let mut adopted = 0;
@@ -648,7 +573,6 @@ pub fn reattach(app: &Arc<App>, keeper: &Arc<Keeper>, live: &HashMap<String, Val
         }
         adopted += 1;
     }
-    // Saved state of processes that are gone.
     let kept: std::collections::HashSet<&str> = procs.iter().filter_map(|p| p["id"].as_str()).collect();
     let mut stale = std::collections::HashSet::new();
     for key in live.keys() {
@@ -667,7 +591,6 @@ pub fn reattach(app: &Arc<App>, keeper: &Arc<Keeper>, live: &HashMap<String, Val
     }
 }
 
-/// Saved offsets go to the keeper once they are on disk.
 pub fn ack_saved(app: &Arc<App>) {
     let slot = app.keeper.current.clone();
     app.store.set_acker(Box::new(move |id, offset| {
@@ -709,8 +632,6 @@ mod tests {
         let (mut s, mut rx) = sink(true);
         s.feed(0, b"one\ntwo\n");
         assert_eq!(drain(&mut rx).len(), 2);
-        // The keeper sends from an earlier offset again (an ack that was not
-        // saved yet): only what is new comes out.
         s.feed(4, b"two\nthree\n");
         assert_eq!(drain(&mut rx), vec![("three".to_string(), 14)]);
     }

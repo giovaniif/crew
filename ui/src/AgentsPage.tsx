@@ -1,8 +1,3 @@
-// Agents: the page of cards, an agent's conversation before its first message,
-// what it asks the owner for, and the edit form. An agent’s main conversation
-// and its Slack places are sessions tagged with it (yardd’s agents.rs), kept
-// out of the sidebar: this page and the Agents nav row show its state. A new
-// agent is made with a placeholder name and set up by talking to it.
 import { createElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Agent, AgentColor, AgentFace, AgentRequest, Attachment, Engine, Permission } from "./protocol";
 import { accountsOn, hostName, hostOf, hostOnline, homeOn, modelsOn, type Actions, type State, type UploadTarget } from "./store";
@@ -39,22 +34,18 @@ import {
 
 const PENCIL = "M4 20h4L19 9l-4-4L4 16ZM13.5 6.5l4 4";
 const MARK: Record<AgentTone, string> = { live: "working", approval: "approval", needsYou: "approval", answered: "answered", ok: "done", bad: "failed", quiet: "idle", offline: "idle" };
-/** What a new agent could be for, to start its first message. */
 const FIRST_IDEAS = ["Review my pull requests and say what to fix", "Watch my deploys and tell me in Slack when one fails", "Answer questions about this codebase"];
 
 export const permissionLabel = (p: Permission) => PERMISSIONS.find((x) => x.id === p)?.label ?? p;
 
 const AVATAR_PX = { xs: 14, sm: 20, md: 32, lg: 48, xl: 88 } as const;
 
-/** The face's SVG description as React elements (SVG attribute names to React's). */
 function svgElement(n: SvgNode, key = 0): React.ReactElement {
   const props: Record<string, string | number> = { key };
   for (const [k, v] of Object.entries(n.attrs)) props[k === "class" ? "className" : k.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())] = v;
   return createElement(n.tag, props, ...n.children.map((c, i) => svgElement(c, i)));
 }
 
-// Big faces follow the pointer when it comes near: one listener for all of
-// them, read once per frame, so a page of faces costs nothing while it is still.
 const NEAR_PX = 260;
 const followers = new Set<HTMLElement>();
 let pointer: { x: number; y: number } | null = null;
@@ -69,7 +60,6 @@ function follow() {
     const near = !!pointer && d < NEAR_PX;
     el.classList.toggle("is-following", near);
     if (!near) continue;
-    // A full look once the pointer is a face-width away; towards it, never past.
     const k = Math.min(1, d / r.width) / (d || 1);
     el.style.setProperty("--look-x", (dx * k).toFixed(2));
     el.style.setProperty("--look-y", (dy * k).toFixed(2));
@@ -106,15 +96,9 @@ function useFollowPointer(ref: React.RefObject<HTMLElement | null>, on: boolean)
   }, [ref, on]);
 }
 
-/** The agent's face: a little 3D character in its colour (faces.ts). It
- *  breathes, blinks, glances and tilts its head now and then; while `busy` it
- *  bounces, looks around and talks; the big ones follow a nearby pointer.
- *  Decorative: its name is always beside it. `still` where motion would
- *  distract (unpicked faces). */
 export function AgentAvatar({ agent, size = "md", busy = false, still = false }: { agent: Pick<Agent, "color"> & Partial<Pick<Agent, "face" | "id">>; size?: keyof typeof AVATAR_PX; busy?: boolean; still?: boolean }) {
   const face = faceOf({ face: agent.face ?? "", id: agent.id ?? "" });
   const px = AVATAR_PX[size];
-  // Gradient and clip ids must be unique on a page full of faces.
   const uid = "f" + useId().replace(/[^\w-]/g, "");
   const svg = useMemo(() => {
     const tree = faceTree({ color: agent.color, face }, detailFor(px), uid);
@@ -123,7 +107,6 @@ export function AgentAvatar({ agent, size = "md", busy = false, still = false }:
   }, [agent.color, face, px, uid]);
   const ref = useRef<HTMLSpanElement>(null);
   useFollowPointer(ref, (size === "lg" || size === "xl") && !still);
-  // Faces side by side blink at their own moments.
   const style = { "--blink-delay": `${blinkDelay(agent.id ?? agent.color)}s` } as React.CSSProperties;
   return (
     <span ref={ref} className={`agent-avatar agent-avatar-${size}${busy ? " is-busy" : ""}${still ? " is-still" : ""}`} style={style} aria-hidden="true">
@@ -132,8 +115,6 @@ export function AgentAvatar({ agent, size = "md", busy = false, still = false }:
   );
 }
 
-/** One change to an agent, saved at once (a picker, its face): answers why
- *  not, also kept in `error` for the page to show. */
 export function useAgentSave(actions: Actions, id: string | undefined) {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setError(null), [id]);
@@ -147,10 +128,6 @@ export function useAgentSave(actions: Actions, id: string | undefined) {
   return { save, error };
 }
 
-/** Picking another host for the agent. Before its first message that is all;
- *  after it, its conversation stays where it is and the next message starts
- *  one there, so the pick is said first and confirmed (`confirm`, shown above
- *  the box). */
 export function useAgentMove(state: State, agent: Agent | undefined, save: (patch: Partial<Agent>) => Promise<string | null>) {
   const [to, setTo] = useState<string | null>(null);
   useEffect(() => setTo(null), [agent?.id, agent?.host]);
@@ -190,11 +167,6 @@ export function useAgentMove(state: State, agent: Agent | undefined, save: (patc
   return { pick, confirm: confirm || null };
 }
 
-/** How the agent runs, as New session's box has it: the model (with its
- *  engine), the account where the engine has a choice, effort and
- *  permission, and the host when `onHost` is given. Each pick saves the
- *  agent at once, with Edit's rules: a new engine, model or account goes on
- *  in a fresh context, refused while a turn runs. */
 export function AgentRunPickers({ state, actions, agent, save, onHost, speed }: {
   state: State;
   actions: Actions;
@@ -211,7 +183,6 @@ export function AgentRunPickers({ state, actions, agent, save, onHost, speed }: 
   const account = accountChoices(accounts, choice.engine).some((a) => a.id === agent.account) ? agent.account : DEFAULT_ACCOUNT;
   const pickModel = (next: { engine: Engine; model: string; effort: string }) => {
     if (next.engine === choice.engine && next.model === choice.model && next.effort === choice.effort) return;
-    // An account belongs to its engine: another engine runs on its Default.
     void save({ engine: next.engine, model: next.model, effort: next.effort, ...(next.engine !== agent.engine ? { account: DEFAULT_ACCOUNT } : {}) });
   };
   return (
@@ -226,7 +197,6 @@ export function AgentRunPickers({ state, actions, agent, save, onHost, speed }: 
           account={account}
           engines={engines}
           onPick={(engine, id) => {
-            // Picking an account under another engine means running on it, as on New session.
             const next = engine === choice.engine ? null : choiceOnEngine(models, engine, choice.effort);
             if (id !== account || next) void save({ account: id, ...(next ?? {}) });
           }}
@@ -239,7 +209,6 @@ export function AgentRunPickers({ state, actions, agent, save, onHost, speed }: 
   );
 }
 
-/** What the narrow box's setup button says about the agent's pickers. */
 export function agentSettings(state: State, agent: Agent) {
   const host = agentHost(agent);
   const models = modelsOn(state, host);
@@ -249,8 +218,6 @@ export function agentSettings(state: State, agent: Agent) {
   return setupSettings(modelName(models, c.engine, c.model), account, shownEffort(models, c.engine, c.model, c.effort), agent.permission);
 }
 
-/** The agent's face as a button: a small popover picks its face and colour,
- *  saved at once. The popover's own face shows the pick before yardd has it. */
 export function AgentFaceButton({ actions, agent, size, busy = false, className = "" }: { actions: Actions; agent: Agent; size: "sm" | "lg" | "xl"; busy?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
@@ -338,14 +305,9 @@ function CustomColour({ value, disabled, onChange }: {
   );
 }
 
-/** A line of the agent's (its name, what it is for) edited where it is shown:
- *  click it, Enter saves, Escape cancels; leaving the field saves a change.
- *  A problem is said under the field, which stays open. */
 export function InPlace({ value, label, empty, problem, maxLength, onSave, className = "" }: {
   value: string;
-  /** The field's name, also the button's tooltip ("Rename", …). */
   label: string;
-  /** Shown when there is no value yet, to add one. */
   empty?: string;
   problem?(text: string): string | null;
   maxLength: number;
@@ -430,7 +392,6 @@ export function InPlace({ value, label, empty, problem, maxLength, onSave, class
   );
 }
 
-/** The agent's name, renamed in place. A name of its own ends its setup. */
 export function AgentName({ state, actions, agent }: { state: State; actions: Actions; agent: Agent }) {
   return (
     <InPlace
@@ -443,7 +404,6 @@ export function AgentName({ state, actions, agent }: { state: State; actions: Ac
   );
 }
 
-/** What the agent is for, changed in place. */
 export function AgentAbout({ actions, agent, className }: { actions: Actions; agent: Agent; className?: string }) {
   return (
     <InPlace
@@ -457,8 +417,6 @@ export function AgentAbout({ actions, agent, className }: { actions: Actions; ag
   );
 }
 
-/** New mate: made at once with a placeholder name and the last model used,
- *  opened at its conversation, where it sets itself up. */
 function useNewAgent(state: State, actions: Actions) {
   const [making, setMaking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -482,20 +440,16 @@ export function useNow(every: number): number {
   return now;
 }
 
-/** An agent's place: its conversation, or the empty one before its first message. */
 export const openAgent = (agent: Agent, actions: Actions) => actions.go({ page: "agent", id: agent.id });
 
-/** The name of the agent's host while it cannot be reached. */
 const offlineHost = (state: State, agent: Agent): string | undefined => {
   const host = agentHost(agent);
   return host !== "local" && !hostOnline(state, host) ? hostName(state, host) : undefined;
 };
 
-/** "Fake Fast · Work · Low · Ask first": the account only where the engine has a choice. */
 const howItRuns = (state: State, agent: Agent) =>
   runsOn(agent, modelsOn(state, agentHost(agent)), permissionLabel(agent.permission), accountLabel(accountsOn(state, agentHost(agent)), agent));
 
-/** How it runs, after the host it runs on when that is not this one. */
 function RunsLine({ state, agent, className }: { state: State; agent: Agent; className: string }) {
   const host = agentHost(agent);
   const text = howItRuns(state, agent);
@@ -510,9 +464,6 @@ function RunsLine({ state, agent, className }: { state: State; agent: Agent; cla
   );
 }
 
-/** A note per conversation the agent left on a host it moved away from,
- *  opening it (read-only there). Newest first. Above them, for an agent
- *  this Mac still keeps for a host too old to own it, what to do. */
 export function EarlierConversations({ state, actions, agent }: { state: State; actions: Actions; agent: Agent }) {
   const earlier = [...(agent.previous ?? [])].reverse().filter((id) => state.sessions[id]);
   const kept = keptNote(agent, state.hosts);
@@ -582,7 +533,6 @@ function AgentCard({ state, actions, agent, now, seenAt }: { state: State; actio
   const waiting = activePlaces(state, agent).some((p) => state.sessions[p.sessionId]?.status === "needs_approval");
   const status = waiting ? { tone: "approval" as const, text: "Slack request needs approval" }
     : agentStatus(agent, state.sessions, now, chat ? seenAt(chat.id) : Infinity, offlineHost(state, agent));
-  // What it asked for waits on the owner: that comes before how its last turn went.
   const asks = !!(agent.request?.cwd || agent.request?.permission || agent.request?.slack);
   const tone: AgentTone = asks && status.tone !== "approval" ? "needsYou" : status.tone;
   const text = tone !== status.tone ? "Asks you for something" : status.text;
@@ -670,9 +620,6 @@ export function AgentsPage({ state, actions }: { state: State; actions: Actions 
   );
 }
 
-/** The agent's header in its conversation and before it: face, name, what it
- *  is for (each changed in place), Slack, Edit. `host`: where the conversation shown runs, when not
- *  the agent's own host (one it left behind when it moved). */
 export function AgentBar({ state, agent, actions, host = agentHost(agent), busy = false, children }: { state: State; agent: Agent; actions: Actions; host?: string; busy?: boolean; children?: React.ReactNode }) {
   const [slackOpen, setSlackOpen] = useState(false);
   const slack = state.slack?.agentApps?.[agent.id];
@@ -719,9 +666,6 @@ export function AgentBar({ state, agent, actions, host = agentHost(agent), busy 
   );
 }
 
-/** What the agent asked for in its conversation and may not give itself: a
- *  folder of the user's, more access, a place in Slack. Above the reply box
- *  until answered. */
 export function AgentRequests({ state, actions, agent }: { state: State; actions: Actions; agent: Agent }) {
   const [slackOpen, setSlackOpen] = useState(false);
   const r = agent.request;
@@ -769,9 +713,6 @@ export function AgentRequests({ state, actions, agent }: { state: State; actions
   );
 }
 
-/** An agent's conversation before its first message. A new one greets the
- *  user and is set up from what they say; any other shows its face, what it
- *  is for, and the box. */
 export function AgentStart({ state, actions, agent, earlier }: { state: State; actions: Actions; agent: Agent; earlier?: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -780,10 +721,8 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
   const online = hostOnline(state, host);
   const edit = useAgentSave(actions, agent.id);
   const move = useAgentMove(state, agent, edit.save);
-  // Its files go to the host its conversation will run on.
   const target = useMemo<UploadTarget>(() => (host === "local" ? {} : { host }), [host]);
   const send = async (text: string, attachments: Attachment[]) => {
-    // A message that names another agent first goes to that one.
     const routed = leadingMention(text, state.agents);
     const to = routed?.agent ?? agent;
     const body = routed ? routed.rest : text;
@@ -851,7 +790,6 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
           <div className="new-chips">
             <HostPicker state={state} value={host} onChange={move.pick} onAddHost={() => actions.go({ page: "hosts" })} />
             <span className="muted small agent-start-where">Works in {where}</span>
-            {/* Send is disabled until its host is back; say why, as New session does. */}
             {!online && host !== "local" && (
               <>
                 <span className="spacer" />
@@ -896,7 +834,6 @@ export function AgentStart({ state, actions, agent, earlier }: { state: State; a
   );
 }
 
-/** The `new` address makes a new agent and opens it, as the New mate button does. */
 export function NewAgentRedirect({ state, actions }: { state: State; actions: Actions }) {
   const fresh = useNewAgent(state, actions);
   useEffect(() => {
@@ -925,13 +862,10 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
   const online = hostOnline(state, host);
   const [name, setName] = useState(existing?.name ?? "");
   const [color, setColor] = useState<AgentColor>(existing?.color ?? AGENT_COLORS[state.agents.length % AGENT_COLORS.length]);
-  // A new agent's face steps differently from its colour, so the pairs vary.
   const [face, setFace] = useState<AgentFace>(() => (existing ? faceOf(existing) : AGENT_FACES[(state.agents.length * 3 + 1) % AGENT_FACES.length]));
   const [about, setAbout] = useState(existing?.about ?? "");
   const [instructions, setInstructions] = useState(existing?.instructions ?? "");
   const [memory, setMemory] = useState(existing?.memory ?? "");
-  // The agent edits its own memory (remember, set_memory): an open form
-  // follows it until the user types there, and leaves it alone on save.
   const liveMemory = existing?.memory ?? "";
   const memoryBase = useRef(liveMemory);
   useEffect(() => {
@@ -944,18 +878,13 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
     existing?.model ? { engine: existing.engine, model: existing.model, effort: existing.effort } : loadChoice(models),
   );
   const [picked, setPicked] = useState(existing?.account ?? DEFAULT_ACCOUNT);
-  // The account is the host's and the engine's: one that is not there runs on Default.
   const accounts = accountsOn(state, host);
   const account = accountChoices(accounts, choice.engine).some((a) => a.id === picked) ? picked : DEFAULT_ACCOUNT;
-  // Null: a record from before the list, which keeps the default until a pick.
   const [mcp, setMcp] = useState<string[] | null>(existing ? existing.mcp ?? null : []);
   const [mcpTouched, setMcpTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // Models arrive after the first render and differ per host. An agent with
-  // no model of its own shows the host's default until one is picked; one
-  // whose model the host does not list falls back to that default too.
   useEffect(() => {
     const listed = models[choice.engine] ?? [];
     if (listed.some((m) => m.id === choice.model)) return;
@@ -968,7 +897,6 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
   const engines = pickerEngines(models, choice.engine);
   const recent = useMemo(() => {
     const fromSessions = Object.values(state.sessions)
-      // Agents' conversations run in the agents' own folders, not projects.
       .filter((s) => hostOf(s) === host && !s.agent && !isAgentHome(s.cwd))
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map((s) => s.repo || s.cwd);
@@ -977,17 +905,13 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
   const pickHost = (next: string) => {
     if (next === host) return;
     setHost(next);
-    // A folder on one host means nothing on another.
     setCwd("");
   };
-  // Picking an account under another engine means running on it, as on New session.
   const pickAccount = (engine: Engine, accountId: string) => {
     setPicked(accountId);
     const next = engine === choice.engine ? null : choiceOnEngine(models, engine, choice.effort);
     if (next) setChoice(next);
   };
-  // A typed name's problem shows by the field: the foot of the form is below the fold.
-  // Names and handles are unique per host.
   const neighbours = onHost(state.agents, host);
   const nameIssue = name ? nameProblem(name, neighbours, existing?.id) : null;
   const problem = nameProblem(name, neighbours, existing?.id) ?? (!choice.model ? "Pick a model." : null);
@@ -1018,7 +942,6 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
   const remove = async () => {
     setError(null);
     const r = await actions.deleteAgent(existing!.id);
-    // Its conversation on an offline host keeps it here, said in the form.
     if (r.error) {
       setError(r.error);
       setConfirmDelete(false);

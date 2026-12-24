@@ -1,7 +1,3 @@
-//! Stamps a build id into yardd so the desktop shell can tell whether the
-//! daemon already running is the one it bundles. Keep in step with
-//! app/src-tauri/build.rs, which stamps the shell the same way.
-
 use std::process::Command;
 
 fn git(args: &[&str]) -> Option<String> {
@@ -12,7 +8,6 @@ fn git(args: &[&str]) -> Option<String> {
 
 fn main() {
     println!("cargo:rerun-if-env-changed=YARD_BUILD_ID");
-    // Rebuild when the checked-out commit moves.
     for path in [git(&["rev-parse", "--git-path", "HEAD"]), git(&["rev-parse", "--git-path", "packed-refs"])]
         .into_iter()
         .flatten()

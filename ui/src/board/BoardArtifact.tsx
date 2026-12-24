@@ -67,8 +67,6 @@ function nodeChanges(board: Board | undefined, baseline: Board | undefined) {
 
 export function BoardView({ artifact, edit, actions, previous = [], activity }: ArtifactViewProps) {
   const [selected, setSelected] = useState<number>();
-  // ArtifactView keeps the previous data on screen while it loads a new
-  // revision. Only offer comparisons older than the graph on screen.
   const versions = previous.filter(ref => ref.revision < artifact.revision);
   const chosen = versions.find(ref => ref.revision === selected);
   const index = chosen ? versions.indexOf(chosen) : versions.length;

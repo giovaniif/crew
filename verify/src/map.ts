@@ -1,7 +1,3 @@
-// The feature map: verify/features/<area>.md, each with Setup, Cleanup and
-// runnable Recipes. `map run` executes them and records pass, fail,
-// needs-var or manual per recipe; `map status` reads the last results.
-
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Args, ensureDir, nowIso, ROOT, STATE, str, VERIFY } from "./common";
@@ -18,7 +14,6 @@ export interface Recipe {
   label: string;
   manual: string | null;
   needs: string[];
-  /** Prose: what to expect and what to read back. */
   text: string;
   blocks: Block[];
   viewports: string | null;
@@ -35,7 +30,6 @@ export interface Area {
 
 const fences = (text: string): Block[] => [...text.matchAll(/```(?:sh|bash|yv)\n([\s\S]*?)```/g)].map((m) => ({ code: m[1].trim() }));
 
-/** Parses one area file. Recipes are `### label` (or `### label (manual: why)`) under `## Recipes`. */
 export function parseArea(name: string, md: string): Area {
   const title = md.match(/^# (.+)$/m)?.[1]?.trim() ?? name;
   const sections = new Map<string, string>();
@@ -90,10 +84,8 @@ interface BlockRun {
   json: any;
 }
 
-/** Runs one fenced block with bash -e, `yv` on PATH and the area's isolated environment. */
 async function runBlock(code: string, iso: string, timeoutMs: number): Promise<BlockRun> {
   const t0 = Date.now();
-  // `yv` runs the CLI; `v name` prints a saved variable for plain shell commands.
   const script = `set -euo pipefail\nyv() { "${VERIFY}/yv" "$@"; }\nv() { "${VERIFY}/yv" var get "$1" | jq -er .value; }\nexport -f yv v\n${code}\n`;
   const p = Bun.spawn(["bash", "-c", script], {
     cwd: ROOT,
@@ -105,7 +97,6 @@ async function runBlock(code: string, iso: string, timeoutMs: number): Promise<B
   const [out, err] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
   const exit = await p.exited;
   clearTimeout(timer);
-  // The last JSON object the block printed: the failing command's verdict.
   let json: any = null;
   const objs = out.split(/\n(?=\{\n  "command")/);
   try {
@@ -155,7 +146,6 @@ export async function runArea(area: Area, only: string | null, timeoutMs: number
       ms += run.ms;
       if (run.code !== 0) {
         detail = run;
-        // A variable that was never saved is a map gap, not a product bug.
         status = run.json?.problems?.some((p: any) => p.code === "needs-var") ? "needs-var" : "fail";
         break;
       }

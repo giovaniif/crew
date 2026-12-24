@@ -1,8 +1,3 @@
-//! The PR pane: the GitHub pull request for a session folder's branch.
-//!
-//! Read-only. Everything goes through the user's own `gh` login, run in the
-//! session folder, so yardd never holds a GitHub token.
-
 use std::{
     collections::HashMap,
     path::Path,
@@ -28,18 +23,13 @@ const MAX_BODY_CHARS: usize = 4_000;
 const PR_FIELDS: &str =
     "number,title,url,state,isDraft,baseRefName,headRefName,reviewDecision,mergeable,mergeStateStatus,statusCheckRollup";
 
-/// What a hover card on a PR link shows (`pr.peek`).
 const PEEK_FIELDS: &str = "number,title,url,state,isDraft,author,baseRefName,headRefName,reviewDecision,mergeStateStatus,additions,deletions,updatedAt,statusCheckRollup";
-/// Hovering down a list of links should not fork a gh per hover.
 const PEEK_FRESH: Duration = Duration::from_secs(60);
-/// A failure (gh logged out, a timeout) is retried sooner than an answer.
 const PEEK_ERROR_FRESH: Duration = Duration::from_secs(10);
 const MAX_FAILING_NAMES: usize = 5;
 const MAX_TITLE_CHARS: usize = 300;
 const MAX_NAME_CHARS: usize = 100;
 
-/// One `pr.peek` per URL: concurrent asks share the gh run, and its answer
-/// (or failure) is kept until it goes stale.
 type Peek = Arc<OnceCell<(Instant, std::result::Result<Value, String>)>>;
 static PEEKS: LazyLock<Mutex<HashMap<String, Peek>>> = LazyLock::new(Default::default);
 
@@ -56,7 +46,6 @@ const THREADS_QUERY: &str = "query($owner: String!, $name: String!, $number: Int
   }
 }";
 
-/// Entry point for every `pr.*` op, dispatched from `ws::handle`.
 pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
     match msg["op"].as_str().unwrap_or("") {
         "pr.get" => {
@@ -103,9 +92,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     Ok(())
 }
 
-/// Slack place sessions can share a checkout. Its current branch would
-/// attribute someone else's PR to every thread, so use the create result
-/// actually recorded in this session's log.
 fn created_links(events: &[Value]) -> Vec<String> {
     let mut creating = HashMap::new();
     let mut links = Vec::new();
@@ -141,14 +127,8 @@ async fn get(cwd: &str, link_only: bool) -> Result<Value> {
     crate::git::ensure_folder(cwd)?;
     let (is_repo, _) = git(cwd, &["rev-parse", "--is-inside-work-tree"]).await?;
     if !is_repo {
-        // An answer, not a failure: the session header asks every minute, and
-        // a plain folder can still become a repository later (`git init`).
         return Ok(json!({ "repo": false }));
     }
-    // Past this point the folder is a repository, so the pane can still offer
-    // a review (it reads `git diff`, not GitHub) when the PR cannot be read.
-    // That review needs a base this repository has; a repo with no origin
-    // has no origin/HEAD.
     match get_in_repo(cwd, link_only).await {
         Ok(pr) => Ok(pr),
         Err(e) => Ok(json!({
@@ -203,7 +183,6 @@ async fn get_in_repo(cwd: &str, link_only: bool) -> Result<Value> {
         "threads": [],
     });
 
-    // Threads are a second call; a failure there should not hide the PR.
     match threads(cwd, &pr).await {
         Ok(t) => out["threads"] = t,
         Err(e) => out["threadsError"] = json!(format!("{e:#}")),
@@ -211,10 +190,6 @@ async fn get_in_repo(cwd: &str, link_only: bool) -> Result<Value> {
     Ok(out)
 }
 
-/// `https://github.com/<owner>/<repo>/pull/<number>`, from a link that may
-/// add a tab (`/files`), an anchor or a query. `None` for anything else.
-/// The result goes to gh as an argument, so it is rebuilt from checked
-/// parts rather than passed through.
 pub fn canonical_pr_url(raw: &str) -> Option<String> {
     if raw.len() > 2048 {
         return None;
@@ -231,7 +206,6 @@ pub fn canonical_pr_url(raw: &str) -> Option<String> {
         && repo != ".."
         && repo.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'));
     let number_ok = (1..=9).contains(&number.len()) && !number.starts_with('0') && number.bytes().all(|b| b.is_ascii_digit());
-    // A tab of the PR page (`files`, `commits/<sha>`, `checks`), or a trailing slash.
     let tail_ok = parts.all(|p| p.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')));
     (owner_ok && repo_ok && pull == "pull" && number_ok && tail_ok).then(|| format!("https://github.com/{owner}/{repo}/pull/{number}"))
 }
@@ -240,7 +214,6 @@ async fn peek(cwd: &str, url: &str) -> std::result::Result<Value, String> {
     let cell = {
         let mut peeks = PEEKS.lock().unwrap();
         let now = Instant::now();
-        // Drops stale answers, so a later ask runs gh again; runs still in flight stay.
         peeks.retain(|_, cell| match cell.get() {
             None => true,
             Some((at, Ok(_))) => now.duration_since(*at) < PEEK_FRESH,
@@ -253,13 +226,11 @@ async fn peek(cwd: &str, url: &str) -> std::result::Result<Value, String> {
 }
 
 async fn fetch_peek(cwd: &str, url: &str) -> std::result::Result<Value, String> {
-    // A full URL needs no repository; a removed session folder still works.
     let dir = if Path::new(cwd).is_dir() { cwd.to_string() } else { std::env::temp_dir().to_string_lossy().into_owned() };
     let out = match gh(&dir, &["pr", "view", url, "--json", PEEK_FIELDS]).await {
         Err(e) => return Err(format!("{e:#}")),
         Ok(Err(stderr)) => {
             let lower = stderr.to_lowercase();
-            // gh says the same for a private repository the login cannot see.
             if lower.contains("could not resolve to a") {
                 return Err("no such pull request, or no access to it".into());
             }
@@ -271,8 +242,6 @@ async fn fetch_peek(cwd: &str, url: &str) -> std::result::Result<Value, String> 
     Ok(peek_summary(url, &pr))
 }
 
-/// The hover card's fields. Title and names come from GitHub: capped, and
-/// rendered as text by the UI.
 fn peek_summary(url: &str, pr: &Value) -> Value {
     let (mut passed, mut failed, mut running) = (0, 0, 0);
     let mut failing = Vec::new();
@@ -298,7 +267,6 @@ fn peek_summary(url: &str, pr: &Value) -> Value {
         "repo": repo,
         "state": pr["state"],
         "isDraft": pr["isDraft"].as_bool().unwrap_or(false),
-        // A deleted account has no author.
         "author": pr["author"]["login"].as_str().map(|s| clip(s, MAX_NAME_CHARS)).unwrap_or_else(|| "ghost".into()),
         "base": text(&pr["baseRefName"], MAX_NAME_CHARS * 3),
         "head": text(&pr["headRefName"], MAX_NAME_CHARS * 3),
@@ -320,8 +288,6 @@ pub(crate) fn clip(s: &str, max: usize) -> String {
     out
 }
 
-/// One row of `statusCheckRollup`, either a CheckRun or a commit StatusContext,
-/// reduced to what the pane shows.
 pub(crate) fn check(c: &Value) -> Value {
     let (name, url, result) = if c["__typename"] == "StatusContext" {
         let result = match c["state"].as_str().unwrap_or("") {
@@ -347,7 +313,6 @@ pub(crate) fn check(c: &Value) -> Value {
 }
 
 pub(crate) async fn threads(cwd: &str, pr: &Value) -> Result<Value> {
-    // The PR may live on the upstream of a fork, so take owner/name from its URL.
     let url = pr["url"].as_str().context("the PR has no URL")?;
     let parts: Vec<&str> = url.trim_end_matches('/').rsplit('/').collect();
     let (Some(number), Some(name), Some(owner)) = (parts.first(), parts.get(2), parts.get(3)) else {
@@ -386,7 +351,6 @@ pub(crate) async fn threads(cwd: &str, pr: &Value) -> Result<Value> {
                         .take(MAX_COMMENTS)
                         .map(|c| {
                             json!({
-                                // A deleted account has no author.
                                 "author": c["author"]["login"].as_str().unwrap_or("ghost"),
                                 "body": cap(c["body"].as_str().unwrap_or("")),
                                 "url": c["url"],
@@ -397,7 +361,6 @@ pub(crate) async fn threads(cwd: &str, pr: &Value) -> Result<Value> {
                 .unwrap_or_default();
             json!({
                 "path": t["path"],
-                // Outdated threads lose `line`; the original still says where it was.
                 "line": if t["line"].is_null() { t["originalLine"].clone() } else { t["line"].clone() },
                 "resolved": t["isResolved"].as_bool().unwrap_or(false),
                 "outdated": t["isOutdated"].as_bool().unwrap_or(false),
@@ -417,7 +380,6 @@ fn cap(body: &str) -> String {
     s
 }
 
-/// gh's own messages are long and point at flags the user never typed.
 pub(crate) fn short_gh_error(stderr: &str) -> String {
     let lower = stderr.to_lowercase();
     if lower.contains("gh auth login") || lower.contains("not logged") || lower.contains("authentication") {
@@ -430,7 +392,6 @@ pub(crate) fn short_gh_error(stderr: &str) -> String {
     first.chars().take(200).collect()
 }
 
-/// Outer error: gh could not run at all. Inner: gh ran and failed, with stderr.
 pub(crate) async fn gh(cwd: &str, args: &[&str]) -> Result<std::result::Result<String, String>> {
     let child = Command::new("gh")
         .args(args)
@@ -504,7 +465,6 @@ mod tests {
         ] {
             assert_eq!(canonical_pr_url(raw), None, "{raw}");
         }
-        // The tail never reaches gh: the URL is rebuilt without it.
         assert_eq!(canonical_pr_url("https://github.com/a/b/pull/1/--json").as_deref(), Some("https://github.com/a/b/pull/1"));
         assert_eq!(canonical_pr_url(&format!("https://github.com/a/b/pull/1#{}", "x".repeat(3000))), None);
     }

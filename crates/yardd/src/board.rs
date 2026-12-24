@@ -1,4 +1,3 @@
-//! The semantic board payload. Geometry is derived by the web renderer.
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -203,8 +202,6 @@ impl Board {
     }
 }
 
-/// An agent can replace a semantic record by id. User positions travel
-/// with the board but only the owner can edit them.
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]
 pub struct BoardPatch {
@@ -255,8 +252,6 @@ impl Board {
         }
 
         let mut next = self.clone();
-        // Cascade through existing records before adding replacements, so a
-        // new record with a bad reference returns an error you can correct.
         next.edges.retain(|edge| {
             !remove_nodes.contains(edge.from.as_str()) && !remove_nodes.contains(edge.to.as_str())
         });

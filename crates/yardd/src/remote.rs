@@ -1,16 +1,3 @@
-//! Remote hosts: other yardds whose sessions show up here as if they were local.
-//!
-//! This yardd is the hub. For each UI client it opens one connection to every
-//! remote yardd and pipes messages both ways, so replies meant for one client
-//! (`history`, `changes`, `created`, ...) reach the client that asked without
-//! any routing table. Every session and terminal id that crosses the hub
-//! carries the host id: `<hostId>~<remoteId>`.
-//!
-//! An `ssh` host is reached through `ssh -N -L`, one tunnel per host shared by
-//! every client. A `direct` host is a plain `ws://` URL, for testing only. The
-//! remote's origin check lets us in because a non-browser client sends no
-//! `Origin`.
-
 use std::{
     collections::{HashMap, VecDeque},
     path::PathBuf,
@@ -35,7 +22,6 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::state::App;
 
-/// Between the host id and the remote's own id. Local ids never contain it.
 pub const SEP: char = '~';
 const DEFAULT_REMOTE_PORT: u16 = 47717;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -45,7 +31,6 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 pub struct HostConfig {
     pub id: String,
     pub name: String,
-    /// `ssh` or `direct`.
     pub kind: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub destination: Option<String>,
@@ -57,13 +42,9 @@ pub struct HostConfig {
 
 #[derive(Clone, PartialEq)]
 pub struct Conn {
-    /// The remote's WebSocket; `None` while an ssh tunnel is down.
     pub url: Option<String>,
-    /// `connecting`, `connected` or `error`.
     pub status: &'static str,
     pub error: Option<String>,
-    /// The way there works (an ssh tunnel is up) but no yardd answered at the
-    /// end of it: the host needs Crew installed or started.
     pub no_daemon: bool,
 }
 
@@ -71,31 +52,18 @@ struct Entry {
     config: HostConfig,
     conn: Arc<watch::Sender<Conn>>,
     tasks: Vec<JoinHandle<()>>,
-    /// The running `ssh` process, so a stop can kill it: `process::exit`
-    /// skips the drops that would.
     ssh_pid: Arc<Mutex<Option<u32>>>,
-    /// The host's last snapshot, kept current by its session updates, so a
-    /// page opened while the host is down still lists its sessions (offline).
     last: Arc<Mutex<Option<Value>>>,
-    /// The host's own agents and Slack apps, as its broadcasts last said,
-    /// kept while it is down so they stay listed (offline).
     agents: Arc<Mutex<HostAgents>>,
 }
 
-/// What a host says about the agents it owns, as the hub's own connection
-/// to it hears (`monitor`). Ids are the host's own, without the prefix.
 #[derive(Clone, Default)]
 pub struct HostAgents {
-    /// Whether the host owns agents itself (its snapshot says `ownAgents`):
-    /// `None` until it has said hello once.
     pub own: Option<bool>,
-    /// Its `agents` list (its own agents only).
     pub list: Vec<Value>,
-    /// Its `slack` view (for its agents' own apps and its workspaces).
     pub slack: Value,
 }
 
-/// A host's agents as the hub knows them, for listing and routing.
 pub struct HostAgentsView {
     pub id: String,
     pub name: String,
@@ -105,7 +73,6 @@ pub struct HostAgentsView {
 
 impl Drop for Entry {
     fn drop(&mut self) {
-        // Aborting the tunnel task drops its `ssh` child, which kills it.
         for task in &self.tasks {
             task.abort();
         }
@@ -115,9 +82,7 @@ impl Drop for Entry {
 pub struct Remotes {
     file: PathBuf,
     entries: Mutex<Vec<Entry>>,
-    /// Host ids, so each client can open and close its pipes as hosts come and go.
     ids: watch::Sender<Vec<String>>,
-    /// Hosts with a `host.install` running, so a second click does not start another.
     installing: Mutex<std::collections::HashSet<String>>,
 }
 
@@ -135,7 +100,6 @@ impl Remotes {
         self.ids.subscribe()
     }
 
-    /// Every remote host with its connection state, for the UI.
     pub fn list(&self) -> Value {
         let entries = self.entries.lock().unwrap();
         let hosts: Vec<Value> = entries
@@ -151,7 +115,6 @@ impl Remotes {
                     v["noDaemon"] = json!(true);
                 }
                 if let Some(own) = e.agents.lock().unwrap().own {
-                    // Whether its agents live there, or it needs Update Crew first.
                     v["ownAgents"] = json!(own);
                 }
                 v
@@ -166,7 +129,6 @@ impl Remotes {
         Some((e.conn.subscribe(), e.config.name.clone(), e.last.clone()))
     }
 
-    /// Every host's agents, in the order the hosts were added.
     pub fn host_agents(&self) -> Vec<HostAgentsView> {
         let entries = self.entries.lock().unwrap();
         entries
@@ -180,7 +142,6 @@ impl Remotes {
             .collect()
     }
 
-    /// One host's agents, if it is a host.
     pub fn agents_of(&self, host: &str) -> Option<HostAgentsView> {
         self.host_agents().into_iter().find(|h| h.id == host)
     }
@@ -198,7 +159,6 @@ impl Remotes {
         Ok(())
     }
 
-    /// Kill every ssh tunnel. For the signal handler, which exits without drops.
     pub fn shutdown(&self) {
         let entries = self.entries.lock().unwrap();
         for e in entries.iter() {
@@ -213,7 +173,6 @@ fn broadcast_hosts(app: &App) {
     app.broadcast(json!({ "op": "hosts", "hosts": app.remotes.list() }));
 }
 
-/// Change a host's connection state and tell every client when it moved.
 fn set(app: &App, conn: &watch::Sender<Conn>, f: impl FnOnce(&mut Conn)) {
     let changed = conn.send_if_modified(|c| {
         let before = c.clone();
@@ -225,7 +184,6 @@ fn set(app: &App, conn: &watch::Sender<Conn>, f: impl FnOnce(&mut Conn)) {
     }
 }
 
-/// Read the saved hosts and start connecting to each.
 pub fn start(app: &Arc<App>) {
     let configs: Vec<HostConfig> = match std::fs::read_to_string(&app.remotes.file) {
         Ok(text) => match serde_json::from_str(&text) {
@@ -263,7 +221,6 @@ fn spawn_host(app: &Arc<App>, config: HostConfig) -> Entry {
     Entry { config, conn, tasks, ssh_pid, last: Default::default(), agents }
 }
 
-/// `host.add`: check the fields, save, and start connecting.
 pub fn add(app: &Arc<App>, msg: &Value) -> Result<()> {
     let name = msg["name"].as_str().unwrap_or("").trim();
     if name.is_empty() {
@@ -327,7 +284,6 @@ pub fn add(app: &Arc<App>, msg: &Value) -> Result<()> {
     Ok(())
 }
 
-/// `host.remove`: stop its tunnel and forget it. Sessions on it are untouched.
 pub fn remove(app: &Arc<App>, host_id: &str) -> Result<()> {
     let removed = {
         let mut entries = app.remotes.entries.lock().unwrap();
@@ -341,29 +297,19 @@ pub fn remove(app: &Arc<App>, host_id: &str) -> Result<()> {
     };
     drop(removed);
     broadcast_hosts(app);
-    // Its agents are no longer listed here.
     crate::agents::broadcast(app);
     crate::slack::broadcast(app);
     Ok(())
 }
 
-/// The installer the app runs on a host that has SSH but no yardd yet.
 const REMOTE_INSTALL: &str = include_str!("../../../scripts/remote-install.sh");
 
-/// A `RemoteCommand` (a tmux attach, say) or `RequestTTY` in the user's ssh
-/// config is for their own logins. ssh refuses a command line next to the
-/// first ("Cannot execute command-line and remote command"), and a forced tty
-/// would mangle the script piped in, so yardd's own connections turn both off.
 const OVERRIDE_SESSION: [&str; 4] = ["-o", "RemoteCommand=none", "-o", "RequestTTY=no"];
 
-/// `ssh`, or `YARD_SSH` so the tests can stand in a fake one.
 fn ssh_program() -> String {
     std::env::var("YARD_SSH").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "ssh".to_string())
 }
 
-/// `host.install`: install or update yardd on an SSH host from the release,
-/// over its own ssh connection. Every output line goes to all clients as
-/// `host.install { hostId, line }`, then one `{ hostId, done, ok }`.
 pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
     let (destination, port) = {
         let entries = app.remotes.entries.lock().unwrap();
@@ -378,8 +324,6 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
     if !app.remotes.installing.lock().unwrap().insert(host_id.to_string()) {
         bail!("Crew is already being installed on that host");
     }
-    // The remote command is one string for the remote shell: keep it to
-    // characters that need no quoting.
     let mut remote = format!("bash -s -- {port}");
     if let Ok(url) = std::env::var("YARD_RELEASE_URL") {
         if !url.chars().all(|c| c.is_ascii_alphanumeric() || "/:._-~".contains(c)) {
@@ -410,7 +354,6 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
         use tokio::io::AsyncWriteExt;
         if let Some(mut stdin) = child.stdin.take() {
             let _ = stdin.write_all(REMOTE_INSTALL.as_bytes()).await;
-            // Closing stdin ends the script for `bash -s`.
         }
         let lines = |stream: Option<Box<dyn tokio::io::AsyncRead + Unpin + Send>>| {
             let app = app.clone();
@@ -426,8 +369,6 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
         };
         let out = lines(child.stdout.take().map(|s| Box::new(s) as _));
         let err = lines(child.stderr.take().map(|s| Box::new(s) as _));
-        // Downloading and starting take seconds; a hung ssh should not
-        // leave the card spinning forever.
         let status = tokio::time::timeout(Duration::from_secs(300), child.wait()).await;
         let _ = tokio::join!(out, err);
         let ok = matches!(status, Ok(Ok(s)) if s.success());
@@ -440,8 +381,6 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
     Ok(())
 }
 
-/// The destination goes to ssh as one argument after `--`, and a leading `-`
-/// is refused too, so it can never be read as an option such as `-oProxyCommand`.
 fn check_destination(dest: &str) -> Result<()> {
     if dest.is_empty() {
         bail!("an SSH host needs a destination, such as devbox or user@100.x.y.z");
@@ -476,8 +415,6 @@ impl Backoff {
 async fn connect(
     url: &str,
 ) -> Result<tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>> {
-    // The same limits as yardd's own server, so an upload that reached the
-    // hub also fits on the way to the host, and its reply on the way back.
     let mut config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default();
     config.max_message_size = Some(crate::attachments::WS_MAX_MESSAGE);
     config.max_frame_size = Some(crate::attachments::WS_MAX_MESSAGE);
@@ -486,10 +423,6 @@ async fn connect(
     Ok(ws)
 }
 
-/// The hub's own connection to a host. It decides the status the UI shows
-/// (clients get their own connections in `pipe`), and it is the way back
-/// for this hub's agents that run there: it says which hub it is, and the
-/// host passes their tool calls and owed answers to it (`agent_tools`).
 async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, agents: Arc<Mutex<HostAgents>>) {
     let mut rx = conn.subscribe();
     let mut backoff = Backoff::new(Duration::from_secs(10));
@@ -500,7 +433,6 @@ async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, ag
         };
         match connect(&url).await {
             Ok(ws) => {
-                // Shown connected once its snapshot is read (`serve_host`).
                 backoff.reset();
                 serve_host(&app, ws, &host, &conn, &agents).await;
                 set(&app, &conn, |c| {
@@ -508,7 +440,6 @@ async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, ag
                     c.error = Some("Connection lost. Retrying.".into());
                 });
             }
-            // The top error only: tungstenite repeats its source in its own text.
             Err(e) => set(&app, &conn, |c| {
                 c.status = "error";
                 c.error = Some(format!("{e}"));
@@ -526,12 +457,6 @@ fn remember_label(labels: &mut HashMap<String, (String, Option<String>)>, sessio
     }
 }
 
-/// Until the connection drops: say which hub this is, keep the host's own
-/// agents and Slack apps as it broadcasts them (the hub lists them with its
-/// own), hand the host the agents this hub still keeps for it (`agents::
-/// migrate`), and answer what the host passes back for this hub's agents. A
-/// host from before remote agents answers the hello with an error, which is
-/// ignored like everything else.
 async fn serve_host(
     app: &Arc<App>,
     ws: tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
@@ -544,10 +469,6 @@ async fn serve_host(
     if sink.send(Message::Text(hello.to_string())).await.is_err() {
         return;
     }
-    // His own Slack, so a prompt to an agent on the host reads in its Slack
-    // DM as him (`slack::share_owner`): shared now, again when it changes,
-    // and withdrawn when he disconnects it here. A hub that never had it
-    // says nothing, so it cannot wipe what another hub shared.
     let mut owner_changes = app.slack.owner_changes();
     let mut shared = app.slack.owner_identity();
     if let Some(owner) = &shared {
@@ -555,7 +476,6 @@ async fn serve_host(
             return;
         }
     }
-    // Keep only the labels for this connection, even while the phone is asleep.
     let mut chat_labels = HashMap::<String, (String, Option<String>)>::new();
     let (answers, mut answers_rx) = mpsc::unbounded_channel::<Value>();
     loop {
@@ -581,11 +501,6 @@ async fn serve_host(
                                         remember_label(&mut chat_labels, session);
                                     }
                                 }
-                                // Connected from here on: the hub now knows
-                                // what the host is (whether it owns agents),
-                                // so nothing acting on a connected host meets
-                                // one it has not heard yet. `hear_agents` tells
-                                // the windows (and starts the hand-overs).
                                 conn.send_if_modified(|c| {
                                     let before = c.clone();
                                     c.status = "connected";
@@ -598,8 +513,6 @@ async fn serve_host(
                         }
                         continue;
                     }
-                    // This persistent hub connection sees a remote turn once,
-                    // even when all the phone and window pipes are gone.
                     if let Some(push) = &app.mobile.push {
                         let alert = text.contains(r#""op":"event""#) &&
                             ["approval_request", "turn_completed", "fatal"].iter().any(|kind| text.contains(kind));
@@ -623,7 +536,6 @@ async fn serve_host(
                             }
                         }
                     }
-                    // Everything the host broadcasts comes here too: parse only what is ours.
                     if !text.contains("\"agent.hub.") {
                         continue;
                     }
@@ -650,12 +562,6 @@ async fn serve_host(
     }
 }
 
-/// What the hub's own connection hears about the host's agents: its
-/// snapshot (with whether it owns agents at all), then each `agents` and
-/// `slack` broadcast. Entries that are the host's own remotes' (an id with
-/// the separator) are not the host's to show. The hub's windows get the
-/// merged lists again; a host that owns agents gets the ones this hub still
-/// keeps for it (`agents::migrate`).
 fn hear_agents(app: &Arc<App>, host: &str, agents: &Mutex<HostAgents>, msg: &Value) {
     let own_list = |v: &Value| -> Vec<Value> { v.as_array().map(|l| l.iter().filter(|a| a["id"].as_str().is_some_and(|id| !id.contains(SEP))).cloned().collect()).unwrap_or_default() };
     let mut migrate = false;
@@ -686,7 +592,6 @@ fn hear_agents(app: &Arc<App>, host: &str, agents: &Mutex<HostAgents>, msg: &Val
     };
     if agents_changed {
         crate::agents::broadcast(app);
-        // An agent it took, or deleted, may finish a hand-over kept here.
         if msg["op"] == "agents" {
             let (app, host) = (app.clone(), host.to_string());
             tokio::spawn(async move { crate::agents::migrate(&app, &host, false).await });
@@ -704,7 +609,6 @@ fn hear_agents(app: &Arc<App>, host: &str, agents: &Mutex<HostAgents>, msg: &Val
     }
 }
 
-/// Keep one `ssh -N -L` running for a host, restarting it with backoff.
 async fn tunnel(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, destination: String, remote_port: u16, pid: Arc<Mutex<Option<u32>>>) {
     let mut backoff = Backoff::new(Duration::from_secs(30));
     loop {
@@ -728,7 +632,6 @@ async fn tunnel(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, destination: Stri
     }
 }
 
-/// A free loopback port, outside LocalStack's range and yardd's default.
 fn free_port() -> Result<u16> {
     for _ in 0..20 {
         let port = std::net::TcpListener::bind("127.0.0.1:0")?.local_addr()?.port();
@@ -739,7 +642,6 @@ fn free_port() -> Result<u16> {
     bail!("no free local port")
 }
 
-/// Run one ssh tunnel until it dies. Returns what to show as the error.
 async fn run_ssh(app: &App, conn: &watch::Sender<Conn>, destination: &str, remote_port: u16, pid: &Mutex<Option<u32>>) -> String {
     let port = match free_port() {
         Ok(p) => p,
@@ -773,7 +675,6 @@ async fn run_ssh(app: &App, conn: &watch::Sender<Conn>, destination: &str, remot
     };
     *pid.lock().unwrap() = child.id();
 
-    // Keep the last thing ssh said; that is the error to show.
     let last = Arc::new(Mutex::new(String::new()));
     if let Some(stderr) = child.stderr.take() {
         let last = last.clone();
@@ -798,11 +699,9 @@ async fn run_ssh(app: &App, conn: &watch::Sender<Conn>, destination: &str, remot
         }
     };
 
-    // The forward is up once its local port accepts a connection.
     loop {
         tokio::select! {
             status = child.wait() => {
-                // Let the stderr reader catch the final line.
                 tokio::time::sleep(Duration::from_millis(100)).await;
                 return exit_message(status, &last);
             }
@@ -819,12 +718,9 @@ async fn run_ssh(app: &App, conn: &watch::Sender<Conn>, destination: &str, remot
     exit_message(status, &last)
 }
 
-/// One client's connection to one host.
 pub struct Pipe {
     tx: mpsc::UnboundedSender<Value>,
     up: Arc<AtomicBool>,
-    /// The hub's own connection to the host (`monitor`), which the host's
-    /// row shows.
     conn: watch::Receiver<Conn>,
     task: JoinHandle<()>,
 }
@@ -836,11 +732,6 @@ impl Drop for Pipe {
 }
 
 impl Pipe {
-    /// Forward an op to the host, or say why it cannot go. While the host
-    /// shows connected, an op waits for this client's own connection to
-    /// open: a page asks right after it connects (a reload, a phone coming
-    /// back), and after the host comes back this connection may still be
-    /// waiting to try again. If it cannot open, the op fails then (`pipe`).
     pub fn send(&self, msg: Value) -> Result<()> {
         if !self.up.load(Ordering::Relaxed) && self.conn.borrow().status != "connected" {
             bail!("{NOT_CONNECTED}");
@@ -851,13 +742,10 @@ impl Pipe {
 
 const NOT_CONNECTED: &str = "this host is not connected";
 
-/// Open (and keep reopening) a client's connection to a host. Everything the
-/// host sends goes to `direct`, with ids rewritten.
 pub fn pipe(app: &Arc<App>, host_id: &str, direct: mpsc::UnboundedSender<String>) -> Option<Pipe> {
     let (conn, name, last) = app.remotes.lookup(host_id)?;
     if conn.borrow().status != "connected" {
         if let Some(mut snapshot) = last.lock().unwrap().clone() {
-            // Its stats are stale; the host's row says it is offline instead.
             snapshot["host"] = Value::Null;
             let _ = direct.send(snapshot.to_string());
             let _ = direct.send(json!({ "op": "host.down", "hostId": host_id }).to_string());
@@ -866,15 +754,11 @@ pub fn pipe(app: &Arc<App>, host_id: &str, direct: mpsc::UnboundedSender<String>
     Some(open(conn, host_id.to_string(), name, last, direct))
 }
 
-/// The connection itself, given the hub's own connection to the host
-/// (`conn`), which the tests stand in for.
 fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<Mutex<Option<Value>>>, direct: mpsc::UnboundedSender<String>) -> Pipe {
     let (tx, rx) = mpsc::unbounded_channel::<Value>();
     let up = Arc::new(AtomicBool::new(false));
     let flag = up.clone();
     let shown = conn.clone();
-    // Built outside the task, so a pipe dropped before its task first runs
-    // (or while it writes) still answers what it was sent.
     let mut pending = Pending { held: VecDeque::new(), rx, direct: direct.clone(), host: host.clone(), name: name.clone(), sent: HashMap::new(), writing: None, refs: 0, greeted: false };
     let task = tokio::spawn(async move {
         let mut backoff = Backoff::new(Duration::from_secs(10));
@@ -885,8 +769,6 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
                 let (mut sink, mut stream) = ws.split();
                 flag.store(true, Ordering::Relaxed);
                 pending.greeted = false;
-                // The op whose write failed, answered once the page knows
-                // the host is down (below).
                 let mut unwritten = None;
                 loop {
                     let op = match pending.held.pop_front() {
@@ -911,15 +793,12 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
                             },
                         },
                     };
-                    // Made now: the op goes out with the host's own ids, and
-                    // its error must carry the page's.
                     let refused = refusal(&host, &op, NOT_CONNECTED);
                     let awaited = pending.awaited(&op);
                     let mut out = outgoing(op);
                     if let Some((r, _)) = &awaited {
                         out["ref"] = r.clone();
                     }
-                    // Held where a pipe dropped mid-write still answers it.
                     pending.writing = awaited;
                     if sink.send(Message::Text(out.to_string())).await.is_err() {
                         pending.writing = None;
@@ -929,19 +808,13 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
                     pending.wrote();
                 }
                 flag.store(false, Ordering::Relaxed);
-                // `host.down` first: a page shows an error where the host's
-                // state says it can be seen (a connector's card is hidden
-                // while its host is down).
                 let _ = direct.send(json!({ "op": "host.down", "hostId": host }).to_string());
                 if let Some(refused) = unwritten {
                     let _ = direct.send(refused);
                 }
                 pending.lose_sent();
             }
-            // Ops that waited for this try and still could not go: say so.
             pending.fail(NOT_CONNECTED);
-            // An op sent meanwhile means the host shows connected (`Pipe::
-            // send`): try again now rather than after the backoff.
             tokio::select! {
                 _ = backoff.wait() => {}
                 op = pending.rx.recv() => match op {
@@ -954,82 +827,41 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
     Pipe { tx, up, conn: shown, task }
 }
 
-/// Ops a pipe took and the page has no answer for yet: not written to the
-/// host, or written and waiting on its answer. Each one gets an error if
-/// it cannot go or its answer is lost, so a page never waits on a `ref`
-/// with no answer.
 struct Pending {
-    /// Ops sent while it waited to try again: they go first once it opens.
     held: VecDeque<Value>,
     rx: mpsc::UnboundedReceiver<Value>,
     direct: mpsc::UnboundedSender<String>,
-    /// The host's id, which every error made here carries (`error_for`).
     host: String,
-    /// The host's name, for `lost`.
     name: String,
-    /// Ops written on this connection that wait on the host's answer, by the
-    /// `ref` it will carry (as JSON text, so any `ref` a page sends matches).
     sent: HashMap<String, Awaited>,
-    /// The op being written, if the page waits on its answer.
     writing: Option<(Value, Awaited)>,
-    /// Awaited ops so far: it orders them (`Awaited::seq`) and numbers the
-    /// pipe's own refs (`awaited`).
     refs: u64,
-    /// The host sent this connection's first snapshot: another one is a
-    /// resync (`heard`).
     greeted: bool,
 }
 
-/// An op the host took whose answer the page waits on.
 struct Awaited {
-    /// The op's name and the page's own ids, which its error carries
-    /// (`ws::error_reply`). Not the op itself: an upload is megabytes.
     stub: Value,
-    /// Its place among the ops this pipe wrote, so an answer that names no
-    /// op settles the oldest it could be for (`Pending::heard`).
     seq: u64,
-    /// Host news that answers it, for an op whose success has no `ref`.
     news: Option<News>,
 }
 
 #[derive(PartialEq)]
 enum News {
-    /// The request's `approval_resolved` event (`session.approve`).
     Approval { session: String, request: String },
-    /// `mcp.change` for the server (`mcp.add`, `mcp.remove`).
     Connector { engine: String, name: String },
 }
 
-/// The `ref` prefix of the pipe's own refs (`Pending::awaited`).
 const OWN_REF: &str = "yardd-pipe~";
 
-/// Plenty for every op a page waits on at once. Past it an op is not
-/// tracked, and says so: some op is answered without its `ref`.
 const MAX_AWAITED: usize = 4096;
 
-/// What a page gets for an op the host took when the connection ends before
-/// its answer. The host may well have done it, so it claims neither way.
 fn lost(name: &str) -> String {
     format!("Lost the connection to {name} before it answered. This may have gone through; check once it's back.")
 }
 
 impl Pending {
-    /// Whether the page waits on the host's answer to `op`, and the `ref`
-    /// that answer will carry.
-    /// - An op with the page's own `ref`: a page sends one only to wait on
-    ///   it, and the host answers with it, done or refused (every op the UI
-    ///   and the iOS app `ask` for).
-    /// - `session.create`, `session.approve`, `mcp.add` and `mcp.remove`,
-    ///   which a page sends without one and whose button waits for the
-    ///   host's answer or any error: the op goes out with a `ref` of the
-    ///   pipe's own, which the host's `created` or error carries. An
-    ///   approval's and a connector's success is news to every window
-    ///   instead (`News`).
-    ///
-    /// Anything else is fire-and-forget, with nothing to answer.
     fn awaited(&mut self, op: &Value) -> Option<(Value, Awaited)> {
         let kind = op["op"].as_str()?;
-        // Silent when refused, too (`refusal`).
         if kind == "agent.seen" {
             return None;
         }
@@ -1052,7 +884,6 @@ impl Pending {
         Some((r, Awaited { stub, seq: self.refs, news }))
     }
 
-    /// The op being written went out whole: it waits for its answer now.
     fn wrote(&mut self) {
         let Some((r, awaited)) = self.writing.take() else { return };
         if self.sent.len() >= MAX_AWAITED {
@@ -1062,9 +893,6 @@ impl Pending {
         self.sent.insert(r.to_string(), awaited);
     }
 
-    /// A message from the host, before it is rewritten (it may be dropped):
-    /// whatever it answers no longer waits. A `ref` of the pipe's own is
-    /// taken off, so the page sees the answer as it would without the pipe.
     fn heard(&mut self, msg: &mut Value) {
         if let Some(r) = msg.get("ref").filter(|r| !r.is_null()) {
             self.sent.remove(&r.to_string());
@@ -1074,11 +902,6 @@ impl Pending {
                 }
             }
         } else if msg["op"] == "created" {
-            // A host older than v0.18.0 answers `session.create` with
-            // `created` and no `ref`, whatever the op carried: the session
-            // was made, so the oldest create still waiting is answered. (A
-            // current host says `created` without one only for an import or
-            // a hand-over.)
             let oldest = self.sent.iter().filter(|(_, a)| a.stub["op"] == "session.create").min_by_key(|(_, a)| a.seq).map(|(r, _)| r.clone());
             if let Some(r) = oldest {
                 self.sent.remove(&r);
@@ -1093,9 +916,6 @@ impl Pending {
                 News::Approval { session: text(&msg["sessionId"]), request: text(&msg["event"]["requestId"]) }
             }
             Some("mcp.change") => News::Connector { engine: msg["engine"].as_str().unwrap_or_default().to_string(), name: msg["name"].as_str().unwrap_or_default().to_string() },
-            // A host whose broadcasts fell behind sends a snapshot instead of
-            // the news it skipped, and the page reloads from it: that news
-            // will not come, and the page needs no answer from this pipe.
             Some("snapshot") => {
                 if self.greeted {
                     self.sent.retain(|_, a| a.news.is_none());
@@ -1108,8 +928,6 @@ impl Pending {
         self.sent.retain(|_, a| a.news.as_ref() != Some(&news));
     }
 
-    /// The connection ended: every op the host took and has not answered
-    /// gets `lost`, once.
     fn lose_sent(&mut self) {
         let why = anyhow::Error::msg(lost(&self.name));
         for awaited in self.writing.take().map(|(_, a)| a).into_iter().chain(self.sent.drain().map(|(_, a)| a)) {
@@ -1130,34 +948,22 @@ impl Pending {
 }
 
 impl Drop for Pending {
-    /// The pipe ended: its host was removed (the page drops the pipe, or the
-    /// hub's connection closes), or the page is gone.
     fn drop(&mut self) {
         self.lose_sent();
         self.fail("no such host");
     }
 }
 
-/// The error a page gets for an op that did not reach the host. A window
-/// opening an agent's conversation has nothing to clear: `agent.seen` stays
-/// silent, as when `Pipe::send` refuses it (ws.rs).
 fn refusal(host: &str, op: &Value, why: &str) -> Option<String> {
     (op["op"] != "agent.seen").then(|| error_for(host, op, &anyhow::Error::msg(why.to_string())))
 }
 
-/// An error the hub itself makes for an op meant for `host`. It names the
-/// host as that host's own errors do (`rewrite`), so a page files it under
-/// the host it asked: a connector's card, say, is released by its host's
-/// error only.
 pub(crate) fn error_for(host: &str, op: &Value, why: &anyhow::Error) -> String {
     let mut reply = crate::ws::error_value(op, why);
     reply["hostId"] = json!(host);
     reply.to_string()
 }
 
-/// The host's url to connect to. Ops cannot wait while there is none (an
-/// ssh host's tunnel is down): they went in while the host showed connected
-/// (`Pipe::send`), and the tunnel may take any time to come back.
 async fn url_for(conn: &mut watch::Receiver<Conn>, pending: &mut Pending) -> Option<String> {
     loop {
         let url = conn.borrow_and_update().url.clone();
@@ -1172,18 +978,13 @@ async fn url_for(conn: &mut watch::Receiver<Conn>, pending: &mut Pending) -> Opt
     }
 }
 
-/// Which host an op is for, when it is not for this yardd.
 pub fn route(msg: &Value) -> Option<String> {
     if crate::handoff::targets_host(msg) {
         return None;
     }
-    // A Slack approval goes where the agent's app keeps it
-    // (`slack::approval_host`).
     if crate::slack::is_access_approval(msg) {
         return None;
     }
-    // Ops that name no session say which host they are for. An upload or voice clip names
-    // either: a host from the new-session page, a session from a reply box.
     if ["session.create", "skills.list", "git.branches", "fs.dirs", "attach.put", "engines.status", "account.add", "account.remove", "login.start", "login.code", "login.choose", "login.cancel", "claude.sessions", "session.import", "automation.list", "automation.save", "automation.delete", "automation.run", "mcp.status", "mcp.auth", "mcp.callback", "mcp.reconnect", "mcp.add", "mcp.remove", "host.pressure", "voice.transcribe", "voice.status", "voice.configure", "voice.model.get"]
         .iter()
         .any(|op| msg["op"] == *op)
@@ -1193,12 +994,9 @@ pub fn route(msg: &Value) -> Option<String> {
             return host;
         }
     }
-    // The owner's own Slack on a host, shown here because this yardd has
-    // none connected: the window says which host (`host`).
     if msg["op"].as_str().is_some_and(|op| op.starts_with("slack.inbox.")) {
         return msg["host"].as_str().filter(|h| !h.is_empty() && *h != "local").map(str::to_string);
     }
-    // An agent another host owns: its ops go there (see `agents`).
     if let Some(id) = agent_ref(msg) {
         return id.split_once(SEP).map(|(h, _)| h.to_string());
     }
@@ -1211,8 +1009,6 @@ pub fn route(msg: &Value) -> Option<String> {
         .find_map(|key| msg[key].as_str().and_then(|s| s.split_once(SEP)).map(|(h, _)| h.to_string()))
 }
 
-/// The agent an agent op, or an agent's own Slack app op, names: `agentId`,
-/// or `id` (`agent.delete`, `agent.request`), or the saved agent's `id`.
 pub fn agent_ref(msg: &Value) -> Option<&str> {
     let op = msg["op"].as_str()?;
     let slot = match op {
@@ -1225,7 +1021,6 @@ pub fn agent_ref(msg: &Value) -> Option<&str> {
     slot.as_str()
 }
 
-/// A host's own id for an id the hub shows (`<hostId>~<id>`).
 fn own_id(id: &str) -> &str {
     id.split_once(SEP).map_or(id, |(_, rest)| rest)
 }
@@ -1236,7 +1031,6 @@ fn strip(slot: &mut Value) {
     }
 }
 
-/// Strip the host prefix from ids on an op headed for the host.
 fn outgoing(mut msg: Value) -> Value {
     if matches!(msg["op"].as_str(), Some("session.create" | "session.link")) {
         if let Some(host) = route(&msg) {
@@ -1245,8 +1039,6 @@ fn outgoing(mut msg: Value) -> Value {
             }
         }
     }
-    // An agent op: the agent's id is the host's own there, and the host is
-    // that host itself (`local`).
     match msg["op"].as_str() {
         Some("agent.delete" | "agent.request") => strip(&mut msg["id"]),
         Some("agent.save") => {
@@ -1257,8 +1049,6 @@ fn outgoing(mut msg: Value) -> Value {
                 msg["agent"]["host"] = json!("local");
             }
         }
-        // Agents he calls from a reply sent through a host's Slack are that
-        // host's own there.
         Some("slack.inbox.send") => {
             for id in msg["mentions"].as_array_mut().into_iter().flatten() {
                 strip(id);
@@ -1288,8 +1078,6 @@ fn prefix(host: &str, obj: &mut Value, key: &str) {
     }
 }
 
-/// A host's agent as the hub shows it: its id and conversations carry the
-/// host, and its host is that host. Nothing of the hosted-copy plumbing.
 pub fn prefixed_agent(host: &str, agent: &Value) -> Value {
     let mut a = agent.clone();
     prefix(host, &mut a, "id");
@@ -1349,8 +1137,6 @@ fn rewrite_stats(host: &str, name: &str, stats: &mut Value) {
     }
 }
 
-/// A pressure episode's sessions are on that host. Read with `get_mut`:
-/// indexing would turn a calm host's `episode: null` into an object.
 fn rewrite_episode(host: &str, ep: &mut Value) {
     if let Some(list) = ep.get_mut("top").and_then(|t| t.get_mut("sessions")).and_then(Value::as_array_mut) {
         for s in list {
@@ -1359,7 +1145,6 @@ fn rewrite_episode(host: &str, ep: &mut Value) {
     }
 }
 
-/// Keep a host's last snapshot in step with the session updates after it.
 fn remember(last: &Mutex<Option<Value>>, msg: &Value) {
     let mut last = last.lock().unwrap();
     if msg["op"] == "host.snapshot" {
@@ -1377,8 +1162,6 @@ fn remember(last: &Mutex<Option<Value>>, msg: &Value) {
     }
 }
 
-/// Turn a message from a remote yardd into what the UI expects from a host.
-/// `None` drops it.
 #[cfg(test)]
 fn rewrite_incoming(host: &str, name: &str, text: &str) -> Option<String> {
     rewrite(host, name, serde_json::from_str(text).ok()?).map(|msg| msg.to_string())
@@ -1407,24 +1190,15 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
                 "home": msg["home"].take(),
                 "workspace": msg["workspace"].take(),
                 "automations": msg["automations"].take(),
-                // A phone connects to the host it can reach: the hub shows each one's.
                 "mobile": msg["mobile"].take(),
-                // The owner's own Slack, connected there: a hub with none
-                // of its own shows it (`slackSource` in the UI).
                 "slackInbox": msg["slackInbox"].take(),
                 "slackSync": msg["slackSync"].take(),
             });
         }
-        // A remote's own remotes are not ours to show.
-        // Its agents and Slack apps reach the windows merged with the hub's
-        // (`agents::shown`, `slack::view`), from the hub's own connection.
         "hosts" | "host.snapshot" | "host.down" | "switchy.state" | "agents" => return None,
-        // The owner's own Slack on that host: the window shows it when this
-        // yardd has none connected, and tells whose it is by `hostId`.
         _ if op == "slack.inbox" || op.starts_with("slack.inbox.") => {
             msg["hostId"] = json!(host);
         }
-        // The answer to a Slack op this window sent for one of its agents.
         "slack" if !msg["ref"].is_null() => {
             msg["hostId"] = json!(host);
             msg["slack"] = crate::slack::prefixed_view(host, &msg["slack"]);
@@ -1472,9 +1246,7 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
         _ => {
             prefix(host, &mut msg, "sessionId");
             prefix(host, &mut msg, "termId");
-            // An agent's conversation was opened (`created`).
             prefix(host, &mut msg, "agentId");
-            // A hand-off note names a session on the same host.
             rewrite_event(host, &mut msg["event"]);
             if let Some(events) = msg["events"].as_array_mut() {
                 for ev in events {
@@ -1486,7 +1258,6 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
     Some(msg)
 }
 
-/// Open pipes for hosts a client does not have yet and drop the ones removed.
 pub fn sync_pipes(app: &Arc<App>, pipes: &mut HashMap<String, Pipe>, ids: &[String], direct: &mpsc::UnboundedSender<String>) {
     pipes.retain(|id, _| ids.contains(id));
     for id in ids {
@@ -1539,7 +1310,6 @@ mod tests {
         assert_eq!(route(&json!({ "op": "fs.dirs", "path": "/x", "host": "h1" })).as_deref(), Some("h1"));
         let reply = rewrite_incoming("h1", "box", r#"{"op":"git.branches","cwd":"/x","branches":[]}"#).unwrap();
         assert_eq!(serde_json::from_str::<Value>(&reply).unwrap()["hostId"], "h1");
-        // Uploads go by host on the new-session page and by session in a reply.
         assert_eq!(route(&json!({ "op": "attach.put", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "attach.put", "sessionId": "h1~s9" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "attach.put", "sessionId": "s9" })), None);
@@ -1549,7 +1319,6 @@ mod tests {
         assert_eq!(serde_json::from_str::<Value>(&stored).unwrap()["hostId"], "h1");
         let data = rewrite_incoming("h1", "box", r#"{"op":"attach.data","sessionId":"s9","id":"a1","data":""}"#).unwrap();
         assert_eq!(serde_json::from_str::<Value>(&data).unwrap()["sessionId"], "h1~s9");
-        // A file link in a remote session reads the file on that host.
         let get = json!({ "op": "file.get", "sessionId": "h1~s9", "path": "report.csv", "ref": "r2" });
         assert_eq!(route(&get).as_deref(), Some("h1"));
         assert_eq!(outgoing(get)["sessionId"], "s9");
@@ -1587,7 +1356,6 @@ mod tests {
         assert_eq!(page["episodes"][0]["top"]["sessions"][0]["id"], "h1~s1");
         assert_eq!(route(&json!({ "op": "host.pressure", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "host.pressure" })), None);
-        // A calm host stays calm through the hub.
         let calm: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"host","host":{"id":"local","episode":null,"episodes":[]}}"#).unwrap()).unwrap();
         assert!(calm["host"]["episode"].is_null(), "{calm}");
     }
@@ -1597,7 +1365,6 @@ mod tests {
         let text = r#"{"op":"snapshot","sessions":[{"id":"s1","parent":"s0","host":"local"}],"models":{},"usage":{},"host":{"id":"local","name":"This Mac","sessions":[{"id":"s1"}]},"home":"/home/me","mobile":{"configured":true,"origins":["https://box.ts.net"]}}"#;
         let v: Value = serde_json::from_str(&rewrite_incoming("h1", "box", text).unwrap()).unwrap();
         assert_eq!(v["op"], "host.snapshot");
-        // The phone connects to the box; the hub shows where to point it and whether one has.
         assert_eq!(v["mobile"]["origins"][0], "https://box.ts.net");
         let status: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"mobile.status","mobile":{"configured":true}}"#).unwrap()).unwrap();
         assert_eq!(status["hostId"], "h1");
@@ -1619,7 +1386,6 @@ mod tests {
         assert_eq!(route(&json!({ "op": "agent.new", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "slack.app.icon", "agentId": "h1~g1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "slack.me.retry" })), None, "the owner's own Slack is the hub's");
-        // His inbox on a host, when the window says so.
         assert_eq!(route(&json!({ "op": "slack.inbox.send", "host": "h1", "team": "T", "channel": "D1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "slack.inbox.send", "team": "T", "channel": "D1" })), None);
         let sent = outgoing(json!({ "op": "slack.inbox.send", "host": "h1", "mentions": ["h1~g1"] }));
@@ -1642,12 +1408,10 @@ mod tests {
         assert!(saved["agent"].get("hosted").is_none());
         let created: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"created","sessionId":"s1","agentId":"g1","ref":"r"}"#).unwrap()).unwrap();
         assert_eq!((created["sessionId"].as_str(), created["agentId"].as_str()), (Some("h1~s1"), Some("h1~g1")));
-        // Its broadcasts reach the windows merged by the hub, not piped.
         assert!(rewrite_incoming("h1", "box", r#"{"op":"agents","agents":[]}"#).is_none());
         assert!(rewrite_incoming("h1", "box", r#"{"op":"slack","slack":{}}"#).is_none());
         let answer: Value = serde_json::from_str(&rewrite_incoming("h1", "box", r#"{"op":"slack","ref":"r","slack":{"agentApps":{"g1":{}}}}"#).unwrap()).unwrap();
         assert!(answer["slack"]["agentApps"]["h1~g1"].is_object());
-        // No `previous` stays none.
         assert!(prefixed_agent("h1", &json!({ "id": "g1" })).get("previous").is_none());
     }
 
@@ -1657,10 +1421,6 @@ mod tests {
         assert!(check_destination("devbox -v").is_err());
         assert!(check_destination("user@100.64.0.1").is_ok());
     }
-
-    // A page's pipe answers every op it takes: the host's reply, or an error
-    // with the op's `ref`. These drive one pipe with a stand-in for the hub's
-    // own connection (`conn`) and a hand-made host.
 
     fn test_pipe(conn: Conn) -> (watch::Sender<Conn>, Pipe, mpsc::UnboundedReceiver<String>) {
         let (shown, rx) = watch::channel(conn);
@@ -1677,8 +1437,6 @@ mod tests {
         json!({ "op": "session.open", "sessionId": "h~s1", "ref": r })
     }
 
-    /// The error replies (`ref` → message) that come back by `deadline`,
-    /// stopping once `want` of them are in.
     async fn errors(replies: &mut mpsc::UnboundedReceiver<String>, want: usize, within: Duration) -> HashMap<String, String> {
         let deadline = tokio::time::Instant::now() + within;
         let mut got = HashMap::new();
@@ -1692,7 +1450,6 @@ mod tests {
         got
     }
 
-    /// A host that accepts connections and never answers the handshake.
     async fn silent_host() -> String {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("ws://{}/ws", listener.local_addr().unwrap());
@@ -1707,9 +1464,6 @@ mod tests {
 
     #[tokio::test]
     async fn an_op_taken_as_an_ssh_tunnel_drops_is_answered_without_waiting_for_it() {
-        // The host showed connected when the page's op went in, and its
-        // tunnel dropped before the pipe took the op: no url to connect to,
-        // maybe for a long time.
         let (_shown, pipe, mut replies) = test_pipe(connected(None));
         pipe.send(op("a")).unwrap();
         let got = errors(&mut replies, 1, CONNECT_TIMEOUT + Duration::from_secs(2)).await;
@@ -1718,8 +1472,6 @@ mod tests {
 
     #[tokio::test]
     async fn an_op_a_pipe_still_holds_when_its_host_is_removed_gets_an_error() {
-        // The host is removed while the pipe is still opening: the page's
-        // socket loop drops the pipe (`sync_pipes`).
         let url = silent_host().await;
         let (_shown, pipe, mut replies) = test_pipe(connected(Some(url.clone())));
         pipe.send(op("a")).unwrap();
@@ -1730,16 +1482,12 @@ mod tests {
 
     #[tokio::test]
     async fn every_op_a_failed_write_leaves_unsent_gets_an_error() {
-        // The host completes the handshake, never reads, and lets go while
-        // the pipe is still writing the first op (too big for the socket
-        // buffers): that write fails, and the two ops behind it never go.
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("ws://{}/ws", listener.local_addr().unwrap());
         tokio::spawn(async move {
             let (socket, _) = listener.accept().await.unwrap();
             let ws = tokio_tungstenite::accept_async(socket).await.unwrap();
             tokio::time::sleep(Duration::from_millis(300)).await;
-            // Closed with data unread, so the pipe's write is reset.
             drop(ws);
         });
         let (_shown, pipe, mut replies) = test_pipe(connected(Some(url)));
@@ -1753,16 +1501,10 @@ mod tests {
         }
     }
 
-    // An op the host took, whose answer the connection lost: one error with
-    // its `ref` (or its `for`, when the page waits without one), worded so
-    // it claims nothing, since the host may have done it.
-
     const LOST: &str = "Lost the connection to box before it answered. This may have gone through; check once it's back.";
 
     type HostWs = tokio_tungstenite::WebSocketStream<tokio::net::TcpStream>;
 
-    /// A host that completes one pipe's handshake and runs `script` on it.
-    /// The pipe's next tries are refused.
     async fn host_with<F, Fut>(script: F) -> String
     where
         F: FnOnce(HostWs) -> Fut + Send + 'static,
@@ -1782,7 +1524,6 @@ mod tests {
         url
     }
 
-    /// The next op the pipe wrote.
     async fn read_op(ws: &mut HostWs) -> Value {
         loop {
             match ws.next().await {
@@ -1797,8 +1538,6 @@ mod tests {
         ws.send(Message::Text(msg.to_string())).await.unwrap();
     }
 
-    /// Everything the page gets until `stop` matches one, then for `quiet`
-    /// more (so a second answer would show).
     async fn page_gets(replies: &mut mpsc::UnboundedReceiver<String>, stop: impl Fn(&Value) -> bool, quiet: Duration) -> Vec<Value> {
         let mut got = Vec::new();
         let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
@@ -1823,14 +1562,11 @@ mod tests {
 
     #[tokio::test]
     async fn an_op_the_host_took_gets_one_answer_when_the_connection_drops_before_its_reply() {
-        // `a` is answered, `b` is taken and its answer never comes, `c`
-        // waits on nothing (no `ref`).
         let url = host_with(|mut ws| async move {
             let a = read_op(&mut ws).await;
             say(&mut ws, json!({ "op": "session.renamed", "ref": a["ref"] })).await;
             read_op(&mut ws).await;
             read_op(&mut ws).await;
-            // Gone without a close: a dropped tunnel, a host that died.
         })
         .await;
         let (_shown, pipe, mut replies) = test_pipe(connected(Some(url)));
@@ -1847,8 +1583,6 @@ mod tests {
 
     #[tokio::test]
     async fn an_op_the_host_took_gets_one_answer_when_its_pipe_is_dropped() {
-        // The host is removed (or the page leaves) after the host read the
-        // op and before it answered.
         let (took, taken) = tokio::sync::oneshot::channel();
         let url = host_with(|mut ws| async move {
             read_op(&mut ws).await;
@@ -1869,9 +1603,6 @@ mod tests {
 
     #[tokio::test]
     async fn an_op_being_written_when_its_pipe_is_dropped_gets_one_answer() {
-        // The write of a big upload is under way (the host does not read, so
-        // it cannot finish) when the host is removed: the task is aborted
-        // mid-write.
         let (opened, open) = tokio::sync::oneshot::channel();
         let url = host_with(|ws| async move {
             let _ = opened.send(());
@@ -1892,14 +1623,9 @@ mod tests {
 
     #[tokio::test]
     async fn ops_a_page_waits_on_without_a_ref_get_one_answer_too() {
-        // A new session's Send, an approval's buttons and a connector being
-        // added wait for an error or for the host's news: `created`, the
-        // approval's event, `mcp.change`. The host answers the first of each
-        // and takes the second, then the connection drops.
         let url = host_with(|mut ws| async move {
             say(&mut ws, json!({ "op": "snapshot", "sessions": [] })).await;
             let create = read_op(&mut ws).await;
-            // The real host answers with the op's `ref` when it has one.
             let mut created = json!({ "op": "created", "sessionId": "s9" });
             if !create["ref"].is_null() {
                 created["ref"] = create["ref"].clone();
@@ -1924,7 +1650,6 @@ mod tests {
         let got = page_gets(&mut replies, |r| r["op"] == "host.down", Duration::from_millis(1500)).await;
         let created: Vec<&Value> = got.iter().filter(|r| r["op"] == "created").collect();
         assert_eq!(created.len(), 1, "{got:?}");
-        // As the host gave it: a `ref` the page did not send is not its own.
         assert_eq!((created[0]["sessionId"].as_str(), created[0].get("ref")), (Some("h~s9"), None), "{got:?}");
         let errors = errors_in(&got);
         let mut failed: Vec<&str> = errors.iter().map(|e| e["for"].as_str().unwrap_or_default()).collect();
@@ -1937,9 +1662,6 @@ mod tests {
 
     #[tokio::test]
     async fn a_host_that_resyncs_its_page_settles_what_its_news_would_have() {
-        // A host whose broadcasts fell behind sends a fresh snapshot instead
-        // of the events it skipped (the page reloads from it): an approval
-        // taken before it is not reported lost, one after it is.
         let url = host_with(|mut ws| async move {
             say(&mut ws, json!({ "op": "snapshot", "sessions": [] })).await;
             read_op(&mut ws).await;
@@ -1962,8 +1684,6 @@ mod tests {
 
     #[tokio::test]
     async fn the_pipe_s_own_errors_name_their_host_and_come_after_it_went_down() {
-        // A page files an error under the host it names (`hostId`): a
-        // connector's row, for one. Without it the error was the hub's own.
         let url = host_with(|mut ws| async move {
             read_op(&mut ws).await;
             read_op(&mut ws).await;
@@ -1978,11 +1698,8 @@ mod tests {
         assert_eq!(errors.len(), 2, "{got:?}");
         for (i, e) in errors {
             assert_eq!(e["hostId"], "h", "{e}");
-            // The page knows the host is down when the error comes: its
-            // connectors are hidden then, so it says it where it shows.
             assert!(i > down, "after host.down: {got:?}");
         }
-        // Refused before it went: no url, and still held when the pipe goes.
         let (_shown, pipe, mut replies) = test_pipe(connected(None));
         pipe.send(op("b")).unwrap();
         let got = errors_in(&page_gets(&mut replies, |r| r["op"] == "error", Duration::from_millis(100)).await).into_iter().cloned().collect::<Vec<_>>();
@@ -1997,16 +1714,12 @@ mod tests {
 
     #[tokio::test]
     async fn a_host_from_before_v0_18_is_not_reported_lost_for_the_sessions_it_made() {
-        // Before v0.18.0 a host answered `session.create` with `created`
-        // and no `ref` (and its snapshot had no `agents`). The sessions were
-        // made and announced: a later disconnect has nothing to report.
         let url = host_with(|mut ws| async move {
             say(&mut ws, json!({ "op": "snapshot", "sessions": [] })).await;
             for sid in ["s8", "s9"] {
                 read_op(&mut ws).await;
                 say(&mut ws, json!({ "op": "created", "sessionId": sid })).await;
             }
-            // Updated and restarted, say, a while later.
             tokio::time::sleep(Duration::from_millis(300)).await;
             let _ = ws.close(None).await;
         })
@@ -2014,7 +1727,6 @@ mod tests {
         let (_shown, pipe, mut replies) = test_pipe(connected(Some(url)));
         let create = json!({ "op": "session.create", "host": "h", "engine": "codex", "model": "m", "effort": "low", "cwd": "/x", "text": "go" });
         pipe.send(create.clone()).unwrap();
-        // The iOS app's, with a `ref` of its own.
         let mut ios = create;
         ios["ref"] = json!("m1");
         pipe.send(ios).unwrap();
@@ -2025,8 +1737,6 @@ mod tests {
 
     #[tokio::test]
     async fn a_healthy_host_answers_every_op_once_and_in_order() {
-        // The healthy path: a big upload and many ops, each answered by the
-        // host, then a clean end. No error, nothing twice, the same order.
         let (n, big) = (300, 16usize << 20);
         let url = host_with(move |mut ws| async move {
             for _ in 0..n + 2 {
@@ -2059,16 +1769,10 @@ mod tests {
     }
 }
 
-/// How long a daemon-owned request waits for its answer
-/// (`YARD_REQUEST_TIMEOUT_MS` for tests of a lost answer).
 fn request_timeout() -> Duration {
     Duration::from_millis(std::env::var("YARD_REQUEST_TIMEOUT_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(20_000))
 }
 
-/// A daemon-owned request, independent of any browser connection: the host
-/// agent keeps collecting if the user closes its tab, and a remote agent's
-/// message reaches its host whoever sent it. Answered by the first reply with
-/// its `ref`. Never accepts arbitrary URLs.
 pub async fn request(app: &Arc<App>, host: &str, msg: Value) -> Result<Value> {
     request_for(app, host, msg, request_timeout()).await
 }
@@ -2089,7 +1793,6 @@ pub async fn request_for(app: &Arc<App>, host: &str, mut msg: Value, timeout: Du
                 if reply["ref"] == reference {
                     if reply["op"] == "error" {
                         let message = reply["message"].as_str().unwrap_or("host request failed").to_string();
-                        // A hand-over refusal keeps its code (`agents::Refusal`).
                         if let Some(code) = reply["code"].as_str() {
                             return Err(crate::agents::Refusal { code: code.to_string(), message }.into());
                         }

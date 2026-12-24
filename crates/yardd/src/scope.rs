@@ -1,29 +1,13 @@
-//! Which MCP servers (connectors) an agent's or an automation's sessions get.
-//!
-//! Both records carry `mcp`, set by the owner: `Some(list)` is exactly those
-//! servers (names as the account's Connectors page lists them, claude.ai
-//! connectors included), `None` (a record saved before the field, or pushed by
-//! a yardd that drops it) is every server the account has except
-//! `DENIED_BY_DEFAULT`. Any other session is not scoped. Crew's own
-//! agent tools are never affected. For the ACP engines the scope applies to
-//! the connectors Crew holds (`held`), not to the engine's own config.
-
 use anyhow::{bail, Result};
 
 use crate::state::App;
 
-/// Servers a record without its own list does not get. A Metabase account was
-/// disabled for the connections many idle threads held open.
 pub const DENIED_BY_DEFAULT: [&str; 2] = ["metabase", "claude.ai Metabase"];
 
-/// Firefighter was set up to read Metabase. It gets an explicit list when
-/// agents load (`with_explicit_lists`); a record without one, pushed by a hub
-/// whose yardd predates `mcp`, keeps every server rather than the deny list.
 pub const FIREFIGHTER: &str = "g1a212f7695f8";
 const FIREFIGHTER_SERVERS: [&str; 4] = ["metabase", "claude.ai Metabase", "handoff", "handoff-demo"];
 const KEEPS_EVERY_SERVER: [&str; 1] = [FIREFIGHTER];
 
-/// Give a record that has no list the one it was meant to have. True if one changed.
 pub fn with_explicit_list(id: &str, mcp: &mut Option<Vec<String>>) -> bool {
     if id == FIREFIGHTER && mcp.is_none() {
         *mcp = Some(FIREFIGHTER_SERVERS.iter().map(|s| s.to_string()).collect());
@@ -32,15 +16,12 @@ pub fn with_explicit_list(id: &str, mcp: &mut Option<Vec<String>>) -> bool {
     false
 }
 
-/// A list is a few names; this only keeps a script from saving megabytes.
 const MAX_SERVERS: usize = 200;
 const MAX_NAME: usize = 200;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Scope {
-    /// Exactly these servers.
     Only(Vec<String>),
-    /// Every server but these (matched ignoring case).
     Except(Vec<String>),
 }
 
@@ -52,7 +33,6 @@ impl Scope {
         }
     }
 
-    /// For the Claude sidecar's `start`.
     pub fn to_json(&self) -> serde_json::Value {
         match self {
             Scope::Only(list) => serde_json::json!({ "only": list }),
@@ -61,7 +41,6 @@ impl Scope {
     }
 }
 
-/// The scope of a record (`id` names an agent or an automation).
 pub fn of_record(id: &str, mcp: Option<&Vec<String>>) -> Option<Scope> {
     match mcp {
         Some(list) => Some(Scope::Only(list.clone())),
@@ -70,8 +49,6 @@ pub fn of_record(id: &str, mcp: Option<&Vec<String>>) -> Option<Scope> {
     }
 }
 
-/// The scope of a session: its agent's, else its automation's. `None` is
-/// every server, as for any session of the owner's.
 pub fn of_session(app: &App, sid: &str) -> Option<Scope> {
     if crate::private::internal(sid) {
         return None;
@@ -86,7 +63,6 @@ pub fn of_session(app: &App, sid: &str) -> Option<Scope> {
     None
 }
 
-/// A saved list: trimmed, without blanks or repeats, of a sane size.
 pub fn clean(list: &mut Vec<String>) -> Result<()> {
     let mut out: Vec<String> = Vec::new();
     for name in list.iter() {

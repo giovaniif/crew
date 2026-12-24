@@ -1,5 +1,3 @@
-//! Optional production APNs sender on the hub the phone connects to. No
-//! device tokens in the shared mobile status or in session logs.
 use std::{
     collections::HashMap,
     fs, io::Write, os::unix::fs::{OpenOptionsExt, PermissionsExt},
@@ -15,7 +13,6 @@ use tokio::sync::mpsc;
 const APPLE: &str = "https://api.push.apple.com";
 const TOPIC: &str = "sh.giovani.switchyard.mobile";
 
-// Existing registrations remain private until this phone requests names.
 #[derive(Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 enum Device {
@@ -76,7 +73,6 @@ impl Registry {
         change(&mut next);
         if *devices == next { return Ok(()); }
         ensure!(next.len() <= 32, "too many devices");
-        // A stale or failed write must never expose a phone token.
         let tmp = self.file.with_extension(format!("{}.tmp", now_nanos()));
         let mut f = fs::OpenOptions::new().create_new(true).write(true).mode(0o600).open(&tmp)?;
         f.write_all(&serde_json::to_vec(&next)?)?;
@@ -153,7 +149,6 @@ impl Push {
         };
         let devices = self.registry.devices.lock().unwrap().clone();
         if devices.is_empty() { return; }
-        // A remote session id can include a host name. Match on the phone.
         let session = STANDARD.encode(digest::digest(&digest::SHA256, sid.as_bytes()));
         let source = if devices.values().any(|d| matches!(d, Device::Named { .. })) {
             line(&source(), 70)
@@ -193,7 +188,6 @@ impl Provider {
         Ok(Self { client, key, kid: kid.into(), team: team.into(), cached: None })
     }
 
-    // Apple rate-limits provider token changes and expires tokens after an hour.
     fn bearer(&mut self, now: u64) -> Result<String> {
         if let Some((issued, jwt)) = &self.cached {
             if (*issued..*issued + 45 * 60).contains(&now) { return Ok(jwt.clone()); }
@@ -220,7 +214,6 @@ impl Provider {
                         .bearer_auth(jwt).header("apns-topic", TOPIC).header("apns-push-type","alert")
                         .header("apns-priority","10").header("apns-expiration",now+3600)
                         .header("content-type","application/json").body(payload.to_string()).send().await;
-                    // reqwest errors include the URL (and therefore the token).
                     let Ok(response) = result else { eprintln!("yardd: push connection failed"); break };
                     let status = response.status().as_u16();
                     if status == 200 { break; }
@@ -231,7 +224,6 @@ impl Provider {
                     let body = response.bytes().await.unwrap_or_default();
                     let error = serde_json::from_slice::<Value>(&body).unwrap_or_default();
                     if status == 410 || (status == 400 && error["reason"] == "BadDeviceToken") {
-                        // A replacement token may have arrived during the request.
                         if registry.update(|devices| devices.retain(|k,v| k != id || v.token() != token)).is_err() {
                             eprintln!("yardd: cannot forget invalid push token");
                         }

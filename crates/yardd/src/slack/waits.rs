@@ -1,12 +1,3 @@
-//! A mate waiting on the owner says so in Slack, from its own app, in a DM
-//! to him (the app's installer): what it asks, where it was called from, a
-//! link back to Crew, and for a command or an edit Allow once, Always allow
-//! and Deny, which answer it like the card in Crew does. The DM is updated
-//! with how it ended, wherever it was answered (see `approvals`).
-//!
-//! Not for a Slack guest's access request (its own DM, `places`), nor when
-//! the waiting turn answers him in that same DM: the turn's own note already
-//! says it there.
 use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
@@ -17,7 +8,6 @@ use crate::{approvals::Wait, state::App};
 
 const ACTIONS: [(&str, &str); 3] = [("crew_approval_allow", "allow"), ("crew_approval_allow_always", "allow_always"), ("crew_approval_deny", "deny")];
 
-/// The mate's app that tells the owner about this wait, if any.
 fn app_for(app: &App, wait: &Wait) -> Option<AgentApp> {
     if wait.entry["kind"] == "slackAccess" {
         return None;
@@ -32,7 +22,6 @@ fn app_for(app: &App, wait: &Wait) -> Option<AgentApp> {
     (!in_his_dm).then_some(rec)
 }
 
-/// Link to the Slack thread or channel a place session came from.
 fn place_link(key: &str) -> Option<String> {
     let mut parts = key.split('/');
     let (_team, channel, thread) = (parts.next()?, parts.next()?, parts.next().unwrap_or(""));
@@ -78,7 +67,6 @@ fn text_of(wait: &Wait, reminder: Option<&str>) -> String {
     out
 }
 
-/// Tell the owner about a wait (or remind him): the DM's `{ channel, ts }`.
 pub async fn tell(app: &Arc<App>, wait: &Wait, reminder: Option<&str>) -> Option<Value> {
     let rec = app_for(app, wait)?;
     match post(app, &rec, wait, reminder).await {
@@ -120,7 +108,6 @@ async fn post(app: &Arc<App>, rec: &AgentApp, wait: &Wait, reminder: Option<&str
     Ok(json!({ "channel": channel, "ts": ts }))
 }
 
-/// Say on each DM how the wait ended, and take its buttons away.
 pub async fn settle(app: &Arc<App>, agent: Option<&str>, dms: &[Value], outcome: &str) {
     let Some(rec) = agent.and_then(|a| app.slack.app_of(a)).filter(|r| !r.bot_token.is_empty()) else { return };
     for dm in dms {
@@ -133,8 +120,6 @@ pub async fn settle(app: &Arc<App>, agent: Option<&str>, dms: &[Value], outcome:
     }
 }
 
-/// A button on one of those DMs: only the owner, on that DM of that app, for
-/// a request that still waits in that mate's session.
 pub(super) async fn on_action(app: &Arc<App>, me: &Me, payload: &Value) -> Result<bool> {
     let action = &payload["actions"][0];
     let Some(decision) = ACTIONS.iter().find(|(id, _)| action["action_id"] == *id).map(|(_, d)| *d) else { return Ok(false) };

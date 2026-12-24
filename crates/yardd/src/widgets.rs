@@ -1,21 +1,3 @@
-//! MCP Apps widgets: the chart (or form, or map) an MCP tool declares with
-//! `_meta.ui.resourceUri`, shown in the thread under the tool call.
-//!
-//! An engine reports a widget on `tool_completed` as `app` with the HTML, its
-//! CSP and the call's input and result. Before the event is logged, `take`
-//! saves that to `<data dir>/widgets/<id>.json` and leaves `app: { id, server,
-//! tool }`, so the log stays small and a reload still shows the chart.
-//!
-//! Ops, routed by `sessionId` like any session op:
-//! - `widget.get { sessionId, id, ref }` -> `widget.data { ref, widget | error }`
-//! - `widget.call { sessionId, id, tool, arguments, ref }` -> `widget.result { ref, result | error }`:
-//!   a tool call the widget makes, only to its own server. Claude decides it
-//!   like the model's own call (read-only tools run, others ask in the thread);
-//!   Codex runs read-only tools and the Notion embed handshake after the user opens its preview.
-//!
-//! The HTML is untrusted: the UI runs it in a sandboxed frame with no access
-//! to the page, the socket or the network beyond what its CSP names.
-
 use std::{sync::Arc, time::Duration};
 
 use anyhow::{bail, Context, Result};
@@ -24,8 +6,6 @@ use tokio::sync::mpsc;
 
 use crate::state::{App, Backend};
 
-/// A widget record larger than this is not kept: the tool call shows as a
-/// plain call instead.
 const MAX_RECORD: usize = 8 * 1024 * 1024;
 const CALL_TIMEOUT: Duration = Duration::from_secs(120);
 
@@ -37,7 +17,6 @@ fn valid_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-/// Called by `App::emit` before a `tool_completed` is logged.
 pub fn take(app: &App, event: &mut Value) {
     if event["type"] != "tool_completed" || !event["app"]["html"].is_string() {
         return;
@@ -68,7 +47,6 @@ pub fn take(app: &App, event: &mut Value) {
     }
 }
 
-/// The record, if the session's own log names it.
 fn load(app: &App, sid: &str, id: &str) -> Result<Value> {
     if !valid_id(id) {
         bail!("no such widget");
@@ -103,7 +81,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let allow_notion_embed = msg["allowNotionEmbed"] == true;
             let (app, direct, msg) = (app.clone(), direct.clone(), msg.clone());
             let (sid, id) = (sid.to_string(), id.to_string());
-            // A call can wait on an approval in the thread: never hold the socket's loop.
             tokio::spawn(async move {
                 let mut reply = match call(&app, &sid, &id, &tool, args, allow_notion_embed).await {
                     Ok(result) => json!({ "op": "widget.result", "sessionId": sid, "result": result }),
@@ -156,8 +133,6 @@ async fn call(app: &Arc<App>, sid: &str, id: &str, tool: &str, mut args: Value, 
     Ok(res)
 }
 
-/// The user can open the official Notion page panel, which needs its two
-/// short-lived embed authorization calls. No other widget writes use this grant.
 fn notion_embed_call(record: &Value, name: &str, args: &mut Value) -> bool {
     if record["server"] != "codex_apps" || record["tool"] != "notion.notion-page-panel" {
         return false;
@@ -176,8 +151,6 @@ fn notion_embed_call(record: &Value, name: &str, args: &mut Value) -> bool {
     }
 }
 
-/// Codex aggregates hosted apps on one server. An app can ask for a tool
-/// by its short name, but only in the namespace that opened the widget.
 fn widget_tool<'a>(catalog: &'a Value, server: &str, origin: &str, requested: &str) -> Option<(&'a str, &'a Value)> {
     let tools = catalog.as_object()?;
     let qualified;
@@ -195,7 +168,6 @@ fn widget_tool<'a>(catalog: &'a Value, server: &str, origin: &str, requested: &s
     tools.get_key_value(name).map(|(name, tool)| (name.as_str(), tool))
 }
 
-/// Who may call a tool: no `visibility` means the model and widgets.
 fn visible_to_widget(meta: &Value) -> bool {
     match meta["ui"]["visibility"].as_array() {
         Some(list) => list.iter().any(|v| v == "app"),
@@ -203,9 +175,6 @@ fn visible_to_widget(meta: &Value) -> bool {
     }
 }
 
-/// A Codex `mcpToolCall` that finished. With a widget, the resource is read
-/// before `tool_completed` goes out, so this runs as a task; without one it
-/// is emitted at once.
 pub fn codex_completed(app: &Arc<App>, sid: &str, item: &Value) {
     let event = codex_event(item);
     let uri = item["mcpAppUi"]["resourceUri"]

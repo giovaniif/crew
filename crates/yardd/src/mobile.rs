@@ -1,20 +1,12 @@
-//! Phones on this host: which ones connected, when they were last seen, which
-//! are connected now, and the addresses a phone can reach this host at.
-//! A phone counts only after its app has received this hub's snapshot.
 use std::{path::PathBuf, sync::Mutex};
 
 use anyhow::Result;
 use serde_json::{json, Value};
 
-/// Phones remembered, most recent first.
 const MAX_DEVICES: usize = 5;
 
-/// Crew for iPhone's public TestFlight beta, so the setup card can offer
-/// the install without any configuration. `YARD_TESTFLIGHT_URL` replaces it
-/// (a fork with its own app); `none` offers no install link.
 const TESTFLIGHT: &str = "https://testflight.apple.com/join/BygX29JY";
 
-/// Empty counts as unset: docker-compose passes the variable through empty.
 fn testflight_url(var: Option<String>) -> Option<String> {
     match var.as_deref().map(str::trim) {
         None | Some("") => Some(TESTFLIGHT.into()),
@@ -32,9 +24,7 @@ pub struct Mobile {
 #[derive(Default)]
 struct Inner {
     configured: bool,
-    /// `{ name, lastSeen }`, most recent first.
     devices: Vec<Value>,
-    /// Phone connections open now, by device name.
     live: Vec<String>,
 }
 
@@ -64,8 +54,6 @@ impl Mobile {
         })
     }
 
-    /// A phone's app got the snapshot. Returns the name it is known by, for
-    /// `disconnected` when its socket closes.
     pub fn connected(&self, device: Option<&str>) -> Result<String> {
         let name = device.map(|d| d.trim().chars().take(60).collect::<String>()).filter(|d| !d.is_empty()).unwrap_or_else(|| "iPhone".into());
         let mut inner = self.inner.lock().unwrap();
@@ -100,9 +88,6 @@ fn seen(inner: &mut Inner, name: &str) {
     inner.devices.truncate(MAX_DEVICES);
 }
 
-/// The page origins a phone could open: HTTPS, and not this machine's own
-/// loopback, which on a phone is the phone. Keep in step with `mobileHost`
-/// in ui/src/mobile.ts.
 fn phone_origins(allowed: &[String]) -> Vec<String> {
     allowed
         .iter()

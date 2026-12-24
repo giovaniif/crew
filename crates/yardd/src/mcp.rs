@@ -1,31 +1,3 @@
-//! Connectors: the MCP servers each engine account has on this host (claude.ai
-//! connectors, plugins, config files, ChatGPT apps), whether each one works,
-//! and signing them in from the UI.
-//!
-//! Claude: a `yard-claude connectors` process per account, started on demand
-//! and stopped after 10 idle minutes. It runs Claude Code with no prompt, so
-//! listing and signing in spend no usage. Codex: the account's app-server
-//! (`mcpServerStatus/list`, `mcpServer/oauth/login`, `app/installed`).
-//!
-//! Ops (each may carry `host`, routed like `engines.status`):
-//! - `mcp.status { engine, account? }` -> broadcast `mcp { engine, account, servers | error }`
-//! - `mcp.auth { engine, account?, server }` -> broadcast `mcp.auth { engine, account, server, state, url?, paste?, error? }`
-//!   with `state` `open` (a sign-in page to visit), then `done` or `failed`
-//! - `mcp.callback { engine, account?, server, url }`: the address the browser
-//!   ended on after signing in, for a host the browser cannot reach
-//! - `mcp.reconnect { engine, account?, server }`
-//! - `mcp.add { engine, account?, name, url }`: a remote (HTTP) server added to
-//!   the account's own config (Claude: `claude mcp add --scope user`; Codex:
-//!   the app-server's `config/value/write`, since `codex mcp add` goes on to
-//!   wait for a browser sign-in), then signed in like any other; `mcp.remove
-//!   { engine, account?, server }` takes one out. Both broadcast `mcp.change
-//!   { engine, account, name, state: "done" | "failed", error? }` and a fresh list.
-//!
-//! For Claude and Codex yardd never sees a token: the CLIs run their own
-//! OAuth flows and keep the tokens where they always do. The ACP engines
-//! have no sign-in to drive, so their connectors are held by Crew
-//! itself (`held.rs`): the same ops with `engine: "crew"`, no account.
-
 use std::{
     collections::HashMap,
     process::Stdio,
@@ -45,7 +17,6 @@ use tokio::{
 
 use crate::state::{App, Backend};
 
-/// A connectors process with nothing to do is stopped after this.
 const IDLE: Duration = Duration::from_secs(10 * 60);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(90);
 
@@ -53,13 +24,8 @@ type Reply = oneshot::Sender<Result<Value, String>>;
 
 #[derive(Default)]
 pub struct Connectors {
-    /// Claude connectors processes by account.
     probes: Mutex<HashMap<String, Arc<Probe>>>,
-    /// Answers a session's sidecar owes yardd (a widget's tool call), by ref.
     replies: Mutex<HashMap<String, Reply>>,
-    /// One start at a time: two callers at once (a listing and a sign-in
-    /// right after an add) must share one process, or the sign-in's callback
-    /// page dies with the one that is dropped.
     starting: tokio::sync::Mutex<()>,
 }
 
@@ -68,7 +34,6 @@ struct Probe {
     pending: Mutex<HashMap<u64, Reply>>,
     next: AtomicU64,
     last_used: Mutex<Instant>,
-    /// Sign-ins the process is still watching; it is not stopped meanwhile.
     watching: Mutex<std::collections::HashSet<String>>,
     _stop: oneshot::Sender<()>,
 }
@@ -94,7 +59,6 @@ impl Probe {
 }
 
 impl Connectors {
-    /// Hand a sidecar's `{ type: "reply", ref, result | error }` to whoever waits on it.
     pub fn reply(&self, msg: &Value) {
         let Some(r) = msg["ref"].as_str() else { return };
         if let Some(tx) = self.replies.lock().unwrap().remove(r) {
@@ -105,7 +69,6 @@ impl Connectors {
         }
     }
 
-    /// Wait for the reply to a request sent with `r`.
     pub async fn wait(&self, r: &str, timeout: Duration) -> Result<Value> {
         let (tx, rx) = oneshot::channel();
         self.replies.lock().unwrap().insert(r.to_string(), tx);
@@ -131,7 +94,6 @@ fn str_field<'a>(msg: &'a Value, key: &str) -> Result<&'a str> {
 pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
     let op = msg["op"].as_str().unwrap_or("");
     let engine = str_field(msg, "engine")?.to_string();
-    // The connectors Crew holds itself are one set per host: no account.
     if engine == crate::held::ENGINE {
         return crate::held::handle(app, msg).await;
     }
@@ -202,8 +164,6 @@ pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
     Ok(())
 }
 
-/// A name the CLIs take as a config key and a plain https URL: neither can
-/// become a flag or carry anything but an address.
 pub fn check_new_server(name: &str, url: &str) -> Result<()> {
     let name_ok = !name.is_empty()
         && name.len() <= 40
@@ -221,11 +181,8 @@ pub fn check_new_server(name: &str, url: &str) -> Result<()> {
     Ok(())
 }
 
-/// Add (`url` given) or remove a server in the account's own config.
 async fn change(app: &Arc<App>, engine: &str, account: &str, name: &str, url: Option<&str>) -> Result<()> {
     if engine == "codex" {
-        // `codex mcp add` starts the server's sign-in and waits for a browser
-        // (codex-cli 0.164), so the config is written through the app-server.
         let c = crate::codex::client(app, account).await?;
         let config = c.request("config/read", json!({})).await?;
         let exists = !config["config"]["mcp_servers"][name].is_null();
@@ -259,9 +216,6 @@ async fn change(app: &Arc<App>, engine: &str, account: &str, name: &str, url: Op
         let text = if text.trim().is_empty() { String::from_utf8_lossy(&out.stdout) } else { text };
         bail!("{}", clip(text.trim(), 400));
     }
-    // The connectors process read the old config; the next listing starts a
-    // new one. Idle sessions get a fresh sidecar (resuming) with their next
-    // message, so they see the change; a running turn keeps its set.
     forget(app, account);
     let mut map = app.sessions.lock().unwrap();
     for s in map.values_mut() {
@@ -289,7 +243,6 @@ async fn status(app: &Arc<App>, engine: &str, account: &str) -> Result<Vec<Value
     let c = crate::codex::client(app, account).await?;
     let mut rows = Vec::new();
     let mut cursor = Value::Null;
-    // Pages, with a bound in case a server keeps handing out cursors.
     for _ in 0..20 {
         let page = c
             .request("mcpServerStatus/list", json!({ "detail": "toolsAndAuthOnly", "cursor": cursor }))
@@ -300,11 +253,6 @@ async fn status(app: &Arc<App>, engine: &str, account: &str) -> Result<Vec<Value
             break;
         }
     }
-    // The account's ChatGPT apps (connectors) are a separate list, and older
-    // app-servers or plans without them refuse it: that is not an error here.
-    // `app/installed` is the account's own apps; `app/list` is the whole
-    // marketplace (5,032 rows on 2026-12-01), which is not a list of
-    // connectors and must never reach the page.
     match c.request("app/installed", json!({})).await {
         Ok(reply) => {
             let apps = reply["apps"].as_array().cloned().unwrap_or_default();
@@ -314,9 +262,6 @@ async fn status(app: &Arc<App>, engine: &str, account: &str) -> Result<Vec<Value
                 codex_installed_row(a, url)
             }));
         }
-        // An app-server from before `app/installed` keeps the account's apps
-        // in `app/list`; a newer one keeps the marketplace there and marks
-        // only the apps it can call accessible, so only those are taken.
         Err(_) => {
             if let Ok(apps) = c.request("app/list", json!({})).await {
                 let usable = apps["data"].as_array().into_iter().flatten().filter(|a| a["isAccessible"].as_bool().unwrap_or(false));
@@ -334,7 +279,6 @@ pub(crate) fn clip(s: &str, max: usize) -> String {
     format!("{}…", s.chars().take(max - 1).collect::<String>())
 }
 
-/// A widget is a `ui://` resource under the current key or the flat one.
 pub fn ui_resource(meta: &Value) -> Option<&str> {
     meta["ui"]["resourceUri"]
         .as_str()
@@ -342,7 +286,6 @@ pub fn ui_resource(meta: &Value) -> Option<&str> {
         .filter(|u| u.starts_with("ui://"))
 }
 
-/// One `mcpServerStatus/list` entry in the shape the sidecar reports.
 fn codex_row(s: &Value) -> Value {
     let tools: Vec<&Value> = s["tools"].as_object().map(|t| t.values().collect()).unwrap_or_default();
     let app_tools = tools.iter().filter(|t| ui_resource(&t["_meta"]).is_some()).count();
@@ -374,7 +317,6 @@ fn codex_row(s: &Value) -> Value {
     row
 }
 
-/// A ChatGPT app: connected on chatgpt.com, so "Connect" just opens its page.
 fn codex_app_row(a: &Value) -> Value {
     let accessible = a["isAccessible"].as_bool().unwrap_or(false);
     let mut row = json!({
@@ -391,13 +333,10 @@ fn codex_app_row(a: &Value) -> Value {
     row
 }
 
-/// Whether Codex may call the app: off, or installed but not approved yet.
 fn app_ready(a: &Value) -> bool {
     a["enabled"].as_bool().unwrap_or(true) && a["callable"].as_bool().unwrap_or(false)
 }
 
-/// An app the account has installed (`app/installed`). Its page on
-/// chatgpt.com comes separately, for the ones Codex cannot call yet.
 fn codex_installed_row(a: &Value, install_url: Option<&str>) -> Value {
     let mut row = json!({
         "name": clip(a["runtimeName"].as_str().unwrap_or(""), 200),
@@ -413,9 +352,6 @@ fn codex_installed_row(a: &Value, install_url: Option<&str>) -> Value {
     row
 }
 
-/// The installed apps' own pages, asked for in one `app/read` and only for
-/// the ones Codex cannot call: fixing one happens there. An app-server that
-/// refuses leaves them without a link.
 async fn app_pages(c: &crate::codex::Client, apps: &[Value]) -> HashMap<String, String> {
     let ids: Vec<&str> = apps.iter().filter(|a| !app_ready(a)).filter_map(|a| a["id"].as_str()).collect();
     let mut pages = HashMap::new();
@@ -457,8 +393,6 @@ async fn auth(app: &Arc<App>, engine: &str, account: &str, server: &str) -> Resu
     let c = crate::codex::client(app, account).await?;
     let res = c.request("mcpServer/oauth/login", json!({ "name": server })).await?;
     let url = res["authorizationUrl"].as_str().filter(|u| u.starts_with("https://") || u.starts_with("http://")).context("Codex gave no sign-in link")?;
-    // Codex redirects to a loopback page on this host; from another machine
-    // the browser cannot reach it, so the address is pasted back.
     auth_state(app, engine, account, server, json!({ "state": "open", "url": url, "paste": true }));
     Ok(())
 }
@@ -468,14 +402,9 @@ async fn callback(app: &Arc<App>, engine: &str, account: &str, server: &str, url
         probe(app, account).await?.request("callback", json!({ "server": server, "url": url })).await?;
         return signed_in(app, engine, account, server).await;
     }
-    // Codex has no call for this: deliver the redirect to its loopback page
-    // ourselves, from this host. Its completion notification says how it went.
     loopback_get(url).await
 }
 
-/// After a sign-in: tell every window, list the servers again, and have the
-/// account's running Claude sessions dial the server again, so its tools work
-/// without a restart.
 async fn signed_in(app: &Arc<App>, engine: &str, account: &str, server: &str) -> Result<()> {
     auth_state(app, engine, account, server, json!({ "state": "done" }));
     if engine == "claude" {
@@ -495,7 +424,6 @@ async fn signed_in(app: &Arc<App>, engine: &str, account: &str, server: &str) ->
     Ok(())
 }
 
-/// `mcpServer/oauthLogin/completed` from an account's app-server.
 pub fn codex_login_completed(app: &Arc<App>, account: &str, p: &Value) {
     let Some(server) = p["name"].as_str().map(str::to_string) else { return };
     let (app, account) = (app.clone(), account.to_string());
@@ -510,8 +438,6 @@ pub fn codex_login_completed(app: &Arc<App>, account: &str, p: &Value) {
     });
 }
 
-/// The account's connectors process, started on first use. Boxed: its reader
-/// signs servers in, which lists them again through here.
 fn probe<'a>(app: &'a Arc<App>, account: &'a str) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<Arc<Probe>>> + Send + 'a>> {
     Box::pin(start_probe(app, account))
 }
@@ -577,8 +503,6 @@ async fn start_probe(app: &Arc<App>, account: &str) -> Result<Arc<Probe>> {
                 let server = msg["server"].as_str().unwrap_or("").to_string();
                 p.watching.lock().unwrap().remove(&server);
                 if msg["ok"] == true {
-                    // Its own task: listing again asks this process, whose
-                    // answer only this loop can read.
                     let (app, account) = (app2.clone(), account2.clone());
                     tokio::spawn(async move { signed_in(&app, "claude", &account, &server).await });
                 } else {
@@ -594,7 +518,6 @@ async fn start_probe(app: &Arc<App>, account: &str) -> Result<Arc<Probe>> {
         }
     });
 
-    // Stop it once it has been idle a while with no sign-in to watch.
     let (app3, account3, weak) = (app.clone(), account.to_string(), Arc::downgrade(&p));
     tokio::spawn(async move {
         loop {
@@ -605,7 +528,6 @@ async fn start_probe(app: &Arc<App>, account: &str) -> Result<Arc<Probe>> {
                 drop(p);
                 let mut probes = app3.mcp.probes.lock().unwrap();
                 if probes.get(&account3).is_some_and(|p| weak.ptr_eq(&Arc::downgrade(p))) {
-                    // Dropping the last handle fires `_stop`, and the reader kills it.
                     probes.remove(&account3);
                 }
                 return;
@@ -615,13 +537,10 @@ async fn start_probe(app: &Arc<App>, account: &str) -> Result<Arc<Probe>> {
     Ok(p)
 }
 
-/// Stop an account's connectors process, for an account that is removed or logged in again.
 pub fn forget(app: &App, account: &str) {
     app.mcp.probes.lock().unwrap().remove(account);
 }
 
-/// Only a loopback `http://` address with a port, as an OAuth redirect to a
-/// local CLI is. Returns the port and the path with its query.
 pub fn loopback_target(url: &str) -> Result<(u16, String)> {
     let rest = url.strip_prefix("http://").context("Paste the whole address the browser ended on, starting with http://")?;
     let (authority, path) = match rest.find('/') {
@@ -713,7 +632,6 @@ mod tests {
         let app = |enabled: bool, callable: bool| json!({ "id": "a", "runtimeName": "Linear", "enabled": enabled, "callable": callable });
         let row = codex_installed_row(&app(true, true), Some("https://chatgpt.com/apps/linear/a"));
         assert_eq!((row["name"].as_str(), row["status"].as_str(), row["installUrl"].as_str()), (Some("Linear"), Some("connected"), Some("https://chatgpt.com/apps/linear/a")));
-        // Installed, but Codex may not call it yet: the page offers its page.
         assert_eq!(codex_installed_row(&app(true, false), None)["status"], "needs-auth");
         assert_eq!(codex_installed_row(&app(false, true), None)["status"], "disabled");
         assert!(codex_installed_row(&app(true, false), Some("javascript:alert(1)"))["installUrl"].is_null());

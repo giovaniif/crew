@@ -35,7 +35,6 @@ describe("mentions", () => {
     expect(leadingMention("ask @scribe later", agents)).toBeNull();
     expect(leadingMention("@scribes", agents)).toBeNull();
   });
-  // A display name of a few words is mentioned by its handle.
   const triage = agent("g3", "Custom Domains Triage", { handle: "Custom-Domains-Triage" });
   const spaced = [...agents, triage];
   test("a spaced name is offered for any of its words and inserted as its handle", () => {
@@ -48,7 +47,6 @@ describe("mentions", () => {
   test("a leading @handle goes to the agent; its name as typed does not", () => {
     expect(leadingMention("@custom-domains-triage look at x.dev", spaced)).toEqual({ agent: triage, rest: "look at x.dev" });
     expect(leadingMention("@Custom Domains Triage look", spaced)).toBeNull();
-    // From a yardd before handles: the name is the handle.
     expect(handleOf(agents[1])).toBe("Reviewer");
     expect(leadingMention("@Release-bot ship", spaced)?.agent.id).toBe("g2");
   });
@@ -70,7 +68,6 @@ test("handles: one mentionable word made from the name, numbered when taken, kep
   const list = [agent("g1", "Reviewer", { handle: "Reviewer" }), agent("g2", "Reviewer two", { handle: "Reviewer-2" })];
   expect(handleFor("reviewer!", list)).toBe("reviewer-3");
   expect(handleFor("Docs Bot", list)).toBe("Docs-Bot");
-  // Its own handle is not taken from itself, and stays while the words do.
   expect(handleFor("Reviewer", list, "g1")).toBe("Reviewer");
   expect(handleFor("Reviewer!", list, "g2")).toBe("Reviewer-2");
   expect(handleFor("Proofreader", list, "g2")).toBe("Proofreader");
@@ -81,11 +78,8 @@ test("faces: its own, else a steady one from its id; each in parts that move", (
   const picked = faceOf(agent("g7", "Docs"));
   expect(AGENT_FACES).toContain(picked);
   expect(faceOf(agent("g7", "Renamed"))).toBe(picked);
-  // An unknown face from a newer yardd falls back instead of drawing nothing.
   expect(AGENT_FACES).toContain(faceOf(agent("g7", "Docs", { face: "moustache" as Agent["face"] })));
-  // Eyes blink and mouths talk, so every face has both.
   for (const f of AGENT_FACES) expect(FACES[f].eyes && FACES[f].mouth.d).toBeTruthy();
-  // Each agent blinks at its own steady moment, within the 5.2 s blink.
   expect(blinkDelay("g1")).toBe(blinkDelay("g1"));
   expect(new Set(["g1", "g2", "g3", "g4"].map(blinkDelay)).size).toBeGreaterThan(1);
   for (const id of ["g1", "x", ""]) expect(blinkDelay(id) <= 0 && blinkDelay(id) > -5.2).toBe(true);
@@ -109,13 +103,11 @@ test("names: display text up to 40 characters, unique, the rule said before yard
 
 test("an agent's conversation is the hub's, and stays out of the sidebar", () => {
   expect(agentOf(agents, session("s1", { agent: "g1" }))?.name).toBe("Reviewer");
-  // A remote's tag may name one of its own agents: not looked up by tag.
   expect(agentOf(agents, session("box~s2", { agent: "g1", host: "box" }))).toBeUndefined();
   expect(agentOf(agents, session("s3"))).toBeUndefined();
   expect(isAgentConversation(session("s1", { agent: "g1" }), agents)).toBe(true);
   expect(isAgentConversation(session("box~s2", { agent: "g1", host: "box" }), agents)).toBe(false);
   expect(isAgentConversation(session("s3"), agents)).toBe(false);
-  // A hub's agent that runs here is not one this window knows: an ordinary session.
   expect(isAgentConversation(session("s4", { agent: "g-hub" }), agents)).toBe(false);
 });
 
@@ -153,12 +145,9 @@ test("the card's status line reads from the one conversation", () => {
   expect(agentStatus(a, { s1: session("s1", { status: "needs_approval" }) }, now)).toMatchObject({ tone: "approval", text: "Needs approval" });
   const answered = session("s1", { turnEndedAt: 5 * 60_000, lastTurn: "completed", lastMessage: "Merged it." });
   expect(agentStatus(a, { s1: answered }, now, 0)).toEqual({ tone: "answered", text: "Answered 5 min ago · Merged it.", sessionId: "s1" });
-  // Once opened, the same answer is quiet.
   expect(agentStatus(a, { s1: answered }, now, 5 * 60_000).tone).toBe("ok");
   expect(agentStatus(a, { s1: session("s1", { turnEndedAt: now, lastTurn: "failed" }) }, now).text).toBe("Failed just now");
-  // A deleted conversation leaves the agent with none.
   expect(agentStatus(a, {}, now).text).toBe("No messages yet");
-  // Its host offline: said instead of a stale state, whatever the conversation last did.
   expect(agentStatus(a, { s1: session("s1", { status: "running" }) }, now, Infinity, "TEST-box")).toEqual({ tone: "offline", text: "TEST-box is offline", sessionId: "s1" });
   expect(agentStatus(agent("g1", "Reviewer"), {}, now, Infinity, "TEST-box")).toEqual({ tone: "offline", text: "TEST-box is offline", sessionId: null });
 });
@@ -178,9 +167,7 @@ test("an agent that asked for the user says so until they look, on its card and 
   const a = agent("g1", "Reviewer", { chat: "s1" });
   const asked = { message: "Need the  deploy\nkey", at: 5 };
   expect(agentStatus(a, { s1: session("s1", { needsYou: asked }) }, now)).toEqual({ tone: "needsYou", text: "Needs you · Need the deploy key", sessionId: "s1" });
-  // Still working after asking: the call stays in view.
   expect(agentStatus(a, { s1: session("s1", { status: "running", needsYou: asked }) }, now).tone).toBe("needsYou");
-  // An approval blocks the turn, so it comes first.
   expect(agentStatus(a, { s1: session("s1", { status: "needs_approval", needsYou: asked }) }, now).tone).toBe("approval");
   const two = [a, agent("g2", "B", { chat: "s2" })];
   const never = () => 0;
@@ -195,9 +182,7 @@ test("a message from another agent is badged with who sent it", () => {
   expect(originLabel({ kind: "agent", agentId: "g1", name: "Builder", hops: 1 })).toEqual({ text: "From @Builder", agentId: "g1" });
   expect(originLabel({ kind: "agentReply", agentId: "g2", name: "Reviewer", hops: 2 })).toEqual({ text: "Reply from @Reviewer", agentId: "g2" });
   expect(originLabel({ kind: "agent", agentId: "g1", name: "", hops: 1 })?.text).toBe("From another agent");
-  // Said by the handle it is mentioned by, when the name has spaces.
   expect(originLabel({ kind: "agent", agentId: "g3", name: "Custom Domains", handle: "Custom-Domains", hops: 1 })?.text).toBe("From @Custom-Domains");
-  // A kind this build does not know yet shows no badge rather than a wrong one.
   expect(originLabel({ kind: "slack", channel: "C1", channelName: "#ops", userName: "Gio" })?.text).toBe("From Gio on Slack · #ops");
   expect(originLabel({ kind: "mail" })).toBeNull();
 });
@@ -205,7 +190,6 @@ test("a message from another agent is badged with who sent it", () => {
 test("how it runs, in the pickers' words", () => {
   const models = { codex: [{ id: "fake-fast", name: "Fake Fast", efforts: ["low"] }] };
   expect(runsOn(agent("g", "A", { model: "fake-fast", effort: "low" }), models, "Ask first")).toBe("Fake Fast · Low · Ask first");
-  // No model of its own: the host's default, named; none listed yet, the engine's.
   expect(runsOn(agent("g", "A"), models, "Plan only")).toBe("Fake Fast · Plan only");
   expect(runsOn(agent("g", "A"), {}, "Plan only")).toBe("Codex default · Plan only");
   expect(runsOn(agent("g", "A", { model: "fake-fast", effort: "low" }), models, "Ask first", "TEST-Work")).toBe("Fake Fast · TEST-Work · Low · Ask first");
@@ -216,7 +200,6 @@ test("the box's pickers show the agent's model, or the host's default, and a hos
   expect(agentChoice(agent("g", "A", { model: "fake-fast", effort: "high" }), models)).toEqual({ engine: "codex", model: "fake-fast", effort: "high" });
   expect(agentChoice(agent("g", "A", { model: "fake-fast", effort: "max" }), models)).toEqual({ engine: "codex", model: "fake-fast", effort: "low" });
   expect(agentChoice(agent("g", "A"), models)).toEqual({ engine: "codex", model: "fake-deep", effort: "high" });
-  // A model the host does not list is shown as it is, not swapped for another.
   expect(agentChoice(agent("g", "A", { model: "gone", effort: "low" }), models)).toEqual({ engine: "codex", model: "gone", effort: "low" });
   const far = agent("g", "A", { model: "fake-fast", account: "a1", cwd: "/w/proj" });
   expect(hostChange(far, "box", models, ["default", "a1"])).toEqual({ host: "box", cwd: "", model: "fake-fast", account: "a1" });
@@ -227,11 +210,9 @@ test("routes and the agents broadcast", () => {
   for (const route of [{ page: "agents" }, { page: "agent", id: "g1" }, { page: "agentEdit", id: "new" }] as const) {
     expect(parseHash(routeHash(route))).toEqual(route);
   }
-  // Switchy's old address lands on the agents.
   expect(parseHash("#/assistant")).toEqual({ page: "agents" });
   const s = reduce(empty, { t: "server", msg: { op: "agents", agents } });
   expect(s.agents.map((a) => a.id)).toEqual(["g0", "g1", "g2"]);
-  // A remote host's own agents never replace the hub's.
   expect(reduce(s, { t: "server", msg: { op: "agents", hostId: "box", agents: [] } }).agents.length).toBe(3);
 });
 
@@ -253,7 +234,6 @@ describe("agents that live on their host", () => {
     expect(relocated([agent("g7", "Far")], "h1~g7")).toBe("g7");
     expect(relocated([far, agent("h2~g7", "Far", { host: "h2" })], "g7")).toBeNull();
     expect(relocated([far], "g8")).toBeNull();
-    // The open page moves with it when the list changes, or when it is opened by its old id.
     let s = reduce(empty, { t: "server", msg: { op: "agents", agents: [agent("g7", "Far")] } });
     s = reduce(s, { t: "route", route: { page: "agent", id: "g7" } });
     s = reduce(s, { t: "server", msg: { op: "agents", agents: [far] } });
@@ -268,7 +248,6 @@ describe("agents that live on their host", () => {
     expect(keptNote(kept, [{ ...hosts[0], ownAgents: undefined }])).toBeNull();
     expect(keptNote(far, hosts)).toBeNull();
     expect(keptNote(agent("g6", "Here"), hosts)).toBeNull();
-    // A host that refused it for good: why, whatever its version.
     const refused = agent("g7", "On-call", { host: "h1", handOverError: "box runs On-call for another Mac, which keeps its record." });
     expect(keptNote(refused, [{ ...hosts[0], ownAgents: true }])).toBe("On-call could not move to box: box runs On-call for another Mac, which keeps its record.");
   });

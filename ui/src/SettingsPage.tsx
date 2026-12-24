@@ -11,8 +11,6 @@ import {
   type Choice,
 } from "./sessionDefaults";
 import { pickerEngines } from "./engines";
-// Settings: what this browser keeps for itself (notifications, which hosts
-// the sidebar lists), and Voice, whose language and model each host keeps.
 import { useNotifySetting } from "./notify";
 import { setHostShown, useHiddenHosts } from "./sidebarHosts";
 import { VoiceSettings } from "./VoiceSettings";

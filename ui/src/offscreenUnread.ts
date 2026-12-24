@@ -1,8 +1,3 @@
-// The sidebar's Unread pill, as Slack has it: shown only while an unread
-// row is scrolled out of the list's view, on the edge it is beyond, and a
-// click brings the nearest one into view. Rows mark themselves with the
-// `unread` class (App.tsx, SlackPage.tsx); this reads the rendered list, so
-// rows in folded sections or past "Show all" never count.
 import { useCallback, useEffect, useState, type RefObject } from "react";
 
 export const UNREAD_ROW = ".session-row.unread";
@@ -12,9 +7,6 @@ export interface Span {
   bottom: number;
 }
 
-/** Which unread rows lie outside the view: the index of the nearest one
- *  above and below it, or null. A row cut by the edge but at least half in
- *  view counts as seen. */
 export function offscreen(view: Span, rows: Span[]): { above: number | null; below: number | null } {
   let above: number | null = null;
   let below: number | null = null;
@@ -29,8 +21,6 @@ export function offscreen(view: Span, rows: Span[]): { above: number | null; bel
   return { above, below };
 }
 
-/** The list's off-screen unread rows, kept current as it scrolls, resizes
- *  or its rows change, and a way to scroll to the nearest in a direction. */
 export function useOffscreenUnread(list: RefObject<HTMLElement | null>) {
   const [edges, setEdges] = useState<{ above: boolean; below: boolean }>({ above: false, below: false });
   const rows = useCallback(() => [...(list.current?.querySelectorAll<HTMLElement>(UNREAD_ROW) ?? [])].filter((el) => el.offsetParent !== null), [list]);

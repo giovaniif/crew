@@ -40,7 +40,6 @@ test("an added server is a plain name and https address", () => {
   expect(newServerProblem("-x", "https://a.example")).toContain("Name");
   expect(newServerProblem("ok", "http://a.example")).toContain("https");
   expect(newServerProblem("ok", "https://a.example/a b")).toContain("https");
-  // A server on the host itself, for the connectors Crew holds.
   expect(newServerProblem("ok", "http://127.0.0.1:8080/mcp")).toContain("https");
   expect(newServerProblem("ok", "http://127.0.0.1:8080/mcp", true)).toBeNull();
   expect(newServerProblem("ok", "http://10.0.0.5:8080/mcp", true)).toContain("https");
@@ -66,7 +65,6 @@ test("one service per connector, however many accounts and sources list it", () 
   const linear = services[2];
   expect(linear.brand).toBe("linear");
   expect(linear.about).toBe("Issues, projects and cycles");
-  // A working listing wins over the same account's signed-out one.
   expect(entryFor(linear, claude)?.server.name).toBe("claude.ai Linear");
   expect(whereText(linear, [claude, codex, held])).toBe("2 of 3 accounts");
   expect(whereText(services[0], [claude, codex])).toBe("All 2 accounts");
@@ -99,12 +97,10 @@ test("connecting a service on an account: sign in, add first, open ChatGPT, or n
   ]);
   const by = (id: string) => services.find((x) => x.id === id)!;
   expect(targetFor(by("linear"), claude)).toEqual({ kind: "auth", account: claude, server: "plugin:linear:linear" });
-  // Not on Codex yet, and its address is known: added to Codex's config under the catalog's name.
   expect(targetFor(by("linear"), codex)).toEqual({ kind: "add", account: codex, server: "linear", url: "https://mcp.linear.app/mcp" });
   expect(targetFor(by("linear"), held)).toMatchObject({ kind: "add", server: "linear" });
   expect(targetFor(by("linear"), { ...work, signedOut: true })).toBeNull();
   expect(targetFor(by("github"), codex)).toMatchObject({ kind: "open", url: "https://chatgpt.com/apps/github" });
-  // GitHub has no address of its own, and a typed server has none known: nothing to add elsewhere.
   expect(targetFor(by("github"), claude)).toBeNull();
   expect(targetFor(by("mine"), claude)).toBeNull();
   expect(targetFor(by("gone"), claude)).toMatchObject({ kind: "retry" });
@@ -144,7 +140,6 @@ test("an agent's connectors: the default leaves Metabase out, a pick makes the l
   expect(toggleConnector(null, all, "metabase")).toEqual(["handoff", "metabase"]);
   expect(toggleConnector(null, all, "handoff")).toEqual([]);
   expect(toggleConnector(["handoff"], all, "handoff")).toEqual([]);
-  // One the account no longer lists stays visible, so a save keeps it knowingly.
   expect(pickableConnectors(servers, ["gone"])).toContain("gone");
   expect(connectorOn([], "handoff")).toBe(false);
 });

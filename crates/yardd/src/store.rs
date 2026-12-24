@@ -1,20 +1,3 @@
-//! Sessions on disk: one SQLite file, `yard.db`, in the data directory.
-//!
-//! Writes go through a channel to one writer thread that batches them into
-//! transactions, so emitting an event never waits on the disk. A crash can
-//! lose the last few milliseconds of writes.
-//!
-//! Streamed deltas are saved too, marked transient, and dropped when their
-//! turn ends (the final `assistant_message` carries the full text): a yardd
-//! restarted mid-turn shows the text streamed so far, and finishes it.
-//!
-//! The `live` table holds what yardd needs to pick its running processes up
-//! again after a restart (see `kept`): how far each process's output was
-//! handled, and the protocol state that was only in memory. A line of an
-//! engine's output is handled inside `line`: everything it wrote and its end
-//! offset land in the same transaction, so after a crash a line is either
-//! handled and saved, or replayed.
-
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -28,7 +11,6 @@ use serde_json::Value;
 
 use crate::state::Meta;
 
-/// `$YARD_DATA_DIR`, else `~/.yard`.
 pub fn data_dir() -> PathBuf {
     match std::env::var("YARD_DATA_DIR") {
         Ok(dir) if !dir.is_empty() => PathBuf::from(dir),
@@ -36,7 +18,6 @@ pub fn data_dir() -> PathBuf {
     }
 }
 
-/// A session as read back at startup.
 pub struct Loaded {
     pub meta: Meta,
     pub engine_ref: Option<String>,
@@ -46,16 +27,12 @@ pub struct Loaded {
 enum Op {
     Meta(Meta),
     EngineRef(String, String),
-    /// An event, and whether it is a streamed delta.
     Event(String, Value, bool),
-    /// The session's turn ended: its deltas are no longer needed.
     DropTransient(String),
     Delete(String),
     Live(String, Option<Value>),
     LivePrefix(String),
-    /// A line of a process's output is being handled ...
     Begin,
-    /// ... and was: its process and end offset.
     End(Option<(String, u64)>),
     Flush(mpsc::Sender<()>),
 }
@@ -88,18 +65,15 @@ const SCHEMA: &str = "
     );
 ";
 
-/// A session whose turn may still be going on keeps its deltas.
 fn mid_turn(status: &str) -> bool {
     matches!(status, "running" | "needs_approval")
 }
 
-/// Open (or create) the database, read every session back, and start the writer.
 pub fn open(dir: &Path) -> Result<(Store, Vec<Loaded>)> {
     std::fs::create_dir_all(dir).with_context(|| format!("could not create {}", dir.display()))?;
     let path = dir.join("yard.db");
     let conn = Connection::open(&path).with_context(|| format!("could not open {}", path.display()))?;
     conn.execute_batch(SCHEMA)?;
-    // Databases from before transient deltas.
     let has_transient = conn
         .prepare("SELECT 1 FROM pragma_table_info('events') WHERE name = 'transient'")?
         .exists([])?;
@@ -143,7 +117,6 @@ fn load(conn: &Connection) -> Result<Vec<Loaded>> {
             }
         }
     }
-    // Deltas of turns that ended (in a crash before they were dropped).
     for s in sessions.iter().filter(|s| !mid_turn(&s.meta.status)) {
         conn.execute("DELETE FROM events WHERE session_id = ?1 AND transient = 1", [&s.meta.id])?;
     }
@@ -182,8 +155,6 @@ fn writer(mut conn: Connection, rx: mpsc::Receiver<Op>, acker: Acker) {
                     count(&op, &mut open);
                     batch.push(op);
                 }
-                // A line being handled is saved whole: wait for its end
-                // (handling is quick; a stuck one does not hold the rest).
                 Err(_) if open > 0 => match rx.recv_timeout(Duration::from_secs(1)) {
                     Ok(op) => {
                         count(&op, &mut open);
@@ -261,7 +232,6 @@ fn write(conn: &mut Connection, batch: Vec<Op>, flushed: &mut Vec<mpsc::Sender<(
             Op::Flush(done) => flushed.push(done),
         }
     }
-    // One offset per process per batch: the last line handled.
     for (proc, offset) in acks.iter() {
         txn.execute(
             "INSERT INTO live (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -272,7 +242,6 @@ fn write(conn: &mut Connection, batch: Vec<Op>, flushed: &mut Vec<mpsc::Sender<(
     Ok(())
 }
 
-/// Held while a line of a process's output is handled (see `kept`).
 pub struct LineGuard {
     tx: mpsc::Sender<Op>,
     end: Option<(String, u64)>,
@@ -305,9 +274,6 @@ impl Store {
         let _ = self.tx.send(Op::Delete(sid.to_string()));
     }
 
-    /// Keep (or with None, drop) a value for the next yardd. Keys: `p:<process>:…`
-    /// for a kept process (dropped with it), `s:<session>:…` for a session
-    /// (dropped with it), anything else for yardd itself.
     pub fn live(&self, key: &str, value: Option<Value>) {
         let _ = self.tx.send(Op::Live(key.to_string(), value));
     }
@@ -316,24 +282,19 @@ impl Store {
         let _ = self.tx.send(Op::LivePrefix(prefix.to_string()));
     }
 
-    /// What the `live` table held at startup. Taken once.
     pub fn take_live(&self) -> HashMap<String, Value> {
         self.live.lock().unwrap().take().unwrap_or_default()
     }
 
-    /// Handle a line of a process's output that ends at `end` while the
-    /// guard lives: see the module comment.
     pub fn line(&self, proc: &str, end: u64) -> LineGuard {
         let _ = self.tx.send(Op::Begin);
         LineGuard { tx: self.tx.clone(), end: Some((proc.to_string(), end)) }
     }
 
-    /// Told after each commit which offsets are saved, to pass on to the keeper.
     pub fn set_acker(&self, ack: Box<dyn Fn(&str, u64) + Send>) {
         *self.acker.lock().unwrap() = Some(ack);
     }
 
-    /// Wait until everything sent so far is on disk, or the timeout passes.
     pub fn flush(&self, timeout: Duration) {
         let (done, wait) = mpsc::channel();
         if self.tx.send(Op::Flush(done)).is_ok() {

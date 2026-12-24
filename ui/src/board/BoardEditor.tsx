@@ -58,7 +58,6 @@ export function BoardEditor({ board, layout, artifact, edit, actions, readOnly, 
     return () => observer.disconnect();
   }, []);
 
-  // Layout bounds already include group frames, edge labels, and outer padding.
   const scale = Math.min(1, size.width / bounds.width, size.height / bounds.height);
   const initial: Camera = {
     x: bounds.x + (bounds.width - size.width / scale) / 2,

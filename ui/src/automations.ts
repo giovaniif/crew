@@ -1,4 +1,3 @@
-// Words for automations: schedules, next and last run, and which sessions are runs.
 import type { Automation, AutomationWindow, Engine, LastRun, Schedule, SessionMeta } from "./protocol";
 import { duration } from "./thread";
 import { ENGINE_NAME } from "./engines";
@@ -16,7 +15,6 @@ export function describeSchedule(s: Schedule, window?: AutomationWindow | null):
   return `${schedule} · ${window.start}–${window.end}${days ? `, ${days}` : ""}`;
 }
 
-/** Consecutive start days read as a range; Sunday comes last in the week. */
 function describeWindowDays(days: number[]): string {
   const sorted = [1, 2, 3, 4, 5, 6, 0].filter((d) => days.includes(d));
   const groups: string[] = [];
@@ -44,7 +42,6 @@ function describeBaseSchedule(s: Schedule): string {
   }
 }
 
-/** Why a schedule cannot be saved, or null. */
 export function scheduleProblem(s: Schedule, window?: AutomationWindow | null): string | null {
   const problem = baseScheduleProblem(s);
   if (problem || !window) return problem;
@@ -75,7 +72,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const clock = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
-/** When the next run is due, relative when close and by day and time when not. */
 export function describeNext(next: number | null | undefined, enabled: boolean, now: number): string {
   if (!enabled || next == null) return "off";
   const diff = next - now;
@@ -109,8 +105,6 @@ export function describeLast(last: LastRun | null | undefined, now: number): str
   return last.outcome === "started" ? ago(last.at, now) : `${last.outcome} ${ago(last.at, now)}`;
 }
 
-/** A run by when it started: the time today, the day this week, the date before that.
- *  Its title would only repeat the automation's name. */
 export function runTime(at: number, now: number): string {
   const when = new Date(at);
   const days = Math.round((dayStart(new Date(now)) - dayStart(when)) / (24 * HOUR));
@@ -141,56 +135,38 @@ export function runOutcome(s: SessionMeta): RunOutcome {
 
 const isLive = (s: SessionMeta) => s.status === "running" || s.status === "needs_approval" || s.status === "queued";
 
-/** How long a run ran, or has run so far. Runs saved before yardd kept
- *  `finishedAt` fall back to their last change. */
 export function runTook(s: SessionMeta, now: number): number {
   return Math.max(0, (isLive(s) ? now : s.finishedAt ?? s.updatedAt) - s.createdAt);
 }
 
-/**
- * What a run's title adds after the automation's name, such as the pull
- * request a `Loop verify #161 · <date>` run was started for; "" for a plain
- * `<name> · <date>` run.
- */
 export function runTag(s: SessionMeta, name: string): string {
   const head = s.title.split(" · ")[0];
   return head.startsWith(`${name} `) ? head.slice(name.length + 1).trim() : "";
 }
 
-/** A run by its start time, plus its tag when it has one: `04:38 #161`. */
 export const runLabel = (s: SessionMeta, name: string, now: number): string => [runTime(s.createdAt, now), runTag(s, name)].filter(Boolean).join(" ");
 
 export const runSummary = (s: SessionMeta, now: number, name = ""): string =>
   `${name ? runLabel(s, name, now) : runTime(s.createdAt, now)} · ${duration(runTook(s, now))} · ${RUN_LABEL[runOutcome(s)]}`;
 
-/** The newest `max` runs, oldest first, so the newest sits at the right end of the strip. */
 export const stripRuns = (runs: SessionMeta[], max: number): SessionMeta[] => runs.slice(0, max).reverse();
 
 export function scheduleLine(a: Automation, now: number): string {
   return scheduleParts(a, now).join(" · ");
 }
 
-/** The line's two halves: the schedule, and when it runs next. A card cuts the
- *  first when the line is too long, never the second: the next run is what changes. */
 export function scheduleParts(a: Automation, now: number): [string, string] {
-  // A manual automation has no next run: it runs when someone (or a script) starts it.
   if (a.schedule.kind === "manual") return ["Manual", a.enabled ? "runs when started" : "off"];
   const next = a.enabled && a.nextRun != null ? `next ${describeNext(a.nextRun, true, now)}` : "off";
   return [describeSchedule(a.schedule, a.window), next];
 }
 
-/** yardd's skip reasons, cut to what fits a card's line; the tooltip keeps the whole one. */
 function shortReason(reason: string): string {
   if (reason.startsWith("the previous run is still going")) return "previous run busy";
   const usage = reason.match(/^\S+ (5-hour|weekly|monthly|billing-period) usage (\d+%) is above/);
   return usage ? `${usage[1]} usage ${usage[2]}` : reason;
 }
 
-/** Which usage limits can skip a run of an engine, and the form's words for
- *  them. yardd reads the same figures (`automations::usage_reason`): Grok has
- *  one credit allowance and no 5-hour window; OpenCode Go and Antigravity are
- *  display-only.
- *  `reported`: the host has the engine's usage figures. */
 export function usageCaps(engine: Engine, reported: boolean): { fiveHour: boolean; week: boolean; weekLabel: string; note: string } {
   const name = ENGINE_NAME[engine];
   if (engine === "opencode") return { fiveHour: false, week: false, weekLabel: "When weekly usage is above", note: "OpenCode Go usage is shown in the bottom bar. Scheduled runs do not use it." };
@@ -214,16 +190,12 @@ export function usageCaps(engine: Engine, reported: boolean): { fiveHour: boolea
 }
 
 export interface CardStatus {
-  /** live and approval: a run is going; ok, warn, bad and quiet: how the last one went. */
   tone: "live" | "approval" | "ok" | "warn" | "bad" | "quiet";
   text: string;
-  /** The whole story, for the tooltip. */
   title: string;
-  /** The run the line opens, if it has one. */
   runId: string | null;
 }
 
-/** The one line a card leads with: a run going now, else how the last one went. `runs` newest first. */
 export function cardStatus(a: Automation, runs: SessionMeta[], now: number): CardStatus {
   const live = runs.find(isLive);
   if (live) {
@@ -241,7 +213,6 @@ export function cardStatus(a: Automation, runs: SessionMeta[], now: number): Car
     }
     return { tone: "bad", text: `Failed · ${last.reason ?? "could not start"}`, title: `Failed ${when}: ${last.reason ?? "could not start"}`, runId: null };
   }
-  // A remote run's session id carries its host prefix; the saved one may not.
   const sid = last?.sessionId;
   const run = sid ? runs.find((s) => s.id === sid || s.id.endsWith(`~${sid}`)) : runs[0];
   if (!run) {
@@ -256,21 +227,16 @@ export function cardStatus(a: Automation, runs: SessionMeta[], now: number): Car
   return { tone: "ok", text: `Last: ${facts}`, title, runId: run.id };
 }
 
-/** An automation's runs on its host, newest first. Session ids on a remote host carry its prefix, so match on `host` too. */
 export function runsOf(sessions: Record<string, SessionMeta>, host: string, automation: string): SessionMeta[] {
   return Object.values(sessions)
     .filter((s) => s.automation === automation && (s.host || "local") === host)
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/** The sidebar Automations button's dot. Runs stay out of the sidebar, so a
- *  run waiting for approval must outrank one that is only working: this dot is
- *  the only sign there that it waits for the user. */
 export function runsAttention(runs: SessionMeta[]): "approval" | "working" | null {
   if (runs.some((s) => s.status === "needs_approval")) return "approval";
   if (runs.some((s) => s.status === "running")) return "working";
   return null;
 }
 
-/** Runs live on the Automations page; pinning one brings it back to the list. */
 export const hiddenFromSidebar = (s: SessionMeta): boolean => !!s.automation && !s.pinned;

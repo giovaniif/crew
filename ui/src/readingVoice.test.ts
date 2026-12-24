@@ -21,7 +21,6 @@ describe("reading voices", () => {
 
   test("the chosen voice reads in its own language, else the chosen language does", () => {
     expect(readingFor(voices, { voice: "uri:Luciana", lang: "pt" })).toEqual({ voice: voices[2], lang: "pt-BR" });
-    // A voice the browser no longer has: the language still holds.
     expect(readingFor(voices, { voice: "uri:Gone", lang: "pt" })).toEqual({ lang: "pt" });
     expect(readingFor(voices, { lang: "auto" })).toEqual({});
     expect(readingFor(voices, {})).toEqual({});

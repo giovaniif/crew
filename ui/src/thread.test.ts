@@ -150,7 +150,6 @@ describe("layout", () => {
     expect(shape(rows)).toEqual(["user", "assistant", "stopped"]);
     const mark = rows[2];
     expect(mark.type === "stopped" && mark.ms).toBe(4_000);
-    // A completed turn and a turn still running get no mark.
     const done = fold([
       { type: "user_message", text: "hi" },
       { type: "turn_started", at: 1_000 },
@@ -332,7 +331,6 @@ describe("handoffLinks", () => {
       { type: "note", text: "Handed off to Claude.", session: "s2" },
       { type: "note", text: "Handed off to Claude.", session: "s3" },
     ]);
-    // s2 is gone: its note gets no link and does not take s3's.
     expect(handoffLinks(items, src, { s1: src, s3: second })).toEqual({ [items[1].key]: "s3" });
   });
 
@@ -403,7 +401,6 @@ describe("toolLabel", () => {
 
 describe("stillPinned", () => {
   test("a scroll the browser makes for growing content keeps the thread pinned", () => {
-    // A diagram image got its height: scrollTop moved down, 366 px from the bottom.
     expect(stillPinned(true, 183, 286, 366)).toBe(true);
   });
   test("scrolling up unpins, and reaching the bottom pins again", () => {
@@ -461,7 +458,6 @@ describe("a connect card", () => {
     const items = fold(asked);
     expect(items.find((it) => it.kind === "connector")).toMatchObject({ requestId: "r1", service: "Linear", reason: "To read ENG-412" });
     expect(shape(layout(items, false))).toEqual(["user", "fold(1 other step)", "assistant", "connector"]);
-    // While the turn still runs it is already last.
     expect(shape(layout(fold(asked.slice(0, 5)), true))).toEqual(["user", "work(1,live)", "connector"]);
   });
 
@@ -476,7 +472,6 @@ describe("a connect card", () => {
     ]);
     expect(items.find((it) => it.kind === "connector")).toMatchObject({ outcome: "connected" });
     expect(shape(layout(items, false))).toEqual(["user", "fold(1 other step)", "assistant", "connector", "user", "assistant"]);
-    // Another request's answer leaves this one open.
     expect(fold([...asked, { type: "connector_resolved", requestId: "other", outcome: "skipped" }]).find((it) => it.kind === "connector")).not.toHaveProperty("outcome");
   });
 });
@@ -553,8 +548,6 @@ describe("tool activity helpers", () => {
     });
     expect(liveStatus([sub])).toMatchObject({ label: "Running subagent", detail: "survey repo · README.md", category: "subagent" });
 
-    // Parallel tools where a later one finishes before an earlier still-running one:
-    // keep surfacing the active running step instead of prematurely saying "Putting it together…".
     expect(liveStatus([sub, doneCmd])).toMatchObject({ label: "Running subagent", detail: "survey repo · README.md", category: "subagent" });
 
     expect(activeToolVerb(mkTool({ toolKind: "read" }))).toBe("Reading");

@@ -1,13 +1,3 @@
-//! Automations: prompts that start a session on a schedule.
-//!
-//! An automation is saved in `automations.json` in the data dir (like
-//! `hosts.json`). A scheduler task fires the due ones; a run is an ordinary
-//! `session.create` in a fresh worktree whose metadata carries the
-//! automation's id. Each host runs its own automations; the hub only routes
-//! the ops (see `remote::route`). A run started with `automation.run` may
-//! carry its own prompt and a title suffix: the per-PR agent loops are one
-//! manual automation each, with a prompt per pull request.
-
 use std::{
     path::PathBuf,
     sync::{Arc, Mutex},
@@ -23,27 +13,18 @@ use tokio::sync::mpsc;
 use crate::state::{now_ms, App, PERMISSIONS};
 
 const DEFAULT_TICK_MS: u64 = 15_000;
-/// A per-run prompt. The UI's composer has no cap; this only keeps a runaway
-/// script from writing megabytes into a session's first event.
 const MAX_RUN_PROMPT: usize = 200_000;
-/// A run's title suffix (`#161`), in characters.
 const MAX_RUN_TITLE: usize = 80;
 
-/// When an automation runs, in the host's local time zone.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Schedule {
-    /// Every `every` minutes or hours (`unit`), counted from the last slot.
     Interval { every: u32, unit: String },
-    /// Every day at `time` (`HH:MM`).
     Daily { time: String },
-    /// Every week on `day` (0 = Sunday) at `time`.
     Weekly { day: u8, time: String },
-    /// Never on its own: only Run now or `automation.run` start a run.
     Manual,
 }
 
-/// An interval's active hours. Days name the local date the window starts.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Window {
     pub start: String,
@@ -79,8 +60,6 @@ impl Window {
         let start = parse_time(&self.start).ok()?;
         let end = parse_time(&self.end).ok()?;
         let mut spans = Vec::new();
-        // Yesterday owns the after-midnight part of a wrapping window.
-        // Eight more days cover any selected weekday and a DST gap.
         for offset in -1..=8 {
             let date = today + chrono::Duration::days(offset);
             if self.days.as_ref().is_some_and(|days| !days.contains(&(date.weekday().num_days_from_sunday() as u8))) {
@@ -103,10 +82,8 @@ impl Window {
 #[serde(rename_all = "camelCase")]
 pub struct LastRun {
     pub at: u64,
-    /// `started`, `skipped` or `failed`.
     pub outcome: String,
     pub session_id: Option<String>,
-    /// Why it was skipped or failed.
     pub reason: Option<String>,
 }
 
@@ -122,7 +99,6 @@ pub struct Automation {
     pub effort: String,
     #[serde(default = "default_permission")]
     pub permission: String,
-    /// The branch runs are cut from; empty is the repository's default branch.
     #[serde(default)]
     pub base: String,
     pub schedule: Schedule,
@@ -130,24 +106,18 @@ pub struct Automation {
     pub window: Option<Window>,
     #[serde(default = "yes")]
     pub skip_while_running: bool,
-    /// Skip a scheduled run while the engine's 5-hour usage is above this percentage.
     #[serde(default)]
     pub max_five_hour: Option<f64>,
-    /// The same for the weekly window; for Grok, its credit allowance for the billing period.
     #[serde(default)]
     pub max_week: Option<f64>,
     #[serde(default = "yes")]
     pub enabled: bool,
     #[serde(default)]
     pub created_at: u64,
-    /// When the next run is due; `None` while disabled. A missed run fires
-    /// once, inside the active window when one is set.
     #[serde(default)]
     pub next_run: Option<u64>,
     #[serde(default)]
     pub last_run: Option<LastRun>,
-    /// The MCP servers (connectors) its runs get. Missing: the account's
-    /// servers but `scope::DENIED_BY_DEFAULT` (see `scope`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mcp: Option<Vec<String>>,
 }
@@ -195,10 +165,6 @@ impl Schedule {
     }
 }
 
-/// The first run strictly after `from` (epoch ms), in `tz`. Windowed intervals
-/// align wall-clock slots to each window's start. A daily or weekly
-/// time that does not exist that day (a daylight saving gap) runs an hour
-/// later; one that happens twice runs the first time.
 pub fn next_after<Tz: TimeZone>(schedule: &Schedule, window: Option<&Window>, from: u64, tz: &Tz) -> Option<u64> {
     if let Some(window) = window {
         window.validate(schedule).ok()?;
@@ -242,7 +208,6 @@ pub fn next_after<Tz: TimeZone>(schedule: &Schedule, window: Option<&Window>, fr
 
 fn next_at<Tz: TimeZone>(from: u64, tz: &Tz, time: NaiveTime, day: Option<u8>) -> Option<u64> {
     let today = tz.timestamp_millis_opt(i64::try_from(from).ok()?).single()?.date_naive();
-    // Eight days cover a weekly slot plus a gap day.
     for offset in 0..=8 {
         let date = today + chrono::Days::new(offset);
         if day.is_some_and(|d| date.weekday().num_days_from_sunday() != u32::from(d)) {
@@ -263,22 +228,12 @@ fn local_ms<Tz: TimeZone>(naive: NaiveDateTime, tz: &Tz) -> Option<u64> {
     u64::try_from(local.timestamp_millis()).ok()
 }
 
-/// Why a run should not start on usage grounds, from yardd's usage figures.
-/// Claude and Grok report fractions, Codex percentages. A window that has
-/// already reset is stale (yardd refreshes usage only now and then), not a
-/// reason. OpenCode, Gemini and Antigravity report no limits, so nothing skips their runs:
-/// another engine's figures are not theirs.
 pub fn usage_reason(usage: &Value, engine: &str, five: Option<f64>, week: Option<f64>, now_secs: u64) -> Option<String> {
-    // Grok's period end is seconds with a fraction.
     let live = |reset: &Value| reset.as_f64().map_or(true, |r| now_secs as f64 <= r);
-    // The long window's name in the reason: Grok's allowance is weekly, monthly
-    // or for a billing period, all read by the weekly limit.
     let mut long = "weekly";
     let (name, five_used, week_used) = match engine {
         "codex" => {
             let u = &usage["codex"];
-            // A window says how long it is; the main limit of a Pro account is
-            // a single week. Without a length, primary is the 5-hour one.
             let windows = [&u["primary"], &u["secondary"]];
             let length = |w: &Value| w["windowDurationMins"].as_u64();
             let is_week = |w: &Value, i: usize| length(w).map_or(i == 1, |m| m >= 7 * 24 * 60);
@@ -293,9 +248,6 @@ pub fn usage_reason(usage: &Value, engine: &str, five: Option<f64>, week: Option
         }
         "claude" => {
             let u = &usage["claude"];
-            // The sidecar reports one entry per window (`windows.five_hour`, `windows.seven_day`),
-            // each a fraction with its own reset; `fiveHour`/`sevenDay` is the older flat shape.
-            // The flat shape's one `resetsAt` is the 5-hour window's.
             let window = |name: &str, flat: Option<f64>| {
                 let w = &u["windows"][name];
                 match w["utilization"].as_f64() {
@@ -308,7 +260,6 @@ pub fn usage_reason(usage: &Value, engine: &str, five: Option<f64>, week: Option
             ("Claude", five, window("seven_day", u["sevenDay"].as_f64()))
         }
         "grok" => {
-            // One window for the billing period (`usage::grok_from_billing`); no 5-hour one.
             let windows = &usage["grok"]["windows"];
             let found = [("week", "weekly"), ("month", "monthly"), ("period", "billing-period")]
                 .into_iter()
@@ -344,7 +295,6 @@ impl Automations {
         let file = dir.join("automations.json");
         let list = match std::fs::read_to_string(&file) {
             Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
-                // Keep the unreadable file for the user instead of overwriting it.
                 eprintln!("yardd: {} is unreadable ({e}); starting with no automations", file.display());
                 let _ = std::fs::rename(&file, file.with_extension("json.bad"));
                 Vec::new()
@@ -376,7 +326,6 @@ impl Automations {
         }
     }
 
-    /// Change one automation and save. `None` when it does not exist.
     fn update<R>(&self, id: &str, f: impl FnOnce(&mut Automation) -> R) -> Option<R> {
         let mut list = self.list.lock().unwrap();
         let out = f(list.iter_mut().find(|a| a.id == id)?);
@@ -384,9 +333,6 @@ impl Automations {
         Some(out)
     }
 
-    /// Enabled automations that are due: each is moved to its next slot after
-    /// `now` before it is returned, so a backlog fires once and a slow run
-    /// does not fire again on the next tick.
     fn take_due<Tz: TimeZone>(&self, now: u64, tz: &Tz) -> (Vec<String>, bool) {
         let mut list = self.list.lock().unwrap();
         let mut due = Vec::new();
@@ -411,8 +357,6 @@ fn broadcast(app: &App) {
     app.broadcast(json!({ "op": "automations", "automations": app.automations.list() }));
 }
 
-/// Create or change an automation from the UI's fields. An id means a change:
-/// fields not sent keep their value, so a switch can send `{ id, enabled }`.
 fn save(app: &App, input: &Value) -> Result<Automation> {
     let obj = input.as_object().context("missing `automation`")?;
     let existing = match input["id"].as_str() {
@@ -427,12 +371,10 @@ fn save(app: &App, input: &Value) -> Result<Automation> {
                     bail!("missing `{key}`");
                 }
             }
-            // A new automation gets no connectors until the owner picks some.
             json!({ "id": app.id("a"), "createdAt": now_ms(), "mcp": [] })
         }
     };
     for (k, v) in obj {
-        // yardd owns these.
         if !["id", "createdAt", "nextRun", "lastRun"].contains(&k.as_str()) {
             merged[k] = v.clone();
         }
@@ -509,7 +451,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             if !removed {
                 bail!("no such automation");
             }
-            // Its runs stay, as ordinary sessions (archived ones in Archived).
             let runs: Vec<String> = app
                 .sessions
                 .lock()
@@ -525,7 +466,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         }
         "automation.run" => {
             let id = msg["id"].as_str().context("missing `id`")?;
-            // Run now ignores the skip rules; a scheduled-style run keeps them.
             let force = msg["force"].as_bool().unwrap_or(false);
             let over = RunOverride::from_msg(msg)?;
             let last = fire(app, id, force, &over).await?;
@@ -542,12 +482,9 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     Ok(())
 }
 
-/// What one `automation.run` may change for its run only.
 #[derive(Default)]
 struct RunOverride {
-    /// Replaces the saved prompt.
     prompt: Option<String>,
-    /// Goes after the name in the title: `Loop verify #161 · <date>`.
     title: Option<String>,
 }
 
@@ -583,8 +520,6 @@ impl RunOverride {
     }
 }
 
-/// Start one run, or record why not. The result is also saved as the
-/// automation's last run.
 async fn fire(app: &Arc<App>, id: &str, force: bool, over: &RunOverride) -> Result<LastRun> {
     let a = app.automations.get(id).context("no such automation")?;
     let last = match run(app, &a, force, over).await {
@@ -597,7 +532,6 @@ async fn fire(app: &Arc<App>, id: &str, force: bool, over: &RunOverride) -> Resu
     Ok(last)
 }
 
-/// `Ok(Err(reason))` is a skip; `Err` is a run that could not start.
 async fn run(app: &Arc<App>, a: &Automation, force: bool, over: &RunOverride) -> Result<std::result::Result<String, String>> {
     if !force {
         if a.skip_while_running {
@@ -638,7 +572,6 @@ async fn run(app: &Arc<App>, a: &Automation, force: bool, over: &RunOverride) ->
     Ok(Ok(sid))
 }
 
-/// The scheduler: fires due automations, each in its own task.
 pub async fn run_scheduler(app: Arc<App>) {
     let tick = std::env::var("YARD_AUTOMATION_TICK_MS")
         .ok()
@@ -685,7 +618,6 @@ mod tests {
     #[test]
     fn daily_is_the_next_time_strictly_after_now() {
         let utc = Utc;
-        // 2026-11-16 is a Monday.
         assert_eq!(next_after(&daily("09:30"), None, at(&utc, 2026, 11, 16, 8, 0), &utc), Some(at(&utc, 2026, 11, 16, 9, 30)));
         assert_eq!(next_after(&daily("09:30"), None, at(&utc, 2026, 11, 16, 9, 30), &utc), Some(at(&utc, 2026, 11, 17, 9, 30)));
         assert_eq!(next_after(&daily("09:30"), None, at(&utc, 2026, 11, 16, 23, 59), &utc), Some(at(&utc, 2026, 11, 17, 9, 30)));
@@ -694,14 +626,13 @@ mod tests {
 
     #[test]
     fn the_time_zone_decides_what_9_30_means() {
-        let tz = FixedOffset::west_opt(3 * 3600).unwrap(); // UTC-3
-        let from = at(&Utc, 2026, 11, 16, 11, 0); // 08:00 local
+        let tz = FixedOffset::west_opt(3 * 3600).unwrap();
+        let from = at(&Utc, 2026, 11, 16, 11, 0);
         assert_eq!(next_after(&daily("09:30"), None, from, &tz), Some(at(&Utc, 2026, 11, 16, 12, 30)));
-        let after = at(&Utc, 2026, 11, 16, 13, 0); // 10:00 local: tomorrow
+        let after = at(&Utc, 2026, 11, 16, 13, 0);
         assert_eq!(next_after(&daily("09:30"), None, after, &tz), Some(at(&Utc, 2026, 11, 17, 12, 30)));
-        // Late evening UTC is already the next day in UTC+9.
         let east = FixedOffset::east_opt(9 * 3600).unwrap();
-        let from = at(&Utc, 2026, 11, 16, 20, 0); // 05:00 on the 17th local
+        let from = at(&Utc, 2026, 11, 16, 20, 0);
         assert_eq!(next_after(&daily("09:30"), None, from, &east), Some(at(&east, 2026, 11, 17, 9, 30)));
     }
 
@@ -709,7 +640,7 @@ mod tests {
     fn weekly_waits_for_its_day() {
         let utc = Utc;
         let monday = |d| Schedule::Weekly { day: d, time: "08:00".into() };
-        let from = at(&utc, 2026, 11, 16, 9, 0); // Monday 09:00
+        let from = at(&utc, 2026, 11, 16, 9, 0);
         assert_eq!(next_after(&monday(1), None, from, &utc), Some(at(&utc, 2026, 11, 23, 8, 0)), "this Monday's slot is past");
         assert_eq!(next_after(&monday(1), None, at(&utc, 2026, 11, 16, 7, 0), &utc), Some(at(&utc, 2026, 11, 16, 8, 0)));
         assert_eq!(next_after(&monday(0), None, from, &utc), Some(at(&utc, 2026, 11, 22, 8, 0)), "Sunday");
@@ -766,7 +697,6 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let store = Automations::load(dir.clone());
         let now = now_ms();
-        // Ten slots overdue.
         *store.list.lock().unwrap() = vec![sample(Some(now - 10 * 60 * 60_000), 60), {
             let mut off = sample(Some(now - 1000), 1);
             off.id = "off".into();
@@ -777,7 +707,6 @@ mod tests {
         let next = store.get("a1").unwrap().next_run.unwrap();
         assert!(next > now && next <= now + 60 * 60_000 + 1000, "{next}");
         assert!(store.take_due(now + 1000, &Utc).0.is_empty(), "not again on the next tick");
-        // It was saved: a new load sees the moved slot.
         assert_eq!(Automations::load(dir.clone()).get("a1").unwrap().next_run, Some(next));
         std::fs::remove_dir_all(dir).ok();
     }
@@ -810,7 +739,6 @@ mod tests {
     fn friday_owns_its_saturday_morning_and_ninety_minutes_stay_aligned() {
         let night = window("21:00", "09:00", Some(vec![5]));
         let s = Schedule::Interval { every: 90, unit: "minutes".into() };
-        // Friday November 20: the eight slots stop at 07:30 Saturday.
         let mut from = at(&Utc, 2026, 11, 20, 14, 0);
         for (d, h, m) in [(20,21,0),(20,22,30),(21,0,0),(21,1,30),(21,3,0),(21,4,30),(21,6,0),(21,7,30),(27,21,0)] {
             let next = next_after(&s, Some(&night), from, &Utc).unwrap();
@@ -860,8 +788,6 @@ mod tests {
 
     #[test]
     fn window_dst_uses_local_gap_and_fold_policy() {
-        // Use the system's DST zone in a child: changing TZ in this parallel
-        // test process would race every other user of chrono::Local.
         const CHILD: &str = "YARD_WINDOW_DST_CHILD";
         if std::env::var_os(CHILD).is_none() {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
@@ -872,11 +798,8 @@ mod tests {
         }
         let s = Schedule::Interval { every: 1, unit: "hours".into() };
         let night = window("21:00", "09:00", None);
-        // Spring: 01:00 EST's next slot is 03:00 EDT (02:00 shifts an hour).
         let spring = at(&Utc, 2026, 3, 8, 6, 0);
         assert_eq!(next_after(&s, Some(&night), spring, &Local), Some(at(&Utc, 2026, 3, 8, 7, 0)));
-        // Fall: resolve the repeated hour exactly as next_at does, once.
-        // Do not assume the order chrono::Local returns ambiguous offsets in.
         let before_fold = at(&Utc, 2026, 11, 1, 4, 0);
         let fold_slot = next_after(&daily("01:00"), None, before_fold, &Local).unwrap();
         assert_eq!(next_after(&s, Some(&night), before_fold, &Local), Some(fold_slot));
@@ -896,7 +819,6 @@ mod tests {
         assert_eq!(usage_reason(&usage, "codex", Some(70.0), Some(50.0), 1000), None);
         assert_eq!(usage_reason(&usage, "codex", None, None, 1000), None, "no limit, no skip");
         assert!(usage_reason(&usage, "claude", Some(70.0), None, 1000).unwrap().contains("Claude 5-hour usage 71%"));
-        // The 5-hour window has reset since the figure was taken: stale, not a reason.
         assert_eq!(usage_reason(&usage, "claude", Some(70.0), None, 3000), None);
         assert_eq!(usage_reason(&usage, "codex", Some(60.0), None, 3000), None);
         assert_eq!(usage_reason(&json!({}), "codex", Some(1.0), Some(1.0), 1000), None, "unknown usage does not skip");
@@ -904,7 +826,6 @@ mod tests {
 
     #[test]
     fn claude_limits_read_the_sidecars_windows() {
-        // The shape the sidecar reports (src/usage.ts, mergeUsage): one entry per window.
         let usage = json!({
             "claude": { "status": "allowed", "windows": {
                 "five_hour": { "utilization": 0.47, "resetsAt": 2000 },
@@ -914,7 +835,6 @@ mod tests {
         assert!(usage_reason(&usage, "claude", Some(10.0), None, 1000).unwrap().contains("Claude 5-hour usage 47%"));
         assert!(usage_reason(&usage, "claude", Some(50.0), Some(80.0), 1000).unwrap().contains("Claude weekly usage 81%"));
         assert_eq!(usage_reason(&usage, "claude", Some(50.0), Some(90.0), 1000), None);
-        // Each window carries its own reset: past it, that figure is stale.
         assert_eq!(usage_reason(&usage, "claude", Some(10.0), None, 3000), None);
         assert_eq!(usage_reason(&usage, "claude", None, Some(80.0), 9500), None);
         assert!(usage_reason(&usage, "claude", None, Some(80.0), 3000).is_some(), "the week has not reset yet");
@@ -922,23 +842,17 @@ mod tests {
 
     #[test]
     fn grok_limits_read_its_credit_allowance() {
-        // The shape `usage::grok_from_billing` stores: one window for the billing period.
         let usage = json!({
             "claude": { "windows": { "five_hour": { "utilization": 0.9, "resetsAt": 9000 }, "seven_day": { "utilization": 0.9, "resetsAt": 9000 } } },
             "grok": { "windows": { "week": { "utilization": 0.23, "resetsAt": 5000, "label": "Week" } } },
         });
-        // Claude's figures are not Grok's.
         assert_eq!(usage_reason(&usage, "grok", Some(50.0), Some(50.0), 1000), None);
         assert_eq!(usage_reason(&usage, "grok", None, Some(20.0), 1000).as_deref(), Some("Grok weekly usage 23% is above 20%"));
-        // Grok has no 5-hour window: that limit cannot apply.
         assert_eq!(usage_reason(&usage, "grok", Some(1.0), None, 1000), None);
-        // Past the period's end the figure is stale.
         assert_eq!(usage_reason(&usage, "grok", None, Some(20.0), 6000), None);
-        // The end as yardd stores it, seconds with a fraction, goes stale too.
         let fraction = json!({ "grok": { "windows": { "week": { "utilization": 0.23, "resetsAt": 5000.08, "label": "Week" } } } });
         assert!(usage_reason(&fraction, "grok", None, Some(20.0), 5000).is_some());
         assert_eq!(usage_reason(&fraction, "grok", None, Some(20.0), 5001), None);
-        // A monthly allowance counts against the same limit, named as what it is.
         let monthly = json!({ "grok": { "windows": { "month": { "utilization": 0.6, "resetsAt": 5000, "label": "Month" } } } });
         assert_eq!(usage_reason(&monthly, "grok", None, Some(50.0), 1000).as_deref(), Some("Grok monthly usage 60% is above 50%"));
         let period = json!({ "grok": { "windows": { "period": { "utilization": 0.6, "resetsAt": null, "label": "Billing period" } } } });
@@ -948,7 +862,6 @@ mod tests {
 
     #[test]
     fn engines_without_limits_never_skip_on_usage() {
-        // OpenCode, Gemini and Antigravity report no plan usage; another engine's is not theirs.
         let usage = json!({
             "claude": { "windows": { "five_hour": { "utilization": 0.9, "resetsAt": 9000 }, "seven_day": { "utilization": 0.9, "resetsAt": 9000 } } },
             "codex": { "primary": { "usedPercent": 90, "resetsAt": 9000 }, "secondary": { "usedPercent": 90, "resetsAt": 9000 } },
@@ -960,8 +873,6 @@ mod tests {
 
     #[test]
     fn a_codex_window_counts_by_its_length() {
-        // A Pro account's main limit is one 10080-minute week (codex 0.171), with no
-        // second window: that is the weekly figure, not the 5-hour one.
         let usage = json!({ "codex": { "primary": { "usedPercent": 52, "windowDurationMins": 10080, "resetsAt": 9000 }, "secondary": null } });
         assert_eq!(usage_reason(&usage, "codex", Some(10.0), None, 1000), None);
         assert_eq!(usage_reason(&usage, "codex", None, Some(50.0), 1000).as_deref(), Some("Codex weekly usage 52% is above 50%"));

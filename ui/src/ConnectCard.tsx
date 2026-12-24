@@ -1,7 +1,3 @@
-// The connect card in a conversation: an agent asked for a service it cannot
-// reach (Crew's `request_connector` tool), and the owner signs it in
-// right there, on the account the session runs on. Connecting or skipping
-// resolves the request, and yardd tells the agent as its next message.
 import { useEffect, useState } from "react";
 import { accountName, DEFAULT_ACCOUNT } from "./accounts";
 import { accountText, connectorOn, entryFor, groupServices, knownFor, pickableConnectors, serviceId, shortError, targetFor, type ConnectorAccount, type Service } from "./connectors";
@@ -13,7 +9,6 @@ import { accountsOn, hostName, hostOf, hostOnline, mcpAuthKey, mcpKey, type Acti
 import { Icon } from "./App";
 
 const CHECK = "M5 12.5l4.5 4.5L19 7.5";
-/** Engines that sign their own servers in; the others use Crew's set. */
 const OWN: Engine[] = ["claude", "codex"];
 
 type Card = Extract<Item, { kind: "connector" }>;
@@ -31,14 +26,12 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
     if (open && online && !status) actions.mcpStatus(host, account.engine, account.account);
   }, [open, online, host, account.engine, account.account, !!status]);
 
-  // The service the agent named, as this account lists it, or as the page knows it.
   const known = knownFor({ name: item.service, source: "user" });
   const id = known?.id ?? serviceId(item.service);
   const service: Service = groupServices([{ account, servers: status?.servers ?? [] }]).find((s) => s.id === id) ?? { id, name: known?.name ?? item.service, about: known?.about ?? "", brand: known?.brand, known, entries: [] };
   const entry = entryFor(service, account);
   const target = status?.servers ? targetFor(service, account) : null;
 
-  // An agent's or automation's own list may leave the service out: only the owner adds it.
   const agent = meta.agent ? state.agents.find((a) => a.id === meta.agent) : undefined;
   const names = service.entries.map((e) => e.server.name);
   const offForAgent = !!agent && names.length > 0 && !names.some((n) => connectorOn(agent.mcp ?? null, n));
@@ -54,7 +47,6 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
     return !r.error;
   };
 
-  // The sign-in, walked like the Connectors page walks one: add it where it is missing, then sign in.
   const [step, setStep] = useState<null | "add" | "auth">(null);
   const key = target && (target.kind === "auth" || target.kind === "add") ? mcpAuthKey(host, account.engine, account.account, target.server) : "";
   const change = key ? state.mcpChange[key] : undefined;
@@ -75,7 +67,6 @@ export function ConnectCard({ item, meta, state, actions }: { item: Card; meta: 
       void finish(target.server);
     }
   }, [open, step, change?.state, auth?.state]);
-  // Signed in elsewhere while the card waited (the Connectors page, another window).
   const connectedNow = entry?.server.status === "connected";
 
   const start = () => {

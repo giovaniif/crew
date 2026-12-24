@@ -1,6 +1,3 @@
-//! Git: working-tree changes for the Changes pane, branches, and session
-//! worktrees with their setup and removal.
-
 use std::{
     path::{Path, PathBuf},
     process::Stdio,
@@ -13,32 +10,23 @@ use tokio::{io::AsyncReadExt, process::Command};
 
 const MAX_DIFF_BYTES: usize = 400_000;
 const MAX_BRANCHES: usize = 200;
-/// Setup scripts may install dependencies, but not forever.
 const SETUP_TIMEOUT: Duration = Duration::from_secs(300);
-/// The tail of a setup script's output that is kept for the error message.
 const SETUP_OUTPUT_CAP: usize = 16_000;
 const SETUP_ERROR_LINES: usize = 20;
-/// An automation fetches before each run; a hung remote must not stall it.
 const FETCH_TIMEOUT: Duration = Duration::from_secs(60);
 
 pub struct NewWorktree {
-    /// Where the session runs: the worktree, or the same subfolder inside it.
     pub cwd: String,
     pub branch: String,
-    /// The checkout it was cut from.
     pub repo: String,
-    /// The setup script that ran in it, if any.
     pub setup: Option<String>,
 }
 
-/// Where yardd puts the worktrees it makes: `<data dir>/wt`.
 pub fn worktree_root() -> PathBuf {
     crate::store::data_dir().join("wt")
 }
 
-/// `Fix the add function!` -> `fix-the-add-function`
 fn slug(text: &str) -> String {
-    // Whole words only, so the name never ends mid-word.
     let mut out = String::new();
     for word in text.split(|c: char| !c.is_ascii_alphanumeric()).filter(|w| !w.is_empty()).take(5) {
         if out.len() + word.len() + 1 > 32 {
@@ -52,14 +40,6 @@ fn slug(text: &str) -> String {
     if out.is_empty() { "session".to_string() } else { out }
 }
 
-/// Cut a new branch and worktree from `base` (the folder's current HEAD when
-/// unset), under `<data dir>/wt/<repo>/<branch>`, then run the repo's setup
-/// script in it. Nothing in the original checkout is touched.
-///
-/// Callers check [`can_branch`] first: every session in a repository gets
-/// its own worktree, and a folder that cannot have one runs in place. A failed
-/// `git worktree add` stops here, before any setup; a failed setup removes
-/// the worktree and branch it just made.
 pub async fn add_worktree(
     folder: &str,
     branch: Option<&str>,
@@ -76,13 +56,10 @@ pub async fn add_worktree(
     if !has_head {
         bail!("the repository has no commits yet, so there is nothing to branch from");
     }
-    // Resolved to a commit id up front, so the name can never be read as an
-    // option and `worktree add` gets exactly what was checked.
     let start = match base.map(str::trim).filter(|b| !b.is_empty()) {
         Some(b) => resolve_base(&top, b).await?,
         None => "HEAD".to_string(),
     };
-    // The subfolder the session was pointed at, e.g. `apps/web/`.
     let (_, prefix) = git(folder, &["rev-parse", "--show-prefix"]).await?;
 
     let branch = match branch.map(str::trim).filter(|b| !b.is_empty()) {
@@ -151,7 +128,6 @@ async fn resolve_base(top: &str, base: &str) -> Result<String> {
     Ok(sha.trim().to_string())
 }
 
-/// Undo a worktree whose setup failed: exactly the path and branch just made.
 async fn discard_worktree(top: &str, path: &str, branch: &str) {
     for args in [["worktree", "remove", "--force", path], ["branch", "-D", "--", branch]] {
         if !matches!(git(top, &args).await, Ok((true, _))) {
@@ -160,18 +136,12 @@ async fn discard_worktree(top: &str, path: &str, branch: &str) {
     }
 }
 
-/// The setup script for a new worktree, if the user or the repo has one: a
-/// user-level `<data dir>/setup/<repo>.sh` first, for repos where nothing may
-/// be committed, then the repo's own `.yard/worktree-setup.sh`.
 fn setup_script(worktree: &Path, repo_name: &str) -> Option<PathBuf> {
     let user = crate::store::data_dir().join("setup").join(format!("{repo_name}.sh"));
     let tracked = worktree.join(".yard").join("worktree-setup.sh");
     [user, tracked].into_iter().find(|p| p.is_file())
 }
 
-/// Run the setup script inside the new worktree. Returns the script's path
-/// when one ran. It never runs in the original checkout: a setup that once ran
-/// there after a failed `worktree add` clobbered it.
 async fn run_setup(top: &str, worktree: &Path, repo_name: &str) -> Result<Option<String>> {
     let Some(script) = setup_script(worktree, repo_name) else {
         return Ok(None);
@@ -182,7 +152,6 @@ async fn run_setup(top: &str, worktree: &Path, repo_name: &str) -> Result<Option
     let shown = script.display().to_string();
 
     let mut child = Command::new("bash")
-        // stderr joins stdout so the tail shows both in order.
         .args(["-c", "exec bash -- \"$0\" 2>&1"])
         .arg(&script)
         .current_dir(worktree)
@@ -191,7 +160,6 @@ async fn run_setup(top: &str, worktree: &Path, repo_name: &str) -> Result<Option
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        // Its own process group, so a timeout can stop everything it started.
         .process_group(0)
         .kill_on_drop(true)
         .spawn()
@@ -220,7 +188,6 @@ async fn run_setup(top: &str, worktree: &Path, repo_name: &str) -> Result<Option
         }
         let _ = child.kill().await;
     }
-    // A background process left holding the pipe must not hold us up.
     let tail = match tokio::time::timeout(Duration::from_secs(5), reader).await {
         Ok(Ok(t)) => t,
         _ => Vec::new(),
@@ -244,9 +211,6 @@ fn last_lines(text: &str, n: usize) -> String {
     lines[lines.len().saturating_sub(n)..].join("\n")
 }
 
-/// Local branches and `origin/*`, most recently committed first.
-/// Whether `folder` is in a repository with at least one commit, so a
-/// worktree can be cut from it.
 pub async fn can_branch(folder: &str) -> Result<bool> {
     let (is_repo, top) = git(folder, &["rev-parse", "--show-toplevel"]).await?;
     if !is_repo {
@@ -274,14 +238,12 @@ pub async fn branches(cwd: &str) -> Result<Value> {
     let branches: Vec<&str> = list
         .lines()
         .map(str::trim)
-        // `origin/HEAD` is a pointer, not a branch.
         .filter(|b| !b.is_empty() && *b != "origin" && !b.ends_with("/HEAD"))
         .take(MAX_BRANCHES)
         .collect();
     Ok(json!({ "current": current, "branches": branches }))
 }
 
-/// What removing a session's worktree did.
 pub struct Removed {
     pub branch_deleted: bool,
     pub message: String,
@@ -291,9 +253,6 @@ fn canon(p: &Path) -> PathBuf {
     std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf())
 }
 
-/// The top of the worktree a session runs in, checked to be one yardd made
-/// and safe to remove: inside the worktree root, not the original checkout,
-/// and with nothing uncommitted or untracked.
 pub async fn removable_worktree(cwd: &str, repo: &str) -> Result<String> {
     let (ok, top) = git(cwd, &["rev-parse", "--show-toplevel"]).await?;
     if !ok {
@@ -322,8 +281,6 @@ pub async fn removable_worktree(cwd: &str, repo: &str) -> Result<String> {
     Ok(top)
 }
 
-/// `git worktree remove` (never forced), then `git branch -d`, which itself
-/// keeps a branch with unmerged commits.
 pub async fn remove_worktree(repo: &str, path: &str, branch: &str) -> Removed {
     let kept = |why: String| Removed { branch_deleted: false, message: why };
     match git_err(repo, &["worktree", "remove", "--", path]).await {
@@ -336,7 +293,6 @@ pub async fn remove_worktree(repo: &str, path: &str, branch: &str) -> Removed {
     }
 }
 
-/// Run git; an error carries its stderr.
 async fn git_err(cwd: &str, args: &[&str]) -> Result<()> {
     let out = Command::new("git").arg("-C").arg(cwd).args(args).output().await?;
     if !out.status.success() {
@@ -346,15 +302,10 @@ async fn git_err(cwd: &str, args: &[&str]) -> Result<()> {
 }
 
 async fn git(cwd: &str, args: &[&str]) -> Result<(bool, String)> {
-    // Paths as written: by default git prints a name with non-ASCII letters
-    // as quoted octal ("caf\303\251.txt"), and the pane would show that.
     let out = Command::new("git").arg("-C").arg(cwd).args(["-c", "core.quotePath=false"]).args(args).output().await?;
     Ok((out.status.success(), String::from_utf8_lossy(&out.stdout).into_owned()))
 }
 
-/// A session's folder can go away outside Crew (a worktree pruned, a
-/// folder moved). Git would call that "not a git repository" and a shell
-/// would quietly start in the home folder, so say what happened.
 pub fn ensure_folder(cwd: &str) -> Result<()> {
     if !Path::new(cwd).is_dir() {
         bail!("this session's folder no longer exists: {cwd}");
@@ -362,12 +313,6 @@ pub fn ensure_folder(cwd: &str) -> Result<()> {
     Ok(())
 }
 
-/// An untracked file as `git diff` would show it once added: every line a
-/// `+`. Read here rather than one `git diff --no-index` process per file. At
-/// most `room` bytes are read, so the caller's cap still cuts a big file. A
-/// binary file (a NUL byte), an empty one, or anything that is not a regular
-/// file (a symlink may point outside the folder) gets the header alone, which
-/// the pane shows as "No text diff".
 async fn new_file_diff(cwd: &str, path: &str, room: usize) -> String {
     let mut out = format!("diff --git a/{path} b/{path}\nnew file mode 100644\n");
     let full = Path::new(cwd).join(path);
@@ -395,9 +340,6 @@ async fn new_file_diff(cwd: &str, path: &str, room: usize) -> String {
     out
 }
 
-/// `git diff --numstat -z`. Without `-z` a rename is one compact path,
-/// `src/{a.ts => b.ts}`; with it, the old and new names come apart: the row
-/// ends with an empty path, then the old name and the new one, NUL-separated.
 fn parse_numstat(out: &str) -> Vec<Value> {
     let mut fields = out.split('\0');
     let mut files = Vec::new();
@@ -425,12 +367,7 @@ pub async fn changes(cwd: &str) -> Result<Value> {
     if !is_repo {
         bail!("not a git repository");
     }
-    // A session can start in a subfolder (`apps/web/`), but `git diff` names
-    // files from the root and covers the whole repository. New files are
-    // listed and read from the root too, so the pane names every file one
-    // way and keeps the ones the agent made outside the subfolder.
     let top = top.trim();
-    // A repo with no commits has no HEAD to diff against.
     let (has_head, _) = git(cwd, &["rev-parse", "--verify", "HEAD"]).await?;
     let base: &[&str] = if has_head { &["HEAD"] } else { &[] };
 
@@ -444,9 +381,6 @@ pub async fn changes(cwd: &str) -> Result<Value> {
     }
 
     let (_, mut diff) = git(cwd, &[&["diff"], base].concat()).await?;
-    // `git diff` leaves untracked files out, and a file the agent created is
-    // the change the user most wants to read. Each joins the diff as a new
-    // file, until the cap below cuts it off.
     for path in &untracked {
         if diff.len() > MAX_DIFF_BYTES {
             break;
@@ -527,7 +461,6 @@ mod tests {
             diff.contains("diff --git a/src/new.txt b/src/new.txt\nnew file mode 100644\n--- /dev/null\n+++ b/src/new.txt\n@@ -0,0 +1,2 @@\n+one\n+two\n\\ No newline at end of file\n"),
             "{diff}"
         );
-        // A binary file is named with no lines, like `git diff` does.
         assert!(diff.contains("diff --git a/blob.bin b/blob.bin\n"), "{diff}");
         assert!(!diff.contains("+x"), "{diff}");
         assert_eq!(changes["truncated"], false);
@@ -552,7 +485,6 @@ mod tests {
         assert_eq!(paths, ["ação.txt", "café.txt"]);
         let diff = changes["diff"].as_str().unwrap();
         assert!(diff.contains("diff --git a/ação.txt b/ação.txt\n"), "{diff}");
-        // A new file is read through `ls-files`, which quotes too.
         assert!(diff.contains("+++ b/café.txt\n@@ -0,0 +1,1 @@\n+new\n"), "{diff}");
     }
 
@@ -574,8 +506,6 @@ mod tests {
         let changes = changes(dir.join("apps/web").to_str().unwrap()).await.unwrap();
         let _ = std::fs::remove_dir_all(&dir);
 
-        // `git diff` names files from the root, so new files must too, or
-        // the pane names one folder two ways and drops the other new files.
         let paths: Vec<&str> = changes["files"].as_array().unwrap().iter().map(|f| f["path"].as_str().unwrap()).collect();
         assert_eq!(paths, ["apps/web/a.txt", "apps/web/new.txt", "docs/other.txt"]);
         let diff = changes["diff"].as_str().unwrap();
@@ -584,20 +514,12 @@ mod tests {
     }
 }
 
-/// The ref an automation's worktree is cut from, after fetching `origin`.
-/// `base` is a branch the user picked; empty means the repository's default
-/// branch (`origin/HEAD`, else main or master). A branch that also exists on
-/// origin is taken from there, so a run starts from what was just fetched
-/// and not from a stale local copy. `None` outside a repository with commits
-/// (the session then runs in place) or when nothing better than HEAD exists.
 pub async fn fresh_base(folder: &str, base: &str) -> Result<Option<String>> {
     if !can_branch(folder).await? {
         return Ok(None);
     }
     let (_, top) = git(folder, &["rev-parse", "--show-toplevel"]).await?;
     let top = top.trim().to_string();
-    // No credentials prompt: an unattended run must not hang on one. A failed
-    // fetch (offline, no origin) is not fatal; the run uses what is local.
     let fetch = Command::new("git")
         .arg("-C")
         .arg(&top)
@@ -624,9 +546,6 @@ pub async fn fresh_base(folder: &str, base: &str) -> Result<Option<String>> {
     Ok(local_base(&top).await)
 }
 
-/// The branch a change in `folder` is measured against, from what is already
-/// local: origin's HEAD, then the usual names. None when nothing matches, so
-/// a caller never names a ref the repository does not have.
 pub async fn local_base(folder: &str) -> Option<String> {
     if let Ok((true, head)) = git(folder, &["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).await {
         let head = head.trim();

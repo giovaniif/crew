@@ -29,7 +29,6 @@ function family(session: SessionMeta, sessions: Record<string, SessionMeta>): Se
     if (candidate.parent) add(candidate.parent, candidate);
     const source = candidate.handoffFrom && byKey.get(candidate.handoffFrom);
     if (source) {
-      // Handover links are independent of the manually edited parent tree.
       add(source.id, candidate);
       add(candidate.id, source);
     }
@@ -59,7 +58,6 @@ function relationship(session: SessionMeta, linked: SessionMeta) {
   if (linked.parent === session.id) return "Child";
 }
 
-/** The row menu and the conversation drop target use the same link rules. */
 export function canLinkSession(child: SessionMeta, parent: SessionMeta, sessions: Record<string, SessionMeta>) {
   return child.id !== parent.id && child.parent !== parent.id && child.kind !== "design" &&
     !child.agent && !parent.agent && hostOf(child) === hostOf(parent) && !ancestors(parent, sessions).includes(child.id);

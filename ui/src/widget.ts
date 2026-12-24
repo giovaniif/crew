@@ -1,17 +1,3 @@
-// The host side of MCP Apps (SEP-1865, protocol 2026-01-26): a widget an MCP
-// tool declares (a chart, a table, a form) runs in a sandboxed frame and talks
-// to us over postMessage with JSON-RPC. This file holds the parts that need no
-// DOM: the frame's CSP and document, and how each message is answered.
-//
-// The widget's HTML comes from a third-party server, so it is untrusted:
-// - the frame has an opaque origin: no access to this page, its storage or
-//   cookies, and yardd's socket refuses its `Origin: null`;
-// - the first element of its document is a CSP that allows the network only
-//   to the origins the server declared (`_meta.ui.csp`), each checked to be a
-//   plain origin so a declared value cannot add directives;
-// - it can call tools only of its own server, through yardd, which applies the
-//   engine's permission rules; links open only as http(s) in a new tab.
-
 export const PROTOCOL_VERSION = "2026-01-26";
 
 export interface WidgetRecord {
@@ -32,8 +18,6 @@ export function isNotionPanel(app: Pick<WidgetRecord, "server" | "tool">): boole
   return app.server === "codex_apps" && app.tool === "notion.notion-page-panel";
 }
 
-/** `https://api.example.com`, `https://*.example.com:8443`, `wss://x.example`:
- *  a scheme and a host, nothing that could end the directive. */
 const ORIGIN = /^(https|wss):\/\/(\*\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:\d{1,5})?$/i;
 
 export function origins(list: unknown): string[] {
@@ -41,7 +25,6 @@ export function origins(list: unknown): string[] {
   return [...new Set(list.filter((o): o is string => typeof o === "string" && ORIGIN.test(o.trim())).map((o) => o.trim().toLowerCase()))].slice(0, 32);
 }
 
-/** The frame's policy: inline code and declared origins only. */
 export function cspFor(csp: WidgetRecord["csp"]): string {
   const res = origins(csp?.resourceDomains);
   const connect = origins(csp?.connectDomains);
@@ -66,16 +49,10 @@ export function cspFor(csp: WidgetRecord["csp"]): string {
 
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-/** The frame's document: our doctype and CSP first, then the widget's HTML.
- *  Nothing the widget writes can come before the policy: the parser puts the
- *  meta in <head> at once and merges or ignores the widget's own doctype,
- *  <html> and <head> tags, and keeps standards mode. */
 export function frameDocument(record: Pick<WidgetRecord, "html" | "csp">): string {
   return `<!doctype html><meta http-equiv="Content-Security-Policy" content="${escAttr(cspFor(record.csp))}">${record.html}`;
 }
 
-/** Notion checks the origin of its child frame. Keep the widget opaque by
- *  using a data document, and allow only Notion's embed origin inside it. */
 export function widgetFrameSource(record: Pick<WidgetRecord, "server" | "tool" | "html" | "csp">) {
   if (isNotionPanel(record) && origins(record.csp?.frameDomains).includes(NOTION_EMBED_ORIGIN)) {
     const html = frameDocument({ ...record, csp: { ...record.csp, frameDomains: [NOTION_EMBED_ORIGIN] } });
@@ -85,14 +62,11 @@ export function widgetFrameSource(record: Pick<WidgetRecord, "server" | "tool" |
 }
 
 export interface HostEnv {
-  /** Width the frame has, for `containerDimensions`. */
   maxWidth: number;
   touch: boolean;
   desktop: boolean;
 }
 
-/** The MCP Apps theme variables a widget may use, from this page's own tokens
- *  (styles.css :root), so a widget matches the app. */
 const THEME: Record<string, string> = {
   "--color-background-primary": "--bg",
   "--color-background-secondary": "--side",
@@ -133,11 +107,9 @@ export const MAX_HEIGHT = 720;
 export const clampHeight = (h: unknown, fallback: number) =>
   typeof h === "number" && Number.isFinite(h) ? Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, Math.ceil(h))) : fallback;
 
-/** What the host does with a message from the widget. */
 export type Step =
   | { kind: "reply"; result: unknown }
   | { kind: "error"; code: number; message: string }
-  /** After `initialized`: send the tool's input and result. */
   | { kind: "initialized" }
   | { kind: "resize"; height: number }
   | { kind: "call"; tool: string; args: Record<string, unknown> }
@@ -154,7 +126,6 @@ export const isHttpUrl = (u: unknown): u is string => {
   }
 };
 
-/** Decide what a message asks for. `env` fills in the initialize answer. */
 export function route(msg: any, env: HostEnv, height: number): Step {
   if (!msg || typeof msg !== "object" || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return { kind: "ignore" };
   const p = msg.params && typeof msg.params === "object" ? msg.params : {};
@@ -185,12 +156,10 @@ export function route(msg: any, env: HostEnv, height: number): Step {
     case "ping":
       return { kind: "reply", result: {} };
     default:
-      // Logging and anything else the host does not do.
       return isRequest ? { kind: "error", code: -32601, message: `${msg.method} is not supported by Crew` } : { kind: "ignore" };
   }
 }
 
-/** The `tool-result` a widget gets: the stored result as a CallToolResult. */
 export function toolResult(result: unknown): Record<string, unknown> {
   const r = result && typeof result === "object" ? (result as Record<string, unknown>) : {};
   return { content: Array.isArray(r.content) ? r.content : [], ...(r.structuredContent !== undefined && r.structuredContent !== null ? { structuredContent: r.structuredContent } : {}), ...(r.isError ? { isError: true } : {}) };

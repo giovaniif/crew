@@ -1,8 +1,3 @@
-// The review page: a session's pull request as a story (chapters, most
-// important first, code folded) next to how it was built (the session's
-// moments, grouped under the same chapters). Both sides link to each other,
-// and Ask why / Comment go straight to the session that wrote the code.
-// GitHub and agent text is untrusted: everything here renders as text.
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReviewData, ReviewHunk, ReviewMoment, SessionMeta } from "./protocol";
 import {
@@ -11,7 +6,6 @@ import {
 } from "./review";
 import type { Actions, State } from "./store";
 
-/** `quiet`: one of several comments sent together; the first shows the reply. */
 type Sent = { chapter: string; kind: "ask" | "comment"; prompt: string; label: string; quiet?: boolean };
 type Composer = { chapter: string; kind: "ask" | "comment"; target: ReviewTarget; text: string };
 
@@ -42,7 +36,6 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
     if (r.review) { setData(r.review); setError(null); } else setError(r.error ?? "The pull request could not be read.");
   }, [actions, sid]);
 
-  // Reload when a turn ends (the agent may have pushed) and every minute.
   const busy = meta.status === "running" || meta.status === "needs_approval";
   useEffect(() => {
     if (busy) return;
@@ -51,7 +44,6 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
     return () => clearInterval(timer);
   }, [load, busy]);
 
-  // A story for this head, written once per head unless asked again.
   const head = data?.pr.headSha ?? "";
   const needsStory = !!data && data.hunks.length > 0 && (!data.story || data.story.head !== head) && !data.writing;
   const write = useCallback(async () => {
@@ -110,7 +102,6 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
     setMoment(moment === m.id ? null : m.id);
   };
 
-  // Scroll-spy: the chapter at the top of the story lights its timeline group.
   useEffect(() => {
     const root = storyRef.current;
     if (!root) return;
@@ -161,7 +152,6 @@ export function ReviewPage({ meta, state, actions, menu }: { meta: SessionMeta; 
     setComposer({ chapter: chapter.key, kind, target: { chapter: chapter.title, ...target }, text: "" });
   };
 
-  // j/k move between chapters, t switches the order, c comments, Esc closes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;

@@ -64,7 +64,6 @@ describe("procSummary", () => {
 });
 
 describe("rowActions", () => {
-  // Sidecar 10 and its CLI 11 are the engine's; 12 is a command with a child 13.
   const rows = [
     row(10, 1, "bun main.ts", { engine: true, start: 100 }),
     row(11, 10, "claude", { engine: true, start: 101 }),
@@ -77,7 +76,6 @@ describe("rowActions", () => {
   test("the engine's own processes offer nothing", () => {
     expect(rowActions(at(10), rows)).toEqual({ stop: false, withChildren: false, force: false, forceTree: false });
     expect(rowActions(at(11), rows)).toEqual({ stop: false, withChildren: false, force: false, forceTree: false });
-    // Whatever the tab thinks happened.
     expect(rowActions(at(11), rows, { phase: "done", result: "running", signal: "term", tree: false }).force).toBe(false);
   });
 
@@ -85,7 +83,6 @@ describe("rowActions", () => {
     expect(rowActions(at(12), rows)).toEqual({ stop: true, withChildren: true, force: false, forceTree: false });
     expect(rowActions(at(13), rows)).toEqual({ stop: true, withChildren: false, force: false, forceTree: false });
     expect(rowActions(at(20), rows)).toEqual({ stop: true, withChildren: false, force: false, forceTree: false });
-    // An older yardd sends neither `engine` nor `start`.
     expect(rowActions(row(30, 1, "sleep 30"), [row(30, 1, "sleep 30")]).stop).toBe(true);
   });
 
@@ -129,7 +126,6 @@ describe("pruneKills", () => {
     } as const;
     const rows = [row(12, 1, "npm run dev")];
     expect(Object.keys(pruneKills(kills, rows))).toEqual(["12", "14"]);
-    // Nothing to drop: the same object, so React state does not change.
     const same = { 12: kills[12] };
     expect(pruneKills(same, rows)).toBe(same);
   });

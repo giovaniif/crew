@@ -1,10 +1,3 @@
-// Unified reusable tool-calling and turn-activity components, shared across
-// coding sessions, named mate conversations, and workspace subagent cards on
-// both desktop and mobile viewports:
-// - Live working/thinking activity: Cloudflare-style calm header + animated
-//   actor mark + warm-shimmering italic status ticker.
-// - Expanded steps, settled turns, subagents, and mate activity: TanStack AI
-//   (`@tanstack/ai-react/ui` `createChatUI`) typed card deck.
 import { useState, type ReactNode } from "react";
 import type { Item, ToolItem } from "./protocol";
 import {
@@ -26,8 +19,6 @@ import { LifecyclePill, TanStackPartsDeck } from "./tanstack/TanStackToolActivit
 export { Disclosure, Elapsed, StepIcon, type ActivityActor } from "./activityPrimitives";
 export { LifecyclePill, TanStackPartsDeck } from "./tanstack/TanStackToolActivity";
 
-/** Animated actor mark beside the live shimmering status ticker (like
- *  Cloudflare's floating cloud): the mate's 3D face or the session's engine. */
 function ActorMark({ actor, waiting }: { actor?: ActivityActor; waiting: boolean }) {
   if (actor?.kind === "agent") {
     return (
@@ -46,9 +37,6 @@ function ActorMark({ actor, waiting }: { actor?: ActivityActor; waiting: boolean
   return <span className={`activity-actor-dot${waiting ? " is-waiting" : ""}`} aria-hidden="true" />;
 }
 
-/** Cloudflare-style live thinking/working activity line shown while a turn runs:
- *  - Single line: animated actor mark + warm-shimmering status ticker (+ step count, elapsed, chevron when steps exist)
- *  - Clicking smoothly expands the live TanStack AI card deck inline. */
 export function LiveActivity({
   entries,
   since,
@@ -61,9 +49,7 @@ export function LiveActivity({
   since: number | null;
   actor?: ActivityActor;
   render?(item: Item): ReactNode;
-  /** Overrides the default ticker text when `entries` is empty (e.g. background subagents). */
   sublabel?: string;
-  /** Keep approval-waiting tool rows directly visible in coding sessions. */
   showWaitingRows?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -124,13 +110,10 @@ export function LiveActivity({
   );
 }
 
-/** One standalone work step rendered through TanStack AI's `createChatUI` deck. */
 export function StepRow({ entry }: { entry: WorkItem }) {
   return <TanStackPartsDeck id={entry.key} entries={[entry]} running={entry.kind === "tool" ? entry.state === "running" : entry.streaming} />;
 }
 
-/** A subagent call: rendered as a structured card in the Workspace Subagents
- *  tab (with TanStack AI nested cards inside) or via TanStack AI in the thread. */
 export function SubagentRow({ entry, card = false }: { entry: ToolItem; card?: boolean }) {
   const [open, setOpen] = useState(false);
 
@@ -182,8 +165,6 @@ export function SubagentRow({ entry, card = false }: { entry: ToolItem; card?: b
   );
 }
 
-/** Mate conversation activity: Cloudflare-style live shimmer while running,
- *  expanding into TanStack AI cards; settles into a smooth "Activity" drawer. */
 export function MateActivity({
   row,
   render,
@@ -222,7 +203,6 @@ export function MateActivity({
   );
 }
 
-/** Consecutive tool calls and thoughts between messages. */
 export function WorkGroup({
   entries,
   live,
@@ -279,8 +259,6 @@ export function WorkGroup({
   );
 }
 
-/** A finished turn's work, folded above its answer ("Worked for 7s [2 steps] ⌄").
- *  Opening reveals the TanStack AI card deck directly in one click. */
 export function TurnFold({
   row,
   render,
@@ -332,7 +310,6 @@ export function TurnFold({
   );
 }
 
-/** Dispatches any thread Row (item, activity, work group, widget, stopped mark, or turn fold). */
 export function ActivityRow({
   row,
   render,

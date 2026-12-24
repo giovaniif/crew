@@ -1,5 +1,3 @@
-// Drives the demo hub on :47820 (see run.sh): makes four sessions over the
-// WebSocket, adds the "build-box" remote, then screenshots the UI.
 import { chromium, type Page } from "playwright";
 
 const [outDir, home, remoteHome] = process.argv.slice(2);
@@ -29,7 +27,6 @@ async function create(input: object): Promise<string> {
 const turnDone = (sid: string) =>
   waitFor(`turn of ${sid}`, (m) => m.op === "event" && m.sessionId === sid && m.event?.type === "turn_completed");
 
-// Oldest first: the sidebar lists the newest at the top.
 const migration = await create({
   engine: "codex",
   model: "gpt-6.1-terra",
@@ -89,14 +86,12 @@ const open = async (p: Page, title: RegExp) => {
   await p.waitForTimeout(1200);
 };
 
-// A finished turn folds its work; open it to show the steps.
 const unfold = async () => {
   for (const row of await page.locator(".fold-row").all()) await row.click();
 };
 
 await open(page, /retry test/);
 await unfold();
-// Start of the conversation: the prompt, the failing run and the fix.
 await page.evaluate(() => document.querySelector(".thread .scroll")?.scrollTo({ top: 0 }));
 await shot("session");
 await open(page, /rate limiting/);

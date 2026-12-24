@@ -1,8 +1,3 @@
-// The Slack connector on the Connectors page: the owner connects his own
-// Slack (an app of his with user scopes: a configuration token, Approve in
-// Slack, one connection token), sees its connection, and shows who may
-// request tool use from agents through their own apps. yardd keeps the tokens; this page
-// only ever sees their kind and last four characters.
 import { useEffect, useState } from "react";
 import type { SlackChannel, SlackMe, SlackSync, SlackView } from "./protocol";
 import { hostName, type Actions, type SlackAppOp, type State } from "./store";
@@ -17,7 +12,6 @@ const APPS = "https://api.slack.com/apps";
 export function SlackCard({ state, actions }: { state: State; actions: Actions }) {
   const view = state.slack;
   const [confirm, setConfirm] = useState(false);
-  // The channel picker, opened from the import's dialog too.
   const [choosing, setChoosing] = useState(false);
   const [editing, setEditing] = useState("");
   const selected = state.agents.find((a) => a.id === editing);
@@ -68,8 +62,6 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
     );
   }
   const sync = state.slackSync;
-  // His Slack is connected once, on one yardd: this one's, or a host's that
-  // this window shows (`slackSource`). A host's is managed there.
   const from = state.slackFrom;
   const me = from ? (view.hosts?.[from]?.me ?? null) : view.me;
   const status = slackStatus(from ? { ...view, me } : view);
@@ -112,9 +104,6 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
           <span className="slack-footer-actions">
             <button
               className={`btn-text btn-small ${confirm ? "bad" : ""}`}
-              // Disconnect turns into Confirm in this same button, so a double
-              // click's second click (detail 2) lands on it: not the
-              // confirmation asked for. A separate click still disconnects.
               onClick={(e) => {
                 if (!confirm) setConfirm(true);
                 else if (e.detail < 2) actions.slackApp("slack.me.remove", {});
@@ -131,8 +120,6 @@ export function SlackCard({ state, actions }: { state: State; actions: Actions }
   );
 }
 
-/** The channels he is in, each with an Import switch: an imported one comes
- *  into his Slack inbox (60 days, then live). Direct messages always do. */
 function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actions; sync: SlackSync | null; open: boolean; setOpen(open: boolean): void; autoImport: boolean }) {
   const [list, setList] = useState<SlackChannel[] | null>(null);
   const [query, setQuery] = useState("");
@@ -151,8 +138,6 @@ function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actio
     if (r.error) setError(r.error);
     else setList((l) => l?.map((x) => (x.id === c.id ? { ...x, imported: !c.imported } : x)) ?? null);
   };
-  // Everything at once: each channel is the same op as its switch, one after
-  // another so Slack is not hammered, and a refusal stops and says why.
   const [importing, setImporting] = useState(false);
   const importAll = async () => {
     if (importing || !list) return;
@@ -168,7 +153,6 @@ function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actio
     }
     setImporting(false);
   };
-  // Channels he joins later come in by themselves; the ones he is in now stay as they are.
   const [auto, setAuto] = useState(autoImport);
   const [autoBusy, setAutoBusy] = useState(false);
   useEffect(() => setAuto(autoImport), [autoImport]);
@@ -183,10 +167,8 @@ function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actio
   const words = query.toLowerCase().trim();
   const shown = (list ?? []).filter((c) => !words || c.name.toLowerCase().includes(words));
   const imported = (list ?? []).filter((c) => c.imported).length;
-  // Opened by its button or from the import's dialog: the list loads once.
   useEffect(() => {
     if (open && !list) void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const loading = !!sync?.running;
   return (
@@ -273,11 +255,6 @@ function Channels({ actions, sync, open, setOpen, autoImport }: { actions: Actio
   );
 }
 
-/** Files, images and videos: shown in his conversations and shared as him
- *  once his app may. An app approved before files were asked for needs his
- *  approval again: Allow files updates the app, then he approves it in Slack
- *  (or, where Slack cannot come back here, installs it again and pastes the
- *  new user token). `on`: his Slack is another yardd's, managed there. */
 function FilesRow({ me, actions, on }: { me: SlackMe; actions: Actions; on: string | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -354,7 +331,6 @@ function AllowedRow({ person, onRemove }: { person: { id: string; name: string }
           <span className="connector-status">Can request tool use</span>
           <button
             className={`btn-text btn-small ${confirm ? "bad" : ""}`}
-            // As with Disconnect: a double click's second click only asks.
             onClick={(e) => {
               if (!confirm) setConfirm(true);
               else if (e.detail < 2) onRemove();
@@ -370,10 +346,6 @@ function AllowedRow({ person, onRemove }: { person: { id: string; name: string }
   );
 }
 
-/** Connecting the owner's own Slack, the step he is at: the workspace's
- *  configuration token (one click when an agent's app has it already), the
- *  install approved in Slack (or his user token pasted, with no https
- *  address), then the app-level token for its connection. */
 function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
   const me = view.me;
   const workspaces = view.workspaces ?? [];
@@ -497,9 +469,6 @@ function ConnectMe({ view, actions }: { view: SlackView; actions: Actions }) {
   );
 }
 
-/** Where a prompt typed in Crew to a mate goes into its Slack DM as him: this
- *  yardd and each host his Mac shared his Slack with (`slack::share_owner`),
- *  or why it posts from the mate's app instead. */
 function PostingAsYou({ view, state }: { view: SlackView; state: State }) {
   const rows: { key: string; on: string; ok: boolean; why?: string }[] = [];
   const add = (key: string, on: string, post?: unknown, error?: string | null) => {

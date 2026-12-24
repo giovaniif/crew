@@ -4,7 +4,6 @@ import { readAppUpdate, sendUpdateAction, updateKey } from "./appUpdate";
 test("only the app's update state shows the notice", () => {
   expect(readAppUpdate({ version: "0.21.0", ready: true })).toEqual({ version: "0.21.0", ready: true });
   expect(readAppUpdate({ version: "0.21.0" })).toEqual({ version: "0.21.0", ready: false });
-  // A browser has no state; the app clears it with null.
   for (const value of [undefined, null, "0.21.0", {}, { version: 21 }, { version: "<b>x</b>" }, { version: "1.2.3".padEnd(50, "9") }]) {
     expect(readAppUpdate(value)).toBeNull();
   }

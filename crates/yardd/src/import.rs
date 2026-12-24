@@ -1,8 +1,3 @@
-//! Importing Claude Code sessions run outside Crew. The sidecar lists
-//! them and reads their transcripts through the Agent SDK (never by parsing
-//! `~/.claude/projects`); yardd turns one into a session in its own folder,
-//! with its history, whose next message resumes the same conversation.
-
 use std::{
     collections::HashSet,
     path::Path,
@@ -18,10 +13,6 @@ use tokio::sync::mpsc;
 use crate::{claude, state::App};
 
 const SIDECAR_TIMEOUT: Duration = Duration::from_secs(60);
-/// The model and effort an import starts on: the model the session last used
-/// (a transcript id like `claude-haiku-5-5-20261001` matches `claude-haiku-5-5`),
-/// else the first Claude model, the one the new-session page offers first.
-/// The effort is that model's default.
 fn pick_model(models: &Value, used: Option<&str>) -> (String, String) {
     let list = models.as_array().cloned().unwrap_or_default();
     let found = used.and_then(|u| list.iter().find(|m| m["id"].as_str().is_some_and(|id| u == id || u.starts_with(&format!("{id}-")))));
@@ -30,15 +21,10 @@ fn pick_model(models: &Value, used: Option<&str>) -> (String, String) {
     let effort = m.and_then(|m| m["defaultEffort"].as_str()).unwrap_or("high");
     (id.to_string(), effort.to_string())
 }
-/** A history beyond this many events keeps its most recent part. */
 const MAX_EVENTS: usize = 3000;
 
-/// Claude Code sessions being imported right now. Reading a transcript takes
-/// a while; a second import of the same one (another window, a retry) waits
-/// for the first instead of making a second session on one conversation.
 static IMPORTING: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 
-/// Holds one session id in `IMPORTING` until dropped.
 struct Importing(String);
 
 impl Importing {
@@ -56,7 +42,6 @@ impl Drop for Importing {
     }
 }
 
-/// Run the sidecar once and read its one JSON line.
 async fn one_shot(app: &App, args: &[&str]) -> Result<Value> {
     let mut cmd = claude::sidecar_command(app)?;
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
@@ -76,7 +61,6 @@ async fn one_shot(app: &App, args: &[&str]) -> Result<Value> {
     Ok(value)
 }
 
-/// Our session already holding this Claude Code session, if any.
 fn imported_as(app: &App, claude_id: &str) -> Option<String> {
     app.sessions
         .lock()
@@ -105,8 +89,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
         }
         "session.import" => {
             let claude_id = msg["claudeSessionId"].as_str().context("missing `claudeSessionId`")?;
-            // Importing twice would give two sessions writing one conversation:
-            // wait out an import of the same session already under way.
             let claim = loop {
                 if let Some(sid) = imported_as(app, claude_id) {
                     let _ = direct.send(json!({ "op": "created", "sessionId": sid, "existing": true }).to_string());
@@ -120,19 +102,16 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let v = one_shot(app, &["messages", claude_id]).await?;
             let session = &v["session"];
             let cwd = session["cwd"].as_str().unwrap_or("");
-            // Claude Code keeps a transcript by folder: resuming needs the same one.
             if cwd.is_empty() || !Path::new(cwd).is_dir() {
                 bail!("this session's folder {} no longer exists", if cwd.is_empty() { "(unknown)" } else { cwd });
             }
             let title: String = session["title"].as_str().unwrap_or("Imported session").chars().take(60).collect();
             let models = app.models.lock().unwrap()["claude"].clone();
             let (model, effort) = pick_model(&models, session["model"].as_str());
-            // Permission stays the default, Ask first: the session is new to Crew.
             let sid = app.new_session("claude", &model, &effort, cwd, &title, None, crate::accounts::DEFAULT);
             app.set_engine_ref(&sid, claude_id);
             let mut events = v["events"].as_array().cloned().unwrap_or_default();
             if events.len() > MAX_EVENTS {
-                // Start at a prompt, so the kept part opens with a whole turn.
                 let cut = events.len() - MAX_EVENTS;
                 let start = (cut..events.len()).find(|&i| events[i]["type"] == "user_message").unwrap_or(cut);
                 let left = events.drain(..start).filter(|e| e["type"] == "user_message").count();
@@ -176,8 +155,6 @@ mod tests {
     fn an_unknown_or_missing_model_falls_back_to_the_first() {
         assert_eq!(pick_model(&models(), Some("claude-legacy-3")), ("claude-opus-5-5".into(), "high".into()));
         assert_eq!(pick_model(&models(), None), ("claude-opus-5-5".into(), "high".into()));
-        // A prefix of another id is not a match.
         assert_eq!(pick_model(&models(), Some("claude-haiku-5-55")), ("claude-opus-5-5".into(), "high".into()));
     }
 }
-

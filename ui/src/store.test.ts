@@ -43,7 +43,6 @@ describe("thread loading", () => {
 
   test("events before the history wait, then only the new ones apply, in order", () => {
     let s = initial;
-    // Arrive out of order and before the history; seq 1 is also in the history.
     s = server(s, event("s1", 3, { type: "note", text: "third" }));
     s = server(s, event("s1", 1, { type: "turn_started" }));
     s = server(s, event("s1", 2, { type: "note", text: "second" }));
@@ -64,9 +63,6 @@ describe("thread loading", () => {
     expect(s.threads.s1.next).toBe(1);
   });
 
-  // A running session keeps streaming while its host relinks: its first event
-  // after the snapshot buffers into a thread that has no history yet, and
-  // that must still count as unloaded or the conversation stays blank.
   test("a thread holding only early events still needs its history", () => {
     let s = server(initial, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1", "running")] });
     s = server(s, history("h1~a", log));
@@ -85,8 +81,8 @@ describe("thread loading", () => {
   test("live events apply once each; repeats and old seqs are dropped", () => {
     let s = server(initial, history("s1", log.slice(0, 2)));
     s = server(s, event("s1", 2, log[2]));
-    s = server(s, event("s1", 2, log[2])); // duplicate
-    s = server(s, event("s1", 1, log[1])); // already in history
+    s = server(s, event("s1", 2, log[2]));
+    s = server(s, event("s1", 1, log[1]));
     s = server(s, event("s1", 3, log[3]));
     expect(texts(s, "s1")).toEqual(["hi", "Hello"]);
     expect(s.threads.s1.items[2]).toMatchObject({ streaming: true });
@@ -156,7 +152,6 @@ describe("sessions", () => {
     expect(s.threads["h1~a"]).toBeUndefined();
     expect(s.threads.s1).toBeDefined();
 
-    // The host removed: its sessions go too.
     s = server(s, { op: "hosts", hosts: [] });
     expect(Object.keys(s.sessions)).toEqual(["s1"]);
   });
@@ -174,7 +169,6 @@ describe("sessions", () => {
     let s = server(initial, { op: "snapshot", sessions: [], hosts: [{ id: "h1", name: "server", kind: "ssh", status: "connected" }] });
     s = server(s, { op: "error", for: "account.add", hostId: "h1", message: "unknown op `account.add`" });
     expect(s.error).toBe("server runs an older Crew. Use Update Crew on its card in Hosts, then try again.");
-    // This machine's own yardd is the app's, so its message stays as it is.
     s = server(s, { op: "error", for: "account.add", message: "unknown op `account.add`" });
     expect(s.error).toBe("unknown op `account.add`");
   });
@@ -294,8 +288,6 @@ describe("approval decisions", () => {
   const card = (state: State) => state.threads.s1.items.find((i) => i.kind === "approval") as any;
 
   test("a sent decision holds the card until yardd resolves it", () => {
-    // A second click before `approval_resolved` came back used to send a
-    // second decision, which yardd refuses: "approval is no longer pending".
     const s = reduce(pending(), { t: "deciding", sessionId: "s1", requestId: "r1" });
     expect(card(s).sending).toBe(true);
     const done = server(s, event("s1", 3, { type: "approval_resolved", requestId: "r1", decision: "allow" }));
@@ -317,7 +309,6 @@ describe("session.procs", () => {
     expect(s.procs.s1).toEqual(rows);
     s = server(s, { op: "session.procs", sessionId: "s1", procs: [] });
     expect(s.procs.s1).toEqual([]);
-    // An older remote yardd does not know the op.
     const e = server(s, { op: "error", for: "session.procs", message: "unknown op `session.procs`" });
     expect(e.error).toBeNull();
   });
@@ -333,7 +324,6 @@ describe("session.procs", () => {
     expect(hostErrorText(s, "h1", "unknown op `session.kill`")).toBe(
       "TEST-box runs an older Crew. Use Update Crew on its card in Hosts, then try again.",
     );
-    // This machine's own refusals pass through.
     expect(hostErrorText(s, undefined, "no such session")).toBe("no such session");
     expect(hostErrorText(s, "local", "unknown op `session.kill`")).toBe("unknown op `session.kill`");
   });
@@ -341,7 +331,6 @@ describe("session.procs", () => {
 
 describe("the local host's name", () => {
   test("comes from the snapshot before the first stats sample", () => {
-    // A Linux box or container must not read "This Mac" for its first seconds.
     const s = server(initial, { op: "snapshot", sessions: [], hosts: [], host: null, hostName: "TEST-box" });
     expect(hostName(s, "local")).toBe("TEST-box");
   });
@@ -388,14 +377,11 @@ describe("connectors", () => {
     const removing = mcpAuthKey("h1", "claude", "default", "linear");
     const adding = mcpAuthKey("h1", "claude", "default", "notion");
     const local = mcpAuthKey("local", "claude", "default", "linear");
-    // The host shows: the row and the open Add dialog say it.
     let s = server(up(), { op: "error", for: "mcp.remove", hostId: "h1", message: "this host is not connected" });
     expect(s.mcpChange[removing]).toEqual({ state: "failed", error: "this host is not connected" });
     expect(s.mcpChange[adding]).toEqual({ state: "failed", error: "this host is not connected" });
     expect(s.mcpChange[local]).toEqual({ state: "removing" });
     expect(s.error).toBeNull();
-    // The connection dropped: the cards are hidden and the Add dialog went
-    // with them, so the banner says it; the row still does once it is back.
     const lost = "Lost the connection to box before it answered. This may have gone through; check once it's back.";
     s = server(up(), { op: "host.down", hostId: "h1" });
     s = server(s, { op: "error", for: "mcp.add", hostId: "h1", message: lost });

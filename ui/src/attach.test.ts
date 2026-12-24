@@ -52,11 +52,9 @@ describe("attachments in the browser", () => {
     expect(r.take({ op: "attach.stored", ref: "other" })).toBe(false);
     expect(r.take({ op: "event" })).toBe(false);
     expect(r.take({ op: "attach.stored", ref: a, attachment: { id: "x" } })).toBe(true);
-    // A refused op comes back as `error`; its message becomes the error.
     expect(r.take({ op: "error", ref: b, message: "this host is not connected" })).toBe(true);
     expect((await first).attachment.id).toBe("x");
     expect((await second).error).toBe("this host is not connected");
-    // Already settled: a late duplicate is not swallowed.
     expect(r.take({ op: "attach.stored", ref: a })).toBe(false);
   });
 

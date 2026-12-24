@@ -7,16 +7,13 @@ import { inMobileApp, mobileHost, mobileLink, phonePageLink, phoneState, testFli
 const PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2";
 const CHECK = "M5 12l5 5 9-11";
 
-/** The address typed by hand, for hosts that list none a phone can open. */
 const TYPED = "yard.mobileHost";
 
-/** Shown in headers until a phone has connected to any of the hosts. */
 export function MobileSetupButton({ mobile, hostMobile, open }: { mobile: MobileStatus; hostMobile: Record<string, MobileStatus>; open(): void }) {
   if (mobile.configured || Object.values(hostMobile).some((m) => m?.configured) || inMobileApp()) return null;
   return <button className="btn-icon mobile-setup-button" aria-label="Set up iPhone app" title="Set up iPhone app" onClick={open}><Icon d={PHONE} size={16} /></button>;
 }
 
-/** A QR code drawn as one SVG path: the iPhone's Camera opens the link in Safari. */
 function QrCode({ text, label }: { text: string; label: string }) {
   const { size, path } = useMemo(() => {
     const qr = encode(text, { ecc: "M", border: 2 });
@@ -52,7 +49,6 @@ export function MobileSetup({ mobile, targets }: { mobile: MobileStatus; targets
   const state = phoneState(status, now);
   const invite = testFlightLink(mobile.testFlightUrl ?? picked?.status.testFlightUrl ?? undefined);
   const page = origin ? phonePageLink(origin, invite) : null;
-  // On a phone the camera cannot scan its own screen: offer the link instead.
   const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
   const where = origin ? new URL(origin).host : "";
 

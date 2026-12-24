@@ -1,14 +1,8 @@
-// What the owner sees of overload episodes (yardd's pressure.rs): the note
-// under a turn that stalled while a host was overloaded, and the history on
-// the host's System tab. No banner: an overload is told where the host is,
-// not over every page. Words come from pressure.ts.
 import type { Host, PressureEpisode } from "./protocol";
 import { ENGINE_NAME } from "./engines";
 import { episodeLength, episodePeaks, episodeStart, mergePages, stallNote, useText } from "./pressure";
 import type { Actions, State } from "./store";
 
-/** Under a running turn that has said nothing for 5 minutes while its host
- *  is overloaded. Gone once yardd stops listing it (events resumed). */
 export function StallNote({ state, actions, sessionId, host }: { state: State; actions: Actions; sessionId: string; host: string }) {
   const text = stallNote(state.host[host], sessionId);
   if (!text) return null;
@@ -22,12 +16,10 @@ export function StallNote({ state, actions, sessionId, host }: { state: State; a
   );
 }
 
-/** The System tab's list: the episode going on now, then the closed ones. */
 export function PressureHistory({ state, actions, id, host }: { state: State; actions: Actions; id: string; host: Host }) {
   const older = state.pressureOlder[id];
   const closed = mergePages(host.episodes ?? [], older?.episodes ?? []);
   const all = host.episode ? [host.episode, ...closed] : closed;
-  // The host message carries the latest five; a full five may have more behind.
   const more = older ? older.more : (host.episodes?.length ?? 0) >= 5;
   return (
     <section className="pressure-history" aria-label="Pressure">

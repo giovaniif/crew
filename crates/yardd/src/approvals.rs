@@ -1,26 +1,12 @@
-//! What sessions wait on the owner for, and making sure he hears about it.
-//!
-//! A turn that asks (a command or an edit to allow, a question, a Slack
-//! guest's access) stops until someone answers, and a mate's alert or Slack
-//! thread asks while nobody has its window open: they sat overnight once.
-//! So each open `approval_request` is kept on its session's meta
-//! (`Meta.waiting`, which every window and a hub's page list), and this loop
-//! tells the owner where he will see it: a DM from the waiting mate's own
-//! Slack app when it starts, and again, with an OS notification in his open
-//! windows, after `FIRST` and then every `EVERY` while it still waits. When it
-//! is answered (here, in Slack or anywhere) or its turn ends, the DMs say how.
-//! Each host tells about its own sessions only, so a hub never repeats them.
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use serde_json::{json, Map, Value};
 
 use crate::state::{now_ms, App};
 
-/// The request's fields a waiting entry keeps, for listing it and answering it.
 const KEEP: [&str; 5] = ["requestId", "kind", "title", "detail", "questions"];
 const TEXT_MAX: usize = 2_000;
 
-/// Keep `waiting` in step with one event. True when it changed.
 pub fn track(waiting: &mut Vec<Value>, event: &Value) -> bool {
     match event["type"].as_str() {
         Some("approval_request") => {
@@ -46,7 +32,6 @@ pub fn track(waiting: &mut Vec<Value>, event: &Value) -> bool {
             waiting.retain(|w| w["requestId"] != event["requestId"]);
             before != waiting.len()
         }
-        // A turn's requests end with it: Stop, a failure, or the next turn.
         Some("turn_completed") | Some("turn_started") => {
             let had = !waiting.is_empty();
             waiting.clear();
@@ -56,9 +41,6 @@ pub fn track(waiting: &mut Vec<Value>, event: &Value) -> bool {
     }
 }
 
-/// The waiting list of a session read back at startup: kept as it was while
-/// the session still waits; worked out from its log for one saved by a yardd
-/// that did not keep it; empty once it no longer waits.
 pub fn rebuild(status: &str, kept: Vec<Value>, events: &[Value]) -> Vec<Value> {
     if status != "needs_approval" {
         return Vec::new();
@@ -85,17 +67,13 @@ fn secs(var: &str, default: u64) -> u64 {
     std::env::var(var).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(default)
 }
 
-/// Where Crew's page is served, for links back to it: the first https
-/// origin in `YARD_ALLOW_ORIGIN` (the address he opens), else none.
 pub fn crew_link() -> Option<String> {
     crate::ws::allowed_origins().into_iter().find(|o| o.starts_with("https://")).map(|o| format!("{o}/#/approvals"))
 }
 
-/// One waiting request, as the loop and the Slack DM see it.
 pub struct Wait {
     pub sid: String,
     pub agent: Option<String>,
-    /// The mate's name, else the session's title.
     pub who: String,
     pub place: Option<String>,
     pub place_label: String,
@@ -103,7 +81,6 @@ pub struct Wait {
     pub entry: Value,
 }
 
-/// What was told about a request, so its DMs can say how it ended.
 struct Told {
     agent: Option<String>,
     dms: Vec<Value>,
@@ -156,7 +133,6 @@ async fn pass(app: &Arc<App>, told: &mut HashMap<(String, String), Told>, first:
         let last = wait.entry["remindedAt"].as_u64().or(notified).unwrap_or(0);
         let mut dms: Vec<Value> = wait.entry["dms"].as_array().cloned().unwrap_or_default();
         let change = if notified.is_none() {
-            // The first word: his windows already show it as it comes in.
             if let Some(dm) = crate::slack::waits::tell(app, &wait, None).await {
                 dms.push(dm);
             }
@@ -207,7 +183,6 @@ async fn pass(app: &Arc<App>, told: &mut HashMap<(String, String), Told>, first:
     }
 }
 
-/// How a request that no longer waits ended, from its session's log.
 fn outcome(app: &App, sid: &str, id: &str) -> String {
     let map = app.sessions.lock().unwrap();
     let resolved = map.get(sid).and_then(|s| s.events.iter().rev().find(|e| e["type"] == "approval_resolved" && e["requestId"] == id).cloned());
@@ -223,7 +198,6 @@ fn outcome(app: &App, sid: &str, id: &str) -> String {
     }
 }
 
-/// "15 min", "2 h", "1 h 30 min".
 pub fn ago(ms: u64) -> String {
     let mins = (ms + 30_000) / 60_000;
     match (mins / 60, mins % 60) {

@@ -45,7 +45,6 @@ export function setSlackChannelMuted(team: string, channel: string, muted: boole
     localStorage.setItem(KEY, raw);
     saved = raw;
   } catch {
-    // Keep the choice for this window when the browser refuses persistence.
   }
   cached = { raw: saved, channels };
   for (const listener of listeners) listener();
@@ -55,7 +54,6 @@ export function slackChannelMuted(c: SlackConversation, legacy: ReadonlySet<stri
   return (c.kind === "channel" || c.kind === "group") && (c.muted ?? legacy.has(slackChannelKey(c.team, c.id)));
 }
 
-/** While an older host or unimported browser preference still supplies the mute. */
 export function slackInboxWithMutes(inbox: SlackConversation[], muted: ReadonlySet<string>): SlackConversation[] {
   if (!muted.size) return inbox;
   return inbox.map((c) => {

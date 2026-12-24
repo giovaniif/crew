@@ -107,7 +107,6 @@ describe("ToolActivity reusable components", () => {
     expect(doneHtml).toContain("2 steps");
     expect(doneHtml).toContain("7s");
     expect(doneHtml).toContain("Failed step");
-    // Closed disclosure keeps .tool-row unmounted until expanded.
     expect(doneHtml).not.toContain("tool-row");
   });
 

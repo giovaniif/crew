@@ -3,8 +3,6 @@ export interface ChangeBlock {
   after: string;
 }
 
-/** Match unchanged paragraphs so inserting a paragraph does not mark all
- * following paragraphs as rewritten. Preserve the exact source separators. */
 export function changeBlocks(before: string, after: string): ChangeBlock[] {
   const chunks = (text: string) => [...text.matchAll(/[\s\S]*?(?:\r?\n[ \t]*\r?\n|$)/g)].map(([block]) => block).filter(Boolean);
   const a = chunks(before);

@@ -1,23 +1,5 @@
-//! Plan limits as each engine reports them, into what yardd keeps in
-//! `usage.json` and sends as `usage` (shapes in `ui/src/protocol.ts`).
-//!
-//! - Claude: `{ status, windows: { <name>: { utilization, resetsAt, label? } },
-//!   resets?: [grant], resetsReadAt? }`. The usage report is the whole picture
-//!   and replaces what was kept; a turn's `rate_limit_event`s name only the
-//!   windows that turn touched, so they are laid over it (`merge_claude_turn`).
-//!   The reset grants are read at most every `RESETS_EVERY` (their endpoint is
-//!   rate limited), so a report without them keeps the last list
-//!   (`keep_claude_resets`).
-//! - Codex: the app-server's `rateLimits` as sent, plus `byLimitId` (every
-//!   limit by id, the main one included) and `resetCredits` (the free "Full
-//!   reset" credits) from `account/rateLimits/read`.
-//! - Grok: its agent's credit allowance (`_x.ai/billing`) as one window in
-//!   Claude's shape, so the meters read both the same way.
-
 use serde_json::{json, Value};
 
-/// A turn's windows over the kept ones: a window the turn did not mention
-/// keeps its last value (its reset time says when it stops counting).
 pub fn merge_claude_turn(kept: &Value, turn: &Value) -> Value {
     let mut out = turn.clone();
     if let (Some(old), Some(new)) = (kept["windows"].as_object(), out.get_mut("windows").and_then(Value::as_object_mut)) {
@@ -28,16 +10,12 @@ pub fn merge_claude_turn(kept: &Value, turn: &Value) -> Value {
     keep_claude_resets(kept, out)
 }
 
-/// How long a read of Claude's reset grants stands before the next report
-/// reads them again, in seconds.
 pub const RESETS_EVERY: f64 = 30.0 * 60.0;
 
-/// Whether the kept reset grants are recent enough to skip reading them.
 pub fn claude_resets_fresh(kept: &Value, now: f64) -> bool {
     kept["resetsReadAt"].as_f64().is_some_and(|at| now - at < RESETS_EVERY && now >= at)
 }
 
-/// A report that did not read the reset grants keeps the last ones read.
 pub fn keep_claude_resets(kept: &Value, mut new: Value) -> Value {
     if let Some(obj) = new.as_object_mut() {
         if !obj.contains_key("resets") {
@@ -51,7 +29,6 @@ pub fn keep_claude_resets(kept: &Value, mut new: Value) -> Value {
     new
 }
 
-/// What `account/rateLimits/read` answered, as kept. None without limits.
 pub fn codex_from_read(answer: &Value) -> Option<Value> {
     let mut out = answer.get("rateLimits").filter(|l| l.is_object())?.clone();
     let obj = out.as_object_mut()?;
@@ -64,9 +41,6 @@ pub fn codex_from_read(answer: &Value) -> Option<Value> {
     Some(out)
 }
 
-/// An `account/rateLimits/updated` notification over the kept limits. It
-/// carries one limit and nothing else, so the reset credits and the other
-/// limits stay; one for another limit than the main one updates only that.
 pub fn merge_codex_update(kept: &Value, update: &Value) -> Value {
     let Some(old) = kept.as_object() else { return update.clone() };
     let id = update["limitId"].as_str();
@@ -91,8 +65,6 @@ pub fn merge_codex_update(kept: &Value, update: &Value) -> Value {
     out
 }
 
-/// Epoch seconds from a number (seconds or milliseconds), an RFC 3339 time,
-/// a bare date (midnight UTC) or a number in a string.
 fn seconds(v: &Value) -> Option<f64> {
     if let Some(n) = v.as_f64() {
         return Some(if n > 1e12 { n / 1000.0 } else { n });
@@ -107,7 +79,6 @@ fn seconds(v: &Value) -> Option<f64> {
     chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").ok().and_then(|d| d.and_hms_opt(0, 0, 0)).map(|t| t.and_utc().timestamp() as f64)
 }
 
-/// WEEKLY or MONTHLY, wherever the answer names its cycle.
 fn cycle(v: &Value) -> Option<String> {
     match v {
         Value::String(s) => Some(s.to_ascii_uppercase()).filter(|s| s.contains("WEEK") || s.contains("MONTH")),
@@ -116,12 +87,6 @@ fn cycle(v: &Value) -> Option<String> {
     }
 }
 
-/// Grok's credit allowance from its agent's `_x.ai/billing` answer: how much
-/// of the period's credits is used and when the period ends. The field names
-/// are grok 1.0.77's (`creditUsagePercent`, `currentPeriod`, `billingCycle`);
-/// the nesting and value types are read loosely, since no signed-in account
-/// was at hand to read a real answer from. None when it has no percentage:
-/// a guess is never shown.
 pub fn grok_from_billing(answer: &Value) -> Option<Value> {
     let config = [&answer["config"], &answer["billing"], answer]
         .into_iter()
@@ -144,12 +109,6 @@ pub fn grok_from_billing(answer: &Value) -> Option<Value> {
     Some(json!({ "windows": { key: { "utilization": percent / 100.0, "resetsAt": end, "label": label } } }))
 }
 
-/// Antigravity's quota from `agy usage --json`, the CLI's own report (agy
-/// 1.5.22 and later; no turn): per model group ("Gemini Models", "Claude and
-/// GPT models") a 5-hour and a weekly bucket, each as the fraction left and
-/// when it refills. A bucket not touched yet has no reset time (or the Unix
-/// epoch). None unless the report succeeded with at least one figure: a
-/// signed-out CLI answers without one, and a guess is never shown.
 pub fn antigravity_from_usage(answer: &Value) -> Option<Value> {
     if answer["status"] != "SUCCESS" {
         return None;
@@ -157,7 +116,6 @@ pub fn antigravity_from_usage(answer: &Value) -> Option<Value> {
     let mut windows = serde_json::Map::new();
     for group in answer["command"]["data"]["groups"].as_array()? {
         let name = group["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).unwrap_or("Antigravity");
-        // "Gemini Models" reads "Gemini" beside "5-hour".
         let name = name.strip_suffix(" models").or_else(|| name.strip_suffix(" Models")).unwrap_or(name);
         for bucket in group["buckets"].as_array().into_iter().flatten() {
             let (Some(id), Some(left)) = (bucket["id"].as_str(), bucket["remaining_fraction"].as_f64().filter(|f| f.is_finite())) else { continue };
@@ -180,9 +138,6 @@ pub fn antigravity_from_usage(answer: &Value) -> Option<Value> {
 mod tests {
     use super::*;
 
-    /// What agy 1.5.28 printed for a Google AI Ultra account on 2026-12-10,
-    /// descriptions trimmed and the last bucket made a used one whose reset
-    /// time is the epoch.
     const AGY_USAGE: &str = r#"{"conversation_id":"","status":"SUCCESS","response":"…","duration_seconds":0,"num_turns":0,"usage":{"input_tokens":0,"output_tokens":0,"total_tokens":0},"command":{"name":"usage","data":{"description":"…","groups":[{"name":"Gemini Models","description":"…","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.9974921345710754,"reset_time":"2026-12-17T13:22:11Z"},{"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.9899688363075256,"reset_time":"2026-12-10T18:22:11Z"}]},{"name":"Claude and GPT models","description":"…","buckets":[{"id":"3p-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":1},{"id":"3p-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.4,"reset_time":"1970-01-01T00:00:00Z"}]}]}}}"#;
 
     #[test]
@@ -196,17 +151,14 @@ mod tests {
         assert!((w["gemini-5h"]["utilization"].as_f64().unwrap() - 0.0100311636924744).abs() < 1e-9);
         assert_eq!(w["gemini-5h"]["resetsAt"], 1_796_926_931);
         assert_eq!(w["3p-weekly"]["utilization"], 0.0);
-        // Not started yet: no reset time, never the epoch.
         assert_eq!(w["3p-weekly"]["resetsAt"], Value::Null);
         assert_eq!(w["3p-5h"]["resetsAt"], Value::Null);
-        // The CLI's order, groups first: the UI lists them so.
         let order: Vec<_> = ["gemini-weekly", "gemini-5h", "3p-weekly", "3p-5h"].iter().map(|k| w[k]["order"].as_u64().unwrap()).collect();
         assert_eq!(order, [0, 1, 2, 3]);
     }
 
     #[test]
     fn antigravity_usage_without_figures_is_none() {
-        // Signed out, an older agy, or an answer with no fraction: nothing is shown.
         assert_eq!(antigravity_from_usage(&json!({ "status": "ERROR", "response": "Please sign in" })), None);
         assert_eq!(antigravity_from_usage(&json!({ "status": "SUCCESS", "command": { "name": "usage", "data": { "groups": [{ "name": "Gemini Models", "buckets": [{ "id": "gemini-5h", "window": "5h" }] }] } } })), None);
         assert_eq!(antigravity_from_usage(&json!({})), None);
@@ -230,7 +182,6 @@ mod tests {
         assert_eq!(merge_claude_turn(&kept, &turn)["resets"][0]["id"], "free");
         let report = json!({ "windows": {} });
         assert_eq!(keep_claude_resets(&kept, report)["resetsReadAt"], 100.0);
-        // A report that read them replaces them, an empty list included.
         let read = json!({ "windows": {}, "resets": [] });
         assert_eq!(keep_claude_resets(&kept, read)["resets"], json!([]));
         assert!(claude_resets_fresh(&kept, 100.0 + RESETS_EVERY - 1.0));
@@ -240,7 +191,6 @@ mod tests {
 
     #[test]
     fn codex_keeps_its_full_resets_and_other_limits() {
-        // The shape codex 0.171 answers (one real answer, ids shortened).
         let answer = json!({
             "rateLimits": { "limitId": "codex", "primary": { "usedPercent": 52, "windowDurationMins": 10080, "resetsAt": 1795787772 }, "secondary": null },
             "rateLimitsByLimitId": { "codex": { "limitId": "codex" } },
@@ -252,20 +202,17 @@ mod tests {
         assert_eq!(kept["byLimitId"]["codex"]["limitId"], "codex");
         assert!(codex_from_read(&json!({ "rateLimits": null })).is_none());
 
-        // A notification for the main limit keeps the credits.
         let update = json!({ "limitId": "codex", "primary": { "usedPercent": 60, "windowDurationMins": 10080, "resetsAt": 1795787772 } });
         let merged = merge_codex_update(&kept, &update);
         assert_eq!(merged["primary"]["usedPercent"], 60);
         assert_eq!(merged["resetCredits"]["availableCount"], 3);
         assert_eq!(merged["byLimitId"]["codex"]["primary"]["usedPercent"], 60);
 
-        // One for another limit leaves the main windows alone.
         let other = json!({ "limitId": "codex_spark", "primary": { "usedPercent": 9 } });
         let merged = merge_codex_update(&merged, &other);
         assert_eq!(merged["primary"]["usedPercent"], 60);
         assert_eq!(merged["byLimitId"]["codex_spark"]["primary"]["usedPercent"], 9);
 
-        // Nothing kept yet: the notification is all there is.
         assert_eq!(merge_codex_update(&Value::Null, &update), update);
     }
 
@@ -279,16 +226,13 @@ mod tests {
         let end = chrono::DateTime::parse_from_rfc3339("2026-12-01T00:00:00Z").unwrap().timestamp() as f64;
         assert_eq!(grok_from_billing(&answer).unwrap(), json!({ "windows": { "week": { "utilization": 0.23, "resetsAt": end, "label": "Week" } } }));
 
-        // Nested under `config`, epoch milliseconds, the cycle told by the period's length.
         let nested = json!({ "config": { "creditUsagePercent": 50, "currentPeriod": { "start": 1_700_000_000_000u64, "end": 1_702_592_000_000u64 } } });
         let w = &grok_from_billing(&nested).unwrap()["windows"]["month"];
         assert_eq!((w["utilization"].as_f64(), w["resetsAt"].as_f64(), w["label"].as_str()), (Some(0.5), Some(1_702_592_000.0), Some("Month")));
 
-        // A bare date; no cycle and no start.
         let dated = json!({ "creditUsagePercent": 5, "billingPeriodEnd": "2026-12-01" });
         assert_eq!(grok_from_billing(&dated).unwrap()["windows"]["period"]["resetsAt"], json!(end));
 
-        // No percentage, no meter.
         assert!(grok_from_billing(&json!({ "prepaidBalance": 0 })).is_none());
         assert!(grok_from_billing(&Value::Null).is_none());
     }

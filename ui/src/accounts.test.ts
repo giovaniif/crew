@@ -45,7 +45,6 @@ describe("account helpers", () => {
     expect(usageForAccount(usage, "claude", "default").claude?.fiveHour).toBe(0.47);
     expect(usageForAccount(usage, "claude", "a1").claude?.fiveHour).toBe(0.91);
     expect(usageForAccount(usage, "claude", "a9").claude).toBeUndefined();
-    // Per engine, for the picker: the picked account's limits, Default's elsewhere.
     const both = { ...usage, codex: { primary: { usedPercent: 12, windowDurationMins: 300 } } } as any;
     expect(usageForPicks(both, { claude: "a1" }).claude?.fiveHour).toBe(0.91);
     expect(usageForPicks(both, { claude: "a1" }).codex?.primary?.usedPercent).toBe(12);

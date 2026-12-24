@@ -10,7 +10,6 @@ import { navigationEntries, selectedIndex, type Attention, type NavigationEntry 
 
 export function NavigationPalette({ state, actions, markFor, attention, onPick, onClose }: { state: State; actions: Actions; markFor(session: SessionMeta): RowState; attention(session: SessionMeta): Attention | undefined; onPick(entry: NavigationEntry): void; onClose(): void }) {
   const [query, setQuery] = useState("");
-  // By id: sessions re-sort by recency while the palette is open.
   const [active, setActive] = useState<string | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const listId = useId();

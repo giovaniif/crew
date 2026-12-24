@@ -1,7 +1,3 @@
-// What a session row's mark says: working, waiting on the user, an answer
-// not opened yet, failed, or quiet. "Answered" is per browser: the turn end
-// the user last had in front of them is kept in localStorage.
-
 import { useEffect, useRef, useState } from "react";
 import type { SessionMeta } from "./protocol";
 
@@ -19,15 +15,12 @@ export const ROW_LABEL: Record<RowState, string> = {
   offline: "Offline",
 };
 
-/** `seen`: the session's `turnEndedAt` when the user last had it open. */
 export function rowState(s: SessionMeta, seen: number, online: boolean, unread = false): RowState {
   if (!online) return "offline";
   if (s.status === "running") return "working";
   if (s.status === "needs_approval") return "approval";
   if (s.status === "queued") return "queued";
-  // Its turn ended, but a subagent it started is still at work.
   if (s.background?.length) return "working";
-  // The agent asked for a service to be connected and its turn ended on that.
   if (s.needsConnector?.some((c) => !c.outcome)) return "connector";
   if (unread) return "unread";
   if (s.status === "error") return "failed";
@@ -40,8 +33,6 @@ export function rowState(s: SessionMeta, seen: number, online: boolean, unread =
 
 export type Seen = Record<string, number>;
 
-/** The map after the user saw `s`; the same object when nothing changed, so
- *  React skips the update. Sessions that are gone are dropped on the way. */
 export function markSeen(seen: Seen, s: SessionMeta, ids: Set<string>): Seen {
   const end = s.turnEndedAt ?? 0;
   if ((seen[s.id] ?? 0) >= end) return seen;
@@ -55,8 +46,6 @@ const KEY = "yard.seen";
 const SINCE = "yard.seen.since";
 
 function load(): { seen: Seen; since: number } {
-  // Turns that ended before this browser first kept track count as seen, so
-  // the first load does not mark every old session as answered.
   let since = Number(localStorage.getItem(SINCE));
   if (!since) {
     since = Date.now();
@@ -72,8 +61,6 @@ function load(): { seen: Seen; since: number } {
 
 const looking = () => document.visibilityState === "visible" && document.hasFocus();
 
-/** Which sessions' answers the user has seen. The open session counts as
- *  seen while the window is in front; other windows follow through `storage`. */
 export function useSeen(sessions: Record<string, SessionMeta>, openId: string | null, restoring: string | null = null) {
   const [{ seen, since }, set] = useState(load);
   const open = openId ? sessions[openId] : undefined;
@@ -91,8 +78,6 @@ export function useSeen(sessions: Record<string, SessionMeta>, openId: string | 
   const unread = (id: string) => {
     const next: Seen = {};
     for (const [key, at] of Object.entries(seen)) if (sessions[key]) next[key] = at;
-    // -1 is an explicit unread mark, independent of the last turn's outcome
-    // and of the first-visit cutoff. A reload of the open chat preserves it.
     next[id] = -1;
     save(next);
   };

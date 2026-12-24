@@ -1,8 +1,3 @@
-// `assets push`: hosts PR images on an orphan branch (`verify-assets`) and
-// returns commit-pinned raw URLs, so a PR body can show images without
-// committing them to the PR branch. `assets check`: the PR branch adds no
-// image or video outside the places that legitimately hold them.
-
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { type Args, git, mergeBase, REPO, run, sha256File, str } from "./common";
@@ -10,7 +5,6 @@ import { fail, Usage, type Result } from "./out";
 
 export const ASSET_BRANCH = "verify-assets";
 const MEDIA = /\.(png|jpe?g|gif|webp|webm|mp4|mov)$/i;
-/** Images that belong in the repository: README screenshots, app icons, favicons. */
 const ALLOWED = [/^docs\/screenshots\//, /^app\/src-tauri\/icons\//, /^ui\/public\//];
 
 function gitIn(args: string[], input?: string) {
@@ -22,11 +16,9 @@ function gitIn(args: string[], input?: string) {
 function push(files: string[], label: string, dryRun: boolean): Result {
   if (!files.length) throw new Usage("assets push <file>... [--label pr-123]");
   if (!/^[\w.-]+$/.test(label)) throw new Usage("--label takes letters, digits, . _ -");
-  // The current tip of the asset branch, if any (fetched fresh: other worktrees push too).
   git(["fetch", "-q", "origin", `+refs/heads/${ASSET_BRANCH}:refs/remotes/origin/${ASSET_BRANCH}`]);
   const parent = git(["rev-parse", "-q", "--verify", `refs/remotes/origin/${ASSET_BRANCH}`]).out.trim() || null;
 
-  // Build the new tree with plumbing: no checkout, nothing touches the working tree.
   const entries: Record<string, string> = {};
   if (parent) {
     for (const line of gitIn(["ls-tree", "-r", parent]).split("\n").filter(Boolean)) {
@@ -41,7 +33,6 @@ function push(files: string[], label: string, dryRun: boolean): Result {
     entries[path] = gitIn(["hash-object", "-w", f]);
     paths[f] = path;
   }
-  // mktree takes a flat list only for one level; build nested trees bottom-up.
   const tree = writeTree(entries);
   const args = ["commit-tree", tree, "-m", `assets: ${label}`];
   if (parent) args.push("-p", parent);

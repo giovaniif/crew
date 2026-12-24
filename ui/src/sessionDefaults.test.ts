@@ -52,7 +52,6 @@ test("an agent's own folder is never a recent folder or the next session's", () 
   expect(readRecent("local")).toEqual([]);
   expect(loadFolder("local")).toBe("");
   rememberSession({ engine: "codex", model: "m", effort: "low", cwd: "/projects/app" });
-  // What an older build remembered is ignored.
   localStorage.setItem("yard.recent.local", JSON.stringify(["/home/me/.yard/agents/g9", "/projects/app"]));
   expect(readRecent("local")).toEqual(["/projects/app"]);
   expect(isAgentHome("/home/me/.yard/agents/g9/")).toBe(true);

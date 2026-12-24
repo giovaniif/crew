@@ -1,7 +1,5 @@
 import { TESTFLIGHT_APP } from "./mobile";
 
-/** The page the setup QR code opens in Safari: the way into the app, or into
- *  TestFlight when the app is not installed yet. It opens no socket. */
 export function PhoneWelcome({ app, invite, browser }: { app: string | null; invite: string | null; browser: string }) {
   return (
     <main className="phone-welcome">

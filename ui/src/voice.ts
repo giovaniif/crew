@@ -1,14 +1,8 @@
-// Voice in the composer: dictation, and a hands-free mode that sends after a
-// pause and reads the answer aloud. Everything here is pure so it can be
-// tested; the browser's speech APIs are driven from Voice.tsx.
-
 import type { Item } from "./protocol";
 import { plainLine } from "./notify";
 
-/** How long a pause in speech has to be before voice mode sends. */
 export const SILENCE_MS = 1500;
 
-/** Longest answer read aloud; the rest stays on screen. */
 export const SPEAK_MAX = 2500;
 
 const CODE = "Code block omitted.";
@@ -22,8 +16,6 @@ const QUOTE = /^\s{0,3}>\s?(.*)$/;
 
 const sentence = (s: string) => (s && !ENDS_SENTENCE.test(s) ? `${s}.` : s);
 
-/** One line of Markdown as words: links read as their text, a bare URL as
- *  "a link", code and emphasis marks dropped. */
 function inlineSpeech(line: string): string {
   return line
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
@@ -36,13 +28,9 @@ function inlineSpeech(line: string): string {
     .replace(/(\S)[*_](?=[\s).,!?:;]|$)/g, "$1");
 }
 
-/** An agent's Markdown answer as text a speech engine can read: prose only.
- *  Code blocks and tables are named, not read; a long answer is cut at a
- *  sentence and says the rest is on screen. */
 export function speakable(markdown: string, max = SPEAK_MAX): string {
   const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
   const parts: string[] = [];
-  // Text of the paragraph being read; a block marker or a blank line ends it.
   let para: string[] = [];
   const endPara = () => {
     const text = para.join(" ").trim();
@@ -81,7 +69,6 @@ export function speakable(markdown: string, max = SPEAK_MAX): string {
     const quote = line.match(QUOTE);
     para.push(inlineSpeech(quote ? quote[1] : line).trim());
   }
-  // The last paragraph keeps its own ending: it may be a fragment on purpose.
   const tail = para.join(" ").trim();
   if (tail) parts.push(tail);
   const text = parts.join(" ").replace(/\s+/g, " ").trim();
@@ -96,8 +83,6 @@ function cap(text: string, max: number): string {
   return `${cut} The rest is on screen.`;
 }
 
-/** Text in pieces a speech engine reads reliably: Chrome stops a long
- *  utterance after about 15 seconds. Splits at sentence ends, then spaces. */
 export function speechChunks(text: string, max = 200): string[] {
   const sentences = text.match(/[^.!?]+(?:[.!?]+["')\]]*|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? [];
   const pieces = sentences.flatMap((s) => {
@@ -122,17 +107,11 @@ export function speechChunks(text: string, max = 200): string[] {
   return chunks;
 }
 
-/** A speech recognition result, as the browser reports it. */
 export interface Heard {
   text: string;
   final: boolean;
 }
 
-/** How much of the results is used up: every result before `i`, and the
- *  first `words` words of result `i`. Chrome gives each phrase its own
- *  result, but WebKit (Safari, the desktop and iOS apps) keeps one result
- *  whose transcript grows for as long as it listens, so an index alone would
- *  skip everything said after an echo. */
 export interface Mark {
   i: number;
   words: number;
@@ -142,22 +121,18 @@ export const START: Mark = { i: 0, words: 0 };
 
 const spokenWords = (text: string) => text.trim().split(/\s+/).filter(Boolean);
 
-/** What has been said since `from`, interim words included. */
 export function heardText(results: Heard[], from: Mark = START): string {
   const head = results[from.i] ? spokenWords(results[from.i].text).slice(from.words).join(" ") : "";
   const rest = results.slice(from.i + 1).map((r) => r.text.trim());
   return [head, ...rest].filter(Boolean).join(" ");
 }
 
-/** Everything heard so far, used up. A result still growing is marked by its
- *  words, so the words it gains later still count. */
 export function markEnd(results: Heard[]): Mark {
   const last = results[results.length - 1];
   if (!last || last.final) return { i: results.length, words: 0 };
   return { i: results.length - 1, words: spokenWords(last.text).length };
 }
 
-/** Dictated words go after what is already in the box. */
 export function joinDictation(base: string, spoken: string): string {
   if (!spoken) return base;
   if (!base || /\s$/.test(base)) return base + spoken;
@@ -171,8 +146,6 @@ const words = (s: string) =>
     .split(/\s+/)
     .filter(Boolean);
 
-/** Whether what the microphone picked up is the answer coming out of the
- *  speakers rather than the user: most of its words are in the answer. */
 export function isEcho(heard: string, speaking: string): boolean {
   const got = words(heard);
   if (got.length === 0) return true;
@@ -180,22 +153,16 @@ export function isEcho(heard: string, speaking: string): boolean {
   return got.filter((w) => said.has(w)).length / got.length >= 0.7;
 }
 
-/** "Stop" said over an answer ends the speech; it is not a message. */
 export function isStopWord(text: string): boolean {
   return /^(?:ok(?:ay)? )?(?:stop(?: it| talking| speaking)?|quiet|be quiet|silence|shh+|hush|cancel|enough)$/.test(words(text).join(" "));
 }
 
-/** Why the microphone has no recognizer here: the desktop app's window is a
- *  web view that does not expose one (`app`), and a browser without the Web
- *  Speech API leaves the page without it. Each names the way that does work. */
 export function noRecognitionText(place: "browser" | "macApp" | "app"): string {
   if (place === "macApp") return "This app's window can't listen. Open Crew in Safari or Chrome, or use your Mac's dictation (press the microphone key twice).";
   if (place === "app") return "This app's window can't listen. Open Crew in a browser, or use your system's dictation.";
   return "Voice input is not available in this browser. Chrome, Edge and Safari have it.";
 }
 
-/** What to tell the user when recognition fails, or null when it is not a
- *  failure (a pause with no speech, or our own stop). */
 export function recognitionProblem(code: string, message?: string): string | null {
   switch (code) {
     case "transcription":
@@ -218,15 +185,11 @@ export function recognitionProblem(code: string, message?: string): string | nul
 
 export type CueKind = "answer" | "approval" | "failed" | "stopped";
 
-/** What voice mode says when a session changes: its answer, an approval it
- *  waits for, a failure. A turn the user stopped says nothing. */
 export interface Cue {
   kind: CueKind;
   text: string;
 }
 
-/** The current turn starts after the last prompt; a message steered in
- *  mid-turn does not start one. */
 function turnStart(items: Item[]): number {
   for (let i = items.length - 1; i >= 0; i--) {
     const it = items[i];
@@ -241,10 +204,6 @@ function failure(turn: Item[]): Cue {
   return { kind: "failed", text: why ? `The turn failed: ${why}` : "The turn failed." };
 }
 
-/** What voice mode would say about the session as its items stand: an
- *  approval waiting, or how the current turn ended. `key` names that moment,
- *  so the page speaks when it changes. Read from the items rather than the
- *  status: a quick turn can go running and idle within one render. */
 export function voiceCue(items: Item[]): { key: string; cue: Cue } | null {
   const turn = items.slice(turnStart(items));
   const ask = [...turn].reverse().find((it) => it.kind === "approval" && it.decision === null && !it.unanswered);
@@ -264,9 +223,6 @@ export function voiceCue(items: Item[]): { key: string; cue: Cue } | null {
 
 export type VoicePhase = "off" | "listening" | "waiting" | "speaking";
 
-/** Hands-free mode. `after` is where speaking goes when it ends: back to
- *  listening, or to waiting when it announced an approval (which is answered
- *  on screen, never by voice). */
 export interface VoiceMode {
   phase: VoicePhase;
   after: "listen" | "wait";
@@ -277,16 +233,12 @@ export const VOICE_OFF: VoiceMode = { phase: "off", after: "listen" };
 export type VoiceInput =
   | { type: "on" }
   | { type: "off" }
-  /** New words that are the user's, not an echo of the answer. */
   | { type: "heard" }
   | { type: "silence"; hasText: boolean }
-  /** The composer sent a message (after the pause, or by hand). */
   | { type: "sent" }
   | { type: "cue"; cue: Cue }
-  /** The speech engine finished (or dropped) what it was saying. */
   | { type: "spoken" }
   | { type: "stop" }
-  /** Recognition cannot go on (blocked, no microphone). */
   | { type: "failed" };
 
 export type VoiceEffect =
@@ -300,16 +252,12 @@ export type VoiceEffect =
 
 const GREETING = "Voice mode on.";
 
-/** One step of voice mode: the next mode, and what the page must do. The
- *  microphone stays on while an answer is read so the user can talk over
- *  it; it is off while the agent works. */
 export function voiceStep(mode: VoiceMode, input: VoiceInput): { mode: VoiceMode; effects: VoiceEffect[] } {
   const same = { mode, effects: [] as VoiceEffect[] };
   const speak = (text: string, after: VoiceMode["after"]) => ({
     mode: { phase: "speaking" as const, after },
     effects: [...(mode.phase === "speaking" ? [{ do: "hush" } as const] : []), { do: "listen" } as const, { do: "speak", text } as const],
   });
-  // Where speaking goes once it is over.
   const settle = (effects: VoiceEffect[]) =>
     mode.after === "wait"
       ? { mode: { phase: "waiting" as const, after: "listen" as const }, effects: [...effects, { do: "unlisten" } as const] }

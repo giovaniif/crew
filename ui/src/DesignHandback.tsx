@@ -1,7 +1,3 @@
-// Hand back (docs/VISUAL_TOOLS.md, W1 D5): the owner picks a direction in
-// the design's review; the design session writes a short spec, and the
-// session that asked gets the frames, the spec and his comments, as this card
-// and as its next turn.
 import { useEffect, useState } from "react";
 import { EngineIcon } from "./EngineIcon";
 import { ENGINE_NAME } from "./engines";
@@ -9,7 +5,6 @@ import { frameLabel } from "./DesignCard";
 import type { DesignHandback, DesignState, SessionMeta } from "./protocol";
 import type { Actions } from "./store";
 
-/** The design session's row once a direction is picked: "done · picked B". */
 export function pickedLabel(d: DesignState): string | null {
   const p = d.picked;
   if (!p) return null;
@@ -20,14 +15,12 @@ export function pickedLabel(d: DesignState): string | null {
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
-/** "Added to Codex's context · 2 frames, 1 spec, 1 comment". */
 export function handbackLine(h: Pick<DesignHandback, "frames" | "comments">, engine: string): string {
   const parts = [plural(h.frames.length, "frame"), "1 spec"];
   if (h.comments) parts.push(plural(h.comments, "comment"));
   return `Added to ${engine}'s context · ${parts.join(", ")}`;
 }
 
-/** A picked frame, small: its HTML in an opaque sandbox with no scripts. */
 function PickedFrame({ h, name, actions }: { h: DesignHandback; name: string; actions: Actions }) {
   const [html, setHtml] = useState<string | null>(null);
   useEffect(() => {

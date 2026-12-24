@@ -1,5 +1,3 @@
-//! Working sessions and owner approval for an agent's own Slack app.
-
 use super::*;
 use crate::{
     agents, origins, sessions,
@@ -20,10 +18,6 @@ pub(super) struct Place {
     pub at: u64,
 }
 
-/// Whether a place's or approval's conversation still belongs to the agent
-/// where it runs now. A local one must still be tagged with it: a move
-/// leaves its conversations here as ordinary sessions, so what was kept
-/// from before never counts again, even once the agent comes back.
 pub(super) fn on_current_host(app: &App, agent: &str, sid: &str) -> bool {
     app.agents
         .get(agent)
@@ -103,8 +97,6 @@ pub(super) async fn recent_history(
     bounded_history(&Value::Array(messages))
 }
 
-/// Keep text and attribution only. The same bound applies when a hub forwards
-/// the history to the host. Newer messages win when the byte budget is full.
 pub fn bounded_history(history: &Value) -> Value {
     let Some(messages) = history.as_array() else {
         return Value::Null;
@@ -181,8 +173,6 @@ impl Access {
     }
 }
 
-/// Reannounce pending approvals when the app or the remote's hub reconnects.
-/// The hub deduplicates each request across both the outbox and this recovery.
 pub fn resume_approvals(app: &App, hub: Option<&str>) {
     let waiting: Vec<_> = app
         .sessions
@@ -216,8 +206,6 @@ pub fn stop_guest_turn(app: &App, sid: &str) -> Result<bool> {
     Ok(false)
 }
 
-/// A guest never enters the ordinary engine thread. Give Claude an isolated
-/// single-turn profile with no tools. Other engines wait before seeing input.
 pub fn guest_turn(app: &Arc<App>, sid: &str, text: &str, origin: &Value) {
     let Some(meta) = app.meta(sid) else { return };
     app.emit(sid, json!({ "type": "turn_started" }));
@@ -241,7 +229,6 @@ pub fn guest_turn(app: &Arc<App>, sid: &str, text: &str, origin: &Value) {
             let engine = crate::engines::name(&meta.engine);
             GuestReply::NeedAccess(format!("I use {engine}, which requires my owner’s approval to respond to this request. I’ve asked them to review it."))
         };
-        // Stop may have ended this request while the scratch sidecar was running.
         let _transition = app.slack.guest_transition.lock().unwrap();
         if !app
             .meta(&sid)
@@ -540,7 +527,6 @@ pub(super) async fn decide(
         if let Some(a) = c.approvals.get_mut(id) {
             a.resolved_at = Some(now_ms());
         }
-        // A late hosted answer should not resurrect a recently closed card.
         c.approvals.retain(|_, a| {
             a.resolved_at
                 .is_none_or(|at| now_ms().saturating_sub(at) <= 24 * 60 * 60 * 1_000)

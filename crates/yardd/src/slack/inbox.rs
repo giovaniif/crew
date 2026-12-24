@@ -1,45 +1,3 @@
-//! The owner's own Slack, kept in `yard.db`: every direct message and group
-//! DM (new ones too), and the channels he imports in the sidebar, as read
-//! through his user token. Live messages from other channels feed Threads.
-//!
-//! - **Channels** (`slack.inbox.channels`: those he is in, from
-//!   `users.conversations`; `slack.inbox.import { channel, on }`): an imported
-//!   channel is loaded like a DM (60 days, then live) and listed with them;
-//!   one turned off leaves the sidebar unless opened from Threads. Its read
-//!   mark stays here: marking a channel read in Slack takes `channels:write`,
-//!   which can also make and archive channels, and his app does not ask for it.
-//!
-//! - **Sync** (`sync`), in the background when his connection says hello the
-//!   first time in this process, and again after a connection that dropped
-//!   (not after Slack's routine `disconnect` refresh, which would refetch every
-//!   DM every few hours): `users.conversations` lists his DMs and group DMs;
-//!   one not loaded yet gets its last 60 days (`conversations.history`,
-//!   `oldest`), and its read mark from `conversations.info` when it had any;
-//!   one already loaded catches up from its newest stored message. One
-//!   conversation at a time: the Web API client waits out rate limits.
-//! - **Live** (`on_event`): his user events. A message in a DM or group DM is
-//!   stored, an unknown conversation (someone new wrote) looked up first;
-//!   channel messages feed Threads even when not imported into the sidebar.
-//!   An edit (`message_changed`) replaces the text, a deletion marks it
-//!   deleted, a thread reply counts on its parent, reactions are kept per message.
-//! - **Reading** (`handle`): `slack.inbox.list`, `slack.inbox.messages`
-//!   (a page of the newest top-level messages, `before` a ts for older ones,
-//!   fetched from Slack when the stored ones run out; `thread` a thread,
-//!   fetched fresh), `slack.inbox.threads` and `slack.inbox.openThread`,
-//!   `slack.inbox.read` (his read mark, here and in Slack:
-//!   `conversations.mark`). Changes are broadcast as `slack.inbox` (the list)
-//!   and `slack.inbox.message` (one message, new or changed).
-//! - **Replying, as him** (`slack.inbox.send { text, thread? }`:
-//!   `chat.postMessage` with his user token; `&`, `<` and `>` escaped, so
-//!   what he types is never read as a mention or a link markup;
-//!   `slack.inbox.react { ts, name, add }`: `reactions.add`/`remove`). The
-//!   message Slack answers with is stored and broadcast at once; its event,
-//!   when it comes, changes nothing.
-//!
-//! Texts are kept as Slack sent them (mrkdwn); the page turns them into React
-//! elements, never HTML. Names of the people a message is from or mentions
-//! travel with it (`users`).
-
 use std::{
     collections::VecDeque,
     path::Path,
@@ -56,12 +14,8 @@ use tokio::sync::mpsc;
 use super::{Me, MyApp};
 use crate::state::{now_ms, App};
 
-/// How far back a conversation is loaded the first time.
 const HISTORY_DAYS: u64 = 60;
-/// Messages per page in the view.
 const PAGE: usize = 50;
-/// How often Slack is asked for his read marks (`follow_reads`), and of how
-/// many conversations at most each time.
 const READ_CHECK_MS: u64 = 30_000;
 const READ_CHECK_MOST: usize = 20;
 
@@ -112,22 +66,15 @@ const SCHEMA: &str = "
     );
 ";
 
-/// How the background loading goes: what the card, the sidebar and the first
-/// import's dialog show (`slack.inbox.sync`, `slackSync` in the snapshot).
 #[derive(Default, Clone)]
 struct Progress {
     running: bool,
-    /// Most of his conversations load for the first time: the import he
-    /// watches, not a catch-up after a dropped connection.
     first: bool,
-    /// A window closed the first import's dialog.
     seen: bool,
     done: usize,
     total: usize,
-    /// The conversation loading now, by name.
     current: String,
     error: Option<String>,
-    /// Channels whose first 60 days load (`slack.inbox.import`).
     channels: Vec<String>,
 }
 
@@ -139,14 +86,10 @@ impl Progress {
 
 pub struct Inbox {
     db: Mutex<Option<Connection>>,
-    /// A sync runs; another waits for the next hello.
     syncing: AtomicBool,
-    /// The next hello of his connection syncs (set at start and after a drop).
     pub(super) due: AtomicBool,
-    /// Asks for the list to be broadcast (coalesced).
     changed: Mutex<Option<mpsc::UnboundedSender<()>>>,
     progress: Mutex<Progress>,
-    /// App identities supplied by linked hosts before they post as the owner.
     publishers: Mutex<VecDeque<Publisher>>,
 }
 
@@ -158,12 +101,8 @@ impl Inbox {
             conn.busy_timeout(Duration::from_secs(5))?;
             conn.execute_batch("PRAGMA journal_mode = WAL;")?;
             conn.execute_batch(SCHEMA)?;
-            // The channels he was already in when auto-import was turned on, and
-            // every one found since: only one missing here is new to him.
             conn.execute_batch("CREATE TABLE IF NOT EXISTS slack_known_channels (team TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (team, id));")?;
-            // Tables made before channels could be imported.
             let _ = conn.execute_batch("ALTER TABLE slack_conversations ADD COLUMN imported INTEGER NOT NULL DEFAULT 0;");
-            // And before favorites, people's pictures and attachments.
             for sql in [
                 "ALTER TABLE slack_conversations ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;",
                 "ALTER TABLE slack_conversations ADD COLUMN opened INTEGER NOT NULL DEFAULT 0;",
@@ -174,13 +113,9 @@ impl Inbox {
             ] {
                 let _ = conn.execute_batch(sql);
             }
-            // Messages kept before attachments were had them flattened into
-            // their text: every conversation loads its 60 days again, once.
             if conn.execute_batch("ALTER TABLE slack_messages ADD COLUMN attachments TEXT NOT NULL DEFAULT '[]';").is_ok() {
                 let _ = conn.execute_batch("UPDATE slack_conversations SET synced = 0;");
             }
-            // And before files could be shown: the same, once, so the files
-            // of messages already kept can be fetched (`filed` marks it done).
             if conn.execute_batch("ALTER TABLE slack_conversations ADD COLUMN filed INTEGER NOT NULL DEFAULT 1;").is_ok() {
                 let _ = conn.execute_batch("UPDATE slack_conversations SET synced = 0;");
             }
@@ -214,8 +149,6 @@ impl Inbox {
         }
     }
 
-    /// Sidebar conversations with messages, plus opened (not imported)
-    /// channels whose page a Threads entry reached, newest first.
     pub fn list(&self, me: &str) -> Value {
         let rows = self.with(|c| {
             let mut stmt = c.prepare(
@@ -245,9 +178,6 @@ impl Inbox {
                     "imported": r.get::<_, i64>(9)? != 0,
                     "opened": r.get::<_, i64>(10)? != 0,
                     "face": r.get::<_, String>(11)?,
-                    // The unread ones that mention him (or @channel, @here,
-                    // @everyone): a channel's badge counts these only, as
-                    // Slack's does; its other unread messages just bold it.
                     "mentions": r.get::<_, i64>(12)?,
                 }))
             })?;
@@ -266,7 +196,6 @@ impl Inbox {
             })
             .flatten()
             {
-                // A message that is only an attachment (an alert, say) reads as its title.
                 let text = if text.is_empty() { attachment_line(&attachments) } else { text };
                 v["preview"] = json!(if deleted { String::new() } else { preview(&text) });
                 v["previewFrom"] = json!(self.name_of(&team, &user).unwrap_or(if username.is_empty() { user } else { username }));
@@ -320,8 +249,6 @@ impl Inbox {
         }).context("Could not search Slack messages.")
     }
 
-    /// Threads and mentions in the connected inbox, including channels that
-    /// are not in the sidebar, ordered by the latest cached activity.
     fn threads(&self, team: &str, me: &str, offset: u64) -> Result<Vec<Value>> {
         let mut rows = self.with(|c| {
             let mut stmt = c.prepare(
@@ -435,7 +362,6 @@ impl Inbox {
             .is_some_and(|v| v != 0)
     }
 
-    /// Whether a person's picture was asked for already (some have none).
     fn face_known(&self, team: &str, user: &str) -> bool {
         self.with(|c| c.query_row("SELECT image IS NOT NULL FROM slack_users WHERE team = ?1 AND id = ?2", params![team, user], |r| r.get::<_, bool>(0)).optional())
             .flatten()
@@ -452,7 +378,6 @@ impl Inbox {
         });
     }
 
-    /// A user as Slack describes one (`users.info`, `users.list`).
     fn put_member(&self, team: &str, u: &Value) {
         let Some(id) = u["id"].as_str() else { return };
         let name = [&u["profile"]["display_name"], &u["real_name"], &u["profile"]["real_name"], &u["name"]]
@@ -463,8 +388,6 @@ impl Inbox {
         self.put_user(team, id, name, &image, u["is_bot"] == true || u["is_app_user"] == true || id == "USLACKBOT", u["deleted"] == true);
     }
 
-    /// The people he can mention: everyone in the workspace Slack listed,
-    /// apps and people who left aside.
     fn people(&self, team: &str, me: &str) -> Vec<Value> {
         self.with(|c| {
             let mut stmt = c.prepare("SELECT id, name, COALESCE(image, '') FROM slack_users WHERE team = ?1 AND bot = 0 AND gone = 0 AND id != ?2 ORDER BY name COLLATE NOCASE LIMIT 5000")?;
@@ -474,7 +397,6 @@ impl Inbox {
         .unwrap_or_default()
     }
 
-    /// The conversations with something unread here, newest first.
     fn unread(&self, team: &str, me: &str) -> Vec<(String, String)> {
         self.with(|c| {
             let mut stmt = c.prepare(
@@ -495,20 +417,14 @@ impl Inbox {
         self.with(|c| c.query_row("SELECT name FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |r| r.get::<_, String>(0)).optional()).flatten().unwrap_or_default()
     }
 
-    /// Stores one message as Slack sent it. `live`: it just happened (an
-    /// event, or his own post), so a reply not seen before is one more on its
-    /// parent; one loaded from history was already in the parent's count.
     fn put_message(&self, team: &str, channel: &str, m: &Value, live: bool) {
         let Some(ts) = m["ts"].as_str() else { return };
         let thread = m["thread_ts"].as_str().unwrap_or("");
-        // Attachments are kept as they are, to be drawn as Slack draws them;
-        // a message with neither text nor one reads from its blocks.
         let attached = attachments(m);
         let text = match m["text"].as_str().unwrap_or("") {
             "" if attached.is_empty() => super::message_text(m),
             t => t.to_string(),
         };
-        // An app's own picture travels with its message.
         let icon = face_url(
             [&m["bot_profile"]["icons"]["image_72"], &m["bot_profile"]["icons"]["image_48"], &m["icons"]["image_72"], &m["icons"]["image_64"], &m["icons"]["image_48"]]
                 .iter()
@@ -545,9 +461,6 @@ impl Inbox {
                     Value::Array(attached).to_string(),
                 ],
             )?;
-            // A new live reply is one more on its parent (whose count came
-            // from Slack, with replies not kept here), and never fewer than
-            // the replies kept.
             if !thread.is_empty() && thread != ts {
                 c.execute(
                     "UPDATE slack_messages SET reply_count = MAX(reply_count + ?4, (SELECT COUNT(*) FROM slack_messages WHERE team = ?1 AND channel = ?2 AND thread_ts = ?3 AND ts != ?3))
@@ -567,8 +480,6 @@ impl Inbox {
         self.with(|c| c.query_row(&format!("{SELECT} WHERE team = ?1 AND channel = ?2 AND ts = ?3"), params![team, channel, ts], row).optional()).flatten()
     }
 
-    /// The names a list of messages needs, and those people's pictures:
-    /// their authors, the people they mention, and who reacted.
     fn users_for(&self, team: &str, messages: &[Value]) -> (Value, Value) {
         let mut ids: Vec<String> = Vec::new();
         for m in messages {
@@ -643,7 +554,6 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
     Ok(v)
 }
 
-/// Slack Connect events can contain only an ID. Keep a visible card in that case.
 fn stored_file(f: &Value) -> Value {
     let url = f["permalink"].as_str().filter(|u| u.starts_with("https://") && u.len() <= 500).unwrap_or("");
     let preview = ["thumb_720", "thumb_480", "thumb_360", "thumb_video"].iter().find_map(|k| f[*k].as_str()).unwrap_or("");
@@ -710,7 +620,6 @@ async fn refresh_file_metadata(app: &App, token: &str, team: &str, channel: &str
     }
     if !changed { return false }
     let encoded = Value::Array(files).to_string();
-    // The live event may have supplied more data while files.info was in flight.
     let saved = inbox.with(|c| c.execute(
         "UPDATE slack_messages SET files = ?4 WHERE team = ?1 AND channel = ?2 AND ts = ?3 AND files = ?5 AND deleted = 0",
         params![team, channel, ts, encoded, stored],
@@ -718,7 +627,6 @@ async fn refresh_file_metadata(app: &App, token: &str, team: &str, channel: &str
     saved > 0
 }
 
-/// The public card carries no private download URLs.
 fn public_files(kept: &str, team: &str, channel: &str) -> Value {
     let fallback = format!("https://app.slack.com/client/{team}/{channel}");
     let list: Vec<Value> = serde_json::from_str(kept).unwrap_or_default();
@@ -742,8 +650,6 @@ fn public_files(kept: &str, team: &str, channel: &str) -> Value {
         .collect()
 }
 
-/// A picture's address as the page may load it: https only (and the loopback
-/// fake in tests), else none.
 fn face_url(url: &str) -> String {
     if url.len() <= 500 && (url.starts_with("https://") || url.starts_with("http://127.0.0.1:")) && !url.contains(char::is_whitespace) {
         url.to_string()
@@ -752,8 +658,6 @@ fn face_url(url: &str) -> String {
     }
 }
 
-/// A message's attachments as the page draws them (an alert's card, a link's
-/// preview): the words only, no images. At most ten, twenty fields each.
 fn attachments(m: &Value) -> Vec<Value> {
     let s = |v: &Value| v.as_str().unwrap_or("").trim().to_string();
     let mut out = Vec::new();
@@ -778,7 +682,6 @@ fn attachments(m: &Value) -> Vec<Value> {
             .map(|f| json!({ "title": s(&f["title"]), "value": s(&f["value"]), "short": f["short"] == true }))
             .filter(|f| f["title"] != "" || f["value"] != "")
             .collect();
-        // Nothing of its own to read: its blocks, else what Slack would show in a notification.
         if !["pretext", "title", "text"].iter().any(|k| v.contains_key(*k)) && fields.is_empty() {
             let words = match super::message_text(a) {
                 t if t.is_empty() => s(&a["fallback"]),
@@ -792,7 +695,6 @@ fn attachments(m: &Value) -> Vec<Value> {
         if !fields.is_empty() {
             v.insert("fields".into(), json!(fields));
         }
-        // Slack's bar colour: a hex colour, or one of its three names.
         let color = s(&a["color"]);
         let hex = color.trim_start_matches('#');
         if matches!(color.as_str(), "good" | "warning" | "danger") {
@@ -805,7 +707,6 @@ fn attachments(m: &Value) -> Vec<Value> {
     out
 }
 
-/// The first words of a message's attachments (kept as JSON), for the sidebar.
 fn attachment_line(kept: &str) -> String {
     let list: Value = serde_json::from_str(kept).unwrap_or(Value::Null);
     list.as_array()
@@ -816,24 +717,14 @@ fn attachment_line(kept: &str) -> String {
         .to_string()
 }
 
-/// What he typed as Slack takes it: `&`, `<`, `>` escaped so none of it is
-/// markup, then the three things that are his to write: a link, an agent he
-/// called (`mentions`), a person he picked (`people`).
 fn outgoing_text(app: &App, team: &str, text: &str, msg: &Value) -> String {
     let mut escaped = link_markup(&text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"));
-    // Agents he called by handle (`mentions`, their ids): a real
-    // mention of each one's bot, so its app answers there. Only
-    // agents with an app in this workspace, here or on a host;
-    // nothing else he typed becomes a mention.
     let apps = super::callable_apps(app);
     for id in msg["mentions"].as_array().into_iter().flatten().filter_map(Value::as_str).take(10) {
         if let Some(rec) = apps.iter().find(|a| a.agent == id && a.team == team) {
             escaped = mention_handle(&escaped, &rec.handle, &rec.bot_user);
         }
     }
-    // People he picked on `@` (`people`, their ids): a real mention
-    // of each, where their name still stands as he picked it. Longer
-    // names first, so "Ana Lima" is not read as "Ana".
     let mut picked: Vec<(String, String)> = msg["people"]
         .as_array()
         .into_iter()
@@ -851,9 +742,6 @@ fn outgoing_text(app: &App, team: &str, text: &str, msg: &Value) -> String {
     escaped
 }
 
-/// `[label](https://…)` as the reply box writes a link, made Slack's
-/// `<url|label>`. Runs on the escaped text, so no other markup of his gets
-/// through; only http and https, and a label without a bar or a bracket.
 fn link_markup(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
@@ -885,8 +773,6 @@ fn link_markup(text: &str) -> String {
     out
 }
 
-/// `@Name` as he picked it in the reply box, made a Slack mention of `user`:
-/// the whole name, not the start of a longer word.
 fn mention_name(text: &str, name: &str, user: &str) -> String {
     let needle = format!("@{name}");
     let mut out = String::new();
@@ -902,7 +788,6 @@ fn mention_name(text: &str, name: &str, user: &str) -> String {
     out
 }
 
-/// The user ids a text mentions (`<@U123>`, `<@U123|name>`).
 fn mentions(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut rest = text;
@@ -916,13 +801,8 @@ fn mentions(text: &str) -> Vec<String> {
     out
 }
 
-/// `@handle` as a word (not inside another handle or an address), in any
-/// case, made a Slack mention of `user`. Handles are lowercase ASCII and the
-/// reply box matches them case-insensitively too (`calledAgents`): the same
-/// cases are tested on both sides (handle-calls.json).
 fn mention_handle(text: &str, handle: &str, user: &str) -> String {
     let needle = format!("@{}", handle.to_ascii_lowercase());
-    // ASCII lowercasing keeps every byte offset, so matches index `text`.
     let lower = text.to_ascii_lowercase();
     let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_');
     let mut out = String::new();
@@ -931,7 +811,6 @@ fn mention_handle(text: &str, handle: &str, user: &str) -> String {
         let (i, end) = (from + k, from + k + needle.len());
         let before = text[..i].chars().next_back();
         let mut after = text[end..].chars();
-        // A dot after it ends a sentence unless a word goes on past it.
         let alone = before.is_none_or(|c| !word(c) && c != '.')
             && match after.next() {
                 None => true,
@@ -950,12 +829,10 @@ fn mention_handle(text: &str, handle: &str, user: &str) -> String {
     out
 }
 
-/// One line for the sidebar: Slack markup read as text, clipped.
 fn preview(text: &str) -> String {
     super::clip_line(&super::from_slack(text), 120)
 }
 
-/// `1700000000.000100`, or the start of the history window.
 fn window_start() -> String {
     let now = now_ms() / 1000;
     format!("{}.000000", now.saturating_sub(HISTORY_DAYS * 86_400))
@@ -981,8 +858,6 @@ impl Publisher {
     }
 }
 
-/// Slack stamps a user-token post with both the author and the posting app.
-/// Match both to an inbox identity learned from this daemon or a linked host.
 pub(super) async fn from_owner_app(app: &App, team: &str, token: &str, event: &Value) -> bool {
     let (Some(user), Some(bot)) = (event["user"].as_str(), event["bot_id"].as_str()) else { return false };
     if user.is_empty() || bot.is_empty() {
@@ -1006,15 +881,11 @@ pub(super) async fn from_owner_app(app: &App, team: &str, token: &str, event: &V
     if let Some(id) = event["app_id"].as_str().or(event["bot_profile"]["app_id"].as_str()).filter(|s| !s.is_empty()) {
         return ids.iter().any(|known| known == id);
     }
-    // An event can carry just a bot ID. Resolve it through Slack with the
-    // agent app's existing users:read scope before trusting the author.
     let form = [("bot", bot)];
     matches!(tokio::time::timeout(Duration::from_secs(2), slack.api(token, "bots.info", &form)).await,
         Ok(Ok(reply)) if ids.iter().any(|known| reply["bot"]["app_id"] == known.as_str()))
 }
 
-/// The agent's events go straight to its host. Share the inbox identity before
-/// posting so even a message event that arrives immediately can be recognized.
 async fn share_publisher(app: &Arc<App>, me: &MyApp) {
     if me.app_id.is_empty() {
         return;
@@ -1024,12 +895,9 @@ async fn share_publisher(app: &Arc<App>, me: &MyApp) {
     let requests = hosts.iter().filter(|h| h.connected && h.agents.slack["agentApps"].as_object().is_some_and(|apps| {
         apps.iter().any(|(id, a)| !id.contains(crate::remote::SEP) && a["teamId"] == me.team_id)
     })).map(|h| crate::remote::request(app, &h.id, update.clone()));
-    // Slack can still take a post when an older host or a stale connection
-    // does not acknowledge the identity.
     let _ = tokio::time::timeout(Duration::from_secs(2), futures_util::future::join_all(requests)).await;
 }
 
-/// Starts the coalesced broadcast of the list (once per yardd).
 pub fn start(app: &Arc<App>) {
     let (tx, mut rx) = mpsc::unbounded_channel::<()>();
     *app.slack.inbox.changed.lock().unwrap() = Some(tx);
@@ -1044,18 +912,12 @@ pub fn start(app: &Arc<App>) {
     });
 }
 
-/// Read in Slack, read here. Slack does not tell an app when he reads
-/// something (its `im_marked` and `channel_marked` events are not in the
-/// Events API), so every so often each conversation unread here is asked for
-/// its mark (`conversations.info last_read`) and takes it when it is newer.
-/// Nothing unread, nothing asked. `YARD_SLACK_READ_MS` shortens it in tests.
 async fn follow_reads(app: Arc<App>) {
     let every = Duration::from_millis(std::env::var("YARD_SLACK_READ_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(READ_CHECK_MS).max(200));
     loop {
         tokio::time::sleep(every).await;
         let Some(me) = ready(&app) else { continue };
         let inbox = &app.slack.inbox;
-        // A sync asks for each mark itself.
         if inbox.syncing.load(Ordering::SeqCst) {
             continue;
         }
@@ -1077,7 +939,6 @@ fn broadcast_list(app: &App) {
     app.broadcast(json!({ "op": "slack.inbox", "conversations": snapshot(app) }));
 }
 
-/// The list for the snapshot.
 pub fn snapshot(app: &App) -> Value {
     let me = ready(app);
     let mut list = app.slack.inbox.list(me.as_ref().map(|m| m.user_id.as_str()).unwrap_or(""));
@@ -1086,7 +947,6 @@ pub fn snapshot(app: &App) -> Value {
             let muted = c["id"].as_str().and_then(|id| me.muted_channels.get(id)).copied();
             c["muted"] = json!(muted);
             if muted == Some(true) {
-                // A mute changes attention, never the stored read marker.
                 c["unread"] = c["mentions"].clone();
             }
         }
@@ -1094,12 +954,10 @@ pub fn snapshot(app: &App) -> Value {
     list
 }
 
-/// How the loading goes, for the snapshot.
 pub fn sync_view(app: &App) -> Value {
     app.slack.inbox.progress.lock().unwrap().view()
 }
 
-/// Changes the progress and tells every window.
 fn set_progress(app: &App, f: impl FnOnce(&mut Progress)) {
     let view = {
         let mut p = app.slack.inbox.progress.lock().unwrap();
@@ -1109,12 +967,10 @@ fn set_progress(app: &App, f: impl FnOnce(&mut Progress)) {
     app.broadcast(json!({ "op": "slack.inbox.sync", "sync": view }));
 }
 
-/// Remembers who a user is (name and picture from Slack, kept).
 async fn learn_user(app: &App, token: &str, team: &str, user: &str) {
     if user.is_empty() || app.slack.inbox.face_known(team, user) {
         return;
     }
-    // An agent's own bot reads as the agent, here or on a host.
     if let Some(name) = super::callable_apps(app).into_iter().find(|a| a.bot_user == user).map(|a| a.name).filter(|n| !n.is_empty()) {
         app.slack.inbox.put_user(team, user, &name, "", true, false);
         return;
@@ -1124,9 +980,6 @@ async fn learn_user(app: &App, token: &str, team: &str, user: &str) {
     }
 }
 
-/// Everyone in the workspace, names and pictures, in a few calls: the people
-/// he can mention, and no lookup per person while conversations load. Best
-/// effort (a page refused ends it; at most 5000 people).
 async fn learn_everyone(app: &App, token: &str, team: &str) {
     let mut cursor = String::new();
     for _ in 0..25 {
@@ -1154,8 +1007,6 @@ async fn learn_message(app: &App, token: &str, team: &str, m: &Value) {
     }
 }
 
-/// A conversation's kind and name as the sidebar shows it: a DM is the other
-/// person, a group DM the name someone gave it in Slack, else the others' names.
 async fn describe(app: &App, token: &str, team: &str, me: &str, c: &Value) -> (String, String, String) {
     let id = c["id"].as_str().unwrap_or("");
     if c["is_im"] == true && c["is_mpim"] != true {
@@ -1182,8 +1033,6 @@ async fn describe(app: &App, token: &str, team: &str, me: &str, c: &Value) -> (S
     (kind.into(), format!("#{}", c["name"].as_str().unwrap_or(id)), String::new())
 }
 
-/// Loads a conversation's messages from Slack from `oldest` on (all pages),
-/// storing them. Answers the newest ts seen.
 async fn load_since(app: &App, token: &str, team: &str, channel: &str, oldest: &str) -> Result<String> {
     let mut cursor = String::new();
     let mut newest = String::new();
@@ -1207,7 +1056,6 @@ async fn load_since(app: &App, token: &str, team: &str, channel: &str, oldest: &
     }
 }
 
-/// The owner's DMs and group DMs, loaded and caught up (see the module notes).
 pub async fn sync(app: Arc<App>) {
     let inbox = &app.slack.inbox;
     if inbox.syncing.swap(true, Ordering::SeqCst) {
@@ -1246,8 +1094,6 @@ async fn direct_conversations(app: &App, token: &str, types: &str) -> Result<Vec
     Ok(found)
 }
 
-/// Bring a channel he is in into Crew: listed with his DMs, its last 60 days
-/// loading in the background, then live.
 async fn import_channel(app: &Arc<App>, m: &MyApp, info: &Value) -> Result<()> {
     let inbox = &app.slack.inbox;
     let team = m.team_id.clone();
@@ -1271,8 +1117,6 @@ async fn import_channel(app: &Arc<App>, m: &MyApp, info: &Value) -> Result<()> {
     Ok(())
 }
 
-/// With auto-import on, a channel he is in that Crew has never seen is new to
-/// him (joined or made since): import it. True when it was imported.
 async fn auto_import(app: &Arc<App>, m: &MyApp, info: &Value) -> bool {
     let Some(id) = info["id"].as_str() else { return false };
     if !m.auto_import || !(id.starts_with('C') || id.starts_with('G')) || info["is_mpim"] == true || info["is_im"] == true {
@@ -1294,8 +1138,6 @@ pub(super) fn dm_discovery_interval() -> Duration {
     Duration::from_millis(std::env::var("YARD_SLACK_DM_DISCOVERY_MS").ok().and_then(|v| v.parse::<u64>().ok()).filter(|v| *v > 0).unwrap_or(120_000))
 }
 
-/// Slack can miss an event as a group DM is created. Discover conversations
-/// we have not synced without polling the history of every existing DM.
 pub(super) async fn discover_group_dms(app: &Arc<App>) {
     if app.slack.inbox.syncing.load(Ordering::SeqCst) {
         return;
@@ -1322,7 +1164,6 @@ pub(super) async fn discover_group_dms(app: &Arc<App>) {
         }
         inbox.touched();
     }
-    // Channels he joined that no message has shown yet.
     if me.auto_import {
         let Ok(channels) = direct_conversations(app, token, "public_channel,private_channel").await else { return };
         for c in channels {
@@ -1339,7 +1180,6 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
     let (token, team) = (me.user_token.clone(), me.team_id.clone());
     learn_everyone(app, &token, &team).await;
     let found = direct_conversations(app, &token, "im,mpim").await?;
-    // Imported channels catch up too.
     let imported: Vec<(String, String)> = app
         .slack
         .inbox
@@ -1349,13 +1189,9 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
             rows
         })
         .unwrap_or_default();
-    // How much there is to do, and whether it is the import he watches: most
-    // of it loads for the first time.
     let ids = || imported.iter().map(|(id, _)| id.as_str()).chain(found.iter().filter_map(|c| c["id"].as_str()));
     let total = ids().count();
     let fresh = ids().filter(|id| app.slack.inbox.conversation(&team, id).is_none_or(|c| !c.2)).count();
-    // Conversations loading again (an update that keeps more of each
-    // message) are not an import to announce: something of his is here already.
     let kept = app.slack.inbox.with(|c| c.query_row("SELECT COUNT(*) FROM slack_conversations WHERE team = ?1 AND last_ts != ''", [&team], |r| r.get::<_, i64>(0))).unwrap_or(0);
     set_progress(app, |p| {
         p.total = total;
@@ -1373,7 +1209,6 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
     }
     for c in &found {
         let Some(id) = c["id"].as_str() else { continue };
-        // His Slack was disconnected meanwhile.
         if ready(app).is_none_or(|m| m.user_token != token) {
             return Ok(());
         }
@@ -1387,8 +1222,6 @@ async fn sync_all(app: &Arc<App>) -> Result<()> {
     Ok(())
 }
 
-/// Catch up messages and the read marker together. Slack may have marked
-/// cached messages as read while this daemon was down.
 async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Result<()> {
     let inbox = &app.slack.inbox;
     let (_, last_ts, synced, _) = inbox.conversation(team, id).unwrap_or_default();
@@ -1397,7 +1230,6 @@ async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Resu
     let kept: String = inbox.with(|c| {
         c.query_row("SELECT last_read FROM slack_conversations WHERE team = ?1 AND id = ?2", params![team, id], |row| row.get(0))
     }).unwrap_or_default();
-    // An already-current marker needs no extra Slack API call.
     let last_read = if last_ts.max(newest) <= kept {
         String::new()
     } else {
@@ -1410,7 +1242,6 @@ async fn load_conversation(app: &App, token: &str, team: &str, id: &str) -> Resu
     Ok(())
 }
 
-/// One of the owner's own events (his user events): see the module notes.
 pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result<()> {
     let ev = &payload["event"];
     let team = payload["team_id"].as_str().or(ev["team"].as_str()).unwrap_or(&me.team_id).to_string();
@@ -1419,8 +1250,6 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
     match ev["type"].as_str().unwrap_or("") {
         "message" => {
             let Some(channel) = ev["channel"].as_str() else { return Ok(()) };
-            // Channels stay out of the sidebar until imported or opened from
-            // Threads, but their live messages still feed Threads and mentions.
             let event_kind = ev["channel_type"].as_str().unwrap_or(if channel.starts_with('D') { "im" } else { "" });
             let mut known = inbox.conversation(&team, channel);
             if known.is_none() || (event_kind == "mpim" && known.as_ref().is_some_and(|c| c.0 != "mpim")) {
@@ -1435,11 +1264,9 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                 }
                 let (kind, name, peer) = describe(app, token, &team, &me.bot_user, &details).await;
                 inbox.put_conversation(&team, channel, &kind, &name, &peer);
-                // A later calendar day is read from Slack when it is opened.
                 inbox.with(|c| c.execute("UPDATE slack_conversations SET synced = 0 WHERE team = ?1 AND id = ?2", params![team, channel]));
                 known = inbox.conversation(&team, channel);
             }
-            // A channel he is in that Crew has never seen: new to him, imported when he asked for that.
             let channel_kind = known.as_ref().is_some_and(|(kind, ..)| kind == "channel" || kind == "group");
             if channel_kind && !inbox.known_channel(&team, channel) {
                 if let Some(m) = ready(app).filter(|m| m.auto_import && m.team_id == team) {
@@ -1471,7 +1298,6 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                 }
                 Some("channel_join") | Some("channel_leave") | Some("group_join") | Some("group_leave") => None,
                 _ => {
-                    // Shown at once; the names of anyone new follow when Slack has told them.
                     inbox.put_message(&team, channel, ev, true);
                     let ts = ev["ts"].as_str().map(str::to_string);
                     if in_sidebar {
@@ -1480,7 +1306,6 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
                         }
                     }
                     learn_message(app, token, &team, ev).await;
-                    // A reply changes its parent's count too.
                     if in_sidebar {
                         if let Some(parent) = ev["thread_ts"].as_str().filter(|t| Some(*t) != ts.as_deref()) {
                             send_message(app, &team, channel, parent);
@@ -1516,7 +1341,6 @@ pub(super) async fn on_event(app: &Arc<App>, me: &Me, payload: &Value) -> Result
     Ok(())
 }
 
-/// A message's reactions with `user`'s `name` added or taken off.
 fn toggle(list: &mut Vec<Value>, name: &str, user: &str, add: bool) {
     match list.iter_mut().find(|r| r["name"] == name) {
         Some(r) => {
@@ -1541,7 +1365,6 @@ fn send_message(app: &App, team: &str, channel: &str, ts: &str) -> bool {
     partial
 }
 
-/// The page's reading ops (see the module notes). Answers the asking window.
 pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value) -> Result<()> {
     let inbox = &app.slack.inbox;
     let me = ready(app);
@@ -1566,7 +1389,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let (_, _, _, complete) = inbox.conversation(&team, &channel).context("no such conversation")?;
             let mut more = false;
             let messages = if !thread.is_empty() {
-                // A thread is read fresh from Slack each time it opens.
                 if let Some(m) = &me {
                     if let Ok(v) = app.slack.api(&m.user_token, "conversations.replies", &[("channel", &channel), ("ts", &thread), ("limit", "200")]).await {
                         for r in v["messages"].as_array().into_iter().flatten() {
@@ -1593,7 +1415,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                         .unwrap_or_default()
                 };
                 let mut rows = page(inbox);
-                // Older than what is kept: from Slack, a page at a time.
                 if rows.len() <= PAGE && !complete && !before.is_empty() {
                     if let Some(m) = &me {
                         let oldest = rows.last().and_then(|r| r["ts"].as_str()).unwrap_or(&before).to_string();
@@ -1625,8 +1446,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             anyhow::ensure!(!ts.is_empty(), "missing `ts`");
             let moved = inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![team, channel, ts])).unwrap_or(0) > 0;
             inbox.touched();
-            // Read here is read in Slack too (best effort), for DMs: a
-            // channel's mark takes a scope his app does not ask for.
             let dm = inbox.conversation(&team, &channel).is_some_and(|(kind, ..)| kind == "im" || kind == "mpim");
             if let (true, true, Some(m)) = (moved, dm, me) {
                 let app = app.clone();
@@ -1714,12 +1533,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             broadcast_list(app);
             json!({ "op": "slack.inbox.dmOpened", "team": team, "channel": channel })
         }
-        // The first import's dialog was closed: in every window.
         "slack.inbox.sync.seen" => {
             set_progress(app, |p| p.seen = true);
             return Ok(());
         }
-        // Again now, not at the connection's next hello.
         "slack.inbox.sync.retry" => {
             me.context("Your Slack is not connected.")?;
             inbox.due.store(false, Ordering::SeqCst);
@@ -1774,7 +1591,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             let m = me.context("Your Slack is not connected.")?;
             let on = msg["on"].as_bool().unwrap_or(true);
             if on {
-                // The channels he is in now stay as he chose them; only later ones come by themselves.
                 let channels = direct_conversations(app, &m.user_token, "public_channel,private_channel").await?;
                 for c in &channels {
                     if let Some(id) = c["id"].as_str() {
@@ -1782,7 +1598,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                     }
                 }
             }
-            // Saved without telling the connection: nothing about it changes.
             app.slack.change(|c| {
                 if let Some(me) = c.me.as_mut() {
                     me.auto_import = on;
@@ -1819,15 +1634,11 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
             if !thread.is_empty() {
                 send_message(app, &team, &channel, &thread);
             } else {
-                // His own message: everything before it is read.
                 inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = ?3 WHERE team = ?1 AND id = ?2 AND last_read < ?3", params![team, channel, ts]));
             }
             inbox.touched();
             json!({ "op": "slack.inbox.sent", "team": team, "channel": channel, "ts": ts })
         }
-        // A file's bytes, fetched by yardd as him: the page never gets the
-        // file's own address, and names the file by the message it is in.
-        // `thumb`: the smaller picture Slack made of it, when there is one.
         "slack.inbox.file" => {
             let m = me.context("Your Slack is not connected.")?;
             let (team, channel, ts, id) = (s("team"), s("channel"), s("ts"), s("id"));
@@ -1853,14 +1664,10 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 },
                 None => app.slack.file_bytes(&m.user_token, private).await?,
             };
-            // Slack's own word for what it is, else what the message said.
             let mime = if sent.is_empty() || sent == "application/octet-stream" { f["kind"].as_str().unwrap_or("").to_string() } else { sent };
             use base64::Engine;
             json!({ "op": "slack.inbox.file", "team": team, "channel": channel, "ts": ts, "id": id, "thumb": thumb, "mime": mime, "data": base64::engine::general_purpose::STANDARD.encode(bytes) })
         }
-        // Files shared as him (`files`: name and base64 `data`, ten at most,
-        // each as large as the socket carries), with what he wrote as their
-        // comment. The message they make comes back as Slack's event.
         "slack.inbox.upload" => {
             let m = me.context("Your Slack is not connected.")?;
             anyhow::ensure!(m.files, "Allow files for your Slack on the Connectors page first.");
@@ -1926,7 +1733,6 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
     Ok(())
 }
 
-/// Forgets every stored conversation (his Slack was disconnected).
 pub fn forget(app: &App) {
     app.slack.inbox.with(|c| c.execute_batch("DELETE FROM slack_messages; DELETE FROM slack_conversations; DELETE FROM slack_users;"));
     app.slack.inbox.due.store(true, Ordering::SeqCst);
@@ -1944,8 +1750,6 @@ mod tests {
         assert_eq!(mention_handle("@reviewers a@reviewer @reviewer-2 @reviewer.x", "reviewer", "UA"), "@reviewers a@reviewer @reviewer-2 @reviewer.x");
     }
 
-    /// The reply box (`calledAgents` in ui/src/slackInbox.ts) reads the same
-    /// cases: what it says a message calls is exactly what becomes a mention.
     #[test]
     fn the_reply_box_and_yardd_agree_on_what_calls_an_agent() {
         let cases: Vec<Value> = serde_json::from_str(include_str!("handle-calls.json")).unwrap();
@@ -1971,7 +1775,6 @@ mod tests {
         .to_string();
         let shown = public_files(&kept, "T1", "D1");
         assert_eq!(shown[0], json!({ "id": "F1", "name": "a.png", "url": "https://x.slack.com/files/U1/F1/a.png", "kind": "image/png", "size": 10, "thumb": true, "w": 800, "h": 600 }));
-        // Kept before files could be fetched: a link to Slack only.
         assert_eq!(shown[1], json!({ "name": "old.pdf", "url": "https://x.slack.com/files/U1/F2/old.pdf", "kind": "application/pdf" }));
         assert!(!shown.to_string().contains("files-pri") && !shown.to_string().contains("files-tmb"));
     }
@@ -2014,14 +1817,12 @@ mod tests {
         inbox.put_message("T", "D1", &json!({ "ts": "1.000100", "user": "U2", "text": "hi!", "edited": { "ts": "4.0" } }), true);
         let parent = inbox.message("T", "D1", "2.000100").unwrap();
         assert_eq!(parent["replyCount"], 1);
-        // A reply loaded from history was in Slack's count already; seen live again, nothing changes.
         inbox.put_message("T", "D1", &json!({ "ts": "2.000100", "user": "U2", "text": "a thread", "reply_count": 2 }), false);
         inbox.put_message("T", "D1", &json!({ "ts": "3.500100", "user": "U2", "text": "older reply", "thread_ts": "2.000100" }), false);
         inbox.put_message("T", "D1", &json!({ "ts": "3.000100", "user": "U1", "text": "reply", "thread_ts": "2.000100" }), true);
         assert_eq!(inbox.message("T", "D1", "2.000100").unwrap()["replyCount"], 2);
         let edited = inbox.message("T", "D1", "1.000100").unwrap();
         assert_eq!((edited["text"].as_str(), edited["edited"].as_bool()), (Some("hi!"), Some(true)));
-        // The list: the newest top-level message, and what the owner has not read.
         inbox.put_member("T", &json!({ "id": "U2", "profile": { "display_name": "Ana", "image_72": "https://example.com/ana.png" } }));
         inbox.put_member("T", &json!({ "id": "U9", "real_name": "Old Bot", "is_bot": true }));
         assert_eq!(inbox.people("T", "U1"), [json!({ "id": "U2", "name": "Ana", "face": "https://example.com/ana.png" })]);
@@ -2051,11 +1852,9 @@ mod tests {
         ] {
             inbox.put_message("T", "C1", &json!({ "ts": ts, "user": user, "text": text }), true);
         }
-        // A reply in a thread that mentions him does not count on the channel.
         inbox.put_message("T", "C1", &json!({ "ts": "7.000100", "user": "U2", "text": "<@U1> in a thread", "thread_ts": "1.000100" }), true);
         let list = inbox.list("U1");
         assert_eq!((list[0]["unread"].as_i64(), list[0]["mentions"].as_i64()), (Some(5), Some(3)), "{list:?}");
-        // Read up to the second message: what is left.
         inbox.with(|c| c.execute("UPDATE slack_conversations SET last_read = '2.000100' WHERE id = 'C1'", []));
         let list = inbox.list("U1");
         assert_eq!((list[0]["unread"].as_i64(), list[0]["mentions"].as_i64()), (Some(3), Some(2)), "{list:?}");
@@ -2071,7 +1870,6 @@ mod tests {
         inbox.put_member("T", &json!({ "id": "U1ABC", "real_name": "Gio" }));
         inbox.put_message("T", "C1", &json!({ "ts": "1.000100", "user": "U2", "text": "*hello* root", "reply_count": 1 }), true);
         inbox.put_message("T", "C1", &json!({ "ts": "2.000100", "user": "U2", "text": "<@U1ABC> reply", "thread_ts": "1.000100" }), true);
-        // Integrations often put the mention in an attachment rather than `text`.
         inbox.put_message("T", "C1", &json!({ "ts": "3.000100", "user": "U2", "text": "", "attachments": [{ "text": "<@U1ABC> alert" }] }), true);
         let threads = inbox.threads("T", "U1ABC", 0).unwrap();
         assert_eq!(threads.len(), 2, "{threads:?}");

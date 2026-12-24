@@ -55,7 +55,6 @@ test("widgetResult prefers the server's own result over the model's text", () =>
     content: [{ type: "text", text: "raw" }],
     structuredContent: { a: 1 },
   });
-  // Cut for size: only the model's text is left.
   expect(widgetResult(block, "a string")).toEqual({ content: [{ type: "text", text: "model text" }] });
   expect(widgetResult({ ...block, is_error: true }, null).isError).toBe(true);
 });
@@ -109,7 +108,6 @@ describe("apps", () => {
       result: { structuredContent: { data: [1] } },
     });
     expect(await apps.completed({ tool_use_id: "t2", content: "x" }, null)).toBeNull();
-    // A second call reuses the resource it read.
     apps.started({ id: "t3", name: "mcp__chart__show_chart", input: {} });
     await apps.completed({ tool_use_id: "t3", content: [] }, null);
     expect(reads).toEqual(["chart ui://chart/view.html"]);
