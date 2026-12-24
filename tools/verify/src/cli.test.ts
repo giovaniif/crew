@@ -137,7 +137,16 @@ describe("land gate scan", () => {
     expect(codes([file("tools/verify/features/thread.md", "@@\n+- a gotcha")])).toEqual([]);
   });
   test("the checks that guard the code are self-or-CI", () => {
-    for (const path of ["tools/quality/src/modules.ts", ".githooks/pre-commit", "biome.json", "package.json", "rustfmt.toml", "apps/daemon/modules.json"])
+    for (const path of [
+      "tools/quality/src/modules.ts",
+      ".githooks/pre-commit",
+      "biome.json",
+      "package.json",
+      "rustfmt.toml",
+      "apps/daemon/modules.json",
+      ".coderabbit.yaml",
+      "cubic.yaml",
+    ])
       expect(codes([file(path, "@@\n+x")])).toContain("self-or-ci");
   });
   test("the guarded source files are where the gate looks for them", () => {

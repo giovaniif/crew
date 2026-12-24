@@ -50,7 +50,7 @@ const SELF_OR_CI: [RegExp, string][] = [
   [/^\.(agents|claude)\//, "agent skills (verify, babysit, patrol)"],
   [/^(CLAUDE|AGENTS)\.md$/, "agent instructions"],
   [
-    /^tools\/quality\/|^\.githooks\/|^(biome|package)\.json$|^(rustfmt|bunfig)\.toml$|^\.coderabbit\.yaml$|^apps\/daemon\/modules\.json$/,
+    /^tools\/quality\/|^\.githooks\/|^(biome|package)\.json$|^(rustfmt|bunfig)\.toml$|^\.coderabbit\.yaml$|^\.?cubic\.yaml$|^apps\/daemon\/modules\.json$/,
     "the architecture, comment and lint checks",
   ],
   [/^apps\/daemon\/tests\/fake-codex\//, "the scripted engines the map and tests trust"],

@@ -17,7 +17,7 @@ Then:
 
 - On your first pull request a maintainer has to approve the CI run, so it may wait a while.
 - CI runs every check below. It has no secrets on a fork and needs none.
-- [CodeRabbit](https://coderabbit.ai) reviews the code. If it does not start by itself, comment `@coderabbitai review`. It is an adviser: answer or fix what it finds, and say so when it is wrong. A maintainer decides.
+- A review bot, [cubic](https://cubic.dev) or [CodeRabbit](https://coderabbit.ai), comments on the code. It is an adviser: answer or fix what it finds, and say so when it is wrong. A maintainer decides.
 
 Using a coding agent is fine. It should read [AGENTS.md](AGENTS.md) (Claude Code, Codex and most others do so on their own), and you answer for what it writes.
 
