@@ -258,7 +258,7 @@ yv drive 'subscriptions' --steps '[{"expect":"role:heading:Subscriptions"},{"exp
 - On New session the popover follows the draft's account by design
   (`compact-usage-popover` expects Default there); elsewhere, with no account
   selected, it opens on the account the trigger reads (`leadRow` in
-  `ui/src/features/usage-meters`, #323). Until 2026-11-21 it led with Default, and
+  `apps/web/src/features/usage-meters`, #323). Until 2026-11-21 it led with Default, and
   `compact-usage-popover` expected TEST-Work on New session with TEST-Work
   signed out (no percent since #358), so it failed for two reasons.
 - Below 700 px the new-session composer folds the account, model, effort and

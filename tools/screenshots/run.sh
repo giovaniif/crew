@@ -102,5 +102,5 @@ for port in 47820 47821; do
   for _ in $(seq 1 40); do curl -fsS "http://127.0.0.1:$port/health" >/dev/null 2>&1 && break; sleep 0.25; done
 done
 
-(cd "$here" && bun install --silent && bun capture.ts "$root/docs/screenshots" "$home" "$remote_home")
+(cd "$here" && bun install --silent --filter @crew/screenshots && bun capture.ts "$root/docs/screenshots" "$home" "$remote_home")
 echo "Wrote $root/docs/screenshots"

@@ -50,7 +50,7 @@ export interface Stamp {
 const ISO_DIR = join(STATE, "iso");
 const STAMP = join(STATE, "build.json");
 const YARDD = join(ROOT, "target/debug/yardd");
-const TEST_FAKES = join(ROOT, "crates/yardd/tests/fake-codex");
+const TEST_FAKES = join(ROOT, "apps/daemon/tests/fake-codex");
 const OUR_FAKES = join(VERIFY, "fakes");
 export const CALM_READINGS = { cpu: 0, load: 0, swapUsed: 0, swapTotal: 0 };
 
@@ -75,16 +75,16 @@ export function buildFreshness(): { fresh: boolean; why: string[]; stamp: Stamp 
   const stamp: Stamp | null = existsSync(STAMP) ? readJson(STAMP) : null;
   const why: string[] = [];
   if (!existsSync(YARDD)) why.push("target/debug/yardd is missing");
-  if (!existsSync(join(ROOT, "ui/dist/index.html"))) why.push("ui/dist is missing");
+  if (!existsSync(join(ROOT, "apps/web/dist/index.html"))) why.push("apps/web/dist is missing");
   if (!stamp) why.push("no build stamp (.verify/build.json)");
   else {
     if (stamp.sha !== head.sha) why.push(`built from ${stamp.short}, HEAD is ${head.short}`);
     if (stamp.diffHash !== head.diffHash) why.push("uncommitted changes differ from the last build");
   }
-  const rust = Math.max(newest(join(ROOT, "crates/yardd/src")), mtime(join(ROOT, "Cargo.lock")), mtime(join(ROOT, "scripts/remote-install.sh")));
-  if (rust > mtime(YARDD)) why.push("crates/yardd changed after the last yardd build");
-  const ui = Math.max(newest(join(ROOT, "ui/src")), mtime(join(ROOT, "ui/index.html")), newest(join(ROOT, "ui/public")));
-  if (ui > mtime(join(ROOT, "ui/dist/index.html"))) why.push("ui changed after the last ui build");
+  const rust = Math.max(newest(join(ROOT, "apps/daemon/src")), mtime(join(ROOT, "Cargo.lock")), mtime(join(ROOT, "scripts/remote-install.sh")));
+  if (rust > mtime(YARDD)) why.push("apps/daemon changed after the last yardd build");
+  const ui = Math.max(newest(join(ROOT, "apps/web/src")), mtime(join(ROOT, "apps/web/index.html")), newest(join(ROOT, "apps/web/public")));
+  if (ui > mtime(join(ROOT, "apps/web/dist/index.html"))) why.push("ui changed after the last ui build");
   return { fresh: why.length === 0, why, stamp, head };
 }
 
@@ -96,19 +96,18 @@ export function build(force = false): Result {
   const before = buildFreshness();
   if (!force && before.fresh) return { ok: true, built: false, stamp: before.stamp };
   const steps: Record<string, unknown>[] = [];
-  if (!existsSync(join(ROOT, "ui/node_modules"))) {
-    const r = run(["bun", "install"], { cwd: join(ROOT, "ui") });
-    if (r.code !== 0) fail("build-ui-deps", "bun install in ui failed", r.err.slice(-2000));
+  if (!existsSync(join(ROOT, "apps/web/node_modules"))) {
+    const r = run(["bun", "install"]);
+    if (r.code !== 0) fail("build-ui-deps", "bun install failed", r.err.slice(-2000));
   }
   const t0 = Date.now();
-  const ui = run(["bunx", "vite", "build"], { cwd: join(ROOT, "ui") });
+  const ui = run(["bunx", "vite", "build"], { cwd: join(ROOT, "apps/web") });
   steps.push({ step: "ui", ok: ui.code === 0, ms: Date.now() - t0 });
   if (ui.code !== 0) fail("build-ui", "vite build failed", undefined, { log: (ui.out + ui.err).slice(-4000) });
   const t1 = Date.now();
   const cargo = run(["cargo", "build", "-p", "yardd"], { env: { CARGO_BUILD_JOBS: jobs() } });
   steps.push({ step: "yardd", ok: cargo.code === 0, ms: Date.now() - t1 });
   if (cargo.code !== 0) fail("build-yardd", "cargo build -p yardd failed", undefined, { log: cargo.err.slice(-4000) });
-  if (!existsSync(join(ROOT, "sidecar/yard-claude/node_modules"))) run(["bun", "install"], { cwd: join(ROOT, "sidecar/yard-claude") });
   const head = headState(ROOT, BUILD_PATHS);
   const stamp: Stamp = { ...head, at: new Date().toISOString() };
   ensureDir(STATE);
@@ -118,10 +117,14 @@ export function build(force = false): Result {
 
 export function loadIso(name = DEFAULT_ISO): Iso {
   const f = isoFile(name);
-  if (!existsSync(f)) fail("iso-not-running", `no isolated environment named ${name}`, `verify/yv iso up${name === "default" ? "" : ` --name ${name}`}`);
+  if (!existsSync(f)) fail("iso-not-running", `no isolated environment named ${name}`, `tools/verify/yv iso up${name === "default" ? "" : ` --name ${name}`}`);
   const iso: Iso = readJson(f);
   if (!alive(iso.pid))
-    fail("iso-dead", `isolated environment ${name} (pid ${iso.pid}) is not running`, `verify/yv iso down --name ${name} && verify/yv iso up --name ${name}`);
+    fail(
+      "iso-dead",
+      `isolated environment ${name} (pid ${iso.pid}) is not running`,
+      `tools/verify/yv iso down --name ${name} && tools/verify/yv iso up --name ${name}`,
+    );
   return iso;
 }
 
@@ -162,13 +165,13 @@ export async function isoUp(a: Args): Promise<Result> {
   if (existsSync(isoFile(name))) {
     const old: Iso = readJson(isoFile(name));
     if (alive(old.pid))
-      fail("iso-exists", `isolated environment ${name} is already running on port ${old.port}`, `verify/yv iso down --name ${name}`, { iso: old });
+      fail("iso-exists", `isolated environment ${name} is already running on port ${old.port}`, `tools/verify/yv iso down --name ${name}`, { iso: old });
     rmSync(join(ISO_DIR, name), { recursive: true, force: true });
   }
   let buildResult: Result | null = null;
   const fresh = buildFreshness();
   if (!fresh.fresh) {
-    if (a.flags["no-build"]) fail("build-stale", `the build is stale: ${fresh.why.join("; ")}`, "verify/yv build");
+    if (a.flags["no-build"]) fail("build-stale", `the build is stale: ${fresh.why.join("; ")}`, "tools/verify/yv build");
     buildResult = build();
   }
   const stamp: Stamp = readJson(STAMP);
@@ -247,7 +250,7 @@ export async function isoUp(a: Args): Promise<Result> {
   writeJson(isoFile(name), iso);
   writeJson(join(ISO_DIR, name, "env.json"), env);
   writeJson(varsFile(name), { port: String(port), url: iso.url, work: dirs.work, home: dirs.home, fake: dirs.fake, data: dirs.data, readings });
-  return { ok: true, iso, health: body, build: buildResult, hint: `seed it with: verify/yv iso seed${name === "default" ? "" : ` --name ${name}`}` };
+  return { ok: true, iso, health: body, build: buildResult, hint: `seed it with: tools/verify/yv iso seed${name === "default" ? "" : ` --name ${name}`}` };
 }
 
 async function startDaemon(root: string, data: string, port: number, env: Record<string, string>): Promise<{ pid: number; body: string }> {

@@ -44,7 +44,7 @@ export interface Bundle {
 
 const file = (dir: string) => join(dir, "bundle.json");
 
-export const isUiPath = (p: string) => p.startsWith("ui/src/") || p.startsWith("ui/index.html") || p.startsWith("ui/public/");
+export const isUiPath = (p: string) => p.startsWith("apps/web/src/") || p.startsWith("apps/web/index.html") || p.startsWith("apps/web/public/");
 
 export function changedFiles(base: string, head: string, cwd = ROOT): { status: string; path: string }[] {
   return git(["diff", "--name-status", "-M", `${base}..${head}`], cwd)
@@ -58,7 +58,7 @@ export function changedFiles(base: string, head: string, cwd = ROOT): { status: 
 }
 
 export function load(dir: string): Bundle {
-  if (!existsSync(file(dir))) fail("no-bundle", `no evidence bundle in ${dir}`, `verify/yv evidence init ${dir} --claim "..."`);
+  if (!existsSync(file(dir))) fail("no-bundle", `no evidence bundle in ${dir}`, `tools/verify/yv evidence init ${dir} --claim "..."`);
   return readJson(file(dir));
 }
 
@@ -81,7 +81,7 @@ function init(dir: string, a: Args): Result {
     ok: true,
     dir: resolve(dir),
     bundle: b,
-    hint: "record a base repro next: check out the base, `verify/yv iso up`, drive it, then `evidence add --ref base --kind repro --file <shot.json>`",
+    hint: "record a base repro next: check out the base, `tools/verify/yv iso up`, drive it, then `evidence add --ref base --kind repro --file <shot.json>`",
   };
 }
 
@@ -181,7 +181,7 @@ function add(dir: string, a: Args): Result {
   }
   if (kind === "design" && !cmd && files.length === 0) {
     const r = run([join(VERIFY, "yv"), "design-check", "--base", b.base]);
-    proof.cmd = `verify/yv design-check --base ${b.base.slice(0, 12)}`;
+    proof.cmd = `tools/verify/yv design-check --base ${b.base.slice(0, 12)}`;
     proof.exit = r.code;
     const log = join(dir, `p${id}-design.json`);
     writeFileSync(log, r.out);
@@ -194,7 +194,7 @@ function add(dir: string, a: Args): Result {
     const log = join(dir, `p${id}-map-${area}.json`);
     writeFileSync(log, r.out);
     const y = readYvJson(log);
-    proof.cmd = `verify/yv map run ${area}`;
+    proof.cmd = `tools/verify/yv map run ${area}`;
     proof.exit = r.code;
     proof.failingRecipes = y.failing;
     proof.passingRecipes = y.passing;
@@ -211,7 +211,7 @@ function add(dir: string, a: Args): Result {
         fail(
           "wrong-ref",
           `this proof was taken at ${proof.at.slice(0, 12)}, the bundle's head is ${b.head.slice(0, 12)}`,
-          "check out the head commit, rebuild (`verify/yv iso restart` builds), and take it again",
+          "check out the head commit, rebuild (`tools/verify/yv iso restart` builds), and take it again",
         );
       if (proof.dirty)
         fail("dirty", "head proofs need a clean checkout: uncommitted changes would not be in the PR", "commit or stash, rebuild, take it again");
@@ -439,7 +439,7 @@ function publish(dir: string, a: Args): Result {
     bundleUrl: urls["bundle.json"],
     commit: j.commit,
     markdown: markdown(dir, urls),
-    hint: "put `markdown` in the PR body's Verification section; the verifier fetches bundleUrl. Then `verify/yv pr visuals <pr>`",
+    hint: "put `markdown` in the PR body's Verification section; the verifier fetches bundleUrl. Then `tools/verify/yv pr visuals <pr>`",
   };
 }
 

@@ -30,7 +30,7 @@ signed. Its app wears the agent's face as its icon (a 1024-pixel PNG drawn
 from the page's avatar), and a new name or purpose reaches Slack
 (`apps.manifest.update`), its handle made from the name (`test-archivist`).
 
-The fake: `verify/fakes/fake-slack` (Web API and Socket Mode on loopback),
+The fake: `tools/verify/fakes/fake-slack` (Web API and Socket Mode on loopback),
 started by Setup; `curl "$(v slack)/_fake/message"` makes Slack send a
 message (`app`: `agent` for an agent's app, `you` for the owner's), `curl
 "$(v slack)/_fake/state"` reads what was posted and the reactions. Users
@@ -41,7 +41,7 @@ UOWNER (TEST-Owner) and USTRANGER; channel C0GENERAL (#general); a token with
 
 ```sh
 D=$(mktemp -d /tmp/yv-fake-slack-XXXXXX)
-bun verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
+bun tools/verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
 echo $! > "$D/pid"
 for i in $(seq 100); do [ -s "$D/port" ] && break; sleep 0.1; done
 # Exercise the opt-in legacy inbox alongside the bots. Use YARD_PERSONAL_SLACK=0 for the default bot-only interface.
@@ -1329,7 +1329,7 @@ done
 
 ## Gotchas
 
-- The land gate's secret check (`verify/src/land.ts`, `SECRET_TEXT`) blocks
+- The land gate's secret check (`tools/verify/src/land.ts`, `SECRET_TEXT`) blocks
   a PR whose added lines hold `xoxb-`/`xoxp-` plus 20 or more characters,
   fake or not. Recipes use the fake's short tokens (`xoxb-agent-TEST`,
   `xapp-1-you-TEST`).

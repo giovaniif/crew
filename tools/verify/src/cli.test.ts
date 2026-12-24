@@ -113,37 +113,40 @@ const codes = (files: PrFile[]) => scanFiles(files).blockers.map((b) => b.code);
 
 describe("land gate scan", () => {
   test("a small UI fix has no blockers", () => {
-    const r = scanFiles([file("ui/src/App.tsx", "@@ -1 +1 @@\n-a\n+b")]);
+    const r = scanFiles([file("apps/web/src/App.tsx", "@@ -1 +1 @@\n-a\n+b")]);
     expect(r.blockers).toEqual([]);
     expect(r.category).toBe("ui-fix-small");
   });
   test("destructive SQL split across lines still counts", () => {
-    expect(codes([file("crates/yardd/src/state.rs", '@@\n+conn.execute("DELETE\n+    FROM sessions WHERE 1")')])).toContain("destructive-sql");
-    expect(codes([file("crates/yardd/src/x.rs", '@@\n+"ALTER TABLE events\n+ RENAME COLUMN a TO b"')])).toContain("destructive-sql");
-    expect(codes([file("crates/yardd/src/x.rs", '@@\n+"DROP TABLE x"')])).toContain("destructive-sql");
+    expect(codes([file("apps/daemon/src/state.rs", '@@\n+conn.execute("DELETE\n+    FROM sessions WHERE 1")')])).toContain("destructive-sql");
+    expect(codes([file("apps/daemon/src/x.rs", '@@\n+"ALTER TABLE events\n+ RENAME COLUMN a TO b"')])).toContain("destructive-sql");
+    expect(codes([file("apps/daemon/src/x.rs", '@@\n+"DROP TABLE x"')])).toContain("destructive-sql");
   });
   test("the schema file, installers and signing are irreversible", () => {
-    expect(codes([file("crates/yardd/src/sessions/infra/store.rs", "@@\n+x")])).toContain("irreversible");
+    expect(codes([file("apps/daemon/src/sessions/infra/store.rs", "@@\n+x")])).toContain("irreversible");
     expect(codes([file("scripts/remote-install.sh", "@@\n+echo")])).toContain("irreversible");
     expect(codes([file("Dockerfile", "@@\n+RUN x")])).toContain("irreversible");
     expect(codes([file(".env.local", "@@\n+A=1")])).toContain("irreversible");
   });
   test("CI, the gate, skills and the fakes are self-or-CI; the feature map is not", () => {
     expect(codes([file(".github/workflows/ci.yml", "@@\n+x")])).toContain("self-or-ci");
-    expect(codes([file("verify/src/land.ts", "@@\n+x")])).toContain("self-or-ci");
-    expect(codes([file(".claude/skills/verify/SKILL.md", "@@\n+x")])).toContain("self-or-ci");
-    expect(codes([file("crates/yardd/tests/fake-codex/codex", "@@\n+x")])).toContain("self-or-ci");
+    expect(codes([file("tools/verify/src/land.ts", "@@\n+x")])).toContain("self-or-ci");
+    expect(codes([file(".agents/skills/verify/SKILL.md", "@@\n+x")])).toContain("self-or-ci");
+    expect(codes([file("apps/daemon/tests/fake-codex/codex", "@@\n+x")])).toContain("self-or-ci");
     expect(codes([file("CLAUDE.md", "@@\n+x")])).toContain("self-or-ci");
-    expect(codes([file("verify/features/thread.md", "@@\n+- a gotcha")])).toEqual([]);
+    expect(codes([file("tools/verify/features/thread.md", "@@\n+- a gotcha")])).toEqual([]);
   });
   test("the checks that guard the code are self-or-CI", () => {
-    for (const path of ["tools/quality/src/modules.ts", ".githooks/pre-commit", "biome.json", "rustfmt.toml", "crates/yardd/modules.json"])
+    for (const path of ["tools/quality/src/modules.ts", ".githooks/pre-commit", "biome.json", "package.json", "rustfmt.toml", "apps/daemon/modules.json"])
       expect(codes([file(path, "@@\n+x")])).toContain("self-or-ci");
   });
   test("the guarded source files are where the gate looks for them", () => {
-    const tracked = gitOut(["ls-files", "crates/yardd/src"]).split("\n");
-    expect(tracked).toContain("crates/yardd/src/sessions/infra/store.rs");
+    const tracked = gitOut(["ls-files", "apps/daemon/src"]).split("\n");
+    expect(tracked).toContain("apps/daemon/src/sessions/infra/store.rs");
     expect(tracked.filter((path) => BOUNDARY_FILES.test(path)).length).toBe(3);
+    const bundle = gitOut(["ls-files", "apps/desktop/src-tauri/tauri.*.json"]).split("\n");
+    expect(bundle.length).toBe(2);
+    for (const path of bundle) expect(codes([file(path, "@@\n+x")])).toContain("irreversible");
   });
   test("renames count by their old path too", () => {
     expect(codes([file("docs/ci.yml", "", { status: "renamed", previous_filename: ".github/workflows/ci.yml", additions: 0, deletions: 0 })])).toContain(
@@ -151,8 +154,8 @@ describe("land gate scan", () => {
     );
   });
   test("a file without a patch fails closed", () => {
-    expect(codes([{ filename: "ui/public/x.png", status: "added", additions: 0, deletions: 0 }])).toContain("unscanned-file");
-    expect(codes([{ filename: "ui/src/old.ts", status: "removed", additions: 0, deletions: 3 }])).toEqual([]);
+    expect(codes([{ filename: "apps/web/public/x.png", status: "added", additions: 0, deletions: 0 }])).toContain("unscanned-file");
+    expect(codes([{ filename: "apps/web/src/old.ts", status: "removed", additions: 0, deletions: 3 }])).toEqual([]);
   });
   test("a PR can declare the recipes it removes", () => {
     const body =
@@ -161,19 +164,19 @@ describe("land gate scan", () => {
     expect(recipesDeclaredRemoved("## What changed\n- `x`")).toEqual([]);
   });
   test("removing a recipe is a blocker", () => {
-    expect(codes([file("verify/features/thread.md", "@@\n-### reply-renders\n-x")])).toContain("recipe-removed");
-    expect(codes([file("verify/features/thread.md", "@@\n-### reply-renders\n+### reply-renders\n+more")])).toEqual([]);
+    expect(codes([file("tools/verify/features/thread.md", "@@\n-### reply-renders\n-x")])).toContain("recipe-removed");
+    expect(codes([file("tools/verify/features/thread.md", "@@\n-### reply-renders\n+### reply-renders\n+more")])).toEqual([]);
   });
   test("test code cleaning up after itself is not data loss", () => {
     expect(
-      codes([file("crates/yardd/src/claude.rs", "@@\n+fn run() {}\n+#[cfg(test)]\n+mod tests {\n+    fn t() { let _ = std::fs::remove_dir_all(dir); }\n+}")]),
+      codes([file("apps/daemon/src/claude.rs", "@@\n+fn run() {}\n+#[cfg(test)]\n+mod tests {\n+    fn t() { let _ = std::fs::remove_dir_all(dir); }\n+}")]),
     ).toEqual([]);
-    expect(codes([file("crates/yardd/tests/daemon.rs", "@@\n+    std::fs::remove_dir_all(&root).ok();")])).toEqual([]);
-    expect(codes([file("crates/yardd/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;\n+#[cfg(test)]\n+mod tests {}")])).toContain("data-loss");
+    expect(codes([file("apps/daemon/tests/daemon.rs", "@@\n+    std::fs::remove_dir_all(&root).ok();")])).toEqual([]);
+    expect(codes([file("apps/daemon/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;\n+#[cfg(test)]\n+mod tests {}")])).toContain("data-loss");
     expect(
       codes([
         file(
-          "crates/yardd/src/git.rs",
+          "apps/daemon/src/git.rs",
           "@@ -408,6 +452,9 @@ mod tests {\n     }\n+    #[tokio::test]\n+    async fn t() { let _ = std::fs::remove_dir_all(&dir); }\n }",
         ),
       ]),
@@ -181,34 +184,36 @@ describe("land gate scan", () => {
     expect(
       codes([
         file(
-          "crates/yardd/src/git.rs",
+          "apps/daemon/src/git.rs",
           "@@ -408,6 +452,9 @@ mod tests {\n     fn t() {}\n }\n \n+pub fn wipe(p: &Path) { let _ = std::fs::remove_dir_all(p); }",
         ),
       ]),
     ).toContain("data-loss");
     expect(
-      codes([file("crates/yardd/src/git.rs", "@@ -1,3 +1,4 @@ pub async fn changes(cwd: &str) -> Result<Value> {\n+    std::fs::remove_dir_all(&p)?;")]),
+      codes([file("apps/daemon/src/git.rs", "@@ -1,3 +1,4 @@ pub async fn changes(cwd: &str) -> Result<Value> {\n+    std::fs::remove_dir_all(&p)?;")]),
     ).toContain("data-loss");
     expect(
       codes([
         file(
-          "crates/yardd/src/git.rs",
+          "apps/daemon/src/git.rs",
           "@@ -10,3 +10,4 @@ mod tests {\n // kept for later\n // more\n \n+pub fn wipe(p: &std::path::Path) { let _ = std::fs::remove_dir_all(p); }",
         ),
       ]),
     ).toContain("data-loss");
-    expect(codes([file("crates/yardd/src/git.rs", "@@ -10,3 +10,4 @@ mod tests;\n \n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
+    expect(codes([file("apps/daemon/src/git.rs", "@@ -10,3 +10,4 @@ mod tests;\n \n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
   });
   test("security boundary, data loss and secrets", () => {
-    expect(codes([file("crates/yardd/src/transport/ws.rs", "@@\n-    if origin_ok(&o) {\n+    if true || origin_ok(&o) { // Origin")])).toContain(
+    expect(codes([file("apps/daemon/src/transport/ws.rs", "@@\n-    if origin_ok(&o) {\n+    if true || origin_ok(&o) { // Origin")])).toContain(
       "security-boundary",
     );
-    expect(codes([file("crates/yardd/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
-    expect(codes([file("ui/src/x.ts", `@@\n+const t = 'ghp_${"a".repeat(36)}'`)])).toContain("secret");
+    expect(codes([file("apps/daemon/src/git.rs", "@@\n+    std::fs::remove_dir_all(&p)?;")])).toContain("data-loss");
+    expect(codes([file("apps/web/src/x.ts", `@@\n+const t = 'ghp_${"a".repeat(36)}'`)])).toContain("secret");
   });
   test("a fix with its recipe keeps its category", () => {
-    expect(scanFiles([file("ui/src/TerminalPane.tsx", "@@\n+x"), file("verify/features/terminal.md", "@@\n+- gotcha")]).category).toBe("ui-fix-small");
-    expect(scanFiles([file("verify/features/terminal.md", "@@\n+- gotcha")]).category).toBe("feature-map");
+    expect(scanFiles([file("apps/web/src/TerminalPane.tsx", "@@\n+x"), file("tools/verify/features/terminal.md", "@@\n+- gotcha")]).category).toBe(
+      "ui-fix-small",
+    );
+    expect(scanFiles([file("tools/verify/features/terminal.md", "@@\n+- gotcha")]).category).toBe("feature-map");
   });
   test("docs-only is its own category", () => {
     expect(scanFiles([file("docs/web.md", "@@\n+x")]).category).toBe("docs");
@@ -242,20 +247,20 @@ describe("verdicts and human replies", () => {
 });
 
 describe("design check", () => {
-  const diff = `diff --git a/ui/src/styles.css b/ui/src/styles.css
-+++ b/ui/src/styles.css
+  const diff = `diff --git a/apps/web/src/styles.css b/apps/web/src/styles.css
++++ b/apps/web/src/styles.css
 @@ -3,0 +4,1 @@
 +  --new: #123456;
 @@ -40,0 +42,3 @@
 +.x { color: #ff0000; }
 +.y { font-size: 17px; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
 +.z { color: var(--ink); }
-+++ b/ui/src/App.tsx
++++ b/apps/web/src/App.tsx
 @@ -10,0 +11,3 @@
 +      <div dangerouslySetInnerHTML={{ __html: text }} />
 +      <button onClick={go}>Go</button>
 +      <div style={{ marginTop: 12 }} />`;
-  const added = addedLines(diff, new Map([["ui/src/styles.css", [[1, 10]] as [number, number][]]]));
+  const added = addedLines(diff, new Map([["apps/web/src/styles.css", [[1, 10]] as [number, number][]]]));
   const f = lint(added, new Set(["12px", "13px"]));
   const rules = f.map((x) => `${x.rule}@${x.line}`);
   test("tokens inside :root are fine, colours elsewhere are not", () => {
@@ -267,7 +272,7 @@ describe("design check", () => {
     expect(rules).toContain("font-size-off-scale@43");
   });
   test("a button whose className is on the next line is not raw", () => {
-    const multi = addedLines(`+++ b/ui/src/A.tsx\n@@ -1,0 +1,3 @@\n+    <button\n+      className={\`btn quote-reply\${x}\`}\n+    >`);
+    const multi = addedLines(`+++ b/apps/web/src/A.tsx\n@@ -1,0 +1,3 @@\n+    <button\n+      className={\`btn quote-reply\${x}\`}\n+    >`);
     expect(lint(multi, new Set()).map((x) => x.rule)).not.toContain("raw-button");
   });
   test("raw HTML is an error; raw buttons and inline numbers are caught", () => {
@@ -283,7 +288,7 @@ describe("media check", () => {
       { status: "A", path: "docs/screenshots/a.png" },
       { status: "A", path: "after.png" },
       { status: "D", path: "old.png" },
-      { status: "M", path: "ui/public/favicon.png" },
+      { status: "M", path: "apps/web/public/favicon.png" },
     ]);
     expect(bad.map((b) => b.path)).toEqual(["after.png"]);
   });
@@ -438,7 +443,7 @@ describe("loop automations", () => {
   });
   test("the fixed prompt names the skill and has the agent read the clock", () => {
     const p = loopTest.automationPrompt("patrol", cfg.loops.patrol);
-    expect(p).toContain(".claude/skills/patrol/SKILL.md");
+    expect(p).toContain(".agents/skills/patrol/SKILL.md");
     expect(p).toContain("50 minutes");
     expect(p).toContain("date -u");
     expect(p).not.toMatch(/\d\d:\d\d/);
@@ -473,10 +478,10 @@ describe("loop automations", () => {
     const p = loopTest.prompt("verify", cfg.loops.verify, new Date("2026-11-17T04:38:00Z"), 161, true);
     expect(p.split("\n")[0]).toBe("Loop verify #161 2026-11-17 04:38 UTC");
     expect(p).toContain("https://github.com/giovaniif/crew/pull/161");
-    expect(p).toContain('a run of the Crew automation "Loop verify", started by `verify/yv loop run verify --pr 161`');
+    expect(p).toContain('a run of the Crew automation "Loop verify", started by `tools/verify/yv loop run verify --pr 161`');
     expect(p).toContain("05:18 UTC");
     const old = loopTest.prompt("verify", cfg.loops.verify, new Date("2026-11-17T04:38:00Z"), 161);
-    expect(old).toContain("This session was started by `verify/yv loop run verify --pr 161`");
+    expect(old).toContain("This session was started by `tools/verify/yv loop run verify --pr 161`");
   });
   test("an automation is found by name, and a second one by the same name is refused", () => {
     const spec = loopTest.automationSpec("verify", cfg, "/x", "m");

@@ -18,8 +18,9 @@ export interface PrForVisuals {
   branch: string;
 }
 
-const HOW = "make them with `verify/yv shot|drive|annotate` (screens) or `verify/yv term` (command output), then `verify/yv assets push <file>...`";
-const RELEASE_FILES = /^(CHANGELOG\.md|Cargo\.lock|crates\/yardd\/Cargo\.toml|app\/src-tauri\/(Cargo\.toml|tauri\.conf\.json))$/;
+const HOW =
+  "make them with `tools/verify/yv shot|drive|annotate` (screens) or `tools/verify/yv term` (command output), then `tools/verify/yv assets push <file>...`; from a fork, drag the files into the PR description instead";
+const RELEASE_FILES = /^(CHANGELOG\.md|Cargo\.lock|apps\/daemon\/Cargo\.toml|apps\/desktop\/src-tauri\/(Cargo\.toml|tauri\.conf\.json))$/;
 const PHASES: [Phase, RegExp][] = [
   ["before", /(^|[^a-z])(before|base|annotated)([^a-z]|$)/i],
   ["after", /(^|[^a-z])(after|head|annotated)([^a-z]|$)/i],
@@ -117,8 +118,8 @@ export function visualProblems(pr: PrForVisuals): Problem[] {
   return [
     {
       code: "missing-before-after",
-      msg: `the PR changes ui/ but its body has no screenshot labelled ${missing.join(", ")}`,
-      hint: `say before/after and mobile/desktop in the alt text, file name or table; ${HOW}`,
+      msg: `the PR changes apps/web/ but its body has no screenshot labelled ${missing.join(", ")}`,
+      hint: `say before/after and apps/mobile/desktop in the alt text, file name or table; ${HOW}`,
     },
   ];
 }
@@ -127,7 +128,7 @@ async function unreachable(visuals: Visual[]): Promise<Problem[]> {
   const problems = await Promise.all(
     visuals.map(async ({ url }): Promise<Problem | null> => {
       const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(20000) }).catch(() => null);
-      return response?.status === 404 ? { code: "visual-not-found", msg: `${url} does not exist`, hint: "push it with `verify/yv assets push`" } : null;
+      return response?.status === 404 ? { code: "visual-not-found", msg: `${url} does not exist`, hint: "push it with `tools/verify/yv assets push`" } : null;
     }),
   );
   return problems.filter((problem) => problem !== null);

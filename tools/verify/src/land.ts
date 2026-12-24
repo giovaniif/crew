@@ -36,21 +36,24 @@ const DESTRUCTIVE_SQL: [RegExp, string][] = [
 const IRREVERSIBLE_PATHS: [RegExp, string][] = [
   [/^Dockerfile$|^docker-compose\.ya?ml$|^\.dockerignore$/, "container image / deployment"],
   [/^scripts\/(install-host|remote-install|release)\.sh$/, "installer or release script (runs on users' machines)"],
-  [/^app\/src-tauri\/tauri(\.bundle)?\.conf\.json$/, "app bundle/updater config (updater key, identifiers)"],
+  [/^apps\/desktop\/src-tauri\/tauri\.(conf|bundle)\.json$/, "app bundle/updater config (updater key, identifiers)"],
   [/\.plist$|entitlements/, "signing entitlements"],
   [/^\.github\/scripts\//, "signing and release scripts"],
   [/(^|\/)\.env(\.|$)|\.pem$|\.key$|\.p12$|id_(rsa|ed25519)/, "secrets or env file"],
-  [/^crates\/yardd\/src\/sessions\/infra\/store\.rs$/, "SQLite schema and persistence (user data)"],
+  [/^apps\/daemon\/src\/sessions\/infra\/store\.rs$/, "SQLite schema and persistence (user data)"],
 ];
 
 const SELF_OR_CI: [RegExp, string][] = [
   [/^\.github\//, "CI workflows"],
   [/(^|\/)CODEOWNERS$/, "CODEOWNERS"],
-  [/^verify\/(?!features\/)/, "the verification CLI or the land gate"],
-  [/^\.claude\/skills\//, "agent skills (verify, babysit, patrol)"],
+  [/^tools\/verify\/(?!features\/)/, "the verification CLI or the land gate"],
+  [/^\.(agents|claude)\//, "agent skills (verify, babysit, patrol)"],
   [/^(CLAUDE|AGENTS)\.md$/, "agent instructions"],
-  [/^tools\/|^\.githooks\/|^biome\.json$|^rustfmt\.toml$|^crates\/yardd\/modules\.json$/, "the architecture, comment and lint checks"],
-  [/^crates\/yardd\/tests\/fake-codex\//, "the scripted engines the map and tests trust"],
+  [
+    /^tools\/quality\/|^\.githooks\/|^(biome|package)\.json$|^(rustfmt|bunfig)\.toml$|^\.coderabbit\.yaml$|^apps\/daemon\/modules\.json$/,
+    "the architecture, comment and lint checks",
+  ],
+  [/^apps\/daemon\/tests\/fake-codex\//, "the scripted engines the map and tests trust"],
 ];
 
 const DATA_LOSS: [RegExp, string][] = [
@@ -58,7 +61,7 @@ const DATA_LOSS: [RegExp, string][] = [
   [/worktree["',\s]+remove["',\s]+--force|"--force"|"-D"|branch\s+-D/, "forced git removal"],
 ];
 
-export const BOUNDARY_FILES = /^crates\/yardd\/src\/(main|transport\/ws|platform\/web_origins)\.rs$/;
+export const BOUNDARY_FILES = /^apps\/daemon\/src\/(main|transport\/ws|platform\/web_origins)\.rs$/;
 const SECURITY: [RegExp, string][] = [[/YARD_BIND|YARD_ALLOW_ORIGIN|allow_origin|Origin|0\.0\.0\.0|\bHost\b.*header/i, "bind address or Origin check"]];
 
 export function addedNonTest(filename: string, patch: string | undefined): string[] {
@@ -85,13 +88,15 @@ const lines = (patch: string | undefined, sign: "+" | "-") =>
     .filter((l) => l.startsWith(sign) && !l.startsWith(sign.repeat(3)))
     .map((l) => l.slice(1));
 
+const areaOf = (path: string) => /^(apps|packages|tools)\/[^/]+(?=\/)/.exec(path)?.[0] ?? path.split("/")[0];
+
 export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: string; touched: Record<string, number> } {
   const blockers: Blocker[] = [];
   const add = (code: string, msg: string) => blockers.push({ code, msg });
   const touched: Record<string, number> = {};
   for (const f of files) {
     const paths = [f.filename, f.previous_filename].filter(Boolean) as string[];
-    const area = f.filename.split("/")[0];
+    const area = areaOf(f.filename);
     touched[area] = (touched[area] ?? 0) + f.additions + f.deletions;
     if (f.patch === undefined && f.status !== "removed" && !(f.status === "renamed" && f.additions + f.deletions === 0)) {
       add("unscanned-file", `${f.filename}: no patch from the API (binary or too large), so it was not scanned`);
@@ -105,35 +110,35 @@ export function scanFiles(files: PrFile[]): { blockers: Blocker[]; category: str
     const joined = plus.join("\n");
     const code = /\.(rs|ts|tsx|js|sql|sh)$/.test(f.filename);
     if (code) for (const [re, what] of DESTRUCTIVE_SQL) if (re.test(joined)) add("destructive-sql", `${f.filename}: adds ${what}`);
-    if (code && /^crates\/|^scripts\//.test(f.filename)) {
+    if (code && /^apps\/daemon\/|^scripts\//.test(f.filename)) {
       const real = addedNonTest(f.filename, f.patch).join("\n");
       for (const [re, what] of DATA_LOSS) if (re.test(real)) add("data-loss", `${f.filename}: ${what}`);
     }
     if (BOUNDARY_FILES.test(f.filename))
       for (const [re, what] of SECURITY) if (re.test(`${joined}\n${minus.join("\n")}`)) add("security-boundary", `${f.filename}: touches the ${what}`);
     if (SECRET_TEXT.test(joined)) add("secret", `${f.filename}: an added line looks like a credential`);
-    if (/^verify\/features\/.*\.md$/.test(f.filename)) {
+    if (/^tools\/verify\/features\/.*\.md$/.test(f.filename)) {
       const gone = minus.filter((l) => l.startsWith("### ")).filter((l) => !plus.includes(l));
       if (f.status === "removed") add("recipe-removed", `${f.filename}: a whole feature-map area is deleted`);
       for (const g of gone) add("recipe-removed", `${f.filename}: recipe "${g.slice(4)}" removed or renamed`);
     }
   }
   const total = files.reduce((n, f) => n + f.additions + f.deletions, 0);
-  const code = files.filter((f) => !f.filename.startsWith("verify/features/"));
-  const areas = [...new Set((code.length ? code : files).map((f) => f.filename.split("/")[0]))];
+  const code = files.filter((f) => !f.filename.startsWith("tools/verify/features/"));
+  const areas = [...new Set((code.length ? code : files).map((f) => areaOf(f.filename)))];
   const only = (...xs: string[]) => areas.every((a) => xs.includes(a));
-  const docsOnly = files.every((f) => /\.md$/.test(f.filename) && !/^verify\//.test(f.filename) && !/^(CLAUDE|AGENTS)\.md$/.test(f.filename));
+  const docsOnly = files.every((f) => /\.md$/.test(f.filename) && !/^tools\/verify\//.test(f.filename) && !/^(CLAUDE|AGENTS)\.md$/.test(f.filename));
   const cfg = landConfig();
   const small = total <= (cfg.smallLines ?? 200);
   const category = docsOnly
     ? "docs"
-    : only("verify") && files.every((f) => f.filename.startsWith("verify/features/"))
+    : only("tools/verify") && files.every((f) => f.filename.startsWith("tools/verify/features/"))
       ? "feature-map"
-      : only("ui")
+      : only("apps/web")
         ? `ui-fix-${small ? "small" : "large"}`
-        : only("crates")
+        : only("apps/daemon")
           ? `daemon-fix-${small ? "small" : "large"}`
-          : only("sidecar")
+          : only("packages/claude-sidecar")
             ? `sidecar-fix-${small ? "small" : "large"}`
             : `mixed-${small ? "small" : "large"}`;
   return { blockers: dedupe(blockers), category, touched };
@@ -170,7 +175,7 @@ function requiredChecks(base: string): { names: string[] | null; source: string 
     if (names.length) return { names, source: "rulesets" };
   }
   const cfg = landConfig();
-  if (cfg.requiredChecks?.length) return { names: cfg.requiredChecks, source: "verify/land.json" };
+  if (cfg.requiredChecks?.length) return { names: cfg.requiredChecks, source: "tools/verify/land.json" };
   return { names: null, source: "none: every check is required" };
 }
 
@@ -213,7 +218,7 @@ export function check(n: number) {
   if (pr.isDraft) add("draft", "the PR is a draft");
 
   const verdict = latestVerdict(pr.comments ?? []);
-  if (!verdict) add("no-verdict", "no verifier verdict yet: run the verifier pass (see .claude/skills/verifier)");
+  if (!verdict) add("no-verdict", "no verifier verdict yet: run the verifier pass (see .agents/skills/verifier)");
   else if (!head.startsWith(verdict.sha)) add("stale-verdict", `the verdict is for ${verdict.sha.slice(0, 7)}, the head is ${head.slice(0, 7)}`);
   else if (verdict.verdict === "FAIL") add("verdict-fail", `the verifier said FAIL (${verdict.url})`);
   else if (verdict.verdict === "HUMAN") add("verdict-human", `the verifier asked for a human (${verdict.url})`);
@@ -254,7 +259,7 @@ export function check(n: number) {
   for (const problem of visuals) add(problem.code, `${problem.msg} (${problem.hint})`);
 
   const skillAtBase =
-    git(["cat-file", "-e", `origin/${pr.baseRefName}:.claude/skills/verify/SKILL.md`]).code === 0 || existsSync(join(ROOT, ".claude/skills/verify/SKILL.md"));
+    git(["cat-file", "-e", `origin/${pr.baseRefName}:.agents/skills/verify/SKILL.md`]).code === 0 || existsSync(join(ROOT, ".agents/skills/verify/SKILL.md"));
   if (!skillAtBase) add("no-verification-skill", "this repository has no verification skill");
 
   const g = guards();
@@ -368,7 +373,7 @@ export function regressionAfterRetry(attempt: number, regressed: string[]): bool
 }
 
 function failurePicture(n: number, runId: number): string {
-  const yv = join(ROOT, "verify", "yv");
+  const yv = join(ROOT, "tools", "verify", "yv");
   const image = join(ensureDir(join(ROOT, ".verify", "term")), `regression-${n}.png`);
   const drawn = run([yv, "term", "--cmd", `gh run view ${runId} --repo ${REPO}`, "--out", image]);
   const pushed = drawn.code === 0 ? run([yv, "assets", "push", image, "--label", `revert-${n}`]) : drawn;
@@ -406,7 +411,7 @@ async function watch(n: number, a: Args): Promise<Result> {
         const picture = failurePicture(n, failed[0].id);
         revert = gh(
           ["pr", "create", "--repo", REPO, "--head", branch, "--base", "main", "--title", `Revert "${pr.title}" (#${n})`, "--body-file", "-"],
-          `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${picture}\n\n${AGENT_MARK}`,
+          `Reverts #${n}: ${failed.map((f) => `${f.name} failed on the merge commit (${f.html_url})`).join("; ")}.\n\nOpened by \`tools/verify/yv land watch\`. A revert never lands through the gate: a human merges it.\n\n${picture}\n\n${AGENT_MARK}`,
         ).trim();
       }
       run(["git", "worktree", "remove", "--force", wt]);
@@ -470,18 +475,18 @@ function review(a: Args): Result {
     rows,
     byCategory,
     candidatesForLive: goLive,
-    hint: "one false accept in a category means no-go for that category; go live per category in verify/land.json (liveCategories) only with a human's yes",
+    hint: "one false accept in a category means no-go for that category; go live per category in tools/verify/land.json (liveCategories) only with a human's yes",
   };
 }
 
 function requireMainGate() {
   git(["fetch", "-q", "origin", "main"]);
-  const same = git(["diff", "--quiet", "origin/main", "--", "verify/src", "verify/land.json"]).code === 0;
+  const same = git(["diff", "--quiet", "origin/main", "--", "tools/verify/src", "tools/verify/land.json"]).code === 0;
   if (!same)
     fail(
       "gate-not-main",
-      "this checkout's gate code or verify/land.json differs from origin/main",
-      "run the gate from main: `git checkout --detach origin/main` here (after the verdict), or use ~/.local/share/switchyard-loops/crew/verify/yv",
+      "this checkout's gate code or tools/verify/land.json differs from origin/main",
+      "run the gate from main: `git checkout --detach origin/main` here (after the verdict), or use ~/.local/share/switchyard-loops/crew/tools/verify/yv",
     );
 }
 

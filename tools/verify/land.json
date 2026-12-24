@@ -1,5 +1,5 @@
 {
-  "$comment": "Land gate settings for verify/yv land. Live since 2026-11-15 on the owner's word: a PR the gate finds landable (verifier PASS or PASS+NOTES at head, green checks, no threads, no irreversible or self-or-CI change) merges without them. Changing this file is a self-or-CI change: a human merges it.",
+  "$comment": "Land gate settings for tools/verify/yv land. Live since 2026-11-15 on the owner's word: a PR the gate finds landable (verifier PASS or PASS+NOTES at head, green checks, no threads, no irreversible or self-or-CI change) merges without them. Changing this file is a self-or-CI change: a human merges it.",
   "mode": "live",
   "owner": "giovaniif",
   "requiredChecks": [

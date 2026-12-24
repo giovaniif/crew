@@ -5,7 +5,7 @@ import { fail, type Result, Usage } from "./out";
 
 export const ASSET_BRANCH = "verify-assets";
 const MEDIA = /\.(png|jpe?g|gif|webp|webm|mp4|mov)$/i;
-const ALLOWED = [/^docs\/screenshots\//, /^app\/src-tauri\/icons\//, /^ui\/public\//];
+const ALLOWED = [/^docs\/screenshots\//, /^apps\/desktop\/src-tauri\/icons\//, /^apps\/web\/public\//];
 
 function gitIn(args: string[], input?: string) {
   const r = run(["git", ...args], { input });
@@ -88,7 +88,7 @@ function check(a: Args): Result {
     problems: bad.map((b) => ({
       code: "committed-media",
       msg: `${b.path} is committed to the PR branch`,
-      hint: "git rm it, push it with `verify/yv assets push`, and link the URL in the PR body",
+      hint: "git rm it, push it with `tools/verify/yv assets push`, and link the URL in the PR body",
     })),
   };
 }

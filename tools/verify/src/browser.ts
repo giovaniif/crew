@@ -224,7 +224,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
     const byId = /^s[0-9a-f]{8,}$/.test(key) || key.includes("~");
     if (byId) {
       const res = await fetchTitle(iso, key);
-      if (!res) fail("no-session", `no session ${key} in the isolated yardd`, "verify/yv state");
+      if (!res) fail("no-session", `no session ${key} in the isolated yardd`, "tools/verify/yv state");
       title = res!;
     }
     const row = page.locator(".session-row", { hasText: title });
@@ -232,7 +232,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
       const toggle = page.locator(".archived-dock .list-toggle");
       if ((await toggle.count()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
     }
-    if ((await row.count()) === 0) fail("no-session", `no sidebar row for ${title}`, "verify/yv state");
+    if ((await row.count()) === 0) fail("no-session", `no sidebar row for ${title}`, "tools/verify/yv state");
     await row.first().click();
     if (byId) {
       const want = `#/s/${encodeURIComponent(key)}`;
@@ -249,7 +249,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
         await row.nth(i).click();
         found = await opened();
       }
-      if (!found) fail("no-session", `no sidebar row opens ${key} (title ${title})`, "verify/yv state");
+      if (!found) fail("no-session", `no sidebar row opens ${key} (title ${title})`, "tools/verify/yv state");
     }
   } else if (route.startsWith("slack:")) {
     const name = route.slice("slack:".length);
@@ -258,7 +258,7 @@ async function goRoute(page: Page, iso: Iso, route: string, w: Watch) {
       const all = page.locator(".slack-dms .list-toggle", { hasText: "Show all" });
       if (await all.count()) await all.click();
     }
-    if ((await row.count()) === 0) fail("no-session", `no Slack conversation ${name} in the sidebar`, "verify/yv state");
+    if ((await row.count()) === 0) fail("no-session", `no Slack conversation ${name} in the sidebar`, "tools/verify/yv state");
     await row.first().click();
   } else if (route !== "") {
     throw new Usage(

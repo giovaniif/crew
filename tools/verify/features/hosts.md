@@ -370,4 +370,4 @@ yv api '{"op":"host.remove","hostId":"{{roundtrip_host}}"}' --wait '{"op":"hosts
 
 ## Gotchas
 
-- Isolated environments replace `ssh` with `verify/fakes/ssh`, which always fails like an unreachable host.
+- Isolated environments replace `ssh` with `tools/verify/fakes/ssh`, which always fails like an unreachable host.

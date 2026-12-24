@@ -60,7 +60,7 @@ function usageOf(ws: Live): any {
 }
 
 function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg: any, force: boolean, paused = PAUSED()): string | null {
-  if (existsSync(paused)) return `loops are paused (${paused}); verify/yv loop resume`;
+  if (existsSync(paused)) return `loops are paused (${paused}); tools/verify/yv loop resume`;
   if (force) return null;
   const busy = sessions.find(
     (s) => s.title.startsWith(TITLE(kind)) && ["running", "needs_approval", "queued"].includes(s.status) && Date.now() - s.createdAt < 3 * 3600_000,
@@ -87,36 +87,36 @@ function skipReason(kind: Kind, engine: string, sessions: any[], usage: any, cfg
 }
 
 function unattended(started: string, budget: string): string {
-  return `${started} It runs unattended in its own worktree, branched from origin/main, with full access. Nobody is watching live: never wait for an answer in this session; questions for the owner go to the PR thread or \`verify/yv notify\`.\n\n${budget} Read the clock with \`date -u\`; never estimate times.`;
+  return `${started} It runs unattended in its own worktree, branched from origin/main, with full access. Nobody is watching live: never wait for an answer in this session; questions for the owner go to the PR thread or \`tools/verify/yv notify\`.\n\n${budget} Read the clock with \`date -u\`; never estimate times.`;
 }
 
 function prompt(kind: Kind, l: any, start: Date, pr: number | null, asRun = false): string {
   const t = start.toISOString().slice(0, 16).replace("T", " ");
   const end = new Date(start.getTime() + l.minutes * 60000).toISOString().slice(11, 16);
   const head = `${TITLE(kind)}${pr ? ` #${pr}` : ""} ${t} UTC`;
-  const by = `\`verify/yv loop run ${kind}${pr ? ` --pr ${pr}` : ""}\``;
+  const by = `\`tools/verify/yv loop run ${kind}${pr ? ` --pr ${pr}` : ""}\``;
   const started = asRun ? `This session is a run of the Crew automation "${TITLE(kind)}", started by ${by}.` : `This session was started by ${by}.`;
   const common = unattended(started, `Your budget ends at ${end} UTC (${l.minutes} minutes).`);
   switch (kind) {
     case "verify":
-      return `${head}\n\nYou are an independent verifier. You know only this pull request: https://github.com/${REPO}/pull/${pr}\n\nRead and follow .claude/skills/verifier/SKILL.md exactly. Do not read other sessions, other worktrees or the author's notes.\n\n${common}`;
+      return `${head}\n\nYou are an independent verifier. You know only this pull request: https://github.com/${REPO}/pull/${pr}\n\nRead and follow .agents/skills/verifier/SKILL.md exactly. Do not read other sessions, other worktrees or the author's notes.\n\n${common}`;
     case "babysit":
-      return `${head}\n\nBabysit https://github.com/${REPO}/pull/${pr} to ready. Read and follow .claude/skills/babysit/SKILL.md.\n\n${common}`;
+      return `${head}\n\nBabysit https://github.com/${REPO}/pull/${pr} to ready. Read and follow .agents/skills/babysit/SKILL.md.\n\n${common}`;
     default:
       return `${head}\n\n${task(l)}\n\n${common}`;
   }
 }
 
-const task = (l: any) => `Read and follow ${l.skill} exactly. Also read CLAUDE.md and .claude/skills/verify/SKILL.md before you start.`;
+const task = (l: any) => `Read and follow ${l.skill} exactly. Also read AGENTS.md and .agents/skills/verify/SKILL.md before you start.`;
 
 function automationPrompt(kind: Kind, l: any): string {
-  const started = `This session is a run of the Crew automation "${TITLE(kind)}" (schedule and settings: verify/loops.json, installed by \`verify/yv loop automations --apply\`).`;
+  const started = `This session is a run of the Crew automation "${TITLE(kind)}" (schedule and settings: tools/verify/loops.json, installed by \`tools/verify/yv loop automations --apply\`).`;
   const budget = `Your budget is ${l.minutes} minutes from the start of this run: run \`date -u\` first and note the start time and the end time (start plus ${l.minutes} minutes).`;
   return `${task(l)}\n\n${unattended(started, budget)}`;
 }
 
 function manualPrompt(kind: Kind): string {
-  return `This automation is started per pull request by \`verify/yv loop run ${kind} --pr N\`, which gives each run its own prompt. This run was started without one (Run now on the Automations page), so there is no pull request to work on: say so in one line and stop.`;
+  return `This automation is started per pull request by \`tools/verify/yv loop run ${kind} --pr N\`, which gives each run its own prompt. This run was started without one (Run now on the Automations page), so there is no pull request to work on: say so in one line and stop.`;
 }
 
 function automationSpec(kind: Kind, cfg: any, checkout: string, model: string, l: any = cfg.loops[kind]): Record<string, unknown> {
@@ -137,7 +137,7 @@ function automationSpec(kind: Kind, cfg: any, checkout: string, model: string, l
       maxWeek: null,
     };
   }
-  if (!l?.schedule) fail("no-schedule", `verify/loops.json gives the ${kind} loop no schedule`);
+  if (!l?.schedule) fail("no-schedule", `tools/verify/loops.json gives the ${kind} loop no schedule`);
   const b = cfg.budget[l.engine] ?? {};
   const [five, week] = l.engine === "codex" ? [b.primaryMax, b.secondaryMax] : [b.fiveHourMax, b.sevenDayMax];
   return {
@@ -251,7 +251,7 @@ async function runLoop(a: Args): Promise<Result> {
   const l = { ...cfg.loops[kind] };
   for (const k of ["engine", "model", "effort"]) if (str(a, k)) l[k] = str(a, k);
   const checkout = expand(str(a, "checkout") ?? cfg.checkout);
-  if (!existsSync(join(checkout, ".git"))) fail("no-checkout", `${checkout} is not a checkout`, "verify/loops/install.sh sets it up");
+  if (!existsSync(join(checkout, ".git"))) fail("no-checkout", `${checkout} is not a checkout`, "tools/verify/loops/install.sh sets it up");
   const isoName = str(a, "iso");
   const iso = isoName ? loadIso(isoName) : null;
   const url = iso ? `ws://127.0.0.1:${iso.port}/ws` : cfg.yardUrl;
@@ -308,7 +308,7 @@ async function runLoop(a: Args): Promise<Result> {
       else {
         const e = await ensure(request, list, spec);
         if (e.refused && OLD_YARDD.test(e.refused)) {
-          oldYardd = `the yardd at ${url} predates manual automations (automation.save: ${e.refused}); started an ordinary session, which shows in the sidebar. Update yardd, then run verify/yv loop automations --apply`;
+          oldYardd = `the yardd at ${url} predates manual automations (automation.save: ${e.refused}); started an ordinary session, which shows in the sidebar. Update yardd, then run tools/verify/yv loop automations --apply`;
         } else if (e.refused) {
           fail("automation-error", `automation.save: ${e.refused}`);
         } else auto = { id: e.automation.id, action: e.action, changes: e.changes };
@@ -396,7 +396,7 @@ async function installAutomations(a: Args): Promise<Result> {
   const iso = str(a, "iso");
   const url = iso ? `ws://127.0.0.1:${loadIso(iso).port}/ws` : cfg.yardUrl;
   const checkout = expand(str(a, "checkout") ?? cfg.checkout);
-  if (!existsSync(join(checkout, ".git"))) fail("no-checkout", `${checkout} is not a checkout`, "verify/loops/install.sh sets it up");
+  if (!existsSync(join(checkout, ".git"))) fail("no-checkout", `${checkout} is not a checkout`, "tools/verify/loops/install.sh sets it up");
   const { ws, snap } = await live(url);
   try {
     const request = requester(ws, url);
@@ -433,11 +433,16 @@ async function installAutomations(a: Args): Promise<Result> {
     for (const p of plan) {
       const e = await ensure(request, list, p.spec);
       if (e.refused && perPr(p.kind) && OLD_YARDD.test(e.refused)) {
-        saved.push({ name: p.spec.name, action: "needs-newer-yardd", error: e.refused, hint: "update yardd, then rerun verify/yv loop automations --apply" });
+        saved.push({
+          name: p.spec.name,
+          action: "needs-newer-yardd",
+          error: e.refused,
+          hint: "update yardd, then rerun tools/verify/yv loop automations --apply",
+        });
         continue;
       }
       if (e.refused && p.spec.window && OLD_WINDOW.test(e.refused)) {
-        fail("old-yardd", `automation.save ${p.spec.name}: ${e.refused}`, "Update yardd, then rerun verify/yv loop automations --apply", {
+        fail("old-yardd", `automation.save ${p.spec.name}: ${e.refused}`, "Update yardd, then rerun tools/verify/yv loop automations --apply", {
           oldYardd: true,
           automations: saved,
         });

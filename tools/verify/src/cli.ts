@@ -1,10 +1,10 @@
 import { parseArgs } from "./common";
 import { Fail, print, type Result, Usage } from "./out";
 
-const HELP = `verify/yv <command> [args]   (every command prints one JSON object)
+const HELP = `tools/verify/yv <command> [args]   (every command prints one JSON object)
 
   doctor                         health, tools, build freshness, load, checkout state
-  build [--force]                build yardd and ui/dist from this checkout, stamp what was built
+  build [--force]                build yardd and apps/web/dist from this checkout, stamp what was built
 
   iso up [--name n] [--engines fake|real] [--scripted-claude] [--logged-out] [--pressure] [--env YARD_X=v,...] [--no-build]
   iso seed [--name n] [--profile basic|empty]
@@ -40,7 +40,7 @@ const HELP = `verify/yv <command> [args]   (every command prints one JSON object
   assets push <file>... [--label pr-123] | assets check [--base ref]
 
   pr status|threads|comment|rerequest <pr> | pr reply <pr> <thread-id> --body t [--resolve]
-  pr visuals <pr> | pr visuals --body-file f [--base ref]   every PR shows an image; a ui/ change shows before and after at both viewports
+  pr visuals <pr> | pr visuals --body-file f [--base ref]   every PR shows an image; an apps/web/ change shows before and after at both viewports
   land check <pr> | land verdict <pr> --verdict PASS|PASS+NOTES|FAIL|HUMAN [--bundle dir] [--notes t] [--dry-run]
   land merge|watch <pr> [--dry-run] | land ledger [pr] | land review [--days 7]
   notify "<message>" [--title t] [--click url]   an OS notification in every open Crew window
@@ -145,7 +145,7 @@ try {
 } catch (e: any) {
   const label = argv.slice(0, 2).join(" ");
   if (e instanceof Usage) {
-    print({ ok: false, problems: [{ code: "usage", msg: e.message, hint: "verify/yv help" }] }, label);
+    print({ ok: false, problems: [{ code: "usage", msg: e.message, hint: "tools/verify/yv help" }] }, label);
     code = 2;
   } else if (e instanceof Fail) {
     code = print({ ok: false, ...e.extra, problems: e.problems }, label);

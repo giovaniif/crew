@@ -222,7 +222,7 @@ yv drive new --viewport desktop --steps '[{"expect":{"css":".nav-row","hasText":
 
 ### manual-run-with-its-own-prompt
 
-A manual automation never fires on its own: no next run, and the card's schedule line reads "Manual · runs when started". `automation.run` with a `prompt` and a `title` starts a run titled `<name> <title> · <date>` that runs that prompt (not the saved one), shows on its card's run strip and in Runs labelled with its time and tag (`09:28 #4242`), and stays out of the sidebar. This is how `verify/yv loop run verify --pr N` starts a verifier (`Loop verify #N · …`). The form shows the schedule as "Manual: only when started", with no Time.
+A manual automation never fires on its own: no next run, and the card's schedule line reads "Manual · runs when started". `automation.run` with a `prompt` and a `title` starts a run titled `<name> <title> · <date>` that runs that prompt (not the saved one), shows on its card's run strip and in Runs labelled with its time and tag (`09:28 #4242`), and stays out of the sidebar. This is how `tools/verify/yv loop run verify --pr N` starts a verifier (`Loop verify #N · …`). The form shows the schedule as "Manual: only when started", with no Time.
 
 ```sh
 yv api '{"op":"automation.save","automation":{"name":"TEST-Loop verify","prompt":"TEST-saved prompt","cwd":"{{repo}}","engine":"codex","model":"fake-fast","effort":"low","permission":"full","base":"main","skipWhileRunning":false,"schedule":{"kind":"manual"}}}' --wait '{"op":"automation.saved"}' --expect '{"op":"automation.saved","automation":{"schedule":{"kind":"manual"},"nextRun":null,"enabled":true}}' --save manual_id=automation.id

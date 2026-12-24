@@ -36,7 +36,7 @@ const BUTTON_CLASSES = [
 
 function fontScale(): Set<string> {
   try {
-    const css = readFileSync(join(ROOT, "ui/src/app/styles/styles.css"), "utf8");
+    const css = readFileSync(join(ROOT, "apps/web/src/app/styles/styles.css"), "utf8");
     return new Set([...css.matchAll(/font-size:\s*([0-9.]+px)/g)].map((m) => m[1]));
   } catch {
     return new Set();
@@ -134,7 +134,7 @@ export function lint(added: Added[], scale: Set<string>): Finding[] {
 
 export function designCheck(a: Args): Result {
   const base = str(a, "base") ?? mergeBase("HEAD");
-  const nameStatus = git(["diff", "--name-status", "-M", base, "--", "ui"]).out.trim();
+  const nameStatus = git(["diff", "--name-status", "-M", base, "--", "apps/web"]).out.trim();
   const touched = nameStatus
     .split("\n")
     .filter(Boolean)
@@ -143,7 +143,7 @@ export function designCheck(a: Args): Result {
       return { status: status[0], paths };
     });
   const uiFiles = touched.filter((t) => t.paths.some(isUiPath));
-  const diff = git(["diff", "-U0", "-M", base, "--", "ui/src", "ui/index.html"]).out;
+  const diff = git(["diff", "-U0", "-M", base, "--", "apps/web/src", "apps/web/index.html"]).out;
   const css = new Map<string, [number, number][]>();
   for (const t of uiFiles) for (const p of t.paths) if (p.endsWith(".css")) css.set(p, rootRanges(p));
   const findings = lint(addedLines(diff, css), fontScale());

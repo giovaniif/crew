@@ -7,7 +7,7 @@ export function selftest(a: Args): Result {
   const t = run(["bun", "test"], { cwd: VERIFY, timeoutMs: 300000 });
   const summary = (t.err + t.out).match(/(\d+) pass[\s\S]*?(\d+) fail/);
   const unit = { exit: t.code, pass: Number(summary?.[1] ?? 0), fail: Number(summary?.[2] ?? 0), tail: t.code ? (t.err + t.out).slice(-3000) : undefined };
-  if (t.code !== 0) problems.push({ code: "unit-tests", msg: `${unit.fail} unit test(s) failed`, hint: "cd verify && bun test" });
+  if (t.code !== 0) problems.push({ code: "unit-tests", msg: `${unit.fail} unit test(s) failed`, hint: "cd tools/verify && bun test src" });
   let smoke: Record<string, unknown> | null = null;
   if (a.flags.smoke) {
     const yv = join(VERIFY, "yv");

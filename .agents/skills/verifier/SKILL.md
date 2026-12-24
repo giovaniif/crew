@@ -14,7 +14,7 @@ HUMAN.
 
 ```sh
 N=<number>
-verify/yv pr status $N            # head sha, checks, threads, size, earlier verdicts
+tools/verify/yv pr status $N            # head sha, checks, threads, size, earlier verdicts
 gh pr view $N --repo giovaniif/crew --json title,body,headRefName,headRefOid,files
 gh pr diff $N --repo giovaniif/crew
 ```
@@ -29,7 +29,7 @@ Work in your own worktree (the loop gives you one). Then:
 
 ```sh
 git fetch origin pull/$N/head && git checkout --detach <headRefOid>
-verify/yv doctor
+tools/verify/yv doctor
 ```
 
 ## 3. Check the evidence
@@ -37,11 +37,11 @@ verify/yv doctor
 The PR body's Verification section links `bundle.json` on the `verify-assets` branch.
 
 ```sh
-verify/yv evidence fetch <bundle-url> .verify/evidence/pr-$N
-verify/yv evidence verify .verify/evidence/pr-$N
+tools/verify/yv evidence fetch <bundle-url> .verify/evidence/pr-$N
+tools/verify/yv evidence verify .verify/evidence/pr-$N
 ```
 
-Run `verify/yv pr visuals $N`: a PR without visual evidence is a FAIL,
+Run `tools/verify/yv pr visuals $N`: a PR without visual evidence is a FAIL,
 whatever it changes. Then open the images; passing the check only means they exist.
 
 Look at the screenshots yourself (base repro and head fix, both viewports).
@@ -60,19 +60,19 @@ Do not trust the author's steps alone. Bring up your own isolated app at the
 head and drive the claim yourself, at both viewports for UI changes:
 
 ```sh
-verify/yv iso up && verify/yv iso seed
-verify/yv drive <route> --steps '…'      # the user flow the PR claims to fix
-verify/yv map run <the area it touches>  # compare with `verify/yv map status` known failures
-CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd ui && bun test)
-verify/yv design-check                   # UI changes
-verify/yv assets check                   # no screenshots committed to the branch
+tools/verify/yv iso up && tools/verify/yv iso seed
+tools/verify/yv drive <route> --steps '…'      # the user flow the PR claims to fix
+tools/verify/yv map run <the area it touches>  # compare with `tools/verify/yv map status` known failures
+CARGO_BUILD_JOBS=4 cargo test -p yardd && (cd apps/web && bun test)
+tools/verify/yv design-check                   # UI changes
+tools/verify/yv assets check                   # no screenshots committed to the branch
 ```
 
 Also read the diff for: changes outside the claim, weakened or deleted
 recipes or tests (a removed recipe must be listed under "## Recipes removed"
 in the PR body with a reason you agree with; the gate checks the listing, you
 check the reason), `dangerouslySetInnerHTML`, Origin/bind changes, data
-deletion, anything in CLAUDE.md's hard rules.
+deletion, anything in AGENTS.md's hard rules.
 
 ## 5. Decide
 
@@ -96,8 +96,8 @@ FAIL, not HUMAN.
 
 ```sh
 # Copy the bundle you fetched in step 3 into the verdict: PASS re-verifies it at this checkout.
-verify/yv land verdict $N --verdict PASS --bundle .verify/evidence/pr-$N --notes "What you ran and saw." --dry-run
-verify/yv land verdict $N --verdict PASS --bundle .verify/evidence/pr-$N --notes "What you ran and saw."
+tools/verify/yv land verdict $N --verdict PASS --bundle .verify/evidence/pr-$N --notes "What you ran and saw." --dry-run
+tools/verify/yv land verdict $N --verdict PASS --bundle .verify/evidence/pr-$N --notes "What you ran and saw."
 ```
 
 The comment carries `<!-- land:verdict v=1 sha=<head> verdict=<X> -->`; a
@@ -110,15 +110,15 @@ only when every rule holds, and it is the only way agent PRs merge.
 
 ```sh
 git checkout --detach origin/main   # the gate runs main's rules, never the PR's
-verify/yv land merge $N
+tools/verify/yv land merge $N
 ```
 
 - `merged`: wait for the workflows on the merge commit, then
-  `verify/yv land watch $N` (a regression opens a revert PR and pings the owner).
+  `tools/verify/yv land watch $N` (a regression opens a revert PR and pings the owner).
   If they are still running when your budget ends, the patrol watches it.
 - `waiting on guards`: leave it; the patrol retries every hour.
 - `blocked`: read the blockers. Ones a person must judge (`self-or-ci`,
   `irreversible`, `security-boundary`, `data-loss`) go to the owner:
-  `verify/yv notify "#$N needs you: <blocker>" --click <PR url>`.
+  `tools/verify/yv notify "#$N needs you: <blocker>" --click <PR url>`.
 
-Finish with `verify/yv iso down --all`.
+Finish with `tools/verify/yv iso down --all`.

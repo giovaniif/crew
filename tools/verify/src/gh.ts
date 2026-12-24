@@ -172,9 +172,9 @@ export async function pr(a: Args): Promise<Result> {
         hint: s.checks.failed.length
           ? `read the failing log: gh run view --log-failed --repo ${REPO} (from ${s.checks.failed[0].url})`
           : s.threads.unresolved
-            ? `verify/yv pr threads ${s.number}`
+            ? `tools/verify/yv pr threads ${s.number}`
             : ready
-              ? `verify/yv land check ${s.number}`
+              ? `tools/verify/yv land check ${s.number}`
               : undefined,
       };
     }
@@ -233,7 +233,7 @@ export async function pr(a: Args): Promise<Result> {
         head: s.head,
         hint: done.length
           ? "wait 15+ minutes before poking the bot again: a new request can cancel its run"
-          : "no review bot is configured in verify/land.json (review.bots); the verifier verdict is the review",
+          : "no review bot is configured in tools/verify/land.json (review.bots); the verifier verdict is the review",
       };
     }
     default:

@@ -17,7 +17,7 @@ export function saveVars(name: string, add: Record<string, string>) {
 
 export function substitute(text: string, vars: Record<string, string>): string {
   return text.replace(/\{\{(\w+)\}\}/g, (_, k) => {
-    if (vars[k] === undefined) fail("needs-var", `variable {{${k}}} is not set`, "run the recipe's Setup first, or `verify/yv iso seed`");
+    if (vars[k] === undefined) fail("needs-var", `variable {{${k}}} is not set`, "run the recipe's Setup first, or `tools/verify/yv iso seed`");
     return vars[k];
   });
 }

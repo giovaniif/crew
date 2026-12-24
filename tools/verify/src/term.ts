@@ -48,5 +48,11 @@ export async function term(a: Args): Promise<Result> {
   } finally {
     await browser.close();
   }
-  return { ok: true, out, exit: result.code, size: pngSize(out), hint: "look at it, then `verify/yv assets push` it and put the Markdown in the PR body" };
+  return {
+    ok: true,
+    out,
+    exit: result.code,
+    size: pngSize(out),
+    hint: "look at it, then `tools/verify/yv assets push` it and put the Markdown in the PR body",
+  };
 }

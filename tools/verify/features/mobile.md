@@ -1,6 +1,6 @@
 # Mobile app
 
-The iOS app is native (mobile/README.md) and opens the host's web page for a
+The iOS app is native (apps/mobile/README.md) and opens the host's web page for a
 session's workspace. On the web: setup is always on Hosts; the phone shortcut
 appears in session headers until an actual phone connection is recorded by the
 hub. The workspace tabs remain accessible on narrow screens. The native screens
@@ -112,14 +112,14 @@ CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::tests
 
 ### native-device (manual: requires a signed build and physical iPhone)
 
-Follow `mobile/README.md` for device voice, permissions, attachments, lifecycle,
+Follow `apps/mobile/README.md` for device voice, permissions, attachments, lifecycle,
 network and TestFlight checks. Swift unit tests cover host and deep-link
 validation, the thread built from recorded yardd messages, and the voice rules.
 
 ## Gotchas
 
 - Background alerts require a signed device, permission and a hub with APNs
-  configured. Run the locked-phone and opt-out checks in mobile/README.md.
+  configured. Run the locked-phone and opt-out checks in apps/mobile/README.md.
   The isolated sender test uses disposable keys and a local HTTP/2 server.
 - The TestFlight invitation stays pending until Apple signing and beta setup
   are completed. A simulator artifact cannot be installed with TestFlight.

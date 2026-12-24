@@ -201,7 +201,7 @@ yv drive 'session:TEST-a calmer greeting screen: design' --viewport desktop --st
 
 ## Gotchas
 
-- Real-engine check: `verify/yv iso up --engines real --scripted-claude` (real
+- Real-engine check: `tools/verify/yv iso up --engines real --scripted-claude` (real
   Codex, scripted Claude). A real Claude Design turn is still not verified: it
   needs the real sidecar and the Work account, and no agent runs Claude turns.
 - A design with one direction and one size has a single round, so the review

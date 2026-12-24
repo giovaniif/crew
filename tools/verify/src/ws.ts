@@ -27,7 +27,7 @@ export async function connect(port: number): Promise<Client> {
   await new Promise<void>((resolve, reject) => {
     ws.onopen = () => resolve();
     ws.onerror = () => reject(new Error(`cannot connect to ws://127.0.0.1:${port}/ws`));
-  }).catch((e) => fail("ws-connect", e.message, "verify/yv iso ls"));
+  }).catch((e) => fail("ws-connect", e.message, "tools/verify/yv iso ls"));
 
   const waitFor = async (what: string, pred: (m: any) => boolean, ms = 20000, from = 0) => {
     const end = Date.now() + ms;

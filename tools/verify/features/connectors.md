@@ -40,14 +40,14 @@ after Connect), `plugin:engineering:sentry` (pasted address with `code=`),
 `chart` and a failed `plugin:engineering:gmail`; Codex lists `chart`,
 `fake-oauth` (a real loopback redirect page) and the ChatGPT app GitHub. A
 `[chart]` prompt makes either engine call `chart`'s `show_chart`
-(verify/fakes/mcp-chart). `verify/fakes/mcp-oauth` is a remote MCP server that
+(tools/verify/fakes/mcp-chart). `tools/verify/fakes/mcp-oauth` is a remote MCP server that
 signs in with OAuth, for the connectors Crew holds.
 
 ## Setup
 
 ```sh
 D=$(mktemp -d /tmp/yv-fake-oauth-XXXXXX)
-bun verify/fakes/mcp-oauth --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
+bun tools/verify/fakes/mcp-oauth --port-file "$D/port" > "$D/log" 2>&1 < /dev/null &
 echo $! > "$D/pid"
 for i in $(seq 100); do [ -s "$D/port" ] && break; sleep 0.1; done
 yv iso up
@@ -348,7 +348,7 @@ points" goes through `widget.call` to the server and redraws with 12 points;
 "Open docs" opens a new tab; the widget's `fetch` is blocked by its CSP and it
 cannot read `window.parent.document` (SecurityError). Checked with a Playwright
 script against `iso` on 2026-11-16; yardd's side is covered by
-`crates/yardd/tests/connectors.rs`.
+`apps/daemon/tests/connectors.rs`.
 
 ### many-services-stay-findable
 
@@ -377,4 +377,4 @@ yv iso down --name map-connectors-many
 - Sign-ins persist in the fake's state for the life of the isolated yardd, so
   the sign-in recipes run once per `iso up`, in the order written.
 - The isolated browser reaches only its own yardd, so held-by-crew follows the fake's authorize redirect with curl.
-- Not run by the map: a real provider's OAuth, and a real OpenCode, Grok or Gemini turn calling a held connector's tool (`crates/yardd/tests/held.rs` covers the bridge on the scripted agents).
+- Not run by the map: a real provider's OAuth, and a real OpenCode, Grok or Gemini turn calling a held connector's tool (`apps/daemon/tests/held.rs` covers the bridge on the scripted agents).

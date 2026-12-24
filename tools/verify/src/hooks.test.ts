@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const installer = resolve(import.meta.dir, "../../scripts/install-hooks.sh");
+const installer = resolve(import.meta.dir, "../../../scripts/install-hooks.sh");
 let dir = "";
 
 function run(cmd: string[], cwd = dir) {

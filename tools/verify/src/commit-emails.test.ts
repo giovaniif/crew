@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const script = resolve(import.meta.dir, "../../scripts/check-commit-emails.sh");
-const installer = resolve(import.meta.dir, "../../scripts/install-hooks.sh");
+const script = resolve(import.meta.dir, "../../../scripts/check-commit-emails.sh");
+const installer = resolve(import.meta.dir, "../../../scripts/install-hooks.sh");
 const OWNER = "giovaniif@users.noreply.github.com";
 const STRANGER = "giovani@users.noreply.github.com";
 let dir = "";

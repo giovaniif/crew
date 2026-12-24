@@ -1,8 +1,8 @@
 # Feature map
 
 What "working" means for Crew, area by area, as recipes the CLI runs.
-`verify/yv map run <area>` runs one area in its own isolated yardd
-(`map-<area>`); `verify/yv map run all` runs every area; `verify/yv map status`
+`tools/verify/yv map run <area>` runs one area in its own isolated yardd
+(`map-<area>`); `tools/verify/yv map run all` runs every area; `tools/verify/yv map status`
 shows the last result of each recipe (pass, fail, needs-var, manual).
 
 Every area file has: a paragraph on what must be true, **Setup** and
@@ -16,8 +16,8 @@ JSON string: the first one ends its `sh` block. Write them as `\u0060` in the
 JSON (a message with a fenced code block, for example).
 
 Data is synthetic: the seeded repositories, sessions and PR are all named
-`TEST-…`, the engines are the scripted fakes in `crates/yardd/tests/fake-codex`,
-`gh` and `ssh` are the fakes in `verify/fakes`.
+`TEST-…`, the engines are the scripted fakes in `apps/daemon/tests/fake-codex`,
+`gh` and `ssh` are the fakes in `tools/verify/fakes`.
 
 Rules: never weaken a recipe to make it pass. A failing recipe is either map
 drift (fix the recipe to match what the app really does) or a product bug

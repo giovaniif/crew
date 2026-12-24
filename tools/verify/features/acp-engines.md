@@ -5,7 +5,7 @@ ACP driver. Where their CLI is installed, the account picker lists its identitie
 asks before commands and edits (Ask first), and takes the approval like the
 other engines. Messages sent mid-turn wait for the next turn: neither engine
 takes input inside a running one. The scripted `opencode` and `grok` in
-`crates/yardd/tests/fake-codex` stand in for these engines; `[cmd]`, `[edit]`,
+`apps/daemon/tests/fake-codex` stand in for these engines; `[cmd]`, `[edit]`,
 `[think]`, `[slow]`, `[stuck]`, `[fail]` work as for the fake Codex. Gemini exposes models and modes on session/new instead of configOptions. Antigravity lists each model once per effort on session/new; the picker shows one model with its efforts. Its fake `agy` also answers `[question]` with a question asked through the permission method, as agy does.
 
 ## Setup
@@ -160,7 +160,7 @@ done
 
 ## Gotchas
 
-- OpenCode Go reports three usage windows. The bottom bar and Subscriptions show them, while scheduled runs do not use these figures. Gemini has no plan meters. Antigravity's Default reports a 5-hour and a weekly window per model group (`agy usage --json`, see `verify/features/usage.md`); its added accounts report none. The scripted `agy` does not answer `usage`, so here it has a chip with no figures. Grok reports its credit allowance (`_x.ai/billing`), which the usage bar, Subscriptions and scheduled runs can read.
+- OpenCode Go reports three usage windows. The bottom bar and Subscriptions show them, while scheduled runs do not use these figures. Gemini has no plan meters. Antigravity's Default reports a 5-hour and a weekly window per model group (`agy usage --json`, see `tools/verify/features/usage.md`); its added accounts report none. The scripted `agy` does not answer `usage`, so here it has a chip with no figures. Grok reports its credit allowance (`_x.ai/billing`), which the usage bar, Subscriptions and scheduled runs can read.
 - The fake's OpenCode lists one model until a provider (`fakeprov`) is logged in; the logins area adds one.
 
 - Gemini uses `gemini --acp`, its models come from session/new, and its scripted login is pre-seeded by iso up. Fresh Google login runs in a terminal on the selected host; the app checks it without a model turn.

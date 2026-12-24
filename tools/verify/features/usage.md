@@ -217,7 +217,7 @@ that conversation when the reset arrives, unless the user cancels.
 ```sh
 export YV_ISO=map-usage-quota-test
 trap 'yv iso down' EXIT
-yv iso up --env "YARD_SIDECAR=$PWD/crates/yardd/tests/fixtures/claude-quota"
+yv iso up --env "YARD_SIDECAR=$PWD/apps/daemon/tests/fixtures/claude-quota"
 yv iso seed --profile empty
 for vp in desktop mobile; do
   text="TEST-finish the checklist $vp [limit-delay=9000]"

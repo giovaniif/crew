@@ -5,8 +5,8 @@ import { isEvidenceUrl, visualProblems } from "./visuals";
 
 const SHA = "a".repeat(40);
 const url = (name: string) => `https://raw.githubusercontent.com/giovaniif/crew/${SHA}/pr-1/${name}`;
-const check = (body: string, files = ["crates/yardd/src/main.rs"], branch = "fix/x") => visualProblems({ body, files, branch }).map((p) => p.code);
-const UI = ["ui/src/app/App.tsx"];
+const check = (body: string, files = ["apps/daemon/src/main.rs"], branch = "fix/x") => visualProblems({ body, files, branch }).map((p) => p.code);
+const UI = ["apps/web/src/app/App.tsx"];
 
 describe("visual evidence", () => {
   test("a PR without an image fails, with one passes", () => {
@@ -33,7 +33,7 @@ describe("visual evidence", () => {
     expect(isEvidenceUrl("not a url")).toBe(false);
   });
 
-  test("a ui/ change needs before and after at both viewports", () => {
+  test("an apps/web/ change needs before and after at both viewports", () => {
     expect(check(`![after desktop](${url("a.png")})`, UI)).toEqual(["missing-before-after"]);
     const all = ["before-mobile", "after-mobile", "before-desktop", "after-desktop"].map((name) => `![](${url(`${name}.png`)})`).join("\n");
     expect(check(all, UI)).toEqual([]);
@@ -56,7 +56,7 @@ describe("visual evidence", () => {
 
   test("only a release PR that touches nothing but versions is exempt", () => {
     expect(check("notes", ["CHANGELOG.md", "Cargo.lock"], "release/1.2.3")).toEqual([]);
-    expect(check("notes", ["CHANGELOG.md", "ui/src/x.ts"], "release/1.2.3")).toEqual(["no-visual-evidence"]);
+    expect(check("notes", ["CHANGELOG.md", "apps/web/src/x.ts"], "release/1.2.3")).toEqual(["no-visual-evidence"]);
     expect(check("notes", ["CHANGELOG.md"], "fix/x")).toEqual(["no-visual-evidence"]);
   });
 });

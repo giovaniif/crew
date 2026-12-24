@@ -4,8 +4,8 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fail, Usage } from "./out";
 
-export const ROOT = resolve(import.meta.dir, "../..");
-export const VERIFY = join(ROOT, "verify");
+export const ROOT = resolve(import.meta.dir, "../../..");
+export const VERIFY = join(ROOT, "tools/verify");
 export const STATE = join(ROOT, ".verify");
 export const SHARED = process.env.YV_SHARED_DIR || join(process.env.XDG_STATE_HOME || join(homedir(), ".local/state"), "crew-verify");
 export const LIVE_PORT = 47717;
@@ -113,7 +113,7 @@ export function gitOut(args: string[], cwd = ROOT): string {
   return r.out.trim();
 }
 
-export const BUILD_PATHS = ["crates", "ui", "sidecar", "Cargo.toml", "Cargo.lock", "scripts/remote-install.sh"];
+export const BUILD_PATHS = ["apps/daemon", "apps/web", "packages", "package.json", "bun.lock", "Cargo.toml", "Cargo.lock", "scripts/remote-install.sh"];
 
 export function headState(cwd = ROOT, paths: string[] = ["."]): { sha: string; short: string; dirty: boolean; diffHash: string | null } {
   const sha = gitOut(["rev-parse", "HEAD"], cwd);

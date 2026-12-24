@@ -36,15 +36,16 @@ export async function doctor(a: Args): Promise<Result> {
   const exe = chromium.executablePath();
   checks.chromium = existsSync(exe) ? exe : null;
   if (!existsSync(exe))
-    problems.push({ code: "no-chromium", msg: "Playwright's Chromium is not installed", hint: "cd verify && bunx playwright install chromium" });
+    problems.push({ code: "no-chromium", msg: "Playwright's Chromium is not installed", hint: "cd tools/verify && bunx playwright install chromium" });
 
-  for (const d of ["ui", "sidecar/yard-claude", "verify"]) {
-    if (!existsSync(join(ROOT, d, "node_modules"))) problems.push({ code: "no-deps", msg: `${d}/node_modules is missing`, hint: `(cd ${d} && bun install)` });
+  for (const d of ["apps/web", "packages/claude-sidecar", "tools/verify"]) {
+    if (!existsSync(join(ROOT, d, "node_modules"))) problems.push({ code: "no-deps", msg: `${d}/node_modules is missing`, hint: "bun install" });
   }
 
   const fresh = buildFreshness();
   checks.build = { fresh: fresh.fresh, why: fresh.why, stamp: fresh.stamp, head: fresh.head };
-  if (!fresh.fresh) warnings.push({ code: "build-stale", msg: `build is stale: ${fresh.why.join("; ")}`, hint: "verify/yv build (iso up builds on its own)" });
+  if (!fresh.fresh)
+    warnings.push({ code: "build-stale", msg: `build is stale: ${fresh.why.join("; ")}`, hint: "tools/verify/yv build (iso up builds on its own)" });
 
   const branch = git(["branch", "--show-current"]).out.trim();
   const fetched = a.flags["no-fetch"] ? null : git(["fetch", "-q", "origin", "main"]);
