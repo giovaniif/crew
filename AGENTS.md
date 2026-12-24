@@ -64,6 +64,6 @@ This is a monorepo: Bun workspaces and one Cargo workspace, one lockfile each, a
 ## Agent PRs
 
 - Agent fixes go through PRs, not straight to `main`: the patrol loop finds, fixes and proves one issue per run; an independent verifier posts a verdict; the land gate (`tools/verify/yv land`, settings in `tools/verify/land.json`) decides whether it could merge. It is live: a PR it finds landable (verifier PASS or PASS+NOTES at head, green checks, no open threads, nothing irreversible or self-or-CI) merges without the owner.
-- Skills: `verify`, `verifier`, `babysit`, `patrol`, `map-maintenance`, `weekly-review` in `.agents/skills/`. The loops run as Crew sessions on the live yardd, started by systemd user timers (`tools/verify/loops/README.md`).
+- Skills: `verify`, `verifier`, `babysit`, `patrol`, `map-maintenance`, `weekly-review` in `.agents/skills/`. The loops run as Crew sessions on the live yardd, started by its automations; each has an Enabled switch on the Automations page (`tools/verify/loops/README.md`).
 - Agents post on GitHub as the owner, so every agent comment carries `<!-- yv:agent -->` and the owner is reached with `tools/verify/yv notify`, which shows an OS notification in his open Crew windows (no ntfy). An older yardd that does not know the op makes it exit 1 with that reason; nothing falls back.
 - Overview for humans: [docs/VERIFICATION.md](docs/VERIFICATION.md).

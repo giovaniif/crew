@@ -392,8 +392,8 @@ async function deliver(url, body, sign = "good", retry) {
   try {
     const res = await fetch(url, { method: "POST", headers, body });
     return { status: res.status, body: await res.text() };
-  } catch {
-    return { status: 0, body: "delivery failed" };
+  } catch (e) {
+    return { status: 0, body: `delivery failed: ${typeof e?.code === "string" ? e.code : "unknown"}` };
   }
 }
 

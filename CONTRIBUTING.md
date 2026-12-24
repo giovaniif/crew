@@ -27,13 +27,13 @@ Using a coding agent is fine. It should read [AGENTS.md](AGENTS.md) (Claude Code
 |---|---|---|
 | `rules` | No comments, package boundaries, backend modules, UI layers, lint, format, commit emails ([docs/CODE_RULES.md](docs/CODE_RULES.md)) | `bun run check:rules && bun run check:js` |
 | `yardd` | rustfmt, clippy without warnings, the daemon's tests | `bun run check:rust && cargo test -p yardd` |
-| `ui` | `rules` passed, the UI's tests, a production build | `bun run --filter @crew/web test` |
+| `ui` | `rules` passed, the UI's tests, a production build | `bun run --filter @crew/web test && bun run --filter @crew/web build` |
 | `sidecar` | The Claude sidecar's tests | `bun run --filter @crew/claude-sidecar test` |
-| `verify` | The real app, built and driven in Chromium | `tools/verify/yv selftest --smoke` |
+| `verify` | The real app, built and driven in Chromium | `tools/verify/yv selftest --smoke`, after `(cd tools/verify && bunx playwright install --with-deps chromium)` once |
 | `visual-evidence` | An image or video in the description | `tools/verify/yv pr visuals --body-file body.md` |
 | `dependencies / osv-scan` | No new dependency with a known vulnerability | |
 | `codeql` | No new security finding in the code or the workflows | |
-| `simulator`, `dmg`, `image`, `package` | The iOS app, the Mac app, the Docker image and the Linux package still build. Each runs only when its own files change. | |
+| `simulator`, `dmg`, `image`, `package` | The iOS app, the Mac app, the Docker image and the Linux package still build. Each runs only when its own files or build scripts change, not on every change to the UI or yardd they contain; `main` builds the last three after each merge. | |
 
 If the `rules` check refuses your commit emails, set the address as in step 2, then rewrite your commits: `git rebase origin/main --exec 'git commit --amend --no-edit --reset-author'`, and force-push your branch.
 

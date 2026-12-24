@@ -81,8 +81,9 @@ covers it.
 - Agents and the owner share one GitHub account. Agent comments carry
   `<!-- yv:agent -->`; a bare "merge" from that account counts as the owner's.
   A bot account or GitHub App would make this airtight.
-- CodeRabbit advises and never blocks: the verifier's verdict is the review
-  (`approval.verdictCounts`). To make the agents ask it again after every push,
+- CodeRabbit advises: the land gate never waits for its approval, because the
+  verifier's verdict is the review (`approval.verdictCounts`). Its unresolved
+  threads and a change request on the current head do hold the gate. To make the agents ask it again after every push,
   set `review` in `tools/verify/land.json` to `"bots": ["coderabbitai"]`,
   `"how": "comment"`, `"comment": "@coderabbitai review"`.
 - Branch protection on `main` requires `yardd`, `ui`, `sidecar` and `verify`.
