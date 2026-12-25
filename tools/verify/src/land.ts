@@ -10,9 +10,24 @@ import { visualProblems } from "./visuals";
 
 const LEDGER = () => join(ensureDir(SHARED), "land-ledger.jsonl");
 
-export function mergeStateLands(pr: { mergeStateStatus?: string; mergeable?: string; reviewDecision?: string }): boolean {
+export function mergeStateLands(
+  pr: { mergeStateStatus?: string; mergeable?: string; reviewDecision?: string },
+  known: { requiredChecksFromGitHub: boolean; behindBy: number | null },
+): boolean {
   if (pr.mergeStateStatus === "CLEAN") return true;
-  return pr.mergeStateStatus === "BLOCKED" && pr.reviewDecision === "REVIEW_REQUIRED" && pr.mergeable === "MERGEABLE";
+  return (
+    pr.mergeStateStatus === "BLOCKED" &&
+    pr.reviewDecision === "REVIEW_REQUIRED" &&
+    pr.mergeable === "MERGEABLE" &&
+    known.requiredChecksFromGitHub &&
+    known.behindBy === 0
+  );
+}
+
+function behindBy(base: string, head: string): number | null {
+  const r = run(["gh", "api", `repos/${REPO}/compare/${base}...${head}`, "--jq", ".behind_by"]);
+  const n = r.code === 0 ? Number(r.out.trim()) : Number.NaN;
+  return Number.isInteger(n) ? n : null;
 }
 
 export interface PrFile {
@@ -253,7 +268,11 @@ export function check(n: number) {
     add("threads-unknown", `review threads could not be read: ${e.message}`);
   }
 
-  if (!mergeStateLands(pr)) add("not-clean", `merge state is ${pr.mergeStateStatus}${pr.mergeable === "CONFLICTING" ? " (conflicts)" : ""}`);
+  const known = {
+    requiredChecksFromGitHub: req.source === "branch protection" || req.source === "rulesets",
+    behindBy: pr.mergeStateStatus === "BLOCKED" ? behindBy(pr.baseRefName, head) : null,
+  };
+  if (!mergeStateLands(pr, known)) add("not-clean", `merge state is ${pr.mergeStateStatus}${pr.mergeable === "CONFLICTING" ? " (conflicts)" : ""}`);
 
   const files = prFiles(n);
   const scan = scanFiles(files);
