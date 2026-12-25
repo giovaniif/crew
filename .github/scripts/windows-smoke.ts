@@ -8,6 +8,8 @@ const { chromium } = createRequire(join(import.meta.dirname, "../../tools/verify
 const [setup, shots] = process.argv.slice(2);
 const local = process.env.LOCALAPPDATA!;
 const DEBUG_PORT = 9333;
+const TRAY_MESSAGE = 6002;
+const RIGHT_BUTTON_UP = 0x0205;
 const INSTALL_WITHIN_MS = 5 * 60_000;
 
 mkdirSync(shots, { recursive: true });
@@ -25,6 +27,33 @@ function photograph(name: string) {
   const file = join(shots, name).replaceAll("'", "''");
   const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save('${file}')`;
   spawnSync("powershell.exe", ["-NoProfile", "-Command", script], { stdio: "inherit" });
+}
+
+function chooseFromTheTray() {
+  const script = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -Namespace Smoke -Name Win -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+[DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr window);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
+'@
+$none = [IntPtr]::Zero
+$main = (Get-Process crew | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1).MainWindowHandle
+if (-not $main) { throw 'the window was not found' }
+if ([Smoke.Win]::GetMenu($main) -ne $none) { throw 'the window has a menu bar' }
+$tray = [Smoke.Win]::FindWindowEx($none, $none, 'tray_icon_app', [NullString]::Value)
+if ($tray -eq $none) { throw 'there is no tray icon' }
+[void][Smoke.Win]::PostMessage($tray, ${TRAY_MESSAGE}, $none, [IntPtr]${RIGHT_BUTTON_UP})
+Start-Sleep 2
+$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+Add-Type -AssemblyName System.Drawing
+$i = New-Object Drawing.Bitmap $b.Width, $b.Height
+[Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+$i.Save('${join(shots, "tray-menu.png").replaceAll("'", "''")}')
+[Windows.Forms.SendKeys]::SendWait('{DOWN}{ENTER}')
+`;
+  const chosen = spawnSync("powershell.exe", ["-NoProfile", "-Command", `$ErrorActionPreference = 'Stop'\n${script}`], { stdio: "inherit" });
+  if (chosen.status !== 0) throw new Error("could not choose from the tray icon's menu");
 }
 
 async function pageOf() {
@@ -89,8 +118,12 @@ try {
   await page.waitForURL("http://localhost:47717/**", { timeout: 30_000 });
   await page.getByLabel("Message").first().waitFor({ timeout: 30_000 });
   await page.screenshot({ path: join(shots, "server.png") });
+
+  chooseFromTheTray();
+  await page.getByRole("button", { name: "Use this PC" }).waitFor({ timeout: 30_000 });
+  await page.screenshot({ path: join(shots, "choose-again.png") });
   keep.kill();
-  console.log("The app ran Crew on this PC and connected to a server.");
+  console.log("The app ran Crew on this PC and connected to a server, and its tray icon changed the choice.");
 } finally {
   await close(app);
 }

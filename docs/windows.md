@@ -2,7 +2,7 @@
 
 `Crew-Setup.exe` from the [latest release](https://github.com/giovaniif/crew/releases/latest) installs Crew for your user, with no administrator rights. It needs Windows 10 (2004 or newer) or 11, 64-bit. The installer is not signed with a Windows certificate yet, so SmartScreen may ask: **More info → Run anyway**.
 
-The first window asks where Crew runs. Change it later with **File → Where Crew Runs…**.
+The first window asks where Crew runs. Change it later from the Crew icon by the clock (Windows may keep it behind the **^** arrow): **Where Crew Runs…**. **Check for Updates…** is there too. It works even when the server does not answer.
 
 ## This PC
 

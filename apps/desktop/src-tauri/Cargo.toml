@@ -19,6 +19,7 @@ tokio = { version = "1", features = ["time"] }
 window-vibrancy = "0.8"
 
 [target.'cfg(windows)'.dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2"
 
 [lints]

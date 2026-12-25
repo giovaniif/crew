@@ -21,9 +21,13 @@ use std::{
 };
 
 #[cfg(not(windows))]
+use tauri::menu::PredefinedMenuItem;
+#[cfg(windows)]
+use tauri::tray::TrayIconBuilder;
+#[cfg(not(windows))]
 use tauri::WebviewUrl;
 use tauri::{
-    menu::{Menu, MenuItem, PredefinedMenuItem},
+    menu::{Menu, MenuItem},
     webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse},
     AppHandle, Listener, Manager, Url, WebviewWindowBuilder, Wry,
 };
@@ -575,13 +579,22 @@ fn is_packaged(app: &AppHandle) -> bool {
     app.path().resource_dir().ok().as_deref().and_then(bundled).is_some()
 }
 
+#[cfg(windows)]
+fn tray(app: &AppHandle) -> tauri::Result<()> {
+    let place = MenuItem::with_id(app, CHOOSE_PLACE, "Where Crew Runs…", true, None::<&str>)?;
+    let check = MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?;
+    app.manage(UpdateMenuItem(check.clone()));
+    let icon = app.default_window_icon().cloned().ok_or_else(|| tauri::Error::AssetNotFound("window icon".into()))?;
+    TrayIconBuilder::new().icon(icon).tooltip("Crew").menu(&Menu::with_items(app, &[&place, &check])?).build(app)?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
 fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::default(app)?;
     let check = MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?;
     app.manage(UpdateMenuItem(check.clone()));
     if let Some(first) = menu.items()?.first().and_then(|item| item.as_submenu()) {
-        #[cfg(windows)]
-        first.insert(&MenuItem::with_id(app, CHOOSE_PLACE, "Where Crew Runs…", true, None::<&str>)?, 0)?;
         first.insert(&check, 1)?;
         if cfg!(target_os = "macos") {
             let settings = MenuItem::with_id(app, OPEN_SETTINGS, "Settings…", true, Some("Cmd+,"))?;
@@ -625,11 +638,12 @@ fn main() {
         }))
         .manage(this_pc::Linux::default())
         .invoke_handler(tauri::generate_handler![this_pc::current_place, this_pc::use_server, this_pc::use_this_pc, this_pc::install_linux]);
+    #[cfg(not(windows))]
+    let builder = builder.menu(app_menu);
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .menu(app_menu)
         .on_menu_event(|app, event| {
             let destination = match event.id().0.as_str() {
                 OPEN_SETTINGS => Some("settings"),
@@ -668,6 +682,8 @@ fn main() {
         .setup(|app| {
             let port = port();
             let packaged = is_packaged(app.handle());
+            #[cfg(windows)]
+            tray(app.handle())?;
             #[cfg(windows)]
             let (problem, page) = (None::<String>, this_pc::first_page(app.handle()));
             #[cfg(not(windows))]
