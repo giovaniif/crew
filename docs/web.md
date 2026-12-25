@@ -71,8 +71,8 @@ Update the container by redeploying it; the app's **Update Crew** button refuses
 The iOS app connects to this same private HTTPS origin and uses the existing
 WebSocket Origin check. Open **Hosts → Crew for iPhone** for setup. It offers
 Install with TestFlight for the public beta; `YARD_TESTFLIGHT_URL` replaces that
-link (`none` removes it). The phone must have network access to the origin (for example,
-through Tailscale); the desktop's SSH forward cannot be used from the phone.
+link (`none` removes it). The phone must have network access to the origin (a public address behind a
+sign-in page, which the app shows, or a private one, for example through Tailscale); the desktop's SSH forward cannot be used from the phone.
 See [apps/mobile/README.md](../apps/mobile/README.md) for the native app and signing setup.
 
 ## Projects

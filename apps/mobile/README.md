@@ -69,7 +69,8 @@ keep running on the host.
 ## Connect
 
 1. Install the beta using the host page's TestFlight invitation.
-2. Join the same private network as the host (for example, Tailscale).
+2. For a private host, join its network (for example, Tailscale). A host on the
+   internet behind a sign-in page needs no network of its own.
 3. On the desktop, open **Hosts**: the iPhone card shows a QR code. Point the
    iPhone Camera at it and open the link. It is the host's own page with
    `?phone` (`https://<host>/?phone`, plus `&testflight=<invitation>` when the
@@ -95,6 +96,21 @@ The app checks `/health`, then opens `wss://<host>/ws` with the host's own
 origin as `Origin`, which `YARD_ALLOW_ORIGIN` already lists for its web page.
 The host is saved once the first snapshot arrives. A host that tracks phones
 gets `mobile.connected`, and the desktop's phone shortcut goes away.
+
+### A host behind a sign-in page
+
+When `/health` answers 401, 403, a redirect or a web page instead of `yardd …`,
+the app opens the host's address in a web view with a storage of its own
+(`SignInView`). After every page and cookie change it asks `/health` again with
+that page's cookies; once yardd answers, the cookies go to the Keychain
+(`HostLogin`, this device only) and the web view closes. They are sent only to
+that host, over HTTPS, by the cookie's own domain and path rules, and neither
+request follows a redirect, so they cannot leave with one. A renewed cookie on
+the WebSocket handshake replaces the old one. When the sign-in ends, the
+offline notice offers **Sign in**; **Forget** on a recent host deletes it.
+
+A browser password prompt (HTTP Basic) is not supported, and providers that
+refuse web views, Google among them, will not sign in there.
 
 `localhost` on the phone is the phone, and a desktop SSH forward is not
 reachable from it. Use the existing privately reachable HTTPS deployment. Do

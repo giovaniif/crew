@@ -187,7 +187,7 @@ struct MatesHomeView: View {
 
     @ViewBuilder private var offlineRow: some View {
         if case .offline(let why) = yard.link {
-            OfflineRow(reason: why) { yard.resume() }
+            OfflineRow(reason: why, yard: yard)
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
         }

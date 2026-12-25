@@ -22,6 +22,7 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     var onMessage: ((JSON) -> Void)?
     var onClosed: ((String?) -> Void)?
     var onOpen: (() -> Void)?
+    var onSignIn: ((Bool) -> Void)?
 
     private let host: URL
     private var session: URLSession?
@@ -64,6 +65,7 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
         var request = URLRequest(url: components.url!)
         request.setValue(origin, forHTTPHeaderField: "Origin")
         request.timeoutInterval = 20
+        request.signIn(with: HostLogin.cookies(for: host), asIf: host.appendingPathComponent("ws"))
         let session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
         self.session = session
         let task = session.webSocketTask(with: request)
@@ -92,9 +94,23 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
                     await self?.received(json, gen)
                 }
             case .failure(let error):
-                let reason = WebSocketTransport.describe(error)
-                Task { @MainActor in self?.closed(reason, gen) }
+                let status = (task.response as? HTTPURLResponse)?.statusCode
+                Task { @MainActor in self?.failed(error, status, gen) }
             }
+        }
+    }
+
+    private func failed(_ error: Error, _ status: Int?, _ gen: Int) {
+        guard generation == gen else { return }
+        switch status {
+        case 401, 301, 302, 303, 307, 308:
+            onSignIn?(true)
+            closed("Sign in to the host again.", gen)
+        case 403:
+            closed("The host refused this app's connection (403). Add \(origin) to YARD_ALLOW_ORIGIN on the host.", gen)
+        default:
+            onSignIn?(false)
+            closed(Self.describe(error), gen)
         }
     }
 
@@ -153,6 +169,8 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
         MainActor.assumeIsolated {
             guard webSocketTask === task else { return }
             let gen = generation
+            if let response = webSocketTask.response as? HTTPURLResponse { HostLogin.renew(from: response, for: host) }
+            onSignIn?(false)
             onOpen?()
             pinger = Task { [weak self] in
                 while !Task.isCancelled {
@@ -173,14 +191,14 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
 
     nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
         MainActor.assumeIsolated {
-            guard task === self.task else { return }
-            let status = (task.response as? HTTPURLResponse)?.statusCode
-            if status == 403 {
-                closed("The host refused this app's connection (403). Add \(origin) to YARD_ALLOW_ORIGIN on the host.", generation)
-            } else if let error {
-                closed(Self.describe(error), generation)
-            }
+            guard task === self.task, let error else { return }
+            failed(error, (task.response as? HTTPURLResponse)?.statusCode, generation)
         }
+    }
+
+    nonisolated func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                                newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
     }
 
     nonisolated static func describe(_ error: Error) -> String {
@@ -189,26 +207,11 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
         switch ns.code {
         case NSURLErrorNotConnectedToInternet: return "You're offline."
         case NSURLErrorCannotFindHost, NSURLErrorCannotConnectToHost, NSURLErrorTimedOut:
-            return "Can't reach the host. Check Tailscale or your private network."
+            return "Can't reach the host. Check the address, and your private network if it needs one."
         case NSURLErrorServerCertificateUntrusted, NSURLErrorServerCertificateHasBadDate, NSURLErrorSecureConnectionFailed:
             return "The host's HTTPS certificate isn't trusted."
         case NSURLErrorNetworkConnectionLost: return "The connection dropped."
         default: return error.localizedDescription
         }
-    }
-}
-
-enum HealthCheck {
-    static func run(_ host: URL) async throws -> String {
-        var request = URLRequest(url: host.appendingPathComponent("health"))
-        request.timeoutInterval = 15
-        request.cachePolicy = .reloadIgnoringLocalCacheData
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let response = response as? HTTPURLResponse, response.statusCode == 200,
-              let finalURL = response.url, HostAddress.sameOrigin(host, finalURL),
-              let text = String(data: data, encoding: .utf8), text.hasPrefix("yardd ") else {
-            throw URLError(.badServerResponse)
-        }
-        return String(text.dropFirst(6)).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
