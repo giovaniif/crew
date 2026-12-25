@@ -92,8 +92,13 @@ covers it.
   are not in the list: GitHub would wait forever for one that never starts.
   Look at them before a hand merge. Renaming a required job blocks every PR
   until the list is updated too.
-- `main` also needs one approving review from a code owner, so a contributor's
-  PR waits for a maintainer. The rule does not apply to admins: the owner, and
+- `main` also needs one approving review from a code owner
+  (`.github/CODEOWNERS`: the owner, for every file), so a contributor's PR waits
+  for him. The land gate holds such a PR too (`owner-approval-missing`) until he
+  approves its current head on GitHub; a verifier PASS does not replace that,
+  and a new push needs a new approval. Agents share his account, so GitHub
+  cannot tell their approval from his: they must never approve a contributor's
+  PR or merge one with `--admin`. The rule does not apply to admins: the owner, and
   the agents and scripts that act as him, merge their own green PRs as an
   admin (`gh pr merge --admin`, the land gate's merge call, and
   `scripts/release.sh`, which waits for the required checks and then merges).
