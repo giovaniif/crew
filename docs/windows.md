@@ -4,6 +4,10 @@
 
 The first window asks where Crew runs. Change it later from the Crew icon by the clock (Windows may keep it behind the **^** arrow): **Where Crew Runs…**. **Check for Updates…** is there too. It works even when the server does not answer.
 
+## Updates
+
+Crew looks for a new version when it opens and every 6 hours, downloads it, and installs it when you close the window. **Restart** in the notice installs it right away. A server you connect to is updated on the server.
+
 ## This PC
 
 Crew and the agents run inside [WSL](https://learn.microsoft.com/windows/wsl/), Windows' own Linux, because yardd and the engines' tools are Unix programs.

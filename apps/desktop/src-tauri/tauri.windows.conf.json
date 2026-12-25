@@ -6,6 +6,11 @@
   "app": {
     "macOSPrivateApi": false
   },
+  "plugins": {
+    "updater": {
+      "windows": { "installMode": "quiet" }
+    }
+  },
   "bundle": {
     "targets": ["nsis"],
     "windows": {

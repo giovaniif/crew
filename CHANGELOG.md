@@ -5,7 +5,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## Unreleased
 
 - **Open a dev server from your own computer.** When Crew runs on a server and a session starts something on `localhost:5173`, its port shows under the session's title and `localhost` links in the conversation open it, hot reload included. The address lets in only browsers that come through your Crew page, so whatever protects that page protects them too. The **Tunnels** tab beside Terminal lists them, each with **Open** or **Close**. Set `YARD_PREVIEW_URL` (see [docs/web.md](docs/web.md)).
-- **Crew for Windows.** `Crew-Setup.exe` runs Crew on your PC, inside WSL, or connects to your Crew server: it asks the first time, and **Where Crew Runs…**, under the Crew icon by the clock, changes it. See [docs/windows.md](docs/windows.md).
+- **Crew for Windows.** `Crew-Setup.exe` runs Crew on your PC, inside WSL, or connects to your Crew server: it asks the first time, and **Where Crew Runs…**, under the Crew icon by the clock, changes it. New versions download by themselves and install when you close the app. See [docs/windows.md](docs/windows.md).
 - **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
 - The bottom bar, Subscriptions and Connectors show only the subscriptions you are signed in to.
 - Connected services are as small as the ones still to connect. GitHub's **Disconnect** and **Change account** are in its **…** menu.

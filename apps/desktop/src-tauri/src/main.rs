@@ -67,6 +67,9 @@ static RESTARTING: AtomicBool = AtomicBool::new(false);
 
 static FOUND: Mutex<Option<Found>> = Mutex::new(None);
 
+#[cfg(windows)]
+static DOWNLOADED: Mutex<Option<(Update, Vec<u8>)>> = Mutex::new(None);
+
 const UPDATE_ACTION: &str = "crew:update-action";
 
 const NOTES_MAX: usize = 1800;
@@ -233,7 +236,15 @@ fn restart_now(app: &AppHandle, port: u16) {
         return;
     }
     #[cfg(windows)]
-    let _ = port;
+    {
+        let _ = port;
+        if let Err(e) = install_downloaded(true) {
+            RESTARTING.store(false, Ordering::SeqCst);
+            set_found(app, None);
+            tell(app, MessageDialogKind::Error, format!("Could not install the update.\n\n{e}"));
+            return;
+        }
+    }
     #[cfg(not(windows))]
     if let Err(e) = stop_yardd(port) {
         eprintln!("crew: {e}");
@@ -453,7 +464,7 @@ async fn install_found(app: &AppHandle, found: Found) -> Result<(), String> {
             let _ = item.0.set_enabled(false);
         }
         eprintln!("crew: installing {}", found.version);
-        update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())
+        fetch(update).await
     };
     CHECKING.store(false, Ordering::SeqCst);
     match &result {
@@ -461,6 +472,25 @@ async fn install_found(app: &AppHandle, found: Found) -> Result<(), String> {
         _ => show_update(app),
     }
     result
+}
+
+#[cfg(not(windows))]
+async fn fetch(update: Update) -> Result<(), String> {
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+async fn fetch(update: Update) -> Result<(), String> {
+    let installer = update.download(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    *DOWNLOADED.lock().unwrap_or_else(|e| e.into_inner()) = Some((update, installer));
+    Ok(())
+}
+
+#[cfg(windows)]
+fn install_downloaded(open_again: bool) -> Result<(), String> {
+    let downloaded = DOWNLOADED.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let Some((update, installer)) = downloaded else { return Ok(()) };
+    update.restart_after_install(open_again).install(installer).map_err(|e| e.to_string())
 }
 
 fn found_is_installed(version: &str) -> bool {
@@ -484,11 +514,8 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
         }
         let found = found_from(update.clone());
         set_found(app, Some(found.clone()));
-        if cfg!(windows) {
-            return Ok(());
-        }
         eprintln!("crew: installing {}", found.version);
-        update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+        fetch(update).await?;
         set_found(app, Some(Found { update: None, ..found }));
         Ok(())
     }
@@ -799,8 +826,16 @@ fn main() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Crew");
+        .build(tauri::generate_context!())
+        .expect("error while running Crew")
+        .run(|_, _event| {
+            #[cfg(windows)]
+            if matches!(_event, tauri::RunEvent::Exit) {
+                if let Err(e) = install_downloaded(false) {
+                    eprintln!("crew: could not install the update: {e}");
+                }
+            }
+        });
 }
 
 #[cfg(test)]
