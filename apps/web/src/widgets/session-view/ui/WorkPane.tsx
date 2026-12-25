@@ -109,6 +109,9 @@ export function WorkPane({
     if (computerNonce) setTab("computer");
     else setTab((t) => (t === "computer" ? (artifactId ? "artifact" : firstTab) : t));
   }, [computerNonce]);
+  useEffect(() => {
+    if (artifactOnly) setTab((t) => (t === "artifact" || t === "computer" ? t : firstTab));
+  }, [artifactOnly]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
   const agents = useMemo(() => (tab === "agents" ? sessionSubagents(items) : []), [tab, items]);
   useEffect(() => {
