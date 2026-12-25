@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.36.11 (2026-12-25)
+
+- Read-only mate turns, such as watched Slack alerts, no longer ask you to approve connector lookups. A connector tool its server marks read-only, for example Datadog log, span and trace searches, runs without a prompt. Writes, deletes and unmarked tools still ask.
+- **Settings** opens with a **Hosts, subscriptions & connectors** section that links to each page. Hosts used to be reachable only by its address.
+- **Subscriptions** can remove an account you added: click **Remove**, then click again to confirm. The engine's default login stays.
+
 ## 0.36.10 (2026-12-24)
 
 - Mates and automations now get the claude.ai connectors and plugin connectors you pick for them on Claude, such as **claude.ai Datadog**, Linear, Notion, Sentry and **plugin:datadog:mcp**. Claude Code had been silently ignoring any connector name containing a space or colon, so those sessions ran without them. Crew now allows these connectors by their address instead.
