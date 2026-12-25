@@ -24,6 +24,19 @@ export function mergeStateLands(
   );
 }
 
+export function ownerApproves(
+  pr: {
+    author?: { login?: string };
+    headRefOid?: string;
+    reviews?: { state?: string; author?: { login?: string }; commit?: { oid?: string } }[];
+  },
+  owner: string | undefined,
+): boolean {
+  if (!owner || !pr.headRefOid) return false;
+  if (pr.author?.login === owner) return true;
+  return (pr.reviews ?? []).some((r) => r.state === "APPROVED" && r.author?.login === owner && r.commit?.oid === pr.headRefOid);
+}
+
 function behindBy(base: string, head: string): number | null {
   const r = run(["gh", "api", `repos/${REPO}/compare/${base}...${head}`, "--jq", ".behind_by"]);
   const n = r.code === 0 ? Number(r.out.trim()) : Number.NaN;
@@ -258,6 +271,8 @@ export function check(n: number) {
   const verdictApproves = cfg.approval?.verdictCounts && verdict && head.startsWith(verdict.sha) && verdict.verdict.startsWith("PASS");
   if (changesRequested) add("changes-requested", "a review requests changes on the current head");
   if (!approvedOnHead && !verdictApproves) add("not-approved", "no approval on the current head");
+  if (!ownerApproves(pr, cfg.owner))
+    add("owner-approval-missing", `${pr.author?.login ?? "someone else"} wrote this PR: ${cfg.owner ?? "the owner"} has to approve its current head on GitHub`);
 
   try {
     const t = threads(n);
