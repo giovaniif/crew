@@ -5,6 +5,8 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 ## 0.36.11 (2026-12-25)
 
 - Read-only mate turns, such as watched Slack alerts, no longer ask you to approve connector lookups. A connector tool its server marks read-only, for example Datadog log, span and trace searches, runs without a prompt. Writes, deletes and unmarked tools still ask.
+- **Settings** opens with a **Hosts, subscriptions & connectors** section that links to each page. Hosts used to be reachable only by its address.
+- **Subscriptions** can remove an account you added: click **Remove**, then click again to confirm. The engine's default login stays.
 
 ## 0.36.10 (2026-12-24)
 
