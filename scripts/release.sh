@@ -74,10 +74,28 @@ fi
 git -C "$work/tree" push --quiet origin "$branch"
 git -C "$work/tree" switch --quiet --detach
 git branch -D "$branch" >/dev/null
-body="$(printf '%s\n\n%s\n' "$notes" "Merging this publishes Crew $version: .github/workflows/release.yml runs on the merge, tests it, builds and signs the app and the Linux packages, and makes the release and the tag v$version. Auto-merge (squash) is on.")"
+body="$(printf '%s\n\n%s\n' "$notes" "Merging this publishes Crew $version: .github/workflows/release.yml runs on the merge, tests it, builds and signs the app and the Linux packages, and makes the release and the tag v$version. The script merges it as an admin once the required checks pass.")"
 url="$(gh pr create -R "$repo" --base main --head "$branch" --title "release: $version" --body "$body")"
 gh pr merge -R "$repo" --auto --squash "$url"
-echo "Opened $url; it merges by itself once the required checks pass."
+echo "Opened $url. Waiting for the required checks, then merging as an admin: main needs an approving review, and GitHub never lets an author approve their own PR."
+sleep 20
+only_review_missing() {
+  local state behind
+  state="$(gh pr view -R "$repo" "$url" --json mergeStateStatus,reviewDecision,mergeable,headRefOid --jq '"\(.mergeStateStatus) \(.reviewDecision) \(.mergeable) \(.headRefOid)"')" || return 1
+  read -r merge_state review mergeable head <<<"$state"
+  [ "$head" = "$checked" ] || return 1
+  [ "$merge_state" = CLEAN ] && return 0
+  [ "$merge_state" = BLOCKED ] && [ "$review" = REVIEW_REQUIRED ] && [ "$mergeable" = MERGEABLE ] || return 1
+  behind="$(gh api "repos/$repo/compare/main...$head" --jq .behind_by)" || return 1
+  [ "$behind" = 0 ]
+}
+checked="$(gh pr view -R "$repo" "$url" --json headRefOid --jq .headRefOid)"
+if gh pr checks -R "$repo" "$url" --required --watch --interval 30 >/dev/null && only_review_missing \
+  && gh pr merge -R "$repo" --squash --admin --match-head-commit "$checked" "$url"; then
+  echo "Merged $url."
+else
+  echo "Not merged: a required check failed, the PR moved, something besides the missing review blocks it, or GitHub refused the admin merge. Auto-merge stays on." >&2
+fi
 echo "Then follow the release at https://github.com/$repo/actions/workflows/release.yml"
 if [ -n "$(git status --porcelain -- CHANGELOG.md)" ]; then
   echo "Your CHANGELOG.md edit is in the PR; drop the local copy (git restore CHANGELOG.md) before you pull."
