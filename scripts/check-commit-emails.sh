@@ -5,6 +5,7 @@ allowed() {
   case "$1" in
     riccog.25@gmail.com | giovaniif@users.noreply.github.com) return 0 ;;
     noreply@github.com | noreply@anthropic.com | noreply@openai.com) return 0 ;;
+    contato@fmaia.dev) return 0 ;;
   esac
   [[ "$1" =~ ^[0-9]+\+[^@[:space:]]+@users\.noreply\.github\.com$ ]]
 }
