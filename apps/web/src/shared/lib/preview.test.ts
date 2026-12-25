@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Previews, Tunnel } from "@/shared/api";
-import { portsOf, previewHref, tunnelsOf } from "./preview";
+import { previewHref, tunnelsOf } from "./preview";
 
 const t = (port: number, x: Partial<Tunnel>): Tunnel => ({ port, sessions: [], running: false, open: false, closed: false, ...x });
 const url = "https://crew-{port}.example.com";
@@ -27,13 +27,11 @@ describe("dev servers", () => {
     expect(previewHref(null, "http://localhost:5173")).toBeNull();
   });
 
-  test("a session lists its own, and a closed port with nothing running is over", () => {
+  test("a closed port with nothing running is over", () => {
     const previews: Previews = {
       url,
       ports: [t(5173, { sessions: ["s1"], running: true }), t(3000, { sessions: ["s2"], running: true }), t(4000, { open: true }), t(4001, { closed: true })],
     };
-    expect(portsOf(previews, "s1")).toEqual([5173]);
-    expect(portsOf(null, "s1")).toEqual([]);
     expect(tunnelsOf(previews).map((p) => p.port)).toEqual([5173, 3000, 4000]);
   });
 });

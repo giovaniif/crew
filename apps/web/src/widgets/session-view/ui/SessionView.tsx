@@ -32,7 +32,6 @@ import { needsPhoneSetup } from "@/features/mobile-setup";
 import { canLinkSession } from "@/features/session-links";
 import { AccountPicker, AgentRunPickers, agentSettings, EffortPicker, ModelPicker, PermissionPicker } from "@/features/session-setup";
 import { type ActivityActor, ActivityRow, LiveActivity } from "@/features/tool-activity";
-import { DevServerLinks } from "@/features/tunnels";
 import { type Agent, type Attachment, hostOf, type Item, type SessionMeta } from "@/shared/api";
 import { WORKSPACE_NARROW } from "@/shared/config";
 import { hourOf, saveFile, tilde, useMedia, usePanelCollapsed } from "@/shared/lib";
@@ -441,7 +440,6 @@ export function SessionView({
                     menu={computerItem}
                     end={!noPane && workspaceToggle}
                   >
-                    <DevServerLinks sessionId={meta.id} previews={previews} />
                     {!meta.slackAccess && stopButton}
                     {computerButton}
                   </AgentBar>
@@ -452,7 +450,6 @@ export function SessionView({
                       <h1 title={meta.title}>{meta.title}</h1>
                       <div className="bar-meta">
                         <code title={branch}>{branch}</code>
-                        <DevServerLinks sessionId={meta.id} previews={previews} />
                         <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} />
                         {sessionAccount && (
                           <span className="session-account" title="The account this session runs under. It can't be changed mid-session.">
