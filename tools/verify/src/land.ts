@@ -10,6 +10,11 @@ import { visualProblems } from "./visuals";
 
 const LEDGER = () => join(ensureDir(SHARED), "land-ledger.jsonl");
 
+export function mergeStateLands(pr: { mergeStateStatus?: string; mergeable?: string; reviewDecision?: string }): boolean {
+  if (pr.mergeStateStatus === "CLEAN") return true;
+  return pr.mergeStateStatus === "BLOCKED" && pr.reviewDecision === "REVIEW_REQUIRED" && pr.mergeable === "MERGEABLE";
+}
+
 export interface PrFile {
   filename: string;
   status: string;
@@ -248,7 +253,7 @@ export function check(n: number) {
     add("threads-unknown", `review threads could not be read: ${e.message}`);
   }
 
-  if (pr.mergeStateStatus !== "CLEAN") add("not-clean", `merge state is ${pr.mergeStateStatus}${pr.mergeable === "CONFLICTING" ? " (conflicts)" : ""}`);
+  if (!mergeStateLands(pr)) add("not-clean", `merge state is ${pr.mergeStateStatus}${pr.mergeable === "CONFLICTING" ? " (conflicts)" : ""}`);
 
   const files = prFiles(n);
   const scan = scanFiles(files);

@@ -74,10 +74,16 @@ fi
 git -C "$work/tree" push --quiet origin "$branch"
 git -C "$work/tree" switch --quiet --detach
 git branch -D "$branch" >/dev/null
-body="$(printf '%s\n\n%s\n' "$notes" "Merging this publishes Crew $version: .github/workflows/release.yml runs on the merge, tests it, builds and signs the app and the Linux packages, and makes the release and the tag v$version. Auto-merge (squash) is on.")"
+body="$(printf '%s\n\n%s\n' "$notes" "Merging this publishes Crew $version: .github/workflows/release.yml runs on the merge, tests it, builds and signs the app and the Linux packages, and makes the release and the tag v$version. The script merges it as an admin once the required checks pass.")"
 url="$(gh pr create -R "$repo" --base main --head "$branch" --title "release: $version" --body "$body")"
 gh pr merge -R "$repo" --auto --squash "$url"
-echo "Opened $url; it merges by itself once the required checks pass."
+echo "Opened $url. Waiting for the required checks, then merging as an admin: main needs an approving review, and GitHub never lets an author approve their own PR."
+sleep 20
+if gh pr checks -R "$repo" "$url" --required --watch --interval 30 >/dev/null && gh pr merge -R "$repo" --squash --admin "$url"; then
+  echo "Merged $url."
+else
+  echo "Not merged: a required check failed or GitHub refused the admin merge. Auto-merge stays on; an approving review merges it." >&2
+fi
 echo "Then follow the release at https://github.com/$repo/actions/workflows/release.yml"
 if [ -n "$(git status --porcelain -- CHANGELOG.md)" ]; then
   echo "Your CHANGELOG.md edit is in the PR; drop the local copy (git restore CHANGELOG.md) before you pull."

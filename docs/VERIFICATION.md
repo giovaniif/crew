@@ -92,6 +92,13 @@ covers it.
   are not in the list: GitHub would wait forever for one that never starts.
   Look at them before a hand merge. Renaming a required job blocks every PR
   until the list is updated too.
+- `main` also needs one approving review from a code owner, so a contributor's
+  PR waits for a maintainer. The rule does not apply to admins: the owner, and
+  the agents and scripts that act as him, merge their own green PRs as an
+  admin (`gh pr merge --admin`, the land gate's merge call, and
+  `scripts/release.sh`, which waits for the required checks and then merges).
+  GitHub never lets an author approve their own PR, so turning "apply to
+  administrators" back on stops every one of those merges.
 - Not driven by the CLI (marked manual in the map): the Finder dialog, real
   SSH hosts and the remote installer, paste and OS drag-and-drop, terminal
   selection, real Claude turns.
