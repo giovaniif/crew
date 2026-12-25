@@ -68,11 +68,14 @@ enum HostLogin {
 
     static func renew(from response: HTTPURLResponse, for host: URL) {
         let current = cookies(for: host)
-        guard !current.isEmpty, let headers = response.allHeaderFields as? [String: String] else { return }
-        let fresh = HTTPCookie.cookies(withResponseHeaderFields: headers, for: host).map(LoginCookie.init)
-        guard !fresh.isEmpty else { return }
-        let next = current.filter { old in !fresh.contains { $0.replaces(old) } } + fresh
+        let next = renewed(current, by: response, from: host)
         if next != current { save(next, for: host) }
+    }
+
+    nonisolated static func renewed(_ current: [LoginCookie], by response: HTTPURLResponse, from url: URL) -> [LoginCookie] {
+        guard !current.isEmpty, let headers = response.allHeaderFields as? [String: String] else { return current }
+        let fresh = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url).map(LoginCookie.init)
+        return current.filter { old in !fresh.contains { $0.replaces(old) } } + fresh
     }
 
     private static func item(_ account: String) -> [String: Any] {
@@ -100,17 +103,26 @@ enum HealthCheck {
         case passwordPrompt
     }
 
-    static func run(_ host: URL, cookies: [LoginCookie] = [], session: URLSession = .shared) async throws -> Answer {
-        let url = host.appendingPathComponent("health")
+    static func run(_ host: URL, cookies: [LoginCookie] = [], session: URLSession = .shared) async throws -> (answer: Answer, cookies: [LoginCookie]) {
+        let (health, body, renewed) = try await ask(host.appendingPathComponent("health"), cookies, session)
+        guard let answer = read(health, body) else { throw URLError(.badServerResponse) }
+        guard case .crew = answer else { return (answer, cookies) }
+        let (socket, page, latest) = try await ask(host.appendingPathComponent("ws"), renewed, session)
+        switch read(socket, page) {
+        case .signIn: return (.signIn, cookies)
+        case .passwordPrompt: return (.passwordPrompt, cookies)
+        case .crew, nil: return (answer, latest)
+        }
+    }
+
+    private static func ask(_ url: URL, _ cookies: [LoginCookie], _ session: URLSession) async throws -> (HTTPURLResponse, Data, [LoginCookie]) {
         var request = URLRequest(url: url)
         request.timeoutInterval = 15
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.signIn(with: cookies, asIf: url)
         let (data, response) = try await session.data(for: request, delegate: NoRedirects())
-        guard let response = response as? HTTPURLResponse, let answer = read(response, data) else {
-            throw URLError(.badServerResponse)
-        }
-        return answer
+        guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return (response, data, HostLogin.renewed(cookies, by: response, from: url))
     }
 
     static func read(_ response: HTTPURLResponse, _ body: Data) -> Answer? {

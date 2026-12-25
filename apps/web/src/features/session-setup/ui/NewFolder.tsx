@@ -2,7 +2,7 @@ import { type FormEvent, useState } from "react";
 import { tilde } from "@/shared/lib";
 import { folderNameProblem, joinPath } from "../lib/newFolder";
 
-export function NewFolder(props: { base: string; home: string; busy: boolean; error: string; create(path: string): void; onBack(): void }) {
+export function NewFolder(props: { base: string; home: string; busy: boolean; error: string; create(path: string): void; onEdit(): void; onBack(): void }) {
   const [name, setName] = useState("");
   const typed = name.trim();
   const problem = folderNameProblem(typed);
@@ -19,7 +19,10 @@ export function NewFolder(props: { base: string; home: string; busy: boolean; er
         placeholder="Name of the new folder"
         aria-label="New folder name"
         value={name}
-        onChange={(e) => setName(e.target.value)}
+        onChange={(e) => {
+          setName(e.target.value);
+          props.onEdit();
+        }}
         spellCheck={false}
       />
       <div className="picker-empty">In {tilde(props.base, props.home)}</div>
@@ -29,7 +32,7 @@ export function NewFolder(props: { base: string; home: string; busy: boolean; er
         </div>
       )}
       <div className="row new-folder-actions">
-        <button type="button" className="btn btn-small" onClick={props.onBack}>
+        <button type="button" className="btn btn-small" disabled={props.busy} onClick={props.onBack}>
           Back
         </button>
         <button type="submit" className="btn-primary btn-small" disabled={!typed || !!problem || props.busy}>

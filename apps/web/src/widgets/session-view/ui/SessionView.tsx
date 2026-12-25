@@ -34,7 +34,7 @@ import { AccountPicker, AgentRunPickers, agentSettings, EffortPicker, ModelPicke
 import { type ActivityActor, ActivityRow, LiveActivity } from "@/features/tool-activity";
 import { type Agent, type Attachment, hostOf, type Item, type SessionMeta } from "@/shared/api";
 import { WORKSPACE_NARROW } from "@/shared/config";
-import { hourOf, saveFile, tilde, useMedia, usePanelCollapsed } from "@/shared/lib";
+import { hourOf, saveFile, tilde, tunnelsOf, useMedia, usePanelCollapsed } from "@/shared/lib";
 import { Cloud, HeaderMenu, HeaderMenuItem, Icon, MenuButton, PHONE, RIGHT_PANEL, SCREEN, STOP } from "@/shared/ui";
 import { useSlackNames } from "../model/useSlackNames";
 import { AgentBar } from "./AgentBar";
@@ -212,7 +212,15 @@ export function SessionView({
     setComputerNonce(0);
     if (noPane && !wide) closeWorkspace();
   };
-  const previews = host === "local" ? state.previews : null;
+  const hostPreviews = host === "local" ? state.previews : null;
+  const ownTunnels = tunnelsOf(hostPreviews).some((tunnel) => tunnel.sessions.includes(meta.id));
+  const previews = noPane && !ownTunnels ? null : hostPreviews;
+  const tunnelsOnly = noPane && ownTunnels;
+  const hadTunnels = useRef(tunnelsOnly);
+  useEffect(() => {
+    if (hadTunnels.current && !tunnelsOnly && noPane && !wide && !computerOpen) closeWorkspace();
+    hadTunnels.current = tunnelsOnly;
+  }, [tunnelsOnly]);
   const phoneSetup = needsPhoneSetup(state.mobile, state.hostMobile);
   const pullRequest = openPullRequest(state.pr[meta.id]);
   const branch = meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host));
@@ -399,7 +407,7 @@ export function SessionView({
   );
 
   return (
-    <PreviewUrl.Provider value={previews?.url ?? null}>
+    <PreviewUrl.Provider value={hostPreviews?.url ?? null}>
       <FileLinks.Provider value={openFile}>
         <SessionImages.Provider value={imageSession}>
           <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
@@ -438,7 +446,7 @@ export function SessionView({
                     host={host}
                     busy={busy && !earlier}
                     menu={computerItem}
-                    end={!noPane && workspaceToggle}
+                    end={(!noPane || tunnelsOnly) && workspaceToggle}
                   >
                     {!meta.slackAccess && stopButton}
                     {computerButton}
@@ -721,7 +729,7 @@ export function SessionView({
                   </div>
                 )}
               </main>
-              {(!noPane || (wide && artifact) || computerOpen) && (
+              {(!noPane || tunnelsOnly || (wide && artifact) || computerOpen) && (
                 <WorkPane
                   key={meta.id}
                   shown={workspaceShown || expanded}

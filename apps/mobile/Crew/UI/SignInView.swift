@@ -105,10 +105,10 @@ private struct SignInPage: UIViewRepresentable {
                 let health = host.appendingPathComponent("health")
                 let socket = host.appendingPathComponent("ws")
                 let cookies = await store.allCookies().map(LoginCookie.init).filter { $0.goes(to: health) || $0.goes(to: socket) }
-                guard !cookies.isEmpty, case .crew = try? await HealthCheck.run(host, cookies: cookies),
+                guard !cookies.isEmpty, let check = try? await HealthCheck.run(host, cookies: cookies), case .crew = check.answer,
                       let self, !Task.isCancelled, !self.finished else { return }
                 self.finished = true
-                self.page.done(cookies)
+                self.page.done(check.cookies)
             }
         }
     }

@@ -22,6 +22,7 @@ import {
   type Attachment,
   type Automation,
   type DesignAccount,
+  type DirMade,
   hostOf,
   type KillReply,
   type QueueReturned,
@@ -434,8 +435,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       loadBranches: (cwd, host) => post(host === "local" ? { op: "git.branches", cwd } : { op: "git.branches", cwd, host }),
       listDirs: (path, host) => post(host === "local" ? { op: "fs.dirs", path } : { op: "fs.dirs", path, host }),
       createDir: async (path, host) => {
-        const reply = await ask(onHost(host, { op: "fs.mkdir", path }), 15_000);
-        return reply.error ? { error: String(reply.error) } : {};
+        const reply: DirMade | { error: string } = await ask(onHost(host, { op: "fs.mkdir", path }), 15_000);
+        return reply.error ? { error: reply.error } : {};
       },
       refreshUsage: async (host, engine, account) => {
         const reply = await ask(onHost(host, { op: "usage.refresh", engine, account }), 65_000);

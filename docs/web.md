@@ -48,7 +48,7 @@ labels:
   - traefik.http.services.crew-preview.loadbalancer.server.port=47718
 ```
 
-The port then shows in the workspace's **Tunnels** tab, and `localhost` links in a conversation open it. Port 47718 has no other page, so it needs no sign-in of its own: a browser it does not know is sent to Crew's page, and **whatever protects that page protects the dev servers**. Any port from 1024 up opens by typing its address, except Crew's own.
+The port then shows in the workspace's **Tunnels** tab (a mate with no project gets the workspace while it runs one), and `localhost` links in a conversation open it. Port 47718 has no other page, so it needs no sign-in of its own: a browser it does not know is sent to Crew's page, and **whatever protects that page protects the dev servers**. Any port from 1024 up opens by typing its address, except Crew's own.
 
 A page that calls another port from the browser (`fetch("http://localhost:3000")`) still looks on your computer. Send those calls through the dev server's own proxy, such as Vite's `server.proxy`.
 

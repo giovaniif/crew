@@ -28,6 +28,7 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     private var session: URLSession?
     private var task: URLSessionWebSocketTask?
     private var pinger: Task<Void, Never>?
+    private var refusal: Task<Void, Never>?
     private var generation = 0
     private var probeDeadline: Task<Void, Never>?
     private var probeID = 0
@@ -103,14 +104,30 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     private func failed(_ error: Error, _ status: Int?, _ gen: Int) {
         guard generation == gen else { return }
         switch status {
-        case 401, 301, 302, 303, 307, 308:
-            onSignIn?(true)
-            closed("Sign in to the host again.", gen)
-        case 403:
-            closed("The host refused this app's connection (403). Add \(origin) to YARD_ALLOW_ORIGIN on the host.", gen)
-        default:
-            onSignIn?(false)
-            closed(Self.describe(error), gen)
+        case 401, 301, 302, 303, 307, 308: signInEnded(gen)
+        case 403: refused(gen)
+        default: closed(Self.describe(error), gen)
+        }
+    }
+
+    private func signInEnded(_ gen: Int) {
+        onSignIn?(true)
+        closed("Sign in to the host again.", gen)
+    }
+
+    private func refused(_ gen: Int) {
+        guard refusal == nil else { return }
+        let host = host
+        refusal = Task { [weak self] in
+            let check = try? await HealthCheck.run(host, cookies: HostLogin.cookies(for: host))
+            guard let self, !Task.isCancelled, self.generation == gen else { return }
+            switch check?.answer {
+            case .signIn: self.signInEnded(gen)
+            case .crew:
+                self.onSignIn?(false)
+                self.closed("The host refused this app's connection (403). Add \(self.origin) to YARD_ALLOW_ORIGIN on the host.", gen)
+            case .passwordPrompt, nil: self.closed("The host refused this app's connection (403).", gen)
+            }
         }
     }
 
@@ -123,6 +140,8 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     private func closed(_ reason: String?, _ gen: Int) {
         guard generation == gen else { return }
         generation += 1
+        refusal?.cancel()
+        refusal = nil
         probeDeadline?.cancel()
         probeDeadline = nil
         pinger?.cancel()
@@ -146,6 +165,8 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
 
     func stop() {
         generation += 1
+        refusal?.cancel()
+        refusal = nil
         probeDeadline?.cancel()
         probeDeadline = nil
         pinger?.cancel()

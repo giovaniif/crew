@@ -108,8 +108,12 @@ final class AppModel {
         checking = true
         defer { checking = false }
         do {
-            switch try await HealthCheck.run(url, cookies: HostLogin.cookies(for: url)) {
-            case .crew: open(url, saving: true)
+            let saved = HostLogin.cookies(for: url)
+            let check = try await HealthCheck.run(url, cookies: saved)
+            switch check.answer {
+            case .crew:
+                if check.cookies != saved { HostLogin.save(check.cookies, for: url) }
+                open(url, saving: true)
             case .signIn: signIn = SignInRoute(host: url)
             case .passwordPrompt:
                 connectError = "This host asks for its password in a browser prompt, which the app can't answer. Put a sign-in page or a private network in front of it."

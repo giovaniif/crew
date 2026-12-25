@@ -8,6 +8,8 @@ export function folderNameProblem(name: string): string | null {
   return null;
 }
 
+export const namesNothing = (path: string, looked: DirList | undefined) => looked?.path === path && !!looked.missing;
+
 export function folderToCreate(typed: { query: string; expanded: string; browsing: boolean; workspace: string }, listing: DirList | undefined): string | null {
   if (!listing || listing.error || listing.file) return null;
   const path = typed.browsing ? typed.expanded.replace(/(.)\/+$/, "$1") : joinPath(typed.workspace, typed.query.trim());

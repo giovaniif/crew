@@ -29,6 +29,7 @@ export {
   type DesignPick,
   type DesignState,
   type DirList,
+  type DirMade,
   type Engine,
   type EngineState,
   type EngineStates,

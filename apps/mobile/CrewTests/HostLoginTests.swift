@@ -27,11 +27,15 @@ final class HostLoginTests: XCTestCase {
         LoginCookie(try XCTUnwrap(HTTPCookie.cookies(withResponseHeaderFields: ["Set-Cookie": header], for: URL(string: url)!).first))
     }
 
-    private func ask(_ cookies: [LoginCookie] = [], _ answer: @escaping (URLRequest) -> (Int, [String: String], String)) async throws -> HealthCheck.Answer {
+    private func check(_ cookies: [LoginCookie], _ answer: @escaping (URLRequest) -> (Int, [String: String], String)) async throws -> (answer: HealthCheck.Answer, cookies: [LoginCookie]) {
         StubGate.answer = answer
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StubGate.self]
         return try await HealthCheck.run(host, cookies: cookies, session: URLSession(configuration: configuration))
+    }
+
+    private func ask(_ cookies: [LoginCookie] = [], _ answer: @escaping (URLRequest) -> (Int, [String: String], String)) async throws -> HealthCheck.Answer {
+        try await check(cookies, answer).answer
     }
 
     func testACookieGoesOnlyWhereItsSiteSentIt() throws {
@@ -73,6 +77,27 @@ final class HostLoginTests: XCTestCase {
             request.value(forHTTPHeaderField: "Cookie") == "gate=let-me-in" ? (200, [:], "yardd 1") : (401, [:], "")
         }
         XCTAssertEqual(answer, .crew("1"))
+    }
+
+    func testAPublicHealthPageDoesNotStandForASignIn() async throws {
+        let gate: (URLRequest) -> (Int, [String: String], String) = { request in
+            if request.url?.path == "/health" { return (200, [:], "yardd 1") }
+            return request.value(forHTTPHeaderField: "Cookie") == "gate=in" ? (400, [:], "Connection header did not include 'upgrade'") : (403, [:], "")
+        }
+        let before = try await ask([cookie("visitor=1; Path=/")], gate)
+        XCTAssertEqual(before, .signIn)
+        let after = try await ask([cookie("gate=in; Path=/")], gate)
+        XCTAssertEqual(after, .crew("1"))
+    }
+
+    func testACookieRenewedDuringTheCheckIsTheOneKept() async throws {
+        let result = try await check([cookie("gate=one; Path=/")]) { request in
+            let sent = request.value(forHTTPHeaderField: "Cookie")
+            if request.url?.path == "/health" { return sent == "gate=one" ? (200, ["Set-Cookie": "gate=two; Path=/"], "yardd 1") : (401, [:], "") }
+            return sent == "gate=two" ? (400, [:], "") : (401, [:], "")
+        }
+        XCTAssertEqual(result.answer, .crew("1"))
+        XCTAssertEqual(result.cookies.map(\.value), ["two"])
     }
 
     func testARenewedCookieReplacesTheOldOneAndForgettingDeletesIt() throws {

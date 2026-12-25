@@ -670,6 +670,13 @@ export interface DirList {
   error?: string;
 }
 
+export interface DirMade {
+  op: "fs.mkdir";
+  path: string;
+  ref?: string;
+  error?: undefined;
+}
+
 export interface WorktreeRemoved {
   op: "worktree.removed";
   sessionId: string;

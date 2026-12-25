@@ -82,7 +82,8 @@ export function WorkPane({
   const [artifactW, setArtifactW] = useWidth("yard.artifactPaneWidth", ROOMY_PANE_W);
   const [settled, setSettled] = useState(false);
   useEffect(() => setSettled(true), []);
-  const [tab, setTab] = useState<Tab>(artifact ? "artifact" : "terminal");
+  const firstTab: Tab = artifactOnly ? "tunnels" : "terminal";
+  const [tab, setTab] = useState<Tab>(artifact ? "artifact" : firstTab);
   const maxWidth = Math.max(300, window.innerWidth - 640);
   const roomy = tab === "artifact" || tab === "computer";
   const width = Math.min(roomy ? artifactW : paneW, maxWidth);
@@ -93,7 +94,7 @@ export function WorkPane({
       setTab("artifact");
       requestAnimationFrame(() => artifactButton.current?.focus({ preventScroll: true }));
     } else {
-      setTab((value) => (value === "artifact" ? (file ? "file" : artifactOnly && computerNonce ? "computer" : "terminal") : value));
+      setTab((value) => (value === "artifact" ? (file ? "file" : artifactOnly && computerNonce ? "computer" : firstTab) : value));
     }
   }, [artifactId, artifactNonce]);
   const chooseTab = (value: Tab) => {
@@ -102,11 +103,11 @@ export function WorkPane({
   };
   useEffect(() => {
     if (file) setTab("file");
-    else setTab((t) => (t === "file" ? "terminal" : t));
+    else setTab((t) => (t === "file" ? firstTab : t));
   }, [file?.path, file?.nonce]);
   useEffect(() => {
     if (computerNonce) setTab("computer");
-    else setTab((t) => (t === "computer" ? (artifactId ? "artifact" : "terminal") : t));
+    else setTab((t) => (t === "computer" ? (artifactId ? "artifact" : firstTab) : t));
   }, [computerNonce]);
   const [terminalUsed, setTerminalUsed] = useState(shown && !artifactOnly && !artifact);
   const agents = useMemo(() => (tab === "agents" ? sessionSubagents(items) : []), [tab, items]);
@@ -135,55 +136,52 @@ export function WorkPane({
         <button type="button" ref={closeButton} className="btn-icon workspace-close" aria-label="Back to conversation" onClick={onClose}>
           <Icon d={CLOSE} />
         </button>
-        {!artifactOnly && (
-          <>
-            {TOOL_TABS.map(({ id, label, icon }) => (
-              <button
-                type="button"
-                key={id}
-                className={`tab ${tab === id ? "active" : ""}`}
-                aria-pressed={tab === id}
-                aria-label={label}
-                title={label}
-                onClick={() => chooseTab(id)}
-              >
-                <Icon d={icon} size={14} />
-                <span className="tab-label">{label}</span>
-              </button>
-            ))}
-            {previews && (
-              <button
-                type="button"
-                className={`tab ${tab === "tunnels" ? "active" : ""}`}
-                aria-pressed={tab === "tunnels"}
-                aria-label="Tunnels"
-                title="Tunnels"
-                onClick={() => chooseTab("tunnels")}
-              >
-                <Icon d={TUNNEL} size={14} />
-                <span className="tab-label">Tunnels</span>
-                {tunnelsOf(previews).some((t) => t.open) && <span className="dot dot-running" role="img" aria-label="Open" />}
-              </button>
-            )}
-            {file && (
-              <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
-                <button
-                  type="button"
-                  className={`tab ${tab === "file" ? "active" : ""}`}
-                  aria-pressed={tab === "file"}
-                  aria-label={fileLabel(file.path)}
-                  title={file.path}
-                  onClick={() => chooseTab("file")}
-                >
-                  <Icon d={FILE} size={13} />
-                  <span className="file-tab-name">{fileLabel(file.path)}</span>
-                </button>
-                <button type="button" className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
-                  <Icon d={CLOSE} size={12} />
-                </button>
-              </span>
-            )}
-          </>
+        {!artifactOnly &&
+          TOOL_TABS.map(({ id, label, icon }) => (
+            <button
+              type="button"
+              key={id}
+              className={`tab ${tab === id ? "active" : ""}`}
+              aria-pressed={tab === id}
+              aria-label={label}
+              title={label}
+              onClick={() => chooseTab(id)}
+            >
+              <Icon d={icon} size={14} />
+              <span className="tab-label">{label}</span>
+            </button>
+          ))}
+        {previews && (
+          <button
+            type="button"
+            className={`tab ${tab === "tunnels" ? "active" : ""}`}
+            aria-pressed={tab === "tunnels"}
+            aria-label="Tunnels"
+            title="Tunnels"
+            onClick={() => chooseTab("tunnels")}
+          >
+            <Icon d={TUNNEL} size={14} />
+            <span className="tab-label">Tunnels</span>
+            {tunnelsOf(previews).some((t) => t.open) && <span className="dot dot-running" role="img" aria-label="Open" />}
+          </button>
+        )}
+        {!artifactOnly && file && (
+          <span className={`file-tab ${tab === "file" ? "active" : ""}`}>
+            <button
+              type="button"
+              className={`tab ${tab === "file" ? "active" : ""}`}
+              aria-pressed={tab === "file"}
+              aria-label={fileLabel(file.path)}
+              title={file.path}
+              onClick={() => chooseTab("file")}
+            >
+              <Icon d={FILE} size={13} />
+              <span className="file-tab-name">{fileLabel(file.path)}</span>
+            </button>
+            <button type="button" className="btn-icon file-tab-close" aria-label={`Close ${fileLabel(file.path)}`} onClick={onCloseFile}>
+              <Icon d={CLOSE} size={12} />
+            </button>
+          </span>
         )}
         {computerNonce > 0 && (
           <span className={`file-tab ${tab === "computer" ? "active" : ""}`}>

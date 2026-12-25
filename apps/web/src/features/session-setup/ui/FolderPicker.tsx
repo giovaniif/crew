@@ -2,7 +2,7 @@ import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react"
 import { branchKey, type State } from "@/entities/yard";
 import { tilde } from "@/shared/lib";
 import { BRANCH, CHECK, CHEVRON_RIGHT, FOLDER, FOLDER_PLUS, Icon } from "@/shared/ui";
-import { folderToCreate, joinPath } from "../lib/newFolder";
+import { folderToCreate, joinPath, namesNothing } from "../lib/newFolder";
 import { ChipMenu } from "./ChipMenu";
 import { NewFolder } from "./NewFolder";
 
@@ -94,7 +94,13 @@ export function FolderPicker(props: {
     props.onChange(path);
     setOpen(false);
   };
-  const toCreate = folderToCreate({ query, expanded, browsing, workspace }, browsing ? listing : projects);
+  const unlisted = folderToCreate({ query, expanded, browsing, workspace }, browsing ? listing : projects);
+  useEffect(() => {
+    if (!open || !unlisted) return;
+    const timer = setTimeout(() => props.listDirs(unlisted, host), 120);
+    return () => clearTimeout(timer);
+  }, [open, unlisted, host]);
+  const toCreate = unlisted && namesNothing(unlisted, props.dirs[branchKey(host, unlisted)]) ? unlisted : null;
   const newFolderIn = browsing && listing?.dirs ? dir : workspace || home;
   const create = async (path: string) => {
     if (creating) return;
@@ -150,6 +156,7 @@ export function FolderPicker(props: {
           busy={creating}
           error={createError}
           create={(path) => void create(path)}
+          onEdit={() => setCreateError("")}
           onBack={() => {
             setNaming(null);
             setCreateError("");

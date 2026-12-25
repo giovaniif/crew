@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { folderNameProblem, folderToCreate } from "./newFolder";
+import { folderNameProblem, folderToCreate, namesNothing } from "./newFolder";
 
 const code = { op: "fs.dirs" as const, path: "/w/code", dirs: [{ name: "site", git: true }] };
 const typing = (query: string) => ({ query, expanded: query, browsing: query.startsWith("/"), workspace: "/w/code" });
@@ -17,6 +17,13 @@ describe("a new folder", () => {
     expect(folderToCreate(typing("game"), undefined)).toBeNull();
     expect(folderToCreate(typing("/w/f/x"), { op: "fs.dirs", path: "/w/f", file: "/w/f" })).toBeNull();
     expect(folderToCreate(typing("/root/x"), { op: "fs.dirs", path: "/root", error: "cannot read /root" })).toBeNull();
+  });
+
+  test("is only offered once the host says nothing has that path", () => {
+    expect(namesNothing("/w/notes", undefined)).toBe(false);
+    expect(namesNothing("/w/notes", { op: "fs.dirs", path: "/w/notes", file: "/w/notes" })).toBe(false);
+    expect(namesNothing("/w/notes", { op: "fs.dirs", path: "/w/notes", dirs: [] })).toBe(false);
+    expect(namesNothing("/w/notes", { op: "fs.dirs", path: "/w/notes", missing: "/w/notes" })).toBe(true);
   });
 
   test("has a name of its own, not a path", () => {
