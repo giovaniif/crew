@@ -83,15 +83,18 @@ only_review_missing() {
   local state behind
   state="$(gh pr view -R "$repo" "$url" --json mergeStateStatus,reviewDecision,mergeable,headRefOid --jq '"\(.mergeStateStatus) \(.reviewDecision) \(.mergeable) \(.headRefOid)"')" || return 1
   read -r merge_state review mergeable head <<<"$state"
+  [ "$head" = "$checked" ] || return 1
   [ "$merge_state" = CLEAN ] && return 0
   [ "$merge_state" = BLOCKED ] && [ "$review" = REVIEW_REQUIRED ] && [ "$mergeable" = MERGEABLE ] || return 1
   behind="$(gh api "repos/$repo/compare/main...$head" --jq .behind_by)" || return 1
   [ "$behind" = 0 ]
 }
-if gh pr checks -R "$repo" "$url" --required --watch --interval 30 >/dev/null && only_review_missing && gh pr merge -R "$repo" --squash --admin "$url"; then
+checked="$(gh pr view -R "$repo" "$url" --json headRefOid --jq .headRefOid)"
+if gh pr checks -R "$repo" "$url" --required --watch --interval 30 >/dev/null && only_review_missing \
+  && gh pr merge -R "$repo" --squash --admin --match-head-commit "$checked" "$url"; then
   echo "Merged $url."
 else
-  echo "Not merged: a required check failed, something besides the missing review blocks it, or GitHub refused the admin merge. Auto-merge stays on." >&2
+  echo "Not merged: a required check failed, the PR moved, something besides the missing review blocks it, or GitHub refused the admin merge. Auto-merge stays on." >&2
 fi
 echo "Then follow the release at https://github.com/$repo/actions/workflows/release.yml"
 if [ -n "$(git status --porcelain -- CHANGELOG.md)" ]; then
