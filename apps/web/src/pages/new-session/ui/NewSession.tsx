@@ -241,6 +241,7 @@ export function NewSession({
             recent={recent}
             dirs={state.dirs}
             listDirs={actions.listDirs}
+            createDir={actions.createDir}
             onChange={setCwd}
           />
           {isRepo && <BranchPicker current={branchList.current!} branches={branchList.branches ?? []} value={startBase} onChange={setBase} />}

@@ -281,6 +281,7 @@ export function AgentForm({ state, actions, id }: { state: State; actions: Actio
                   recent={recent}
                   dirs={state.dirs}
                   listDirs={actions.listDirs}
+                  createDir={actions.createDir}
                   onChange={setCwd}
                   placeholder="Its own folder"
                 />

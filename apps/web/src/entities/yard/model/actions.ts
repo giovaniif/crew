@@ -131,6 +131,7 @@ export interface Actions {
   remove(sessionId: string, removeWorktree?: boolean): void;
   loadBranches(cwd: string, host: string): void;
   listDirs(path: string, host: string): void;
+  createDir(path: string, host: string): Promise<{ error?: string }>;
   rename(sessionId: string, title: string): Promise<{ error?: string }>;
   setPinned(sessionId: string, pinned: boolean): void;
   unqueue(sessionId: string, id: string, drop?: boolean): void;

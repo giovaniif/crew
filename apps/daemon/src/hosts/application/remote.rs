@@ -603,6 +603,7 @@ pub fn route(msg: &Value) -> Option<String> {
         "skills.list",
         "git.branches",
         "fs.dirs",
+        "fs.mkdir",
         "attach.put",
         "engines.status",
         "account.add",
@@ -753,7 +754,7 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
                 }
             }
         }
-        "models" | "usage" | "accounts" | "mobile.status" | "error" | "git.branches" | "fs.dirs" | "attach.stored" | "engines" | "login"
+        "models" | "usage" | "accounts" | "mobile.status" | "error" | "git.branches" | "fs.dirs" | "fs.mkdir" | "attach.stored" | "engines" | "login"
         | "claude.sessions" | "automations" | "mcp" | "mcp.auth" | "mcp.change" => {
             msg["hostId"] = json!(host);
             if op == "error" {
@@ -876,6 +877,7 @@ mod tests {
         assert_eq!(route(&json!({ "op": "git.branches", "cwd": "/x", "host": "h1" })).as_deref(), Some("h1"));
         assert_eq!(route(&json!({ "op": "git.branches", "cwd": "/x" })), None);
         assert_eq!(route(&json!({ "op": "fs.dirs", "path": "/x", "host": "h1" })).as_deref(), Some("h1"));
+        assert_eq!(route(&json!({ "op": "fs.mkdir", "path": "/x", "host": "h1" })).as_deref(), Some("h1"));
         let reply = rewrite_incoming("h1", "box", r#"{"op":"git.branches","cwd":"/x","branches":[]}"#).unwrap();
         assert_eq!(serde_json::from_str::<Value>(&reply).unwrap()["hostId"], "h1");
         assert_eq!(route(&json!({ "op": "attach.put", "host": "h1" })).as_deref(), Some("h1"));

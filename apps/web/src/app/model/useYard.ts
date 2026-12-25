@@ -433,6 +433,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         post(removeWorktree ? { op: "session.delete", sessionId, removeWorktree: true } : { op: "session.delete", sessionId }),
       loadBranches: (cwd, host) => post(host === "local" ? { op: "git.branches", cwd } : { op: "git.branches", cwd, host }),
       listDirs: (path, host) => post(host === "local" ? { op: "fs.dirs", path } : { op: "fs.dirs", path, host }),
+      createDir: async (path, host) => {
+        const reply = await ask(onHost(host, { op: "fs.mkdir", path }), 15_000);
+        return reply.error ? { error: String(reply.error) } : {};
+      },
       refreshUsage: async (host, engine, account) => {
         const reply = await ask(onHost(host, { op: "usage.refresh", engine, account }), 65_000);
         return reply.error ? { error: String(reply.error) } : {};

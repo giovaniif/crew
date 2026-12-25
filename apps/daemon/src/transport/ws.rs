@@ -237,6 +237,20 @@ fn list_dirs(path: &str) -> Result<Vec<Value>> {
     Ok(dirs.into_iter().map(|(name, git)| json!({ "name": name, "git": git })).collect())
 }
 
+fn make_dir(path: &str) -> Result<()> {
+    let dir = Path::new(path);
+    if !dir.is_absolute() || dir.components().any(|part| part == std::path::Component::ParentDir) {
+        bail!("{path} is not an absolute path");
+    }
+    if dir.symlink_metadata().is_ok() {
+        bail!("{path} already exists");
+    }
+    if let Some(parent) = dir.parent() {
+        std::fs::create_dir_all(parent).with_context(|| format!("cannot create {}", parent.display()))?;
+    }
+    std::fs::create_dir(dir).with_context(|| format!("cannot create {path}"))
+}
+
 enum Unlistable {
     Missing(String),
     File(String),
@@ -427,6 +441,11 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 },
             };
             let _ = direct.send(reply.to_string());
+        }
+        "fs.mkdir" => {
+            let path = str_field(msg, "path")?;
+            make_dir(path)?;
+            let _ = direct.send(json!({ "op": "fs.mkdir", "path": path, "ref": msg["ref"] }).to_string());
         }
         "attach.put" => {
             let mut reply = match crate::sessions::attachments::put(app, msg) {

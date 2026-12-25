@@ -883,6 +883,32 @@ async fn folders_are_listed_for_the_picker() {
 }
 
 #[tokio::test]
+async fn a_folder_is_created_from_the_picker() {
+    let sb = Sandbox::new("mkdir");
+    let base = Path::new(&make_repo(&sb, "repo")).parent().unwrap().to_path_buf();
+    fs::write(base.join("a-file.txt"), "keep me").unwrap();
+    let d = sb.start();
+    let mut c = d.client().await;
+
+    let made = base.join("new project").join("deeper");
+    c.send(json!({ "op": "fs.mkdir", "path": made, "ref": "r1" })).await;
+    let reply = c.wait_for("fs.mkdir", |m| m["ref"] == "r1").await;
+    assert_eq!(reply["op"], "fs.mkdir", "{reply}");
+    assert!(made.is_dir());
+
+    let climbing = format!("{}/../escaped", base.display());
+    let under_file = base.join("a-file.txt/x").to_str().unwrap().to_string();
+    for (n, path) in [made.to_str().unwrap(), base.join("a-file.txt").to_str().unwrap(), "relative", &climbing, &under_file].into_iter().enumerate() {
+        let id = format!("no{n}");
+        c.send(json!({ "op": "fs.mkdir", "path": path, "ref": id })).await;
+        let reply = c.wait_for("fs.mkdir refusal", |m| m["ref"] == id.as_str()).await;
+        assert_eq!(reply["op"], "error", "{path}: {reply}");
+    }
+    assert!(!base.parent().unwrap().join("escaped").exists());
+    assert_eq!(fs::read_to_string(base.join("a-file.txt")).unwrap(), "keep me");
+}
+
+#[tokio::test]
 async fn a_failing_worktree_setup_makes_no_session() {
     let sb = Sandbox::new("setup");
     let repo = make_repo(&sb, "repo");

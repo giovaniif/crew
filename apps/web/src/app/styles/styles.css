@@ -735,6 +735,9 @@ button.quote-card-number:hover { background: var(--info); color: var(--bg); }
 .folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-detail { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .folder-open { margin-left: auto; width: 24px; height: 24px; }
+.new-folder { display: flex; flex-direction: column; gap: 4px; }
+.new-folder-actions { justify-content: flex-end; padding-top: 4px; }
+.new-folder-error { color: var(--bad-ink); }
 
 .host-row { background: transparent !important; }
 .host-row:hover { background: var(--fill) !important; }
