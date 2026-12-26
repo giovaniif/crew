@@ -12,9 +12,40 @@ struct ToolItem: Equatable, Sendable {
     var state: ToolState
     var asked: Asked?
     var output: String?
+    var clipped = false
+    var doneSeq: Int?
     var agent: String?
     var parent: String?
     var ms: Double?
+}
+
+struct ApprovalQuestion: Equatable, Sendable {
+    struct Option: Equatable, Sendable {
+        var label: String
+        var description: String
+    }
+    var question: String
+    var header: String
+    var options: [Option]
+    var many: Bool
+    var secret: Bool
+    var other: Bool
+
+    init?(_ j: JSON) {
+        guard let question = j["question"].string else { return nil }
+        self.question = question
+        header = j["header"].text
+        options = j["options"].list.compactMap { o in o["label"].string.map { Option(label: $0, description: o["description"].text) } }
+        many = j["multiSelect"].bool ?? false
+        secret = j["secret"].bool ?? false
+        other = j["other"].bool ?? true
+    }
+
+    func answer(picked: Set<String>, own: String) -> String {
+        let own = own.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !many, !own.isEmpty { return own }
+        return (options.map(\.label).filter(picked.contains) + (own.isEmpty ? [] : [own])).joined(separator: ", ")
+    }
 }
 
 struct ApprovalItem: Equatable, Sendable {
@@ -24,6 +55,8 @@ struct ApprovalItem: Equatable, Sendable {
     var title: String
     var detail: String
     var decision: Decision?
+    var questions: [ApprovalQuestion] = []
+    var answers: [String: String] = [:]
     var itemId: String?
     var unanswered = false
     var sending = false
@@ -34,6 +67,15 @@ struct ApprovalItem: Equatable, Sendable {
         guard let decision else { return unanswered ? .unanswered : .waiting }
         return decision == .deny ? .denied : nil
     }
+}
+
+struct ConnectorItem: Equatable, Sendable {
+    enum Outcome: String, Sendable { case connected, skipped }
+    var key: String
+    var requestId: String
+    var service: String
+    var reason: String
+    var outcome: Outcome?
 }
 
 enum Item: Equatable, Identifiable, Sendable {
@@ -48,6 +90,7 @@ enum Item: Equatable, Identifiable, Sendable {
     case error(key: String, message: String)
     case note(key: String, text: String)
     case queued(key: String, reason: String)
+    case connector(ConnectorItem)
 
     var id: String {
         switch self {
@@ -56,6 +99,7 @@ enum Item: Equatable, Identifiable, Sendable {
             return key
         case .tool(let t): return t.key
         case .approval(let a): return a.key
+        case .connector(let c): return c.key
         }
     }
 
@@ -72,6 +116,15 @@ enum ThreadReducer {
         for i in stride(from: items.count - 1, through: 0, by: -1) {
             if items[i].startsTurn { return nil }
             if match(items[i]) { return i }
+        }
+        return nil
+    }
+
+    static func startedTool(_ items: [Item], _ itemId: String) -> Int? {
+        var earlier = false
+        for i in items.indices.reversed() {
+            if case .tool(let t) = items[i], t.itemId == itemId, !earlier || t.agent != nil { return i }
+            if items[i].startsTurn { earlier = true }
         }
         return nil
     }
@@ -129,15 +182,14 @@ enum ThreadReducer {
             }
             items.append(.tool(tool))
         case "tool_completed":
-            let from = turnStart(items)
             let itemId = ev["itemId"].text
-            for i in items.indices {
-                guard case .tool(var t) = items[i], t.itemId == itemId, i >= from || t.agent != nil else { continue }
-                t.state = ev["ok"].bool == true ? .ok : .failed
-                t.output = ev["output"].string
-                if let ms = ev["ms"].double { t.ms = ms }
-                items[i] = .tool(t)
-            }
+            guard let i = startedTool(items, itemId), case .tool(var t) = items[i] else { break }
+            t.state = ev["ok"].bool == true ? .ok : .failed
+            t.output = ev["output"].string
+            t.clipped = ev["clipped"].bool ?? false
+            t.doneSeq = seq
+            if let ms = ev["ms"].double { t.ms = ms }
+            items[i] = .tool(t)
         case "artifact":
             guard let reference = ArtifactReference(ev["artifact"]) else { break }
             let pending = ev["userEdit"].string.map { _ in seq }
@@ -166,6 +218,7 @@ enum ThreadReducer {
         case "approval_request":
             var a = ApprovalItem(key: key, requestId: ev["requestId"].text, approvalKind: ev["kind"].text, title: ev["title"].text, detail: ev["detail"].text)
             a.itemId = ev["itemId"].string
+            a.questions = ev["questions"].list.compactMap(ApprovalQuestion.init)
             a.askedAt = ev["at"].double
             let from = turnStart(items)
             items.append(.approval(a))
@@ -178,6 +231,7 @@ enum ThreadReducer {
                     a.decision = Decision(rawValue: ev["decision"].text) ?? .deny
                     a.sending = false
                     a.answeredAt = ev["at"].double
+                    a.answers = ev["answers"].object?.compactMapValues(\.string) ?? [:]
                     items[i] = .approval(a)
                     resolved = a
                 }
@@ -216,6 +270,15 @@ enum ThreadReducer {
             items.append(.error(key: key, message: message))
         case "note":
             items.append(.note(key: key, text: ev["text"].text))
+        case "connector_request":
+            items.append(.connector(ConnectorItem(key: key, requestId: ev["requestId"].text, service: ev["service"].text, reason: ev["reason"].text)))
+        case "connector_resolved":
+            for i in items.indices {
+                if case .connector(var c) = items[i], c.requestId == ev["requestId"].text {
+                    c.outcome = ConnectorItem.Outcome(rawValue: ev["outcome"].text) ?? .skipped
+                    items[i] = .connector(c)
+                }
+            }
         case "queued":
             items.append(.queued(key: key, reason: ev["reason"].text))
         default:
@@ -239,40 +302,80 @@ enum ThreadReducer {
 }
 
 struct ThreadState: Equatable, Sendable {
-    var next: Int?
+    private(set) var next: Int?
     private(set) var start = 0
-    var items: [Item] = []
-    var early: [(seq: Int, event: JSON)] = []
+    private(set) var following = false
+    private(set) var log: [JSON] = []
     private(set) var boards = BoardHistory()
+    private var early: [Int: JSON] = [:]
+    var items: [Item] = []
 
     static func == (a: ThreadState, b: ThreadState) -> Bool {
-        a.start == b.start && a.next == b.next && a.items == b.items && a.early.count == b.early.count && a.boards == b.boards
+        a.start == b.start && a.next == b.next && a.following == b.following && a.items == b.items && a.boards == b.boards
     }
 
     mutating func history(_ events: [JSON], start: Int = 0) {
         self.start = start >= 0 && start <= Int.max - events.count ? start : 0
-        var built: [Item] = []
+        items = []
+        log = []
         boards = BoardHistory()
-        for (seq, ev) in events.enumerated() {
-            ThreadReducer.apply(&built, ev, seq: self.start + seq)
-            boards.record(ev)
-        }
-        var n = self.start + events.count
-        for e in early.sorted(by: { $0.seq < $1.seq }) where e.seq == n {
-            ThreadReducer.apply(&built, e.event, seq: e.seq)
-            boards.record(e.event)
-            n += 1
-        }
-        items = built
-        next = n
-        early = []
+        next = self.start
+        for ev in events { append(ev) }
+        catchUp()
+    }
+
+    mutating func extend(_ events: [JSON], since: Int) {
+        guard let next, since <= next else { return }
+        for ev in events.dropFirst(next - since) { append(ev) }
+        catchUp()
+    }
+
+    mutating func prepend(_ events: [JSON], start: Int) {
+        guard next != nil, start >= 0, start + events.count == self.start else { return }
+        let wasFollowing = following
+        let waiting = early
+        early = [:]
+        history(events + log, start: start)
+        early = waiting
+        following = wasFollowing
+    }
+
+    mutating func pause() {
+        following = false
+        early = [:]
     }
 
     mutating func event(_ ev: JSON, seq: Int) {
-        guard let n = next else { early.append((seq, ev)); return }
-        guard seq == n else { return }
+        guard following, let n = next else { early[seq] = ev; return }
+        if seq == n { append(ev) } else if seq > n { early[seq] = ev; following = false }
+    }
+
+    private mutating func catchUp() {
+        while let n = next, let ev = early[n] { append(ev) }
+        early = [:]
+        following = true
+    }
+
+    private mutating func append(_ ev: JSON) {
+        guard let seq = next else { return }
         ThreadReducer.apply(&items, ev, seq: seq)
         boards.record(ev)
-        next = n + 1
+        log.append(ev)
+        next = seq + 1
+        switch ev["type"].string {
+        case "assistant_message": dropPieces("assistant_delta", ev["itemId"])
+        case "reasoning" where !ev["text"].text.isEmpty: dropPieces("reasoning_delta", ev["itemId"])
+        default: break
+        }
+    }
+
+    private mutating func dropPieces(_ type: String, _ itemId: JSON) {
+        var i = log.count - 2
+        while i > 0, log[i]["type"].string == type, log[i]["itemId"] == itemId {
+            let before = log[i - 1]
+            guard before["type"].string == type, before["itemId"] == itemId else { return }
+            log[i] = .null
+            i -= 1
+        }
     }
 }

@@ -14,6 +14,12 @@ final class Yard {
     let demo: Bool
     private(set) var link: Link = .connecting
     private(set) var ready = false
+    private(set) var met = false
+    private(set) var light = false
+    private var archivedCounts: [String: Int] = [:]
+    var archivedCount: Int { archivedCounts.values.reduce(0, +) }
+    private(set) var archivedLoaded = false
+    private(set) var archivedFailed = false
     private(set) var pushAvailable = false
     private(set) var pushRegistered = false
     var pushID: String {
@@ -24,27 +30,37 @@ final class Yard {
         return id
     }
 
-    private func registration(_ token: String?, showNames: Bool = false) -> JSON {
-        ["op": "mobile.push", "registration": .string(pushID), "token": JSON(token), "showNames": .bool(token != nil && showNames)]
+    private func registration(_ token: String?, _ detail: AlertDetail = .nothing) -> JSON {
+        ["op": "mobile.push", "registration": .string(pushID), "token": JSON(token),
+         "showNames": .bool(token != nil && detail != .nothing), "showText": .bool(token != nil && detail == .preview)]
     }
 
-    func registerPush(_ token: String?, showNames: Bool = false) {
+    func registerPush(_ token: String?, detail: AlertDetail = .nothing) {
         guard !demo, pushAvailable, link == .online else { return }
-        send(registration(token, showNames: showNames))
+        send(registration(token, detail))
     }
 
-    private(set) var sessions: [String: SessionMeta] = [:]
-    private(set) var threads: [String: ThreadState] = [:]
+    private(set) var sessions: [String: SessionMeta] = [:] { didSet { listsAt &+= 1 } }
+    private(set) var conversations: [String: Conversation] = [:]
+    var threads: [String: ThreadState] { conversations.mapValues(\.state) }
     private(set) var models: [String: Models] = [:]
     private(set) var hosts: [HostEntry] = []
-    private(set) var agents: [AgentInfo] = []
+    private(set) var agents: [AgentInfo] = [] {
+        didSet {
+            listsAt &+= 1
+            agentByID = Dictionary(agents.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            agentByChat = Dictionary(agents.flatMap { a in ([a.chat].compactMap { $0 } + a.previous).map { ($0, a.id) } }, uniquingKeysWith: { first, _ in first })
+        }
+    }
+    @ObservationIgnored private(set) var agentByID: [String: AgentInfo] = [:]
+    @ObservationIgnored private(set) var agentByChat: [String: String] = [:]
     private(set) var automations: [String: [Automation]] = [:]
     private(set) var hostName = ""
-    private(set) var stats: HostStats?
     private(set) var workspace: [String: String] = [:]
     private(set) var home: [String: String] = [:]
     private(set) var dirs: [String: DirListing] = [:]
-    var slack = SlackState()
+    var slack = SlackState() { didSet { if slack.agentBySession != oldValue.agentBySession { listsAt &+= 1 } } }
+    let connectors = ConnectorStore()
     let work = WorkspaceStore()
     var returned: [String: String] = [:]
     var problem: String?
@@ -59,29 +75,98 @@ final class Yard {
     @ObservationIgnored private var retry: Task<Void, Never>?
     @ObservationIgnored private var failures = 0
     @ObservationIgnored private var started = false
-    @ObservationIgnored private var recentTurns: [String: Int] = [:]
-    private(set) var loadingEarlier = Set<String>()
+    @ObservationIgnored private let cache: YardCache?
+    @ObservationIgnored private let eventPause: Duration?
+    @ObservationIgnored private var heldEvents: [(id: String, event: JSON, seq: Int)] = []
+    @ObservationIgnored private var eventTimer: Task<Void, Never>?
+    @ObservationIgnored private var lastSnapshot: JSON = .null
+    @ObservationIgnored private var rawSessions: [String: JSON] = [:]
+    @ObservationIgnored private var unsaved = Set<String>()
+    @ObservationIgnored private var homeUnsaved = false
+    @ObservationIgnored private var saveTimer: Task<Void, Never>?
+    @ObservationIgnored private var listsAt = 0
+    @ObservationIgnored private var lists: (at: Int, home: HomeLists)?
+    @ObservationIgnored private var connection = 0
+    @ObservationIgnored private var busySince: [String: Date] = [:]
+    @ObservationIgnored private var asked = Set<String>()
+    @ObservationIgnored private var currentHosts = Set<String>()
+    @ObservationIgnored private var metHosts = Set<String>()
+    @ObservationIgnored private var doubtful = Set<String>()
+    @ObservationIgnored private var savedOutgoing: JSON = [:]
     @ObservationIgnored var onSessionsChanged: (() -> Void)?
     @ObservationIgnored var onConnected: (() -> Void)?
     @ObservationIgnored var onAttention: ((SessionMeta) -> Void)?
 
-    init(host: URL, transport: YardTransport, demo: Bool = false) {
+    init(host: URL, transport: YardTransport, demo: Bool = false, cache: YardCache? = nil, eventPause: Duration? = nil) {
         self.host = host
         self.transport = transport
         self.demo = demo
+        self.cache = cache
+        self.eventPause = eventPause
         transport.onMessage = { [weak self] in self?.receive($0) }
         transport.onOpen = { [weak self] in self?.failures = 0 }
         transport.onClosed = { [weak self] in self?.closed($0) }
+        connectors.send = { [weak self] in self?.send($0) }
+        connectors.onConnected = { [weak self] in self?.answerAsks(on: $0, $1) }
     }
 
     func start() {
         guard !started else { return }
         started = true
         link = .connecting
+        restore()
         transport.start()
     }
 
-    func stop() {
+    private func restore() {
+        guard !ready, let saved = cache?.read("home"), saved["op"].string == "snapshot" else { return }
+        take(snapshot: saved)
+        ready = true
+        savedOutgoing = cache?.read("outgoing") ?? [:]
+        for (id, messages) in savedOutgoing.object ?? [:] { conversation(id).outgoing = messages.list.compactMap(Outgoing.init(saved:)) }
+    }
+
+    private func saveOutgoing(_ cache: YardCache) {
+        let all = conversations.mapValues { $0.outgoing.compactMap(\.saving) }.filter { !$0.value.isEmpty }
+        let now = JSON.object(all.mapValues(JSON.array))
+        guard now != savedOutgoing else { return }
+        savedOutgoing = now
+        cache.write("outgoing", now)
+    }
+
+    func saveNow() {
+        saveTimer?.cancel()
+        saveTimer = nil
+        guard let cache else { return }
+        if homeUnsaved, var home = lastSnapshot.object {
+            home["sessions"] = .array(sessions.keys.compactMap { rawSessions[$0] })
+            cache.write("home", .object(home))
+        }
+        homeUnsaved = false
+        for id in unsaved { if let thread = conversations[id]?.forSaving() { cache.write("thread " + id, thread) } }
+        unsaved.removeAll()
+        saveOutgoing(cache)
+    }
+
+    private func saveSoon() {
+        guard cache != nil, saveTimer == nil else { return }
+        saveTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            self?.saveNow()
+        }
+    }
+
+    func stop(forgetting: Bool = false) {
+        if forgetting {
+            saveTimer?.cancel()
+            cache?.clear()
+        } else {
+            saveNow()
+        }
+        eventTimer?.cancel()
+        eventTimer = nil
+        heldEvents.removeAll()
         started = false
         retry?.cancel()
         if pushAvailable && !demo && link == .online {
@@ -106,6 +191,7 @@ final class Yard {
         retry?.cancel()
         failures = 0
         failAll()
+        connectors.closed()
         link = .connecting
         transport.start()
     }
@@ -113,8 +199,9 @@ final class Yard {
     private func closed(_ reason: String?) {
         failAll()
         link = .offline(reason ?? "Disconnected.")
-        opened.removeAll()
-        loadingEarlier.removeAll()
+        flushEvents()
+        letGo()
+        connectors.closed()
         guard started else { return }
         failures += 1
         let delay = min(10.0, 1.5 * Double(failures))
@@ -125,6 +212,17 @@ final class Yard {
             self.link = .connecting
             self.transport.start()
         }
+    }
+
+    private func letGo(of host: String? = nil) {
+        for (id, conversation) in conversations where host == nil || sessions[id]?.host == host {
+            opened.remove(id)
+            conversation.state.pause()
+            conversation.releaseApprovals()
+            conversation.loadingEarlier = false
+            conversation.asking = false
+        }
+        if host == nil { opened.removeAll() }
     }
 
     func send(_ msg: JSON) { transport.send(msg) }
@@ -138,7 +236,7 @@ final class Yard {
         transport.send(.object(body))
         let timer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(timeout))
-            self?.reply(ref, ["op": "error", "message": "The host did not answer in time."])
+            self?.reply(ref, ["op": "error", "late": true, "message": "The host did not answer in time."])
         }
         let answer = await withCheckedContinuation { waiting[ref] = $0 }
         timer.cancel()
@@ -152,19 +250,27 @@ final class Yard {
     private func failAll() {
         let all = waiting
         waiting.removeAll()
-        for (_, c) in all { c.resume(returning: ["op": "error", "message": "The connection to the host dropped. Try again."]) }
+        for (_, c) in all { c.resume(returning: ["op": "error", "late": true, "message": "The connection to the host dropped. Try again."]) }
     }
 
     private func checkAttention(_ current: SessionMeta, previous: SessionMeta?) {
         guard let previous else { return }
+        if current.isBusy, !previous.isBusy { busySince[current.id] = .now }
+        defer { if !current.isBusy { busySince.removeValue(forKey: current.id) } }
         let ended = current.turnEndedAt.map { $0 > (previous.turnEndedAt ?? 0) } ?? false
         switch current.status {
         case .needsApproval, .error:
             if previous.status != current.status || ended { onAttention?(current) }
         case .idle:
-            if previous.isBusy || ended { onAttention?(current) }
+            if previous.isBusy || ended, worthTelling(current) { onAttention?(current) }
         case .running, .queued: break
         }
+    }
+
+    private func worthTelling(_ session: SessionMeta) -> Bool {
+        if session.lastTurn == "failed" || asked.contains(session.id) { return true }
+        if session.automation != nil || slack.agentBySession[session.id] != nil { return false }
+        return busySince[session.id].map { Date.now.timeIntervalSince($0) >= 60 } ?? true
     }
 
     private func receive(_ msg: JSON) {
@@ -172,63 +278,67 @@ final class Yard {
             reply(ref, msg)
             if msg["op"].string != "created" { return }
         }
-        if work.take(msg) { return }
+        if msg["op"].string == "event" { hear(msg); return }
+        flushEvents()
+        if work.take(msg) || connectors.take(msg) { return }
         switch msg["op"].text {
         case "mobile.push":
             pushRegistered = msg["enabled"].bool == true
         case "snapshot":
-            pushAvailable = msg["mobile"]["push"].bool == true
-            if !pushAvailable { pushRegistered = false }
+            let previous = met ? sessions : [:]
             link = .online
+            connection += 1
+            letGo()
+            take(snapshot: msg)
+            homeUnsaved = true
+            saveSoon()
             ready = true
-            let remote = Set(msg["hosts"].list.compactMap { $0["id"].string })
-            var next = sessions.filter { $0.value.host != "local" && remote.contains($0.value.host) }
-            for s in msg["sessions"].list.compactMap(SessionMeta.init) { next[s.id] = s }
-            let previous = sessions
-            sessions = next
-            for s in next.values { checkAttention(s, previous: previous[s.id]) }
-            hosts = msg["hosts"].list.compactMap(HostEntry.init)
-            agents = msg["agents"].list.compactMap(AgentInfo.init)
-            automations["local"] = msg["automations"].list.compactMap(Automation.init)
-            models["local"] = parseModels(msg["models"])
-            hostName = msg["hostName"].text
-            stats = HostStats(msg["host"]) ?? stats
-            home["local"] = msg["home"].text
-            workspace["local"] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
-            loadingEarlier.removeAll()
-            slack.snapshot(msg, hosts: hosts.map(\.id))
-            for id in threads.keys { threads[id]?.next = nil }
-            opened.removeAll()
+            met = true
+            for s in sessions.values { checkAttention(s, previous: previous[s.id]) }
+            matchQueued()
             for id in viewing.keys { open(id) }
             if msg["mobile"].object != nil { send(["op": "mobile.connected", "device": .string(deviceName)]) }
+            sendWaiting()
+            prefetch()
+            if !doubtful.isEmpty { Task { await loadArchived() } }
             onConnected?()
             onSessionsChanged?()
         case "host.snapshot":
             guard let hostId = msg["hostId"].string else { return }
-            var next = sessions.filter { $0.value.host != hostId }
+            let archived = msg["light"]["archived"].int
+            if archived == nil { currentHosts.remove(hostId) } else { currentHosts.insert(hostId) }
+            archivedCounts[hostId] = archived ?? 0
+            if (archived ?? 0) > 0 { archivedLoaded = false; archivedFailed = false }
+            var next = sessions.filter { $0.value.host != hostId || (archived ?? 0) > 0 && viewing[$0.key] != nil }
+            let kept = Set(next.filter { $0.value.host == hostId }.keys)
             for var s in msg["sessions"].list.compactMap(SessionMeta.init) {
                 if s.host == "local" { s.host = hostId }
                 next[s.id] = s
             }
-            let previous = sessions
+            let previous = metHosts.insert(hostId).inserted ? [:] : sessions
+            doubtful.formUnion(kept.subtracting(msg["sessions"].list.compactMap { $0["id"].string }))
             sessions = next
+            remember(msg["sessions"].list, host: hostId)
             for s in next.values { checkAttention(s, previous: previous[s.id]) }
             models[hostId] = parseModels(msg["models"])
             automations[hostId] = msg["automations"].list.compactMap(Automation.init)
             home[hostId] = msg["home"].text
             workspace[hostId] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
             slack.hostSnapshot(hostId, msg, hosts: hosts.map(\.id))
-            for (id, s) in sessions where s.host == hostId {
-                if threads[id] != nil { threads[id]?.next = nil; opened.remove(id); loadingEarlier.remove(id) }
-                if viewing[id] != nil { open(id) }
-            }
+            letGo(of: hostId)
+            matchQueued()
+            for id in viewing.keys where sessions[id]?.host == hostId { open(id) }
+            sendWaiting()
+            if !doubtful.isEmpty { Task { await loadArchived() } }
             onSessionsChanged?()
         case "hosts":
             hosts = msg["hosts"].list.compactMap(HostEntry.init)
             let known = Set(["local"] + hosts.map(\.id))
             sessions = sessions.filter { known.contains($0.value.host) }
+            archivedCounts = archivedCounts.filter { known.contains($0.key) }
             slack.settle(hosts: hosts.map(\.id))
             automations = automations.filter { known.contains($0.key) }
+            sendWaiting()
         case "agents":
             if msg["hostId"].isNull { agents = msg["agents"].list.compactMap(AgentInfo.init) }
         case "automations":
@@ -237,29 +347,27 @@ final class Yard {
             guard var s = SessionMeta(msg["session"]) else { return }
             if let h = msg["hostId"].string, s.host == "local" { s.host = h }
             let before = sessions.updateValue(s, forKey: s.id)
+            remember([msg["session"]], host: s.host)
+            matchQueued(s)
+            if light, before?.archived == false, s.archived { archivedCounts[s.host, default: 0] += 1 }
             checkAttention(s, previous: before)
+            if before == nil, viewing[s.id] != nil { open(s.id) }
             onSessionsChanged?()
         case "session.deleted":
             guard let id = msg["sessionId"].string else { return }
             sessions.removeValue(forKey: id)
-            threads.removeValue(forKey: id)
-            recentTurns.removeValue(forKey: id)
-            loadingEarlier.remove(id)
+            rawSessions.removeValue(forKey: id)
+            conversations.removeValue(forKey: id)
             opened.remove(id)
+            homeUnsaved = true
+            saveSoon()
             work.forget(id)
         case "models":
             models[msg["hostId"].string ?? "local"] = parseModels(msg["models"])
-        case "host":
-            if msg["hostId"].isNull { stats = HostStats(msg["host"]) ?? stats }
         case "history":
-            guard let id = msg["sessionId"].string else { return }
-            var t = threads[id] ?? ThreadState()
-            t.history(msg["events"].list, start: msg["startSeq"].int ?? 0)
-            loadingEarlier.remove(id)
-            threads[id] = t
-        case "event":
-            guard let id = msg["sessionId"].string, threads[id] != nil, let seq = msg["seq"].int else { return }
-            threads[id]?.event(msg["event"], seq: seq)
+            take(history: msg)
+        case "session.took":
+            for conversation in conversations.values where !conversation.outgoing.isEmpty { conversation.took(msg["ref"].text) }
         case "queue.returned":
             guard let id = msg["sessionId"].string else { return }
             let text = msg["text"].text
@@ -271,12 +379,18 @@ final class Yard {
             let what = msg["for"].text
             if what == "mobile.push" { pushRegistered = false }
             if what == "session.open" {
-                for id in loadingEarlier { opened.remove(id) }
-                loadingEarlier.removeAll()
-                for id in viewing.keys where threads[id]?.next == nil { opened.remove(id) }
+                for (id, conversation) in conversations where conversation.loadingEarlier || conversation.asking {
+                    conversation.loadingEarlier = false
+                    conversation.asking = false
+                    opened.remove(id)
+                }
             }
             if what == "session.approve" {
-                for (id, t) in threads { threads[id]?.items = ThreadReducer.releaseApprovals(t.items) }
+                for conversation in conversations.values { conversation.releaseApprovals() }
+            }
+            if what == "session.send" {
+                let known = msg["ref"].string.map { ref in conversations.values.contains { $0.fail(ref) } } ?? false
+                if !known { for conversation in conversations.values { conversation.failSent() } }
             }
             if ["engines.status", "session.procs", "mobile.connected", "slack.inbox.read", "skills.list"].contains(what) { return }
             problem = msg["message"].string ?? "The host refused that."
@@ -285,6 +399,127 @@ final class Yard {
         default:
             break
         }
+    }
+
+    private func take(snapshot msg: JSON) {
+        pushAvailable = msg["mobile"]["push"].bool == true
+        if !pushAvailable { pushRegistered = false }
+        light = msg["light"].object != nil
+        let remote = Set(msg["hosts"].list.compactMap { $0["id"].string })
+        archivedCounts = archivedCounts.filter { remote.contains($0.key) }
+        archivedCounts["local"] = msg["light"]["archived"].int ?? 0
+        if light { currentHosts.insert("local") } else { currentHosts.remove("local") }
+        var next = sessions.filter { id, s in
+            s.host == "local" ? light && viewing[id] != nil : remote.contains(s.host)
+        }
+        doubtful = Set(next.filter { $0.value.host == "local" }.keys).subtracting(msg["sessions"].list.compactMap { $0["id"].string })
+        for s in msg["sessions"].list.compactMap(SessionMeta.init) { next[s.id] = s }
+        sessions = next
+        archivedLoaded = false
+        archivedFailed = false
+        lastSnapshot = msg
+        rawSessions = rawSessions.filter { next[$0.key]?.host != "local" && next[$0.key] != nil }
+        remember(msg["sessions"].list, host: nil)
+        hosts = msg["hosts"].list.compactMap(HostEntry.init)
+        agents = msg["agents"].list.compactMap(AgentInfo.init)
+        automations["local"] = msg["automations"].list.compactMap(Automation.init)
+        models["local"] = parseModels(msg["models"])
+        hostName = msg["hostName"].text
+        home["local"] = msg["home"].text
+        workspace["local"] = msg["workspace"].string.flatMap { $0.isEmpty ? nil : $0 } ?? msg["home"].text
+        slack.snapshot(msg, hosts: hosts.map(\.id))
+    }
+
+    private func remember(_ raw: [JSON], host: String?) {
+        guard cache != nil else { return }
+        for session in raw {
+            guard let id = session["id"].string, var fields = session.object else { continue }
+            if let host, host != "local" { fields["host"] = .string(host) }
+            rawSessions[id] = .object(fields)
+        }
+        homeUnsaved = true
+        saveSoon()
+    }
+
+    private func take(history msg: JSON) {
+        guard let id = msg["sessionId"].string else { return }
+        let conversation = conversation(id)
+        let events = msg["events"].list
+        let start = msg["startSeq"].int ?? 0
+        if msg["before"].int != nil {
+            guard conversation.epoch == msg["epoch"].string else { conversation.loadingEarlier = false; return }
+            conversation.state.prepend(events, start: start)
+        } else if let since = msg["since"].int, conversation.epoch == msg["epoch"].string {
+            conversation.state.extend(events, since: since)
+        } else {
+            conversation.replacePage(events, start: start)
+        }
+        conversation.epoch = msg["epoch"].string
+        conversation.loadingEarlier = false
+        if msg["before"].int == nil {
+            conversation.asking = false
+            if let session = sessions[id] { conversation.readAt = session.updatedAt }
+            if let since = msg["since"].int {
+                for (i, event) in events.enumerated() where event["type"].string == "user_message" { conversation.arrived(event, seq: since + i) }
+            }
+            conversation.dropTaken()
+            conversation.failSent(before: connection)
+        }
+        if light, !opened.contains(id) { conversation.state.pause() }
+        unsaved.insert(id)
+        saveSoon()
+    }
+
+    private func hear(_ msg: JSON) {
+        guard let id = msg["sessionId"].string, conversations[id] != nil, let seq = msg["seq"].int else { return }
+        heldEvents.append((id, msg["event"], seq))
+        guard eventTimer == nil else { return }
+        flushEvents()
+        waitForMore()
+    }
+
+    private func waitForMore() {
+        guard let eventPause else { return }
+        eventTimer = Task { [weak self] in
+            try? await Task.sleep(for: eventPause)
+            guard let self, !Task.isCancelled else { return }
+            self.eventTimer = nil
+            guard !self.heldEvents.isEmpty else { return }
+            self.flushEvents()
+            self.waitForMore()
+        }
+    }
+
+    private func flushEvents() {
+        guard !heldEvents.isEmpty else { return }
+        let held = heldEvents
+        heldEvents.removeAll(keepingCapacity: true)
+        for (id, events) in Dictionary(grouping: held, by: \.id) {
+            guard let conversation = conversations[id] else { continue }
+            var state = conversation.state
+            for e in events { state.event(e.event, seq: e.seq) }
+            conversation.state = state
+            for e in events { settle(id, conversation, e.event, e.seq) }
+        }
+    }
+
+    private func settle(_ id: String, _ conversation: Conversation, _ event: JSON, _ seq: Int) {
+        switch event["type"].string {
+        case "user_message": conversation.arrived(event, seq: seq)
+        case "turn_completed":
+            conversation.dropTaken()
+            unsaved.insert(id)
+            saveSoon()
+        default: break
+        }
+        if opened.contains(id), !conversation.asking, conversation.loaded, !conversation.state.following { requestHistory(id) }
+    }
+
+    func conversation(_ id: String) -> Conversation {
+        if let known = conversations[id] { return known }
+        let made = cache?.read("thread " + id).flatMap(Conversation.init(cached:)) ?? Conversation()
+        conversations[id] = made
+        return made
     }
 
     func view(_ id: String) {
@@ -298,49 +533,233 @@ final class Yard {
     }
 
     func open(_ id: String) {
-        guard case .online = link, !opened.contains(id), sessions[id] != nil else { return }
-        opened.insert(id)
-        if threads[id] == nil { threads[id] = ThreadState() }
+        guard sessions[id] != nil else { return }
+        _ = conversation(id)
+        guard case .online = link, opened.insert(id).inserted else { return }
         requestHistory(id)
     }
 
-    private func requestHistory(_ id: String) {
-        send(["op": "session.open", "sessionId": .string(id), "recentTurns": .number(Double(recentTurns[id] ?? 8))])
+    func leave(_ id: String) {
+        unsaved.insert(id)
+        saveSoon()
+        guard light, opened.remove(id) != nil else { return }
+        conversations[id]?.state.pause()
+        if case .online = link { send(["op": "session.unfollow", "sessionId": .string(id)]) }
     }
 
-    func hasEarlier(_ id: String) -> Bool { (threads[id]?.start ?? 0) > 0 }
+    private func requestHistory(_ id: String, following: Bool = true) {
+        let conversation = conversation(id)
+        if following { conversation.asking = true }
+        var msg: [String: JSON] = ["op": "session.open", "sessionId": .string(id), "recentTurns": .number(Double(light && conversation.epoch != nil ? Conversation.pageTurns : conversation.turns))]
+        if light {
+            msg["brief"] = true
+            if following { msg["follow"] = true }
+            if let next = conversation.state.next, let epoch = conversation.epoch {
+                msg["since"] = .number(Double(next))
+                msg["epoch"] = .string(epoch)
+            }
+        }
+        send(.object(msg))
+    }
+
+    private func prefetch() {
+        guard light else { return }
+        let chats = agents.compactMap { $0.chat.flatMap { sessions[$0] } }
+        let likely = (Array(chats.sorted { $0.updatedAt > $1.updatedAt }.prefix(4)) + feed.active.prefix(4))
+        for session in likely where !opened.contains(session.id) {
+            let conversation = conversation(session.id)
+            if !conversation.loaded || conversation.readAt < session.updatedAt { requestHistory(session.id, following: false) }
+        }
+    }
+
+    func hasEarlier(_ id: String) -> Bool { conversations[id].map { $0.loaded && $0.state.start > 0 } ?? false }
 
     func loadEarlier(_ id: String) {
-        guard link == .online, hasEarlier(id), loadingEarlier.insert(id).inserted else { return }
+        guard link == .online, hasEarlier(id), let conversation = conversations[id], !conversation.loadingEarlier else { return }
+        conversation.loadingEarlier = true
+        if light, conversation.epoch != nil {
+            send(["op": "session.open", "sessionId": .string(id), "brief": true,
+                  "recentTurns": .number(Double(Conversation.pageTurns)), "before": .number(Double(conversation.state.start))])
+            return
+        }
         opened.insert(id)
-        recentTurns[id, default: 8] += 8
-        threads[id]?.next = nil
+        conversation.turns += Conversation.pageTurns
+        conversation.state.pause()
         requestHistory(id)
     }
 
-    func items(_ id: String) -> [Item] { threads[id]?.items ?? [] }
-    func boardHistory(_ reference: ArtifactReference) -> [ArtifactReference] {
-        threads[reference.sessionId]?.boards[reference.id] ?? []
+    func output(_ id: String, of tool: ToolItem) async -> Result<String, YardError> {
+        var msg: [String: JSON] = ["op": "tool.output", "sessionId": .string(id), "itemId": .string(tool.itemId)]
+        if let seq = tool.doneSeq { msg["seq"] = .number(Double(seq)) }
+        let reply = await ask(.object(msg))
+        if reply["op"].string == "tool.output" { return .success(reply["output"].text) }
+        return .failure(YardError(reply["message"].string ?? "The output could not be loaded."))
     }
 
-    func loaded(_ id: String) -> Bool { threads[id]?.next != nil || !(threads[id]?.items.isEmpty ?? true) }
+    func loadArchived() async {
+        guard light, link == .online else { return }
+        archivedFailed = false
+        var complete = true
+        for host in launchHosts where currentHosts.contains(host) {
+            var msg: [String: JSON] = ["op": "session.archived"]
+            if host != "local" { msg["host"] = .string(host) }
+            let reply = await ask(.object(msg))
+            guard reply["op"].string == "session.archived" else { complete = false; continue }
+            var next = sessions
+            let unsure = doubtful.filter { next[$0]?.host == host }
+            for id in unsure { next.removeValue(forKey: id) }
+            for var s in reply["sessions"].list.compactMap(SessionMeta.init) where next[s.id] == nil {
+                if host != "local", s.host == "local" { s.host = host }
+                next[s.id] = s
+            }
+            doubtful.subtract(unsure)
+            if next != sessions { sessions = next }
+        }
+        archivedLoaded = complete
+        archivedFailed = !complete
+        onSessionsChanged?()
+    }
 
-    func sendMessage(_ id: String, text: String, attachments: [Attachment] = []) {
-        var msg: [String: JSON] = ["op": "session.send", "sessionId": .string(id), "text": .string(text)]
-        if !attachments.isEmpty { msg["attachments"] = JSON(attachments.map(\.id)) }
+    var feed: HomeLists {
+        let sessions = sessions
+        _ = agents.count
+        _ = slack.agentBySession.count
+        if let lists, lists.at == listsAt { return lists.home }
+        let built = HomeLists(sessions.values.filter { $0.automation == nil && agentOf($0) == nil })
+        lists = (listsAt, built)
+        return built
+    }
+
+    func items(_ id: String) -> [Item] { conversations[id]?.state.items ?? [] }
+    func boardHistory(_ reference: ArtifactReference) -> [ArtifactReference] {
+        conversations[reference.sessionId]?.state.boards[reference.id] ?? []
+    }
+
+    func loaded(_ id: String) -> Bool { conversations[id]?.loaded ?? false }
+
+    private func matchQueued(_ session: SessionMeta) {
+        guard let conversation = conversations[session.id], !conversation.outgoing.isEmpty else { return }
+        for pending in session.pending { conversation.queued(pending) }
+    }
+
+    private func matchQueued() {
+        for (id, conversation) in conversations where !conversation.outgoing.isEmpty { sessions[id].map(matchQueued) }
+    }
+
+    func sendMessage(_ id: String, text: String, attachments: [Attachment] = []) { sendMessage(id, text, attachments, as: UUID().uuidString) }
+
+    private func sendMessage(_ id: String, _ text: String, _ attachments: [Attachment], as messageId: String) {
+        let conversation = conversation(id)
+        let online = sessions[id].map { isOnline($0.host) } ?? (link == .online)
+        asked.insert(id)
+        let message = conversation.add(text, attachments, connection: online ? connection : nil, id: messageId)
+        unsaved.insert(id)
+        saveSoon()
+        if online { deliver(id, message) }
+    }
+
+    private func deliver(_ id: String, _ message: Outgoing) {
+        var msg: [String: JSON] = ["op": "session.send", "sessionId": .string(id), "text": .string(message.text), "message": .string(message.id), "ref": .string(message.id)]
+        if !message.attachments.isEmpty { msg["attachments"] = JSON(message.attachments.map(\.id)) }
         send(.object(msg))
+    }
+
+    private func sendWaiting() {
+        for (id, conversation) in conversations {
+            guard let host = sessions[id]?.host, isOnline(host) else { continue }
+            for i in conversation.outgoing.indices where conversation.outgoing[i].state == .waiting {
+                conversation.outgoing[i].state = .sent(connection)
+                deliver(id, conversation.outgoing[i])
+            }
+        }
+    }
+
+    func retry(_ id: String, _ message: Outgoing) {
+        conversations[id]?.outgoing.removeAll { $0.id == message.id }
+        sendMessage(id, message.text, message.attachments, as: message.id)
+    }
+
+    func discard(_ id: String, _ message: Outgoing) {
+        conversations[id]?.outgoing.removeAll { $0.id == message.id }
+        saveSoon()
     }
 
     func interrupt(_ id: String) { send(["op": "session.interrupt", "sessionId": .string(id)]) }
 
-    func approve(_ id: String, requestId: String, decision: Decision) {
+    func approve(_ id: String, requestId: String, decision: Decision, answers: [String: String]? = nil) {
         guard let session = sessions[id], isOnline(session.host),
-              let items = threads[id]?.items, items.contains(where: {
+              let items = conversations[id]?.state.items, items.contains(where: {
                   guard case .approval(let card) = $0 else { return false }
                   return card.requestId == requestId && !card.sending && !card.unanswered && card.decision == nil
               }) else { return }
-        threads[id]?.items = ThreadReducer.deciding(items, requestId: requestId)
-        send(["op": "session.approve", "sessionId": .string(id), "requestId": .string(requestId), "decision": .string(decision.rawValue)])
+        conversations[id]?.state.items = ThreadReducer.deciding(items, requestId: requestId)
+        var msg: [String: JSON] = ["op": "session.approve", "sessionId": .string(id), "requestId": .string(requestId), "decision": .string(decision.rawValue)]
+        if let answers { msg["answers"] = .object(answers.mapValues(JSON.string)) }
+        send(.object(msg))
+    }
+
+    func connectorAsks(on host: String) -> [(session: SessionMeta, ask: ConnectorAsk)] {
+        sessions.values.filter { $0.host == host && !$0.asks.isEmpty }.sorted { $0.updatedAt > $1.updatedAt }.flatMap { s in s.asks.map { (s, $0) } }
+    }
+
+    func resolveConnector(_ id: String, _ requestId: String, _ service: String, connected: Bool) {
+        send(["op": "connector.resolve", "sessionId": .string(id), "requestId": .string(requestId),
+              "service": .string(service), "outcome": .string(connected ? "connected" : "skipped")])
+    }
+
+    func allowConnector(_ session: SessionMeta, _ names: [String]) async -> String? {
+        guard let agent = agentOf(session), !names.contains(where: { ConnectorRules.isOn(agent.mcp, $0) }) else { return nil }
+        return await setConnector(names, on: true, for: agent)
+    }
+
+    func setConnector(_ names: [String], on: Bool, for agent: AgentInfo) async -> String? {
+        let servers = connectors.servers(agent.host, ConnectorRules.account(engine: agent.engine, account: agent.account))
+        let mcp = ConnectorRules.setting(names, on: on, picked: agent.mcp, all: ConnectorRules.pickable(servers, agent.mcp))
+        return await saveAgent(["id": .string(agent.id), "mcp": JSON(mcp)])
+    }
+
+    func setConnector(_ names: [String], on: Bool, for automation: Automation, host: String) async -> String? {
+        let servers = connectors.servers(host, ConnectorRules.account(engine: automation.engine, account: automation.account))
+        let mcp = ConnectorRules.setting(names, on: on, picked: automation.mcp, all: ConnectorRules.pickable(servers, automation.mcp))
+        return await saveAutomation(host: host, ["id": .string(automation.id), "mcp": JSON(mcp)])
+    }
+
+    private func answerAsks(on host: String, _ flow: ConnectorFlow) {
+        let servers = Dictionary(flow.targets.map { ($0.account.id, $0.server) }, uniquingKeysWith: { first, _ in first })
+        for (session, ask) in connectorAsks(on: host) where ConnectorService(named: ask.service).id == flow.service.id {
+            guard let server = servers[ConnectorRules.account(engine: session.engine, account: session.account)] else { continue }
+            Task {
+                if let refusal = await allowConnector(session, [server]) { problem = refusal; return }
+                resolveConnector(session.id, ask.requestId, flow.service.name, connected: true)
+            }
+        }
+    }
+
+    func reply(to id: String, text: String) async -> AlertRefusal? {
+        await confirm(id, ["op": "session.send", "text": .string(text), "message": .string(UUID().uuidString)])
+    }
+
+    func decide(_ id: String, requestId: String, seal: String, _ decision: Decision) async -> AlertRefusal? {
+        await confirm(id, ["op": "session.approve", "requestId": .string(requestId), "seal": .string(seal), "decision": .string(decision.rawValue)])
+    }
+
+    private func confirm(_ id: String, _ fields: [String: JSON]) async -> AlertRefusal? {
+        let confirms = currentHosts.contains(sessions[id]?.host ?? "local")
+        let reply = await ask(.object(fields.merging(["sessionId": .string(id)]) { $1 }), timeout: confirms ? 12 : 3)
+        if reply["op"].string == "session.took" { return nil }
+        guard reply["late"].bool == true else { return AlertRefusal(text: reply["message"].string ?? "The host refused that.") }
+        if !confirms, link == .online { return nil }
+        return AlertRefusal(text: "Your host did not confirm it. Open the conversation to check.", unsure: true)
+    }
+
+    func settled(within seconds: Double) async -> Bool {
+        let until = Date.now.addingTimeInterval(seconds)
+        while link != .online || !met {
+            guard Date.now < until else { return false }
+            if case .offline = link { refresh() }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return true
     }
 
     func setModel(_ id: String, model: String, effort: String) {

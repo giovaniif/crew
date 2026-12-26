@@ -15,16 +15,21 @@ use ring::signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
 
-use crate::notifications::domain::push::{Device, Devices, Notice};
+use crate::notifications::domain::push::{About, Device, Devices, Notice, Turn};
 use crate::shared::text::line;
 
 const APPLE: &str = "https://api.push.apple.com";
 
 const TOPIC: &str = "sh.giovani.switchyard.mobile";
 
+const TURNS: usize = 2_048;
+
+const HEARD: [&str; 6] = ["turn_started", "assistant_message", "error", "approval_request", "turn_completed", "fatal"];
+
 pub struct Push {
     registry: Arc<Registry>,
     queue: mpsc::Sender<Notice>,
+    turns: Mutex<HashMap<String, Turn>>,
 }
 
 pub(in crate::notifications) struct Registry {
@@ -74,7 +79,7 @@ impl Push {
         let registry = Arc::new(Registry { file, devices: Mutex::new(devices) });
         let (queue, rx) = mpsc::channel(64);
         tokio::spawn(provider.run(APPLE, registry.clone(), rx));
-        Ok(Self { registry, queue })
+        Ok(Self { registry, queue, turns: Mutex::default() })
     }
 
     pub fn register(&self, msg: &Value) -> Result<bool> {
@@ -101,31 +106,55 @@ impl Push {
             devices.remove(id);
             if let Some(t) = &token {
                 devices.retain(|_, old| old.token() != t);
-                let device = if msg["showNames"] == true { Device::Named { token: t.clone() } } else { Device::Private(t.clone()) };
-                devices.insert(id.into(), device);
+                devices.insert(id.into(), Device::new(t.clone(), msg["showNames"] == true, msg["showText"] == true));
             }
         })?;
         Ok(token.is_some())
     }
 
-    pub fn observe(&self, sid: &str, event: &Value, source: impl FnOnce() -> String) {
-        let (title, body) = match event["type"].as_str() {
-            Some("approval_request") if event["kind"] == "question" => ("Question for you", "Answer the question to continue."),
-            Some("approval_request") if event["kind"] == "command" => ("Command approval needed", "Review the command and allow or deny it."),
-            Some("approval_request") if event["kind"] == "edit" => ("Edit approval needed", "Review the changes and allow or deny them."),
-            Some("approval_request") => ("Approval needed", "Review the request and allow or deny it."),
-            Some("turn_completed") if event["status"] == "completed" => ("Reply ready", "Result ready. No approval pending."),
-            Some("turn_completed") if event["status"] == "failed" => ("Task failed", "Open the conversation to review the error and retry."),
-            Some("fatal") => ("Session stopped", "Check the error before continuing."),
-            _ => return,
+    pub fn asked(&self, sid: &str, from_phone: bool) {
+        let mut turns = self.turns.lock().unwrap();
+        if turns.len() >= TURNS && !turns.contains_key(sid) {
+            turns.retain(|_, turn| turn.started.is_some());
+        }
+        turns.entry(sid.to_string()).or_default().from_phone = from_phone;
+    }
+
+    pub fn forget(&self, sid: &str) {
+        self.turns.lock().unwrap().remove(sid);
+    }
+
+    pub fn observe(&self, sid: &str, event: &Value, about: impl FnOnce() -> About) {
+        let kind = event["type"].as_str().unwrap_or_default();
+        if !HEARD.contains(&kind) {
+            return;
+        }
+        let news = {
+            let mut turns = self.turns.lock().unwrap();
+            let turn = turns.entry(sid.to_string()).or_default();
+            turn.hear(event);
+            let news = turn.news(event);
+            if matches!(kind, "turn_completed" | "fatal") {
+                if turn.from_phone {
+                    turn.started = None;
+                } else {
+                    turns.remove(sid);
+                }
+            }
+            news
         };
+        let Some(news) = news else { return };
         let devices = self.registry.devices.lock().unwrap().clone();
         if devices.is_empty() {
             return;
         }
+        let about = about();
+        if news.finished && !about.for_owner {
+            return;
+        }
+        let news = if about.answerable { news } else { news.told_only() };
         let session = STANDARD.encode(digest::digest(&digest::SHA256, sid.as_bytes()));
-        let source = if devices.values().any(|d| matches!(d, Device::Named { .. })) { line(&source(), 70) } else { String::new() };
-        if self.queue.try_send(Notice { devices, session, title, body, source }).is_err() {
+        if self.queue.try_send(Notice { devices, session, source: line(&about.name, 70), seal: crate::platform::seal::of(event), news }).is_err() {
             eprintln!("yardd: push queue full");
         }
     }
@@ -196,6 +225,7 @@ impl Provider {
                         .header("apns-push-type", "alert")
                         .header("apns-priority", "10")
                         .header("apns-expiration", now + 3600)
+                        .header("apns-collapse-id", &notice.session)
                         .header("content-type", "application/json")
                         .body(payload.to_string())
                         .send()
@@ -237,47 +267,102 @@ mod tests {
 
     use super::*;
 
-    #[test]
-    fn question_alert_asks_for_an_answer_instead_of_approval() {
-        let (queue, mut notices) = mpsc::channel(1);
-        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(serde_json::from_value(json!({"phone":"ab".repeat(32)})).unwrap()) });
-        let push = Push { registry, queue };
-        push.observe("private-host~session", &json!({"type":"approval_request","kind":"question","title":"private question"}), || "private title".into());
-        let notice = notices.try_recv().unwrap();
-        assert_eq!(notice.session, "44s2qt9VHtT1pHhVg2EXWzaCGjHU61UaQtsE8+DUfe4=");
-        assert_eq!(notice.body, "Answer the question to continue.");
+    fn push_to(devices: Value) -> (Push, mpsc::Receiver<Notice>) {
+        let (queue, notices) = mpsc::channel(8);
+        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(serde_json::from_value(devices).unwrap()) });
+        (Push { registry, queue, turns: Mutex::default() }, notices)
+    }
+
+    fn about(name: &str, for_owner: bool) -> About {
+        About { name: name.into(), for_owner, answerable: true }
+    }
+
+    fn mine() -> About {
+        about("Engineer", true)
     }
 
     #[test]
-    fn names_are_per_device_and_never_include_replies_or_commands() {
-        let (queue, mut rx) = mpsc::channel(3);
-        let devices: Devices = serde_json::from_value(json!({
-            "private":"ab".repeat(32), "rich":{"token":"cd".repeat(32)}
-        }))
-        .unwrap();
-        let registry = Arc::new(Registry { file: PathBuf::new(), devices: Mutex::new(devices.clone()) });
-        let push = Push { registry, queue };
-        for event in [
-            json!({"type":"assistant_message","text":"secret reply"}),
-            json!({"type":"turn_completed","status":"completed","text":"secret reply"}),
-            json!({"type":"approval_request","detail":"secret command"}),
-            json!({"type":"turn_completed","status":"failed"}),
-        ] {
-            push.observe("remote~chat", &event, || "Engineer".into());
-        }
-        for title in ["Reply ready", "Approval needed", "Task failed"] {
+    fn each_device_reads_as_much_as_it_asked_for() {
+        let (private, named, full) = ("ab".repeat(32), json!({"token":"cd".repeat(32)}), json!({"token":"ef".repeat(32),"preview":true}));
+        let (push, mut rx) = push_to(json!({ "private": private, "named": named, "full": full }));
+        push.observe("remote~chat", &json!({"type":"assistant_message","text":"secret reply"}), mine);
+        push.observe("remote~chat", &json!({"type":"approval_request","kind":"command","requestId":"r1","title":"secret command"}), mine);
+        push.observe("remote~chat", &json!({"type":"turn_completed","status":"completed"}), mine);
+        for (label, secret, category, request) in
+            [("Wants to run a command", "secret command", "APPROVAL", json!("r1")), ("Reply ready", "secret reply", "REPLY", Value::Null)]
+        {
             let n = rx.try_recv().unwrap();
-            let private = n.payload("private", &devices["private"]);
-            let rich = n.payload("rich", &devices["rich"]);
-            assert_eq!(private["aps"]["alert"]["title"], title);
-            assert!(!private.to_string().contains("Engineer") && !private.to_string().contains("secret"));
-            assert_eq!(rich["aps"]["alert"]["title"], "Engineer");
-            assert_eq!(rich["aps"]["alert"]["subtitle"], title);
-            assert_eq!(rich["aps"]["alert"]["body"], private["aps"]["alert"]["body"]);
-            assert!(!rich.to_string().contains("secret") && !rich.to_string().contains("remote~chat"));
-            assert_eq!(rich["sessionHash"], private["sessionHash"]);
-            assert_ne!(rich["aps"]["thread-id"], private["aps"]["thread-id"]);
+            let read = |id: &str| n.payload(id, &n.devices[id]);
+            let (private, named, full) = (read("private"), read("named"), read("full"));
+            assert_eq!((private["aps"]["alert"]["title"].clone(), private["aps"]["alert"]["body"].clone()), (json!("Crew"), json!(label)));
+            assert_eq!((named["aps"]["alert"]["title"].clone(), named["aps"]["alert"]["body"].clone()), (json!("Engineer"), json!(label)));
+            assert_eq!((full["aps"]["alert"]["title"].clone(), full["aps"]["alert"]["body"].clone()), (json!("Engineer"), json!(secret)));
+            assert!(!private.to_string().contains("Engineer"));
+            for quiet in [&private, &named] {
+                assert!(!quiet.to_string().contains("secret") && quiet["request"].is_null() && quiet["aps"]["category"] != "APPROVAL");
+            }
+            assert_eq!((full["aps"]["category"].clone(), full["request"].clone()), (json!(category), request));
+            assert_eq!(full["seal"].is_null(), full["request"].is_null());
+            assert!(!full.to_string().contains("remote~chat"));
+            assert_eq!(full["sessionHash"], private["sessionHash"]);
+            assert_ne!(full["aps"]["thread-id"], private["aps"]["thread-id"]);
         }
+    }
+
+    #[test]
+    fn a_host_that_cannot_confirm_gets_no_buttons() {
+        let (push, mut rx) = push_to(json!({ "full": { "token": "ef".repeat(32), "preview": true } }));
+        push.observe("old~chat", &json!({"type":"approval_request","kind":"command","requestId":"r1","title":"ls"}), || About { answerable: false, ..mine() });
+        let n = rx.try_recv().unwrap();
+        let sent = n.payload("full", &n.devices["full"]);
+        assert_eq!(sent["aps"]["alert"]["body"], "ls");
+        assert!(sent["aps"]["category"].is_null() && sent["request"].is_null() && sent["seal"].is_null());
+    }
+
+    #[test]
+    fn work_nobody_asked_the_owner_about_stays_quiet_until_it_fails() {
+        let (push, mut rx) = push_to(json!({ "phone": "ab".repeat(32) }));
+        let others = || about("Nightly", false);
+        push.observe("s", &json!({"type":"turn_completed","status":"completed"}), others);
+        push.observe("s", &json!({"type":"turn_completed","status":"interrupted"}), mine);
+        assert!(rx.try_recv().is_err());
+        push.observe("s", &json!({"type":"turn_completed","status":"failed"}), others);
+        assert_eq!(rx.try_recv().unwrap().news.label, "Couldn’t finish");
+    }
+
+    #[test]
+    fn quick_answers_follow_the_owner_to_the_device_he_uses() {
+        let (push, mut rx) = push_to(json!({ "phone": "ab".repeat(32) }));
+        let quick = |push: &Push| {
+            push.observe("s", &json!({"type":"turn_started","at":1_000}), mine);
+            push.observe("s", &json!({"type":"turn_completed","status":"completed","at":3_000}), mine);
+        };
+        quick(&push);
+        assert!(rx.try_recv().is_err());
+        push.asked("s", true);
+        for _ in 0..2 {
+            quick(&push);
+            assert_eq!(rx.try_recv().unwrap().news.label, "Reply ready", "the owner is still talking from the phone");
+        }
+        push.asked("s", false);
+        quick(&push);
+        assert!(rx.try_recv().is_err(), "the owner moved to the desktop");
+        assert!(push.turns.lock().unwrap().is_empty());
+        push.observe("running", &json!({"type":"turn_started","at":1_000}), mine);
+        for n in 0..=TURNS {
+            push.asked(&format!("made-up-{n}"), true);
+        }
+        assert!(push.turns.lock().unwrap().len() <= TURNS);
+        push.observe("running", &json!({"type":"turn_completed","status":"completed","at":3_000}), mine);
+        assert!(rx.try_recv().is_err(), "a turn under way keeps its start");
+    }
+
+    #[test]
+    fn devices_saved_by_an_older_yardd_keep_their_privacy() {
+        let saved: Devices = serde_json::from_value(json!({ "a": "ab", "b": { "token": "cd" } })).unwrap();
+        assert!(saved["a"] == Device::new("ab".into(), false, false) && saved["b"] == Device::new("cd".into(), true, false));
+        assert_eq!(serde_json::to_value(&saved).unwrap(), json!({ "a": "ab", "b": { "token": "cd" } }));
+        assert_eq!(serde_json::to_value(Device::new("ef".into(), true, true)).unwrap(), json!({ "token": "ef", "preview": true }));
     }
 
     #[tokio::test]
@@ -301,7 +386,7 @@ mod tests {
         let router = Router::new().route(
             &format!("/3/device/{token}"),
             post(move |v: Version, h: HeaderMap, Json(payload): Json<Value>| async move {
-                let expired = payload["aps"]["alert"]["body"] == "Result ready. No approval pending.";
+                let expired = payload["aps"]["alert"]["body"] == "Reply ready";
                 tx.send((v, h, payload)).unwrap();
                 if expired {
                     StatusCode::GONE
@@ -315,23 +400,24 @@ mod tests {
         let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
         let (queue, rx) = mpsc::channel(8);
         let registry = Arc::new(Registry { file: dir.join("devices.json"), devices: Mutex::default() });
-        let push = Push { registry: registry.clone(), queue };
+        let push = Push { registry: registry.clone(), queue, turns: Mutex::default() };
         let id = "aa405522-8164-47b8-9760-7833d7f2040f";
         push.register(&json!({"registration":id,"token":token})).unwrap();
         let sid = "private-host~session";
-        push.observe(sid, &json!({"type":"turn_completed","status":"interrupted"}), || "private title".into());
-        push.observe(sid, &json!({"type":"assistant_message","text":"secret reply"}), || "private title".into());
-        push.observe(sid, &json!({"type":"approval_request","command":"secret command"}), || "private title".into());
-        push.observe(sid, &json!({"type":"turn_completed","status":"completed"}), || "private title".into());
-        push.observe(sid, &json!({"type":"fatal"}), || "private title".into());
+        push.observe(sid, &json!({"type":"turn_completed","status":"interrupted"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"assistant_message","text":"secret reply"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"approval_request","command":"secret command"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"turn_completed","status":"completed"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"fatal"}), || about("private title", true));
         drop(push);
         tokio::time::timeout(Duration::from_secs(8), provider.run(&url, registry.clone(), rx)).await.unwrap();
         server.abort();
-        for body in ["Review the request and allow or deny it.", "Result ready. No approval pending."] {
+        for body in ["Needs your approval", "Reply ready"] {
             let (version, headers, payload) = replies.try_recv().unwrap();
             assert_eq!(version, Version::HTTP_2);
             assert_eq!(headers["apns-topic"], TOPIC);
             assert_eq!(headers["apns-push-type"], "alert");
+            assert_eq!(headers["apns-collapse-id"], payload["sessionHash"].as_str().unwrap());
             let jwt = headers["authorization"].to_str().unwrap().strip_prefix("Bearer ").unwrap();
             let (signed, sig) = jwt.rsplit_once('.').unwrap();
             UnparsedPublicKey::new(&ECDSA_P256_SHA256_FIXED, &public).verify(signed.as_bytes(), &URL_SAFE_NO_PAD.decode(sig).unwrap()).unwrap();

@@ -35,6 +35,10 @@ pub fn is_tagged(origin: Option<&Value>) -> bool {
     origin.is_some_and(|o| o.is_object() && kind(o) != "user")
 }
 
+pub fn from_somebody_else(origin: &Value) -> bool {
+    is_tagged(Some(origin)) && origin["fromCrew"] != true
+}
+
 pub fn can_steer(origin: &Value) -> bool {
     !read_only(origin) && slack_permission(origin).is_none() && origin["fromCrew"] != true
 }

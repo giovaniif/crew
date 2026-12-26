@@ -5,7 +5,7 @@
   "connectors": ["agents", "engines"],
   "design": ["artifacts", "engines", "sessions"],
   "engines": ["agents", "artifacts", "connectors", "design", "sessions", "workspace"],
-  "hosts": ["agents", "sessions", "slack", "workspace"],
+  "hosts": ["agents", "notifications", "sessions", "slack", "workspace"],
   "notifications": [],
   "sessions": ["agents", "artifacts", "engines", "hosts", "notifications", "slack", "workspace"],
   "slack": ["agents", "engines", "hosts", "notifications", "sessions"],

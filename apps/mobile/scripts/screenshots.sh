@@ -17,6 +17,8 @@ sleep 10
 for appearance in light dark; do
   xcrun simctl ui "$udid" appearance "$appearance"
   shoot "$appearance-home" home
+  shoot "$appearance-sessions" sessions
+  shoot "$appearance-connectors" connectors
   shoot "$appearance-session-running" session:d1
   shoot "$appearance-canvas-cards" session:d-canvas
   shoot "$appearance-canvas-todo" artifact:d-canvas:plan
@@ -46,6 +48,9 @@ for appearance in light dark; do
     shoot light-subagent session:d3
     shoot light-failed session:d6
     shoot light-new new
+    shoot light-sessions-new sessions-new
+    shoot light-connector connectors:linear
+    shoot light-connector-sign-in connectors:sentry
     shoot light-settings settings
   fi
 done

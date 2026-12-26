@@ -38,6 +38,9 @@ struct MainView: View {
         .sheet(isPresented: $app.showNew) {
             NewSessionView(yard: yard)
         }
+        .sheet(isPresented: $app.showConnectors) {
+            ConnectorsView(yard: yard)
+        }
         .sheet(isPresented: $app.showSettings) {
             SettingsView(yard: yard)
         }
