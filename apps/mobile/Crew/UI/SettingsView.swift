@@ -99,6 +99,7 @@ struct SettingsView: View {
         guard yard.pushAvailable, app.backgroundAlerts else {
             return when + (yard.pushAvailable ? " Without background alerts, only while Crew is open." : " This host has no background alerts, so only while Crew is open.")
         }
+        guard yard.pushRegistered else { return when + " Background alerts aren’t set up with Apple right now, so only while Crew is open." }
         switch app.alertDetail {
         case .nothing: return when + " Alerts say what happened, not where."
         case .names: return when + " Alerts carry the mate’s name or session title through Apple."

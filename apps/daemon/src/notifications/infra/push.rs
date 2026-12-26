@@ -22,6 +22,8 @@ const APPLE: &str = "https://api.push.apple.com";
 
 const TOPIC: &str = "sh.giovani.switchyard.mobile";
 
+const TURNS: usize = 2_048;
+
 const HEARD: [&str; 6] = ["turn_started", "assistant_message", "error", "approval_request", "turn_completed", "fatal"];
 
 pub struct Push {
@@ -111,7 +113,11 @@ impl Push {
     }
 
     pub fn asked(&self, sid: &str, from_phone: bool) {
-        self.turns.lock().unwrap().entry(sid.to_string()).or_default().from_phone = from_phone;
+        let mut turns = self.turns.lock().unwrap();
+        if turns.len() >= TURNS && !turns.contains_key(sid) {
+            turns.clear();
+        }
+        turns.entry(sid.to_string()).or_default().from_phone = from_phone;
     }
 
     pub fn forget(&self, sid: &str) {
@@ -144,7 +150,7 @@ impl Push {
         }
         let news = if about.answerable { news } else { news.told_only() };
         let session = STANDARD.encode(digest::digest(&digest::SHA256, sid.as_bytes()));
-        if self.queue.try_send(Notice { devices, session, source: line(&about.name, 70), seal: crate::platform::seal::of(&news.preview), news }).is_err() {
+        if self.queue.try_send(Notice { devices, session, source: line(&about.name, 70), seal: crate::platform::seal::of(event), news }).is_err() {
             eprintln!("yardd: push queue full");
         }
     }
@@ -338,6 +344,10 @@ mod tests {
         quick(&push);
         assert!(rx.try_recv().is_err(), "the owner moved to the desktop");
         assert!(push.turns.lock().unwrap().is_empty());
+        for n in 0..=TURNS {
+            push.asked(&format!("made-up-{n}"), true);
+        }
+        assert!(push.turns.lock().unwrap().len() <= TURNS);
     }
 
     #[test]

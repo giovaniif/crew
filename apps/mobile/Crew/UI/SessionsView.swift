@@ -10,17 +10,17 @@ struct SessionRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(session.displayTitle)
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .lineLimit(1)
                     if session.pinned {
                         Image(systemName: "pin.fill")
-                            .font(.system(size: 11))
+                            .font(.caption2)
                             .foregroundStyle(.secondary)
                             .accessibilityLabel("Pinned")
                     }
                     Spacer(minLength: 4)
                     Text(shortAge(session.updated))
-                        .font(.system(size: 15))
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
@@ -38,7 +38,7 @@ struct SessionRow: View {
                         Text("· \(session.pending.count) queued").fixedSize()
                     }
                 }
-                .font(.system(size: 15))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
         }

@@ -825,7 +825,7 @@ impl App {
             .lock()
             .unwrap()
             .get(sid)
-            .is_some_and(|s| crate::sessions::approvals::asks(&s.events, request, |title| crate::platform::seal::of(title) == seal))
+            .is_some_and(|s| crate::sessions::approvals::asks(&s.events, request, |asked| crate::platform::seal::of(asked) == seal))
     }
 
     pub fn first_seen(&self, message: &str) -> bool {

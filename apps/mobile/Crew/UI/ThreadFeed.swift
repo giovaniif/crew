@@ -22,7 +22,7 @@ struct ThreadFeed: View, Equatable {
     }
 
     private var status: SessionStatus? { session?.status }
-    private var running: Bool { status == .running || status == .queued }
+    private var running: Bool { status == .running }
 
     var body: some View {
         ScrollView {
@@ -61,10 +61,10 @@ struct ThreadFeed: View, Equatable {
                 yard: yard, id: id, row: row, engine: session?.engine ?? .claude, mate: mate,
                 topFlush: index > 0 && Self.same(row, rows[index - 1]),
                 bottomFlush: index + 1 < rows.count && Self.same(row, rows[index + 1]),
-                live: index + 1 == rows.count && status == .running, turnStart: turnStart, actions: actions)
+                live: index + 1 == rows.count && running, turnStart: turnStart, actions: actions)
         }
         ForEach(conversation.outgoing) { message in
-            OutgoingBubble(message: message, retry: { yard.retry(id, message) }, discard: { yard.discard(id, message) })
+            OutgoingBubble(message: message, openAttachment: actions.openAttachment, retry: { yard.retry(id, message) }, discard: { yard.discard(id, message) })
         }
         if running, !busyLine(items, rows) {
             if let mate {
@@ -192,12 +192,13 @@ struct ThreadRowView: View {
 
 struct OutgoingBubble: View {
     let message: Outgoing
+    let openAttachment: (Attachment) -> Void
     let retry: () -> Void
     let discard: () -> Void
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            UserBubble(text: message.text, attachments: message.attachments, steered: false, openAttachment: { _ in })
+            UserBubble(text: message.text, attachments: message.attachments, steered: false, openAttachment: openAttachment)
                 .opacity(message.state == .failed ? 1 : 0.6)
             switch message.state {
             case .sent, .taken: EmptyView()
@@ -244,6 +245,7 @@ struct QuestionCard: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(approval.questions, id: \.question) { q in question(q) }
+                .disabled(approval.sending)
             if open {
                 HStack(spacing: 8) {
                     Button {
@@ -273,6 +275,7 @@ struct QuestionCard: View {
 
     @ViewBuilder private func question(_ q: ApprovalQuestion) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            if !q.header.isEmpty { Text(q.header).font(.caption.weight(.semibold)).foregroundStyle(.secondary) }
             Text(q.question).font(.callout.weight(.semibold))
             if open {
                 ForEach(q.options, id: \.label) { option in choice(q, option) }

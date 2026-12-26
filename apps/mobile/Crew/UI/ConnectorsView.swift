@@ -185,10 +185,11 @@ struct ServiceView: View {
             }
             Section {
                 ForEach(accounts) { account in row(account, service, busy: flow?.running == true) }
-                let targets = accounts.compactMap { ConnectorRules.target(service, $0) }.filter(\.signsIn)
+                let targets = accounts.compactMap { store.target(host, service, $0) }.filter(\.signsIn)
                 if targets.count > 1, flow?.running != true {
                     Button("Connect on all \(targets.count) accounts") { store.connect(host, service, targets) }
                         .font(.body.weight(.semibold))
+                        .disabled(!yard.isOnline(host))
                 }
             } header: {
                 Text("Accounts on \(yard.hostLabel(host))")
@@ -208,6 +209,7 @@ struct ServiceView: View {
         .confirmationDialog("Remove \(service.name)?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { entry in
             Button("Remove from \(entry.account.label)", role: .destructive) { store.remove(host, entry.account, entry.server.name) }
+                .disabled(!yard.isOnline(host))
         } message: { _ in
             Text("Sessions on this account lose it.")
         }
@@ -228,7 +230,7 @@ struct ServiceView: View {
 
     private func row(_ account: ConnectorAccount, _ service: ConnectorService, busy: Bool) -> some View {
         let entry = service.entry(for: account)
-        let target = ConnectorRules.target(service, account)
+        let target = store.target(host, service, account)
         let isRemoving = entry.map { store.isRemoving(host, account, $0.server.name) } ?? false
         return HStack(spacing: 12) {
             EngineMark(engine: account.mark, size: 22)
@@ -252,10 +254,10 @@ struct ServiceView: View {
         }
         .padding(.vertical, 4)
         .swipeActions(edge: .trailing) {
-            if let entry, entry.server.removable { Button("Remove", systemImage: "trash") { removing = entry }.tint(.yardBad) }
+            if let entry, entry.server.removable, yard.isOnline(host) { Button("Remove", systemImage: "trash") { removing = entry }.tint(.yardBad) }
         }
         .contextMenu {
-            if let entry, entry.server.removable { Button("Remove", systemImage: "trash", role: .destructive) { removing = entry } }
+            if let entry, entry.server.removable, yard.isOnline(host) { Button("Remove", systemImage: "trash", role: .destructive) { removing = entry } }
         }
     }
 
@@ -432,7 +434,8 @@ struct OwnServerView: View {
     @State private var account = ""
 
     private var accounts: [ConnectorAccount] { yard.connectors.accounts(host).filter { !$0.signedOut } }
-    private var problem: String? { ConnectorRules.newServerProblem(name, url) }
+    private var problem: String? { ConnectorRules.newServerProblem(name, url, onHost: picked?.engine == "crew") }
+    private var picked: ConnectorAccount? { accounts.first { $0.id == account } }
 
     var body: some View {
         NavigationStack {
@@ -450,7 +453,7 @@ struct OwnServerView: View {
                     }
                     .pickerStyle(.menu)
                 } footer: {
-                    Text(name.isEmpty ? "Any MCP server with an https address." : problem ?? "Crew adds it, then opens its sign-in page if it has one.")
+                    Text(name.isEmpty ? picked?.engine == "crew" ? "Any MCP server with an https address, or one on this host at http://localhost." : "Any MCP server with an https address." : problem ?? "Crew adds it, then opens its sign-in page if it has one.")
                 }
             }
             .crewList()
@@ -519,7 +522,7 @@ struct ConnectorAskCard: View {
                 HStack(spacing: 10) {
                     if connected {
                         Button("Allow") { allow(session, service, service.names(for: account)) }.buttonStyle(.glassProminent).disabled(saving)
-                    } else if let target = ConnectorRules.target(service, account), listing?.servers != nil {
+                    } else if let target = store.target(host, service, account) {
                         switch target.kind {
                         case .auth, .add: Button("Connect") { store.connect(host, service, [target]) }.buttonStyle(.glassProminent)
                         case .open(let url): Link("Connect on ChatGPT", destination: url).buttonStyle(.glassProminent)

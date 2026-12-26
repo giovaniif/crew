@@ -114,10 +114,16 @@ impl Turn {
     }
 }
 
+fn hidden(c: char) -> bool {
+    (c.is_control() && c != '\n' && c != '\t')
+        || matches!(c,
+            '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}'..='\u{1160}' | '\u{17b4}'..='\u{17b5}' | '\u{180b}'..='\u{180f}'
+            | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{2800}' | '\u{3164}'
+            | '\u{fe00}'..='\u{fe0f}' | '\u{feff}' | '\u{ffa0}' | '\u{fff0}'..='\u{fffb}'
+            | '\u{1bca0}'..='\u{1bca3}' | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}')
+}
+
 fn whole_command(command: &str) -> bool {
-    let hidden = |c: char| {
-        (c.is_control() && c != '\n' && c != '\t') || matches!(c, '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}')
-    };
     !command.trim().is_empty() && command.len() <= WHOLE_COMMAND && command.lines().count() <= 6 && !command.chars().any(hidden)
 }
 
@@ -259,7 +265,9 @@ mod tests {
         let ask = |title: &str| Turn::default().news(&json!({ "type": "approval_request", "kind": "command", "requestId": "r1", "title": title })).unwrap();
         let whole = ask("cargo test\n&& git push");
         assert_eq!((whole.category, whole.request.as_deref(), whole.preview.as_str()), (Some("APPROVAL"), Some("r1"), "cargo test\n&& git push"));
-        for title in ["", "echo \u{202e}hidden", "echo \u{1b}[2K", &"x".repeat(WHOLE_COMMAND + 1), "a\nb\nc\nd\ne\nf\ng"] {
+        for title in
+            ["", "echo \u{202e}hidden", "rm\u{ad} x", "ls\u{2028}rm x", "ls \u{e0041}", "echo \u{1b}[2K", &"x".repeat(WHOLE_COMMAND + 1), "a\nb\nc\nd\ne\nf\ng"]
+        {
             let part = ask(title);
             assert_eq!((part.category, part.request), (None, None), "{title:?}");
         }

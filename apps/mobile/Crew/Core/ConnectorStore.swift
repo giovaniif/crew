@@ -40,6 +40,7 @@ final class ConnectorStore {
     private var named: [String: [NamedAccount]] = [:]
     private var engines: [String: JSON] = [:]
     @ObservationIgnored private var wanted: [String: Set<String>] = [:]
+    @ObservationIgnored private var unsure: Set<String> = []
     @ObservationIgnored var send: ((JSON) -> Void)?
     @ObservationIgnored var onConnected: ((_ host: String, _ flow: ConnectorFlow) -> Void)?
 
@@ -47,6 +48,10 @@ final class ConnectorStore {
     func flow(_ host: String, _ service: String) -> ConnectorFlow? { flows[key(host, service)] }
     func listing(_ host: String, _ account: ConnectorAccount) -> Listing? { listings[key(host, account.id)] }
     func servers(_ host: String, _ account: String) -> [ConnectorServer] { listings[key(host, account)]?.servers ?? [] }
+    func knows(_ host: String, _ engine: Engine, account: String) -> Bool {
+        account == "default" || (named[host] ?? []).contains { $0.id == account && $0.engine == engine.rawValue }
+    }
+
     func knowsEngines(_ host: String) -> Bool { engines[host] != nil }
 
     func accounts(_ host: String) -> [ConnectorAccount] {
@@ -79,6 +84,10 @@ final class ConnectorStore {
             + ConnectorRules.catalog.map { ConnectorService(id: $0.id, name: $0.name, known: $0) }
             + flows.filter { $0.key.hasPrefix(host + "\n") }.map(\.value.service)
         return listed + extra.filter { seen.insert($0.id).inserted }
+    }
+
+    func target(_ host: String, _ service: ConnectorService, _ account: ConnectorAccount) -> ConnectorTarget? {
+        listing(host, account)?.servers == nil ? nil : ConnectorRules.target(service, account)
     }
 
     func service(_ host: String, named name: String, for account: ConnectorAccount) -> ConnectorService {
@@ -119,7 +128,7 @@ final class ConnectorStore {
     func paste(_ host: String, _ service: String, _ address: String) {
         guard let flow = flow(host, service), flow.running else { return }
         flows[key(host, service)]?.step = .finishing
-        ask(host, "mcp.callback", flow.target.account, ["server": .string(flow.target.server), "url": .string(address)])
+        ask(host, "mcp.callback", flow.target.account, ["server": .string(flow.target.server), "url": .string(address), "ref": .string(key(host, service))])
     }
 
     func reconnect(_ host: String, _ account: ConnectorAccount, _ server: String) {
@@ -131,7 +140,7 @@ final class ConnectorStore {
         let id = serverKey(host, account.id, server)
         removing.insert(id)
         problems[id] = nil
-        ask(host, "mcp.remove", account, ["server": .string(server)])
+        ask(host, "mcp.remove", account, ["server": .string(server), "ref": .string(id)])
     }
 
     func isRemoving(_ host: String, _ account: ConnectorAccount, _ server: String) -> Bool { removing.contains(serverKey(host, account.id, server)) }
@@ -143,7 +152,7 @@ final class ConnectorStore {
         guard let flow = flow(host, service) else { return }
         if case .add(let url) = flow.target.kind {
             flows[key(host, service)]?.step = .adding
-            ask(host, "mcp.add", flow.target.account, ["name": .string(flow.target.server), "url": .string(url)])
+            ask(host, "mcp.add", flow.target.account, ["name": .string(flow.target.server), "url": .string(url), "ref": .string(key(host, service))])
         } else {
             authorize(host, service)
         }
@@ -152,7 +161,7 @@ final class ConnectorStore {
     private func authorize(_ host: String, _ service: String) {
         guard let target = flow(host, service)?.target else { return }
         flows[key(host, service)]?.step = .preparing
-        ask(host, "mcp.auth", target.account, ["server": .string(target.server)])
+        ask(host, "mcp.auth", target.account, ["server": .string(target.server), "ref": .string(key(host, service))])
     }
 
     private func finishTarget(_ id: String) {
@@ -214,6 +223,7 @@ final class ConnectorStore {
         case "mcp":
             let id = key(host, account(of: msg))
             listings[id] = Listing(servers: msg["servers"].array?.compactMap(ConnectorServer.init), error: msg["error"].string)
+            settleAdds(host, account(of: msg), listings[id]?.servers)
             finishConnected(host, account(of: msg))
             next(host)
         case "mcp.auth": authChanged(host, msg)
@@ -233,7 +243,10 @@ final class ConnectorStore {
     private func resume(_ host: String) {
         for (id, flow) in flows where flow.running && id.hasPrefix(host + "\n") {
             switch flow.step {
-            case .adding, .preparing: begin(host, flow.service.id)
+            case .adding:
+                unsure.insert(id)
+                check(host, [flow.target.account], again: true)
+            case .preparing: begin(host, flow.service.id)
             default: check(host, [flow.target.account], again: true)
             }
         }
@@ -241,6 +254,23 @@ final class ConnectorStore {
 
     private func running(_ host: String, _ account: String, _ server: String) -> String? {
         flows.first { $0.key.hasPrefix(host + "\n") && $0.value.running && $0.value.target.account.id == account && $0.value.target.server == server }?.key
+    }
+
+    private func settleAdds(_ host: String, _ account: String, _ servers: [ConnectorServer]?) {
+        for id in unsure where id.hasPrefix(host + "\n") {
+            guard let flow = flows[id], flow.step == .adding else { unsure.remove(id); continue }
+            guard flow.target.account.id == account else { continue }
+            unsure.remove(id)
+            if let found = servers?.first(where: { $0.name == flow.target.server }) { added(id, connected: found.status == .connected) }
+            else { begin(host, flow.service.id) }
+        }
+    }
+
+    private func added(_ id: String, connected: Bool = false) {
+        guard var flow = flows[id], let host = id.split(separator: "\n", maxSplits: 1).first.map(String.init) else { return }
+        flow.targets[flow.at].kind = .auth
+        flows[id] = flow
+        if connected { finishTarget(id) } else { authorize(host, flow.service.id) }
     }
 
     private func finishConnected(_ host: String, _ account: String) {
@@ -270,8 +300,8 @@ final class ConnectorStore {
         let error = msg["state"].text == "failed" ? ConnectorRules.shortError(msg["error"].string ?? "The change failed.") : nil
         if removing.remove(serverKey(host, account, server)) != nil {
             problems[serverKey(host, account, server)] = error
-        } else if let id = running(host, account, server), case .adding = flows[id]?.step, let service = flows[id]?.service.id {
-            if let error { flows[id]?.step = .failed(error) } else { authorize(host, service) }
+        } else if let id = running(host, account, server), case .adding = flows[id]?.step {
+            if let error { flows[id]?.step = .failed(error) } else { added(id) }
         }
     }
 
@@ -280,6 +310,10 @@ final class ConnectorStore {
         guard op.hasPrefix("mcp.") else { return false }
         let why = ConnectorRules.shortError(msg["message"].string ?? "The host refused that.")
         if op == "mcp.status" || op == "mcp.reconnect" {
+            for id in unsure where id.hasPrefix(host + "\n") && (msg["engine"].isNull || flows[id]?.target.account.id == account(of: msg)) {
+                unsure.remove(id)
+                if flows[id]?.step == .adding { flows[id]?.step = .failed(why) }
+            }
             if msg["engine"].string != nil {
                 let id = key(host, account(of: msg))
                 listings[id] = Listing(servers: listings[id]?.servers, error: why)
@@ -292,11 +326,12 @@ final class ConnectorStore {
             return true
         }
         if op == "mcp.remove" {
-            for id in removing where id.hasPrefix(host + "\n") { problems[id] = why }
-            removing = removing.filter { !$0.hasPrefix(host + "\n") }
+            let refused = msg["ref"].string.map { [$0] } ?? removing.filter { $0.hasPrefix(host + "\n") }
+            for id in refused where removing.remove(id) != nil { problems[id] = why }
             return true
         }
-        guard let id = flows.first(where: { $0.key.hasPrefix(host + "\n") && $0.value.running })?.key else { return false }
+        let named = msg["ref"].string.flatMap { flows[$0]?.running == true ? $0 : nil }
+        guard let id = named ?? (msg["ref"].isNull ? flows.first { $0.key.hasPrefix(host + "\n") && $0.value.running }?.key : nil) else { return msg["ref"].string != nil }
         flows[id]?.step = .failed(why)
         return true
     }

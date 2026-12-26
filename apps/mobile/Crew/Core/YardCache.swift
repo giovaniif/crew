@@ -13,7 +13,17 @@ final class DiskCache: YardCache, @unchecked Sendable {
     private var cleared = false
 
     init(host: URL, root: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]) {
-        folder = root.appendingPathComponent("hosts", isDirectory: true).appendingPathComponent(Self.fileName(host.absoluteString), isDirectory: true)
+        folder = Self.folders(host.absoluteString).reduce(root.appendingPathComponent("hosts", isDirectory: true)) { $0.appendingPathComponent($1, isDirectory: true) }
+    }
+
+    static func folders(_ host: String) -> [String] {
+        var rest = Substring(host.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")
+        var parts: [String] = []
+        while !rest.isEmpty {
+            parts.append(String(rest.prefix(200)))
+            rest = rest.dropFirst(200)
+        }
+        return parts
     }
 
     static func fileName(_ text: String) -> String {

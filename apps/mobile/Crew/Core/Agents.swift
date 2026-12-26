@@ -68,7 +68,8 @@ extension Yard {
     func agentOf(_ s: SessionMeta) -> AgentInfo? {
         guard !agents.isEmpty else { return nil }
         let own = s.isRemote ? nil : s.agent
-        return (own ?? agentByChat[s.id] ?? slack.agentBySession[s.id]).flatMap { agentByID[$0] }
+        let chatting = agentByChat[s.id].flatMap { id in s.isRemote || agentByID[id]?.chat == s.id ? id : nil }
+        return (own ?? chatting ?? slack.agentBySession[s.id]).flatMap { agentByID[$0] }
     }
 
     func isAttached(_ host: String) -> Bool { host == "local" || hosts.contains { $0.id == host && $0.connected } }

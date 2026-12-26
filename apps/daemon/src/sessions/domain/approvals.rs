@@ -19,14 +19,14 @@ pub struct Wait {
     pub entry: Value,
 }
 
-pub fn asks(events: &[Value], request: &str, shown: impl Fn(&str) -> bool) -> bool {
+pub fn asks(events: &[Value], request: &str, shown: impl Fn(&Value) -> bool) -> bool {
     let ended = ["turn_started", "turn_completed", "fatal"];
     events
         .iter()
         .rev()
         .take_while(|e| !e["type"].as_str().is_some_and(|kind| ended.contains(&kind)))
         .find(|e| e["requestId"] == request)
-        .is_some_and(|e| e["type"] == "approval_request" && e["title"].as_str().is_some_and(shown))
+        .is_some_and(|e| e["type"] == "approval_request" && shown(e))
 }
 
 pub fn ago(ms: u64) -> String {
@@ -48,7 +48,7 @@ mod tests {
     #[test]
     fn only_the_request_that_was_shown_can_be_answered() {
         let ask = |id: &str, title: &str| json!({ "type": "approval_request", "requestId": id, "title": title });
-        let asked = |events: &[Value]| asks(events, "codex-3", |title| title == "ls");
+        let asked = |events: &[Value]| asks(events, "codex-3", |asked| asked["title"] == "ls");
         assert!(asked(&[ask("codex-3", "ls"), json!({ "type": "tool_started" })]));
         assert!(!asked(&[ask("codex-3", "ls"), json!({ "type": "approval_resolved", "requestId": "codex-3" })]));
         assert!(!asked(&[ask("codex-3", "rm -rf /")]), "a restarted engine counts from one again");

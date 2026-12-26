@@ -244,7 +244,7 @@ struct AgentFormView: View {
         }
     }
 
-    private var account: String { existing.flatMap { $0.engine == choice.engine && $0.host == host ? $0.account : nil } ?? "default" }
+    private var account: String { existing.flatMap { $0.engine == choice.engine && ($0.host == host || yard.connectors.knows(host, $0.engine, account: $0.account)) ? $0.account : nil } ?? "default" }
 
     private var whereNote: String {
         var note = cwd.isEmpty ? "It works in a folder of its own on \(yard.hostLabel(host))." : "It works in \(tildePath(cwd, home: yard.home[host])), one writer at a time."

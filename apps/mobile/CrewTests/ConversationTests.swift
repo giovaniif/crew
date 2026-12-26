@@ -188,6 +188,47 @@ final class ConversationTests: XCTestCase {
         XCTAssertEqual(yard.conversation("s1").outgoing.map(\.state), [.failed])
     }
 
+    func testAnOldMessageOutsideTheNewPageDoesNotHideWhatArrived() {
+        let (yard, t) = connected()
+        yard.view("s1")
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e1", "startSeq": 0, "events": [said("yes"), said("a"), said("b")]])
+        yard.sendMessage("s1", text: "yes")
+        t.onClosed?("gone")
+        t.say(home)
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e2", "startSeq": 2, "events": [said("b"), said("yes")]])
+        XCTAssertTrue(yard.conversation("s1").outgoing.isEmpty)
+    }
+
+    func testAnAttachmentSentAloneIsRecognised() {
+        let (yard, t) = connected()
+        yard.view("s1")
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e1", "startSeq": 0, "events": []])
+        let photo = { (id: String) in Attachment(["id": .string(id), "name": "x.png", "mime": "image/png"])! }
+        yard.sendMessage("s1", text: "", attachments: [photo("a1")])
+        yard.sendMessage("s1", text: "", attachments: [photo("a2")])
+        t.say(["op": "event", "sessionId": "s1", "seq": 0, "event": ["type": "user_message", "text": "look", "attachments": [["id": "a1", "name": "x.png", "mime": "image/png"]]]])
+        XCTAssertEqual(yard.conversation("s1").outgoing.map { $0.attachments.map(\.id) }, [["a2"]])
+    }
+
+    func testARemovedMessageStaysRemoved() throws {
+        let cache = MemoryCache()
+        let (yard, t) = connected(cache: cache)
+        t.onClosed?("gone")
+        yard.sendMessage("s2", text: "never mind")
+        yard.saveNow()
+        yard.discard("s2", try XCTUnwrap(yard.conversation("s2").outgoing.first))
+        yard.saveNow()
+        let again = Yard(host: url, transport: FakeTransport(), cache: cache)
+        again.start()
+        XCTAssertTrue(again.conversation("s2").outgoing.isEmpty)
+    }
+
+    func testLongHostAddressesDoNotShareAFolder() {
+        let tail = String(repeating: "a", count: 230) + ".test"
+        XCTAssertNotEqual(DiskCache.folders("https://one." + tail), DiskCache.folders("https://two." + tail))
+        XCTAssertTrue(DiskCache.folders("https://one." + tail).allSatisfy { $0.count <= 200 })
+    }
+
     func testAMessageQueuedBeforeADropIsNotOfferedAgain() {
         let (yard, t) = connected()
         yard.view("s1")
@@ -287,6 +328,22 @@ final class ConversationTests: XCTestCase {
         await load
         XCTAssertEqual(yard.feed.archived.map(\.id), ["old"])
         XCTAssertEqual(yard.sessionTabSessions.map(\.id), ["s1", "s2"])
+    }
+
+    func testAnArchiveThatDidNotLoadCanBeAskedForAgain() async throws {
+        let (yard, t) = connected()
+        async let load: Void = yard.loadArchived()
+        try await Task.sleep(for: .milliseconds(30))
+        t.say(["op": "error", "for": "session.archived", "ref": t.sent.last?["ref"] ?? .null, "message": "busy"])
+        await load
+        XCTAssertTrue(yard.archivedFailed)
+        XCTAssertFalse(yard.archivedLoaded)
+    }
+
+    func testAMatesOldLocalChatStaysAmongTheSessions() {
+        let (yard, t) = connected()
+        t.say(["op": "agents", "agents": [["id": "m1", "name": "Rev", "chat": "s2", "previous": ["s1"]]]])
+        XCTAssertEqual(yard.sessionTabSessions.map(\.id), ["s1"])
     }
 
     func testAQuestionIsAnsweredWithWords() throws {

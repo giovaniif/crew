@@ -160,12 +160,13 @@ struct MatesHomeView: View {
         @Bindable var app = app
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let sessions = yard.sessionTabSessions.filter { search.isEmpty || FeedItem.session($0).matches(search) }
-        let archived = search.isEmpty ? [] : Array(yard.feed.archived.filter { FeedItem.session($0).matches(search) }.prefix(60))
-        let looking = !search.isEmpty && yard.light && !yard.archivedLoaded && yard.archivedCount > 0 && yard.link == .online
+        let archived = search.isEmpty ? [] : yard.feed.archived.filter { FeedItem.session($0).matches(search) }
+        let looking = !search.isEmpty && yard.light && !yard.archivedLoaded && !yard.archivedFailed && yard.archivedCount > 0 && yard.link == .online
+        let missing = !search.isEmpty && yard.archivedFailed
         return List(selection: $app.selection) {
             title("Sessions")
             offlineRow
-            if sessions.isEmpty && archived.isEmpty && !looking {
+            if sessions.isEmpty && archived.isEmpty && !looking && !missing {
                 ContentUnavailableView(
                     search.isEmpty ? "No sessions" : "No sessions found",
                     systemImage: "bubble.left.and.bubble.right",
@@ -177,6 +178,14 @@ struct MatesHomeView: View {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text("Searching \(yard.archivedCount) archived…").foregroundStyle(.secondary)
+                }
+                .listRowSeparator(.hidden)
+            }
+            if missing {
+                HStack {
+                    Text("Some archived sessions didn’t load.").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Try again") { Task { await yard.loadArchived() } }
                 }
                 .listRowSeparator(.hidden)
             }

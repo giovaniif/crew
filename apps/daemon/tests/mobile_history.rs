@@ -108,6 +108,11 @@ async fn a_phone_asks_for_archived_sessions_and_full_output() {
     let from = phone.mark();
     phone.send(json!({ "op": "tool.output", "ref": "r2", "sessionId": sid, "itemId": "gone" })).await;
     assert_eq!(phone.wait_error(from, "tool.output").await, "this output is no longer here");
+    let ran = c.create(&sb.folder("proj"), "[tail] TEST-run", json!({})).await;
+    let item = c.wait_event(&ran, "tool_completed", 0).await["itemId"].clone();
+    phone.send(json!({ "op": "tool.output", "ref": "r3", "sessionId": ran, "itemId": item })).await;
+    let whole = phone.wait_for("output", |m| m["op"] == "tool.output").await;
+    assert_eq!((whole["ref"].clone(), whole["output"].clone()), (json!("r3"), json!("tail\n")));
 }
 
 #[tokio::test]
@@ -157,15 +162,21 @@ async fn an_old_alert_cannot_allow_another_command() {
     let ask = c.wait_event(&sid, "approval_request", 0).await;
     let mut phone = d.phone().await;
     let answer = |seal: String, r: &str| json!({ "op": "session.approve", "sessionId": sid, "requestId": ask["requestId"], "decision": "allow", "seal": seal, "ref": r });
-    phone.send(answer(seal("another command"), "a")).await;
-    let refused = phone.wait_after(0, "refusal", |m| m["ref"] == "a").await;
-    assert!(refused["message"].as_str().unwrap().contains("no longer waiting"), "{refused}");
-    phone.send(answer(seal(ask["title"].as_str().unwrap()), "b")).await;
+    let (title, at) = (ask["title"].as_str().unwrap(), ask["at"].as_u64().unwrap());
+    let id = ask["requestId"].as_str().unwrap();
+    for (n, old) in [seal(id, at, "another command"), seal(id, at - 1, title)].into_iter().enumerate() {
+        let r = format!("old{n}");
+        phone.send(answer(old, &r)).await;
+        let refused = phone.wait_after(0, "refusal", |m| m["ref"] == r).await;
+        assert!(refused["message"].as_str().unwrap().contains("no longer waiting"), "{refused}");
+    }
+    phone.send(answer(seal(id, at, title), "b")).await;
     assert_eq!(phone.wait_after(0, "confirmation", |m| m["ref"] == "b").await["op"], "session.took");
     c.wait_event(&sid, "approval_resolved", 0).await;
 }
 
-fn seal(text: &str) -> String {
+fn seal(request: &str, at: u64, command: &str) -> String {
     use base64::Engine;
+    let text = format!("{request}\n{at}\n{command}");
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(ring::digest::digest(&ring::digest::SHA256, text.as_bytes()))
 }

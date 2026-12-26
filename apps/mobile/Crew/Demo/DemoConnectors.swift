@@ -30,7 +30,10 @@ final class DemoConnectors {
             deliver(0.1, ["op": "engines", "engines": [
                 "claude": ready, "codex": ready, "opencode": ready, "gemini": ready, "grok": ["installed": false, "loggedIn": false],
             ], "accounts": [:]])
-        case "mcp.status", "mcp.reconnect":
+        case "mcp.reconnect":
+            set(engine, server, ["name": .string(server), "status": "connected", "source": engine == "codex" ? "config" : "user", "tools": 6])
+            deliver(0.6, listing(engine))
+        case "mcp.status":
             deliver(0.3, listing(engine))
         case "mcp.add":
             set(engine, server, ["name": .string(server), "status": "needs-auth", "source": engine == "codex" ? "config" : "user", "tools": 0])

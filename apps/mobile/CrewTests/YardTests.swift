@@ -218,6 +218,7 @@ final class YardTests: XCTestCase {
         XCTAssertEqual(t.sent.last?["showText"].bool, false)
         yard.registerPush("device", detail: .preview)
         XCTAssertEqual(t.sent.last?["showText"].bool, true)
+        XCTAssertEqual(t.sent.last?["showNames"].bool, true)
         XCTAssertFalse(yard.pushRegistered)
         t.say(["op": "mobile.push", "enabled": true])
         XCTAssertTrue(yard.pushRegistered)

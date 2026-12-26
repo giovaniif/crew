@@ -93,6 +93,11 @@ enum MarkdownCache {
         return cache
     }
 
+    static func clear() {
+        parsed.removeAllObjects()
+        styled.removeAllObjects()
+    }
+
     static func blocks(_ text: String) -> [MarkdownBlock] {
         let key = text as NSString
         if let known = parsed.object(forKey: key) { return known.value }

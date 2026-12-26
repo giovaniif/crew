@@ -55,6 +55,9 @@ final class ConnectorTests: XCTestCase {
         XCTAssertNotNil(ConnectorRules.newServerProblem("my server", "https://mcp.example.com"))
         XCTAssertNotNil(ConnectorRules.newServerProblem("crew", "https://mcp.example.com"))
         XCTAssertNotNil(ConnectorRules.newServerProblem("x", "http://mcp.example.com"))
+        XCTAssertNotNil(ConnectorRules.newServerProblem("x", "http://127.0.0.1:8080/mcp"))
+        XCTAssertNil(ConnectorRules.newServerProblem("x", "http://127.0.0.1:8080/mcp", onHost: true))
+        XCTAssertNotNil(ConnectorRules.newServerProblem("x", "http://10.0.0.5:8080/mcp", onHost: true))
         XCTAssertNil(ConnectorRules.webPage("javascript:alert(1)"))
     }
 
@@ -108,6 +111,49 @@ final class ConnectorTests: XCTestCase {
         XCTAssertEqual(store.flow("local", "linear")?.step, .failed("already there"))
         store.again("local", "linear")
         XCTAssertEqual(ops(t).filter { $0 == "mcp.add" }.count, 2)
+    }
+
+    func testAfterTheAddWorkedOnlyTheSignInIsTriedAgain() throws {
+        let (yard, t) = connected()
+        let store = yard.connectors
+        let service = ConnectorService(named: "Linear")
+        store.connect("local", service, [try XCTUnwrap(ConnectorRules.target(service, claude))])
+        t.say(["op": "mcp.change", "engine": "claude", "account": "default", "name": "linear", "state": "done"])
+        t.say(["op": "mcp.auth", "engine": "claude", "account": "default", "server": "linear", "state": "failed", "error": "closed"])
+        store.again("local", "linear")
+        XCTAssertEqual(ops(t).filter { $0.hasPrefix("mcp.") }, ["mcp.add", "mcp.auth", "mcp.auth"])
+    }
+
+    func testAnAddCutShortIsCheckedBeforeItIsRepeated() throws {
+        for (servers, next) in [([["name": "linear", "status": "needs-auth"]], "mcp.auth"), ([], "mcp.add")] as [([JSON], String)] {
+            let (yard, t) = connected()
+            let service = ConnectorService(named: "Linear")
+            yard.connectors.connect("local", service, [try XCTUnwrap(ConnectorRules.target(service, claude))])
+            t.onClosed?("gone")
+            t.sent = []
+            t.say(["op": "snapshot"])
+            XCTAssertFalse(ops(t).contains("mcp.add"))
+            t.say(["op": "mcp", "engine": "claude", "account": "default", "servers": .array(servers)])
+            XCTAssertEqual(ops(t).last, next)
+        }
+    }
+
+    func testARefusalReachesTheConnectorItIsAbout() throws {
+        let (yard, t) = connected()
+        let store = yard.connectors
+        for name in ["Linear", "Sentry"] {
+            let service = ConnectorService(named: name)
+            store.connect("local", service, [try XCTUnwrap(ConnectorRules.target(service, claude))])
+        }
+        let ref = try XCTUnwrap(t.sent.last?["ref"])
+        t.say(["op": "error", "for": "mcp.add", "ref": ref, "message": "no"])
+        XCTAssertEqual(store.flow("local", "linear")?.step, .adding)
+        XCTAssertEqual(store.flow("local", "sentry")?.step, .failed("no"))
+        store.remove("local", claude, "one")
+        store.remove("local", claude, "two")
+        t.say(["op": "error", "for": "mcp.remove", "ref": t.sent.last?["ref"] ?? .null, "message": "no"])
+        XCTAssertTrue(store.isRemoving("local", claude, "one"))
+        XCTAssertFalse(store.isRemoving("local", claude, "two"))
     }
 
     func testComingBackFromTheBrowserNoticesTheConnection() throws {

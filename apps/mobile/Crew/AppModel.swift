@@ -172,7 +172,12 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "backgroundAlerts." + value)
         UserDefaults.standard.removeObject(forKey: "hideAlertNames." + value)
         UserDefaults.standard.removeObject(forKey: "alertDetail." + value)
-        if let url = URL(string: value), url != yard?.host { DiskCache(host: url).clear() }
+        MarkdownCache.clear()
+        if value == yard?.host.absoluteString {
+            disconnect()
+            showConnect = false
+        } else if let url = URL(string: value) { DiskCache(host: url).clear() }
+        if UserDefaults.standard.string(forKey: "selectedHost") == value { UserDefaults.standard.removeObject(forKey: "selectedHost") }
         recent.removeAll { $0 == value }
         UserDefaults.standard.set(recent, forKey: "hosts")
     }
@@ -185,6 +190,7 @@ final class AppModel {
             UIApplication.shared.unregisterForRemoteNotifications()
         }
         yard?.stop(forgetting: true)
+        MarkdownCache.clear()
         yard = nil
         selection = nil
         homeTab = .mates

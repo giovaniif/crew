@@ -218,7 +218,7 @@ final class HomeFeedUITests: XCTestCase {
         let notify = app.switches["Notify me"]
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
         for _ in 0..<4 where !notify.isHittable { app.swipeUp() }
-        notify.switches.firstMatch.exists ? notify.switches.firstMatch.tap() : notify.tap()
+        if notify.value as? String != "1" { notify.switches.firstMatch.exists ? notify.switches.firstMatch.tap() : notify.tap() }
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
         if allow.waitForExistence(timeout: 8) { allow.tap() }
         XCTAssertTrue(app.staticTexts["Alerts show"].waitForExistence(timeout: 8), app.debugDescription)

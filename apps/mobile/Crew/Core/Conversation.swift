@@ -28,7 +28,10 @@ struct Outgoing: Identifiable, Equatable, Sendable {
         return ["id": .string(id), "text": .string(text), "attachments": .array(attachments.map(\.json)), "after": after.map { .number(Double($0)) } ?? .null, "waiting": .bool(state == .waiting)]
     }
 
-    func isPart(of message: String) -> Bool { !text.isEmpty && "\n\n\(message)\n\n".contains("\n\n\(text)\n\n") }
+    func isPart(of message: String, files: Set<String> = []) -> Bool {
+        if text.isEmpty { return !attachments.isEmpty && attachments.allSatisfy { files.contains($0.id) } }
+        return "\n\n\(message)\n\n".contains("\n\n\(text)\n\n")
+    }
 }
 
 @MainActor
@@ -85,10 +88,10 @@ final class Conversation {
     }
 
     func replacePage(_ events: [JSON], start: Int) {
-        let known = state.next == nil ? nil : Self.said(state.log)
+        let known = state.next == nil ? nil : Self.said(state.log.dropFirst(max(0, start - state.start)))
         state.history(events, start: start)
         guard !outgoing.isEmpty else { return }
-        var fresh = Self.said(events)
+        var fresh = Self.said(events[...])
         if let known {
             for (text, count) in known { fresh[text, default: 0] -= count }
         } else {
@@ -100,21 +103,23 @@ final class Conversation {
         for i in outgoing.indices { outgoing[i].after = state.next }
     }
 
-    private static func said(_ events: [JSON]) -> [String: Int] {
+    private static func said(_ events: ArraySlice<JSON>) -> [String: Int] {
         Dictionary(events.filter { $0["type"].string == "user_message" }.map { ($0["text"].text, 1) }, uniquingKeysWith: +)
     }
 
-    func arrived(_ text: String, seq: Int) { drop(text) { $0.after.map { $0 <= seq } ?? true } }
+    func arrived(_ message: JSON, seq: Int) {
+        drop(message["text"].text, files: Set(message["attachments"].list.compactMap { $0["id"].string })) { $0.after.map { $0 <= seq } ?? true }
+    }
 
-    func queued(_ text: String) { drop(text) { _ in true } }
+    func queued(_ message: PendingMessage) { drop(message.text, files: Set(message.attachments.map(\.id))) { _ in true } }
 
-    private func drop(_ text: String, where fits: (Outgoing) -> Bool) {
+    private func drop(_ text: String, files: Set<String> = [], where fits: (Outgoing) -> Bool) {
         guard !outgoing.isEmpty else { return }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let i = outgoing.firstIndex(where: { $0.state != .waiting && $0.text == text && fits($0) }) {
+        if let i = outgoing.firstIndex(where: { $0.state != .waiting && !$0.text.isEmpty && $0.text == text && fits($0) }) {
             outgoing.remove(at: i)
-        } else if outgoing.contains(where: { $0.state != .waiting && $0.isPart(of: text) && fits($0) }) {
-            outgoing.removeAll { $0.state != .waiting && $0.isPart(of: text) && fits($0) }
+        } else if outgoing.contains(where: { $0.state != .waiting && $0.isPart(of: text, files: files) && fits($0) }) {
+            outgoing.removeAll { $0.state != .waiting && $0.isPart(of: text, files: files) && fits($0) }
         }
     }
 

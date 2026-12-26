@@ -79,8 +79,9 @@ and a phone on an older yardd falls back to it (`snapshot.light` says which).
 - Events arrive only for a session the phone follows (`session.open` with
   `follow: true`, until `session.unfollow`). Session status still arrives for all.
 - `session.open` with `brief: true` answers one page (`sessions/domain/history.rs`):
-  up to `recentTurns` whole turns, stopping at 384 KB, streamed deltas folded into
-  the message they became, tool outputs cut at 1,000 bytes with `clipped: true`.
+  up to `recentTurns` whole turns, stopping at 384 KB (the newest turn always comes
+  whole, however big), streamed deltas folded into the message they became, tool
+  outputs cut at 1,000 bytes with `clipped: true`.
   `tool.output { sessionId, seq, itemId }` returns a whole output when asked.
 - Every page carries `startSeq`, the index of its first event in the log, and
   `epoch`, which changes when yardd restarts. The phone keeps its last pages on
@@ -484,7 +485,7 @@ Scheduled work, built into yardd (`apps/daemon/src/automations/*/automations.rs`
 - `notify { title, body?, sessionId?, url? }` is the way for an agent or script to reach the owner. yardd checks it (a title; `url` only http or https), clips the text, and broadcasts `{ op: "notify", ... }` to every connected window, which shows it under the same setting. A note that names no session shows even in a focused window. The sender gets `notify.sent { windows }`, the number of connected clients counting itself, so a caller can tell that nobody was there. `tools/verify/yv notify` sends it to the live yardd; an older yardd answers `unknown op`. A session on a remote host is routed to that host like any session op, and its `notify` comes back through the hub with the id prefixed.
 - **Phone alerts** (`notifications/domain/push.rs`). An alert says what happened: wants to run a command, wants to edit files, has a question, reply ready, couldn’t finish, stopped unexpectedly. How much more is each phone's choice (**Alerts show**): nothing else, the mate or session name (the default), or also the start of the reply, command, question or error. Apple relays whatever is shown, so the last is opt-in.
   - A finished turn is told when it took at least a minute, or when the owner last wrote in that session from a phone. An automation's run and an answer to somebody else on Slack are told only when they fail or need him. A newer alert of a session replaces its older one.
-  - Reply works from any finished or failed alert. Allow once and Deny appear only when the alert shows the whole command: at most 700 bytes and six lines, no hidden or control characters. Both need the phone unlocked. Engines reuse request ids after a restart, so the alert also carries a `seal`, a hash of the command it showed, and `session.approve` with one refuses any other request. A remote host on an older yardd gets alerts without buttons. An alert without a network says that the answer did not go through.
+  - Reply works from a **Reply ready** or **Couldn’t finish** alert. Allow once and Deny appear only when the alert shows the whole command: at most 700 bytes and six lines, no control characters and none that Unicode draws as nothing. Both need the phone unlocked. Engines reuse request ids after a restart, so the alert also carries a `seal`, a hash of the request id, its time and the command it showed, and `session.approve` with one refuses any other request. A remote host on an older yardd gets alerts without buttons. An alert without a network says that the answer did not go through.
 - Not covered: the real browser prompt and OS banner (the feature map replaces `window.Notification` with a recorder), and the desktop app, which cannot run in CI.
 
 ## Approvals

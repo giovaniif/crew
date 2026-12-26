@@ -240,9 +240,10 @@ enum ConnectorRules {
         }
     }
 
-    static func newServerProblem(_ name: String, _ url: String) -> String? {
+    static func newServerProblem(_ name: String, _ url: String, onHost: Bool = false) -> String? {
         if name.wholeMatch(of: #/[A-Za-z0-9][A-Za-z0-9_-]{0,39}/#) == nil { return "Name it with letters, digits, - or _ (up to 40)." }
         if name.lowercased() == "crew" { return "That name is taken by Crew's own tools." }
+        if onHost, url.count <= 300, url.wholeMatch(of: #/http:\/\/(127\.0\.0\.1|localhost|\[::1\]):\d+([\/?#]\S*)?/#) != nil { return nil }
         if url.count > 300 || url.wholeMatch(of: #/https:\/\/[A-Za-z0-9.:-]+([\/?#]\S*)?/#) == nil { return "The address must be a full https:// URL." }
         return nil
     }

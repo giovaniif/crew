@@ -105,8 +105,8 @@ yv drive hosts --steps '[{"expect":"role:status","text":"iPhone · last seen"},{
 Viewports: none
 A simulated APNs receiver checks the session hash, the three levels of detail,
 questions, approvals, completion, failure and invalid tokens. Short turns, other
-people's turns and automation runs stay quiet, and only a command shown whole can
-be allowed from its alert.
+people's turns and automation runs that finish well stay quiet; failures and
+requests still alert. Only a command shown whole can be allowed from its alert.
 
 ```sh
 CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::

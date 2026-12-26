@@ -19,6 +19,7 @@ final class Yard {
     private var archivedCounts: [String: Int] = [:]
     var archivedCount: Int { archivedCounts.values.reduce(0, +) }
     private(set) var archivedLoaded = false
+    private(set) var archivedFailed = false
     private(set) var pushAvailable = false
     private(set) var pushRegistered = false
     var pushID: String {
@@ -307,7 +308,7 @@ final class Yard {
             let archived = msg["light"]["archived"].int
             if archived == nil { currentHosts.remove(hostId) } else { currentHosts.insert(hostId) }
             archivedCounts[hostId] = archived ?? 0
-            if (archived ?? 0) > 0 { archivedLoaded = false }
+            if (archived ?? 0) > 0 { archivedLoaded = false; archivedFailed = false }
             var next = sessions.filter { $0.value.host != hostId || (archived ?? 0) > 0 && viewing[$0.key] != nil }
             let kept = Set(next.filter { $0.value.host == hostId }.keys)
             for var s in msg["sessions"].list.compactMap(SessionMeta.init) {
@@ -415,6 +416,7 @@ final class Yard {
         for s in msg["sessions"].list.compactMap(SessionMeta.init) { next[s.id] = s }
         sessions = next
         archivedLoaded = false
+        archivedFailed = false
         lastSnapshot = msg
         rawSessions = rawSessions.filter { next[$0.key]?.host != "local" && next[$0.key] != nil }
         remember(msg["sessions"].list, host: nil)
@@ -458,7 +460,7 @@ final class Yard {
             conversation.asking = false
             if let session = sessions[id] { conversation.readAt = session.updatedAt }
             if let since = msg["since"].int {
-                for (i, event) in events.enumerated() where event["type"].string == "user_message" { conversation.arrived(event["text"].text, seq: since + i) }
+                for (i, event) in events.enumerated() where event["type"].string == "user_message" { conversation.arrived(event, seq: since + i) }
             }
             conversation.dropTaken()
             conversation.failSent(before: connection)
@@ -503,7 +505,7 @@ final class Yard {
 
     private func settle(_ id: String, _ conversation: Conversation, _ event: JSON, _ seq: Int) {
         switch event["type"].string {
-        case "user_message": conversation.arrived(event["text"].text, seq: seq)
+        case "user_message": conversation.arrived(event, seq: seq)
         case "turn_completed":
             conversation.dropTaken()
             unsaved.insert(id)
@@ -596,11 +598,13 @@ final class Yard {
 
     func loadArchived() async {
         guard light, link == .online else { return }
-        for host in launchHosts {
+        archivedFailed = false
+        var complete = true
+        for host in launchHosts where currentHosts.contains(host) {
             var msg: [String: JSON] = ["op": "session.archived"]
             if host != "local" { msg["host"] = .string(host) }
             let reply = await ask(.object(msg))
-            guard reply["op"].string == "session.archived" else { continue }
+            guard reply["op"].string == "session.archived" else { complete = false; continue }
             var next = sessions
             let unsure = doubtful.filter { next[$0]?.host == host }
             for id in unsure { next.removeValue(forKey: id) }
@@ -611,7 +615,8 @@ final class Yard {
             doubtful.subtract(unsure)
             if next != sessions { sessions = next }
         }
-        archivedLoaded = true
+        archivedLoaded = complete
+        archivedFailed = !complete
         onSessionsChanged?()
     }
 
@@ -634,7 +639,7 @@ final class Yard {
 
     private func matchQueued(_ session: SessionMeta) {
         guard let conversation = conversations[session.id], !conversation.outgoing.isEmpty else { return }
-        for pending in session.pending { conversation.queued(pending.text) }
+        for pending in session.pending { conversation.queued(pending) }
     }
 
     private func matchQueued() {
@@ -676,6 +681,7 @@ final class Yard {
 
     func discard(_ id: String, _ message: Outgoing) {
         conversations[id]?.outgoing.removeAll { $0.id == message.id }
+        saveSoon()
     }
 
     func interrupt(_ id: String) { send(["op": "session.interrupt", "sessionId": .string(id)]) }
