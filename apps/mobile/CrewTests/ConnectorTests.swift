@@ -156,6 +156,15 @@ final class ConnectorTests: XCTestCase {
         XCTAssertFalse(store.isRemoving("local", claude, "two"))
     }
 
+    func testASignInOnARemoteHostIsNotAwaitedByTheHub() {
+        let (yard, t) = connected()
+        for host in ["local", "box"] {
+            yard.connectors.connect(host, ConnectorService(named: "linear"), [ConnectorTarget(kind: .auth, account: claude, server: "linear")])
+            XCTAssertEqual(t.sent.last?["op"], "mcp.auth")
+            XCTAssertEqual(t.sent.last?["ref"].isNull, host != "local")
+        }
+    }
+
     func testComingBackFromTheBrowserNoticesTheConnection() throws {
         let (yard, t) = connected()
         let store = yard.connectors

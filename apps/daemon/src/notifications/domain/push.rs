@@ -41,7 +41,7 @@ pub type Devices = HashMap<String, Device>;
 
 #[derive(Default)]
 pub struct Turn {
-    started: Option<u64>,
+    pub(in crate::notifications) started: Option<u64>,
     said: String,
     error: String,
     pub(in crate::notifications) from_phone: bool,

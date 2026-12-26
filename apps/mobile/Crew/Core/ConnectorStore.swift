@@ -128,7 +128,7 @@ final class ConnectorStore {
     func paste(_ host: String, _ service: String, _ address: String) {
         guard let flow = flow(host, service), flow.running else { return }
         flows[key(host, service)]?.step = .finishing
-        ask(host, "mcp.callback", flow.target.account, ["server": .string(flow.target.server), "url": .string(address), "ref": .string(key(host, service))])
+        ask(host, "mcp.callback", flow.target.account, tagged(host, service, ["server": .string(flow.target.server), "url": .string(address)]))
     }
 
     func reconnect(_ host: String, _ account: ConnectorAccount, _ server: String) {
@@ -161,7 +161,11 @@ final class ConnectorStore {
     private func authorize(_ host: String, _ service: String) {
         guard let target = flow(host, service)?.target else { return }
         flows[key(host, service)]?.step = .preparing
-        ask(host, "mcp.auth", target.account, ["server": .string(target.server), "ref": .string(key(host, service))])
+        ask(host, "mcp.auth", target.account, tagged(host, service, ["server": .string(target.server)]))
+    }
+
+    private func tagged(_ host: String, _ service: String, _ fields: [String: JSON]) -> [String: JSON] {
+        host == "local" ? fields.merging(["ref": .string(key(host, service))]) { $1 } : fields
     }
 
     private func finishTarget(_ id: String) {

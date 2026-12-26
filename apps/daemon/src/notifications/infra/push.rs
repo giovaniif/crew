@@ -115,7 +115,7 @@ impl Push {
     pub fn asked(&self, sid: &str, from_phone: bool) {
         let mut turns = self.turns.lock().unwrap();
         if turns.len() >= TURNS && !turns.contains_key(sid) {
-            turns.clear();
+            turns.retain(|_, turn| turn.started.is_some());
         }
         turns.entry(sid.to_string()).or_default().from_phone = from_phone;
     }
@@ -134,8 +134,12 @@ impl Push {
             let turn = turns.entry(sid.to_string()).or_default();
             turn.hear(event);
             let news = turn.news(event);
-            if matches!(kind, "turn_completed" | "fatal") && !turn.from_phone {
-                turns.remove(sid);
+            if matches!(kind, "turn_completed" | "fatal") {
+                if turn.from_phone {
+                    turn.started = None;
+                } else {
+                    turns.remove(sid);
+                }
             }
             news
         };
@@ -344,10 +348,13 @@ mod tests {
         quick(&push);
         assert!(rx.try_recv().is_err(), "the owner moved to the desktop");
         assert!(push.turns.lock().unwrap().is_empty());
+        push.observe("running", &json!({"type":"turn_started","at":1_000}), mine);
         for n in 0..=TURNS {
             push.asked(&format!("made-up-{n}"), true);
         }
         assert!(push.turns.lock().unwrap().len() <= TURNS);
+        push.observe("running", &json!({"type":"turn_completed","status":"completed","at":3_000}), mine);
+        assert!(rx.try_recv().is_err(), "a turn under way keeps its start");
     }
 
     #[test]
