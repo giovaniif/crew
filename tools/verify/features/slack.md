@@ -912,6 +912,37 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"op":"slack"}'
 ```
 
+### watched-channels-with-its-own-permissions
+
+Viewports: both
+A mate with Full access still triages watched channels read-only until the
+owner checks "Use its own permissions there (Full access)" in its Slack dialog.
+Checked, the dialog says who can influence it, the next alert's turn runs
+without the read-only (Plan) note, and its answer still lands once in the
+alert's thread. Unchecked, the next alert is read-only again. The switch is
+hidden while watching is off.
+
+```sh
+# The fake has one bot for every agent's app, so apps left connected by earlier recipes would answer these alerts too.
+for id in $(yv state --full | jq -r '.snapshot.slack.agentApps // {} | keys[] | select(contains("~") | not)'); do yv api "$(jq -nc --arg id "$id" '{op:"slack.app.remove",agentId:$id}')" --wait '{"op":"slack"}'; done
+yv api '{"op":"agent.save","agent":{"name":"TEST-Trusted","engine":"codex","model":"fake-fast","effort":"low","permission":"full"},"ref":"trusted"}' --wait '{"op":"agent.saved"}' --save trusted=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{trusted}}","origin":"http://127.0.0.1"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{trusted}}","token":"xoxb-agent-TEST"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{trusted}}","token":"xapp-1-agent-TEST"}' --wait '{"op":"slack"}'
+for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "{{trusted}}" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:In Slack"},{"expect":"css:.slack-modal","text":"triage read-only"},{"click":"label:Use its own permissions there (Full access)"},{"expect":"css:.slack-modal","text":"it works on them with Full access"},{"shot":"own-permissions"},{"click":"label:Watch the channels it is in"},{"expect":"label:Use its own permissions there (Full access)","count":0},{"click":"label:Watch the channels it is in"},{"expect":"label:Use its own permissions there (Full access)"}]'
+yv api '{"op":"agent.list","ref":"kept"}' --wait '{"op":"agents","agents":[{"name":"TEST-Trusted","watchOwnPermission":true}]}'
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-Disk almost full on db-1"}' | jq -r .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
+curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.posts | map(select(.thread_ts == $ts and .app == "agent")) | length == 1'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-Disk almost full on db-1"}},{"expect":{"css":".watched-notice","hasText":"TEST-Disk almost full on db-1"}},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")","equals":true},{"shot":"alert-own-permissions"}]'
+yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:In Slack"},{"expect":"css:.slack-modal","text":"it works on them with Full access"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"own-permissions"},{"click":"label:Use its own permissions there (Full access)"},{"expect":"css:.slack-modal","text":"triage read-only"}]'
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-Memory high on db-2"}' | jq -r .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-Memory high on db-2"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"}]'
+yv api '{"op":"slack.app.remove","agentId":"{{trusted}}"}' --wait '{"op":"slack"}'
+```
+
 ### a-watched-message-filter
 
 Viewports: both

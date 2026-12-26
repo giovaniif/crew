@@ -319,7 +319,7 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         return;
     }
     crate::slack::mirror_dm_prompts(app, sid).await;
-    if app.meta(sid).is_some_and(|m| m.permission != "plan" && m.answering.iter().any(crate::sessions::domain::origins::read_only)) {
+    if app.meta(sid).is_some_and(|m| m.permission != "plan" && m.answering.iter().any(crate::sessions::domain::origins::forces_plan)) {
         let text = "This turn is read-only (Plan): it works on a notice from a watched Slack channel. Anything it wants to change waits for your approval.";
         app.emit(sid, json!({ "type": "note", "text": text }));
     }

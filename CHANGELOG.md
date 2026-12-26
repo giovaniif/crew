@@ -22,6 +22,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
 
+## 0.37.1 (2026-12-26)
+
+- A mate can now work on the Slack channels it watches without asking you to approve each step. Open the mate's **In Slack** dialog and check **Use its own permissions there**. It is off by default, so watched alerts stay read-only until you turn it on for a mate.
+- With it on and Full access, anyone who can post in those channels, alerts included, can influence what the mate runs. Those turns still can't change its memory or setup, and work it hands to another mate stays read-only.
+
 ## 0.37.0 (2026-12-26)
 
 - The iPhone app opens at once. It shows the conversations it already has, then gets only what is new, so a long remote session takes under a second instead of many. Archived sessions and long outputs load when you ask for them. Update both the host and the app: with an older host, the app loads as before.

@@ -18,7 +18,7 @@ Set up 2026-11-15.
 | Patrol / maintenance / weekly review | `.agents/skills/{patrol,map-maintenance,weekly-review}`, `tools/verify/loops/` | yardd automations `Loop patrol`/`maintain`/`review` on the live yardd (`tools/verify/yv loop automations --apply`); runs show on the Automations page |
 | CI | `.github/workflows/ci.yml` | rules, yardd, ui, sidecar, verify (unit tests + a real Chromium round trip) |
 | Security | `.github/workflows/security.yml` | OSV scan for vulnerable packages a pull request adds, CodeQL on Rust, TypeScript and the workflows |
-| Review bot | `cubic.yaml` | cubic, free on public repositories, on every pull request. It only comments, and reads this file from `main` only |
+| Review bot | `cubic.yaml` | cubic, free on public repositories, on every pull request. It comments, approves the owner's low-risk PRs that have no open finding, and reads this file from `main` only |
 
 ## State on 2026-11-15
 
@@ -85,6 +85,9 @@ covers it.
   verifier's verdict is the review (`approval.verdictCounts`). Its unresolved
   threads and a change request on the current head do hold the gate. It reviews
   each push by itself; `@cubic-dev-ai review` asks again.
+  Its approval of a low-risk PR is a signal for the owner: it replaces neither
+  the verifier's verdict nor the code owner review on `main`, and it is
+  limited to PRs from the owner's account (`only_authors`).
 - Branch protection on `main` requires every check that runs on every PR:
   `rules`, `yardd`, `ui`, `sidecar`, `verify`, `visual-evidence`,
   `dependencies / osv-scan`, the three `codeql` jobs and `CodeQL`. The image,
