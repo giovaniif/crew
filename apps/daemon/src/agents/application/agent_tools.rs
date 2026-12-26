@@ -213,7 +213,7 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
     let arg = |k: &str| args[k].as_str().unwrap_or("").trim().to_string();
     let read_only = caller.answering.iter().any(crate::sessions::origins::read_only);
     if read_only && matches!(tool, "remember" | "set_memory" | "update_setup") {
-        bail!("Not done: this turn works on a notice from a watched Slack channel, so it is read-only and cannot change your memory or setup. Suggest the change in your answer and the user can ask for it.");
+        bail!("Not done: your notes are read-only in a turn that works on a notice from a watched Slack channel, so it cannot change your memory or setup. Suggest the change in your answer and the user can ask for it.");
     }
     match tool {
         "notify_owner" => {

@@ -60,6 +60,8 @@ pub struct Agent {
     pub watch_off: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub watch_filter: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub watch_own_permission: bool,
     pub created_at: u64,
     pub updated_at: u64,
     #[serde(flatten)]
