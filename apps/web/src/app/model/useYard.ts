@@ -22,6 +22,7 @@ import {
   type Attachment,
   type Automation,
   type DesignAccount,
+  type DirMade,
   hostOf,
   type KillReply,
   type QueueReturned,
@@ -29,6 +30,7 @@ import {
   type SlackPerson,
   type SlackSearchHit,
   type SlackView,
+  socketUrl,
   type VoiceStatus,
 } from "@/shared/api";
 import { parseHash, routeHash } from "@/shared/config";
@@ -37,12 +39,6 @@ import { go, reduce } from "./reducer";
 
 const thumbs = new Map<string, Promise<string>>();
 const widgets = new Map<string, Promise<{ widget?: WidgetRecord; error?: string }>>();
-
-function socketUrl(): string {
-  const override = (import.meta as any).env?.VITE_YARD_WS as string | undefined;
-  if (override) return override;
-  return `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`;
-}
 
 const onHost = (host: string, msg: object) => (host === "local" ? msg : { ...msg, host });
 
@@ -438,6 +434,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         post(removeWorktree ? { op: "session.delete", sessionId, removeWorktree: true } : { op: "session.delete", sessionId }),
       loadBranches: (cwd, host) => post(host === "local" ? { op: "git.branches", cwd } : { op: "git.branches", cwd, host }),
       listDirs: (path, host) => post(host === "local" ? { op: "fs.dirs", path } : { op: "fs.dirs", path, host }),
+      createDir: async (path, host) => {
+        const reply: DirMade | { error: string } = await ask(onHost(host, { op: "fs.mkdir", path }), 15_000);
+        return reply.error ? { error: reply.error } : {};
+      },
       refreshUsage: async (host, engine, account) => {
         const reply = await ask(onHost(host, { op: "usage.refresh", engine, account }), 65_000);
         return reply.error ? { error: String(reply.error) } : {};
@@ -492,6 +492,9 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
       },
       clearImportError: () => dispatch({ t: "server", msg: { op: "import.started" } }),
       loginCancel: (host, engine, account) => post(onHost(host, { op: "login.cancel", engine, account })),
+      signOut: (host, engine, account) => post(onHost(host, { op: "login.signout", engine, account })),
+      openPreview: (port, path, reopen) => ask({ op: "preview.open", port, path, reopen }, 15_000),
+      closePreview: (port) => post({ op: "preview.close", port }),
       addAccount: (host, engine, name) => post(onHost(host, { op: "account.add", engine, name })),
       removeAccount: (host, id) => post(onHost(host, { op: "account.remove", id })),
       mcpStatus: (host, engine, account = "default") => {

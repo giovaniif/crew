@@ -9,7 +9,10 @@ use tokio::sync::{mpsc, oneshot};
 
 use crate::app::{App, Backend};
 use crate::engines::application::kept::Proc;
-use crate::engines::domain::codex::{clean_command, config_without_nulls, open_approvals, restricted_config, unload_when_released};
+use crate::engines::domain::codex::{
+    approval_answer, clean_command, config_without_nulls, is_computer_server, mcp_request_id, mcp_tool_request, open_approvals, request_id, restricted_config,
+    rpc_id, unload_when_released,
+};
 use crate::engines::domain::kept::Out;
 use crate::engines::infra::codex::{sandbox_mode, turn_policy};
 use crate::engines::infra::kept::Spec;
@@ -212,20 +215,20 @@ impl Client {
                 self.send(json!({ "id": id, "result": { "action": "accept", "content": {} } }));
                 return;
             }
+            "mcpServer/elicitation/request" if is_computer_server(&p["serverName"]) && sid.as_deref().is_some_and(|s| crate::computer::allowed(app, s)) => {
+                let (title, detail) = mcp_tool_request(p);
+                ("other", title, detail)
+            }
             _ => {
                 self.send(json!({ "id": id, "error": { "code": -32601, "message": "not supported" } }));
                 return;
             }
         };
-        let Some(sid) = sid else {
-            self.send(json!({ "id": id, "result": { "decision": "decline" } }));
+        let request_id = if method == "mcpServer/elicitation/request" { mcp_request_id(id) } else { request_id(id) };
+        let Some(sid) = sid.filter(|s| !crate::engines::application::private::restricted(app, s)) else {
+            self.send(json!({ "id": id, "result": approval_answer(&request_id, "deny") }));
             return;
         };
-        if crate::engines::application::private::restricted(app, &sid) {
-            self.send(json!({"id":id, "result":{"decision":"decline"}}));
-            return;
-        }
-        let request_id = format!("codex-{id}");
         self.approvals.lock().unwrap().insert(request_id.clone(), id.clone());
         app.emit(
             &sid,
@@ -271,7 +274,7 @@ impl Client {
                 out
             })
             .collect();
-        let request_id = format!("codex-{id}");
+        let request_id = request_id(id);
         let first = asked.first().map(|q| q.question.as_str()).unwrap_or("");
         let title = format!("Asked {}", first.chars().take(200).collect::<String>());
         self.questions.lock().unwrap().insert(request_id.clone(), asked);
@@ -306,12 +309,7 @@ impl Client {
             return Ok(());
         }
         resolved(None);
-        let decision = match decision {
-            "allow" => "accept",
-            "allow_always" => "acceptForSession",
-            _ => "decline",
-        };
-        self.send(json!({ "id": id, "result": { "decision": decision } }));
+        self.send(json!({ "id": id, "result": approval_answer(request_id, decision) }));
         Ok(())
     }
 
@@ -676,6 +674,9 @@ async fn thread_config(app: &App, c: &Client, sid: &str, cwd: &str) -> Result<Op
     if let Some(Value::Object(tools)) = tools_config(app, sid) {
         config.extend(tools);
     }
+    for (name, server) in crate::computer::launches(app, sid) {
+        config.insert(format!("mcp_servers.{name}"), server.codex());
+    }
     Ok((!config.is_empty()).then_some(Value::Object(config)))
 }
 
@@ -823,7 +824,7 @@ pub fn adopt(app: &Arc<App>, account: &str, proc: Proc, out: mpsc::UnboundedRece
         };
         c.threads.lock().unwrap().insert(thread, sid.clone());
         for request_id in open {
-            if let Some(id) = request_id.strip_prefix("codex-").and_then(|rpc| serde_json::from_str::<Value>(rpc).ok()) {
+            if let Some(id) = rpc_id(&request_id) {
                 c.approvals.lock().unwrap().insert(request_id, id);
             }
         }

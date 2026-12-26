@@ -246,6 +246,23 @@ async fn approval_allow_runs_the_command() {
 }
 
 #[tokio::test]
+async fn using_the_computer_from_codex_waits_for_the_owner() {
+    let sb = Sandbox::new("computer-approval");
+    let d = sb.start();
+    let mut c = d.client().await;
+    for (decision, action) in [("allow", "accept"), ("deny", "decline")] {
+        let sid = c.create(&sb.folder(decision), "[computer] click it", json!({})).await;
+        let req = c.wait_event(&sid, "approval_request", 0).await;
+        assert!(req["title"].as_str().is_some_and(|t| t.contains("click")), "{req}");
+        assert_eq!(req["detail"], r#"{"x":5,"y":6}"#);
+        c.wait_status(&sid, "needs_approval").await;
+        c.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": req["requestId"], "decision": decision })).await;
+        let said = c.wait_event(&sid, "assistant_message", 0).await;
+        assert_eq!(said["text"], format!("Computer: {action}"));
+    }
+}
+
+#[tokio::test]
 async fn an_answered_approval_is_logged_before_the_engine_moves_on() {
     let sb = Sandbox::new("allow-race");
     let d = sb.start();
@@ -863,6 +880,32 @@ async fn folders_are_listed_for_the_picker() {
         assert_eq!(reply["file"], file.to_str().unwrap(), "{reply}");
         assert!(reply["error"].is_null(), "{reply}");
     }
+}
+
+#[tokio::test]
+async fn a_folder_is_created_from_the_picker() {
+    let sb = Sandbox::new("mkdir");
+    let base = Path::new(&make_repo(&sb, "repo")).parent().unwrap().to_path_buf();
+    fs::write(base.join("a-file.txt"), "keep me").unwrap();
+    let d = sb.start();
+    let mut c = d.client().await;
+
+    let made = base.join("new project").join("deeper");
+    c.send(json!({ "op": "fs.mkdir", "path": made, "ref": "r1" })).await;
+    let reply = c.wait_for("fs.mkdir", |m| m["ref"] == "r1").await;
+    assert_eq!(reply["op"], "fs.mkdir", "{reply}");
+    assert!(made.is_dir());
+
+    let climbing = format!("{}/../escaped", base.display());
+    let under_file = base.join("a-file.txt/x").to_str().unwrap().to_string();
+    for (n, path) in [made.to_str().unwrap(), base.join("a-file.txt").to_str().unwrap(), "relative", &climbing, &under_file].into_iter().enumerate() {
+        let id = format!("no{n}");
+        c.send(json!({ "op": "fs.mkdir", "path": path, "ref": id })).await;
+        let reply = c.wait_for("fs.mkdir refusal", |m| m["ref"] == id.as_str()).await;
+        assert_eq!(reply["op"], "error", "{path}: {reply}");
+    }
+    assert!(!base.parent().unwrap().join("escaped").exists());
+    assert_eq!(fs::read_to_string(base.join("a-file.txt")).unwrap(), "keep me");
 }
 
 #[tokio::test]
@@ -1721,6 +1764,17 @@ async fn engines_log_in_from_the_app() {
     let after = c.wait_after(mark, "claude logged in", |m| m["op"] == "engines" && m["engines"]["claude"]["loggedIn"] == true).await;
     assert_eq!(after["engines"]["claude"]["account"], "me@example.com");
     assert_eq!(after["engines"]["claude"]["plan"], "max", "{after}");
+
+    let mark = c.log.len();
+    c.send(json!({ "op": "login.signout", "engine": "claude" })).await;
+    let out = c.wait_after(mark, "claude signed out", |m| m["op"] == "engines" && m["engines"]["claude"]["loggedIn"] == false).await;
+    assert_eq!(out["engines"]["codex"]["loggedIn"], true, "{out}");
+    let mark = c.log.len();
+    c.send(json!({ "op": "login.signout", "engine": "codex" })).await;
+    c.wait_after(mark, "codex signed out", |m| m["op"] == "engines" && m["engines"]["codex"]["loggedIn"] == false).await;
+    let mark = c.mark();
+    c.send(json!({ "op": "login.signout", "engine": "grok" })).await;
+    assert!(c.wait_error(mark, "login.signout").await.contains("its own CLI"));
 }
 
 #[tokio::test]

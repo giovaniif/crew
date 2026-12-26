@@ -15,34 +15,36 @@ import {
   shownEffort,
 } from "@/entities/engine";
 import { fileLabel, MarkdownSession, SessionImages, sessionImages } from "@/entities/file";
-import { FileLinks } from "@/entities/message";
+import { FileLinks, PreviewUrl } from "@/entities/message";
 import { dragHasSession, handoffLinks, layout, SESSION_DRAG_TYPE, stillPinned } from "@/entities/session";
 import { mateOfDm, slackPlaceRoute } from "@/entities/slack";
 import { type Cue, voiceCue } from "@/entities/voice";
 import { type Actions, accountsOn, homeOn, hostName, hostOnline, modelsOn, type State, type UploadTarget } from "@/entities/yard";
 import { ArtifactCard, ArtifactSheet, TodoProgress } from "@/features/artifact";
 import { Composer } from "@/features/composer";
+import { computerFor } from "@/features/computer";
 import { ConnectCard } from "@/features/connect-service";
 import { DesignBriefDialog, DesignCard, DesignLive, HandbackCard } from "@/features/design";
 import { useAgentMove, useAgentSave } from "@/features/edit-agent";
 import { EngineNotice, LoginDialog } from "@/features/engine-login";
 import { StallNote } from "@/features/host-status";
-import { MobileSetupButton } from "@/features/mobile-setup";
+import { needsPhoneSetup } from "@/features/mobile-setup";
 import { canLinkSession } from "@/features/session-links";
 import { AccountPicker, AgentRunPickers, agentSettings, EffortPicker, ModelPicker, PermissionPicker } from "@/features/session-setup";
 import { type ActivityActor, ActivityRow, LiveActivity } from "@/features/tool-activity";
 import { type Agent, type Attachment, hostOf, type Item, type SessionMeta } from "@/shared/api";
 import { WORKSPACE_NARROW } from "@/shared/config";
-import { hourOf, saveFile, tilde, useMedia, usePanelCollapsed } from "@/shared/lib";
-import { Cloud, Icon, MenuButton, RIGHT_PANEL } from "@/shared/ui";
+import { hourOf, saveFile, tilde, tunnelsOf, useEscape, useMedia, usePanelCollapsed } from "@/shared/lib";
+import { Cloud, HeaderMenu, HeaderMenuItem, Icon, MenuButton, PHONE, RIGHT_PANEL, SCREEN, STOP } from "@/shared/ui";
+import { leavesWorkspace } from "../lib/leavesWorkspace";
 import { useSlackNames } from "../model/useSlackNames";
 import { AgentBar } from "./AgentBar";
 import { AgentRequests } from "./AgentRequests";
-import { DeleteButton } from "./DeleteButton";
+import { DeleteItems } from "./DeleteItems";
 import { ItemView } from "./ItemView";
 import { PendingList } from "./PendingList";
 import { QuoteReply } from "./QuoteReply";
-import { SessionPullRequest } from "./SessionPullRequest";
+import { openPullRequest, SessionPullRequest } from "./SessionPullRequest";
 import { WidgetFrame } from "./WidgetFrame";
 import { WorkPane } from "./WorkPane";
 
@@ -84,6 +86,7 @@ export function SessionView({
     requestAnimationFrame(() => workspaceOpenButton.current?.focus({ preventScroll: true }));
   };
   useEffect(() => setWorkspace(false), [wide]);
+  useEscape(!wide && workspace, (e) => leavesWorkspace(e) && closeWorkspace());
   const thread = state.threads[meta.id];
   const items = thread?.items ?? [];
   const imageSession = useMemo(
@@ -198,6 +201,85 @@ export function SessionView({
     setArtifactTab((tab) => ({ id, nonce: (tab?.nonce ?? 0) + 1 }));
     if (wide) setWorkspaceCollapsed(false);
   };
+  const computer = computerFor(meta, state, agent);
+  const [computerNonce, setComputerNonce] = useState(0);
+  const computerOpen = computer && computerNonce > 0;
+  const openComputer = () => {
+    collapseCanvas();
+    setComputerNonce((n) => n + 1);
+    if (wide) setWorkspaceCollapsed(false);
+    else openWorkspace();
+  };
+  const closeComputer = () => {
+    setComputerNonce(0);
+    if (noPane && !wide) closeWorkspace();
+  };
+  const hostPreviews = host === "local" ? state.previews : null;
+  const ownTunnels = tunnelsOf(hostPreviews).some((tunnel) => tunnel.sessions.includes(meta.id));
+  const previews = noPane && !ownTunnels ? null : hostPreviews;
+  const tunnelsOnly = noPane && ownTunnels;
+  const hadTunnels = useRef(tunnelsOnly);
+  useEffect(() => {
+    if (hadTunnels.current && !tunnelsOnly && noPane && !wide && !computerOpen) closeWorkspace();
+    hadTunnels.current = tunnelsOnly;
+  }, [tunnelsOnly]);
+  const phoneSetup = needsPhoneSetup(state.mobile, state.hostMobile);
+  const pullRequest = openPullRequest(state.pr[meta.id]);
+  const branch = meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host));
+  const offersComputer = computer && !(computerOpen && workspaceShown);
+  const computerButton = offersComputer && (
+    <button type="button" className="btn-icon computer-open" aria-label="Computer" title="Watch or use the agents' computer" onClick={openComputer}>
+      <Icon d={SCREEN} size={16} />
+    </button>
+  );
+  const computerItem = (close: () => void) =>
+    offersComputer && (
+      <HeaderMenuItem
+        className="menu-narrow"
+        icon={SCREEN}
+        onClick={() => {
+          close();
+          openComputer();
+        }}
+      >
+        Computer
+      </HeaderMenuItem>
+    );
+  const stopButton = busy && online && (
+    <button type="button" className="btn stop-turn" onClick={() => actions.interrupt(meta.id)}>
+      <Icon d={STOP} size={14} />
+      Stop
+    </button>
+  );
+  const workspaceToggle = wide ? (
+    <button
+      type="button"
+      className="btn-icon workspace-toggle-desktop"
+      aria-label={workspaceLabel}
+      title={workspaceLabel}
+      aria-controls="session-workspace"
+      aria-expanded={workspaceShown}
+      onClick={() => {
+        collapseCanvas();
+        setWorkspaceCollapsed(!workspaceCollapsed);
+      }}
+    >
+      <Icon d={RIGHT_PANEL} size={18} />
+    </button>
+  ) : (
+    <button
+      type="button"
+      className="btn-icon workspace-toggle"
+      ref={workspaceOpenButton}
+      aria-label="Workspace"
+      title="Workspace"
+      aria-controls="session-workspace"
+      aria-expanded={workspaceShown}
+      onClick={openWorkspace}
+    >
+      <Icon d={RIGHT_PANEL} size={18} />
+    </button>
+  );
   const designOpened = useRef<string | null>(null);
   const hasDesign = meta.kind === "design" && items.some((item) => item.kind === "artifact" && item.artifact.id === "design");
   useEffect(() => {
@@ -327,388 +409,376 @@ export function SessionView({
   );
 
   return (
-    <FileLinks.Provider value={openFile}>
-      <SessionImages.Provider value={imageSession}>
-        <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
-          <div className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}>
-            <main
-              className={`thread${linkDrop ? " session-link-drop" : ""}`}
-              inert={expanded && !canvasChat}
-              onDragOver={(event) => {
-                const id = draggedSession?.current;
-                const child = id ? state.sessions[id] : undefined;
-                if (!online || !child || !dragHasSession(event.dataTransfer) || !canLinkSession(child, meta, state.sessions)) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-                setLinkDrop(true);
-              }}
-              onDragLeave={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setLinkDrop(false);
-              }}
-              onDrop={(event) => {
-                setLinkDrop(false);
-                const id = event.dataTransfer.getData(SESSION_DRAG_TYPE);
-                const child = state.sessions[id];
-                if (!online || !child || id !== draggedSession?.current || !canLinkSession(child, meta, state.sessions)) return;
-                event.preventDefault();
-                actions.linkSession(child.id, meta.id);
-              }}
+    <PreviewUrl.Provider value={hostPreviews?.url ?? null}>
+      <FileLinks.Provider value={openFile}>
+        <SessionImages.Provider value={imageSession}>
+          <MarkdownSession.Provider value={{ id: meta.id, engine: ENGINE_NAME[meta.engine], actions, items, busy }}>
+            <div
+              className={`session ${!wide && workspace ? "workspace-open" : ""}${expanded ? " session-canvas" : ""}${canvasChat ? " canvas-chat-open" : ""}`}
             >
-              {agent ? (
-                <AgentBar state={state} agent={agent} actions={actions} host={host} busy={busy && !earlier}>
-                  {busy && online && !meta.slackAccess && (
-                    <button type="button" className="btn-text" onClick={() => actions.interrupt(meta.id)}>
-                      Stop
-                    </button>
-                  )}
-                  {!noPane &&
-                    (wide ? (
-                      <button
-                        type="button"
-                        className="btn-icon workspace-toggle-desktop"
-                        aria-label={workspaceLabel}
-                        title={workspaceLabel}
-                        aria-controls="session-workspace"
-                        aria-expanded={workspaceShown}
-                        onClick={() => {
-                          collapseCanvas();
-                          setWorkspaceCollapsed(!workspaceCollapsed);
-                        }}
-                      >
-                        <Icon d={RIGHT_PANEL} size={18} />
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn-text workspace-toggle"
-                        ref={workspaceOpenButton}
-                        aria-controls="session-workspace"
-                        aria-expanded={workspaceShown}
-                        onClick={openWorkspace}
-                      >
-                        Workspace
-                      </button>
-                    ))}
-                </AgentBar>
-              ) : (
-                <header className="bar">
-                  <MenuButton />
-                  <h1>{meta.title}</h1>
-                  <code className="muted">{meta.branch || changes?.branch || tilde(meta.cwd, homeOn(state, host))}</code>
-                  <SessionPullRequest
-                    sessionId={meta.id}
-                    online={online}
-                    busy={busy}
-                    pr={state.pr[meta.id]}
-                    load={actions.loadPr}
-                    onReview={() => actions.go({ page: "review", id: meta.id })}
-                  />
-                  {sessionAccount && (
-                    <span className="muted small session-account" title="The account this session runs under. It can't be changed mid-session.">
-                      {sessionAccount}
-                    </span>
-                  )}
-                  {host !== "local" && (
-                    <span className="muted small bar-host">
-                      <Cloud size={13} />
-                      {hostName(state, host)}
-                      {!online && " · offline"}
-                    </span>
-                  )}
-                  <span className="spacer" />
-                  <MobileSetupButton mobile={state.mobile} hostMobile={state.hostMobile} open={() => actions.go({ page: "hosts" })} />
-                  {wide ? (
-                    <button
-                      type="button"
-                      className="btn-icon workspace-toggle-desktop"
-                      aria-label={workspaceLabel}
-                      title={workspaceLabel}
-                      aria-controls="session-workspace"
-                      aria-expanded={workspaceShown}
-                      onClick={() => {
-                        collapseCanvas();
-                        setWorkspaceCollapsed(!workspaceCollapsed);
-                      }}
-                    >
-                      <Icon d={RIGHT_PANEL} size={18} />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn-icon workspace-toggle"
-                      ref={workspaceOpenButton}
-                      aria-label="Workspace"
-                      title="Workspace"
-                      aria-controls="session-workspace"
-                      aria-expanded={workspaceShown}
-                      onClick={openWorkspace}
-                    >
-                      <Icon d={RIGHT_PANEL} size={18} />
-                    </button>
-                  )}
-                  {busy && online && (
-                    <button type="button" className="btn-text" onClick={() => actions.interrupt(meta.id)}>
-                      Stop
-                    </button>
-                  )}
-                  {online && (
-                    <DeleteButton
-                      key={meta.id}
-                      worktree={!!(meta.branch && meta.repo)}
-                      onConfirm={(removeWorktree) => actions.remove(meta.id, removeWorktree)}
-                    />
-                  )}
-                  {linkDrop && (
-                    <div className="session-link-drop-note" role="status">
-                      Drop to link to this session
-                    </div>
-                  )}
-                </header>
-              )}
-              <div
-                className="scroll"
-                ref={scroller}
-                onScroll={(e) => {
-                  const el = e.currentTarget;
-                  pinned.current = stillPinned(pinned.current, lastTop.current, el.scrollTop, el.scrollHeight - el.scrollTop - el.clientHeight);
-                  lastTop.current = el.scrollTop;
+              {!wide && workspace && <div className="workspace-scrim" aria-hidden="true" onClick={closeWorkspace} />}
+              <main
+                className={`thread${linkDrop ? " session-link-drop" : ""}`}
+                inert={(expanded && !canvasChat) || (!wide && workspace)}
+                onDragOver={(event) => {
+                  const id = draggedSession?.current;
+                  const child = id ? state.sessions[id] : undefined;
+                  if (!online || !child || !dragHasSession(event.dataTransfer) || !canLinkSession(child, meta, state.sessions)) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  setLinkDrop(true);
+                }}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setLinkDrop(false);
+                }}
+                onDrop={(event) => {
+                  setLinkDrop(false);
+                  const id = event.dataTransfer.getData(SESSION_DRAG_TYPE);
+                  const child = state.sessions[id];
+                  if (!online || !child || id !== draggedSession?.current || !canLinkSession(child, meta, state.sessions)) return;
+                  event.preventDefault();
+                  actions.linkSession(child.id, meta.id);
                 }}
               >
-                <div
-                  className={mate ? "column mate-thread" : "column"}
-                  style={paint ? ({ "--mate-bubble-fill": paint.fill, "--mate-bubble-ink": paint.ink } as CSSProperties) : undefined}
-                >
-                  {place && agent && !embedded && (
-                    <div className="note agent-earlier">
-                      {place.name}
-                      {slackRoute && (
-                        <button type="button" className="btn-text note-link" onClick={() => actions.go(slackRoute)}>
-                          Open Slack conversation
-                        </button>
-                      )}
-                      <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
-                        Back to {agent.name}
-                      </button>
-                    </div>
-                  )}
-                  {before}
-                  {rows.map((row) =>
-                    row.type === "artifacts" ? (
-                      <div key={row.key} className="artifact-cards">
-                        {row.entries.map((entry) => (
-                          <ArtifactCard
-                            key={entry.key}
-                            reference={entry.artifact}
-                            selected={entry.artifact.id === artifact?.id}
-                            actions={actions}
-                            onOpen={openArtifact}
-                          />
-                        ))}
+                {agent ? (
+                  <AgentBar
+                    state={state}
+                    agent={agent}
+                    actions={actions}
+                    host={host}
+                    busy={busy && !earlier}
+                    menu={computerItem}
+                    end={(!noPane || tunnelsOnly) && workspaceToggle}
+                  >
+                    {!meta.slackAccess && stopButton}
+                    {computerButton}
+                  </AgentBar>
+                ) : (
+                  <header className="bar session-bar">
+                    <MenuButton />
+                    <div className="bar-title">
+                      <h1 title={meta.title}>{meta.title}</h1>
+                      <div className="bar-meta">
+                        <code title={branch}>{branch}</code>
+                        <SessionPullRequest sessionId={meta.id} online={online} busy={busy} pr={state.pr[meta.id]} load={actions.loadPr} />
+                        {sessionAccount && (
+                          <span className="session-account" title="The account this session runs under. It can't be changed mid-session.">
+                            {sessionAccount}
+                          </span>
+                        )}
+                        {host !== "local" && (
+                          <span className="bar-host">
+                            <Cloud size={13} />
+                            {hostName(state, host)}
+                            {!online && " · offline"}
+                          </span>
+                        )}
                       </div>
-                    ) : (
-                      <ActivityRow
-                        key={row.key}
-                        row={row}
-                        render={renderItem}
-                        widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />}
-                        working={working}
-                        since={turnStart}
-                        actor={actor}
-                      />
-                    ),
-                  )}
-                  {meta.claudeResumeAt && (
-                    <div className="note" role="status">
-                      Claude reached its five-hour limit. This session resumes at {hourOf(meta.claudeResumeAt)}.
-                      {online && (
-                        <button type="button" className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>
-                          Cancel resume
-                        </button>
-                      )}
                     </div>
-                  )}
-                  {working && !hasLiveWork && <LiveActivity entries={[]} since={turnStart} actor={actor} showWaitingRows={!mate} />}
-                  {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
-                  {!busy && !!meta.background?.length && (
-                    <LiveActivity
-                      entries={[]}
-                      since={null}
-                      actor={actor}
-                      sublabel={meta.background.length === 1 ? "1 subagent still working…" : `${meta.background.length} subagents still working…`}
-                    />
-                  )}
-                </div>
-              </div>
-              {online && !earlier && <QuoteReply sessionId={meta.id} />}
-              {earlier ? (
-                <div className="dock">
-                  <div className="muted small offline-note agent-earlier-dock">
-                    {agent!.name} moved to {hostName(state, agent!.host || "local")}; this conversation stays here to read.
-                    <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent!.id })}>
-                      Open its conversation
-                    </button>
+                    {stopButton}
+                    {pullRequest && (
+                      <button
+                        type="button"
+                        className="btn session-review"
+                        onClick={() => actions.go({ page: "review", id: meta.id })}
+                        aria-label={`Review pull request #${pullRequest.number}`}
+                      >
+                        Review
+                      </button>
+                    )}
+                    {computerButton}
+                    {(online || phoneSetup) && (
+                      <HeaderMenu key={meta.id} label="Session actions">
+                        {(close) => (
+                          <>
+                            {computerItem(close)}
+                            {phoneSetup && (
+                              <HeaderMenuItem
+                                icon={PHONE}
+                                onClick={() => {
+                                  close();
+                                  actions.go({ page: "hosts" });
+                                }}
+                              >
+                                Set up iPhone app
+                              </HeaderMenuItem>
+                            )}
+                            {online && (
+                              <DeleteItems
+                                title={meta.title}
+                                worktree={!!(meta.branch && meta.repo)}
+                                onConfirm={(removeWorktree) => {
+                                  close();
+                                  actions.remove(meta.id, removeWorktree);
+                                }}
+                              />
+                            )}
+                          </>
+                        )}
+                      </HeaderMenu>
+                    )}
+                    {workspaceToggle}
+                    {linkDrop && (
+                      <div className="session-link-drop-note" role="status">
+                        Drop to link to this session
+                      </div>
+                    )}
+                  </header>
+                )}
+                <div
+                  className="scroll"
+                  ref={scroller}
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    pinned.current = stillPinned(pinned.current, lastTop.current, el.scrollTop, el.scrollHeight - el.scrollTop - el.clientHeight);
+                    lastTop.current = el.scrollTop;
+                  }}
+                >
+                  <div
+                    className={mate ? "column mate-thread" : "column"}
+                    style={paint ? ({ "--mate-bubble-fill": paint.fill, "--mate-bubble-ink": paint.ink } as CSSProperties) : undefined}
+                  >
+                    {place && agent && !embedded && (
+                      <div className="note agent-earlier">
+                        {place.name}
+                        {slackRoute && (
+                          <button type="button" className="btn-text note-link" onClick={() => actions.go(slackRoute)}>
+                            Open Slack conversation
+                          </button>
+                        )}
+                        <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent.id })}>
+                          Back to {agent.name}
+                        </button>
+                      </div>
+                    )}
+                    {before}
+                    {rows.map((row) =>
+                      row.type === "artifacts" ? (
+                        <div key={row.key} className="artifact-cards">
+                          {row.entries.map((entry) => (
+                            <ArtifactCard
+                              key={entry.key}
+                              reference={entry.artifact}
+                              selected={entry.artifact.id === artifact?.id}
+                              actions={actions}
+                              onOpen={openArtifact}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        <ActivityRow
+                          key={row.key}
+                          row={row}
+                          render={renderItem}
+                          widget={(t) => t.app && <WidgetFrame sessionId={meta.id} app={t.app} actions={actions} />}
+                          working={working}
+                          since={turnStart}
+                          actor={actor}
+                        />
+                      ),
+                    )}
+                    {meta.claudeResumeAt && (
+                      <div className="note" role="status">
+                        Claude reached its five-hour limit. This session resumes at {hourOf(meta.claudeResumeAt)}.
+                        {online && (
+                          <button type="button" className="btn-text note-link" onClick={() => actions.interrupt(meta.id)}>
+                            Cancel resume
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {working && !hasLiveWork && <LiveActivity entries={[]} since={turnStart} actor={actor} showWaitingRows={!mate} />}
+                    {meta.status === "running" && <StallNote state={state} actions={actions} sessionId={meta.id} host={host} />}
+                    {!busy && !!meta.background?.length && (
+                      <LiveActivity
+                        entries={[]}
+                        since={null}
+                        actor={actor}
+                        sublabel={meta.background.length === 1 ? "1 subagent still working…" : `${meta.background.length} subagents still working…`}
+                      />
+                    )}
                   </div>
                 </div>
-              ) : (
-                <div className="dock">
-                  {!online && (
-                    <div className="muted small offline-note">
-                      {agent
-                        ? `${agent.name} runs on ${hostName(state, host)}, which is offline. Messages can't be sent until it is back.`
-                        : `${hostName(state, host)} is offline. This session comes back when it reconnects.`}
+                {online && !earlier && <QuoteReply sessionId={meta.id} />}
+                {earlier ? (
+                  <div className="dock">
+                    <div className="muted small offline-note agent-earlier-dock">
+                      {agent!.name} moved to {hostName(state, agent!.host || "local")}; this conversation stays here to read.
+                      <button type="button" className="btn-text note-link" onClick={() => actions.go({ page: "agent", id: agent!.id })}>
+                        Open its conversation
+                      </button>
                     </div>
-                  )}
-                  {online && <EngineNotice state={state} host={host} engine={meta.engine} account={accountOf(meta)} onLogin={() => setLoggingIn(true)} />}
-                  {loggingIn && (
-                    <LoginDialog
-                      state={state}
-                      actions={actions}
-                      host={host}
-                      engine={meta.engine}
-                      account={accountOf(meta)}
-                      onClose={() => setLoggingIn(false)}
-                    />
-                  )}
-                  {online && (
-                    <PendingList
-                      pending={meta.pending ?? []}
-                      busy={busy}
-                      hint={queuedHint(meta.engine)}
-                      onSteer={meta.status === "running" && canSteer(meta.engine) ? (id) => actions.steerQueued(meta.id, id) : undefined}
-                      onEdit={(id) => actions.unqueue(meta.id, id)}
-                      onRemove={(id) => actions.unqueue(meta.id, id, true)}
-                    />
-                  )}
-                  {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
-                  {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
-                  {agentMove.confirm}
-                  {designing && <DesignBriefDialog session={meta} state={state} actions={actions} onClose={() => setDesigning(false)} />}
-                  {agentEdit.error && (
-                    <div className="small error-line agent-edit-error" role="alert">
-                      {agentEdit.error}
-                    </div>
-                  )}
-                  {plan?.kind === "artifact" && <TodoProgress reference={plan.artifact} actions={actions} onOpen={openArtifact} />}
-                  <Composer
-                    placeholder={
-                      !online
-                        ? "Offline"
-                        : meta.status === "queued"
-                          ? "Queued: Start anyway to reply"
-                          : busy
-                            ? "Queue a message for the mate"
-                            : agent
-                              ? `Reply to ${agent.name}`
-                              : "Reply"
-                    }
-                    mentions={mentionable ? state.agents : undefined}
-                    mentionHint={toAgent}
-                    rows={1}
-                    busy={meta.status === "queued" || !online}
-                    queueing={busy ? (sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine)) : undefined}
-                    onEditLastQueued={() => {
-                      const last = meta.pending?.[meta.pending.length - 1];
-                      if (!last) return false;
-                      actions.unqueue(meta.id, last.id);
-                      return true;
-                    }}
-                    appendFor={meta.id}
-                    target={uploadTarget}
-                    skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
-                    upload={actions.upload}
-                    transcribe={actions.transcribe}
-                    voiceReady={actions.voiceReady}
-                    onSubmit={submit}
-                    voice={voice}
-                    settings={
-                      agent
-                        ? agentSettings(state, agent)
-                        : setupSettings(
-                            modelName(models, meta.engine, meta.model),
-                            accountName(accounts, meta.engine, accountOf(meta)),
-                            shownEffort(models, meta.engine, meta.model, meta.effort),
-                            meta.permission,
-                          )
-                    }
-                    setupTitle={agent ? "Mate setup" : undefined}
-                    onDesign={!agent && meta.kind !== "design" && online ? () => setDesigning(true) : undefined}
-                  >
-                    {agent ? (
-                      <AgentRunPickers
+                  </div>
+                ) : (
+                  <div className="dock">
+                    {!online && (
+                      <div className="muted small offline-note">
+                        {agent
+                          ? `${agent.name} runs on ${hostName(state, host)}, which is offline. Messages can't be sent until it is back.`
+                          : `${hostName(state, host)} is offline. This session comes back when it reconnects.`}
+                      </div>
+                    )}
+                    {online && <EngineNotice state={state} host={host} engine={meta.engine} account={accountOf(meta)} onLogin={() => setLoggingIn(true)} />}
+                    {loggingIn && (
+                      <LoginDialog
                         state={state}
                         actions={actions}
-                        agent={agent}
-                        save={agentEdit.save}
-                        onHost={agentMove.pick}
-                        speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
+                        host={host}
+                        engine={meta.engine}
+                        account={accountOf(meta)}
+                        onClose={() => setLoggingIn(false)}
                       />
-                    ) : (
-                      <>
-                        <ModelPicker
-                          models={models}
-                          value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
-                          engines={pickerEngines(models, meta.engine)}
-                          onChange={(c) => actions.setModel(meta.id, c.model, c.effort)}
-                          speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
-                          handoff={{ blocked: busy, onConfirm: (c) => actions.handoff(meta.id, c.engine, c.model, c.effort) }}
-                          accounts={{ [meta.engine]: accountOf(meta) }}
-                        />
-                        <AccountPicker state={state} host={host} engine={meta.engine} account={accountOf(meta)} onManage={() => actions.go({ page: "new" })} />
-                        <EffortPicker
-                          models={models}
-                          value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
-                          onChange={(effort) => actions.setModel(meta.id, meta.model, effort)}
-                        />
-                        <PermissionPicker engine={meta.engine} value={meta.permission ?? "ask"} onChange={(p) => actions.setPermission(meta.id, p)} />
-                      </>
                     )}
-                  </Composer>
-                </div>
+                    {online && (
+                      <PendingList
+                        pending={meta.pending ?? []}
+                        busy={busy}
+                        hint={queuedHint(meta.engine)}
+                        onSteer={meta.status === "running" && canSteer(meta.engine) ? (id) => actions.steerQueued(meta.id, id) : undefined}
+                        onEdit={(id) => actions.unqueue(meta.id, id)}
+                        onRemove={(id) => actions.unqueue(meta.id, id, true)}
+                      />
+                    )}
+                    {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
+                    {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
+                    {agentMove.confirm}
+                    {designing && <DesignBriefDialog session={meta} state={state} actions={actions} onClose={() => setDesigning(false)} />}
+                    {agentEdit.error && (
+                      <div className="small error-line agent-edit-error" role="alert">
+                        {agentEdit.error}
+                      </div>
+                    )}
+                    {plan?.kind === "artifact" && <TodoProgress reference={plan.artifact} actions={actions} onOpen={openArtifact} />}
+                    <Composer
+                      placeholder={
+                        !online
+                          ? "Offline"
+                          : meta.status === "queued"
+                            ? "Queued: Start anyway to reply"
+                            : busy
+                              ? "Queue a message for the mate"
+                              : agent
+                                ? `Reply to ${agent.name}`
+                                : "Reply"
+                      }
+                      mentions={mentionable ? state.agents : undefined}
+                      mentionHint={toAgent}
+                      rows={1}
+                      busy={meta.status === "queued" || !online}
+                      queueing={busy ? (sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine)) : undefined}
+                      onEditLastQueued={() => {
+                        const last = meta.pending?.[meta.pending.length - 1];
+                        if (!last) return false;
+                        actions.unqueue(meta.id, last.id);
+                        return true;
+                      }}
+                      appendFor={meta.id}
+                      target={uploadTarget}
+                      skills={{ host, cwd: meta.cwd, load: actions.listSkills }}
+                      upload={actions.upload}
+                      transcribe={actions.transcribe}
+                      voiceReady={actions.voiceReady}
+                      onSubmit={submit}
+                      voice={voice}
+                      settings={
+                        agent
+                          ? agentSettings(state, agent)
+                          : setupSettings(
+                              modelName(models, meta.engine, meta.model),
+                              accountName(accounts, meta.engine, accountOf(meta)),
+                              shownEffort(models, meta.engine, meta.model, meta.effort),
+                              meta.permission,
+                            )
+                      }
+                      setupTitle={agent ? "Mate setup" : undefined}
+                      onDesign={!agent && meta.kind !== "design" && online ? () => setDesigning(true) : undefined}
+                    >
+                      {agent ? (
+                        <AgentRunPickers
+                          state={state}
+                          actions={actions}
+                          agent={agent}
+                          save={agentEdit.save}
+                          onHost={agentMove.pick}
+                          speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
+                        />
+                      ) : (
+                        <>
+                          <ModelPicker
+                            models={models}
+                            value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
+                            engines={pickerEngines(models, meta.engine)}
+                            onChange={(c) => actions.setModel(meta.id, c.model, c.effort)}
+                            speed={{ value: meta.serviceTier ?? STANDARD_SPEED.id, onChange: (tier) => actions.setServiceTier(meta.id, tier), nextTurn: busy }}
+                            handoff={{ blocked: busy, onConfirm: (c) => actions.handoff(meta.id, c.engine, c.model, c.effort) }}
+                            accounts={{ [meta.engine]: accountOf(meta) }}
+                          />
+                          <AccountPicker
+                            state={state}
+                            host={host}
+                            engine={meta.engine}
+                            account={accountOf(meta)}
+                            onManage={() => actions.go({ page: "new" })}
+                          />
+                          <EffortPicker
+                            models={models}
+                            value={{ engine: meta.engine, model: meta.model, effort: meta.effort }}
+                            onChange={(effort) => actions.setModel(meta.id, meta.model, effort)}
+                          />
+                          <PermissionPicker engine={meta.engine} value={meta.permission ?? "ask"} onChange={(p) => actions.setPermission(meta.id, p)} />
+                        </>
+                      )}
+                    </Composer>
+                  </div>
+                )}
+              </main>
+              {(!noPane || tunnelsOnly || (wide && artifact) || computerOpen) && (
+                <WorkPane
+                  key={meta.id}
+                  shown={workspaceShown || expanded}
+                  connected={online}
+                  actions={actions}
+                  meta={meta}
+                  state={state}
+                  items={items}
+                  closeButton={workspaceCloseButton}
+                  onClose={closeWorkspace}
+                  computerNonce={computerOpen ? computerNonce : 0}
+                  onCloseComputer={closeComputer}
+                  previews={previews}
+                  file={openedFile}
+                  onOpenFile={openFile}
+                  onCloseFile={() => setOpenedFile(null)}
+                  artifact={wide ? artifact : undefined}
+                  artifactPrevious={artifactPrevious}
+                  boardActivity={boardActivity}
+                  artifactNonce={artifactTab?.nonce}
+                  artifactOnly={noPane}
+                  artifactEditPending={editPending}
+                  onCloseArtifact={closeArtifact}
+                  onOpenArtifact={openArtifact}
+                  expanded={expanded}
+                  chatOpen={canvasChat}
+                  onExpand={() => (expanded ? collapseCanvas() : setCanvas(true))}
+                  onChat={() => setCanvasChat(!canvasChat)}
+                />
               )}
-            </main>
-            {(!noPane || (wide && artifact)) && (
-              <WorkPane
-                key={meta.id}
-                shown={workspaceShown || expanded}
-                connected={online}
-                actions={actions}
-                meta={meta}
-                state={state}
-                items={items}
-                closeButton={workspaceCloseButton}
-                onClose={closeWorkspace}
-                file={openedFile}
-                onOpenFile={openFile}
-                onCloseFile={() => setOpenedFile(null)}
-                artifact={wide ? artifact : undefined}
-                artifactPrevious={artifactPrevious}
-                boardActivity={boardActivity}
-                artifactNonce={artifactTab?.nonce}
-                artifactOnly={noPane}
-                artifactEditPending={editPending}
-                onCloseArtifact={closeArtifact}
-                onOpenArtifact={openArtifact}
-                expanded={expanded}
-                chatOpen={canvasChat}
-                onExpand={() => (expanded ? collapseCanvas() : setCanvas(true))}
-                onChat={() => setCanvasChat(!canvasChat)}
-              />
-            )}
-            {!wide && artifact && (
-              <ArtifactSheet
-                key={artifact.id}
-                reference={artifact}
-                previous={artifactPrevious}
-                activity={boardActivity}
-                editPending={editPending}
-                actions={actions}
-                openArtifact={openArtifact}
-                onClose={closeArtifact}
-              />
-            )}
-          </div>
-        </MarkdownSession.Provider>
-      </SessionImages.Provider>
-    </FileLinks.Provider>
+              {!wide && artifact && (
+                <ArtifactSheet
+                  key={artifact.id}
+                  reference={artifact}
+                  previous={artifactPrevious}
+                  activity={boardActivity}
+                  editPending={editPending}
+                  actions={actions}
+                  openArtifact={openArtifact}
+                  onClose={closeArtifact}
+                />
+              )}
+            </div>
+          </MarkdownSession.Provider>
+        </SessionImages.Provider>
+      </FileLinks.Provider>
+    </PreviewUrl.Provider>
   );
 }

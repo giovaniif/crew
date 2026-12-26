@@ -38,6 +38,16 @@ export const CHECK = "M5 12l5 5 9-11";
 
 export const OUT = "M14 5h5v5M19 5l-8 8M11 6H6v12h12v-5";
 
+export const TERMINAL = "M5 7l5 5-5 5M12 18h7";
+export const SUBAGENTS = "M6 4v12a3 3 0 0 0 3 3h8M6 10h11M19 8a2 2 0 1 0 0 4 2 2 0 1 0 0-4M19 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4";
+export const PROCESSES = "M3 12h4l3-8 4 16 3-8h4";
+export const TUNNEL = "M3 12h18M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18";
+export const SCREEN = "M4 5h16v11H4zM9 20h6M12 16v4";
+export const SERVER = "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01";
+export const SLIDERS = "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4";
+export const GAUGE = "M4 18a9 9 0 1 1 16 0M12 14l4-5";
+export const PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2";
+
 export const THREAD_ICON = "M4 5h16v11H9l-5 4V5Z";
 
 export const SLACK_MARK = "M9.5 4.5v15M14.5 4.5v15M4.5 9.5h15M4.5 14.5h15";

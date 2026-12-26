@@ -20,6 +20,7 @@ use crate::connectors::domain::held::{is_request, refusal, Connector, NeedsAuth,
 use crate::connectors::domain::mcp::clip;
 use crate::connectors::infra::held::{endpoint, initialize, page, random, Bridge, Pending, Reply, Upstream};
 use crate::platform::clock::now_ms;
+use crate::shared::computer_servers::{BROWSER, SCREEN};
 
 pub const ENGINE: &str = "crew";
 
@@ -405,8 +406,15 @@ pub fn launches(app: &App, sid: &str) -> Vec<Value> {
     let Some(base) = app.held.base.lock().unwrap().clone() else { return Vec::new() };
     let Ok(exe) = std::env::current_exe() else { return Vec::new() };
     let scope = crate::connectors::application::scope::of_session(app, sid);
-    let mut names: Vec<String> =
-        app.held.list.lock().unwrap().iter().filter(|c| c.usable() && scope.as_ref().is_none_or(|s| s.allows(&c.name))).map(|c| c.name.clone()).collect();
+    let mut names: Vec<String> = app
+        .held
+        .list
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|c| c.usable() && ![SCREEN, BROWSER].contains(&c.name.as_str()) && scope.as_ref().is_none_or(|s| s.allows(&c.name)))
+        .map(|c| c.name.clone())
+        .collect();
     names.sort();
     names
         .into_iter()

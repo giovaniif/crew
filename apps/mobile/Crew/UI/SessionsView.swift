@@ -53,7 +53,8 @@ struct SessionRow: View {
 
 struct OfflineRow: View {
     let reason: String
-    let retry: () -> Void
+    let yard: Yard
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         HStack(spacing: 12) {
@@ -65,8 +66,13 @@ struct OfflineRow: View {
                 Text(reason).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Retry", action: retry)
-                .buttonStyle(.glass)
+            if app.needsSignIn {
+                Button("Sign in") { app.signIn = SignInRoute(host: yard.host) }
+                    .buttonStyle(.glassProminent)
+            } else {
+                Button("Retry") { yard.resume() }
+                    .buttonStyle(.glass)
+            }
         }
         .padding(12)
         .glassEffect(.regular.tint(Color.yardWarn.opacity(0.12)), in: .rect(cornerRadius: 18))

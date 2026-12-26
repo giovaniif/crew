@@ -3,6 +3,7 @@ pub mod acp;
 pub mod claude;
 pub mod codex;
 pub mod engines;
+pub mod github;
 pub mod google;
 pub mod grok;
 pub mod kept;

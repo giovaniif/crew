@@ -33,7 +33,7 @@ logged in, with Log in and Remove. Default keeps its own row. (At 390 px the
 Hosts page does not fit: see layout/mobile-hosts-page.)
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add Claude Code account"},{"fill":"label:Account name","value":"TEST-Work"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-Work"},"text":"not logged in"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"},{"shot":"account-added"}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add Claude Code account"},{"fill":"label:Account name","value":"TEST-Work"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-Work"},"text":"not logged in"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"},{"shot":"account-added"}]'
 ```
 
 ### empty-name-add-looks-disabled
@@ -44,7 +44,7 @@ other disabled controls), so it does not read as a button that ignores the
 click. Typing a name brings it back to full strength.
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add Claude Code account"},{"expect":{"css":".account-add .btn-primary","hasText":"Add"},"enabled":false},{"eval":"Number(getComputedStyle(document.querySelector(\".account-add .btn-primary\")).opacity) < 1","equals":true},{"shot":"empty-name"},{"fill":"label:Account name","value":"TEST-Faded"},{"expect":{"css":".account-add .btn-primary","hasText":"Add"},"enabled":true},{"eval":"getComputedStyle(document.querySelector(\".account-add .btn-primary\")).opacity","equals":"1"},{"shot":"named"}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add Claude Code account"},{"expect":{"css":".account-add .btn-primary","hasText":"Add"},"enabled":false},{"eval":"Number(getComputedStyle(document.querySelector(\".account-add .btn-primary\")).opacity) < 1","equals":true},{"shot":"empty-name"},{"fill":"label:Account name","value":"TEST-Faded"},{"expect":{"css":".account-add .btn-primary","hasText":"Add"},"enabled":true},{"eval":"getComputedStyle(document.querySelector(\".account-add .btn-primary\")).opacity","equals":"1"},{"shot":"named"}]'
 ```
 
 ### refused-add-account-keeps-the-form
@@ -55,7 +55,7 @@ keeps the form with the name typed; a free name then adds the account and
 closes the form.
 
 ```sh
-yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add Claude Code account"},{"fill":"label:Account name","value":"default"},{"press":"Enter"},{"expect":"css:.banner-error","text":"account named default already exists"},{"wait":500},{"expect":"label:Account name","value":"default"},{"shot":"refused"},{"fill":"label:Account name","value":"TEST-Second"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-Second"},"text":"not logged in"},{"expect":"label:Account name","count":0},{"shot":"added"}]'
+yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add Claude Code account"},{"fill":"label:Account name","value":"default"},{"press":"Enter"},{"expect":"css:.banner-error","text":"account named default already exists"},{"wait":500},{"expect":"label:Account name","value":"default"},{"shot":"refused"},{"fill":"label:Account name","value":"TEST-Second"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-Second"},"text":"not logged in"},{"expect":"label:Account name","count":0},{"shot":"added"}]'
 ```
 
 ### log-in-account
@@ -66,7 +66,7 @@ The account then shows as logged in under its own email and Default is
 unchanged.
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Log in TEST-Work"},{"expect":"role:dialog","text":"Log in to Claude Code (TEST-Work) on iso-host"},{"fill":"label:Code from the sign-in page","value":"good-code","timeout":15000},{"press":"Enter"},{"expect":"role:dialog","text":"Claude Code (TEST-Work) is logged in on iso-host","timeout":15000},{"expect":{"css":".account-row","hasText":"TEST-Work"},"text":"logged in as","timeout":15000},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Log in TEST-Work"},{"expect":"role:dialog","text":"Log in to Claude Code (TEST-Work) on iso-host"},{"fill":"label:Code from the sign-in page","value":"good-code","timeout":15000},{"press":"Enter"},{"expect":"role:dialog","text":"Claude Code (TEST-Work) is logged in on iso-host","timeout":15000},{"expect":{"css":".account-row","hasText":"TEST-Work"},"text":"logged in as","timeout":15000},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"}]'
 test -f "$(v fake)/claude.log"
 grep -q "auth login config=.*/accounts/" "$(v fake)/claude.log"
 ```
@@ -119,7 +119,7 @@ An account with sessions cannot be removed: yardd says so and the row stays.
 (The refusal is also an API error, hence `--allow-errors`.)
 
 ```sh
-yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Remove TEST-Work"},{"click":"role:button:Remove TEST-Work"},{"expect":"css:.banner-error","text":"session"},{"expect":{"css":".account-row","hasText":"TEST-Work"}}]'
+yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Remove TEST-Work"},{"click":"role:button:Remove TEST-Work"},{"expect":"css:.banner-error","text":"session"},{"expect":{"css":".account-row","hasText":"TEST-Work"}}]'
 ```
 
 ### refusal-names-the-sessions-archived-too
@@ -135,7 +135,7 @@ account. Delete it first.", nothing named.)
 ```sh
 sid="$(yv state | jq -r '.sessions[] | select(.title == "TEST-account pick mobile") | .id')"
 yv api "{\"op\":\"session.update\",\"sessionId\":\"$sid\",\"archived\":true}"
-yv drive hosts --allow-errors --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Remove TEST-Work"},{"click":"role:button:Remove TEST-Work"},{"expect":"css:.banner-error","text":"2 sessions still use this account: \"TEST-account pick mobile\" (archived) and \"TEST-account pick desktop\". Delete them first."},{"eval":"document.querySelector(\"[aria-label=\\\"Remove TEST-Work\\\"]\").textContent","equals":"Remove"},{"eval":"document.querySelector(\".banner-error\").scrollIntoView(); 1"},{"shot":"refusal-names-sessions"}]'
+yv drive hosts --allow-errors --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Remove TEST-Work"},{"click":"role:button:Remove TEST-Work"},{"expect":"css:.banner-error","text":"2 sessions still use this account: \"TEST-account pick mobile\" (archived) and \"TEST-account pick desktop\". Delete them first."},{"eval":"document.querySelector(\"[aria-label=\\\"Remove TEST-Work\\\"]\").textContent","equals":"Remove"},{"eval":"document.querySelector(\".banner-error\").scrollIntoView(); 1"},{"shot":"refusal-names-sessions"}]'
 yv api "{\"op\":\"session.update\",\"sessionId\":\"$sid\",\"archived\":false}"
 ```
 
@@ -150,7 +150,7 @@ for t in "TEST-account pick desktop" "TEST-account pick mobile"; do
   sid="$(yv state | jq -r --arg t "$t" '.sessions[] | select(.title == $t) | .id')"
   yv api "{\"op\":\"session.delete\",\"sessionId\":\"$sid\"}" --wait '{"op":"session.deleted"}'
 done
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Remove TEST-Work"},{"click":"role:button:Remove TEST-Work"},{"expect":{"css":".account-row","hasText":"TEST-Work"},"visible":false},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"},{"shot":"account-removed"}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Remove TEST-Work"},{"click":"role:button:Remove TEST-Work"},{"expect":{"css":".account-row","hasText":"TEST-Work"},"visible":false},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"logged in as me@example.com"},{"shot":"account-removed"}]'
 ```
 
 ### double-click-on-remove-account-only-asks
@@ -166,7 +166,7 @@ removes (`remove-account`).
 
 ```sh
 yv api '{"op":"account.add","engine":"codex","name":"TEST-dbl-acct"}' --wait '{"op":"accounts"}'
-yv drive hosts --steps '[{"click": "role:tab:Engine logins"}, {"expect": "role:button:Remove TEST-dbl-acct"}, {"eval": "(async () => { const b = [...document.querySelectorAll(\".account-remove\")].find((x) => x.getAttribute(\"aria-label\") === \"Remove TEST-dbl-acct\"); b.scrollIntoView({ block: \"center\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.textContent.trim() : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 800)); return \"second click hit: \" + label; })()"}, {"expect": {"css": ".account-row", "hasText": "TEST-dbl-acct"}}, {"expect": "role:button:Remove TEST-dbl-acct", "text": "Click again to remove"}, {"shot": "double-click-remove-account"}, {"reload": true}, {"click": "role:tab:Engine logins"}, {"expect": {"css": ".account-row", "hasText": "TEST-dbl-acct"}}]'
+yv drive hosts --steps '[{"click": "role:tab:Subscriptions"}, {"expect": "role:button:Remove TEST-dbl-acct"}, {"eval": "(async () => { const b = [...document.querySelectorAll(\".account-remove\")].find((x) => x.getAttribute(\"aria-label\") === \"Remove TEST-dbl-acct\"); b.scrollIntoView({ block: \"center\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\"mousedown\", \"mouseup\", \"click\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\"button\"); const label = second ? second.textContent.trim() : \"none\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 800)); return \"second click hit: \" + label; })()"}, {"expect": {"css": ".account-row", "hasText": "TEST-dbl-acct"}}, {"expect": "role:button:Remove TEST-dbl-acct", "text": "Click again to remove"}, {"shot": "double-click-remove-account"}, {"reload": true}, {"click": "role:tab:Subscriptions"}, {"expect": {"css": ".account-row", "hasText": "TEST-dbl-acct"}}]'
 ```
 
 ### add-account-stays-at-the-right
@@ -175,7 +175,7 @@ Viewports: both
 Desktop actions align at the right; on mobile the whole action group moves under the login identity, with no overflow.
 
 ```sh
-yv drive 'hosts' --steps '[{"click":"role:tab:Engine logins"},{"expect":"role:button:Add OpenCode account"},{"expect":"role:button:Add Gemini account"},{"eval":"[...document.querySelectorAll(\".engine-actions\")].every(a => { const r=a.getBoundingClientRect(), p=a.closest(\".engine-row\").getBoundingClientRect(); return r.left>=p.left && r.right<=p.right+1; })","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"engine-actions"}]'
+yv drive 'hosts' --steps '[{"click":"role:tab:Subscriptions"},{"expect":"role:button:Add OpenCode account"},{"expect":"role:button:Add Gemini account"},{"eval":"[...document.querySelectorAll(\".engine-actions\")].every(a => { const r=a.getBoundingClientRect(), p=a.closest(\".engine-row\").getBoundingClientRect(); return r.left>=p.left && r.right<=p.right+1; })","equals":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"engine-actions"}]'
 ```
 
 ### install-command-stays-at-the-right
@@ -186,7 +186,7 @@ engine, so the page rewrites the next `engines` reply to say Grok is not
 installed and drops the socket once to ask again.
 
 ```sh
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":"role:button:Add OpenCode account"},{"eval":"(() => { const d = Object.getOwnPropertyDescriptor(MessageEvent.prototype, \"data\"); let closed = false; Object.defineProperty(MessageEvent.prototype, \"data\", { configurable: true, get() { const v = d.get.call(this); if (!closed && this.target instanceof WebSocket) { closed = true; this.target.close(); } if (typeof v !== \"string\") return v; let m; try { m = JSON.parse(v); } catch { return v; } if (m.op !== \"engines\") return v; m.engines.grok = { installed: false, loggedIn: false }; return JSON.stringify(m); } }); return true; })()"},{"expect":"css:.engine-cmd","text":"grok"},{"eval":"(() => { const c=document.querySelector(\".engine-cmd\").getBoundingClientRect(), p=document.querySelector(\".engine-cmd\").closest(\".engine-row\").getBoundingClientRect(); return c.left>=p.left && c.right<=p.right+1; })()","equals":true},{"shot":"install-command"}]'
+yv drive hosts --steps '[{"click":"role:tab:Subscriptions"},{"expect":"role:button:Add OpenCode account"},{"eval":"(() => { const d = Object.getOwnPropertyDescriptor(MessageEvent.prototype, \"data\"); let closed = false; Object.defineProperty(MessageEvent.prototype, \"data\", { configurable: true, get() { const v = d.get.call(this); if (!closed && this.target instanceof WebSocket) { closed = true; this.target.close(); } if (typeof v !== \"string\") return v; let m; try { m = JSON.parse(v); } catch { return v; } if (m.op !== \"engines\") return v; m.engines.grok = { installed: false, loggedIn: false }; return JSON.stringify(m); } }); return true; })()"},{"expect":"css:.engine-cmd","text":"grok"},{"eval":"(() => { const c=document.querySelector(\".engine-cmd\").getBoundingClientRect(), p=document.querySelector(\".engine-cmd\").closest(\".engine-row\").getBoundingClientRect(); return c.left>=p.left && c.right<=p.right+1; })()","equals":true},{"shot":"install-command"}]'
 ```
 
 ### account-chip-shows-the-whole-name
@@ -229,7 +229,7 @@ to the name's full width, so one long name pushed every row and chevron past
 the sheet's right edge and the name was cut off mid-word.)
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add Codex account"},{"fill":"label:Account name","value":"TEST-ACME WORLDWIDE ENGINEERING PLATFORM"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-ACME WORLDWIDE ENGINEERING PLATFORM"}}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add Codex account"},{"fill":"label:Account name","value":"TEST-ACME WORLDWIDE ENGINEERING PLATFORM"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-ACME WORLDWIDE ENGINEERING PLATFORM"}}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Codex · TEST-ACME WORLDWIDE ENGINEERING PLATFORM"}},{"expect":"role:button:Account: Codex, TEST-ACME WORLDWIDE ENGINEERING PLATFORM"},{"expect":"role:dialog:Engine account identity","count":0},{"expect":"role:dialog:Session setup"},{"shot":"long-account-sheet"},{"eval":"(() => { const sheet = document.querySelector(\".setup-options\").getBoundingClientRect(), n = document.querySelector(\".setup-options .account-trigger-name\"), chevron = n.parentElement.querySelector(\"svg\").getBoundingClientRect(); return n.scrollWidth > n.clientWidth && chevron.right <= sheet.right + 0.5 && [...document.querySelectorAll(\".setup-options button\")].every((b) => b.getBoundingClientRect().right <= sheet.right + 0.5); })()","equals":true}]'
 ```
 
@@ -243,7 +243,7 @@ screen. (The banner's message did not wrap an unbroken name, so it pushed
 the Log in button past the right edge of the screen.)
 
 ```sh
-yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Add Codex account"},{"fill":"label:Account name","value":"TEST-ACME_WORLDWIDE_ENGINEERING_PLATFORM"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-ACME_WORLDWIDE_ENGINEERING_PLATFORM"},"text":"not logged in"}]'
+yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Add Codex account"},{"fill":"label:Account name","value":"TEST-ACME_WORLDWIDE_ENGINEERING_PLATFORM"},{"press":"Enter"},{"expect":{"css":".account-row","hasText":"TEST-ACME_WORLDWIDE_ENGINEERING_PLATFORM"},"text":"not logged in"}]'
 yv drive new --viewport mobile --steps '[{"click":"role:button:Session setup"},{"click":"css:.account-trigger"},{"click":{"role":"menuitemradio","name":"Codex · TEST-ACME_WORLDWIDE_ENGINEERING_PLATFORM"}},{"press":"Escape"},{"expect":"role:dialog:Session setup","count":0},{"expect":{"css":".new-inner .engine-notice","hasText":"TEST-ACME_WORLDWIDE_ENGINEERING_PLATFORM"},"text":"logged in on iso-host"},{"shot":"long-account-banner"},{"eval":"(() => { const n = document.querySelector(\".new-inner .engine-notice\").getBoundingClientRect(), b = document.querySelector(\".new-inner .engine-notice .btn-primary\").getBoundingClientRect(); return n.right <= innerWidth + 0.5 && b.left >= n.left && b.right <= n.right + 0.5; })()","equals":true}]'
 ```
 
@@ -258,7 +258,7 @@ banner: the page does not scroll sideways and Dismiss stays on screen, at
 ```sh
 yv api '{"op":"account.add","engine":"codex","name":"TEST-Unbroken"}' --wait '{"op":"accounts"}' --save uacct='accounts[name=TEST-Unbroken].id'
 yv api '{"op":"session.create","engine":"codex","model":"fake-fast","effort":"low","cwd":"{{work}}","account":"{{uacct}}","text":"TEST-AnUnbrokenSessionTitleThatGoesOnAndOnWithoutAnySpacesAtAllForSeventyChars"}' --wait '{"op":"created"}'
-yv drive hosts --allow-errors --steps '[{"click":"role:tab:Engine logins"},{"click":"role:button:Remove TEST-Unbroken"},{"click":"role:button:Remove TEST-Unbroken"},{"expect":"css:.banner-error","text":"still use"},{"shot":"long-word-refusal"},{"eval":"(() => { const w = document.documentElement.clientWidth, b = document.querySelector(\".banner-error\").getBoundingClientRect(), d = [...document.querySelectorAll(\".banner-error button\")].find((x) => x.textContent.trim() === \"Dismiss\").getBoundingClientRect(); return document.documentElement.scrollWidth <= w && b.right <= w + 0.5 && d.left >= b.left && d.right <= b.right + 0.5; })()","equals":true},{"click":"role:button:Dismiss"},{"expect":"css:.banner-error","count":0}]'
+yv drive hosts --allow-errors --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Remove TEST-Unbroken"},{"click":"role:button:Remove TEST-Unbroken"},{"expect":"css:.banner-error","text":"still use"},{"shot":"long-word-refusal"},{"eval":"(() => { const w = document.documentElement.clientWidth, b = document.querySelector(\".banner-error\").getBoundingClientRect(), d = [...document.querySelectorAll(\".banner-error button\")].find((x) => x.textContent.trim() === \"Dismiss\").getBoundingClientRect(); return document.documentElement.scrollWidth <= w && b.right <= w + 0.5 && d.left >= b.left && d.right <= b.right + 0.5; })()","equals":true},{"click":"role:button:Dismiss"},{"expect":"css:.banner-error","count":0}]'
 ```
 
 ### long-account-name-keeps-its-state-under-the-name
@@ -272,7 +272,7 @@ row's start, under the dot.)
 
 ```sh
 yv api '{"op":"account.add","engine":"codex","name":"TEST-A very long company account name 40"}' --wait '{"op":"accounts"}'
-yv drive hosts --steps '[{"click":"role:tab:Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-A very long company account name 40"},"text":"not logged in"},{"eval":"document.querySelector(\".account-row\").scrollIntoView({ block: \"center\" })"},{"shot":"long-account-row"},{"eval":"(() => { const row = [...document.querySelectorAll(\".account-row\")].find((r) => r.textContent.includes(\"TEST-A very long\")), name = row.querySelector(\".account-name\").getBoundingClientRect(); return [...row.querySelectorAll(\".muted, button\")].every((e) => e.getBoundingClientRect().left >= name.left - 0.5) && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true}]'
+yv drive hosts --steps '[{"click":"role:tab:Subscriptions"},{"expect":{"css":".account-row","hasText":"TEST-A very long company account name 40"},"text":"not logged in"},{"eval":"document.querySelector(\".account-row\").scrollIntoView({ block: \"center\" })"},{"shot":"long-account-row"},{"eval":"(() => { const row = [...document.querySelectorAll(\".account-row\")].find((r) => r.textContent.includes(\"TEST-A very long\")), name = row.querySelector(\".account-name\").getBoundingClientRect(); return [...row.querySelectorAll(\".muted, button\")].every((e) => e.getBoundingClientRect().left >= name.left - 0.5) && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true}]'
 ```
 
 ## Gotchas

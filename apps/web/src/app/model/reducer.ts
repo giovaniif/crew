@@ -19,6 +19,7 @@ import {
   type McpAuthState,
   type McpStatus,
   type PressureEpisode,
+  type Previews,
   type SessionMeta,
   type SlackConversation,
   type SlackMessage,
@@ -177,6 +178,7 @@ function reduceServer(state: State, msg: any): State {
       const route = next.route.page === "session" && !sessions[next.route.id] ? ({ page: "new" } as Route) : next.route;
       return {
         ...next,
+        previews: (msg.previews as Previews | null | undefined) ?? null,
         mobile: msg.mobile ?? { configured: false },
         slack: (msg.slack as SlackView | undefined) ?? null,
         slackSides: {
@@ -334,10 +336,15 @@ function reduceServer(state: State, msg: any): State {
     }
     case "automations":
       return { ...state, automations: { ...state.automations, [msg.hostId ?? "local"]: msg.automations as Automation[] } };
+    case "previews":
+      return msg.hostId ? state : { ...state, previews: (msg.previews as Previews | null) ?? null };
     case "engines":
       return {
         ...state,
-        engines: { ...state.engines, [msg.hostId ?? "local"]: { ...msg.engines, accounts: msg.accounts ?? {} } as EngineStates },
+        engines: {
+          ...state.engines,
+          [msg.hostId ?? "local"]: { ...msg.engines, accounts: msg.accounts ?? {}, github: msg.github, computer: msg.computer } as EngineStates,
+        },
       };
     case "login": {
       const key = loginKey(msg.hostId ?? "local", msg.engine, msg.account);

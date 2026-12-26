@@ -63,7 +63,7 @@ impl Tools {
         key
     }
 
-    pub(in crate::agents) fn session(&self, key: &str) -> Option<String> {
+    pub fn session(&self, key: &str) -> Option<String> {
         self.keys.lock().unwrap().get(key).cloned()
     }
 

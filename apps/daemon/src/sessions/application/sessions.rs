@@ -130,7 +130,14 @@ pub async fn start_queued(app: &Arc<App>, sid: &str) {
     start_turn(app, sid, &crate::engines::skills::expand(&cwd, &framed), &attachments).await;
 }
 
+fn login_stays(app: &App, sid: &str) -> anyhow::Result<()> {
+    let leaving = app.meta(sid).is_some_and(|m| app.logins.is_signing_out(&m.engine, &m.account));
+    anyhow::ensure!(!leaving, "This login is being signed out. Sign in again, then send your message.");
+    Ok(())
+}
+
 pub async fn start_engine(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
+    login_stays(app, sid)?;
     let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
     match engine.as_str() {
         "codex" => crate::engines::codex::create(app, sid).await,
@@ -307,6 +314,10 @@ pub async fn resume_slack_access(app: &Arc<App>, sid: &str, text: &str, origin: 
 }
 
 async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) {
+    if let Err(e) = login_stays(app, sid) {
+        fail_turn(app, sid, &e);
+        return;
+    }
     crate::slack::mirror_dm_prompts(app, sid).await;
     if app.meta(sid).is_some_and(|m| m.permission != "plan" && m.answering.iter().any(crate::sessions::domain::origins::forces_plan)) {
         let text = "This turn is read-only (Plan): it works on a notice from a watched Slack channel. Anything it wants to change waits for your approval.";

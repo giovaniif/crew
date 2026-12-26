@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { formatReset, noLimitsNote, percentText, resetGroups, resetText } from "@/entities/engine";
-import { day, type Row, resetWord, type SubscriptionSource, subscriptionRows } from "../lib/rows";
+import { DEFAULT_ACCOUNT, formatReset, noLimitsNote, percentText, resetGroups, resetText, signsOut } from "@/entities/engine";
+import type { Engine } from "@/shared/api";
+import { ConfirmButton } from "@/shared/ui";
+import { accountOn, day, type Row, resetWord, type SubscriptionSource, subscriptionRows } from "../lib/rows";
 import { useNow } from "../model/useNow";
 import { Bar } from "./Bar";
 
@@ -22,35 +23,51 @@ function HeldResets({ row, now }: { row: Row; now: number }) {
   );
 }
 
-function RemoveAccount({ label, onRemove }: { label: string; onRemove(): void }) {
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (!armed) return;
-    const timer = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(timer);
-  }, [armed]);
+type Props = {
+  sources: SubscriptionSource[];
+  onManage(host?: string): void;
+  onSignIn?(host: string, engine: Engine, account: string): void;
+  onSignOut?(host: string, engine: Engine, account: string): void;
+  onRemove?(host: string, account: string): void;
+};
+
+function AccountActions({ row, source, onSignOut, onRemove }: { row: Row; source: SubscriptionSource } & Pick<Props, "onSignOut" | "onRemove">) {
+  const id = accountOn(row, source);
+  if (!id || source.online === false) return null;
+  const added = id !== DEFAULT_ACCOUNT;
+  const signedIn = (added ? source.engines?.accounts?.[id] : source.engines?.[row.engine])?.loggedIn === true;
+  const where = row.hosts.length > 1 ? ` on ${source.name ?? source.host}` : "";
   return (
-    <button
-      type="button"
-      className="btn-text account-remove"
-      aria-label={`Remove ${label}`}
-      title="Deletes the account's login on this host"
-      onClick={(e) => {
-        if (armed && e.detail >= 2) return;
-        setArmed(!armed);
-        if (armed) onRemove();
-      }}
-    >
-      {armed ? "Click again to remove" : "Remove"}
-    </button>
+    <>
+      {onSignOut && signedIn && signsOut(row.engine) && (
+        <ConfirmButton
+          text={`Sign out${where}`}
+          label={`Sign out ${row.name}${where}`}
+          title="Ends this login on this host"
+          onConfirm={() => onSignOut(source.host, row.engine, id)}
+        />
+      )}
+      {onRemove && added && (
+        <ConfirmButton
+          text={`Remove${where}`}
+          label={`Remove ${row.name}${where}`}
+          title="Deletes the account's login on this host"
+          onConfirm={() => onRemove(source.host, id)}
+        />
+      )}
+    </>
   );
 }
 
-type Props = { sources: SubscriptionSource[]; onManage(host?: string): void; onRemove?(host: string, account: string): void };
-
-export function Subscriptions({ sources, onManage, onRemove }: Props) {
+export function Subscriptions({ sources, onManage, onSignIn, onSignOut, onRemove }: Props) {
   const now = useNow();
   const rows = subscriptionRows(sources, now);
+  const signIn = (row: Row) => {
+    const source = row.hosts.find((s) => s.host === row.host);
+    const account = source && accountOn(row, source);
+    if (onSignIn && account) onSignIn(row.host, row.engine, account);
+    else onManage(row.host);
+  };
   return (
     <div className="subscriptions">
       <div className="subscription-columns muted small" aria-hidden="true">
@@ -69,21 +86,16 @@ export function Subscriptions({ sources, onManage, onRemove }: Props) {
                 </span>
               ))}
             </div>
-            {onRemove && r.account !== null && (
-              <div className="subscription-remove">
-                {r.hosts.map((s) => {
-                  const added = s.accounts.find((a) => a.engine === r.engine && a.name.toLowerCase() === r.account!.toLowerCase());
-                  if (!added) return null;
-                  const label = r.hosts.length > 1 ? `${r.name} on ${s.name ?? s.host}` : r.name;
-                  return <RemoveAccount key={s.host} label={label} onRemove={() => onRemove(s.host, added.id)} />;
-                })}
-              </div>
-            )}
+            <div className="subscription-remove">
+              {r.hosts.map((s) => (
+                <AccountActions key={s.host} row={r} source={s} onSignOut={onSignOut} onRemove={onRemove} />
+              ))}
+            </div>
           </div>
           {r.loggedIn === false ? (
             <p className="muted small">
               Sign in to see usage.{" "}
-              <button type="button" className="btn-text usage-link" aria-label={`Sign in — ${r.name}`} onClick={() => onManage(r.host)}>
+              <button type="button" className="btn-text usage-link" aria-label={`Sign in — ${r.name}`} onClick={() => signIn(r)}>
                 Sign in
               </button>
             </p>
@@ -106,13 +118,13 @@ export function Subscriptions({ sources, onManage, onRemove }: Props) {
       ))}
       {!rows.length && (
         <div className="focused-empty">
-          <strong>No subscription limits reported yet</strong>
-          <p className="muted">Usage appears here when an account reports its plan limits.</p>
+          <strong>No subscriptions connected</strong>
+          <p className="muted">Log in to one, and its plan limits show here.</p>
         </div>
       )}
       <p className="muted small subscription-note">One limit per account, shared across its hosts. {noLimitsNote()}</p>
       <button type="button" className="btn-text" onClick={() => onManage()}>
-        Manage engine logins →
+        Add or manage subscriptions →
       </button>
     </div>
   );

@@ -124,6 +124,7 @@ export function SessionHandover({
               recent={folders}
               dirs={state.dirs}
               listDirs={actions.listDirs}
+              createDir={actions.createDir}
               onChange={(path) => {
                 setCwd(path);
                 setBase(null);

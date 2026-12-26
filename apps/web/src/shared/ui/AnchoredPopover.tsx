@@ -1,7 +1,10 @@
 import { createContext, type ReactNode, type RefObject, useContext, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { leave } from "@/shared/lib";
 
 const Depth = createContext(0);
+let lastClosed: { label: string; at: number; drop?: () => void } | null = null;
+const SWAP_MS = 60;
 const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex='0']";
 
 export function AnchoredPopover({
@@ -27,6 +30,20 @@ export function AnchoredPopover({
   const escapeRef = useRef(onEscape);
   escapeRef.current = onEscape;
   const rowMenu = variant === "row-menu";
+  const scrim = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = panel.current;
+    const behind = scrim.current;
+    if (lastClosed && lastClosed.label === label && performance.now() - lastClosed.at < SWAP_MS) {
+      lastClosed.drop?.();
+      if (el) el.dataset.swapped = "";
+      if (behind) behind.dataset.swapped = "";
+    }
+    return () => {
+      const drops = [behind, el].map((node) => node && leave(node));
+      lastClosed = { label, at: performance.now(), drop: () => drops.forEach((drop) => drop?.()) };
+    };
+  }, []);
   const usage = variant === "usage-popover";
   useLayoutEffect(() => {
     const el = panel.current;
@@ -47,7 +64,8 @@ export function AnchoredPopover({
       el.style.maxHeight = `${phone ? Math.max(0, Math.min(height - 16, height * 0.88)) : usage ? Math.min(480, Math.max(0, usageBelow ? below : above)) : room >= 96 ? room : height - 16}px`;
       el.style.maxWidth = `${Math.max(0, width - (phone ? 0 : 16))}px`;
       el.style.width = phone ? `${width}px` : "";
-      const box = el.getBoundingClientRect();
+      const laidOut = getComputedStyle(el);
+      const box = { width: parseFloat(laidOut.width), height: parseFloat(laidOut.height) };
       if (phone) {
         el.style.left = `${leftEdge}px`;
         el.style.top = `${topEdge + height - box.height}px`;
@@ -58,6 +76,8 @@ export function AnchoredPopover({
       const top = usage ? (usageBelow ? r.bottom + 6 : r.top - box.height - 6) : opensAbove ? r.top - box.height - 8 : r.bottom + 8;
       el.style.left = `${Math.max(leftEdge + 8, Math.min(left, leftEdge + width - box.width - 8))}px`;
       el.style.top = `${Math.max(topEdge + 8, Math.min(top, topEdge + height - box.height - 8))}px`;
+      const upward = usage ? !usageBelow : opensAbove;
+      el.style.transformOrigin = `${left === r.left ? "left" : "right"} ${upward ? "bottom" : "top"}`;
     };
     position();
     const selected = el.querySelector<HTMLElement>("[aria-checked=true], [aria-current=true]");
@@ -125,7 +145,7 @@ export function AnchoredPopover({
   }, [anchor, usage, rowMenu, variant]);
   return createPortal(
     <>
-      <div className="anchored-scrim" style={{ zIndex: layer }} onPointerDown={onClose} />
+      <div ref={scrim} className="anchored-scrim" style={{ zIndex: layer }} onPointerDown={onClose} />
       <div
         ref={panel}
         data-anchored-panel=""

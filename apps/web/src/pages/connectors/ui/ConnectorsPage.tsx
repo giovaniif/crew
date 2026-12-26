@@ -20,12 +20,13 @@ import {
 } from "@/entities/connector";
 import { accountChoices, DEFAULT_ACCOUNT, ENGINE_NAME, loadHost } from "@/entities/engine";
 import { type Actions, accountsOn, hostName, hostOnline, mcpAuthKey, mcpKey, type State } from "@/entities/yard";
-import { hostOf, type SessionMeta } from "@/shared/api";
+import { GitHubCard, GitHubDialog, githubSection } from "@/features/github-login";
+import { type Engine, hostOf, type SessionMeta } from "@/shared/api";
 import { Icon, MenuButton, PLUS, REFRESH, SelectPicker } from "@/shared/ui";
 import type { Ask, Flow } from "../model/flow";
 import { AccountMark, HELD, OWN } from "./AccountMarks";
 import { OwnServer } from "./OwnServer";
-import { AvailableCard, ServiceCard } from "./ServiceCard";
+import { AvailableCard, ConnectedCard, ServiceCard } from "./ServiceCard";
 import { ServiceSheet } from "./ServiceSheet";
 import { SlackCard } from "./SlackCard";
 
@@ -41,12 +42,14 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const engines = state.engines[host];
 
   const accounts = useMemo<ConnectorAccount[]>(() => {
-    const own = OWN.filter((engine) => engines?.[engine]?.installed !== false).flatMap((engine) =>
+    const loginOf = (engine: Engine, account: string) => (account === DEFAULT_ACCOUNT ? engines?.[engine] : engines?.accounts?.[account])?.loggedIn;
+    const every = OWN.filter((engine) => engines?.[engine]?.installed !== false).flatMap((engine) =>
       accountChoices(accountsOn(state, host), engine).map((a) => {
-        const login = a.id === DEFAULT_ACCOUNT ? engines?.[engine] : engines?.accounts?.[a.id];
-        return { engine, account: a.id, name: a.name, engineName: ENGINE_NAME[engine], signedOut: login?.loggedIn === false };
+        const loggedIn = loginOf(engine, a.id);
+        return { engine, account: a.id, name: a.name, engineName: ENGINE_NAME[engine], signedOut: loggedIn === false };
       }),
     );
+    const own = every.some((a) => loginOf(a.engine, a.account) === true) ? every.filter((a) => !a.signedOut || a.account !== DEFAULT_ACCOUNT) : every;
     const held = HELD.filter((engine) => engines?.[engine]?.installed);
     return held.length
       ? [
@@ -91,10 +94,12 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [githubOpen, setGithubOpen] = useState(false);
   const [flows, setFlows] = useState<Record<string, Flow>>({});
   useEffect(() => {
     setFlows({});
     setOpen(null);
+    setGithubOpen(false);
     setScope("all");
     setRecheck([]);
     setRefreshInventory(null);
@@ -241,7 +246,10 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
     });
   const needs = inSection("needs");
   const connected = inSection("connected");
-  const available = inSection("available");
+  const github = githubSection(state, host, query);
+  const doublesGithub = (s: Service) => !!github && s.id === "github" && !flows[s.id] && !shown.some((a) => targetFor(s, a));
+  const available = inSection("available").filter((s) => !doublesGithub(s));
+  const githubCard = <GitHubCard state={state} actions={actions} host={host} onOpen={() => setGithubOpen(true)} />;
   const page = availablePage(available);
   const opened = open ? services.find((s) => s.id === open) : undefined;
   return (
@@ -339,18 +347,18 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                   </div>
                 </Section>
               )}
-              {connected.length > 0 && (
-                <Section title="Connected" count={connected.length}>
+              {(connected.length > 0 || github === "connected") && (
+                <Section title="Connected" count={connected.length + (github === "connected" ? 1 : 0)}>
                   <div className="cx-grid">
-                    {connected.map((s) => (
-                      <ServiceCard key={s.id} {...cardProps(s)} />
-                    ))}
+                    {github === "connected" && githubCard}
+                    {connected.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <ConnectedCard key={s.id} {...cardProps(s)} />))}
                   </div>
                 </Section>
               )}
-              {online && (available.length > 0 || !query.trim()) && (
+              {online && (available.length > 0 || github === "available" || !query.trim()) && (
                 <Section title="Available" note="Each signs in on the service’s own page.">
                   <div className="cx-grid">
+                    {github === "available" && githubCard}
                     {page.shown.map((s) => (flows[s.id] ? <ServiceCard key={s.id} {...cardProps(s)} /> : <AvailableCard key={s.id} {...cardProps(s)} />))}
                     {!query.trim() && shown.some((a) => !a.signedOut) && (
                       <div className="cx-avail cx-avail-own">
@@ -374,7 +382,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
                   </div>
                 </Section>
               )}
-              {query.trim() && !found.length && (
+              {query.trim() && !found.length && !github && (
                 <div className="cx-empty muted" role="status">
                   No connectors match your search.
                   <button type="button" className="btn-text btn-small" onClick={() => setQuery("")}>
@@ -407,6 +415,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           onRecheck={() => setRecheck(serviceAccounts(opened).map(keyOf))}
         />
       )}
+      {githubOpen && <GitHubDialog key={host} state={state} actions={actions} host={host} onClose={() => setGithubOpen(false)} />}
       {adding && (
         <OwnServer
           accounts={shown.filter((a) => !a.signedOut)}

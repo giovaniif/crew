@@ -13,7 +13,7 @@ use tokio::sync::{broadcast, mpsc};
 
 use crate::app::App;
 use crate::notifications::notify;
-use crate::platform::web_origins::allowed_origins;
+use crate::platform::web_origins::origin_ok;
 use crate::sessions::{check_service_tier, create_session, delete_session, PERMISSIONS, SESSION_TITLE_LIMIT};
 use crate::shared::fields::{account_field, str_field};
 use crate::shared::replies::error_value;
@@ -32,20 +32,6 @@ pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, RawQuery(query): 
     ws.max_message_size(crate::sessions::attachments::WS_MAX_MESSAGE)
         .max_frame_size(crate::sessions::attachments::WS_MAX_MESSAGE)
         .on_upgrade(move |socket| client(socket, app, browser, light))
-}
-
-fn origin_ok(headers: &HeaderMap, port: u16) -> bool {
-    let Some(origin) = headers.get("origin").and_then(|v| v.to_str().ok()) else {
-        return true;
-    };
-    let origin = origin.trim_end_matches('/');
-    if origin == format!("http://127.0.0.1:{port}") || origin == format!("http://localhost:{port}") {
-        return true;
-    }
-    if origin == "tauri://localhost" || origin == "http://tauri.localhost" {
-        return true;
-    }
-    allowed_origins().iter().any(|o| o == origin)
 }
 
 async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut light: Option<Light>) {
@@ -311,6 +297,20 @@ fn list_dirs(path: &str) -> Result<Vec<Value>> {
     Ok(dirs.into_iter().map(|(name, git)| json!({ "name": name, "git": git })).collect())
 }
 
+fn make_dir(path: &str) -> Result<()> {
+    let dir = Path::new(path);
+    if !dir.is_absolute() || dir.components().any(|part| part == std::path::Component::ParentDir) {
+        bail!("{path} is not an absolute path");
+    }
+    if dir.symlink_metadata().is_ok() {
+        bail!("{path} already exists");
+    }
+    if let Some(parent) = dir.parent() {
+        std::fs::create_dir_all(parent).with_context(|| format!("cannot create {}", parent.display()))?;
+    }
+    std::fs::create_dir(dir).with_context(|| format!("cannot create {path}"))
+}
+
 enum Unlistable {
     Missing(String),
     File(String),
@@ -420,6 +420,19 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let app = app.clone();
             tokio::spawn(async move { app.broadcast(crate::engines::login::status(&app).await) });
         }
+        "preview.open" => {
+            let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
+            let url = app.previews.open(port, msg["path"].as_str().unwrap_or("/"), msg["reopen"] == true)?;
+            if msg["reopen"] == true {
+                crate::previews::tell(app);
+            }
+            let _ = direct.send(json!({ "op": "preview.open", "url": url, "ref": msg["ref"] }).to_string());
+        }
+        "preview.close" => {
+            let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
+            app.previews.close(port);
+            crate::previews::tell(app);
+        }
         "login.start" => {
             let engine = str_field(msg, "engine")?;
             let account = account_field(msg);
@@ -437,6 +450,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             }
         }
         "login.cancel" => crate::engines::login::cancel(app, str_field(msg, "engine")?, account_field(msg)).await?,
+        "login.signout" => crate::engines::login::sign_out(app, str_field(msg, "engine")?, account_field(msg)).await?,
         "account.add" => {
             let engine = str_field(msg, "engine")?;
             let added = app.accounts.add(app.id("a"), engine, str_field(msg, "name")?)?;
@@ -487,6 +501,11 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
                 },
             };
             let _ = direct.send(reply.to_string());
+        }
+        "fs.mkdir" => {
+            let path = str_field(msg, "path")?;
+            make_dir(path)?;
+            let _ = direct.send(json!({ "op": "fs.mkdir", "path": path, "ref": msg["ref"] }).to_string());
         }
         "attach.put" => {
             let mut reply = match crate::sessions::attachments::put(app, msg) {

@@ -189,6 +189,11 @@ describe("route in the URL", () => {
       { page: "sessions" },
       { page: "archivedSessions" },
       { page: "settings" },
+      { page: "settings", section: "voice" },
+      { page: "settings", section: "connectors" },
+      { page: "computer" },
+      { page: "settings", section: "voice" },
+      { page: "settings", section: "connectors" },
       { page: "session", id: "s1a1e19674866" },
       { page: "automations" },
       { page: "approvals" },
@@ -430,4 +435,20 @@ test("voice checks and transcription try the session host first, skip offline ho
   expect(voiceHostOrder(state, "local")).toEqual(["local", "h1", "h2"]);
   expect(voiceHostOrder({ ...state, linkDown: { h2: true } }, "h2")).toEqual(["local", "h1"]);
   expect(voiceHostOrder({ ...state, connected: false }, "h1")).toEqual([]);
+});
+
+describe("dev servers", () => {
+  const previews = { url: "https://crew-{port}.example.com", ports: [] };
+
+  test("only this machine's are kept: another host's are served from its own Crew", () => {
+    expect(reduce(initial, { t: "server", msg: { op: "previews", previews } }).previews).toEqual(previews);
+    expect(reduce(initial, { t: "server", msg: { op: "previews", hostId: "h1", previews } }).previews).toBeNull();
+  });
+
+  test("the way in keeps the page asked for", () => {
+    const route = { page: "preview", port: 5173, path: "/a/b?c=1" } as const;
+    expect(routeHash(route)).toBe("#/preview/5173/a/b?c=1");
+    expect(parseHash("#/preview/5173/a/b?c=1")).toEqual(route);
+    expect(parseHash("#/preview/5173")).toEqual({ page: "preview", port: 5173, path: "/" });
+  });
 });

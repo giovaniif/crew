@@ -131,6 +131,7 @@ export interface Actions {
   remove(sessionId: string, removeWorktree?: boolean): void;
   loadBranches(cwd: string, host: string): void;
   listDirs(path: string, host: string): void;
+  createDir(path: string, host: string): Promise<{ error?: string }>;
   rename(sessionId: string, title: string): Promise<{ error?: string }>;
   setPinned(sessionId: string, pinned: boolean): void;
   unqueue(sessionId: string, id: string, drop?: boolean): void;
@@ -138,13 +139,16 @@ export interface Actions {
   setArchived(sessionId: string, archived: boolean): void;
   setGroup(sessionId: string, group: string | null): void;
   place(sessionId: string, update: { pinned?: boolean; group?: string | null }): void;
-  login(host: string, engine: Engine, account?: string): void;
+  login(host: string, engine: Engine | "github", account?: string): void;
   loginCode(host: string, engine: Engine, code: string, account?: string): void;
   loginChoose(host: string, provider: string, method: number, account?: string): void;
   listClaudeSessions(host: string): void;
   importClaudeSession(host: string, claudeSessionId: string): void;
   clearImportError(): void;
-  loginCancel(host: string, engine: Engine, account?: string): void;
+  loginCancel(host: string, engine: Engine | "github", account?: string): void;
+  signOut(host: string, engine: Engine | "github", account?: string): void;
+  openPreview(port: number, path: string, reopen: boolean): Promise<{ url?: string; error?: string }>;
+  closePreview(port: number): void;
   addAccount(host: string, engine: Engine, name: string): void;
   removeAccount(host: string, id: string): void;
   refreshUsage(host: string, engine: Engine, account: string): Promise<{ error?: string }>;

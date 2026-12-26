@@ -13,6 +13,7 @@ pub mod git {
 
 pub mod pr {
     pub use super::application::pr::handle;
+    pub use super::infra::pr::{gh, git};
 }
 
 pub mod pty {

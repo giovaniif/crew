@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { CHART_URI, chartCall, rpc } from "./chart.mjs";
 import { afterCalls, callTools, toolMarkers } from "./agent-tools.mjs";
 
@@ -168,6 +168,10 @@ async function handle(msg) {
       const loggedIn = state && existsSync(`${state}/codex-logged-in`);
       const email = home ? `${home.split("/").filter(Boolean).pop()}@example.com` : "me@example.com";
       return reply({ account: loggedIn ? { type: "chatgpt", email, planType: "pro" } : null, requiresOpenaiAuth: true });
+    }
+    case "account/logout": {
+      if (state) rmSync(`${state}/codex-logged-in`, { force: true });
+      return reply({});
     }
     case "account/login/start": {
       if (p.type !== "chatgptDeviceCode") return fail(`fake codex: login type ${p.type}`);
@@ -621,6 +625,21 @@ async function runTurn(threadId, cwd, turn, text) {
       item("item/completed", { ...base, status: "declined", exitCode: null, aggregatedOutput: null });
       say("Skipped it.", ["Skipped it."]);
     }
+    return finish("completed");
+  }
+
+  if (behaviorText.includes("[computer]")) {
+    const answer = await ask("mcpServer/elicitation/request", {
+      threadId,
+      turnId,
+      serverName: "crew-computer",
+      mode: "form",
+      message: 'Allow the crew-computer MCP server to run tool "click"?',
+      requestedSchema: { type: "object", properties: {} },
+      _meta: { codex_approval_kind: "mcp_tool_call", tool_params: { x: 5, y: 6 } },
+    });
+    const text = `Computer: ${answer?.result?.action ?? answer?.error?.message}`;
+    say(text, [text]);
     return finish("completed");
   }
 

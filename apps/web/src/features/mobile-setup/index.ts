@@ -1,1 +1,1 @@
-export { MobileSetup, MobileSetupButton } from "./ui/MobileSetup";
+export { MobileSetup, MobileSetupButton, needsPhoneSetup } from "./ui/MobileSetup";

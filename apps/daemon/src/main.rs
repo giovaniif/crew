@@ -2,12 +2,14 @@ mod agents;
 mod app;
 mod artifacts;
 mod automations;
+mod computer;
 mod connectors;
 mod design;
 mod engines;
 mod hosts;
 mod notifications;
 mod platform;
+mod previews;
 mod sessions;
 mod shared;
 mod slack;
@@ -75,6 +77,7 @@ async fn main() -> anyhow::Result<()> {
         _ => None,
     });
     app.tools.set_url(loopback.map(|ip| format!("http://{}/agent-tools", std::net::SocketAddr::new(ip, port))));
+    app.computer.set_base(loopback.map(|ip| std::net::SocketAddr::new(ip, port)));
     app.held.set_base(loopback.map(|ip| format!("http://{}", std::net::SocketAddr::new(ip, port))));
     engines::kept::ack_saved(&app);
     let keeper = engines::kept::current(&app).await;
@@ -154,12 +157,17 @@ async fn main() -> anyhow::Result<()> {
         }
     });
 
+    previews::start(&app, &binds).await;
+
     let router = Router::new()
         .route("/ws", get(transport::ws::handler))
         .route("/health", get(health))
         .route("/live", get(live_update))
         .route("/agent-tools", post(agents::agent_tools::http))
         .route("/connector-proxy", post(connectors::held::proxy))
+        .route("/computer/screen", get(computer::screen))
+        .route("/computer/cdp", get(computer::cdp))
+        .route("/computer/tools", post(computer::tools))
         .route("/connector/callback", get(connectors::held::callback))
         .route("/slack/oauth", get(slack::oauth))
         .route("/slack/events", get(slack::events_probe).post(slack::events))

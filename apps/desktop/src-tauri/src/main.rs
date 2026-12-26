@@ -2,37 +2,56 @@
 
 use std::{
     collections::HashMap,
-    fs::{self, OpenOptions},
     io::{Read, Write},
     net::{SocketAddr, TcpStream},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
     sync::{
         atomic::{AtomicBool, Ordering},
         Mutex,
     },
+    time::Duration,
+};
+#[cfg(not(windows))]
+use std::{
+    fs::{self, OpenOptions},
+    process::Stdio,
     thread,
-    time::{Duration, Instant},
+    time::Instant,
 };
 
+#[cfg(not(windows))]
+use tauri::menu::PredefinedMenuItem;
+#[cfg(windows)]
+use tauri::tray::TrayIconBuilder;
+#[cfg(not(windows))]
+use tauri::WebviewUrl;
 use tauri::{
-    menu::{Menu, MenuItem, PredefinedMenuItem},
+    menu::{Menu, MenuItem},
     webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, PermissionKind, PermissionResponse},
-    AppHandle, Listener, Manager, Url, WebviewUrl, WebviewWindowBuilder, Wry,
+    AppHandle, Listener, Manager, Url, WebviewWindowBuilder, Wry,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
+#[cfg(any(not(windows), test))]
 mod bundle_name;
 #[cfg(any(target_os = "macos", all(unix, test)))]
 mod instance;
+mod microphone;
+#[cfg(any(windows, test))]
+mod place;
 #[cfg(any(target_os = "macos", all(unix, test)))]
 mod relaunch;
+#[cfg(windows)]
+mod this_pc;
 
 const DEFAULT_PORT: u16 = 47717;
 
+#[cfg(not(windows))]
 const BUILD_ID: &str = env!("YARD_BUILD_ID");
 
+#[cfg(not(windows))]
 const OLDER_DAEMON: &str = "an older daemon is running, quit it to update";
 
 const UPDATE_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
@@ -41,11 +60,16 @@ const CHECK_UPDATES: &str = "check-updates";
 const OPEN_SETTINGS: &str = "open-settings";
 const IMPORT_SESSIONS: &str = "import-sessions";
 const OPEN_NAVIGATION: &str = "open-navigation";
+#[cfg(windows)]
+const CHOOSE_PLACE: &str = "choose-place";
 
 static CHECKING: AtomicBool = AtomicBool::new(false);
 static RESTARTING: AtomicBool = AtomicBool::new(false);
 
 static FOUND: Mutex<Option<Found>> = Mutex::new(None);
+
+#[cfg(windows)]
+static DOWNLOADED: Mutex<Option<(Update, Vec<u8>)>> = Mutex::new(None);
 
 const UPDATE_ACTION: &str = "crew:update-action";
 
@@ -82,12 +106,14 @@ fn port() -> u16 {
     std::env::var("CREW_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT)
 }
 
+#[cfg(not(windows))]
 struct Daemon {
     binary: PathBuf,
     root: PathBuf,
     sidecar: Option<PathBuf>,
 }
 
+#[cfg(not(windows))]
 fn bundled(resources: &Path) -> Option<Daemon> {
     let root = resources.join("yard");
     let binary = root.join("bin/yardd");
@@ -96,6 +122,7 @@ fn bundled(resources: &Path) -> Option<Daemon> {
     complete.then_some(Daemon { binary, root, sidecar: Some(sidecar) })
 }
 
+#[cfg(not(windows))]
 fn from_repo() -> Result<Daemon, String> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
     let binary = ["target/release/yardd", "target/debug/yardd"]
@@ -127,17 +154,19 @@ fn get(port: u16, path: &str) -> Option<String> {
 }
 
 fn restart_effect(port: u16) -> &'static str {
-    if get(port, "/live").as_deref() == Some("keeper") {
+    if cfg!(windows) || get(port, "/live").as_deref() == Some("keeper") {
         "Sessions, running turns and terminals carry on."
     } else {
         "Sessions and their history are kept. A turn that is running now stops."
     }
 }
 
+#[cfg(not(windows))]
 fn build_of(health: &str) -> Option<&str> {
     health.split_whitespace().nth(2)
 }
 
+#[cfg(not(windows))]
 fn login_path() -> Option<String> {
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
     let out = Command::new(shell).args(["-lc", "printf %s \"$PATH\""]).stdin(Stdio::null()).output().ok()?;
@@ -145,6 +174,7 @@ fn login_path() -> Option<String> {
     (out.status.success() && !path.is_empty()).then_some(path)
 }
 
+#[cfg(not(windows))]
 fn start_yardd(daemon: &Daemon, port: u16) -> Result<(), String> {
     let data_dir = std::env::var("YARD_DATA_DIR").ok().filter(|d| !d.is_empty());
     let log_dir = match &data_dir {
@@ -184,6 +214,7 @@ fn start_yardd(daemon: &Daemon, port: u16) -> Result<(), String> {
     Err(format!("yardd did not start listening within 10 seconds. See {}", log_dir.join("yardd.log").display()))
 }
 
+#[cfg(not(windows))]
 fn stop_yardd(port: u16) -> Result<(), String> {
     let out = Command::new("/usr/sbin/lsof").args(["-nP", "-t", &format!("-iTCP:{port}"), "-sTCP:LISTEN"]).output().map_err(|e| format!("lsof: {e}"))?;
     let pids: Vec<String> = String::from_utf8_lossy(&out.stdout).split_whitespace().map(str::to_string).collect();
@@ -205,6 +236,17 @@ fn restart_now(app: &AppHandle, port: u16) {
     if RESTARTING.swap(true, Ordering::SeqCst) {
         return;
     }
+    #[cfg(windows)]
+    {
+        let _ = port;
+        if let Err(e) = install_downloaded(true) {
+            RESTARTING.store(false, Ordering::SeqCst);
+            set_found(app, None);
+            tell(app, MessageDialogKind::Error, format!("Could not install the update.\n\n{e}"));
+            return;
+        }
+    }
+    #[cfg(not(windows))]
     if let Err(e) = stop_yardd(port) {
         eprintln!("crew: {e}");
     }
@@ -229,6 +271,7 @@ fn restart_now(app: &AppHandle, port: u16) {
     app.restart();
 }
 
+#[cfg(not(windows))]
 fn pending_rename() -> Option<(PathBuf, PathBuf)> {
     if !cfg!(target_os = "macos") {
         return None;
@@ -422,7 +465,7 @@ async fn install_found(app: &AppHandle, found: Found) -> Result<(), String> {
             let _ = item.0.set_enabled(false);
         }
         eprintln!("crew: installing {}", found.version);
-        update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())
+        fetch(update).await
     };
     CHECKING.store(false, Ordering::SeqCst);
     match &result {
@@ -430,6 +473,25 @@ async fn install_found(app: &AppHandle, found: Found) -> Result<(), String> {
         _ => show_update(app),
     }
     result
+}
+
+#[cfg(not(windows))]
+async fn fetch(update: Update) -> Result<(), String> {
+    update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+async fn fetch(update: Update) -> Result<(), String> {
+    let installer = update.download(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    *DOWNLOADED.lock().unwrap_or_else(|e| e.into_inner()) = Some((update, installer));
+    Ok(())
+}
+
+#[cfg(windows)]
+fn install_downloaded(open_again: bool) -> Result<(), String> {
+    let downloaded = DOWNLOADED.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let Some((update, installer)) = downloaded else { return Ok(()) };
+    update.restart_after_install(open_again).install(installer).map_err(|e| e.to_string())
 }
 
 fn found_is_installed(version: &str) -> bool {
@@ -445,7 +507,7 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     let result = async {
-        let Some(update) = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())? else {
+        let Some(update) = newer(app).await? else {
             return Ok(());
         };
         if found_is_installed(&update.version) {
@@ -454,7 +516,7 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
         let found = found_from(update.clone());
         set_found(app, Some(found.clone()));
         eprintln!("crew: installing {}", found.version);
-        update.download_and_install(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+        fetch(update).await?;
         set_found(app, Some(Found { update: None, ..found }));
         Ok(())
     }
@@ -463,13 +525,21 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
     result
 }
 
+async fn newer(app: &AppHandle) -> Result<Option<Update>, String> {
+    use tauri_plugin_updater::Error::{TargetNotFound, TargetsNotFound};
+    match app.updater().map_err(|e| e.to_string())?.check().await {
+        Err(TargetNotFound(_) | TargetsNotFound(_)) => Ok(None),
+        checked => checked.map_err(|e| e.to_string()),
+    }
+}
+
 async fn check_when_asked(app: &AppHandle, port: u16) {
     take_check().await;
     let result = match found() {
         Some(found) => Ok(Some(found)),
         None => {
             async {
-                let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+                let update = newer(app).await?;
                 Ok::<_, String>(update.map(found_from))
             }
             .await
@@ -487,6 +557,303 @@ async fn check_when_asked(app: &AppHandle, port: u16) {
         }
         Err(e) => tell(app, MessageDialogKind::Error, format!("Could not check for updates.\n\n{e}")),
     }
+}
+
+#[cfg(not(windows))]
+fn ensure_yardd(resources: Option<PathBuf>, port: u16) -> Option<String> {
+    let expected = std::env::var("CREW_BUILD_ID").unwrap_or_else(|_| BUILD_ID.to_string());
+    match health(port) {
+        Some(body) if build_of(&body) == Some(expected.as_str()) => None,
+        Some(body) => {
+            eprintln!("crew: port {port} has `{body}`, this app bundles build {expected}");
+            Some(OLDER_DAEMON.to_string())
+        }
+        None => {
+            let daemon = match resources.as_deref().and_then(bundled) {
+                Some(daemon) => Ok(daemon),
+                None => from_repo(),
+            };
+            daemon.and_then(|d| start_yardd(&d, port)).err()
+        }
+    }
+}
+
+fn open_outside(url: &Url) {
+    if !matches!(url.scheme(), "http" | "https") {
+        eprintln!("crew: not opening {}: only web links leave the app", url.scheme());
+        return;
+    }
+    #[cfg(windows)]
+    let opened = Command::new("rundll32.exe").arg("url.dll,FileProtocolHandler").arg(url.as_str()).spawn();
+    #[cfg(not(windows))]
+    let opened = Command::new("/usr/bin/open").arg(url.as_str()).spawn();
+    if let Err(e) = opened {
+        eprintln!("crew: could not open {url}: {e}");
+    }
+}
+
+fn show_file(path: &Path) {
+    #[cfg(windows)]
+    let shown = {
+        use std::os::windows::process::CommandExt;
+        Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", path.display())).spawn()
+    };
+    #[cfg(not(windows))]
+    let shown = Command::new("/usr/bin/open").arg("-R").arg(path).spawn();
+    if let Err(e) = shown {
+        eprintln!("crew: could not show {}: {e}", path.display());
+    }
+}
+
+#[cfg(windows)]
+fn is_packaged(_app: &AppHandle) -> bool {
+    !cfg!(debug_assertions)
+}
+
+#[cfg(not(windows))]
+fn is_packaged(app: &AppHandle) -> bool {
+    app.path().resource_dir().ok().as_deref().and_then(bundled).is_some()
+}
+
+#[cfg(windows)]
+fn tray(app: &AppHandle) -> tauri::Result<()> {
+    let place = MenuItem::with_id(app, CHOOSE_PLACE, "Where Crew Runs…", true, None::<&str>)?;
+    let check = MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?;
+    app.manage(UpdateMenuItem(check.clone()));
+    let icon = app.default_window_icon().cloned().ok_or_else(|| tauri::Error::AssetNotFound("window icon".into()))?;
+    TrayIconBuilder::new().icon(icon).tooltip("Crew").menu(&Menu::with_items(app, &[&place, &check])?).build(app)?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::default(app)?;
+    let check = MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?;
+    app.manage(UpdateMenuItem(check.clone()));
+    if let Some(first) = menu.items()?.first().and_then(|item| item.as_submenu()) {
+        first.insert(&check, 1)?;
+        if cfg!(target_os = "macos") {
+            let settings = MenuItem::with_id(app, OPEN_SETTINGS, "Settings…", true, Some("Cmd+,"))?;
+            let import = MenuItem::with_id(app, IMPORT_SESSIONS, "Import Sessions…", true, None::<&str>)?;
+            let navigation = MenuItem::with_id(app, OPEN_NAVIGATION, "Go to…", true, Some("Cmd+K"))?;
+            let separator = PredefinedMenuItem::separator(app)?;
+            first.insert_items(&[&settings, &import, &navigation, &separator], 3)?;
+        }
+    }
+    Ok(menu)
+}
+
+fn main() {
+    #[cfg(target_os = "macos")]
+    let _instance = match std::env::home_dir()
+        .ok_or_else(|| std::io::Error::other("home directory unavailable"))
+        .and_then(|home| instance::acquire(&home.join("Library/Application Support/dev.crew.app"), port()))
+    {
+        Ok(Some(lock)) => Some(lock),
+        Ok(None) => return,
+        Err(error) => {
+            eprintln!("crew: could not lock the window for this service: {error}");
+            None
+        }
+    };
+
+    #[cfg(target_os = "macos")]
+    if let Some((from, to)) = pending_rename() {
+        if !yardd_runs_from(&from, port()) && rename_and_relaunch(&from, &to) {
+            return;
+        }
+    }
+    let builder = tauri::Builder::default();
+    #[cfg(windows)]
+    let builder = builder
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
+        .manage(this_pc::Linux::default())
+        .invoke_handler(tauri::generate_handler![this_pc::current_place, this_pc::use_server, this_pc::use_this_pc, this_pc::install_linux]);
+    #[cfg(not(windows))]
+    let builder = builder.menu(app_menu);
+    builder
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_menu_event(|app, event| {
+            let destination = match event.id().0.as_str() {
+                OPEN_SETTINGS => Some("settings"),
+                IMPORT_SESSIONS => Some("import"),
+                OPEN_NAVIGATION => Some("navigation"),
+                _ => None,
+            };
+            if let Some(destination) = destination {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                    let _ = window.unminimize();
+                    let _ = window.set_focus();
+                    let destination = serde_json::to_string(destination).expect("static destination");
+                    let script = format!("window.dispatchEvent(new CustomEvent('crew:navigate', {{ detail: {destination} }}))");
+                    if let Err(e) = window.eval(&script) {
+                        eprintln!("crew: could not open menu destination: {e}");
+                    }
+                }
+                return;
+            }
+            #[cfg(windows)]
+            if event.id() == CHOOSE_PLACE {
+                this_pc::choose_again(app);
+                return;
+            }
+            if event.id() != CHECK_UPDATES {
+                return;
+            }
+            if !is_packaged(app) {
+                tell(app, MessageDialogKind::Info, "This build runs from the repository. Updates come with the packaged app.".into());
+                return;
+            }
+            let handle = app.clone();
+            tauri::async_runtime::spawn(async move { check_when_asked(&handle, port()).await });
+        })
+        .setup(|app| {
+            let port = port();
+            let packaged = is_packaged(app.handle());
+            #[cfg(windows)]
+            tray(app.handle())?;
+            #[cfg(windows)]
+            let (problem, page) = (None::<String>, this_pc::first_page(app.handle()));
+            #[cfg(not(windows))]
+            let (problem, page) =
+                (ensure_yardd(app.path().resource_dir().ok(), port), WebviewUrl::External(format!("http://127.0.0.1:{port}/").parse().expect("static url")));
+            if let Some(message) = &problem {
+                eprintln!("crew: {message}");
+            }
+            let title = match &problem {
+                Some(message) => format!("Crew: {message}"),
+                None => "Crew".to_string(),
+            };
+            let downloads = DownloadPaths::default();
+            let builder = WebviewWindowBuilder::new(app, "main", page);
+            #[cfg(windows)]
+            let builder = builder.initialization_script("window.__CREW_FILES_ELSEWHERE__ = true;");
+            #[cfg(target_os = "macos")]
+            let builder = {
+                let builder = builder.initialization_script("window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;");
+                if problem.is_none() {
+                    builder
+                        .title_bar_style(tauri::TitleBarStyle::Overlay)
+                        .hidden_title(true)
+                        .traffic_light_position(tauri::LogicalPosition::new(16.0, 20.0))
+                        .initialization_script("window.__CREW_MAC_OVERLAY__ = true;")
+                } else {
+                    builder
+                }
+            };
+            builder
+                .transparent(cfg!(target_os = "macos"))
+                .title(title)
+                .on_page_load(|window, payload| {
+                    if payload.event() == PageLoadEvent::Finished {
+                        tell_page(&window, found().as_ref());
+                    }
+                })
+                .inner_size(1440.0, 900.0)
+                .min_inner_size(900.0, 600.0)
+                .disable_drag_drop_handler()
+                .on_new_window(|url, _| {
+                    open_outside(&url);
+                    NewWindowResponse::Deny
+                })
+                .on_download(move |_, event| {
+                    match event {
+                        DownloadEvent::Requested { url, destination } => downloads.requested(url, destination),
+                        DownloadEvent::Finished { url, path, success } => {
+                            if let Some(path) = downloads.finished(&url, path, success) {
+                                show_file(&path);
+                            }
+                        }
+                        _ => {}
+                    }
+                    true
+                })
+                .on_permission_request(move |webview, kind| match kind {
+                    PermissionKind::Microphone => {
+                        #[cfg(windows)]
+                        let server = this_pc::server(webview.app_handle());
+                        #[cfg(not(windows))]
+                        let server = None::<Url>;
+                        match webview.url() {
+                            Ok(page) if microphone::may_listen(&page, port, server.as_ref()) => PermissionResponse::Allow,
+                            _ => PermissionResponse::Deny,
+                        }
+                    }
+                    PermissionKind::Camera => PermissionResponse::Deny,
+                    _ => PermissionResponse::Default,
+                })
+                .build()?;
+
+            if cfg!(target_os = "macos") {
+                sidebar_glass(app.get_webview_window("main").as_ref());
+            }
+
+            if packaged {
+                #[cfg(not(windows))]
+                if problem.as_deref() == Some(OLDER_DAEMON) {
+                    ask_restart(
+                        app.handle(),
+                        port,
+                        format!(
+                            "Crew was updated, but the background service still runs the old version. \
+                             Restart it now?\n\n{}",
+                            restart_effect(port)
+                        ),
+                    );
+                } else if let Some((from, _)) = pending_rename().filter(|(from, _)| from.parent().is_some_and(bundle_name::writable)) {
+                    let name = from.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                    ask_restart(
+                        app.handle(),
+                        port,
+                        format!(
+                            "Crew is still installed as {name}, so the Mac shows it by its old name. \
+                             Restart to rename it to Crew.app? The background service restarts with it.\n\n{}",
+                            restart_effect(port)
+                        ),
+                    );
+                }
+                let handle = app.handle().clone();
+                app.listen_any(UPDATE_ACTION, move |event| {
+                    let action: String = serde_json::from_str(event.payload()).unwrap_or_default();
+                    let Some(found) = found() else { return };
+                    match action.as_str() {
+                        "notes" => show_notes(&handle, port, found),
+                        "restart" if found.update.is_none() => {
+                            ask_restart(&handle, port, format!("Restart to update to Crew {}?\n\n{}", found.version, restart_effect(port)))
+                        }
+                        _ => {}
+                    }
+                });
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    loop {
+                        if let Err(e) = check_in_background(&handle).await {
+                            eprintln!("crew: update check failed: {e}");
+                        }
+                        tokio::time::sleep(UPDATE_EVERY).await;
+                    }
+                });
+            }
+            Ok(())
+        })
+        .build(tauri::generate_context!())
+        .expect("error while running Crew")
+        .run(|_, _event| {
+            #[cfg(windows)]
+            if matches!(_event, tauri::RunEvent::Exit) {
+                if let Err(e) = install_downloaded(false) {
+                    eprintln!("crew: could not install the update: {e}");
+                }
+            }
+        });
 }
 
 #[cfg(test)]
@@ -542,224 +909,4 @@ mod tests {
         assert_eq!(downloads.finished(&url, None, false), None);
         assert_eq!(downloads.finished(&url, None, true), None);
     }
-}
-
-fn ensure_yardd(resources: Option<PathBuf>, port: u16) -> Option<String> {
-    let expected = std::env::var("CREW_BUILD_ID").unwrap_or_else(|_| BUILD_ID.to_string());
-    match health(port) {
-        Some(body) if build_of(&body) == Some(expected.as_str()) => None,
-        Some(body) => {
-            eprintln!("crew: port {port} has `{body}`, this app bundles build {expected}");
-            Some(OLDER_DAEMON.to_string())
-        }
-        None => {
-            let daemon = match resources.as_deref().and_then(bundled) {
-                Some(daemon) => Ok(daemon),
-                None => from_repo(),
-            };
-            daemon.and_then(|d| start_yardd(&d, port)).err()
-        }
-    }
-}
-
-fn open_outside(url: &Url) {
-    if !matches!(url.scheme(), "http" | "https") {
-        eprintln!("crew: not opening {}: only web links leave the app", url.scheme());
-        return;
-    }
-    if let Err(e) = Command::new("/usr/bin/open").arg(url.as_str()).spawn() {
-        eprintln!("crew: could not open {url}: {e}");
-    }
-}
-
-fn app_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
-    let menu = Menu::default(app)?;
-    let check = MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?;
-    app.manage(UpdateMenuItem(check.clone()));
-    if let Some(first) = menu.items()?.first().and_then(|item| item.as_submenu()) {
-        first.insert(&check, 1)?;
-        if cfg!(target_os = "macos") {
-            let settings = MenuItem::with_id(app, OPEN_SETTINGS, "Settings…", true, Some("Cmd+,"))?;
-            let import = MenuItem::with_id(app, IMPORT_SESSIONS, "Import Sessions…", true, None::<&str>)?;
-            let navigation = MenuItem::with_id(app, OPEN_NAVIGATION, "Go to…", true, Some("Cmd+K"))?;
-            let separator = PredefinedMenuItem::separator(app)?;
-            first.insert_items(&[&settings, &import, &navigation, &separator], 3)?;
-        }
-    }
-    Ok(menu)
-}
-
-fn main() {
-    #[cfg(target_os = "macos")]
-    let _instance = match std::env::home_dir()
-        .ok_or_else(|| std::io::Error::other("home directory unavailable"))
-        .and_then(|home| instance::acquire(&home.join("Library/Application Support/dev.crew.app"), port()))
-    {
-        Ok(Some(lock)) => Some(lock),
-        Ok(None) => return,
-        Err(error) => {
-            eprintln!("crew: could not lock the window for this service: {error}");
-            None
-        }
-    };
-
-    #[cfg(target_os = "macos")]
-    if let Some((from, to)) = pending_rename() {
-        if !yardd_runs_from(&from, port()) && rename_and_relaunch(&from, &to) {
-            return;
-        }
-    }
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .menu(app_menu)
-        .on_menu_event(|app, event| {
-            let destination = match event.id().0.as_str() {
-                OPEN_SETTINGS => Some("settings"),
-                IMPORT_SESSIONS => Some("import"),
-                OPEN_NAVIGATION => Some("navigation"),
-                _ => None,
-            };
-            if let Some(destination) = destination {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.show();
-                    let _ = window.unminimize();
-                    let _ = window.set_focus();
-                    let destination = serde_json::to_string(destination).expect("static destination");
-                    let script = format!("window.dispatchEvent(new CustomEvent('crew:navigate', {{ detail: {destination} }}))");
-                    if let Err(e) = window.eval(&script) {
-                        eprintln!("crew: could not open menu destination: {e}");
-                    }
-                }
-                return;
-            }
-            if event.id() != CHECK_UPDATES {
-                return;
-            }
-            let packaged = app.path().resource_dir().ok().as_deref().and_then(bundled).is_some();
-            if !packaged {
-                tell(app, MessageDialogKind::Info, "This build runs from the repository. Updates come with the packaged app.".into());
-                return;
-            }
-            let handle = app.clone();
-            tauri::async_runtime::spawn(async move { check_when_asked(&handle, port()).await });
-        })
-        .setup(|app| {
-            let port = port();
-            let resources = app.path().resource_dir().ok();
-            let packaged = resources.as_deref().and_then(bundled).is_some();
-            let problem = ensure_yardd(resources, port);
-            if let Some(message) = &problem {
-                eprintln!("crew: {message}");
-            }
-            let url = format!("http://127.0.0.1:{port}/").parse().expect("static url");
-            let title = match &problem {
-                Some(message) => format!("Crew: {message}"),
-                None => "Crew".to_string(),
-            };
-            let downloads = DownloadPaths::default();
-            let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url));
-            #[cfg(target_os = "macos")]
-            let builder = {
-                let builder = builder.initialization_script("window.__CREW_APP_MENU__ = true; window.__CREW_GLASS__ = true;");
-                if problem.is_none() {
-                    builder
-                        .title_bar_style(tauri::TitleBarStyle::Overlay)
-                        .hidden_title(true)
-                        .traffic_light_position(tauri::LogicalPosition::new(16.0, 20.0))
-                        .initialization_script("window.__CREW_MAC_OVERLAY__ = true;")
-                } else {
-                    builder
-                }
-            };
-            builder
-                .transparent(cfg!(target_os = "macos"))
-                .title(title)
-                .on_page_load(|window, payload| {
-                    if payload.event() == PageLoadEvent::Finished {
-                        tell_page(&window, found().as_ref());
-                    }
-                })
-                .inner_size(1440.0, 900.0)
-                .min_inner_size(900.0, 600.0)
-                .disable_drag_drop_handler()
-                .on_new_window(|url, _| {
-                    open_outside(&url);
-                    NewWindowResponse::Deny
-                })
-                .on_download(move |_, event| {
-                    match event {
-                        DownloadEvent::Requested { url, destination } => downloads.requested(url, destination),
-                        DownloadEvent::Finished { url, path, success } => {
-                            if let Some(path) = downloads.finished(&url, path, success) {
-                                if let Err(e) = Command::new("/usr/bin/open").arg("-R").arg(&path).spawn() {
-                                    eprintln!("crew: could not show {}: {e}", path.display());
-                                }
-                            }
-                        }
-                        _ => {}
-                    }
-                    true
-                })
-                .on_permission_request(|_, kind| match kind {
-                    PermissionKind::Microphone => PermissionResponse::Allow,
-                    PermissionKind::Camera => PermissionResponse::Deny,
-                    _ => PermissionResponse::Default,
-                })
-                .build()?;
-
-            if cfg!(target_os = "macos") {
-                sidebar_glass(app.get_webview_window("main").as_ref());
-            }
-
-            if packaged {
-                if problem.as_deref() == Some(OLDER_DAEMON) {
-                    ask_restart(
-                        app.handle(),
-                        port,
-                        format!(
-                            "Crew was updated, but the background service still runs the old version. \
-                             Restart it now?\n\n{}",
-                            restart_effect(port)
-                        ),
-                    );
-                } else if let Some((from, _)) = pending_rename().filter(|(from, _)| from.parent().is_some_and(bundle_name::writable)) {
-                    let name = from.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
-                    ask_restart(
-                        app.handle(),
-                        port,
-                        format!(
-                            "Crew is still installed as {name}, so the Mac shows it by its old name. \
-                             Restart to rename it to Crew.app? The background service restarts with it.\n\n{}",
-                            restart_effect(port)
-                        ),
-                    );
-                }
-                let handle = app.handle().clone();
-                app.listen_any(UPDATE_ACTION, move |event| {
-                    let action: String = serde_json::from_str(event.payload()).unwrap_or_default();
-                    let Some(found) = found() else { return };
-                    match action.as_str() {
-                        "notes" => show_notes(&handle, port, found),
-                        "restart" if found.update.is_none() => {
-                            ask_restart(&handle, port, format!("Restart to update to Crew {}?\n\n{}", found.version, restart_effect(port)))
-                        }
-                        _ => {}
-                    }
-                });
-                let handle = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    loop {
-                        if let Err(e) = check_in_background(&handle).await {
-                            eprintln!("crew: update check failed: {e}");
-                        }
-                        tokio::time::sleep(UPDATE_EVERY).await;
-                    }
-                });
-            }
-            Ok(())
-        })
-        .run(tauri::generate_context!())
-        .expect("error while running Crew");
 }

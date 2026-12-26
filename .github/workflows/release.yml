@@ -82,14 +82,22 @@ jobs:
     uses: ./.github/workflows/macos-app.yml
     secrets: inherit
 
+  windows:
+    needs: check
+    if: needs.check.outputs.publish == 'true'
+    uses: ./.github/workflows/windows-app.yml
+    secrets: inherit
+
   linux:
     needs: check
     if: needs.check.outputs.publish == 'true'
     uses: ./.github/workflows/linux-host.yml
 
   publish:
-    needs: [check, ci, macos, linux]
-    if: needs.check.outputs.publish == 'true'
+    needs: [check, ci, macos, windows, linux]
+    if: >-
+      !cancelled() && needs.check.outputs.publish == 'true' && needs.ci.result == 'success'
+      && needs.macos.result == 'success' && needs.linux.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -103,6 +111,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
+          WINDOWS: ${{ needs.windows.result }}
         run: |
           tag="v$VERSION"
           ls -l dist
@@ -113,20 +122,30 @@ jobs:
           mv "$dmg" dist/Crew.dmg
           section="$(awk -v v="$VERSION" '$0 ~ "^## " v "( |$)" { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md)"
           [ -f dist/Crew.app.tar.gz.sig ] || { echo "No signed update package; check TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          setup=dist/Crew-Setup.exe
+          if [ "$WINDOWS" != success ] || [ ! -f "$setup" ] || [ ! -f "$setup.sig" ]; then
+            echo "::warning::Publishing without Windows: its job ended as $WINDOWS, or it left no signed installer"
+            rm -f "$setup" "$setup.sig"
+          fi
+          windows=()
+          [ ! -f "$setup" ] || windows=("$setup")
           jq -n --arg v "$VERSION" --arg sig "$(cat dist/Crew.app.tar.gz.sig)" \
             --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Crew.app.tar.gz" \
+            --arg winsig "$(cat "$setup.sig" 2>/dev/null || true)" \
+            --arg winurl "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Crew-Setup.exe" \
             --arg notes "$section" \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{version: $v, notes: $notes, pub_date: $date, platforms: {"darwin-aarch64": {signature: $sig, url: $url}}}' \
+            '{version: $v, notes: $notes, pub_date: $date, platforms: {"darwin-aarch64": {signature: $sig, url: $url}} + (if $winsig == "" then {} else {"windows-x86_64": {signature: $winsig, url: $winurl}} end)}' \
             > dist/latest.json
           cat dist/latest.json
           {
             printf '%s\n' "$section"
-            cat <<'EOF'
+            cat <<'EOF' | { if [ -f "$setup" ]; then cat; else grep -v '^- \*\*Windows'; fi; }
 
           ### Install
 
           - **Mac (Apple Silicon):** download `Crew.dmg`, open it and drag Crew to Applications. Signed and notarized.
+          - **Windows (10 or 11, 64-bit):** download and run `Crew-Setup.exe`, then choose this PC (inside WSL) or your server. See [docs/windows.md](https://github.com/giovaniif/crew/blob/main/docs/windows.md).
           - **A server:** in the app, open Hosts → Add host and click Install Crew. Or see [docs/remote-hosts.md](https://github.com/giovaniif/crew/blob/main/docs/remote-hosts.md).
           - **A browser:** `ghcr.io/giovaniif/crew` with Docker Compose or Coolify. See [docs/web.md](https://github.com/giovaniif/crew/blob/main/docs/web.md).
 
@@ -136,12 +155,12 @@ jobs:
           cat notes.md
           gh release create "$tag" --target "$GITHUB_SHA" --latest \
             --title "Crew $VERSION" --notes-file notes.md \
-            dist/Crew.dmg dist/Crew.app.tar.gz dist/latest.json \
+            dist/Crew.dmg dist/Crew.app.tar.gz "${windows[@]}" dist/latest.json \
             dist/crew-linux-x64.tar.gz dist/crew-linux-arm64.tar.gz
 
   docker:
     needs: [check, publish]
-    if: needs.check.outputs.publish == 'true'
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     permissions:
       contents: read
       packages: write

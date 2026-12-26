@@ -12,7 +12,51 @@ The same Crew as a web page, in one container: yardd, the UI, the compiled Claud
 4. Set `PROJECTS` to the folder on the server that holds your projects, such as `/home/me/code`. It is mounted at the same path in the container, and the folder picker opens on it. Files there must be writable by uid 1000, the container's user.
 5. Optional: `YARD_HOST_NAME` (the name the UI shows for the machine, default `crew`), `GH_TOKEN` (for the PR pane and `git` over HTTPS) and `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, instead of logging in from the app).
 6. Deploy and open the URL. The new-session page says when an engine isn't logged in; click **Log in** (or type `/login` in a session). Codex shows a link and a code to enter there; Claude Code shows a sign-in link whose page gives back a code to paste. The logins are saved in the home volume. The Hosts page shows each engine's state too.
-7. For the PR pane and pushing: `gh auth login` in a session's terminal, unless `GH_TOKEN` is set, and `git config --global user.name ...` and `user.email ...` for commits.
+7. Click **Connect GitHub** on **Connectors** (also on the new-session page), enter the code it shows on github.com, and cloning, pushing and pull requests work. Commits use your GitHub name and no-reply address unless git already has others. With `GH_TOKEN` set, that token is used instead and git gets no author from Crew: set one in the terminal with `git config --global user.name "…"` and `git config --global user.email "…"`.
+8. To let agents use a site you are signed in to, open **Computer**, take control and sign in there. See [The computer](#the-computer).
+
+## The computer
+
+The image has a small Linux desktop with Chromium, a file manager and a terminal. **Computer** in the sidebar shows it live, and **Computer** at the top of a conversation opens it beside the chat. Click **Take control** to use it yourself, for example to sign in to a site: until you give it back, or the page closes or loses its connection, agents can neither see nor touch it. The browser stays signed in (its profile is in `/home/yard/.yard/computer`).
+
+While you are in control, Cmd+V (Ctrl+V on Windows and Linux) types the text you copied on your own device. Line breaks become spaces, so a terminal does not run pasted lines by itself. To paste what was copied on that computer, use Ctrl+V from a Mac, or its right-click menu.
+
+Agents get two sets of tools: the screen, mouse and keyboard (`crew-computer`), and Playwright on that same browser (`crew-browser`), which is quicker for web pages. They never get your password, but **an agent can do anything on a site you are signed in to there**, and a page it reads can try to talk it into something. Sign in only to what agents need, and keep those sessions on **Ask first**.
+
+- Your own sessions get it. A mate or an automation gets it when **Computer** is ticked in its connectors. It is never used for a Slack teammate's message.
+- There is one, and one session uses it at a time: another is told to try later, until the first one's turn ends or it has not touched the computer for five minutes.
+- It is the computer of the machine that serves the page. Another host's sessions use that host's own.
+- It starts when first used. Open windows do not survive a redeploy; sign-ins do.
+- Outside the container it needs Linux with Chromium, `npm install -g @playwright/mcp`, and the Debian packages `tigervnc-standalone-server openbox tint2 pcmanfm xterm xdotool scrot`. macOS has none.
+
+## Dev servers
+
+A dev server started in a session listens on the container's `localhost`. To open it from your own browser, give Crew a name per port:
+
+1. Point a wildcard DNS name at the server, with a certificate that covers it. `https://crew-{port}.example.com` needs `*.example.com`.
+2. Set `YARD_PREVIEW_URL=https://crew-{port}.example.com`. `YARD_ALLOW_ORIGIN` must be set too; its first address is the Crew page visitors are sent to.
+3. Route those names, and only those, to container port 47718 (`YARD_PREVIEW_PORT`). With Traefik (Coolify), as labels of the `crew` service:
+
+```yaml
+labels:
+  - traefik.enable=true
+  - traefik.http.routers.crew-preview.rule=HostRegexp(`^crew-[0-9]+[.]example[.]com\z`)
+  - traefik.http.routers.crew-preview.entrypoints=https
+  - traefik.http.routers.crew-preview.tls=true
+  - traefik.http.routers.crew-preview.priority=1000
+  - traefik.http.routers.crew-preview.service=crew-preview
+  - traefik.http.services.crew-preview.loadbalancer.server.port=47718
+```
+
+The port then shows in the workspace's **Tunnels** tab (a mate with no project gets the workspace while it runs one), and `localhost` links in a conversation open it. Port 47718 has no other page, so it needs no sign-in of its own: a browser it does not know is sent to Crew's page, and **whatever protects that page protects the dev servers**. Any port from 1024 up can be opened by typing its address, except Crew's own; when no session is running it, Crew asks before it sends anything there.
+
+Keep the dev servers away from your sign-in:
+
+- **Use a separate domain** for these names, not a neighbour of Crew's page. A sign-in proxy that sets its cookie for all of `example.com` makes your browser send it to `crew-5173.example.com` too, and so to whatever runs on that port.
+- Headers a sign-in proxy adds about you (`X-Forwarded-*`, `X-Auth-*`, `Remote-*`, `CF-*` and the like) and `Proxy-Authorization` never reach a dev server. `Authorization` does not either, since it may be your proxy's password; set `YARD_PREVIEW_AUTHORIZATION=pass` if your app needs it and your proxy does not use it.
+- One dev server's page may link to another, but may not call it, load its files or show it in a frame.
+
+A page that calls another port from the browser (`fetch("http://localhost:3000")`) still looks on your computer. Send those calls through the dev server's own proxy, such as Vite's `server.proxy`.
 
 ## With Docker Compose
 
@@ -33,8 +77,8 @@ Update the container by redeploying it; the app's **Update Crew** button refuses
 The iOS app connects to this same private HTTPS origin and uses the existing
 WebSocket Origin check. Open **Hosts → Crew for iPhone** for setup. It offers
 Install with TestFlight for the public beta; `YARD_TESTFLIGHT_URL` replaces that
-link (`none` removes it). The phone must have network access to the origin (for example,
-through Tailscale); the desktop's SSH forward cannot be used from the phone.
+link (`none` removes it). The phone must have network access to the origin (a public address behind a
+sign-in page, which the app shows, or a private one, for example through Tailscale); the desktop's SSH forward cannot be used from the phone.
 See [apps/mobile/README.md](../apps/mobile/README.md) for the native app and signing setup.
 
 ## Projects

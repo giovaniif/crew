@@ -164,7 +164,7 @@ yv api '{"op":"agent.ask","agentId":"{{action_agent}}","text":"TEST-sidebar read
 steps='[
   {"click":"role:button:Actions for TEST-Action Agent"},
   {"expect":"role:menuitem:Mark as unread"},
-  {"eval":"(() => { const menu = document.querySelector(\".sidebar-placement-menu\"); const item = menu.querySelector(\"[role=menuitem]\"); return menu.getBoundingClientRect().width <= 210 && item.getBoundingClientRect().height === (innerWidth <= 700 ? 44 : 34); })()","equals":true},
+  {"eval":"(() => { const menu = document.querySelector(\".sidebar-placement-menu\"); const item = menu.querySelector(\"[role=menuitem]\"); const box = menu.getBoundingClientRect(); const page = document.documentElement; return (innerWidth <= 700 ? box.left >= 0 && box.right <= page.clientWidth && box.bottom <= page.clientHeight : box.width <= 210) && item.getBoundingClientRect().height === (innerWidth <= 700 ? 44 : 34); })()","equals":true},
   {"shot":"agent-menu"},
   {"click":"role:menuitem:Mark as unread"},
   {"expect":{"css":".agent-row.unread","hasText":"TEST-Action Agent"}},
@@ -329,8 +329,8 @@ the flow is in slack.md, against the fake). The refusal is the point, hence
 --allow-errors.
 
 ```sh
-yv drive agents --viewport desktop --allow-errors --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Desk\"] .agent-message"},{"click":"role:button:Add to Slack"},{"expect":"role:dialog:Add TEST-Desk to Slack"},{"expect":"role:link:Get config token"},{"expect":{"css":".slack-progress li[aria-current=\"step\"]","hasText":"Token"}},{"fill":"label:Configuration refresh token","value":"xoxe.xoxp-1-TEST"},{"click":"role:button:Create Slack app"},{"expect":"role:alert","text":"That is the Access Token"},{"shot":"slack-token"}]'
-yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Desk\"] .agent-message"},{"click":"role:button:Add to Slack"},{"expect":"role:dialog:Add TEST-Desk to Slack"},{"expect":"label:Configuration refresh token","inViewport":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"slack-token"}]'
+yv drive agents --viewport desktop --allow-errors --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Desk\"] .agent-message"},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Add to Slack"},{"expect":"role:dialog:Add TEST-Desk to Slack"},{"expect":"role:link:Get config token"},{"expect":{"css":".slack-progress li[aria-current=\"step\"]","hasText":"Token"}},{"fill":"label:Configuration refresh token","value":"xoxe.xoxp-1-TEST"},{"click":"role:button:Create Slack app"},{"expect":"role:alert","text":"That is the Access Token"},{"shot":"slack-token"}]'
+yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Desk\"] .agent-message"},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Add to Slack"},{"expect":"role:dialog:Add TEST-Desk to Slack"},{"expect":"label:Configuration refresh token","inViewport":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"slack-token"}]'
 ```
 
 ### switchys-address-lands-on-the-agents

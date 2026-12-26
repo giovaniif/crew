@@ -72,6 +72,7 @@ async function run(start: {
   permission?: string;
   resume?: string | null;
   tools?: Record<string, unknown> | null;
+  computer?: Record<string, unknown> | null;
   mcp?: McpScope;
   design?: { frames: string } | null;
 }) {

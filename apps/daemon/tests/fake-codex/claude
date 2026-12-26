@@ -30,6 +30,11 @@ if [ "$1 $2" = "auth login" ]; then
     printf 'Invalid code. Please make sure the full code was copied.\r\n'
   done
 fi
+if [ "$1 $2" = "auth logout" ]; then
+  rm -f "$state"
+  echo "Successfully logged out from your Anthropic account."
+  exit 0
+fi
 mcpfile="${cfg:-${FAKE_CODEX_DIR:-/nonexistent}}/claude-mcp.txt"
 if [ "$1 $2" = "mcp add" ]; then
   name="$7"; url="$8"

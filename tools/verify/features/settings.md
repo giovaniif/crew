@@ -1,9 +1,12 @@
 # Settings
 
-The Settings page (`#/settings`, the gear row in the sidebar's top nav, after
-Import) holds what this browser keeps for itself: the **Notifications** switch
-(see notifications), the **Voice** card (each host's spoken language and
-speech-to-text model, and this browser's reading voice; see voice) and, under
+Settings (the gear row in the sidebar's top nav, after Import) is one place
+with its sections always listed: beside the open one, or as a row of tabs above
+it on a narrow window. **Hosts** (`#/hosts`), **Subscriptions**
+(`#/subscriptions`), **Connectors** (`#/settings/connectors`, the sidebar's page)
+and **Voice** (`#/settings/voice`; see voice) open there, and **General**
+(`#/settings`) holds what this browser keeps for itself: the new-session
+defaults, the **Notifications** switch (see notifications) and, under
 **Bottom bar**, a "Show in bottom bar" switch per host,
 This Mac included. A hidden host loses its status chip in the bottom bar and
 lends nothing to the plan-usage strip above the rows; the choice is kept per
@@ -57,14 +60,25 @@ yv drive settings --viewport desktop --steps '[{"expect":"role:heading:Settings"
 yv drive settings --viewport mobile --steps '[{"expect":"role:heading:Settings"},{"expect":{"css":".app.drawer-open"},"count":0},{"expect":"role:switch:Notifications"},{"expect":{"css":"[role=switch][aria-checked=true][aria-label=\"Show iso-host in bottom bar\"]"}},{"expect":{"css":"[role=switch][aria-checked=true][aria-label=\"Show TEST-server in bottom bar\"]"}},{"shot":"settings"},{"click":"role:button:Open sessions"},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"expect":{"css":".sidebar [role=switch]"},"count":0}]'
 ```
 
+### sections-stay-in-settings
+
+Viewports: both
+Every section opens with the list still there, the open one marked, and the
+gear row still active. Nothing scrolls sideways but the row of tabs.
+
+```sh
+yv drive settings --viewport desktop --steps '[{"click":"css:.settings-nav-item:has-text(\"Hosts\")"},{"expect":"role:heading:Hosts"},{"expect":{"css":".settings-nav-item[aria-current=page]","hasText":"Hosts"}},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"click":"css:.settings-nav-item:has-text(\"Subscriptions\")"},{"expect":"role:heading:Subscriptions"},{"expect":{"css":".settings-nav-item[aria-current=page]","hasText":"Subscriptions"}},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"click":"css:.settings-nav-item:has-text(\"Connectors\")"},{"eval":"location.hash","equals":"#/settings/connectors"},{"expect":{"css":".settings-nav-item[aria-current=page]","hasText":"Connectors"}},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"click":"css:.settings-nav-item:has-text(\"Voice\")"},{"expect":"role:heading:Voice"},{"expect":{"css":".nav-row.active","hasText":"Settings"}},{"reload":true},{"expect":"role:heading:Voice"},{"expect":"css:.settings-nav-item","count":5},{"eval":"document.documentElement.scrollWidth<=document.documentElement.clientWidth","equals":true},{"shot":"sections"}]'
+yv drive settings --viewport mobile --steps '[{"click":"css:.settings-nav-item:has-text(\"Hosts\")"},{"expect":"role:heading:Hosts"},{"expect":{"css":".settings-nav-item[aria-current=page]","hasText":"Hosts"}},{"click":"css:.settings-nav-item:has-text(\"Subscriptions\")"},{"expect":"role:heading:Subscriptions"},{"expect":{"css":".settings-nav-item[aria-current=page]","hasText":"Subscriptions"}},{"click":"css:.settings-nav-item:has-text(\"Connectors\")"},{"eval":"location.hash","equals":"#/settings/connectors"},{"expect":{"css":".settings-nav-item[aria-current=page]","hasText":"Connectors"}},{"click":"css:.settings-nav-item:has-text(\"Voice\")"},{"expect":"role:heading:Voice"},{"reload":true},{"expect":"role:heading:Voice"},{"expect":"css:.settings-nav-item","count":5},{"eval":"document.documentElement.scrollWidth<=document.documentElement.clientWidth","equals":true},{"shot":"sections"}]'
+```
+
 ### hide-this-mac
 
 Turning This Mac (here `iso-host`) off removes its row from the sidebar and
 keeps the remote's; after a reload it is still off and still hidden. The Hosts
-page (Manage hosts) still lists it; turning it back on brings the row back.
+section still lists it; turning it back on brings the row back.
 
 ```sh
-yv drive settings --viewport desktop --steps '[{"click":"role:switch:Show iso-host in bottom bar"},{"expect":{"css":".host-status-chip","hasText":"iso-host"},"count":0},{"expect":{"css":".host-status-chip","hasText":"TEST-server"}},{"eval":"localStorage.getItem(\"yard.sidebar.hiddenHosts\")","equals":"[\"local\"]"},{"reload":true},{"expect":"role:heading:Settings"},{"expect":{"css":"[role=switch][aria-checked=false][aria-label=\"Show iso-host in bottom bar\"]"}},{"expect":{"css":".host-status-chip","hasText":"iso-host"},"count":0},{"expect":{"css":".host-status-chip","hasText":"TEST-server"}},{"shot":"this-mac-hidden"},{"click":"role:button:Manage hosts"},{"expect":"role:heading:Hosts"},{"expect":"role:button:Select iso-host"},{"eval":"(history.back(),1)"},{"click":"role:switch:Show iso-host in bottom bar"},{"expect":{"css":".host-status-chip","hasText":"iso-host"}}]'
+yv drive settings --viewport desktop --steps '[{"click":"role:switch:Show iso-host in bottom bar"},{"expect":{"css":".host-status-chip","hasText":"iso-host"},"count":0},{"expect":{"css":".host-status-chip","hasText":"TEST-server"}},{"eval":"localStorage.getItem(\"yard.sidebar.hiddenHosts\")","equals":"[\"local\"]"},{"reload":true},{"expect":"role:heading:Settings"},{"expect":{"css":"[role=switch][aria-checked=false][aria-label=\"Show iso-host in bottom bar\"]"}},{"expect":{"css":".host-status-chip","hasText":"iso-host"},"count":0},{"expect":{"css":".host-status-chip","hasText":"TEST-server"}},{"shot":"this-mac-hidden"},{"click":"css:.settings-nav-item:has-text(\"Hosts\")"},{"expect":"role:heading:Hosts"},{"expect":"role:button:Select iso-host"},{"eval":"(history.back(),1)"},{"click":"role:switch:Show iso-host in bottom bar"},{"expect":{"css":".host-status-chip","hasText":"iso-host"}}]'
 yv drive settings --viewport mobile --steps '[{"click":"role:switch:Show iso-host in bottom bar"},{"reload":true},{"expect":{"css":"[role=switch][aria-checked=false][aria-label=\"Show iso-host in bottom bar\"]"}},{"expect":{"css":".host-status-chip","hasText":"TEST-server"},"inViewport":true},{"expect":{"css":".host-status-chip","hasText":"iso-host"},"count":0},{"shot":"this-mac-hidden"}]'
 ```
 

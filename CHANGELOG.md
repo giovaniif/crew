@@ -2,6 +2,26 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## Unreleased
+
+- **Open a dev server from your own computer.** When Crew runs on a server and a session starts something on `localhost:5173`, the **Tunnels** tab beside Terminal lists it and `localhost` links in the conversation open it, hot reload included. The address lets in only browsers that come through your Crew page, so whatever protects that page protects them too. Each tunnel has **Open** or **Close**. Set `YARD_PREVIEW_URL` (see [docs/web.md](docs/web.md)).
+- **Crew for Windows.** `Crew-Setup.exe` runs Crew on your PC, inside WSL, or connects to your Crew server: it asks the first time, and **Where Crew Runs…**, under the Crew icon by the clock, changes it. New versions download by themselves and install when you close the app. See [docs/windows.md](docs/windows.md).
+- **New folder…** in the folder picker creates a folder on the chosen host and picks it. Typing a name or path that does not exist offers to create it.
+- **iPhone: hosts behind a sign-in page.** The app shows the page, keeps you signed in, and asks again when the sign-in ends. A public host no longer needs Tailscale on the phone.
+- **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
+- The Docker image has Codex 0.180.0, which offers GPT-6.3 Astra and GPT-6.2 Sol.
+- The bottom bar and Connectors show only the subscriptions you are signed in to. Subscriptions keeps a signed-out login, with its **Sign in** button.
+- Connected services are as small as the ones still to connect. GitHub's **Disconnect** and **Change account** are in its **…** menu.
+- A host's **Engine logins** are now called **Subscriptions**, and GitHub is only on Connectors.
+- Scrollbars are slim and their room is always kept, so pages no longer shift when one appears.
+- On a tablet the workspace slides over the conversation instead of replacing it. On a phone, session titles stay readable and nothing runs off the screen.
+- Menus, dialogs, the sidebar and the workspace open and close with a short animation, or none when your system asks for reduced motion.
+- Agents have a computer: a Linux desktop with a browser, files and a terminal. Watch it live on **Computer** in the sidebar or beside a conversation, take control (Cmd+V or Ctrl+V pastes from your own device) to sign in to a site, and give it back: your sessions work signed in without ever seeing your password. Tick **Computer** in a mate's or automation's connectors to give it to them. Needs a Linux host; the Docker image has everything.
+- **Connect GitHub** from Connectors or the new-session page: enter a code on github.com, and cloning, pushing and pull requests work. No terminal needed.
+- **Settings** is one place: General, Hosts, Subscriptions, Connectors and Voice are listed beside the open one, so nothing sends you to another page and back.
+- **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
+- Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
+
 ## 0.37.1 (2026-12-26)
 
 - A mate can now work on the Slack channels it watches without asking you to approve each step. Open the mate's **In Slack** dialog and check **Use its own permissions there**. It is off by default, so watched alerts stay read-only until you turn it on for a mate.

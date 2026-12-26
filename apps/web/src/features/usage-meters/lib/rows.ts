@@ -45,11 +45,17 @@ export function chipMeter(row: Row): Meter | undefined {
 }
 
 export type Row = ReturnType<typeof subscriptionRows>[number];
+export const isConnected = (row: Row) => row.loggedIn !== false || row.account !== null;
+
+export function accountOn(row: Row, source: SubscriptionSource): string | undefined {
+  if (row.account === null) return DEFAULT_ACCOUNT;
+  return source.accounts.find((a) => a.engine === row.engine && a.name.toLowerCase() === row.account!.toLowerCase())?.id;
+}
+
 export type ResetAnswer = { outcome?: string; error?: string };
 
 export function target(row: Row, sources: SubscriptionSource[]) {
   const host = sources.find((s) => s.host === row.host && s.online !== false) ?? row.hosts.find((s) => s.online !== false);
-  const account =
-    row.account == null ? DEFAULT_ACCOUNT : host?.accounts.find((a) => a.engine === row.engine && a.name.toLowerCase() === row.account!.toLowerCase())?.id;
+  const account = host && accountOn(row, host);
   return host && account ? { host: host.host, account } : null;
 }

@@ -167,15 +167,15 @@ yv drive 'subscriptions' --viewport mobile --steps '[{"expect":"role:region:Clau
 ### sign-in-from-usage-while-on-hosts
 
 Viewports: both
-Sign in on a signed-out account's card opens Engine logins,
+Sign in on a signed-out account's card opens Subscriptions,
 also when Hosts is already open on another tab. Before the fix, the URL
 changed to `tab=engines` but the page stayed on Sessions, so Sign in looked
 dead.
 
 ```sh
 yv api '{"op":"account.add","engine":"claude","name":"TEST-Away"}' --wait '{"op":"accounts","accounts":[{"name":"TEST-Away"}]}' --save away_acct='accounts[name=TEST-Away].id'
-yv drive hosts --viewport desktop --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"expect":"role:button:Claude · TEST-Away usage","text":"Sign in"},{"click":"role:button:Claude · TEST-Away usage"},{"expect":"role:dialog:Claude · TEST-Away","text":"Sign in to see usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
-yv drive hosts --viewport mobile --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"click":"role:button:Claude · TEST-Away usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Engine logins"},{"expect":"css:.host-inspector-heading","inViewport":true},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
+yv drive hosts --viewport desktop --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"expect":"role:button:Claude · TEST-Away usage","text":"Sign in"},{"click":"role:button:Claude · TEST-Away usage"},{"expect":"role:dialog:Claude · TEST-Away","text":"Sign in to see usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
+yv drive hosts --viewport mobile --steps '[{"expect":"css:[role=tab][aria-selected=true]","text":"Sessions"},{"click":"role:button:Claude · TEST-Away usage"},{"click":{"role":"button","name":"Sign in","exact":true}},{"expect":"css:[role=tab][aria-selected=true]","text":"Subscriptions"},{"expect":"css:.host-inspector-heading","inViewport":true},{"expect":{"css":".account-row","hasText":"TEST-Away"},"text":"not logged in"},{"shot":"signed-out-account"}]'
 yv api '{"op":"account.remove","id":"{{away_acct}}"}' --wait '{"op":"accounts"}'
 ```
 

@@ -1,6 +1,7 @@
 pub mod acp;
 pub mod claude;
 pub mod codex;
+pub mod github;
 pub mod google;
 pub mod grok;
 pub mod kept;

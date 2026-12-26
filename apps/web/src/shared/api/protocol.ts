@@ -623,7 +623,22 @@ export interface EngineState {
 }
 export type EngineStates = Partial<Record<Engine, EngineState>> & {
   accounts?: Record<string, EngineState>;
+  github?: EngineState;
+  computer?: { missing: string[] };
 };
+
+export interface Previews {
+  url: string;
+  ports: Tunnel[];
+}
+
+export interface Tunnel {
+  port: number;
+  sessions: string[];
+  running: boolean;
+  open: boolean;
+  closed: boolean;
+}
 
 export interface LoginState {
   command?: string;
@@ -631,6 +646,7 @@ export interface LoginState {
   url?: string;
   code?: string | null;
   error?: string;
+  warning?: string;
   providers?: LoginProvider[];
   provider?: string;
   instructions?: string;
@@ -652,6 +668,13 @@ export interface DirList {
   missing?: string;
   file?: string;
   error?: string;
+}
+
+export interface DirMade {
+  op: "fs.mkdir";
+  path: string;
+  ref?: string;
+  error?: undefined;
 }
 
 export interface WorktreeRemoved {

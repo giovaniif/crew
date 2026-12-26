@@ -1,5 +1,9 @@
 use serde_json::{json, Value};
 
+use crate::shared::computer_servers::{BROWSER, SCREEN};
+
+const MCP_REQUEST: &str = "codex-mcp-";
+
 pub fn clean_command(command: &str) -> String {
     for shell in ["/bin/bash -lc ", "/bin/zsh -lc ", "bash -lc ", "zsh -lc "] {
         if let Some(rest) = command.strip_prefix(shell) {
@@ -81,6 +85,68 @@ pub fn open_approvals(events: &[Value]) -> Vec<String> {
         }
     }
     open
+}
+
+pub fn is_computer_server(name: &Value) -> bool {
+    name == SCREEN || name == BROWSER
+}
+
+pub fn request_id(rpc: &Value) -> String {
+    format!("codex-{rpc}")
+}
+
+pub fn mcp_request_id(rpc: &Value) -> String {
+    format!("{MCP_REQUEST}{rpc}")
+}
+
+pub fn rpc_id(request_id: &str) -> Option<Value> {
+    let rpc = request_id.strip_prefix(MCP_REQUEST).or_else(|| request_id.strip_prefix("codex-"))?;
+    serde_json::from_str(rpc).ok()
+}
+
+pub fn mcp_tool_request(params: &Value) -> (String, String) {
+    let title = params["message"].as_str().filter(|m| !m.trim().is_empty()).unwrap_or("Use the computer").to_string();
+    let detail = params["_meta"]["tool_params"].as_object().filter(|p| !p.is_empty()).map(|p| Value::Object(p.clone()).to_string()).unwrap_or_default();
+    (title, detail)
+}
+
+pub fn approval_answer(request_id: &str, decision: &str) -> Value {
+    if request_id.starts_with(MCP_REQUEST) {
+        return match decision {
+            "allow" => json!({ "action": "accept", "content": {} }),
+            "allow_always" => json!({ "action": "accept", "content": {}, "_meta": { "persist": "session" } }),
+            _ => json!({ "action": "decline" }),
+        };
+    }
+    json!({ "decision": match decision {
+        "allow" => "accept",
+        "allow_always" => "acceptForSession",
+        _ => "decline",
+    } })
+}
+
+#[cfg(test)]
+mod approval_tests {
+    use super::*;
+
+    #[test]
+    fn a_computer_request_is_answered_as_an_elicitation_and_others_as_a_decision() {
+        let id = mcp_request_id(&json!(7));
+        assert_eq!(rpc_id(&id), Some(json!(7)));
+        assert_eq!(approval_answer(&id, "allow"), json!({ "action": "accept", "content": {} }));
+        assert_eq!(approval_answer(&id, "deny"), json!({ "action": "decline" }));
+        let id = request_id(&json!(8));
+        assert_eq!(rpc_id(&id), Some(json!(8)));
+        assert_eq!(approval_answer(&id, "allow_always"), json!({ "decision": "acceptForSession" }));
+    }
+
+    #[test]
+    fn a_computer_request_shows_what_will_be_done() {
+        let p = json!({ "serverName": "crew-computer", "message": "Allow crew-computer to run click?", "_meta": { "tool_params": { "x": 5 } } });
+        assert!(is_computer_server(&p["serverName"]) && is_computer_server(&json!("crew-browser")) && !is_computer_server(&json!("linear")));
+        assert_eq!(mcp_tool_request(&p), ("Allow crew-computer to run click?".into(), "{\"x\":5}".into()));
+        assert_eq!(mcp_tool_request(&json!({})), ("Use the computer".into(), String::new()));
+    }
 }
 
 #[cfg(test)]

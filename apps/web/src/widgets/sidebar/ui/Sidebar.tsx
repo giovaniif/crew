@@ -5,9 +5,9 @@ import { dragHasSession, SESSION_DRAG_TYPE, type sidebarLayout, type useSeen } f
 import type { Actions, State } from "@/entities/yard";
 import { approvalCount } from "@/features/approvals";
 import type { Agent, SessionMeta } from "@/shared/api";
-import { NARROW } from "@/shared/config";
+import { inSettings, NARROW } from "@/shared/config";
 import { useMedia } from "@/shared/lib";
-import { APPROVE, ARROW_DOWN, ARROW_UP, CLOCK, GEAR, Icon, IMPORT, PLUG, SEARCH } from "@/shared/ui";
+import { APPROVE, ARROW_DOWN, ARROW_UP, CLOCK, GEAR, Icon, PLUG, SCREEN, SEARCH } from "@/shared/ui";
 import { type DropTarget, dropUpdate } from "../lib/sidebarDrop";
 import { SECTIONS_KEY, useCollapsedGroups } from "../model/collapsedGroups";
 import { useOffscreenUnread } from "../model/offscreenUnread";
@@ -51,6 +51,7 @@ export function Sidebar({
   onNavigate(): void;
   collapseControl: ReactNode;
 }) {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   const { pinned, ungrouped: active, groups, archived } = layout;
   const { placements, place } = useSidebarPlacement();
   const agentKey = (a: Agent) => `agent:${a.id}`;
@@ -186,6 +187,16 @@ export function Sidebar({
       <div className="sidebar-heading">
         <span className="brand">Crew</span>
         <span className="spacer" />
+        <button
+          type="button"
+          className="btn-icon sidebar-search"
+          onClick={onNavigate}
+          aria-label="Go to session or page"
+          title={`Search or jump to (${mac ? "⌘K" : "Ctrl K"})`}
+          aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
+        >
+          <Icon d={SEARCH} size={16} />
+        </button>
         {collapseControl}
       </div>
       <div className="sidebar-top">
@@ -194,13 +205,13 @@ export function Sidebar({
           className="command-button"
           onClick={onNavigate}
           aria-label="Go to session or page"
-          aria-keyshortcuts={/Mac|iPhone|iPad/.test(navigator.platform) ? "Meta+K" : "Control+K"}
+          aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
         >
           <Icon d={SEARCH} size={14} />
           <span className="command-text">Search or jump to</span>
-          <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+          <kbd>{mac ? "⌘K" : "Ctrl K"}</kbd>
         </button>
-        <NewSessionButton state={state} actions={actions} mark={archivedMark} />
+        <NewSessionButton state={state} actions={actions} mark={archivedMark} onImport={nativeMenu ? undefined : onImport} />
         {(approvals > 0 || route.page === "approvals") && (
           <button
             type="button"
@@ -216,41 +227,6 @@ export function Sidebar({
               </span>
             )}
           </button>
-        )}
-        <button
-          type="button"
-          className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`}
-          onClick={() => actions.go({ page: "automations" })}
-        >
-          <Icon d={CLOCK} />
-          Automations
-          {runsMark && (
-            <span
-              className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`}
-              role="img"
-              aria-label={RUNS_MARK[runsMark]}
-              title={RUNS_MARK[runsMark]}
-            />
-          )}
-        </button>
-        <button type="button" className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
-          <Icon d={PLUG} />
-          Connectors
-          {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && (
-            <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />
-          )}
-        </button>
-        {!nativeMenu && (
-          <>
-            <button type="button" className="nav-row" onClick={onImport}>
-              <Icon d={IMPORT} />
-              Import
-            </button>
-            <button type="button" className={`nav-row ${route.page === "settings" ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
-              <Icon d={GEAR} />
-              Settings
-            </button>
-          </>
         )}
       </div>
       <div className="session-list-frame">
@@ -330,6 +306,41 @@ export function Sidebar({
           <button type="button" className="unread-pill unread-pill-bottom" onClick={() => jumpToUnread("below")}>
             <Icon d={ARROW_DOWN} size={12} />
             Unread
+          </button>
+        )}
+      </div>
+      <div className="sidebar-foot">
+        <button
+          type="button"
+          className={`nav-row ${route.page === "automations" || route.page === "automation" || inRun ? "active" : ""}`}
+          onClick={() => actions.go({ page: "automations" })}
+        >
+          <Icon d={CLOCK} />
+          Automations
+          {runsMark && (
+            <span
+              className={`dot ${runsMark === "approval" ? "dot-needs_approval" : "dot-running"}`}
+              role="img"
+              aria-label={RUNS_MARK[runsMark]}
+              title={RUNS_MARK[runsMark]}
+            />
+          )}
+        </button>
+        <button type="button" className={`nav-row ${route.page === "connectors" ? "active" : ""}`} onClick={() => actions.go({ page: "connectors" })}>
+          <Icon d={PLUG} />
+          Connectors
+          {Object.values(state.sessions).some((x) => x.needsConnector?.some((c) => !c.outcome)) && (
+            <span className="dot dot-needs_approval" role="img" aria-label="A session asks for a connector" title="A session asks for a connector" />
+          )}
+        </button>
+        <button type="button" className={`nav-row ${route.page === "computer" ? "active" : ""}`} onClick={() => actions.go({ page: "computer" })}>
+          <Icon d={SCREEN} />
+          Computer
+        </button>
+        {!nativeMenu && (
+          <button type="button" className={`nav-row ${inSettings(route) ? "active" : ""}`} onClick={() => actions.go({ page: "settings" })}>
+            <Icon d={GEAR} />
+            Settings
           </button>
         )}
       </div>

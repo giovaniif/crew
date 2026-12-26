@@ -13,6 +13,8 @@ final class AppModel {
     var checking = false
     var connectError: String?
     var linkedAddress: String?
+    var signIn: SignInRoute?
+    private(set) var needsSignIn = false
     var selection: FeedRoute? {
         didSet {
             guard oldValue != selection else { return }
@@ -119,12 +121,25 @@ final class AppModel {
         checking = true
         defer { checking = false }
         do {
-            _ = try await HealthCheck.run(url)
+            let saved = HostLogin.cookies(for: url)
+            let check = try await HealthCheck.run(url, cookies: saved)
+            switch check.answer {
+            case .crew:
+                if check.cookies != saved { HostLogin.save(check.cookies, for: url) }
+                open(url, saving: true)
+            case .signIn: signIn = SignInRoute(host: url)
+            case .passwordPrompt:
+                connectError = "This host asks for its password in a browser prompt, which the app can't answer. Put a sign-in page or a private network in front of it."
+            }
         } catch {
-            connectError = "Couldn't reach Crew there. Check the address, that Tailscale or your private network is on, and that the host is running."
-            return
+            connectError = "Couldn't reach Crew there. Check the address and that the host is running. A private host also needs its network on this phone, such as Tailscale."
         }
-        open(url, saving: true)
+    }
+
+    func signedIn(_ host: URL, cookies: [LoginCookie]) {
+        HostLogin.save(cookies, for: host)
+        signIn = nil
+        if let yard, yard.host == host, showConnect == false { yard.refresh() } else { open(host, saving: true) }
     }
 
     private func open(_ url: URL, saving: Bool) {
@@ -133,7 +148,13 @@ final class AppModel {
         voice.turnOff()
         selection = nil
         homeTab = .mates
-        let yard = Yard(host: url, transport: WebSocketTransport(host: url), cache: DiskCache(host: url), eventPause: .milliseconds(50))
+        needsSignIn = false
+        let transport = WebSocketTransport(host: url)
+        transport.onSignIn = { [weak self, weak transport] needed in
+            guard let self, transport != nil, self.yard?.host == url else { return }
+            self.needsSignIn = needed
+        }
+        let yard = Yard(host: url, transport: transport, cache: DiskCache(host: url), eventPause: .milliseconds(50))
         yard.deviceName = UIDevice.current.name
         yard.onConnected = { [weak self, weak yard] in
             guard let self, let yard, self.yard === yard else { return }
@@ -171,6 +192,7 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "notify." + value)
         UserDefaults.standard.removeObject(forKey: "backgroundAlerts." + value)
         UserDefaults.standard.removeObject(forKey: "hideAlertNames." + value)
+        HostLogin.forget(value)
         UserDefaults.standard.removeObject(forKey: "alertDetail." + value)
         MarkdownCache.clear()
         if value == yard?.host.absoluteString {
@@ -183,6 +205,7 @@ final class AppModel {
     }
 
     func disconnect() {
+        needsSignIn = false
         voice.turnOff()
         cancelPendingNotification()
         pushToken = nil

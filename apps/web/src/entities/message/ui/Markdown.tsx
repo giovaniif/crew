@@ -7,6 +7,7 @@ import { blockSegments, fencedBlocks, type MdTable } from "../lib/markdown";
 import { WEB_URL, webHref } from "../lib/webHref";
 import { FileLinks } from "../model/fileLinks";
 import { MermaidDiagram } from "./MermaidDiagram";
+import { CodeSpan, WebLink } from "./WebLink";
 
 const INLINE = new RegExp(`(${[/\[`?[^\]`]+`?\]\([^)]+\)/.source, /`[^`]+`/.source, /\*\*[^*]+\*\*/.source, PR_URL_SOURCE, WEB_URL.source].join("|")})`, "gi");
 
@@ -65,13 +66,7 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
       const label = link?.[1] ?? (pull ? shortLabel(pull) : destination);
       return (
         <Fragment key={i}>
-          {pull ? (
-            <PrLink href={href}>{label}</PrLink>
-          ) : (
-            <a href={href} target="_blank" rel="noopener noreferrer">
-              {label}
-            </a>
-          )}
+          {pull ? <PrLink href={href}>{label}</PrLink> : <WebLink href={href}>{label}</WebLink>}
           {!link && part.slice(destination.length)}
         </Fragment>
       );
@@ -79,7 +74,7 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
     const file = link && fileTarget(link[2]);
     if (file) return <FileLink key={i} path={file} label={link[1]} />;
     if (link) return <code key={i}>{link[1]}</code>;
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return <code key={i}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return <CodeSpan key={i} text={part.slice(1, -1)} />;
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{inline(part.slice(2, -2), names)}</strong>;
     return part;
   });

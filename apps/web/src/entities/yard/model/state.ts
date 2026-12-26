@@ -17,6 +17,7 @@ import type {
   MobileStatus,
   Models,
   PressureEpisode,
+  Previews,
   ProcRow,
   PrResult,
   SessionMeta,
@@ -60,6 +61,7 @@ export interface State {
   localName: string;
   home: Record<string, string>;
   workspace: Record<string, string>;
+  previews: Previews | null;
   engines: Record<string, EngineStates>;
   accounts: Record<string, AccountEntry[]>;
   logins: Record<string, LoginState>;
@@ -105,6 +107,7 @@ export const initial: State = {
   localName: "",
   home: {},
   workspace: {},
+  previews: null,
   engines: {},
   accounts: {},
   logins: {},

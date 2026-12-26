@@ -2,15 +2,17 @@ import { useEffect, useMemo, useState } from "react";
 import { encode } from "uqr";
 import type { MobileStatus } from "@/shared/api";
 import { inMobileApp, mobileHost, mobileLink, type PhoneTarget, phonePageLink, phoneState, testFlightLink } from "@/shared/lib";
-import { COPY, copyText, Icon } from "@/shared/ui";
+import { COPY, copyText, Icon, PHONE } from "@/shared/ui";
 
-const PHONE = "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM11 18h2";
 const CHECK = "M5 12l5 5 9-11";
 
 const TYPED = "yard.mobileHost";
 
+export const needsPhoneSetup = (mobile: MobileStatus, hostMobile: Record<string, MobileStatus>) =>
+  !mobile.configured && !Object.values(hostMobile).some((m) => m?.configured) && !inMobileApp();
+
 export function MobileSetupButton({ mobile, hostMobile, open }: { mobile: MobileStatus; hostMobile: Record<string, MobileStatus>; open(): void }) {
-  if (mobile.configured || Object.values(hostMobile).some((m) => m?.configured) || inMobileApp()) return null;
+  if (!needsPhoneSetup(mobile, hostMobile)) return null;
   return (
     <button type="button" className="btn-icon mobile-setup-button" aria-label="Set up iPhone app" title="Set up iPhone app" onClick={open}>
       <Icon d={PHONE} size={16} />

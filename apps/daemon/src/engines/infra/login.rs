@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::Write;
 use std::sync::Mutex;
 
@@ -12,13 +12,42 @@ pub struct ClaudeLogin {
     pub(in crate::engines) timed_out: bool,
 }
 
+pub struct PendingGitHub {
+    pub(in crate::engines) id: u64,
+    pub(in crate::engines) _stop: tokio::sync::oneshot::Sender<()>,
+}
+
 #[derive(Default)]
 pub struct Logins {
     pub(in crate::engines) claude: Mutex<HashMap<String, ClaudeLogin>>,
     pub(in crate::engines) codex: Mutex<HashMap<String, String>>,
     pub opencode: crate::engines::infra::opencode::Logins,
     pub grok: crate::engines::infra::grok::Logins,
+    signing_out: Mutex<HashSet<(String, String)>>,
+    pub(in crate::engines) github: Mutex<Option<PendingGitHub>>,
     pub next: std::sync::atomic::AtomicU64,
+}
+
+pub(in crate::engines) struct SigningOut<'a> {
+    logins: &'a Logins,
+    login: (String, String),
+}
+
+impl Drop for SigningOut<'_> {
+    fn drop(&mut self) {
+        self.logins.signing_out.lock().unwrap().remove(&self.login);
+    }
+}
+
+impl Logins {
+    pub(in crate::engines) fn hold_for_sign_out(&self, engine: &str, account: &str) -> Option<SigningOut<'_>> {
+        let login = (engine.to_string(), account.to_string());
+        self.signing_out.lock().unwrap().insert(login.clone()).then_some(SigningOut { logins: self, login })
+    }
+
+    pub fn is_signing_out(&self, engine: &str, account: &str) -> bool {
+        self.signing_out.lock().unwrap().contains(&(engine.to_string(), account.to_string()))
+    }
 }
 
 pub fn strip_claude_env_tokio(cmd: &mut Command) {

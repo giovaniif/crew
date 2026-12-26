@@ -117,7 +117,8 @@ export function newServerProblem(name: string, url: string, local = false): stri
 
 export const removable = (s: McpServer) => !s.app && (s.source === "user" || s.source === "config" || s.source === "crew");
 
-export const DENIED_BY_DEFAULT = ["metabase", "claude.ai Metabase"];
+export const COMPUTER_SERVER = "crew-computer";
+export const DENIED_BY_DEFAULT = ["metabase", "claude.ai Metabase", COMPUTER_SERVER, "crew-browser"];
 
 export function pickableConnectors(servers: McpServer[] | undefined, picked: string[] | null): string[] {
   const names = (servers ?? []).filter((s) => !s.app).map((s) => s.name);
@@ -247,11 +248,12 @@ export function availablePage(services: Service[]): { shown: Service[]; more: nu
   return { shown: services.slice(0, AVAILABLE_LIMIT), more: services.length - AVAILABLE_LIMIT };
 }
 
-export function searchServices(services: Service[], query: string): Service[] {
+export function matchesWords(text: string, query: string): boolean {
+  const within = text.toLowerCase();
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return services;
-  return services.filter((s) => {
-    const text = [s.name, s.about, ...s.entries.map((e) => `${e.server.name} ${displayName(e.server).via}`)].join(" ").toLowerCase();
-    return words.every((w) => text.includes(w));
-  });
+  return words.every((word) => within.includes(word));
+}
+
+export function searchServices(services: Service[], query: string): Service[] {
+  return services.filter((s) => matchesWords([s.name, s.about, ...s.entries.map((e) => `${e.server.name} ${displayName(e.server).via}`)].join(" "), query));
 }
