@@ -3,7 +3,10 @@ use common::*;
 use serde_json::{json, Value};
 
 async fn ready(c: &mut Client) {
-    c.wait_for("models ready", |m| (m["op"] == "models" || m["op"] == "snapshot") && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())).await;
+    c.wait_for("models ready", |m| {
+        (m["op"] == "models" || m["op"] == "snapshot") && m["hostId"].is_null() && m["models"]["codex"].as_array().is_some_and(|a| !a.is_empty())
+    })
+    .await;
 }
 
 async fn ask(c: &mut Client, agent: &str, text: &str, extra: Value) -> Result<String, String> {
