@@ -183,10 +183,13 @@ final class ConnectorStore {
         send?(.object(msg))
     }
 
-    func closed() {
-        for id in listings.keys { listings[id]?.loading = false }
-        removing = []
-        wanted = [:]
+    func closed(_ host: String? = nil) {
+        let gone = { (id: String) in host.map { id.hasPrefix($0 + "\n") } ?? true }
+        for (id, listing) in listings where gone(id) && listing.loading {
+            if listing.servers == nil && listing.error == nil { listings.removeValue(forKey: id) } else { listings[id]?.loading = false }
+        }
+        removing = removing.filter { !gone($0) }
+        wanted = wanted.filter { host != nil && $0.key != host }
     }
 
     func take(_ msg: JSON) -> Bool {
@@ -195,10 +198,13 @@ final class ConnectorStore {
         case "snapshot":
             engines = engines.filter { $0.key != "local" }
             name(host, msg["accounts"])
-            resume()
+            resume("local")
             return false
         case "host.snapshot":
+            closed(host)
+            engines.removeValue(forKey: host)
             name(host, msg["accounts"])
+            resume(host)
             return false
         case "accounts":
             name(host, msg["accounts"])
@@ -224,9 +230,8 @@ final class ConnectorStore {
         named[host] = list.list.compactMap { a in a["id"].string.map { NamedAccount(id: $0, engine: a["engine"].text, name: a["name"].string ?? $0) } }
     }
 
-    private func resume() {
-        for (id, flow) in flows where flow.running {
-            let host = id.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? "local"
+    private func resume(_ host: String) {
+        for (id, flow) in flows where flow.running && id.hasPrefix(host + "\n") {
             switch flow.step {
             case .adding, .preparing: begin(host, flow.service.id)
             default: check(host, [flow.target.account], again: true)
@@ -240,7 +245,10 @@ final class ConnectorStore {
 
     private func finishConnected(_ host: String, _ account: String) {
         for (id, flow) in flows where id.hasPrefix(host + "\n") && flow.target.account.id == account {
-            guard case .signIn = flow.step else { continue }
+            switch flow.step {
+            case .signIn, .finishing: break
+            default: continue
+            }
             if servers(host, account).contains(where: { $0.name == flow.target.server && $0.status == .connected }) { finishTarget(id) }
         }
     }

@@ -125,6 +125,30 @@ final class ConnectorTests: XCTestCase {
         XCTAssertEqual(store.flow("local", "linear")?.step, .done)
     }
 
+    func testACheckCutShortIsAskedAgain() {
+        let (yard, t) = connected()
+        let account = yard.connectors.accounts("local")[0]
+        yard.connectors.check("local", [account])
+        yard.refresh()
+        XCTAssertNotEqual(yard.connectors.listing("local", account)?.loading, true)
+        t.say(["op": "snapshot", "sessions": []])
+        t.sent = []
+        yard.connectors.check("local", [account])
+        XCTAssertTrue(ops(t).contains("mcp.status"))
+    }
+
+    func testAPastedAddressIsNoticedAfterADrop() throws {
+        let (yard, t) = connected()
+        let account = yard.connectors.accounts("local")[0], linear = ConnectorService(named: "linear")
+        yard.connectors.connect("local", linear, [ConnectorTarget(kind: .auth, account: account, server: "linear")])
+        t.say(["op": "mcp.auth", "engine": "claude", "server": "linear", "state": "open", "url": "https://linear.app/ok", "paste": true])
+        yard.connectors.paste("local", "linear", "http://localhost:1/callback?code=x")
+        t.onClosed?("gone")
+        t.say(["op": "snapshot", "sessions": []])
+        t.say(["op": "mcp", "engine": "claude", "servers": [["name": "linear", "status": "connected"]]])
+        XCTAssertEqual(yard.connectors.flow("local", "linear")?.step, .done)
+    }
+
     func testRemovingShowsWhyItFailed() {
         let (yard, t) = connected()
         let store = yard.connectors

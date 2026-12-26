@@ -160,6 +160,107 @@ final class ConversationTests: XCTestCase {
         XCTAssertEqual(t.sent.last?["text"], "lost")
     }
 
+    func testAConfirmedMessageIsNeverCalledUnsent() throws {
+        let (yard, t) = connected()
+        yard.view("s1")
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e1", "startSeq": 0, "events": [said("one"), ["type": "assistant_delta", "text": "x"], ["type": "assistant_delta", "text": "y"]]])
+        yard.sendMessage("s1", text: "two")
+        let ref = try XCTUnwrap(t.sent.last?["ref"])
+        XCTAssertEqual(t.sent.last?["message"], ref)
+        t.say(["op": "session.took", "ref": ref])
+        XCTAssertEqual(yard.conversation("s1").outgoing.map(\.state), [.taken])
+        t.onClosed?("gone")
+        t.say(home)
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e2", "startSeq": 0, "events": [said("one"), said("zero\n\ntwo")]])
+        XCTAssertTrue(yard.conversation("s1").outgoing.isEmpty)
+    }
+
+    func testARestartedHostStillRecognisesWhatArrived() {
+        let (yard, t) = connected()
+        yard.view("s1")
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e1", "startSeq": 0, "events": [said("yes"), ["type": "assistant_delta"], ["type": "assistant_delta"], ["type": "assistant_delta"]]])
+        yard.sendMessage("s1", text: "yes")
+        yard.sendMessage("s1", text: "never got there")
+        t.onClosed?("gone")
+        t.say(home)
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e2", "startSeq": 0, "events": [said("yes"), said("yes")]])
+        XCTAssertEqual(yard.conversation("s1").outgoing.map(\.text), ["never got there"])
+        XCTAssertEqual(yard.conversation("s1").outgoing.map(\.state), [.failed])
+    }
+
+    func testAMessageQueuedBeforeADropIsNotOfferedAgain() {
+        let (yard, t) = connected()
+        yard.view("s1")
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e1", "startSeq": 0, "events": []])
+        yard.sendMessage("s1", text: "later")
+        t.onClosed?("gone")
+        t.say(["op": "snapshot", "light": ["archived": 0], "sessions": [["id": "s1", "status": "running", "pending": [["id": "q", "text": "later"]]]]])
+        XCTAssertTrue(yard.conversation("s1").outgoing.isEmpty)
+    }
+
+    func testARetryKeepsTheIdTheHostMayKnow() throws {
+        let (yard, t) = connected()
+        yard.sendMessage("s1", text: "go")
+        let id = try XCTUnwrap(t.sent.last?["message"])
+        t.say(["op": "error", "for": "session.send", "ref": id, "message": "no"])
+        let failed = try XCTUnwrap(yard.conversation("s1").outgoing.first)
+        XCTAssertEqual(failed.state, .failed)
+        yard.retry("s1", failed)
+        XCTAssertEqual(t.sent.last?["message"], id)
+    }
+
+    func testUnsentMessagesSurviveTheAppBeingClosed() {
+        let cache = MemoryCache()
+        let (yard, t) = connected(cache: cache)
+        t.onClosed?("gone")
+        yard.sendMessage("s2", text: "on my way", attachments: [Attachment(["id": "a1", "name": "x.png", "mime": "image/png"])!])
+        yard.saveNow()
+        let later = FakeTransport()
+        let again = Yard(host: url, transport: later, cache: cache)
+        again.start()
+        XCTAssertEqual(again.conversation("s2").outgoing.first?.state, .waiting)
+        later.say(home)
+        let sent = later.sent.last { $0["op"] == "session.send" }
+        XCTAssertEqual(sent?["text"], "on my way")
+        XCTAssertEqual(sent?["attachments"], ["a1"])
+    }
+
+    func testAnApprovalLostWithTheConnectionCanBeAnsweredAgain() {
+        let (yard, t) = connected()
+        yard.view("s1")
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e1", "startSeq": 0, "events": [["type": "approval_request", "requestId": "r", "kind": "command", "title": "ls"]]])
+        yard.approve("s1", requestId: "r", decision: .allow)
+        t.onClosed?("gone")
+        t.say(home)
+        t.say(["op": "history", "sessionId": "s1", "epoch": "e1", "startSeq": 0, "since": 1, "events": []])
+        t.sent = []
+        yard.approve("s1", requestId: "r", decision: .allow)
+        XCTAssertEqual(t.sent.map { $0["op"].text }, ["session.approve"])
+    }
+
+    func testTheSessionOnScreenStaysWhenItWasArchivedElsewhere() async throws {
+        let (yard, t) = connected()
+        yard.view("s1")
+        t.onClosed?("gone")
+        t.say(["op": "snapshot", "light": ["archived": 1], "sessions": [["id": "s2"]]])
+        XCTAssertNotNil(yard.sessions["s1"])
+        try await Task.sleep(for: .milliseconds(30))
+        let ask = try XCTUnwrap(t.sent.last { $0["op"] == "session.archived" })
+        t.say(["op": "session.archived", "ref": ask["ref"], "sessions": [["id": "s1", "archived": true]]])
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(yard.sessions["s1"]?.archived, true)
+    }
+
+    func testAnOlderRemoteHostStillPagesBack() {
+        let (yard, t) = connected()
+        t.say(["op": "hosts", "hosts": [["id": "h", "name": "h", "status": "connected"]]])
+        t.say(["op": "host.snapshot", "hostId": "h", "sessions": [["id": "h~a", "host": "h"]]])
+        yard.view("h~a")
+        t.say(["op": "history", "sessionId": "h~a", "startSeq": 4, "events": [said("late")]])
+        yard.loadEarlier("h~a")
+        XCTAssertEqual(opens(t, "h~a").last?["recentTurns"].int, 16)
+    }
+
     func testStreamedPiecesAreGroupedWithoutLosingAny() async throws {
         let t = FakeTransport()
         let yard = Yard(host: url, transport: t, eventPause: .milliseconds(30))
@@ -228,6 +329,22 @@ final class AlertTests: XCTestCase {
         XCTAssertEqual(alerts, ["mine", "job", "quick"])
     }
 
+    func testARemoteHostIsQuietWhenTheAppMeetsIt() {
+        let cache = MemoryCache()
+        cache.saved["home"] = ["op": "snapshot", "hosts": [["id": "h"]], "sessions": [["id": "h~a", "host": "h", "status": "running"]]]
+        let t = FakeTransport()
+        let yard = Yard(host: URL(string: "https://yard.test")!, transport: t, cache: cache)
+        var alerts = 0
+        yard.onAttention = { _ in alerts += 1 }
+        yard.start()
+        t.say(["op": "snapshot", "hosts": [["id": "h"]], "sessions": []])
+        func say(_ status: JSON) { t.say(["op": "host.snapshot", "hostId": "h", "sessions": [["id": "h~a", "status": status]]]) }
+        say("idle")
+        XCTAssertEqual(alerts, 0)
+        say("needs_approval")
+        XCTAssertEqual(alerts, 1)
+    }
+
     func testAlertsNameWhatHappened() throws {
         func label(_ fields: [String: JSON]) throws -> String? {
             AlertText.label(try XCTUnwrap(SessionMeta(.object(fields.merging(["id": "s"]) { a, _ in a }))))
@@ -239,10 +356,10 @@ final class AlertTests: XCTestCase {
     }
 
     func testAlertButtonsBecomeActions() {
-        XCTAssertEqual(AlertAction(identifier: "reply", text: " ok ", request: nil), .reply("ok"))
-        XCTAssertNil(AlertAction(identifier: "reply", text: "  ", request: nil))
-        XCTAssertEqual(AlertAction(identifier: "allow", text: nil, request: "r1"), .decide(.allow, request: "r1"))
-        XCTAssertNil(AlertAction(identifier: "deny", text: nil, request: nil))
+        XCTAssertEqual(AlertAction(identifier: "reply", text: " ok ", request: nil, seal: nil), .reply("ok"))
+        XCTAssertNil(AlertAction(identifier: "reply", text: "  ", request: nil, seal: nil))
+        XCTAssertEqual(AlertAction(identifier: "allow", text: nil, request: "r1", seal: "x"), .decide(.allow, request: "r1", seal: "x"))
+        XCTAssertNil(AlertAction(identifier: "deny", text: nil, request: "r1", seal: nil))
     }
 
     func testAReplyFromAnAlertWaitsForTheHostToTakeIt() async throws {
@@ -255,10 +372,10 @@ final class AlertTests: XCTestCase {
         t.say(["op": "session.took", "ref": t.sent.last?["ref"] ?? .null])
         let sent = await refusal
         XCTAssertNil(sent)
-        async let decision = yard.decide("s1", requestId: "r", .allow)
+        async let decision = yard.decide("s1", requestId: "r", seal: "x", .allow)
         try await Task.sleep(for: .milliseconds(30))
         t.say(["op": "error", "for": "session.approve", "message": "no such request", "ref": t.sent.last?["ref"] ?? .null])
         let refused = await decision
-        XCTAssertEqual(refused, "no such request")
+        XCTAssertEqual(refused, AlertRefusal(text: "no such request"))
     }
 }

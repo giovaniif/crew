@@ -2,12 +2,33 @@ import Foundation
 import Observation
 
 struct Outgoing: Identifiable, Equatable, Sendable {
-    enum State: Equatable, Sendable { case waiting, sent(Int), failed }
+    enum State: Equatable, Sendable { case waiting, sent(Int), taken, failed }
     let id: String
     let text: String
     let attachments: [Attachment]
-    let after: Int
+    var after: Int?
     var state: State
+
+    init(id: String = UUID().uuidString, text: String, attachments: [Attachment], after: Int?, state: State) {
+        self.id = id
+        self.text = text
+        self.attachments = attachments
+        self.after = after
+        self.state = state
+    }
+
+    init?(saved: JSON) {
+        guard let id = saved["id"].string else { return nil }
+        self.init(id: id, text: saved["text"].text, attachments: saved["attachments"].list.compactMap(Attachment.init), after: saved["after"].int,
+                  state: saved["waiting"].bool == true ? .waiting : .failed)
+    }
+
+    var saving: JSON? {
+        guard state != .taken else { return nil }
+        return ["id": .string(id), "text": .string(text), "attachments": .array(attachments.map(\.json)), "after": after.map { .number(Double($0)) } ?? .null, "waiting": .bool(state == .waiting)]
+    }
+
+    func isPart(of message: String) -> Bool { !text.isEmpty && "\n\n\(message)\n\n".contains("\n\n\(text)\n\n") }
 }
 
 @MainActor
@@ -37,9 +58,6 @@ final class Conversation {
         readAt = cached["readAt"].double ?? 0
         state.history(cached["events"].list, start: start)
         state.pause()
-        outgoing = cached["outgoing"].list.map {
-            Outgoing(id: UUID().uuidString, text: $0["text"].text, attachments: [], after: $0["after"].int ?? 0, state: .failed)
-        }
         saved = version
     }
 
@@ -57,29 +75,71 @@ final class Conversation {
         return [
             "version": .number(Self.version), "epoch": .string(epoch), "readAt": .number(readAt),
             "start": .number(Double(state.start)), "events": .array(state.log),
-            "outgoing": .array(outgoing.filter { !$0.text.isEmpty }.map { ["text": .string($0.text), "after": .number(Double($0.after))] }),
         ]
     }
 
-    func add(_ text: String, _ attachments: [Attachment], connection: Int?) {
-        outgoing.append(Outgoing(id: UUID().uuidString, text: text, attachments: attachments, after: state.next ?? 0,
-                                 state: connection.map(Outgoing.State.sent) ?? .waiting))
+    func add(_ text: String, _ attachments: [Attachment], connection: Int?, id: String = UUID().uuidString) -> Outgoing {
+        let message = Outgoing(id: id, text: text, attachments: attachments, after: state.next, state: connection.map(Outgoing.State.sent) ?? .waiting)
+        outgoing.append(message)
+        return message
     }
 
-    func arrived(_ text: String, seq: Int) {
+    func replacePage(_ events: [JSON], start: Int) {
+        let known = state.next == nil ? nil : Self.said(state.log)
+        state.history(events, start: start)
+        guard !outgoing.isEmpty else { return }
+        var fresh = Self.said(events)
+        if let known {
+            for (text, count) in known { fresh[text, default: 0] -= count }
+        } else {
+            fresh = events.last { $0["type"].string == "user_message" }.map { [$0["text"].text: 1] } ?? [:]
+        }
+        for (text, count) in fresh where count > 0 {
+            for _ in 0..<count { drop(text) { _ in true } }
+        }
+        for i in outgoing.indices { outgoing[i].after = state.next }
+    }
+
+    private static func said(_ events: [JSON]) -> [String: Int] {
+        Dictionary(events.filter { $0["type"].string == "user_message" }.map { ($0["text"].text, 1) }, uniquingKeysWith: +)
+    }
+
+    func arrived(_ text: String, seq: Int) { drop(text) { $0.after.map { $0 <= seq } ?? true } }
+
+    func queued(_ text: String) { drop(text) { _ in true } }
+
+    private func drop(_ text: String, where fits: (Outgoing) -> Bool) {
         guard !outgoing.isEmpty else { return }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let i = outgoing.firstIndex(where: { $0.after <= seq && $0.text == text }) { outgoing.remove(at: i) }
+        if let i = outgoing.firstIndex(where: { $0.state != .waiting && $0.text == text && fits($0) }) {
+            outgoing.remove(at: i)
+        } else if outgoing.contains(where: { $0.state != .waiting && $0.isPart(of: text) && fits($0) }) {
+            outgoing.removeAll { $0.state != .waiting && $0.isPart(of: text) && fits($0) }
+        }
     }
 
-    func queued(_ text: String) {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let i = outgoing.firstIndex(where: { $0.text == text && $0.state != .waiting }) { outgoing.remove(at: i) }
+    func took(_ id: String) {
+        if let i = outgoing.firstIndex(where: { $0.id == id }) { outgoing[i].state = .taken }
+    }
+
+    func dropTaken() {
+        if outgoing.contains(where: { $0.state == .taken }) { outgoing.removeAll { $0.state == .taken } }
+    }
+
+    func fail(_ id: String) -> Bool {
+        guard let i = outgoing.firstIndex(where: { $0.id == id }) else { return false }
+        outgoing[i].state = .failed
+        return true
     }
 
     func failSent(before connection: Int = .max) {
         for i in outgoing.indices {
             if case .sent(let on) = outgoing[i].state, on < connection { outgoing[i].state = .failed }
         }
+    }
+
+    func releaseApprovals() {
+        let released = ThreadReducer.releaseApprovals(state.items)
+        if released != state.items { state.items = released }
     }
 }

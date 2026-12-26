@@ -8,6 +8,8 @@ use flate2::Compression;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+use crate::shared::host_ref::SEP;
+
 const PACK_FROM: usize = 1024;
 
 const LONG_EVENT: usize = 4 * 1024;
@@ -17,6 +19,7 @@ const UNUSED: [&str; 3] = ["usage", "host", "mobile.status"];
 #[derive(Default)]
 pub struct Light {
     followed: HashSet<String>,
+    current_hosts: HashSet<String>,
 }
 
 #[derive(Deserialize)]
@@ -45,15 +48,32 @@ impl Light {
         pack(slim(snapshot).to_string())
     }
 
-    pub fn frame(&self, text: String) -> Option<Message> {
+    pub fn frame(&mut self, text: String) -> Option<Message> {
         let Ok(head) = serde_json::from_str::<Head>(&text) else { return Some(pack(text)) };
         match head.op.as_ref() {
             "event" if !head.session.is_some_and(|sid| self.followed.contains(sid.as_ref())) => None,
-            "event" if text.len() > LONG_EVENT => Some(pack(brief(&text).unwrap_or(text))),
-            "host.snapshot" => Some(pack(serde_json::from_str(&text).map(|v| slim(v).to_string()).unwrap_or(text))),
+            "event" if text.len() > LONG_EVENT && self.keeps_output(&text) => Some(pack(brief(&text).unwrap_or(text))),
+            "host.snapshot" => Some(pack(self.host(&text).unwrap_or(text))),
             op if UNUSED.contains(&op) => None,
             _ => Some(pack(text)),
         }
+    }
+
+    fn keeps_output(&self, event: &str) -> bool {
+        let head = serde_json::from_str::<Head>(event).ok();
+        head.and_then(|h| h.session).is_some_and(|sid| sid.split_once(SEP).is_none_or(|(host, _)| self.current_hosts.contains(host)))
+    }
+
+    fn host(&mut self, text: &str) -> Option<String> {
+        let mut snapshot: Value = serde_json::from_str(text).ok()?;
+        let host = snapshot["hostId"].as_str()?.to_string();
+        if snapshot["light"] == true {
+            self.current_hosts.insert(host);
+            return Some(slim(snapshot).to_string());
+        }
+        self.current_hosts.remove(&host);
+        snapshot.as_object_mut()?.remove("usage");
+        Some(snapshot.to_string())
     }
 }
 
@@ -154,7 +174,16 @@ mod tests {
         assert_eq!(sent["light"], json!({ "archived": 1 }));
         assert_eq!(sent["hostName"], "box");
         assert!(sent.get("usage").is_none() && sent.get("accounts").is_some());
-        let remote = json!({ "op": "host.snapshot", "hostId": "h", "agents": [], "sessions": full["sessions"] });
-        assert_eq!(read(Light::default().frame(remote.to_string()).unwrap())["sessions"].as_array().unwrap().len(), 2);
+        let mut remote = json!({ "op": "host.snapshot", "hostId": "h", "light": true, "agents": [], "sessions": full["sessions"] });
+        let mut light = Light::default();
+        light.heard(&json!({ "op": "session.open", "sessionId": "h~a", "follow": true }));
+        let mut seen = |remote: &Value| {
+            let sessions = read(light.frame(remote.to_string()).unwrap())["sessions"].as_array().unwrap().len();
+            let long = event("h~a", json!({ "type": "tool_completed", "output": "x".repeat(9_000) }));
+            (sessions, read(light.frame(long).unwrap())["event"]["clipped"] == true)
+        };
+        assert_eq!(seen(&remote), (2, true));
+        remote["light"] = Value::Null;
+        assert_eq!(seen(&remote), (4, false), "an older host cannot send later what is left out now");
     }
 }

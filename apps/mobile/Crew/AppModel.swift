@@ -184,8 +184,7 @@ final class AppModel {
         if UIApplication.shared.isRegisteredForRemoteNotifications {
             UIApplication.shared.unregisterForRemoteNotifications()
         }
-        yard?.stop()
-        if let yard, !yard.demo { DiskCache(host: yard.host).clear() }
+        yard?.stop(forgetting: true)
         yard = nil
         selection = nil
         homeTab = .mates
@@ -393,18 +392,20 @@ final class AppModel {
     private func session(hashed hash: String) -> SessionMeta? { yard?.sessions.values.first { Self.sessionHash($0.id) == hash } }
 
     func act(_ action: AlertAction, on info: [AnyHashable: Any]) async {
-        guard let yard, let hash = alertHash(info) else { return }
+        guard let yard, let hash = alertHash(info) else {
+            return tell(action.failure, "This alert is from another host. Connect to it to answer.", info)
+        }
         if !active { yard.refresh() }
         guard await yard.settled(within: 15) else { return tell(action.failure, "Crew couldn’t reach your host.", info) }
         if session(hashed: hash) == nil { await yard.loadArchived() }
         for _ in 0..<20 where session(hashed: hash) == nil { try? await Task.sleep(for: .milliseconds(200)) }
         guard let session = session(hashed: hash) else { return tell(action.failure, "The conversation is not on this host any more.", info) }
-        let refusal: String?
+        let refusal: AlertRefusal?
         switch action {
         case .reply(let text): refusal = await yard.reply(to: session.id, text: text)
-        case .decide(let decision, let request): refusal = await yard.decide(session.id, requestId: request, decision)
+        case .decide(let decision, let request, let seal): refusal = await yard.decide(session.id, requestId: request, seal: seal, decision)
         }
-        if let refusal { tell(action.failure, refusal, info) }
+        if let refusal { tell(refusal.unsure ? "Not confirmed" : action.failure, refusal.text, info) }
     }
 
     private func tell(_ title: String, _ body: String, _ info: [AnyHashable: Any]) {

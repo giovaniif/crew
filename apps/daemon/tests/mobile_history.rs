@@ -43,6 +43,8 @@ async fn a_phone_catches_up_with_only_what_it_missed() {
     let had = first["events"].as_array().unwrap().len();
     assert_eq!((first["startSeq"].clone(), first["since"].clone()), (json!(0), Value::Null));
     phone.send(json!({ "op": "session.unfollow", "sessionId": sid })).await;
+    phone.send(json!({ "op": "session.archived", "ref": "heard" })).await;
+    phone.wait_after(0, "the host heard the unfollow", |m| m["ref"] == "heard").await;
 
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-second" })).await;
     c.wait_turn_done(&sid, had as u64).await;
@@ -122,4 +124,48 @@ async fn a_reply_sent_from_an_alert_is_confirmed() {
     phone.send(json!({ "op": "session.approve", "sessionId": sid, "requestId": "gone", "decision": "allow", "ref": "b" })).await;
     let refused = phone.wait_after(0, "refusal", |m| m["ref"] == "b").await;
     assert_eq!(refused["op"], "error");
+}
+
+#[tokio::test]
+async fn a_message_sent_again_after_a_drop_arrives_once() {
+    let sb = Sandbox::new("mobile-again");
+    let d = sb.start();
+    let mut c = d.client().await;
+    let sid = c.create(&sb.folder("proj"), "TEST-first", json!({})).await;
+    c.wait_turn_done(&sid, 0).await;
+    let from = c.next_seq(&sid);
+    let send = json!({ "op": "session.send", "sessionId": sid, "text": "TEST-once", "message": "5b0f7a52-7c5e-4d8e-9d8e-1d8a6c1f2b3a", "ref": "a" });
+    for _ in 0..2 {
+        let mut phone = d.phone().await;
+        phone.send(send.clone()).await;
+        let took = phone.wait_after(0, "confirmation", |m| m["ref"] == "a").await;
+        assert_eq!(took["op"], "session.took");
+    }
+    c.wait_turn_done(&sid, from).await;
+    let mut phone = d.phone().await;
+    let all = open(&mut phone, &sid, json!({})).await;
+    let said = all["events"].as_array().unwrap().iter().filter(|e| e["text"] == "TEST-once").count();
+    assert_eq!(said, 1);
+}
+
+#[tokio::test]
+async fn an_old_alert_cannot_allow_another_command() {
+    let sb = Sandbox::new("mobile-seal");
+    let d = sb.start();
+    let mut c = d.client().await;
+    let sid = c.create(&sb.folder("proj"), "[cmd] TEST-run", json!({})).await;
+    let ask = c.wait_event(&sid, "approval_request", 0).await;
+    let mut phone = d.phone().await;
+    let answer = |seal: String, r: &str| json!({ "op": "session.approve", "sessionId": sid, "requestId": ask["requestId"], "decision": "allow", "seal": seal, "ref": r });
+    phone.send(answer(seal("another command"), "a")).await;
+    let refused = phone.wait_after(0, "refusal", |m| m["ref"] == "a").await;
+    assert!(refused["message"].as_str().unwrap().contains("no longer waiting"), "{refused}");
+    phone.send(answer(seal(ask["title"].as_str().unwrap()), "b")).await;
+    assert_eq!(phone.wait_after(0, "confirmation", |m| m["ref"] == "b").await["op"], "session.took");
+    c.wait_event(&sid, "approval_resolved", 0).await;
+}
+
+fn seal(text: &str) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(ring::digest::digest(&ring::digest::SHA256, text.as_bytes()))
 }

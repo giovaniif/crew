@@ -18,6 +18,7 @@ use crate::hosts::domain::remote::{
 use crate::hosts::infra::remote::{
     free_port, refusal, remember, url_for, Backoff, Conn, Entry, HostAgents, HostConfig, Pending, Pipe, DEFAULT_REMOTE_PORT, NOT_CONNECTED,
 };
+use crate::notifications::push::About;
 use crate::shared::host_ref::SEP;
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -275,6 +276,7 @@ async fn serve_host(
         }
     }
     let mut chat_labels = HashMap::<String, Label>::new();
+    let mut answerable = false;
     let (answers, mut answers_rx) = mpsc::unbounded_channel::<Value>();
     loop {
         tokio::select! {
@@ -293,10 +295,11 @@ async fn serve_host(
                     if text.contains("\"op\":\"snapshot\"") || text.contains("\"op\":\"agents\"") || text.contains("\"op\":\"slack\"") {
                         if let Ok(msg) = serde_json::from_str::<Value>(&text) {
                             if msg["op"] == "snapshot" {
+                                answerable = msg["light"] == true;
                                 if app.mobile.push.is_some() {
                                     chat_labels.clear();
                                     for session in msg["sessions"].as_array().into_iter().flatten() {
-                                        remember_label(&mut chat_labels, session, |o| crate::sessions::origins::is_tagged(Some(o)));
+                                        remember_label(&mut chat_labels, session, crate::sessions::origins::from_somebody_else);
                                     }
                                 }
                                 conn.send_if_modified(|c| {
@@ -317,18 +320,18 @@ async fn serve_host(
                         if alert || text.contains(r#""op":"session""#) || text.contains(r#""op":"session.deleted""#) {
                             if let Ok(msg) = serde_json::from_str::<Value>(&text) {
                                 if msg["op"] == "session" {
-                                    remember_label(&mut chat_labels, &msg["session"], |o| crate::sessions::origins::is_tagged(Some(o)));
+                                    remember_label(&mut chat_labels, &msg["session"], crate::sessions::origins::from_somebody_else);
                                 } else if let Some(id) = msg["sessionId"].as_str() {
                                     if msg["op"] == "session.deleted" {
                                         chat_labels.remove(id);
                                         push.forget(&format!("{host}{SEP}{id}"));
                                     } else if msg["op"] == "event" {
                                         push.observe(&format!("{host}{SEP}{id}"), &msg["event"], || {
-                                            let Some(label) = chat_labels.get(id) else { return (String::new(), true) };
+                                            let Some(label) = chat_labels.get(id) else { return About { name: String::new(), for_owner: true, answerable } };
                                             let mate = label.agent.as_ref().and_then(|aid| agents.lock().unwrap().list.iter()
                                                 .find(|a| a["id"] == aid.as_str())
                                                 .and_then(|a| a["name"].as_str().map(str::to_owned)));
-                                            (mate.unwrap_or_else(|| label.title.clone()), label.for_owner)
+                                            About { name: mate.unwrap_or_else(|| label.title.clone()), for_owner: label.for_owner, answerable }
                                         });
                                     }
                                 }
@@ -710,6 +713,7 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
             rewrite_stats(host, name, &mut stats);
             msg = json!({
                 "op": "host.snapshot",
+                "light": msg["light"],
                 "hostId": host,
                 "sessions": sessions,
                 "models": msg["models"].take(),

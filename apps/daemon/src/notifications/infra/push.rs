@@ -15,7 +15,7 @@ use ring::signature::{EcdsaKeyPair, ECDSA_P256_SHA256_FIXED_SIGNING};
 use serde_json::{json, Value};
 use tokio::sync::mpsc;
 
-use crate::notifications::domain::push::{Device, Devices, Notice, Turn};
+use crate::notifications::domain::push::{About, Device, Devices, Notice, Turn};
 use crate::shared::text::line;
 
 const APPLE: &str = "https://api.push.apple.com";
@@ -118,7 +118,7 @@ impl Push {
         self.turns.lock().unwrap().remove(sid);
     }
 
-    pub fn observe(&self, sid: &str, event: &Value, about: impl FnOnce() -> (String, bool)) {
+    pub fn observe(&self, sid: &str, event: &Value, about: impl FnOnce() -> About) {
         let kind = event["type"].as_str().unwrap_or_default();
         if !HEARD.contains(&kind) {
             return;
@@ -138,12 +138,13 @@ impl Push {
         if devices.is_empty() {
             return;
         }
-        let (source, for_owner) = about();
-        if news.finished && !for_owner {
+        let about = about();
+        if news.finished && !about.for_owner {
             return;
         }
+        let news = if about.answerable { news } else { news.told_only() };
         let session = STANDARD.encode(digest::digest(&digest::SHA256, sid.as_bytes()));
-        if self.queue.try_send(Notice { devices, session, source: line(&source, 70), news }).is_err() {
+        if self.queue.try_send(Notice { devices, session, source: line(&about.name, 70), seal: crate::platform::seal::of(&news.preview), news }).is_err() {
             eprintln!("yardd: push queue full");
         }
     }
@@ -262,8 +263,12 @@ mod tests {
         (Push { registry, queue, turns: Mutex::default() }, notices)
     }
 
-    fn mine() -> (String, bool) {
-        ("Engineer".into(), true)
+    fn about(name: &str, for_owner: bool) -> About {
+        About { name: name.into(), for_owner, answerable: true }
+    }
+
+    fn mine() -> About {
+        about("Engineer", true)
     }
 
     #[test]
@@ -287,6 +292,7 @@ mod tests {
                 assert!(!quiet.to_string().contains("secret") && quiet["request"].is_null() && quiet["aps"]["category"] != "APPROVAL");
             }
             assert_eq!((full["aps"]["category"].clone(), full["request"].clone()), (json!(category), request));
+            assert_eq!(full["seal"].is_null(), full["request"].is_null());
             assert!(!full.to_string().contains("remote~chat"));
             assert_eq!(full["sessionHash"], private["sessionHash"]);
             assert_ne!(full["aps"]["thread-id"], private["aps"]["thread-id"]);
@@ -294,9 +300,19 @@ mod tests {
     }
 
     #[test]
+    fn a_host_that_cannot_confirm_gets_no_buttons() {
+        let (push, mut rx) = push_to(json!({ "full": { "token": "ef".repeat(32), "preview": true } }));
+        push.observe("old~chat", &json!({"type":"approval_request","kind":"command","requestId":"r1","title":"ls"}), || About { answerable: false, ..mine() });
+        let n = rx.try_recv().unwrap();
+        let sent = n.payload("full", &n.devices["full"]);
+        assert_eq!(sent["aps"]["alert"]["body"], "ls");
+        assert!(sent["aps"]["category"].is_null() && sent["request"].is_null() && sent["seal"].is_null());
+    }
+
+    #[test]
     fn work_nobody_asked_the_owner_about_stays_quiet_until_it_fails() {
         let (push, mut rx) = push_to(json!({ "phone": "ab".repeat(32) }));
-        let others = || ("Nightly".to_string(), false);
+        let others = || about("Nightly", false);
         push.observe("s", &json!({"type":"turn_completed","status":"completed"}), others);
         push.observe("s", &json!({"type":"turn_completed","status":"interrupted"}), mine);
         assert!(rx.try_recv().is_err());
@@ -371,11 +387,11 @@ mod tests {
         let id = "aa405522-8164-47b8-9760-7833d7f2040f";
         push.register(&json!({"registration":id,"token":token})).unwrap();
         let sid = "private-host~session";
-        push.observe(sid, &json!({"type":"turn_completed","status":"interrupted"}), || ("private title".into(), true));
-        push.observe(sid, &json!({"type":"assistant_message","text":"secret reply"}), || ("private title".into(), true));
-        push.observe(sid, &json!({"type":"approval_request","command":"secret command"}), || ("private title".into(), true));
-        push.observe(sid, &json!({"type":"turn_completed","status":"completed"}), || ("private title".into(), true));
-        push.observe(sid, &json!({"type":"fatal"}), || ("private title".into(), true));
+        push.observe(sid, &json!({"type":"turn_completed","status":"interrupted"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"assistant_message","text":"secret reply"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"approval_request","command":"secret command"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"turn_completed","status":"completed"}), || about("private title", true));
+        push.observe(sid, &json!({"type":"fatal"}), || about("private title", true));
         drop(push);
         tokio::time::timeout(Duration::from_secs(8), provider.run(&url, registry.clone(), rx)).await.unwrap();
         server.abort();

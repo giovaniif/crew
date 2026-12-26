@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
         let action = AlertAction(identifier: response.actionIdentifier, text: (response as? UNTextInputNotificationResponse)?.userText,
-                                 request: info["request"] as? String)
+                                 request: info["request"] as? String, seal: info["seal"] as? String)
         if let action {
             await app.act(action, on: info)
         } else if response.actionIdentifier == UNNotificationDefaultActionIdentifier {

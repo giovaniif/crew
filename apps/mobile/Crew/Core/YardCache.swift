@@ -10,6 +10,7 @@ final class DiskCache: YardCache, @unchecked Sendable {
     static let kept = 48
     private let folder: URL
     private let queue = DispatchQueue(label: "crew.cache", qos: .utility)
+    private var cleared = false
 
     init(host: URL, root: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]) {
         folder = root.appendingPathComponent("hosts", isDirectory: true).appendingPathComponent(Self.fileName(host.absoluteString), isDirectory: true)
@@ -27,6 +28,7 @@ final class DiskCache: YardCache, @unchecked Sendable {
 
     func write(_ name: String, _ value: JSON) {
         queue.async { [self] in
+            guard !cleared else { return }
             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try? Data(value.encoded().utf8).write(to: url(name), options: [.atomic, .completeFileProtection])
             prune()
@@ -34,12 +36,17 @@ final class DiskCache: YardCache, @unchecked Sendable {
     }
 
     func clear() {
-        queue.sync { try? FileManager.default.removeItem(at: folder) }
+        queue.sync {
+            cleared = true
+            try? FileManager.default.removeItem(at: folder)
+        }
     }
 
     private func prune() {
         let key = URLResourceKey.contentModificationDateKey
-        guard let files = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [key]), files.count > Self.kept else { return }
+        guard let all = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [key]) else { return }
+        let files = all.filter { $0.lastPathComponent.hasPrefix(Self.fileName("thread ")) }
+        guard files.count > Self.kept else { return }
         let dated = files.map { ($0, (try? $0.resourceValues(forKeys: [key]))?.contentModificationDate ?? .distantPast) }
         for (file, _) in dated.sorted(by: { $0.1 > $1.1 }).dropFirst(Self.kept) { try? FileManager.default.removeItem(at: file) }
     }

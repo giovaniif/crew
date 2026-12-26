@@ -74,6 +74,8 @@ struct Attachment: Identifiable, Equatable, Sendable {
     }
 
     var isImage: Bool { mime.hasPrefix("image/") }
+
+    var json: JSON { ["id": .string(id), "name": .string(name), "mime": .string(mime), "size": .number(Double(size)), "path": .string(path)] }
 }
 
 struct PendingMessage: Identifiable, Equatable, Sendable {

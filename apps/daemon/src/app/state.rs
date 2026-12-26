@@ -71,6 +71,7 @@ pub struct App {
     failing: Mutex<()>,
     next: AtomicU64,
     epoch: String,
+    messages: Mutex<VecDeque<String>>,
 }
 
 fn load_usage(data: &std::path::Path) -> Value {
@@ -136,6 +137,7 @@ impl App {
             failing: Mutex::new(()),
             next: AtomicU64::new(1),
             epoch: format!("{:x}-{:x}", now_ms(), std::process::id()),
+            messages: Mutex::default(),
         }
     }
 
@@ -559,8 +561,11 @@ impl App {
             if let Some(push) = &self.mobile.push {
                 push.observe(sid, &event, || {
                     let mate = s.meta.agent.as_deref().and_then(|id| self.agents.get(id)).map(|a| a.name);
-                    let for_owner = s.meta.automation.is_none() && !s.meta.answering.iter().any(|o| crate::sessions::origins::is_tagged(Some(o)));
-                    (mate.unwrap_or_else(|| s.meta.title.clone()), for_owner)
+                    crate::notifications::push::About {
+                        name: mate.unwrap_or_else(|| s.meta.title.clone()),
+                        for_owner: s.meta.automation.is_none() && !s.meta.answering.iter().any(crate::sessions::origins::from_somebody_else),
+                        answerable: true,
+                    }
                 });
             }
             if s.meta.agent.is_some() {
@@ -815,6 +820,30 @@ impl App {
         self.sessions.lock().unwrap().get(sid).and_then(|s| crate::sessions::history::output(&s.events, seq, item))
     }
 
+    pub fn asks(&self, sid: &str, request: &str, seal: &str) -> bool {
+        self.sessions
+            .lock()
+            .unwrap()
+            .get(sid)
+            .is_some_and(|s| crate::sessions::approvals::asks(&s.events, request, |title| crate::platform::seal::of(title) == seal))
+    }
+
+    pub fn first_seen(&self, message: &str) -> bool {
+        let mut seen = self.messages.lock().unwrap();
+        if seen.iter().any(|known| known == message) {
+            return false;
+        }
+        if seen.len() == 512 {
+            seen.pop_front();
+        }
+        seen.push_back(message.to_string());
+        true
+    }
+
+    pub fn forget_message(&self, message: &str) {
+        self.messages.lock().unwrap().retain(|known| known != message);
+    }
+
     pub fn archived(&self) -> Vec<Meta> {
         let mut metas: Vec<Meta> = self
             .sessions
@@ -849,6 +878,7 @@ impl App {
         sessions.sort_by_key(|m| std::cmp::Reverse(m.created_at));
         json!({
             "op": "snapshot",
+            "light": true,
             "sessions": sessions,
             "models": self.models.lock().unwrap().clone(),
             "usage": self.usage.lock().unwrap().clone(),

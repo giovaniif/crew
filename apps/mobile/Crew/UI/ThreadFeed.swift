@@ -200,7 +200,7 @@ struct OutgoingBubble: View {
             UserBubble(text: message.text, attachments: message.attachments, steered: false, openAttachment: { _ in })
                 .opacity(message.state == .failed ? 1 : 0.6)
             switch message.state {
-            case .sent: EmptyView()
+            case .sent, .taken: EmptyView()
             case .waiting:
                 Label("Sends when you’re connected", systemImage: "clock")
                     .font(.caption)

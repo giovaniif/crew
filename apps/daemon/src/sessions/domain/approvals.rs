@@ -19,6 +19,16 @@ pub struct Wait {
     pub entry: Value,
 }
 
+pub fn asks(events: &[Value], request: &str, shown: impl Fn(&str) -> bool) -> bool {
+    let ended = ["turn_started", "turn_completed", "fatal"];
+    events
+        .iter()
+        .rev()
+        .take_while(|e| !e["type"].as_str().is_some_and(|kind| ended.contains(&kind)))
+        .find(|e| e["requestId"] == request)
+        .is_some_and(|e| e["type"] == "approval_request" && e["title"].as_str().is_some_and(shown))
+}
+
 pub fn ago(ms: u64) -> String {
     let mins = (ms + 30_000) / 60_000;
     match (mins / 60, mins % 60) {
@@ -31,7 +41,20 @@ pub fn ago(ms: u64) -> String {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
+
+    #[test]
+    fn only_the_request_that_was_shown_can_be_answered() {
+        let ask = |id: &str, title: &str| json!({ "type": "approval_request", "requestId": id, "title": title });
+        let asked = |events: &[Value]| asks(events, "codex-3", |title| title == "ls");
+        assert!(asked(&[ask("codex-3", "ls"), json!({ "type": "tool_started" })]));
+        assert!(!asked(&[ask("codex-3", "ls"), json!({ "type": "approval_resolved", "requestId": "codex-3" })]));
+        assert!(!asked(&[ask("codex-3", "rm -rf /")]), "a restarted engine counts from one again");
+        assert!(!asked(&[ask("codex-3", "ls"), json!({ "type": "turn_completed" })]));
+        assert!(!asked(&[ask("codex-4", "ls")]));
+    }
 
     #[test]
     fn waits_read_in_minutes_and_hours() {

@@ -57,6 +57,10 @@ pub struct News {
 }
 
 impl News {
+    pub(in crate::notifications) fn told_only(self) -> Self {
+        News { category: None, request: None, ..self }
+    }
+
     fn new(label: &'static str, preview: String) -> Self {
         News { label, preview, category: None, request: None, finished: false }
     }
@@ -158,10 +162,17 @@ fn link_text(row: &str) -> String {
     out + rest
 }
 
+pub struct About {
+    pub name: String,
+    pub for_owner: bool,
+    pub answerable: bool,
+}
+
 pub struct Notice {
     pub(in crate::notifications) devices: Devices,
     pub(in crate::notifications) session: String,
     pub(in crate::notifications) source: String,
+    pub(in crate::notifications) seal: String,
     pub(in crate::notifications) news: News,
 }
 
@@ -194,6 +205,7 @@ impl Notice {
         }
         if let Some(request) = self.news.request.as_ref().filter(|_| preview) {
             payload["request"] = json!(request);
+            payload["seal"] = json!(self.seal);
         }
         payload
     }
