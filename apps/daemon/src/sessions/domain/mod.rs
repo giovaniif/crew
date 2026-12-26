@@ -1,6 +1,7 @@
 pub mod approvals;
 pub mod attachments;
 pub mod handoff;
+pub mod history;
 pub mod lifecycle;
 pub mod meta;
 pub mod naming;

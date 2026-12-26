@@ -80,11 +80,23 @@ enum FeedItem: Identifiable {
     }
 }
 
-extension Yard {
-    var homeSessions: [SessionMeta] {
-        let agentChats = Set(agents.compactMap(\.chat))
-        return sessions.values.filter { $0.automation == nil && !agentChats.contains($0.id) && agentOf($0) == nil }
+struct HomeLists {
+    let all: [SessionMeta]
+    let active: [SessionMeta]
+    let archived: [SessionMeta]
+    let needing: [SessionMeta]
+
+    init(_ sessions: [SessionMeta]) {
+        all = sessions.sorted { $0.updatedAt == $1.updatedAt ? $0.id < $1.id : $0.updatedAt > $1.updatedAt }
+        archived = all.filter(\.archived)
+        let open = all.filter { !$0.archived }
+        active = open.filter(\.pinned) + open.filter { !$0.pinned }
+        needing = open.filter(\.wantsOwner)
     }
+}
+
+extension Yard {
+    var homeSessions: [SessionMeta] { feed.all }
 
     var homeFeed: [FeedItem] {
         homeSessions.filter { !$0.archived }.map(FeedItem.session)

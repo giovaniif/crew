@@ -59,74 +59,20 @@ struct SessionView: View {
 
     private var session: SessionMeta? { yard.sessions[id] }
 
-    private var pendingArtifact: ArtifactReference? {
-        guard let pendingArtifactID else { return nil }
-        for item in yard.items(id) {
-            if case .artifact(_, let reference, _) = item, reference.id == pendingArtifactID, reference.sessionId == id {
-                return reference
-            }
-        }
-        return nil
-    }
     private var draft: Binding<String> {
         Binding(get: { yard.drafts[id] ?? "" }, set: { yard.drafts[id] = $0 })
     }
 
     var body: some View {
-        let items = yard.items(id)
+        let conversation = yard.conversation(id)
+        let session = session
         let mate = session.flatMap { yard.agentOf($0) }
-        let matePaint = mate.map { MatePaint($0.color) }
-        let rows = ThreadRow.build(items, compactWork: true, keepTiming: mate == nil)
-        let cue = VoiceRules.cue(items)
         let running = session?.status == .running || session?.status == .queued
+        let online = session.map { yard.isOnline($0.host) } ?? (yard.link == .online)
 
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                if let session, mate == nil { SessionHeader(session: session, yard: yard) }
-                if mate == nil || mateTab == .chat {
-                    if !yard.loaded(id) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            if let preview = session?.lastMessage, !preview.isEmpty {
-                                Text(preview).lineLimit(5).foregroundStyle(.secondary)
-                            }
-                            HStack {
-                                ProgressView().controlSize(.small)
-                                Text("Loading conversation…").font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(14)
-                    } else if yard.hasEarlier(id) {
-                        Button(yard.loadingEarlier.contains(id) ? "Loading…" : "Load earlier messages") {
-                            yard.loadEarlier(id)
-                        }
-                        .disabled(yard.loadingEarlier.contains(id) || yard.link != .online)
-                        .frame(maxWidth: .infinity)
-                    }
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                        rowView(row, at: index, of: rows, mate: mate, matePaint: matePaint)
-                    }
-                    if running, !streamingLast(items, rows: rows) {
-                        if let mate {
-                            MateWorkingLine(mate: mate, line: MateWorking.line(items))
-                                .padding(.top, 2)
-                        } else {
-                            WorkingIndicator(since: turnStart(items), engine: session?.engine ?? .claude)
-                                .padding(.top, 2)
-                        }
-                    }
-                    if session?.status == .queued, let reason = queuedReason(items) {
-                        NoteLine(text: reason, symbol: "hourglass")
-                    }
-                } else if let mate {
-                    MateSlackSessionsView(yard: yard, mate: mate, tab: $mateTab)
-                }
-                Color.clear.frame(height: 4).id("end")
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
-        }
+        ThreadFeed(yard: yard, id: id, conversation: conversation, session: session, mate: mate, online: online, mateTab: $mateTab,
+                   actions: ThreadActions(openAttachment: openAttachment, openArtifact: openArtifact))
+        .equatable()
         .fullScreenCover(item: $selectedArtifact) { reference in
             if reference.kind == "board" {
                 BoardScreen(reference: reference, yard: yard)
@@ -134,11 +80,11 @@ struct SessionView: View {
                 ArtifactScreen(reference: reference, yard: yard, openArtifact: { pendingArtifactID = $0 })
             }
         }
-        .onChange(of: pendingArtifact) { _, artifact in
-            if let artifact {
+        .background {
+            ThreadWatcher(conversation: conversation, sessionId: id, awaiting: pendingArtifactID, found: { artifact in
                 pendingArtifactID = nil
                 selectedArtifact = artifact
-            }
+            }, cueChanged: { key, cue in voice.observe(cueKey: key, cue: cue, for: id) })
         }
         .task(id: yard.loaded(id)) {
             guard yard.loaded(id), yard.demo,
@@ -164,19 +110,15 @@ struct SessionView: View {
         } message: {
             Text(attachmentError ?? "")
         }
-        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom)
-        .defaultScrollAnchor(mateTab == .slack ? .top : .bottom, for: .sizeChanges)
         .safeAreaInset(edge: .top, spacing: 0) {
             if let mate { threadPicker(mate) }
         }
-        .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
-                if session?.status == .running, let plan = items.latestTodo {
-                    TodoProgressLine(reference: plan) { selectedArtifact = plan }
-                        .padding(.horizontal, 12)
-                        .frame(maxWidth: 760)
+                if session?.status == .running {
+                    RunningPlan(conversation: conversation) { selectedArtifact = $0 }
                 }
+                if !online, let session { AwayLine(yard: yard, host: session.host) }
                 if let pending = session?.pending, !pending.isEmpty {
                     QueuedMessages(pending: pending) { m, drop in yard.unqueue(id, messageId: m.id, drop: drop) }
                         .padding(.horizontal, 12)
@@ -217,11 +159,12 @@ struct SessionView: View {
         }
         .onAppear {
             yard.view(id)
-            voice.attach(VoiceTarget(id: id, text: { yard.drafts[id] ?? "" }, setText: { yard.drafts[id] = $0 }, submit: send), cueKey: cue?.key)
+            voice.attach(VoiceTarget(id: id, text: { yard.drafts[id] ?? "" }, setText: { yard.drafts[id] = $0 }, submit: send), cueKey: VoiceRules.cue(yard.items(id))?.key)
         }
         .onDisappear {
             yard.unview(id)
             voice.detach(id)
+            if app.selected != id { yard.leave(id) }
         }
         .onChange(of: app.notificationOpen) {
             guard app.selected == id else { return }
@@ -234,9 +177,6 @@ struct SessionView: View {
             renaming = false
             attachmentError = nil
             attachmentPreview = nil
-        }
-        .onChange(of: cue?.key) { _, key in
-            voice.observe(cueKey: key, cue: cue?.cue, for: id)
         }
         .onChange(of: yard.returned[id]) { _, back in
             guard let back else { return }
@@ -297,75 +237,6 @@ struct SessionView: View {
         guard let session else { return "Reply" }
         if session.status == .running { return session.engine.canSteer ? "Steer the agent" : "Queue a message" }
         return "Reply to \(mateName ?? session.engine.name)"
-    }
-
-    private func same(_ row: ThreadRow, _ other: ThreadRow?) -> Bool {
-        guard let other, case .item(let a) = row, case .item(let b) = other else { return false }
-        switch (a, b) {
-        case (.user, .user), (.assistant, .assistant): return true
-        default: return false
-        }
-    }
-
-    @ViewBuilder
-    private func rowView(_ row: ThreadRow, at index: Int, of rows: [ThreadRow], mate: AgentInfo?, matePaint: MatePaint?) -> some View {
-        let above = index > 0 ? rows[index - 1] : nil
-        let below = index + 1 < rows.count ? rows[index + 1] : nil
-        let topFlush = same(row, above)
-        switch row {
-        case .activity(_, let entries):
-            ActivityCard(mate: mate, engine: session?.engine ?? .claude, entries: entries, live: below == nil && session?.status == .running, since: turnStart(yard.items(id)))
-        case .tools(_, let nodes):
-            ToolGroupView(nodes: nodes, accent: (session?.engine ?? .claude).tint)
-        case .item(let item):
-            switch item {
-            case .user(_, let text, let attachments, let steered):
-                UserBubble(text: text, attachments: attachments, steered: steered, topFlush: topFlush, openAttachment: openAttachment)
-            case .assistant(_, _, let text, let streaming):
-                AssistantText(text: text, streaming: streaming, mate: mate, topFlush: topFlush, showFace: mate != nil && !same(row, below))
-            case .reasoning(_, _, let text, let streaming):
-                ReasoningView(text: text, streaming: streaming)
-            case .turn(_, let start, let end, let status):
-                TurnFooter(start: start, end: end, status: status)
-            case .tool(let t):
-                ToolGroupView(nodes: [ToolNode(tool: t, children: [])])
-            case .artifact(_, let reference, _):
-                ArtifactCard(reference: reference) { openArtifact(reference) }
-            case .diff(_, let files):
-                DiffCard(files: files)
-            case .approval(let a):
-                if let mate, let matePaint {
-                    MateApprovalCard(approval: a, mate: mate, paint: matePaint) { decision in
-                        yard.approve(id, requestId: a.requestId, decision: decision)
-                    }
-                } else {
-                    ApprovalCard(approval: a) { decision in yard.approve(id, requestId: a.requestId, decision: decision) }
-                }
-            case .error(_, let message):
-                ErrorCard(message: message)
-            case .note(_, let text):
-                NoteLine(text: text)
-            case .queued(_, let reason):
-                NoteLine(text: "Waiting for room on the host: \(reason)", symbol: "hourglass")
-            }
-        }
-    }
-
-    private func streamingLast(_ items: [Item], rows: [ThreadRow]) -> Bool {
-        if case .assistant(_, _, _, true)? = items.last { return true }
-        if case .activity? = rows.last { return true }
-        if case .approval(let a)? = items.last, a.decision == nil { return true }
-        return false
-    }
-
-    private func turnStart(_ items: [Item]) -> Date? {
-        for it in items.reversed() { if case .turn(_, let start?, nil, _) = it { return Date(timeIntervalSince1970: start / 1000) } }
-        return nil
-    }
-
-    private func queuedReason(_ items: [Item]) -> String? {
-        for it in items.reversed() { if case .queued(_, let reason) = it { return reason } }
-        return nil
     }
 
     private func send() {
@@ -453,6 +324,62 @@ struct SessionView: View {
     }
 }
 
+struct ThreadWatcher: View {
+    let conversation: Conversation
+    let sessionId: String
+    let awaiting: String?
+    let found: (ArtifactReference) -> Void
+    let cueChanged: (String?, VoiceRules.Cue?) -> Void
+
+    var body: some View {
+        let items = conversation.state.items
+        let cue = VoiceRules.cue(items)
+        Color.clear
+            .onChange(of: cue?.key) { _, key in cueChanged(key, cue?.cue) }
+            .onChange(of: artifact(items)) { _, artifact in if let artifact { found(artifact) } }
+    }
+
+    private func artifact(_ items: [Item]) -> ArtifactReference? {
+        guard let awaiting else { return nil }
+        for item in items {
+            if case .artifact(_, let reference, _) = item, reference.id == awaiting, reference.sessionId == sessionId { return reference }
+        }
+        return nil
+    }
+}
+
+struct RunningPlan: View {
+    let conversation: Conversation
+    let open: (ArtifactReference) -> Void
+
+    var body: some View {
+        if let plan = conversation.state.items.latestTodo {
+            TodoProgressLine(reference: plan) { open(plan) }
+                .padding(.horizontal, 12)
+                .frame(maxWidth: 760)
+        }
+    }
+}
+
+struct AwayLine: View {
+    let yard: Yard
+    let host: String
+
+    var body: some View {
+        Label(text, systemImage: "wifi.slash")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .glassEffect(.regular, in: .capsule)
+    }
+
+    private var text: String {
+        if yard.link == .connecting { return "Connecting…" }
+        return yard.link == .online ? "\(yard.hostLabel(host)) is offline" : "Offline"
+    }
+}
+
 struct SessionHeader: View {
     let session: SessionMeta
     let yard: Yard
@@ -461,7 +388,7 @@ struct SessionHeader: View {
         let model = yard.modelsOn(session.host)[session.engine]?.first { $0.id == session.model }?.name ?? session.model
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                EngineBadge(engine: session.engine, size: 22)
+                EngineMark(engine: session.engine, size: 18)
                 Text("\(session.engine.name) · \(model)\(session.effort.isEmpty ? "" : " · \(session.effort)")")
                     .font(.footnote.weight(.medium))
                 Spacer(minLength: 0)

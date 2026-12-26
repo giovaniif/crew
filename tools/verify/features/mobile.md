@@ -32,7 +32,7 @@ localhost (the phone itself) gives neither.
 
 ```sh
 yv drive new --viewport desktop --steps '[{"expect":"role:button:Set up iPhone app"},{"click":"role:button:Set up iPhone app"},{"expect":"role:status","text":"No phone connected yet"},{"expect":"role:link:Install with TestFlight"},{"eval":"document.querySelector(\".mobile-setup .btn-primary\").getAttribute(\"href\")","equals":"https://testflight.apple.com/join/BygX29JY"},{"fill":"label:Address the phone can reach","value":"https://yard.test"},{"expect":"css:.phone-qr-code"},{"eval":"document.querySelector(\".phone-qr-code\").getAttribute(\"aria-label\")","equals":"QR code that opens Crew on your iPhone with yard.test"},{"fill":"label:Address the phone can reach","value":"http://localhost:47717"},{"expect":"css:.phone-qr-code","count":0},{"expect":"css:.mobile-setup .warn","text":"point to the phone itself"},{"shot":"setup"}]'
-yv drive new --viewport mobile --steps '[{"click":"role:button:Set up iPhone app"},{"fill":"label:Address the phone can reach","value":"https://yard.test"},{"expect":"role:link:Open in Crew"},{"eval":"document.querySelector(\".mobile-open\").getAttribute(\"href\")","equals":"switchyard://connect?host=https%3A%2F%2Fyard.test"},{"shot":"setup"}]'
+yv drive new --viewport mobile --steps '[{"click":"role:button:Set up iPhone app"},{"fill":"label:Address the phone can reach","value":"https://yard.test"},{"expect":"role:link:Open in Crew"},{"eval":"document.querySelector(\".mobile-open\").getAttribute(\"href\")","equals":"crew://connect?host=https%3A%2F%2Fyard.test"},{"shot":"setup"}]'
 yv drive 'session:{{sid_echo}}' --steps '[{"expect":"role:button:Set up iPhone app"},{"shot":"session-shortcut"}]'
 ```
 
@@ -43,7 +43,7 @@ The desktop app's page is on loopback, which a phone cannot open, so the card
 uses the HTTPS address the host serves its page at (`YARD_ALLOW_ORIGIN`): a
 QR code, the address with Copy, and a TestFlight button when the invitation is
 set. A phone whose app is connected shows as connected now; once it leaves,
-as last seen. It used to offer an empty box and a `switchyard://` link that
+as last seen. It used to offer an empty box and a `crew://` link that
 does nothing on a desktop, and said nothing about the phone.
 
 ```sh
@@ -57,7 +57,7 @@ yv iso down --name phoneaddr
 
 Viewports: mobile
 The QR code is the host's own `https://…/?phone` page, because the iPhone
-Camera offers nothing for a `switchyard://` code while the app is not
+Camera offers nothing for a `crew://` code while the app is not
 installed: the first scan looked broken. That page opens no socket; it offers
 Open in Crew (HTTPS hosts only, so here a warning), TestFlight (the
 invitation when the hub has one, otherwise how to get it), and the web UI.
@@ -103,11 +103,24 @@ yv drive hosts --steps '[{"expect":"role:status","text":"iPhone · last seen"},{
 ### push-alert-content
 
 Viewports: none
-A simulated APNs receiver checks the session hash, private and named alerts,
-questions, approvals, completion, failure and invalid tokens.
+A simulated APNs receiver checks the session hash, the three levels of detail,
+questions, approvals, completion, failure and invalid tokens. Short turns, other
+people's turns and automation runs stay quiet, and only a command shown whole can
+be allowed from its alert.
 
 ```sh
-CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::tests
+CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd push::
+```
+
+### a-phone-loads-little
+
+Viewports: none
+A `/ws?light=1` client gets packed frames, no archived sessions, events only for
+the session it follows, one page of history and then only what is new.
+
+```sh
+CARGO_BUILD_JOBS=2 cargo test -p yardd --test mobile_history
+CARGO_BUILD_JOBS=2 cargo test -p yardd --bin yardd light::
 ```
 
 ### native-device (manual: requires a signed build and physical iPhone)

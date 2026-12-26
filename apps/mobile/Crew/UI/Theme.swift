@@ -29,24 +29,32 @@ func bubbleShape(leading: Bool, topFlush: Bool) -> UnevenRoundedRectangle {
 extension Engine {
     var tint: Color {
         switch self {
-        case .claude: Color(red: 0.85, green: 0.47, blue: 0.34)
-        case .codex: Color(red: 0.2, green: 0.2, blue: 0.22)
-        case .opencode: Color(red: 0.36, green: 0.4, blue: 0.47)
-        case .grok: Color(red: 0.1, green: 0.1, blue: 0.1)
-        case .gemini: Color(red: 0.26, green: 0.52, blue: 0.96)
-        case .antigravity: Color(red: 0.26, green: 0.52, blue: 0.96)
+        case .claude: Color(red: 0.851, green: 0.467, blue: 0.341)
+        case .codex, .grok, .opencode: .primary
+        case .gemini: Color(red: 0.192, green: 0.525, blue: 1)
+        case .antigravity: Color(red: 0.259, green: 0.522, blue: 0.957)
         }
     }
+}
 
-    var symbol: String {
-        switch self {
-        case .claude: "asterisk"
-        case .codex: "chevron.left.forwardslash.chevron.right"
-        case .opencode: "curlybraces"
-        case .grok: "xmark"
-        case .gemini: "sparkle"
-        case .antigravity: "triangle"
-        }
+struct EngineMark: View {
+    let engine: Engine
+    var size: CGFloat = 20
+
+    var body: some View {
+        Image("Marks/engine-\(engine.rawValue)")
+            .resizable()
+            .renderingMode(.template)
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .foregroundStyle(paint)
+            .accessibilityHidden(true)
+    }
+
+    private var paint: AnyShapeStyle {
+        guard engine == .gemini else { return AnyShapeStyle(engine.tint) }
+        let colors = [Color(red: 0.98, green: 0.737, blue: 0.071), Color(red: 0.031, green: 0.725, blue: 0.384), engine.tint, engine.tint, Color(red: 0.976, green: 0.271, blue: 0.263)]
+        return AnyShapeStyle(AngularGradient(colors: colors + [colors[0]], center: .center, angle: .degrees(180)))
     }
 }
 
@@ -112,51 +120,97 @@ struct MatePaint {
 
 struct EngineBadge: View {
     let engine: Engine
-    var size: CGFloat = 36
+    var size: CGFloat = 40
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
-            .fill(engine.tint.gradient)
+        EngineMark(engine: engine, size: size * 0.56)
             .frame(width: size, height: size)
-            .overlay {
-                Image(systemName: engine.symbol)
-                    .font(.system(size: size * 0.42, weight: .bold))
-                    .foregroundStyle(.white)
-            }
+            .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: size * 0.3, style: .continuous))
             .accessibilityHidden(true)
     }
 }
 
-struct StatusMark: View {
+struct SessionMark: View {
     let session: SessionMeta
+    var size: CGFloat = 44
 
     var body: some View {
-        let status = session.rowStatus
-        Group {
-            switch status {
-            case .running:
-                HStack(spacing: 6) {
-                    PulsingDot(color: .yardInfo)
-                    Text(status.label)
-                }
-                .fixedSize(horizontal: true, vertical: false)
-            case .queued:
-                Image(systemName: "hourglass").foregroundStyle(.secondary)
-            case .needsApproval:
-                Image(systemName: "hand.raised.fill").foregroundStyle(Color.yardWarn)
-                    .symbolEffect(.pulse)
-            case .error:
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.yardBad)
-            case .idle:
-                if session.lastTurn == "failed" {
-                    Image(systemName: "exclamationmark.circle").foregroundStyle(Color.yardBad)
-                } else {
-                    EmptyView()
+        EngineBadge(engine: session.engine, size: size)
+            .overlay(alignment: .bottomTrailing) {
+                if let state = session.markState {
+                    badge(state)
+                        .frame(width: 18, height: 18)
+                        .background(state.color, in: .circle)
+                        .overlay { Circle().strokeBorder(Color(uiColor: .systemBackground), lineWidth: 2).padding(-2) }
+                        .offset(x: 4, y: 4)
                 }
             }
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func badge(_ state: SessionMeta.MarkState) -> some View {
+        if state == .working {
+            WorkingRing().padding(4)
+        } else {
+            Image(systemName: state.symbol)
+                .font(.system(size: 9, weight: .black))
+                .foregroundStyle(.white)
         }
-        .font(.footnote.weight(.semibold))
-        .accessibilityLabel(status.label)
+    }
+}
+
+struct WorkingRing: View {
+    @State private var turning = false
+
+    var body: some View {
+        Circle()
+            .trim(from: 0.12, to: 0.78)
+            .stroke(.white, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+            .rotationEffect(.degrees(turning ? 360 : 0))
+            .onAppear { withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) { turning = true } }
+    }
+}
+
+extension SessionMeta {
+    enum MarkState {
+        case working, waiting, queued, failed
+
+        var symbol: String {
+            switch self {
+            case .working: "circle"
+            case .waiting: "hand.raised.fill"
+            case .queued: "hourglass"
+            case .failed: "exclamationmark"
+            }
+        }
+
+        var color: Color {
+            switch self {
+            case .working: .yardInfo
+            case .waiting: .yardWarn
+            case .queued: .gray
+            case .failed: .yardBad
+            }
+        }
+
+        var label: String {
+            switch self {
+            case .working: "Working"
+            case .waiting: "Needs you"
+            case .queued: "Queued"
+            case .failed: "Failed"
+            }
+        }
+    }
+
+    var markState: MarkState? {
+        switch rowStatus {
+        case .running: .working
+        case .queued: .queued
+        case .needsApproval: .waiting
+        case .error: .failed
+        case .idle: lastTurn == "failed" ? .failed : nil
+        }
     }
 }
 

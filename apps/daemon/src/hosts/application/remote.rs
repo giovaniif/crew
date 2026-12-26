@@ -13,7 +13,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::app::App;
 use crate::hosts::domain::remote::{
-    agent_ref, check_destination, prefix, prefixed_agent, remember_label, rewrite_episode, rewrite_event, rewrite_session, rewrite_stats, strip,
+    agent_ref, check_destination, prefix, prefixed_agent, remember_label, rewrite_episode, rewrite_event, rewrite_session, rewrite_stats, strip, Label,
 };
 use crate::hosts::infra::remote::{
     free_port, refusal, remember, url_for, Backoff, Conn, Entry, HostAgents, HostConfig, Pending, Pipe, DEFAULT_REMOTE_PORT, NOT_CONNECTED,
@@ -274,7 +274,7 @@ async fn serve_host(
             return;
         }
     }
-    let mut chat_labels = HashMap::<String, (String, Option<String>)>::new();
+    let mut chat_labels = HashMap::<String, Label>::new();
     let (answers, mut answers_rx) = mpsc::unbounded_channel::<Value>();
     loop {
         tokio::select! {
@@ -296,7 +296,7 @@ async fn serve_host(
                                 if app.mobile.push.is_some() {
                                     chat_labels.clear();
                                     for session in msg["sessions"].as_array().into_iter().flatten() {
-                                        remember_label(&mut chat_labels, session);
+                                        remember_label(&mut chat_labels, session, |o| crate::sessions::origins::is_tagged(Some(o)));
                                     }
                                 }
                                 conn.send_if_modified(|c| {
@@ -313,21 +313,22 @@ async fn serve_host(
                     }
                     if let Some(push) = &app.mobile.push {
                         let alert = text.contains(r#""op":"event""#) &&
-                            ["approval_request", "turn_completed", "fatal"].iter().any(|kind| text.contains(kind));
+                            ["approval_request", "turn_completed", "fatal", "turn_started", "\"assistant_message\"", "\"error\""].iter().any(|kind| text.contains(kind));
                         if alert || text.contains(r#""op":"session""#) || text.contains(r#""op":"session.deleted""#) {
                             if let Ok(msg) = serde_json::from_str::<Value>(&text) {
                                 if msg["op"] == "session" {
-                                    remember_label(&mut chat_labels, &msg["session"]);
+                                    remember_label(&mut chat_labels, &msg["session"], |o| crate::sessions::origins::is_tagged(Some(o)));
                                 } else if let Some(id) = msg["sessionId"].as_str() {
                                     if msg["op"] == "session.deleted" {
                                         chat_labels.remove(id);
+                                        push.forget(&format!("{host}{SEP}{id}"));
                                     } else if msg["op"] == "event" {
                                         push.observe(&format!("{host}{SEP}{id}"), &msg["event"], || {
-                                            let Some((title, agent)) = chat_labels.get(id) else { return String::new() };
-                                            agent.as_ref().and_then(|aid| agents.lock().unwrap().list.iter()
+                                            let Some(label) = chat_labels.get(id) else { return (String::new(), true) };
+                                            let mate = label.agent.as_ref().and_then(|aid| agents.lock().unwrap().list.iter()
                                                 .find(|a| a["id"] == aid.as_str())
-                                                .and_then(|a| a["name"].as_str().map(str::to_owned)))
-                                                .unwrap_or_else(|| title.clone())
+                                                .and_then(|a| a["name"].as_str().map(str::to_owned)));
+                                            (mate.unwrap_or_else(|| label.title.clone()), label.for_owner)
                                         });
                                     }
                                 }
@@ -628,6 +629,7 @@ pub fn route(msg: &Value) -> Option<String> {
         "voice.status",
         "voice.configure",
         "voice.model.get",
+        "session.archived",
     ]
     .iter()
     .any(|op| msg["op"] == *op)
@@ -740,6 +742,11 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
             prefix(host, &mut msg, "id");
         }
         "session" => rewrite_session(host, &mut msg["session"]),
+        "session.archived" => {
+            for session in msg["sessions"].as_array_mut().into_iter().flatten() {
+                rewrite_session(host, session);
+            }
+        }
         "host" => {
             rewrite_stats(host, name, &mut msg["host"]);
             msg["hostId"] = json!(host);
@@ -942,6 +949,14 @@ mod tests {
         assert_eq!(v["sessions"][0]["host"], "h1");
         assert_eq!(v["host"]["name"], "box");
         assert_eq!(v["host"]["sessions"][0]["id"], "h1~s1");
+    }
+
+    #[test]
+    fn a_hosts_archive_comes_back_with_its_own_ids() {
+        assert_eq!(route(&json!({ "op": "session.archived", "host": "h1" })).as_deref(), Some("h1"));
+        assert_eq!(route(&json!({ "op": "session.archived" })), None);
+        let v = rewrite("h1", "box", json!({ "op": "session.archived", "sessions": [{ "id": "s1", "host": "local" }] })).unwrap();
+        assert_eq!(v["sessions"][0], json!({ "id": "h1~s1", "host": "h1" }));
     }
 
     #[test]

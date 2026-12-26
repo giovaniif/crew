@@ -106,6 +106,8 @@ struct Automation: Identifiable, Equatable, Sendable {
     var createdAt: Double
     var nextRun: Double?
     var lastRun: LastRun?
+    var account: String
+    var mcp: [String]?
 
     init?(_ j: JSON) {
         guard let id = j["id"].string else { return nil }
@@ -127,6 +129,8 @@ struct Automation: Identifiable, Equatable, Sendable {
         createdAt = j["createdAt"].double ?? 0
         nextRun = j["nextRun"].double
         lastRun = LastRun(j["lastRun"])
+        account = j["account"].string ?? "default"
+        mcp = j["mcp"].array?.compactMap(\.string)
     }
 }
 

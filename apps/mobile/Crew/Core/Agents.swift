@@ -66,17 +66,16 @@ struct AgentStatus: Equatable {
 
 extension Yard {
     func agentOf(_ s: SessionMeta) -> AgentInfo? {
-        let placeAgent = slack.view["places"].list.first { $0["sessionId"].string == s.id }?["agentId"].string
-        if s.isRemote {
-            return agents.first { $0.chat == s.id || $0.previous.contains(s.id) || $0.id == placeAgent }
-        }
-        let id = s.agent ?? placeAgent
-        return agents.first { $0.id == id }
+        guard !agents.isEmpty else { return nil }
+        let own = s.isRemote ? nil : s.agent
+        return (own ?? agentByChat[s.id] ?? slack.agentBySession[s.id]).flatMap { agentByID[$0] }
     }
+
+    func isAttached(_ host: String) -> Bool { host == "local" || hosts.contains { $0.id == host && $0.connected } }
 
     func isOnline(_ host: String) -> Bool {
         guard case .online = link else { return false }
-        return host == "local" || hosts.contains { $0.id == host && $0.connected }
+        return isAttached(host)
     }
 
     func automationRuns(_ host: String, _ id: String) -> [SessionMeta] {

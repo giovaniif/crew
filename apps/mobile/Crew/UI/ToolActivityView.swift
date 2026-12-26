@@ -58,7 +58,7 @@ struct ActivityActorGlyph: View {
             case .mate(let mate):
                 MateFace(color: mate.color, face: mate.face, mood: thinking ? .thinking : .working, size: 22)
             case .engine(let engine):
-                EngineBadge(engine: engine, size: 20)
+                EngineMark(engine: engine, size: 18)
                     .offset(y: (!reduceMotion && floating) ? -1.5 : 0)
                     .opacity((!reduceMotion && floating) ? 1.0 : 0.8)
                     .onAppear {
@@ -472,14 +472,7 @@ struct ActivityTimelineStep: View {
                                             .font(.caption2.weight(.semibold))
                                             .foregroundStyle(.secondary)
                                     }
-                                    Text(String(output.prefix(4000)))
-                                        .font(.caption.monospaced())
-                                        .foregroundStyle(.secondary)
-                                        .textSelection(.enabled)
-                                        .padding(10)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 8))
-                                        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary, lineWidth: 0.5))
+                                    ToolOutput(tool: node.tool, output: output)
                                 }
                             }
                         case .diff:
@@ -493,6 +486,52 @@ struct ActivityTimelineStep: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(cardBackground, in: .rect(cornerRadius: 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(cardBorder, lineWidth: 0.75))
+        }
+    }
+}
+
+struct ToolOutput: View {
+    let tool: ToolItem
+    let output: String
+    @Environment(\.fullOutput) private var fullOutput
+    @State private var full: String?
+    @State private var shown = 4_000
+    @State private var loading = false
+    @State private var problem: String?
+
+    var body: some View {
+        let text = full ?? output
+        VStack(alignment: .leading, spacing: 8) {
+            Text(String(text.prefix(shown)))
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .systemBackground), in: .rect(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary, lineWidth: 0.5))
+            if let problem { Text(problem).font(.caption).foregroundStyle(Color.yardBad) }
+            if tool.clipped && full == nil || text.count > shown {
+                Button(loading ? "Loading…" : "Show more", action: more)
+                    .font(.footnote.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .disabled(loading)
+            }
+        }
+    }
+
+    private func more() {
+        guard tool.clipped, full == nil, let fullOutput else { shown += 20_000; return }
+        loading = true
+        problem = nil
+        Task {
+            switch await fullOutput.load(tool) {
+            case .success(let text):
+                full = text
+                shown = max(shown, 20_000)
+            case .failure(let error): problem = error.message
+            }
+            loading = false
         }
     }
 }

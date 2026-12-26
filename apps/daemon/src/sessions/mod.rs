@@ -28,6 +28,10 @@ pub mod handoff {
     pub use super::domain::handoff::{internal, targets_host};
 }
 
+pub mod history {
+    pub use super::domain::history::{brief_event, opens_turn, output, page, Ask};
+}
+
 pub mod import {
     pub use super::application::import::handle;
 }

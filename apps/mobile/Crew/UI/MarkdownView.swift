@@ -5,7 +5,7 @@ struct MarkdownView: View {
     var ink: Color?
 
     var body: some View {
-        let blocks = Markdown.parse(text)
+        let blocks = MarkdownCache.blocks(text)
         VStack(alignment: .leading, spacing: 10) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 view(block)
@@ -15,6 +15,10 @@ struct MarkdownView: View {
     }
 
     static func inline(_ text: String, ink: Color?) -> AttributedString {
+        MarkdownCache.inline(text, ink: ink) { styled(text, ink: ink) }
+    }
+
+    private static func styled(_ text: String, ink: Color?) -> AttributedString {
         var content = Markdown.inline(text)
         if let ink {
             content.foregroundColor = ink
@@ -71,6 +75,38 @@ struct MarkdownView: View {
         case .rule:
             Divider().padding(.vertical, 4)
         }
+    }
+}
+
+enum MarkdownCache {
+    private final class Box<Value>: @unchecked Sendable {
+        let value: Value
+        init(_ value: Value) { self.value = value }
+    }
+
+    nonisolated(unsafe) private static let parsed: NSCache<NSString, Box<[MarkdownBlock]>> = limited(300)
+    nonisolated(unsafe) private static let styled: NSCache<NSString, Box<AttributedString>> = limited(1_500)
+
+    private static func limited<Value>(_ count: Int) -> NSCache<NSString, Box<Value>> {
+        let cache = NSCache<NSString, Box<Value>>()
+        cache.countLimit = count
+        return cache
+    }
+
+    static func blocks(_ text: String) -> [MarkdownBlock] {
+        let key = text as NSString
+        if let known = parsed.object(forKey: key) { return known.value }
+        let blocks = Markdown.parse(text)
+        parsed.setObject(Box(blocks), forKey: key)
+        return blocks
+    }
+
+    static func inline(_ text: String, ink: Color?, make: () -> AttributedString) -> AttributedString {
+        let key = "\(ink?.hashValue ?? 0) \(text)" as NSString
+        if let known = styled.object(forKey: key) { return known.value }
+        let content = make()
+        styled.setObject(Box(content), forKey: key)
+        return content
     }
 }
 

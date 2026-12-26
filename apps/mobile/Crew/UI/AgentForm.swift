@@ -94,6 +94,7 @@ struct AgentFormView: View {
     @State private var cwd: String
     @State private var permission: Permission
     @State private var choice: RunChoice
+    @State private var mcp: [String]?
     @State private var saving = false
     @State private var problem: String?
     @State private var confirmDelete = false
@@ -114,6 +115,7 @@ struct AgentFormView: View {
         _memory = State(initialValue: a?.memory ?? "")
         _cwd = State(initialValue: a?.cwd ?? "")
         _permission = State(initialValue: a?.permission ?? .ask)
+        _mcp = State(initialValue: a == nil ? [] : a?.mcp)
         let models = yard.modelsOn(host)
         _choice = State(initialValue: a.map { RunChoice.resolve($0.engine, model: $0.model, effort: $0.effort, models: models) } ?? RunChoice.resolve(.claude, model: "", effort: "", models: models))
     }
@@ -206,6 +208,7 @@ struct AgentFormView: View {
                 } footer: {
                     Text(whereNote)
                 }
+                ConnectorPicker(yard: yard, host: host, engine: choice.engine, account: account, picked: $mcp)
                 if let problem {
                     Section { Text(problem).foregroundStyle(Color.yardBad) }
                 }
@@ -241,6 +244,8 @@ struct AgentFormView: View {
         }
     }
 
+    private var account: String { existing.flatMap { $0.engine == choice.engine && $0.host == host ? $0.account : nil } ?? "default" }
+
     private var whereNote: String {
         var note = cwd.isEmpty ? "It works in a folder of its own on \(yard.hostLabel(host))." : "It works in \(tildePath(cwd, home: yard.home[host])), one writer at a time."
         if permission == .full { note += " Full access: it runs anything without asking." }
@@ -256,15 +261,16 @@ struct AgentFormView: View {
             "name": .string(AgentRules.cleanName(name)), "color": .string(color), "face": .string(face),
             "about": .string(about), "instructions": .string(instructions),
             "engine": .string(choice.engine.rawValue), "model": .string(choice.model), "effort": .string(choice.effort),
-            "account": .string(existing?.account ?? "default"), "cwd": .string(cwd),
+            "account": .string(account), "cwd": .string(cwd),
             "permission": .string(permission.rawValue), "host": .string(host),
         ]
         if let existing {
             a["id"] = .string(existing.id)
             if memory != existing.memory { a["memory"] = .string(memory) }
+            if mcp != existing.mcp, let mcp { a["mcp"] = JSON(mcp) }
         } else {
             a["memory"] = .string(memory)
-            a["mcp"] = []
+            a["mcp"] = JSON(mcp ?? [])
         }
         saving = true
         problem = nil

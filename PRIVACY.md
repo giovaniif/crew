@@ -9,8 +9,11 @@ analytics or advertising, and collects no data about you.
   scan), usually over your own private network such as Tailscale. Your
   sessions, messages, files and attachments go between the phone and that host,
   and nowhere else.
-- **What it stores on the phone.** The addresses of hosts you connected to and
-  your settings. No passwords or engine credentials: those stay on your host.
+- **What it stores on the phone.** The addresses of hosts you connected to, your
+  settings, and a copy of your session list and recent conversations so they open
+  at once. iOS keeps that copy encrypted while the phone is locked. Disconnecting
+  from a host or forgetting it deletes its copy. No passwords or engine
+  credentials: those stay on your host.
 - **Speech.** Dictation and voice mode use Apple's speech recognition and
   synthesis. Depending on your device and language, Apple may process the audio
   on its servers under [Apple's privacy policy](https://www.apple.com/legal/privacy/).
@@ -19,7 +22,9 @@ analytics or advertising, and collects no data about you.
 - **Notifications** are optional for each host. If you enable Background alerts
   on a host with Apple push, it stores your device token and a random
   registration ID. It sends Apple the token, registration ID, a session ID
-  hash and a generic alert. Chat content and server addresses stay private.
+  hash and the alert. You choose what an alert shows: only what happened, also the
+  mate or session name (the default), or also a preview of the reply, command,
+  question or error. Apple relays what you choose; server addresses stay private.
   Turning alerts off tells iOS to unregister and removes the registration
   from the host when connected. Other hosts use local alerts.
 - **No tracking.** The app contains no analytics, crash reporting or third-party

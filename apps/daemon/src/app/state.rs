@@ -70,6 +70,7 @@ pub struct App {
     pub release_now: tokio::sync::Notify,
     failing: Mutex<()>,
     next: AtomicU64,
+    epoch: String,
 }
 
 fn load_usage(data: &std::path::Path) -> Value {
@@ -134,6 +135,7 @@ impl App {
             release_now: tokio::sync::Notify::new(),
             failing: Mutex::new(()),
             next: AtomicU64::new(1),
+            epoch: format!("{:x}-{:x}", now_ms(), std::process::id()),
         }
     }
 
@@ -556,7 +558,9 @@ impl App {
             self.broadcast(json!({ "op": "event", "sessionId": sid, "seq": seq, "event": event }));
             if let Some(push) = &self.mobile.push {
                 push.observe(sid, &event, || {
-                    s.meta.agent.as_deref().and_then(|id| self.agents.get(id)).map(|a| a.name).unwrap_or_else(|| s.meta.title.clone())
+                    let mate = s.meta.agent.as_deref().and_then(|id| self.agents.get(id)).map(|a| a.name);
+                    let for_owner = s.meta.automation.is_none() && !s.meta.answering.iter().any(|o| crate::sessions::origins::is_tagged(Some(o)));
+                    (mate.unwrap_or_else(|| s.meta.title.clone()), for_owner)
                 });
             }
             if s.meta.agent.is_some() {
@@ -761,6 +765,9 @@ impl App {
             return false;
         }
         drop(removed);
+        if let Some(push) = &self.mobile.push {
+            push.forget(sid);
+        }
         self.broadcast(json!({ "op": "session.deleted", "sessionId": sid }));
         true
     }
@@ -774,7 +781,7 @@ impl App {
         let events = map.get(sid).map(|s| s.events.as_slice()).unwrap_or_default();
         let start = turns
             .and_then(|count| count.checked_sub(1))
-            .and_then(|n| events.iter().enumerate().rev().filter(|(_, ev)| ev["type"] == "user_message" && ev["steered"] != true).nth(n).map(|(i, _)| i))
+            .and_then(|n| events.iter().enumerate().rev().filter(|(_, ev)| crate::sessions::history::opens_turn(ev)).nth(n).map(|(i, _)| i))
             .unwrap_or(0);
         let tail = events[start..].to_vec();
         drop(map);
@@ -784,6 +791,41 @@ impl App {
             reply["startSeq"] = json!(start);
         }
         reply
+    }
+
+    pub fn brief_history(&self, sid: &str, mut ask: crate::sessions::history::Ask, epoch: Option<&str>) -> Value {
+        if epoch != Some(self.epoch.as_str()) {
+            ask.since = None;
+        }
+        let page = {
+            let map = self.sessions.lock().unwrap();
+            crate::sessions::history::page(map.get(sid).map(|s| s.events.as_slice()).unwrap_or_default(), &ask)
+        };
+        let mut reply = json!({ "op": "history", "sessionId": sid, "epoch": self.epoch, "startSeq": page.start });
+        reply["events"] = Value::Array(page.events);
+        if page.continues {
+            reply["since"] = json!(page.start);
+        } else if let Some(before) = ask.before {
+            reply["before"] = json!(before);
+        }
+        reply
+    }
+
+    pub fn tool_output(&self, sid: &str, seq: Option<usize>, item: &str) -> Option<String> {
+        self.sessions.lock().unwrap().get(sid).and_then(|s| crate::sessions::history::output(&s.events, seq, item))
+    }
+
+    pub fn archived(&self) -> Vec<Meta> {
+        let mut metas: Vec<Meta> = self
+            .sessions
+            .lock()
+            .unwrap()
+            .values()
+            .filter(|s| s.meta.archived && !crate::shared::private_ids::internal(&s.meta.id))
+            .map(|s| s.meta.clone())
+            .collect();
+        metas.sort_by_key(|m| std::cmp::Reverse(m.updated_at));
+        metas
     }
 
     pub fn set_usage(&self, engine: &str, account: &str, value: Value) {

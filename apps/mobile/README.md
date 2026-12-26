@@ -11,10 +11,11 @@ and stores no engine credentials.
 - **Home** opens on Mates, with requests for attention first. Use the bottom
   bar to switch to Sessions or Automations. Search works within each tab.
   On iPad, the list sits beside the open conversation.
-- **More** lets you start a session or open Settings. Use the
-  plus button to create a mate or, in Automations, a schedule.
-- **Chats** open on the latest eight turns when the host supports it. Tap
-  Load earlier messages for more. Each turn groups thinking, tool output
+- **More** opens Connectors or Settings. The plus button makes what the tab
+  shows: a mate, a session or an automation.
+- **Chats** open from the phone's own copy, then fetch what is new. Tap
+  Load earlier messages for more. A message sent without a connection waits and
+  goes out on reconnect. Each turn groups thinking, tool output
   and changed files. Tap the activity summary to inspect a failed step.
   Approvals, queued messages and model controls stay in the conversation.
 - **New session** shows the project name, model and permission. Recent picks are
@@ -26,7 +27,12 @@ and stores no engine credentials.
 - **Slack** on a mate’s chat lists threads handled by that bot. Tap a thread
   to open its Crew session. You do not need a personal Slack connection.
 - **Agents** open their conversation or a first-message page. The app can create,
-  edit and delete agents. Connectors are managed on the web.
+  edit and delete agents, and pick the connectors each may use.
+- **Connectors** lists every service on a host by account: connect, retry, add
+  your own server, remove, and choose which mates and automations may use it.
+  A mate that asks for one shows a card in its chat. Slack apps open on the web.
+- **Alerts** say what happened and, if you choose, who and what. Reply from one,
+  or allow a command when the alert shows all of it.
 - **Automations** can be created, edited, run on demand, or paused. Inspect the
   schedule, next and recent runs, and open a run as a session.
 - **Workspace** opens Terminal or Processes from the session menu. Use SwiftTerm
@@ -74,13 +80,13 @@ keep running on the host.
    iPhone Camera at it and open the link. It is the host's own page with
    `?phone` (`https://<host>/?phone`, plus `&testflight=<invitation>` when the
    hub has one): Safari shows a small page whose **Open in Crew** button
-   hands `switchyard://connect?host=<encoded-origin>` to the app, and you tap
+   hands `crew://connect?host=<encoded-origin>` to the app, and you tap
    Connect. When the app is not installed yet, the same page explains how to
    get it from TestFlight. Or type the host's **HTTPS origin**, such as
    `https://yard.example.ts.net`, in the app.
 
    The code is an https link on purpose: the Camera offers nothing at all for a
-   `switchyard://` code while the app is not installed, so the first scan used
+   `crew://` code while the app is not installed, so the first scan used
    to look broken.
 
 The card's address is each host's `YARD_ALLOW_ORIGIN` entries a phone can open
@@ -150,12 +156,13 @@ Speech recognition runs on the phone when it can; otherwise Apple's servers
 see the audio. Only the text you send reaches yardd. Local notifications come
 from the live socket and changes detected on reconnect. For background alerts,
 use a TestFlight build with a [push-enabled hub](../docs/IOS_BUILDS.md#optional-apple-push-alerts).
-In Settings turn on Notify me, allow alerts and enable Background alerts.
-Check that Apple push is on.
-With Show mate or session name on, Apple receives the mate name or session
-title (which can be the first line of a prompt), never a reply preview or
-approval details. Turn it off to hide names on this host.
+In Settings turn on Notify me and allow alerts. Check that Apple push is on.
+Alerts show decides what Apple relays: nothing but the kind of alert, the mate
+name or session title (which can be the first line of a prompt), or also the
+start of the reply, command, question or error.
 Lock the phone, finish a turn on another device, and tap the alert to open
 its chat. Repeat with a remote approval and a question. Check a cold launch,
-a different open chat and a mate showing Slack. Toggle names off and repeat. Confirm that the open
+a different open chat and a mate showing Slack. Repeat on each Alerts show level.
+With previews on, reply from the lock screen and allow a command from it, then
+try both in airplane mode: a second alert must say it did not go through. Confirm that the open
 chat stays quiet while reading it and that turning alerts off stops delivery.

@@ -61,6 +61,7 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
         var components = URLComponents(url: host, resolvingAgainstBaseURL: false)!
         components.scheme = "wss"
         components.path = "/ws"
+        components.queryItems = [URLQueryItem(name: "light", value: "1")]
         var request = URLRequest(url: components.url!)
         request.setValue(origin, forHTTPHeaderField: "Origin")
         request.timeoutInterval = 20
@@ -86,7 +87,7 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
                     let json: JSON?
                     switch message {
                     case .string(let text): json = JSON.parse(text)
-                    case .data(let data): json = JSON.parse(data)
+                    case .data(let data): json = (try? (data as NSData).decompressed(using: .zlib)).flatMap { JSON.parse($0 as Data) }
                     @unknown default: json = nil
                     }
                     await self?.received(json, gen)
