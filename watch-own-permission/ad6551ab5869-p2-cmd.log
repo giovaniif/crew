@@ -1,0 +1,29 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_mate_trusted
+# exit 101 after 18866 ms at 31f67a5147bd3034bdeed4884e0d25a016b40728
+
+
+running 1 test
+test a_mate_trusted_with_watched_channels_works_on_notices_with_its_own_permission ... FAILED
+
+failures:
+
+---- a_mate_trusted_with_watched_channels_works_on_notices_with_its_own_permission stdout ----
+
+thread 'a_mate_trusted_with_watched_channels_works_on_notices_with_its_own_permission' (1551869) panicked at apps/daemon/tests/slack.rs:1838:5:
+assertion `left == right` failed: {"agent":{"about":"","account":"default","chat":null,"color":"blue","createdAt":1798315890744,"cwd":"","effort":"low","engine":"codex","face":"","handle":"Reviewer","host":"local","id":"g1a2b3fad8381","instructions":"","mcp":[],"memory":"","model":"fake-fast","name":"Reviewer","permission":"full","updatedAt":1798315890978},"op":"agent.saved","ref":"trust"}
+  left: Null
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-1551868-slack-watch-own-permission-0 for inspection
+
+
+failures:
+    a_mate_trusted_with_watched_channels_works_on_notices_with_its_own_permission
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 41 filtered out; finished in 0.45s
+
+
+   Compiling yardd v0.37.0 (/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/apps/daemon)
+    Finished `test` profile [unoptimized] target(s) in 18.35s
+     Running tests/slack.rs (target/debug/build/yardd/12bf17a9c050e5d0/out/slack-12bf17a9c050e5d0)
+error: test failed, to rerun pass `-p yardd --test slack`

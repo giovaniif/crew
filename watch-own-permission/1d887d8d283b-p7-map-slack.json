@@ -1,0 +1,487 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-26T21:05:54.893Z",
+      "counts": {
+        "pass": 24,
+        "fail": 21
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-in-sidebar",
+          "status": "pass",
+          "ms": 21913
+        },
+        {
+          "label": "mate-thread-twisty-before-the-face",
+          "status": "pass",
+          "ms": 9725
+        },
+        {
+          "label": "personal-threads-stay-out-of-the-app",
+          "status": "pass",
+          "ms": 9160
+        },
+        {
+          "label": "not-connected",
+          "status": "fail",
+          "ms": 13964,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"expect\":{\"css\":\".slack-card .connector-account-state\"},\"text\":\"Not connected\"}: expected {\"css\":\".slack-card .connector-account-state\"} to contain \"Not connected\", got \"Connected\"",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-50-21-578Z/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "\": Connect\\n  - group \\\"Atlassian\\\":\\n    - strong:\\n      - button \\\"Atlassian\\\"\\n    - text: Jira and Confluence\\n    - button \\\"Connect Atlassian\\\": Connect\\n  - group \\\"Vercel\\\":\\n    - strong:\\n      - button \\\"Vercel\\\"\\n    - text: Deployments and logs\\n    - button \\\"Connect Vercel\\\": Connect\\n  - strong: Your own server\\n  - text: Any https MCP address\\n  - button \\\"Add\\\"\\n- region \\\"Messaging\\\":\\n  - heading \\\"Messaging\\\" [level=2]\\n  - paragraph: Who can talk to your mates on Slack.\\n  - region \\\"Slack\\\":\\n    - strong: Slack\\n    - text: As @test-owner in TEST-workspace\\n    - status: Connected\\n    - list:\\n      - listitem: Direct messages all of them, new ones too\\n      - listitem:\\n        - text: Channels only the ones you import\\n        - button \\\"Choose channels\\\"\\n    - list:\\n      - listitem: Files, images and videos shown here, shared as you\\n    - status: 3 conversations synced from the last 60 days.\\n    - button \\\"Dismiss import summary\\\"\\n    - list:\\n      - listitem:\\n        - text: TEST-Reviewer\\n        - button \\\"Manage access for TEST-Reviewer\\\": Manage access\\n      - listitem: Global access on this host. Each mate can override it.\\n      - listitem:\\n        - text: TEST-Owner UOWNER Can request tool use\\n        - button \\\"Remove TEST-Owner\\\": Remove\\n    - text: xoxp-…TEST · xapp-…TEST\\n    - button \\\"Disconnect your Slack\\\": Disconnect\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 47%\\\": iso-host 0% · 47%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"expect\\\":{\\\"css\\\":\\\".slack-card .connector-account-state\\\"},\\\"text\\\":\\\"Not connected\\\"}: expected {\\\"css\\\":\\\".slack-card .connector-account-state\\\"} to contain \\\"Not connected\\\", got \\\"Connected\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-50-21-578Z/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "an-agents-own-slack-app",
+          "status": "fail",
+          "ms": 14168,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"click\":\"role:button:Add to Slack\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-50-35-613Z/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "ding \\\"Slack places\\\" [level=2]\\n  - list:\\n    - listitem:\\n      - button \\\"#general · thread · TEST-twisty 12/26/2026, 5:50:02 PM\\\":\\n        - text: \\\"#general · thread · TEST-twisty\\\"\\n        - time: 12/26/2026, 5:50:02 PM\\n    - listitem:\\n      - button \\\"#general · thread · TEST-Delta 12/26/2026, 5:49:51 PM\\\":\\n        - text: \\\"#general · thread · TEST-Delta\\\"\\n        - time: 12/26/2026, 5:49:51 PM\\n    - listitem:\\n      - button \\\"#general · thread · TEST-Charlie 12/26/2026, 5:49:51 PM\\\":\\n        - text: \\\"#general · thread · TEST-Charlie\\\"\\n        - time: 12/26/2026, 5:49:51 PM\\n    - listitem:\\n      - button \\\"#general · thread · TEST-Bravo 12/26/2026, 5:49:51 PM\\\":\\n        - text: \\\"#general · thread · TEST-Bravo\\\"\\n        - time: 12/26/2026, 5:49:51 PM\\n    - listitem:\\n      - button \\\"#general · thread · TEST-Alpha 12/26/2026, 5:49:51 PM\\\":\\n        - text: \\\"#general · thread · TEST-Alpha\\\"\\n        - time: 12/26/2026, 5:49:51 PM\\n    - listitem:\\n      - button \\\"#general · thread · TEST-from its own app 12/26/2026, 5:49:40 PM\\\":\\n        - text: \\\"#general · thread · TEST-from its own app\\\"\\n        - time: 12/26/2026, 5:49:40 PM\\n- paragraph: Text messages sync with your Slack DM.\\n- textbox \\\"Message\\\":\\n  - /placeholder: Message TEST-Reviewer\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Model Fake Fast\\\": Fake Fast\\n- button \\\"Effort Low\\\": Low\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- text: Works in its own folder\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 47%\\\": iso-host 0% · 47%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"click\\\":\\\"role:button:Add to Slack\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-50-35-613Z/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "allow-from-an-agents-app",
+          "status": "pass",
+          "ms": 23551
+        },
+        {
+          "label": "answer-in-the-slack-thread",
+          "status": "pass",
+          "ms": 9690
+        },
+        {
+          "label": "connect-your-slack",
+          "status": "fail",
+          "ms": 12950,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 0 {\"click\":\"role:button:Another workspace\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-51-23-004Z/fail-desktop-step0.png and the aria snapshot"
+            }
+          ],
+          "tail": "\\\":\\n    - strong:\\n      - button \\\"Notion\\\"\\n    - text: Pages, databases and comments\\n    - button \\\"Connect Notion\\\": Connect\\n  - group \\\"Atlassian\\\":\\n    - strong:\\n      - button \\\"Atlassian\\\"\\n    - text: Jira and Confluence\\n    - button \\\"Connect Atlassian\\\": Connect\\n  - group \\\"Vercel\\\":\\n    - strong:\\n      - button \\\"Vercel\\\"\\n    - text: Deployments and logs\\n    - button \\\"Connect Vercel\\\": Connect\\n  - strong: Your own server\\n  - text: Any https MCP address\\n  - button \\\"Add\\\"\\n- region \\\"Messaging\\\":\\n  - heading \\\"Messaging\\\" [level=2]\\n  - paragraph: Who can talk to your mates on Slack.\\n  - region \\\"Slack\\\":\\n    - strong: Slack\\n    - text: As @test-owner in TEST-workspace\\n    - status: Connected\\n    - list:\\n      - listitem: Direct messages all of them, new ones too\\n      - listitem:\\n        - text: Channels only the ones you import\\n        - button \\\"Choose channels\\\"\\n    - list:\\n      - listitem: Files, images and videos shown here, shared as you\\n    - status: 3 conversations synced from the last 60 days.\\n    - button \\\"Dismiss import summary\\\"\\n    - list:\\n      - listitem:\\n        - text: TEST-Reviewer\\n        - button \\\"Manage access for TEST-Reviewer\\\": Manage access\\n      - listitem: Global access on this host. Each mate can override it.\\n      - listitem:\\n        - text: TEST-Owner UOWNER Can request tool use\\n        - button \\\"Remove TEST-Owner\\\": Remove\\n    - text: xoxp-…TEST · xapp-…TEST\\n    - button \\\"Disconnect your Slack\\\": Disconnect\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 49%\\\": iso-host 0% · 49%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 0 {\\\"click\\\":\\\"role:button:Another workspace\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-51-23-004Z/fail-desktop-step0.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "tokens-stay-in-yardd",
+          "status": "pass",
+          "ms": 2857
+        },
+        {
+          "label": "mixed-sidebar-groups-and-new-dm",
+          "status": "pass",
+          "ms": 27444
+        },
+        {
+          "label": "your-direct-messages",
+          "status": "fail",
+          "ms": 14117,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"expect\":\"role:heading:TEST-Ana\"}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-52-06-862Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "n the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - heading \\\"#general\\\" [level=1]\\n  - 'button \\\"Add #general to favorites\\\"'\\n  - 'button \\\"Mute #general in Crew\\\"'\\n  - text: Channel\\n- button \\\"Load older messages\\\"\\n- separator: Thursday, December 24\\n- strong: TEST-Stranger\\n- text: 5:49 PM TEST-standup in 5\\n- strong: TEST-Datadog\\n- text: APP 5:59 PM\\n- 'link \\\"TEST-Recovered: load balancer\\\"':\\n  - /url: https://example.com/monitors/1\\n- text: TEST-0.002 of requests failed, see\\n- link \\\"the breakdown\\\":\\n  - /url: https://example.com/explorer\\n- term: TEST-Metric value\\n- definition: \\\"0.002\\\"\\n- text: TEST-Datadog\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 5:49 PM TEST-shipping today\\n- 'textbox \\\"Message #general\\\"'\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 43%\\\": iso-host 0% · 43%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"expect\\\":\\\"role:heading:TEST-Ana\\\"}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-52-06-862Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "a-named-group-dm",
+          "status": "fail",
+          "ms": 12925,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"click\":{\"css\":\".navigation-option:has(.navigation-detail:text-matches(\\\"^Slack( ·|$)\\\"))\",\"hasText\":\"TEST-Engineering Plan: Cycle 6\"}}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-52-21-012Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": " \\\"Actions for TEST-hello from Claude\\\"\\n  - button \\\"[think] TEST-plan the refactor · Fake Fast · Idle\\\"\\n  - button \\\"Archive [think] TEST-plan the refactor\\\"\\n  - button \\\"Actions for [think] TEST-plan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 42%\\\": iso-host 0% · 42%\\n- dialog \\\"Go to session or page\\\":\\n  - banner:\\n    - combobox \\\"Search sessions, pages and Slack\\\" [expanded]: \\\"TEST-Engineering Plan: Cycle 6\\\"\\n    - button \\\"Close\\\": Esc\\n  - listbox \\\"Sessions and pages\\\"\\n  - status: No results.\\n  - contentinfo: ↑ ↓ to navigate Enter to open\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"click\\\":{\\\"css\\\":\\\".navigation-option:has(.navigation-detail:text-matches(\\\\\\\"^Slack( ·|$)\\\\\\\"))\\\",\\\"hasText\\\":\\\"TEST-Engineering Plan: Cycle 6\\\"}}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-52-21-012Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "reply-react-and-read",
+          "status": "fail",
+          "ms": 14230,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"fill\":\"label:Message TEST-Ana\",\"value\":\"TEST-on my way <desktop>\"}: fill: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-52-33-911Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "EST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - heading \\\"#general\\\" [level=1]\\n  - 'button \\\"Add #general to favorites\\\"'\\n  - 'button \\\"Mute #general in Crew\\\"'\\n  - text: Channel\\n- button \\\"Load older messages\\\"\\n- separator: Thursday, December 24\\n- strong: TEST-Stranger\\n- text: 5:49 PM TEST-standup in 5\\n- strong: TEST-Datadog\\n- text: APP 5:59 PM\\n- 'link \\\"TEST-Recovered: load balancer\\\"':\\n  - /url: https://example.com/monitors/1\\n- text: TEST-0.002 of requests failed, see\\n- link \\\"the breakdown\\\":\\n  - /url: https://example.com/explorer\\n- term: TEST-Metric value\\n- definition: \\\"0.002\\\"\\n- text: TEST-Datadog\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 5:49 PM TEST-shipping today\\n- 'textbox \\\"Message #general\\\"'\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 43%\\\": iso-host 0% · 43%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"fill\\\":\\\"label:Message TEST-Ana\\\",\\\"value\\\":\\\"TEST-on my way <desktop>\\\"}: fill: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-52-33-911Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "someone-new-writes",
+          "status": "pass",
+          "ms": 4090
+        },
+        {
+          "label": "import-all-channels",
+          "status": "pass",
+          "ms": 9818
+        },
+        {
+          "label": "auto-import-new-channels",
+          "status": "pass",
+          "ms": 23111
+        },
+        {
+          "label": "import-a-channel",
+          "status": "pass",
+          "ms": 49605
+        },
+        {
+          "label": "the-first-import",
+          "status": "pass",
+          "ms": 10787
+        },
+        {
+          "label": "messages-as-slack-draws-them",
+          "status": "fail",
+          "ms": 23736,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 4 {\"click\":\"css:.slack-replies\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-54-35-334Z/fail-desktop-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": "lan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - heading \\\"#general\\\" [level=1]\\n  - 'button \\\"Add #general to favorites\\\"'\\n  - 'button \\\"Mute #general in Crew\\\"'\\n  - text: Channel\\n- button \\\"Load older messages\\\"\\n- separator: Thursday, December 24\\n- strong: TEST-Stranger\\n- text: 5:49 PM TEST-standup in 5\\n- strong: TEST-Datadog\\n- text: APP 5:59 PM\\n- 'link \\\"TEST-Recovered: load balancer\\\"':\\n  - /url: https://example.com/monitors/1\\n- text: TEST-0.002 of requests failed, see\\n- link \\\"the breakdown\\\":\\n  - /url: https://example.com/explorer\\n- term: TEST-Metric value\\n- definition: \\\"0.002\\\"\\n- text: TEST-Datadog\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 5:49 PM TEST-shipping today\\n- 'textbox \\\"Message #general\\\"'\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 50%\\\": iso-host 0% · 50%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 4 {\\\"click\\\":\\\"css:.slack-replies\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-54-35-334Z/fail-desktop-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "format-link-and-mention-people",
+          "status": "fail",
+          "ms": 14227,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 4 {\"fill\":\"label:Message TEST-Ana\",\"value\":\"TEST-fmt <b> @TEST-Str\"}: fill: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-54-49-728Z/fail-desktop-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": " TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - heading \\\"#general\\\" [level=1]\\n  - 'button \\\"Add #general to favorites\\\"'\\n  - 'button \\\"Mute #general in Crew\\\"'\\n  - text: Channel\\n- button \\\"Load older messages\\\"\\n- separator: Thursday, December 24\\n- strong: TEST-Stranger\\n- text: 5:49 PM TEST-standup in 5\\n- strong: TEST-Datadog\\n- text: APP 5:59 PM\\n- 'link \\\"TEST-Recovered: load balancer\\\"':\\n  - /url: https://example.com/monitors/1\\n- text: TEST-0.002 of requests failed, see\\n- link \\\"the breakdown\\\":\\n  - /url: https://example.com/explorer\\n- term: TEST-Metric value\\n- definition: \\\"0.002\\\"\\n- text: TEST-Datadog\\n- separator: Yesterday\\n- strong: TEST-Ana\\n- text: 5:49 PM TEST-shipping today\\n- 'textbox \\\"Message #general\\\"'\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 47%\\\": iso-host 0% · 47%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 4 {\\\"fill\\\":\\\"label:Message TEST-Ana\\\",\\\"value\\\":\\\"TEST-fmt <b> @TEST-Str\\\"}: fill: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-54-49-728Z/fail-desktop-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "files-images-and-videos",
+          "status": "pass",
+          "ms": 15226
+        },
+        {
+          "label": "inbox-profile-and-file-permissions",
+          "status": "fail",
+          "ms": 613,
+          "tail": "\n        \"state\": \"connecting\",\n        \"step\": \"ready\",\n        \"teamId\": \"T0TEST\",\n        \"teamName\": \"TEST-workspace\",\n        \"userId\": \"UOWNER\",\n        \"userName\": \"TEST-Owner\",\n        \"userToken\": \"xoxp-…TEST\"\n      },\n      \"ownerPost\": null,\n      \"ownerPostError\": null,\n      \"personalInbox\": true,\n      \"places\": [\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318273371,\n          \"key\": \"T0TEST/C0GENERAL/1700000017.000100\",\n          \"name\": \"#general · thread · TEST-check the release notes\",\n          \"sessionId\": \"s1a2b41f3356c\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318249729,\n          \"key\": \"T0TEST/DSTRANGER/\",\n          \"name\": \"DM with TEST-Stranger\",\n          \"sessionId\": \"s1a2b41ed700b\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318202799,\n          \"key\": \"T0TEST/C0GENERAL/1700000011.000100\",\n          \"name\": \"#general · thread · TEST-twisty\",\n          \"sessionId\": \"s1a2b41e1fa99\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191820,\n          \"key\": \"T0TEST/C0GENERAL/1700000009.000100\",\n          \"name\": \"#general · thread · TEST-Delta\",\n          \"sessionId\": \"s1a2b41df4c67\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191692,\n          \"key\": \"T0TEST/C0GENERAL/1700000007.000100\",\n          \"name\": \"#general · thread · TEST-Charlie\",\n          \"sessionId\": \"s1a2b41df4446\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191558,\n          \"key\": \"T0TEST/C0GENERAL/1700000005.000100\",\n          \"name\": \"#general · thread · TEST-Bravo\",\n          \"sessionId\": \"s1a2b41df3c15\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191429,\n          \"key\": \"T0TEST/C0GENERAL/1700000003.000100\",\n          \"name\": \"#general · thread · TEST-Alpha\",\n          \"sessionId\": \"s1a2b41df33e4\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318180936,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a2b41dca3f3\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\nfalse\n"
+        },
+        {
+          "label": "allow-files-for-an-older-app",
+          "status": "pass",
+          "ms": 19058
+        },
+        {
+          "label": "call-an-agent-from-slack",
+          "status": "fail",
+          "ms": 14367,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"click\":\"label:Message TEST-Ana, TEST-Stranger\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-55-38-701Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": " TEST-run the migration\\\"\\n  - button \\\"TEST-hello from Claude · Haiku 5.5 · Idle\\\"\\n  - button \\\"Archive TEST-hello from Claude\\\"\\n  - button \\\"Actions for TEST-hello from Claude\\\"\\n  - button \\\"[think] TEST-plan the refactor · Fake Fast · Idle\\\"\\n  - button \\\"Archive [think] TEST-plan the refactor\\\"\\n  - button \\\"Actions for [think] TEST-plan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - 'heading \\\"TEST-Engineering Plan: Cycle 6\\\" [level=1]'\\n  - 'button \\\"Add TEST-Engineering Plan: Cycle 6 to favorites\\\"'\\n  - text: Group direct message\\n- button \\\"Load older messages\\\"\\n- separator: Monday, December 21\\n- strong: TEST-Stranger\\n- text: 5:49 PM TEST-hello all\\n- 'textbox \\\"Message TEST-Engineering Plan: Cycle 6\\\"'\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 58%\\\": iso-host 0% · 58%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"click\\\":\\\"label:Message TEST-Ana, TEST-Stranger\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-55-38-701Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "call-an-agent-on-another-host",
+          "status": "fail",
+          "ms": 16758,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"click\":\"label:Message TEST-Ana, TEST-Stranger\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-55-53-942Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": " \\\"Archive TEST-hello from Claude\\\"\\n  - button \\\"Actions for TEST-hello from Claude\\\"\\n  - button \\\"[think] TEST-plan the refactor · Fake Fast · Idle\\\"\\n  - button \\\"Archive [think] TEST-plan the refactor\\\"\\n  - button \\\"Actions for [think] TEST-plan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - 'heading \\\"TEST-Engineering Plan: Cycle 6\\\" [level=1]'\\n  - 'button \\\"Add TEST-Engineering Plan: Cycle 6 to favorites\\\"'\\n  - text: Group direct message\\n- button \\\"Load older messages\\\"\\n- separator: Monday, December 21\\n- strong: TEST-Stranger\\n- text: 5:49 PM TEST-hello all\\n- 'textbox \\\"Message TEST-Engineering Plan: Cycle 6\\\"'\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 43%\\\": iso-host 0% · 43%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 0% · Memory 43%\\\": TEST-slack-box 0% · 43%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"click\\\":\\\"label:Message TEST-Ana, TEST-Stranger\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-55-53-942Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "reply-box-thread-routes-to-the-apps-host",
+          "status": "fail",
+          "ms": 1987,
+          "tail": "ntId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191820,\n          \"key\": \"T0TEST/C0GENERAL/1700000009.000100\",\n          \"name\": \"#general · thread · TEST-Delta\",\n          \"sessionId\": \"s1a2b41df4c67\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191692,\n          \"key\": \"T0TEST/C0GENERAL/1700000007.000100\",\n          \"name\": \"#general · thread · TEST-Charlie\",\n          \"sessionId\": \"s1a2b41df4446\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191558,\n          \"key\": \"T0TEST/C0GENERAL/1700000005.000100\",\n          \"name\": \"#general · thread · TEST-Bravo\",\n          \"sessionId\": \"s1a2b41df3c15\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191429,\n          \"key\": \"T0TEST/C0GENERAL/1700000003.000100\",\n          \"name\": \"#general · thread · TEST-Alpha\",\n          \"sessionId\": \"s1a2b41df33e4\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318180936,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a2b41dca3f3\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 4,\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.inbox.import\",\n    \"channel\": \"C0GENERAL\",\n    \"on\": true,\n    \"ref\": \"routing-import\"\n  },\n  \"reply\": {\n    \"channel\": \"C0GENERAL\",\n    \"on\": true,\n    \"op\": \"slack.inbox.imported\",\n    \"ref\": \"routing-import\",\n    \"team\": \"T0TEST\"\n  },\n  \"saved\": {},\n  \"received\": 3,\n  \"problems\": []\n}\n{\n  \"command\": \"var set\",\n  \"ok\": true,\n  \"set\": {\n    \"routing_thread\": \"1798231780.000011\"\n  },\n  \"problems\": []\n}\n{\n  \"command\": \"api\",\n  \"ok\": true,\n  \"sent\": {\n    \"op\": \"slack.inbox.send\",\n    \"team\": \"T0TEST\",\n    \"channel\": \"C0GENERAL\",\n    \"thread\": \"1798231780.000011\",\n    \"text\": \"@test-routing TEST-check the experiment\",\n    \"mentions\": [\n      \"h1a2b423b4f11c~g1a2b423b5653\"\n    ],\n    \"ref\": \"routing-send\"\n  },\n  \"reply\": {\n    \"channel\": \"C0GENERAL\",\n    \"op\": \"slack.inbox.sent\",\n    \"ref\": \"routing-send\",\n    \"team\": \"T0TEST\",\n    \"ts\": \"1798318570.000021\"\n  },\n  \"saved\": {\n    \"routing_ts\": \"1798318570.000021\"\n  },\n  \"received\": 6,\n  \"problems\": []\n}\n{\"envelope\":\"TEST-env-25\"}false\n"
+        },
+        {
+          "label": "pick-an-agent-with-the-keys",
+          "status": "fail",
+          "ms": 17749,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"click\":\"label:Message TEST-Ana, TEST-Stranger\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-56-12-220Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "hink] TEST-plan the refactor · Fake Fast · Idle\\\"\\n  - button \\\"Archive [think] TEST-plan the refactor\\\"\\n  - button \\\"Actions for [think] TEST-plan the refactor\\\"\\n  - button \\\"[fail] TEST-failing turn · Fake Fast · Idle\\\"\\n  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - 'heading \\\"TEST-Engineering Plan: Cycle 6\\\" [level=1]'\\n  - 'button \\\"Add TEST-Engineering Plan: Cycle 6 to favorites\\\"'\\n  - text: Group direct message\\n- button \\\"Load older messages\\\"\\n- separator: Monday, December 21\\n- strong: TEST-Stranger\\n- text: 5:49 PM TEST-hello all\\n- 'textbox \\\"Message TEST-Engineering Plan: Cycle 6\\\"'\\n- toolbar \\\"Formatting\\\":\\n  - button \\\"Bold\\\"\\n  - button \\\"Italic\\\"\\n  - button \\\"Strikethrough\\\"\\n  - button \\\"Code\\\"\\n  - button \\\"Code block\\\"\\n  - button \\\"Quote\\\"\\n  - button \\\"Bulleted list\\\"\\n  - button \\\"Numbered list\\\"\\n  - button \\\"Link\\\"\\n  - button \\\"Attach files\\\"\\n- button \\\"Send\\\" [disabled]\\n- text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 48%\\\": iso-host 0% · 48%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 0% · Memory 48%\\\": TEST-slack-box 0% · 48%\\n  - button \\\"TEST-slack-routing status · Healthy · CPU 0% · Memory 48%\\\": TEST-slack-routing 0% · 48%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"click\\\":\\\"label:Message TEST-Ana, TEST-Stranger\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-56-12-220Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "one-icon-per-picture",
+          "status": "fail",
+          "ms": 15323,
+          "problems": [],
+          "tail": "ionId\": \"s1a2b41df33e4\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318180936,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a2b41dca3f3\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"agents\",\n  \"build\": {\n    \"sha\": \"957646f5c917c1248a6ae3392048ecd33d39f39e\",\n    \"short\": \"957646f\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-26T20:46:38.553Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-56-29-067Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 4086,\n      \"steps\": 2,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-56-29-067Z/painter-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"agents\",\n  \"build\": {\n    \"sha\": \"957646f5c917c1248a6ae3392048ecd33d39f39e\",\n    \"short\": \"957646f\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-26T20:46:38.553Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-56-35-502Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"mobile\",\n      \"ms\": 6490,\n      \"steps\": 3,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-56-35-502Z/painter-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\n"
+        },
+        {
+          "label": "one-token-with-a-public-address",
+          "status": "pass",
+          "ms": 18078
+        },
+        {
+          "label": "a-watched-channel",
+          "status": "fail",
+          "ms": 80943,
+          "tail": "y\",\n          \"sessionId\": \"s1a2b41e1fa99\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191820,\n          \"key\": \"T0TEST/C0GENERAL/1700000009.000100\",\n          \"name\": \"#general · thread · TEST-Delta\",\n          \"sessionId\": \"s1a2b41df4c67\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191692,\n          \"key\": \"T0TEST/C0GENERAL/1700000007.000100\",\n          \"name\": \"#general · thread · TEST-Charlie\",\n          \"sessionId\": \"s1a2b41df4446\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191558,\n          \"key\": \"T0TEST/C0GENERAL/1700000005.000100\",\n          \"name\": \"#general · thread · TEST-Bravo\",\n          \"sessionId\": \"s1a2b41df3c15\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318191429,\n          \"key\": \"T0TEST/C0GENERAL/1700000003.000100\",\n          \"name\": \"#general · thread · TEST-Alpha\",\n          \"sessionId\": \"s1a2b41df33e4\"\n        },\n        {\n          \"agentId\": \"g1a2b41dc81f1\",\n          \"at\": 1798318180936,\n          \"key\": \"T0TEST/C0GENERAL/1700000001.000100\",\n          \"name\": \"#general · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a2b41dca3f3\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"agents\",\n  \"build\": {\n    \"sha\": \"957646f5c917c1248a6ae3392048ecd33d39f39e\",\n    \"short\": \"957646f\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-26T20:46:38.553Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-57-02-490Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 7719,\n      \"steps\": 6,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T20-57-02-490Z/in-slack-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\nfalse\n"
+        },
+        {
+          "label": "watched-channels-with-its-own-permissions",
+          "status": "pass",
+          "ms": 109490
+        },
+        {
+          "label": "a-watched-message-filter",
+          "status": "fail",
+          "ms": 84946,
+          "tail": "l · thread · TEST-from its own app\",\n          \"sessionId\": \"s1a2b41dca3f3\"\n        }\n      ],\n      \"publicCheck\": null,\n      \"publicUrl\": \"\",\n      \"publicUrlFixed\": false,\n      \"workspaces\": [\n        {\n          \"teamId\": \"T0TEST\",\n          \"teamName\": \"TEST-workspace\"\n        }\n      ]\n    }\n  },\n  \"saved\": {},\n  \"received\": 1,\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"new\",\n  \"build\": {\n    \"sha\": \"957646f5c917c1248a6ae3392048ecd33d39f39e\",\n    \"short\": \"957646f\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-26T20:46:38.553Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-00-12-814Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"desktop\",\n      \"ms\": 7627,\n      \"steps\": 6,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-00-12-814Z/watch-filter-desktop-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\n{\n  \"command\": \"drive\",\n  \"ok\": true,\n  \"route\": \"new\",\n  \"build\": {\n    \"sha\": \"957646f5c917c1248a6ae3392048ecd33d39f39e\",\n    \"short\": \"957646f\",\n    \"dirty\": false,\n    \"diffHash\": null,\n    \"at\": \"2026-12-26T20:46:38.553Z\"\n  },\n  \"dir\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-00-20-933Z\",\n  \"runs\": [\n    {\n      \"viewport\": \"mobile\",\n      \"ms\": 5611,\n      \"steps\": 6,\n      \"failed\": null,\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-00-20-933Z/watch-filter-mobile-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 4,\n          \"eval\": \"document.documentElement.scrollWidth <= document.documentElement.clientWidth\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": []\n}\nfalse\n"
+        },
+        {
+          "label": "mute-a-channel-in-crew",
+          "status": "pass",
+          "ms": 39605
+        },
+        {
+          "label": "mute-a-channel-across-devices-and-restarts",
+          "status": "pass",
+          "ms": 18354
+        },
+        {
+          "label": "read-in-slack-read-here",
+          "status": "pass",
+          "ms": 3318
+        },
+        {
+          "label": "your-slack-from-another-device",
+          "status": "fail",
+          "ms": 17767,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 2 {\"click\":{\"css\":\".navigation-option:has(.navigation-detail:text-matches(\\\"^Slack( ·|$)\\\"))\",\"hasText\":\"TEST-Ana, TEST-Stranger\"}}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-02-40-855Z/fail-desktop-step2.png and the aria snapshot"
+            }
+          ],
+          "tail": "  - button \\\"Archive [fail] TEST-failing turn\\\"\\n  - button \\\"Actions for [fail] TEST-failing turn\\\"\\n  - button \\\"TEST-Follow up 1\\\" [expanded]\\n  - button \\\"Actions for group TEST-Follow up\\\"\\n  - button \\\"TEST-say hello · Fake Fast · Idle\\\"\\n  - button \\\"Archive TEST-say hello\\\"\\n  - button \\\"Actions for TEST-say hello\\\"\\n- separator \\\"Resize the sessions sidebar\\\"\\n- banner:\\n  - button \\\"Set up iPhone app\\\"\\n- heading \\\"What should we work on?\\\" [level=1]\\n- textbox \\\"Message\\\":\\n  - /placeholder: Describe the task\\n- button \\\"Attach files\\\"\\n- button \\\"Dictate\\\"\\n- button \\\"Voice mode\\\"\\n- button \\\"Model Opus 5.5\\\": Opus 5.5\\n- 'button \\\"Account: Claude, Default\\\"'\\n- button \\\"Effort High\\\": High\\n- button \\\"Ask first\\\"\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 47%\\\": iso-host 0% · 47%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 0% · Memory 47%\\\": TEST-slack-box 0% · 47%\\n  - button \\\"TEST-slack-routing status · Healthy · CPU 0% · Memory 47%\\\": TEST-slack-routing 0% · 47%\\n  - button \\\"TEST-slack-server status · Healthy · CPU 0% · Memory 47%\\\": TEST-slack-server 0% · 47%\\n- dialog \\\"Go to session or page\\\":\\n  - banner:\\n    - combobox \\\"Search sessions, pages and Slack\\\" [expanded]: TEST-Ana, TEST-Stranger\\n    - button \\\"Close\\\": Esc\\n  - listbox \\\"Sessions and pages\\\"\\n  - status: No results.\\n  - contentinfo: ↑ ↓ to navigate Enter to open\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 2 {\\\"click\\\":{\\\"css\\\":\\\".navigation-option:has(.navigation-detail:text-matches(\\\\\\\"^Slack( ·|$)\\\\\\\"))\\\",\\\"hasText\\\":\\\"TEST-Ana, TEST-Stranger\\\"}}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-02-40-855Z/fail-desktop-step2.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "double-click-on-disconnect-only-asks",
+          "status": "fail",
+          "ms": 22391,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 12 {\"expect\":{\"css\":\".slack-card .connector-account-state\"},\"text\":\"Not connected\"}: expected {\"css\":\".slack-card .connector-account-state\"} to contain \"Not connected\", got \"Connected\"",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-02-57-716Z/fail-desktop-step12.png and the aria snapshot"
+            }
+          ],
+          "tail": "async () => { const b = [...document.querySelectorAll(\\\"button\\\")].find((x) => x.getAttribute(\\\"aria-label\\\") === \\\"Remove TEST-Doubler\\\"); b.scrollIntoView({ block: \\\"center\\\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\\\"mousedown\\\", \\\"mouseup\\\", \\\"click\\\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\\\"button\\\"); const label = second ? second.getAttribute(\\\"aria-label\\\") : \\\"none\\\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 1500)); return \\\"second click hit: \\\" + label; })()\",\n          \"value\": \"second click hit: Confirm removing TEST-Doubler\"\n        },\n        {\n          \"step\": 5,\n          \"eval\": \"(async () => { const b = [...document.querySelectorAll(\\\"button\\\")].find((x) => x.getAttribute(\\\"aria-label\\\") === \\\"Disconnect your Slack\\\"); b.scrollIntoView({ block: \\\"center\\\" }); const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const click = (el, detail) => { for (const type of [\\\"mousedown\\\", \\\"mouseup\\\", \\\"click\\\"]) el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0, clientX: x, clientY: y, detail })); }; click(b, 1); await new Promise((res) => setTimeout(res, 0)); const second = document.elementFromPoint(x, y).closest(\\\"button\\\"); const label = second ? second.getAttribute(\\\"aria-label\\\") : \\\"none\\\"; second && click(second, 2); await new Promise((res) => setTimeout(res, 1500)); return \\\"second click hit: \\\" + label; })()\",\n          \"value\": \"second click hit: Confirm disconnecting your Slack\"\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 12 {\\\"expect\\\":{\\\"css\\\":\\\".slack-card .connector-account-state\\\"},\\\"text\\\":\\\"Not connected\\\"}: expected {\\\"css\\\":\\\".slack-card .connector-account-state\\\"} to contain \\\"Not connected\\\", got \\\"Connected\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-02-57-716Z/fail-desktop-step12.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "cached-threads-and-mentions",
+          "status": "pass",
+          "ms": 1263
+        },
+        {
+          "label": "search-slack-and-open-agent-work",
+          "status": "fail",
+          "ms": 38543,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 11 {\"expect\":\"css:.slack-work-bar\",\"text\":\"Private agent work\"}: expected \"css:.slack-work-bar\" to contain \"Private agent work\", got \"Back to Slack thread",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-03-21-886Z/fail-mobile-step11.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 11 {\"expect\":\"css:.slack-work-bar\",\"text\":\"Private agent work\"}: expected \"css:.slack-work-bar\" to contain \"Private agent work\", got \"Back to Slack thread",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-03-21-886Z/fail-desktop-step11.png and the aria snapshot"
+            }
+          ],
+          "tail": "\"Send\\\" [disabled]\\n  - text: Sends as you, in Slack · @ to mention someone\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 43%\\\": iso-host 0% · 43%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 0% · Memory 41%\\\": TEST-slack-box 0% · 41%\\n  - button \\\"TEST-slack-routing status · Healthy · CPU 0% · Memory 41%\\\": TEST-slack-routing 0% · 41%\\n  - button \\\"TEST-slack-server status · Healthy · CPU 0% · Memory 41%\\\": TEST-slack-server 0% · 41%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-03-21-886Z/slack-search-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        },\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-03-21-886Z/thread-work-entry-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 11 {\\\"expect\\\":\\\"css:.slack-work-bar\\\",\\\"text\\\":\\\"Private agent work\\\"}: expected \\\"css:.slack-work-bar\\\" to contain \\\"Private agent work\\\", got \\\"Back to Slack thread\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-03-21-886Z/fail-mobile-step11.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 11 {\\\"expect\\\":\\\"css:.slack-work-bar\\\",\\\"text\\\":\\\"Private agent work\\\"}: expected \\\"css:.slack-work-bar\\\" to contain \\\"Private agent work\\\", got \\\"Back to Slack thread\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/drives/2026-12-26T21-03-21-886Z/fail-desktop-step11.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "shared-identity-order",
+          "status": "pass",
+          "ms": 951
+        },
+        {
+          "label": "shared-owner-dm",
+          "status": "pass",
+          "ms": 17681
+        },
+        {
+          "label": "prompts-to-a-mate-on-a-host-post-as-you",
+          "status": "fail",
+          "ms": 190,
+          "problems": [
+            {
+              "code": "api-error",
+              "msg": "host.add failed: a host named TEST-slack-box already exists"
+            }
+          ],
+          "tail": "{\n  \"command\": \"var set\",\n  \"ok\": true,\n  \"set\": {\n    \"slack_remote_port\": \"40433\"\n  },\n  \"problems\": []\n}\n{\n  \"command\": \"api {\\\"op\\\":\\\"host.add\\\",\\\"name\\\":\\\"TEST-slack-box\\\",\\\"kind\\\":\\\"direct\\\",\\\"url\\\":\\\"ws://127.0.0.1:{{slack_remote_port}}/ws\\\"}\",\n  \"ok\": false,\n  \"reply\": {\n    \"for\": \"host.add\",\n    \"message\": \"a host named TEST-slack-box already exists\",\n    \"op\": \"error\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"api-error\",\n      \"msg\": \"host.add failed: a host named TEST-slack-box already exists\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "a-mates-slack-dm-is-the-mate",
+          "status": "pass",
+          "ms": 25761
+        },
+        {
+          "label": "a-mirrored-prompt-stays-out-of-the-queue",
+          "status": "pass",
+          "ms": 13350
+        },
+        {
+          "label": "opening-a-mate-shows-its-conversation",
+          "status": "fail",
+          "ms": 58134,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 17 {\"click\":\"role:menuitem:Unpin\"}: click: Timeout 10000ms exceeded.",
+              "hint": "see .verify/mate-pin-mobile/fail-mobile-step17.png and the aria snapshot"
+            }
+          ],
+          "tail": " sessions\\\": sessions\\n  - button \\\"In Slack\\\"\\n  - button \\\"Edit\\\"\\n  - text: \\\"#general · thread · TEST-mate open thread\\\"\\n  - button \\\"Back to TEST-Reviewer\\\"\\n  - text: \\\"From TEST-Owner on Slack · #general TEST-mate open thread 6:04 PM\\\"\\n  - strong: TEST-Reviewer\\n  - text: 6:04 PM\\n  - paragraph: \\\"Echo: <slack from=\\\\\\\"TEST-Owner\\\\\\\" id=\\\\\\\"UOWNER\\\\\\\" in=\\\\\\\"#general\\\\\\\"> TEST-mate open thread </slack> (From TEST-Owner on Slack, in #general, not typed in Crew. Your final answer to this message is posted back to that Slack thread.)\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply to TEST-Reviewer\\n  - button \\\"Attach files\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - 'button \\\"Mate setup: Fake Fast, Low, Ask first\\\"': Fake Fast · Low\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 52%\\\": iso-host 0% · 52%\\n  - button \\\"TEST-slack-box status · Healthy · CPU 0% · Memory 51%\\\": TEST-slack-box 0% · 51%\\n  - button \\\"TEST-slack-routing status · Healthy · CPU 0% · Memory 51%\\\": TEST-slack-routing 0% · 51%\\n  - button \\\"TEST-slack-server status · Healthy · CPU 0% · Memory 51%\\\": TEST-slack-server 0% · 51%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \".verify/mate-pin-mobile/pinned-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 3,\n          \"eval\": \"window.pinnedThread = document.querySelector(\\\".agent-session-row strong a\\\").hash\",\n          \"value\": \"#/s/s1a2b42bc39714\"\n        },\n        {\n          \"step\": 12,\n          \"eval\": \"location.hash === window.pinnedThread\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 17 {\\\"click\\\":\\\"role:menuitem:Unpin\\\"}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see .verify/mate-pin-mobile/fail-mobile-step17.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/not-connected",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/an-agents-own-slack-app",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/connect-your-slack",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/your-direct-messages",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/a-named-group-dm",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/reply-react-and-read",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/messages-as-slack-draws-them",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/format-link-and-mention-people",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/inbox-profile-and-file-permissions",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/call-an-agent-from-slack",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/call-an-agent-on-another-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/reply-box-thread-routes-to-the-apps-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/pick-an-agent-with-the-keys",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/one-icon-per-picture",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/a-watched-channel",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/a-watched-message-filter",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/your-slack-from-another-device",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/double-click-on-disconnect-only-asks",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/search-slack-and-open-agent-work",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/prompts-to-a-mate-on-a-host-post-as-you",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "slack/opening-a-mate-shows-its-conversation",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}

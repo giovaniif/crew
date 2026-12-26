@@ -1,0 +1,313 @@
+{
+  "v": 1,
+  "claim": "A mate with Full access still asks its owner to approve every step in a turn started by a watched Slack channel, and nothing can change that",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e",
+  "base": "84f8d8410ba4c59659c0e8f48d3b0ad409d1d11f",
+  "head": "957646f5c917c1248a6ae3392048ecd33d39f39e",
+  "changed": [
+    {
+      "status": "M",
+      "path": "apps/daemon/src/agents/application/agent_tools.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/agents/application/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/agents/domain/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/sessions/application/origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/sessions/application/sessions.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/sessions/domain/origins.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/slack/application/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/slack-setup/ui/SlackSetup.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-26T20:10:33.539Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "31f67a5147bd3034bdeed4884e0d25a016b40728",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "f01d5f5842390745b751dbe2ea3f6d2e468f064f03e577f08dd2deb36cd3eed3"
+        },
+        {
+          "path": "p1-dialog-mobile.png",
+          "sha256": "c375c35da2a7d1fa67da2ef3523f244ab39b7843a5bbf9b30d287bb3a287b23a"
+        },
+        {
+          "path": "p1-alert-mobile.png",
+          "sha256": "4796b55d0d36f9960096194893dda38d56c37fb92a05c486511d0ae005bb3780"
+        },
+        {
+          "path": "p1-dialog-desktop.png",
+          "sha256": "0c55008c800b0175f2bcdc603ba22bc3b083acc1162723860d6455353f73a50c"
+        },
+        {
+          "path": "p1-alert-desktop.png",
+          "sha256": "46faa3c2384bd1ea3814bf93846ae9a8bff298cf2d684d0ea2063dbbf4f66df8"
+        }
+      ],
+      "addedAt": "2026-12-26T20:11:12.144Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "31f67a5147bd3034bdeed4884e0d25a016b40728",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "ad6551ab5869d2345a976afae46a24ef4a1c46f1e60d695beb267481b39b6301"
+        }
+      ],
+      "addedAt": "2026-12-26T20:11:12.199Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test slack a_mate_trusted",
+      "exit": 101
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "regression",
+      "at": "31f67a5147bd3034bdeed4884e0d25a016b40728",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-base-map-slack.json",
+          "sha256": "77772bab0660bfe5030384fc2a55c255e72661ec7d2b61cec7d138e21327203e"
+        }
+      ],
+      "addedAt": "2026-12-26T20:30:50.619Z",
+      "cmd": "tools/verify/yv map run slack",
+      "exit": 1,
+      "failingRecipes": [
+        "slack/not-connected",
+        "slack/an-agents-own-slack-app",
+        "slack/connect-your-slack",
+        "slack/your-direct-messages",
+        "slack/a-named-group-dm",
+        "slack/reply-react-and-read",
+        "slack/messages-as-slack-draws-them",
+        "slack/format-link-and-mention-people",
+        "slack/inbox-profile-and-file-permissions",
+        "slack/call-an-agent-from-slack",
+        "slack/call-an-agent-on-another-host",
+        "slack/reply-box-thread-routes-to-the-apps-host",
+        "slack/pick-an-agent-with-the-keys",
+        "slack/one-icon-per-picture",
+        "slack/a-watched-channel",
+        "slack/a-watched-message-filter",
+        "slack/your-slack-from-another-device",
+        "slack/double-click-on-disconnect-only-asks",
+        "slack/search-slack-and-open-agent-work",
+        "slack/prompts-to-a-mate-on-a-host-post-as-you",
+        "slack/opening-a-mate-shows-its-conversation"
+      ],
+      "passingRecipes": [
+        "slack/mate-thread-in-sidebar",
+        "slack/mate-thread-twisty-before-the-face",
+        "slack/personal-threads-stay-out-of-the-app",
+        "slack/allow-from-an-agents-app",
+        "slack/answer-in-the-slack-thread",
+        "slack/tokens-stay-in-yardd",
+        "slack/mixed-sidebar-groups-and-new-dm",
+        "slack/someone-new-writes",
+        "slack/import-all-channels",
+        "slack/auto-import-new-channels",
+        "slack/import-a-channel",
+        "slack/the-first-import",
+        "slack/files-images-and-videos",
+        "slack/allow-files-for-an-older-app",
+        "slack/one-token-with-a-public-address",
+        "slack/mute-a-channel-in-crew",
+        "slack/mute-a-channel-across-devices-and-restarts",
+        "slack/read-in-slack-read-here",
+        "slack/cached-threads-and-mentions",
+        "slack/shared-identity-order",
+        "slack/shared-owner-dm",
+        "slack/a-mates-slack-dm-is-the-mate",
+        "slack/a-mirrored-prompt-stays-out-of-the-queue"
+      ]
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "957646f5c917c1248a6ae3392048ecd33d39f39e",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "bd3d5a18f04b6706a0f3075cbe4d232bd347337e24bc2b71e2aaa4a5a02763e1"
+        },
+        {
+          "path": "p4-dialog-mobile.png",
+          "sha256": "f4b021028c17ab9fe0739cbedcde45028c0a595c34c5abff2f6031a5bbb1f42e"
+        },
+        {
+          "path": "p4-alert-mobile.png",
+          "sha256": "f47841fa8cb57f7f37d3ada79b2fbb1a66ee3b92a29c9315069db8d02a85114b"
+        },
+        {
+          "path": "p4-dialog-desktop.png",
+          "sha256": "bd583773d01f4dbeabc89b8dffb8cf83931fba6ce812ed35fcbd4757b1a4b7de"
+        },
+        {
+          "path": "p4-alert-desktop.png",
+          "sha256": "107e7142c0a3558d571b3834f16950dc29cc244cd60b28fad9542d4176188a3c"
+        }
+      ],
+      "addedAt": "2026-12-26T20:46:58.889Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "test",
+      "at": "957646f5c917c1248a6ae3392048ecd33d39f39e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "5f3f01f60579f2650bb802cd3cca1e3a20f612377b0fdd1d6542bc893fcaced3"
+        }
+      ],
+      "addedAt": "2026-12-26T20:46:58.942Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && bun run --filter @crew/web test",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "957646f5c917c1248a6ae3392048ecd33d39f39e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "cabceb382e25d42548321bcb6c66a7f78918b73d3ad013948b6f10fb925e8201"
+        }
+      ],
+      "addedAt": "2026-12-26T20:49:39.850Z",
+      "cmd": "tools/verify/yv design-check --base 84f8d8410ba4",
+      "exit": 0
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "regression",
+      "at": "957646f5c917c1248a6ae3392048ecd33d39f39e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-map-slack.json",
+          "sha256": "1d887d8d283bda6bec98163779d83d981818cc948fd232fef9664eb1caed247c"
+        }
+      ],
+      "addedAt": "2026-12-26T20:49:39.941Z",
+      "cmd": "tools/verify/yv map run slack",
+      "exit": 1,
+      "failingRecipes": [
+        "slack/not-connected",
+        "slack/an-agents-own-slack-app",
+        "slack/connect-your-slack",
+        "slack/your-direct-messages",
+        "slack/a-named-group-dm",
+        "slack/reply-react-and-read",
+        "slack/messages-as-slack-draws-them",
+        "slack/format-link-and-mention-people",
+        "slack/inbox-profile-and-file-permissions",
+        "slack/call-an-agent-from-slack",
+        "slack/call-an-agent-on-another-host",
+        "slack/reply-box-thread-routes-to-the-apps-host",
+        "slack/pick-an-agent-with-the-keys",
+        "slack/one-icon-per-picture",
+        "slack/a-watched-channel",
+        "slack/a-watched-message-filter",
+        "slack/your-slack-from-another-device",
+        "slack/double-click-on-disconnect-only-asks",
+        "slack/search-slack-and-open-agent-work",
+        "slack/prompts-to-a-mate-on-a-host-post-as-you",
+        "slack/opening-a-mate-shows-its-conversation"
+      ],
+      "passingRecipes": [
+        "slack/mate-thread-in-sidebar",
+        "slack/mate-thread-twisty-before-the-face",
+        "slack/personal-threads-stay-out-of-the-app",
+        "slack/allow-from-an-agents-app",
+        "slack/answer-in-the-slack-thread",
+        "slack/tokens-stay-in-yardd",
+        "slack/mixed-sidebar-groups-and-new-dm",
+        "slack/someone-new-writes",
+        "slack/import-all-channels",
+        "slack/auto-import-new-channels",
+        "slack/import-a-channel",
+        "slack/the-first-import",
+        "slack/files-images-and-videos",
+        "slack/allow-files-for-an-older-app",
+        "slack/one-token-with-a-public-address",
+        "slack/watched-channels-with-its-own-permissions",
+        "slack/mute-a-channel-in-crew",
+        "slack/mute-a-channel-across-devices-and-restarts",
+        "slack/read-in-slack-read-here",
+        "slack/cached-threads-and-mentions",
+        "slack/shared-identity-order",
+        "slack/shared-owner-dm",
+        "slack/a-mates-slack-dm-is-the-mate",
+        "slack/a-mirrored-prompt-stays-out-of-the-queue"
+      ]
+    }
+  ]
+}

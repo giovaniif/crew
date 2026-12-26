@@ -1,0 +1,87 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "957646f5c917c1248a6ae3392048ecd33d39f39e",
+    "short": "957646f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-26T20:46:38.553Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 4912,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-head/dialog-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-head/alert-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 5826,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-head/dialog-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-head/alert-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 7,
+          "eval": "!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

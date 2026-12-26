@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "31f67a5147bd3034bdeed4884e0d25a016b40728",
+    "short": "31f67a5",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-26T20:10:50.617Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-base",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 7216,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-base/dialog-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-base/alert-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4244,
+      "steps": 9,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-base/dialog-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-needing-to-approve-f88e/.verify/evidence/watch-own-permission-base/alert-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
