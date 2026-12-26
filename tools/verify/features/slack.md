@@ -923,6 +923,8 @@ alert's thread. Unchecked, the next alert is read-only again. The switch is
 hidden while watching is off.
 
 ```sh
+# The fake has one bot for every agent's app, so apps left connected by earlier recipes would answer these alerts too.
+for id in $(yv state --full | jq -r '.snapshot.slack.agentApps // {} | keys[] | select(contains("~") | not)'); do yv api "$(jq -nc --arg id "$id" '{op:"slack.app.remove",agentId:$id}')" --wait '{"op":"slack"}'; done
 yv api '{"op":"agent.save","agent":{"name":"TEST-Trusted","engine":"codex","model":"fake-fast","effort":"low","permission":"full"},"ref":"trusted"}' --wait '{"op":"agent.saved"}' --save trusted=agent.id
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{trusted}}","origin":"http://127.0.0.1"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{trusted}}","token":"xoxb-agent-TEST"}' --wait '{"op":"slack"}'
