@@ -13,7 +13,7 @@ pub use domain::sessions::{combine, Taken};
 
 pub mod approvals {
     pub use super::application::approvals::run;
-    pub use super::domain::approvals::Wait;
+    pub use super::domain::approvals::{asks, Wait};
     pub use super::infra::approvals::{crew_link, rebuild, track};
 }
 
@@ -28,6 +28,10 @@ pub mod handoff {
     pub use super::domain::handoff::{internal, targets_host};
 }
 
+pub mod history {
+    pub use super::domain::history::{brief_event, opens_turn, output, page, Ask};
+}
+
 pub mod import {
     pub use super::application::import::handle;
 }
@@ -40,8 +44,8 @@ pub mod naming {
 pub mod origins {
     pub use super::application::origins::{answer, capped, deliver_agent_reply, engine_text, from_hub, run, turn_permission};
     pub use super::domain::origins::{
-        answer_text, attr, can_steer, escape_data, is_tagged, kind, next_hops, read_only, slack_guest, slack_permission, slack_place, wants_approval_note,
-        Owed, MAX_HOPS,
+        answer_text, attr, can_steer, escape_data, from_somebody_else, is_tagged, kind, next_hops, read_only, slack_guest, slack_permission, slack_place,
+        wants_approval_note, Owed, MAX_HOPS,
     };
 }
 

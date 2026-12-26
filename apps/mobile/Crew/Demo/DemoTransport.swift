@@ -28,6 +28,7 @@ final class DemoTransport: YardTransport {
     `yard-claude` is a Bun sidecar around the Claude Agent SDK.
     """
     private let workspace = DemoWorkspace()
+    private let connectors = DemoConnectors()
     private var board = DemoBoard()
     private var mermaid = DemoMermaid()
 
@@ -115,6 +116,7 @@ final class DemoTransport: YardTransport {
                 return
             }
         }
+        if connectors.handle(msg, deliver: { after, reply in deliver(after: after) { reply } }) { return }
         switch op {
         case "artifact.get" where sid == "d-canvas" && msg["id"].text == "notes":
             guard var artifact = histories[sid]?.first(where: { $0["artifact"]["id"].text == "notes" })?["artifact"].object else { return }

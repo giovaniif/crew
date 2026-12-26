@@ -74,6 +74,8 @@ struct Attachment: Identifiable, Equatable, Sendable {
     }
 
     var isImage: Bool { mime.hasPrefix("image/") }
+
+    var json: JSON { ["id": .string(id), "name": .string(name), "mime": .string(mime), "size": .number(Double(size)), "path": .string(path)] }
 }
 
 struct PendingMessage: Identifiable, Equatable, Sendable {
@@ -86,6 +88,11 @@ struct PendingMessage: Identifiable, Equatable, Sendable {
         text = j["text"].text
         attachments = j["attachments"].list.compactMap(Attachment.init)
     }
+}
+
+struct ConnectorAsk: Equatable, Sendable {
+    var requestId: String
+    var service: String
 }
 
 struct SessionMeta: Identifiable, Equatable, Sendable {
@@ -116,6 +123,7 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
     var turnEndedAt: Double?
     var finishedAt: Double?
     var lastMessage: String?
+    var asks: [ConnectorAsk]
 
     init?(_ j: JSON) {
         guard let id = j["id"].string else { return nil }
@@ -146,6 +154,9 @@ struct SessionMeta: Identifiable, Equatable, Sendable {
         turnEndedAt = j["turnEndedAt"].double
         finishedAt = j["finishedAt"].double
         lastMessage = j["lastMessage"].string
+        asks = j["needsConnector"].list.filter { $0["outcome"].isNull }.compactMap { a in
+            a["requestId"].string.map { ConnectorAsk(requestId: $0, service: a["service"].text) }
+        }
     }
 
     var isRemote: Bool { host != "local" && !host.isEmpty }
@@ -221,26 +232,6 @@ struct HostEntry: Identifiable, Equatable, Sendable {
     var connected: Bool { status == "connected" }
 }
 
-struct HostStats: Equatable, Sendable {
-    var name: String
-    var cpu: Double
-    var memUsed: Double
-    var memTotal: Double
-    var diskUsed: Double
-    var diskTotal: Double
-    var pressure: String?
-    init?(_ j: JSON) {
-        guard j.object != nil else { return nil }
-        name = j["name"].text
-        cpu = j["cpu"].double ?? 0
-        memUsed = j["memUsed"].double ?? 0
-        memTotal = j["memTotal"].double ?? 0
-        diskUsed = j["diskUsed"].double ?? 0
-        diskTotal = j["diskTotal"].double ?? 0
-        pressure = j["pressure"].string
-    }
-}
-
 struct AgentInfo: Identifiable, Equatable, Sendable {
     var id: String
     var name: String
@@ -262,6 +253,7 @@ struct AgentInfo: Identifiable, Equatable, Sendable {
     var previous: [String]
     var setup: Bool
     var asks: Bool
+    var mcp: [String]?
     init?(_ j: JSON) {
         guard let id = j["id"].string else { return nil }
         self.id = id
@@ -285,6 +277,7 @@ struct AgentInfo: Identifiable, Equatable, Sendable {
         setup = j["setup"].bool ?? false
         let r = j["request"]
         asks = r["cwd"].string != nil || r["permission"].string != nil || r["slack"].bool == true
+        mcp = j["mcp"].array?.compactMap(\.string)
     }
 }
 

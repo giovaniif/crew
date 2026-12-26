@@ -5,53 +5,50 @@ struct SessionRow: View {
     let hostLabel: String?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            ZStack(alignment: .bottomTrailing) {
-                EngineBadge(engine: session.engine)
-                if session.pinned {
-                    Image(systemName: "pin.fill")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(3)
-                        .background(Color.yardWarn, in: .circle)
-                        .offset(x: 4, y: 4)
-                }
-            }
+        HStack(spacing: 14) {
+            SessionMark(session: session)
             VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(session.displayTitle)
                         .font(.body.weight(.semibold))
-                        .lineLimit(2)
-                    Spacer(minLength: 6)
+                        .lineLimit(1)
+                    if session.pinned {
+                        Image(systemName: "pin.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("Pinned")
+                    }
+                    Spacer(minLength: 4)
                     Text(shortAge(session.updated))
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-                HStack(spacing: 6) {
-                    if let hostLabel {
-                        Label(hostLabel, systemImage: "cloud").labelStyle(.iconOnly)
+                HStack(spacing: 5) {
+                    if let state = session.markState {
+                        Text(state.label)
+                            .fontWeight(.semibold)
+                            .foregroundStyle(state.color)
+                        Text("·")
                     }
-                    Text(session.projectName)
+                    Text(place)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Spacer(minLength: 0)
-                    StatusMark(session: session)
+                    if !session.pending.isEmpty {
+                        Text("· \(session.pending.count) queued").fixedSize()
+                    }
                 }
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                if !session.pending.isEmpty {
-                    Label("\(session.pending.count) queued", systemImage: "tray.full")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityValue(session.engine.name)
     }
 
-
+    private var place: String { [session.projectName, hostLabel].compactMap { $0 }.joined(separator: " · ") }
 }
 
 struct OfflineRow: View {
@@ -129,33 +126,6 @@ struct HostMenu: View {
         case .online: "connected"
         case .connecting: "connecting"
         case .offline: "offline"
-        }
-    }
-}
-
-struct HostStatsPill: View {
-    let yard: Yard
-
-    var body: some View {
-        if let s = yard.stats {
-            HStack(spacing: 10) {
-                meter("cpu", s.cpu / 100)
-                meter("memorychip", s.memTotal > 0 ? s.memUsed / s.memTotal : 0)
-            }
-            .font(.caption.monospacedDigit())
-            .fixedSize()
-            .padding(.horizontal, 6)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("CPU \(Int(s.cpu)) percent, memory \(Int(s.memTotal > 0 ? s.memUsed / s.memTotal * 100 : 0)) percent")
-        }
-    }
-
-    private func meter(_ symbol: String, _ fraction: Double) -> some View {
-        let f = min(1, max(0, fraction))
-        return HStack(spacing: 4) {
-            Image(systemName: symbol).foregroundStyle(.secondary)
-            Text("\(Int(f * 100))%")
-                .foregroundStyle(f > 0.85 ? Color.yardBad : f > 0.65 ? Color.yardWarn : .primary)
         }
     }
 }

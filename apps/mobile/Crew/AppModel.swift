@@ -6,6 +6,8 @@ import CryptoKit
 @MainActor
 @Observable
 final class AppModel {
+    static let shared = AppModel()
+
     private(set) var yard: Yard?
     private(set) var recent: [String] = UserDefaults.standard.stringArray(forKey: "hosts") ?? []
     var checking = false
@@ -18,7 +20,10 @@ final class AppModel {
             guard oldValue != selection else { return }
             if selection != nil { cancelPendingNotification() }
             slackPath = []
-            if case .session(let id) = selection { yard?.open(id) }
+            if case .session(let id) = selection {
+                yard?.open(id)
+                clearAlerts(for: id)
+            }
         }
     }
     var selected: String? {
@@ -31,6 +36,8 @@ final class AppModel {
     var showNew = false
     var showSettings = false
     var showConnect = false
+    var showConnectors = false
+    var connectorPath: [String] = []
     var workspace: String?
     var slackPath: [SlackRoute] = []
     var slackDraft: String?
@@ -65,12 +72,17 @@ final class AppModel {
         set { withMutation(keyPath: \.backgroundAlerts) { UserDefaults.standard.set(newValue, forKey: pushKey) } }
     }
 
+    private var detailKey: String { "alertDetail." + (yard?.host.absoluteString ?? "") }
     private var hideNamesKey: String { "hideAlertNames." + (yard?.host.absoluteString ?? "") }
-    var showAlertNames: Bool {
-        get { access(keyPath: \.showAlertNames); return !UserDefaults.standard.bool(forKey: hideNamesKey) }
+    var alertDetail: AlertDetail {
+        get {
+            access(keyPath: \.alertDetail)
+            let defaults = UserDefaults.standard
+            return defaults.string(forKey: detailKey).flatMap { AlertDetail(rawValue: $0) } ?? (defaults.bool(forKey: hideNamesKey) ? .nothing : .names)
+        }
         set {
-            withMutation(keyPath: \.showAlertNames) { UserDefaults.standard.set(!newValue, forKey: hideNamesKey) }
-            if let pushToken, notify, backgroundAlerts { yard?.registerPush(pushToken, showNames: newValue) }
+            withMutation(keyPath: \.alertDetail) { UserDefaults.standard.set(newValue.rawValue, forKey: detailKey) }
+            if let pushToken, notify, backgroundAlerts { yard?.registerPush(pushToken, detail: newValue) }
         }
     }
 
@@ -84,6 +96,7 @@ final class AppModel {
 
     @ObservationIgnored private var firstConnect: Task<Void, Never>?
     @ObservationIgnored var active = true
+    @ObservationIgnored private var leftAt: Date?
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -141,12 +154,13 @@ final class AppModel {
             guard let self, transport != nil, self.yard?.host == url else { return }
             self.needsSignIn = needed
         }
-        let yard = Yard(host: url, transport: transport)
+        let yard = Yard(host: url, transport: transport, cache: DiskCache(host: url), eventPause: .milliseconds(50))
         yard.deviceName = UIDevice.current.name
         yard.onConnected = { [weak self, weak yard] in
             guard let self, let yard, self.yard === yard else { return }
             self.firstConnect?.cancel()
             self.remember(url)
+            if self.pendingNotification != nil, yard.light { Task { await yard.loadArchived() } }
             if yard.pushAvailable {
                 Task { await self.refreshNotificationPermission() }
             }
@@ -160,7 +174,7 @@ final class AppModel {
         firstConnect?.cancel()
         firstConnect = Task { [weak self, weak yard] in
             try? await Task.sleep(for: .seconds(20))
-            guard let self, let yard, !Task.isCancelled, self.yard === yard, !yard.ready else { return }
+            guard let self, let yard, !Task.isCancelled, self.yard === yard, !yard.met else { return }
             yard.stop()
             self.yard = nil
             self.connectError = "The host answered, but sessions didn't connect. Check that YARD_ALLOW_ORIGIN lists \(url.absoluteString) and that your proxy passes WebSockets."
@@ -179,6 +193,13 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: "backgroundAlerts." + value)
         UserDefaults.standard.removeObject(forKey: "hideAlertNames." + value)
         HostLogin.forget(value)
+        UserDefaults.standard.removeObject(forKey: "alertDetail." + value)
+        MarkdownCache.clear()
+        if value == yard?.host.absoluteString {
+            disconnect()
+            showConnect = false
+        } else if let url = URL(string: value) { DiskCache(host: url).clear() }
+        if UserDefaults.standard.string(forKey: "selectedHost") == value { UserDefaults.standard.removeObject(forKey: "selectedHost") }
         recent.removeAll { $0 == value }
         UserDefaults.standard.set(recent, forKey: "hosts")
     }
@@ -191,7 +212,8 @@ final class AppModel {
         if UIApplication.shared.isRegisteredForRemoteNotifications {
             UIApplication.shared.unregisterForRemoteNotifications()
         }
-        yard?.stop()
+        yard?.stop(forgetting: true)
+        MarkdownCache.clear()
         yard = nil
         selection = nil
         homeTab = .mates
@@ -203,6 +225,16 @@ final class AppModel {
         case .mates: agentForm = FormRoute(host: "local", id: "new")
         case .sessions: showNew = true
         case .automations: automationForm = FormRoute(host: "local", id: "new")
+        }
+    }
+
+    func openConnectors(_ service: String? = nil) {
+        connectorPath = service.map { [$0] } ?? []
+        guard showSettings else { showConnectors = true; return }
+        showSettings = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            showConnectors = true
         }
     }
 
@@ -234,6 +266,9 @@ final class AppModel {
         }
         let arg = screen.split(separator: ":", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
         if screen.hasPrefix("automation") { homeTab = .automations }
+        if screen == "sessions" || screen == "sessions-new" { homeTab = .sessions }
+        if screen == "sessions-new" { newFromHome() }
+        if screen.hasPrefix("connectors") { yard.onConnected = { [weak self] in self?.openConnectors(arg.isEmpty ? nil : arg) } }
         if screen.hasPrefix("agent-edit:") { yard.onConnected = { [weak self] in self?.agentForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("automation-edit:") { yard.onConnected = { [weak self] in self?.automationForm = FormRoute(host: "local", id: arg) } }
         if screen.hasPrefix("agent-start:") { selection = .agent(arg) }
@@ -260,9 +295,13 @@ final class AppModel {
         active = phase == .active
         switch phase {
         case .active:
-            yard?.resume()
+            if let leftAt, Date.now.timeIntervalSince(leftAt) > 15 { yard?.refresh() } else { yard?.resume() }
+            leftAt = nil
+            if let selected { clearAlerts(for: selected) }
             if notify { Task { await refreshNotificationPermission() } }
         case .background:
+            leftAt = .now
+            yard?.saveNow()
             voice.turnOff()
         default: break
         }
@@ -282,6 +321,11 @@ final class AppModel {
         await refreshNotificationPermission()
     }
 
+    func turnOnAlerts() async {
+        await setNotify(true)
+        if notify, yard?.pushAvailable == true { await setBackgroundAlerts(true) }
+    }
+
     func setBackgroundAlerts(_ on: Bool) async {
         backgroundAlerts = on && notify && yard?.pushAvailable == true
         if backgroundAlerts { await refreshNotificationPermission() }
@@ -296,7 +340,7 @@ final class AppModel {
             disablePush()
             return
         }
-        if let pushToken { yard.registerPush(pushToken, showNames: showAlertNames) }
+        if let pushToken { yard.registerPush(pushToken, detail: alertDetail) }
         UIApplication.shared.registerForRemoteNotifications()
     }
 
@@ -311,7 +355,7 @@ final class AppModel {
     func registeredForPush(_ token: Data) {
         guard notify, backgroundAlerts, !notificationsDenied, yard?.pushAvailable == true else { return }
         pushToken = token.map { String(format: "%02x", $0) }.joined()
-        yard?.registerPush(pushToken, showNames: showAlertNames)
+        yard?.registerPush(pushToken, detail: alertDetail)
     }
 
     func pushFailed() {
@@ -323,7 +367,7 @@ final class AppModel {
 
     func shouldPresent(_ info: [AnyHashable: Any]) -> Bool {
         guard notify, !notificationsDenied, let yard else { return false }
-        let reading = active && !showSettings && !showNew && workspace == nil && !showConnect
+        let reading = active && !showSettings && !showNew && workspace == nil && !showConnect && !showConnectors
         if let id = info["registration"] as? String {
             guard backgroundAlerts, id == yard.pushID, let hash = info["sessionHash"] as? String else { return false }
             return !reading || selected.map(Self.sessionHash) != hash
@@ -334,23 +378,13 @@ final class AppModel {
     private func attention(_ session: SessionMeta) {
         guard let yard, !(backgroundAlerts && yard.pushRegistered),
               shouldPresent(["host": yard.host.absoluteString, "sessionId": session.id]) else { return }
+        guard let label = AlertText.label(session) else { return }
         let content = UNMutableNotificationContent()
-        if session.status == .idle, session.lastTurn == "interrupted" { return }
         let name = yard.agentOf(session)?.name ?? session.displayTitle
-        content.title = showAlertNames ? String(name.prefix(70)) : "Crew"
-        switch session.status {
-        case .needsApproval:
-            switch session.waitingKind {
-            case "question": content.body = "Answer the question to continue."
-            case "command": content.body = "Review the command and allow or deny it."
-            case "edit": content.body = "Review the changes and allow or deny them."
-            default: content.body = "Review the request and allow or deny it."
-            }
-        case .error: content.body = "Session stopped. Check the error before continuing."
-        default: content.body = session.lastTurn == "failed"
-            ? "Task failed. Open the conversation to review the error and retry."
-            : "Result ready. No approval pending."
-        }
+        content.title = alertDetail == .nothing ? "Crew" : String(name.prefix(70))
+        content.body = label
+        if alertDetail == .preview, session.status == .idle, let said = session.lastMessage, !said.isEmpty { content.body = String(said.prefix(400)) }
+        if session.status == .idle || session.status == .error { content.categoryIdentifier = AlertAction.replyCategory }
         content.threadIdentifier = yard.pushID + ":" + Self.sessionHash(session.id)
         content.sound = .default
         content.userInfo = ["host": yard.host.absoluteString, "sessionId": session.id]
@@ -361,22 +395,64 @@ final class AppModel {
         }
     }
 
-    func openFromNotification(_ info: [AnyHashable: Any]) {
-        guard let yard else { return }
-        let hash: String
-        if let registration = info["registration"] as? String {
-            guard registration == yard.pushID, let value = info["sessionHash"] as? String,
-                  Data(base64Encoded: value)?.count == 32 else { return }
-            hash = value
-        } else {
-            guard info["host"] as? String == yard.host.absoluteString,
-                  let id = info["sessionId"] as? String else { return }
-            hash = Self.sessionHash(id)
+    private func clearAlerts(for id: String) {
+        guard let yard, !yard.demo else { return }
+        let hash = Self.sessionHash(id)
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { delivered in
+            let read = delivered.filter {
+                let info = $0.request.content.userInfo
+                return info["sessionHash"] as? String == hash || info["sessionId"] as? String == id
+            }
+            if !read.isEmpty { center.removeDeliveredNotifications(withIdentifiers: read.map(\.request.identifier)) }
         }
+    }
+
+    private func alertHash(_ info: [AnyHashable: Any]) -> String? {
+        guard let yard else { return nil }
+        if let registration = info["registration"] as? String {
+            guard registration == yard.pushID, let hash = info["sessionHash"] as? String, Data(base64Encoded: hash)?.count == 32 else { return nil }
+            return hash
+        }
+        guard info["host"] as? String == yard.host.absoluteString else { return nil }
+        return (info["sessionId"] as? String).map(Self.sessionHash)
+    }
+
+    private func session(hashed hash: String) -> SessionMeta? { yard?.sessions.values.first { Self.sessionHash($0.id) == hash } }
+
+    func act(_ action: AlertAction, on info: [AnyHashable: Any]) async {
+        guard let yard, let hash = alertHash(info) else {
+            return tell(action.failure, "This alert is from another host. Connect to it to answer.", info)
+        }
+        if !active { yard.refresh() }
+        guard await yard.settled(within: 15) else { return tell(action.failure, "Crew couldn’t reach your host.", info) }
+        if session(hashed: hash) == nil { await yard.loadArchived() }
+        for _ in 0..<20 where session(hashed: hash) == nil { try? await Task.sleep(for: .milliseconds(200)) }
+        guard let session = session(hashed: hash) else { return tell(action.failure, "The conversation is not on this host any more.", info) }
+        let refusal: AlertRefusal?
+        switch action {
+        case .reply(let text): refusal = await yard.reply(to: session.id, text: text)
+        case .decide(let decision, let request, let seal): refusal = await yard.decide(session.id, requestId: request, seal: seal, decision)
+        }
+        if let refusal { tell(refusal.unsure ? "Not confirmed" : action.failure, refusal.text, info) }
+    }
+
+    private func tell(_ title: String, _ body: String, _ info: [AnyHashable: Any]) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = .default
+        content.userInfo = info
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+    }
+
+    func openFromNotification(_ info: [AnyHashable: Any]) {
+        guard let yard, let hash = alertHash(info) else { return }
         cancelPendingNotification()
         showNew = false
         showSettings = false
         showConnect = false
+        showConnectors = false
         automationForm = nil
         agentForm = nil
         workspace = nil
@@ -385,6 +461,7 @@ final class AppModel {
         guard pendingNotification != nil else { return }
         selection = nil
         yard.resume()
+        if yard.light, yard.link == .online { Task { await yard.loadArchived() } }
         notificationTimeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(20)) } catch { return }
             guard let self, self.pendingNotification == hash else { return }
@@ -400,8 +477,7 @@ final class AppModel {
     }
 
     private func openPendingNotification() {
-        guard let hash = pendingNotification, let yard,
-              let session = yard.sessions.values.first(where: { Self.sessionHash($0.id) == hash }) else { return }
+        guard let hash = pendingNotification, let yard, let session = session(hashed: hash) else { return }
         cancelPendingNotification()
         if session.automation != nil { homeTab = .automations }
         else if session.agent != nil || yard.agentOf(session) != nil { homeTab = .mates }

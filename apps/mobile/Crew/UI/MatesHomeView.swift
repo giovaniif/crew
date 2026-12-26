@@ -85,9 +85,8 @@ struct MatesHomeView: View {
         Button("New session", systemImage: "square.and.pencil") { app.showNew = true }
             .accessibilityIdentifier("new-session")
         Button("Automations", systemImage: "clock.arrow.2.circlepath") { open(.automations) }
-        if let url = slackConnectorsURL(yard.host) {
-            Link(destination: url) { Label("Connectors", systemImage: "powerplug") }
-        }
+        Button("Connectors", systemImage: "powerplug") { app.openConnectors() }
+            .accessibilityIdentifier("open-connectors")
         Button("Settings", systemImage: "gearshape") { app.showSettings = true }
     }
 
@@ -161,13 +160,13 @@ struct MatesHomeView: View {
         @Bindable var app = app
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let sessions = yard.sessionTabSessions.filter { search.isEmpty || FeedItem.session($0).matches(search) }
-        let archived = search.isEmpty ? [] : yard.homeSessions
-            .filter { $0.archived && FeedItem.session($0).matches(search) }
-            .sorted { $0.updatedAt > $1.updatedAt }
+        let archived = search.isEmpty ? [] : yard.feed.archived.filter { FeedItem.session($0).matches(search) }
+        let looking = !search.isEmpty && yard.light && !yard.archivedLoaded && !yard.archivedFailed && yard.archivedCount > 0 && yard.link == .online
+        let missing = !search.isEmpty && yard.archivedFailed
         return List(selection: $app.selection) {
             title("Sessions")
             offlineRow
-            if sessions.isEmpty && archived.isEmpty {
+            if sessions.isEmpty && archived.isEmpty && !looking && !missing {
                 ContentUnavailableView(
                     search.isEmpty ? "No sessions" : "No sessions found",
                     systemImage: "bubble.left.and.bubble.right",
@@ -175,6 +174,21 @@ struct MatesHomeView: View {
                     .listRowSeparator(.hidden)
             }
             ForEach(sessions) { session in sessionRow(session) }
+            if looking {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Searching \(yard.archivedCount) archived…").foregroundStyle(.secondary)
+                }
+                .listRowSeparator(.hidden)
+            }
+            if missing {
+                HStack {
+                    Text("Some archived sessions didn’t load.").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Try again") { Task { await yard.loadArchived() } }
+                }
+                .listRowSeparator(.hidden)
+            }
             if !archived.isEmpty {
                 section("Archived")
                 ForEach(archived) { session in sessionRow(session) }
@@ -183,6 +197,7 @@ struct MatesHomeView: View {
         .listStyle(.plain)
         .contentMargins(.bottom, 100, for: .scrollContent)
         .refreshable { yard.refresh() }
+        .task(id: looking) { if looking { await yard.loadArchived() } }
     }
 
     @ViewBuilder private var offlineRow: some View {

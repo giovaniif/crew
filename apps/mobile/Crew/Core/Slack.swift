@@ -185,7 +185,13 @@ struct SlackState: Equatable {
         var sync: SlackSync?
     }
 
-    var view: JSON = .null
+    var view: JSON = .null {
+        didSet {
+            let pairs = view["places"].list.compactMap { place in place["sessionId"].string.flatMap { id in place["agentId"].string.map { (id, $0) } } }
+            agentBySession = Dictionary(pairs, uniquingKeysWith: { first, _ in first })
+        }
+    }
+    private(set) var agentBySession: [String: String] = [:]
     var sides: [String: Side] = [:]
     var pages: [String: SlackPage] = [:]
     var from: String?

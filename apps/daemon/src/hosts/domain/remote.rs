@@ -18,9 +18,21 @@ pub fn check_destination(dest: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn remember_label(labels: &mut HashMap<String, (String, Option<String>)>, session: &Value) {
+pub struct Label {
+    pub title: String,
+    pub agent: Option<String>,
+    pub for_owner: bool,
+}
+
+pub fn remember_label(labels: &mut HashMap<String, Label>, session: &Value, for_somebody_else: impl Fn(&Value) -> bool) {
     if let Some(id) = session["id"].as_str() {
-        labels.insert(id.into(), (crate::shared::text::line(session["title"].as_str().unwrap_or(""), 70), session["agent"].as_str().map(str::to_owned)));
+        let answers_others = session["answering"].as_array().is_some_and(|all| all.iter().any(for_somebody_else));
+        let label = Label {
+            title: crate::shared::text::line(session["title"].as_str().unwrap_or(""), 70),
+            agent: session["agent"].as_str().map(str::to_owned),
+            for_owner: !session["automation"].is_string() && !answers_others,
+        };
+        labels.insert(id.into(), label);
     }
 }
 

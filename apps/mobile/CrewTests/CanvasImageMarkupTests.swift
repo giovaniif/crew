@@ -31,7 +31,8 @@ final class CanvasImageMarkupTests: XCTestCase {
         let transport = FakeTransport()
         let yard = Yard(host: URL(string: "https://yard.test")!, transport: transport)
         yard.start()
-        transport.say(["op": "snapshot", "sessions": [["id": "hub~s", "engine": "codex", "host": "hub"]]])
+        transport.say(["op": "snapshot", "hosts": [["id": "hub", "name": "hub", "status": "connected"]],
+                       "sessions": [["id": "hub~s", "engine": "codex", "host": "hub"]]])
 
         let png = Data([137, 80, 78, 71])
         async let sent = yard.sendImageMarkup(png, imageName: "before.jpg", sessionId: "hub~s")

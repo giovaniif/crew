@@ -691,7 +691,7 @@ dependencies = [
 
 [[package]]
 name = "crew"
-version = "0.36.11"
+version = "0.37.0"
 dependencies = [
  "serde_json",
  "tauri",
@@ -6008,12 +6008,13 @@ dependencies = [
 
 [[package]]
 name = "yardd"
-version = "0.36.11"
+version = "0.37.0"
 dependencies = [
  "anyhow",
  "axum",
  "base64 0.22.1",
  "chrono",
+ "flate2",
  "futures-util",
  "hyper",
  "hyper-util",

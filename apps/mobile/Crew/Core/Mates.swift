@@ -88,20 +88,12 @@ extension Yard {
     func mateEntries(now: Double = Date.now.timeIntervalSince1970 * 1000) -> [MateEntry] {
         agents.map { agent in
             let chat = agent.chat.flatMap { sessions[$0] }
-            let offline = agent.host != "local" && !isOnline(agent.host)
+            let offline = agent.host != "local" && !isAttached(agent.host)
             let status = AgentStatus(agent, chat: chat, now: now, offline: offline ? hostLabel(agent.host) : nil)
             return MateEntry(agent: agent, chat: chat, status: status, mood: MateEntry.mood(agent, chat: chat, offline: offline))
         }
     }
 
-    var sessionsNeedingYou: [SessionMeta] {
-        homeSessions.filter { !$0.archived && $0.wantsOwner }.sorted { $0.updatedAt > $1.updatedAt }
-    }
-
-    var sessionTabSessions: [SessionMeta] {
-        homeSessions.filter { !$0.archived }.sorted { left, right in
-            if left.pinned != right.pinned { return left.pinned }
-            return left.updatedAt > right.updatedAt
-        }
-    }
+    var sessionsNeedingYou: [SessionMeta] { feed.needing }
+    var sessionTabSessions: [SessionMeta] { feed.active }
 }

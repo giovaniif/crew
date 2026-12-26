@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::State;
+use axum::extract::{RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use futures_util::{SinkExt, StreamExt};
@@ -17,8 +17,9 @@ use crate::platform::web_origins::origin_ok;
 use crate::sessions::{check_service_tier, create_session, delete_session, PERMISSIONS, SESSION_TITLE_LIMIT};
 use crate::shared::fields::{account_field, str_field};
 use crate::shared::replies::error_value;
+use crate::transport::light::Light;
 
-pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, State(app): State<Arc<App>>) -> Response {
+pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, RawQuery(query): RawQuery, State(app): State<Arc<App>>) -> Response {
     let origin = headers.get("origin").and_then(|v| v.to_str().ok()).unwrap_or("none");
     if !origin_ok(&headers, app.port) {
         eprintln!("yardd: refused client, origin {origin}");
@@ -27,16 +28,17 @@ pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, State(app): State
     let agent = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("none");
     eprintln!("yardd: client connected, origin {origin}, agent {agent}");
     let browser = headers.contains_key("origin");
+    let light = query.is_some_and(|q| q.split('&').any(|part| part == "light=1")).then(Light::default);
     ws.max_message_size(crate::sessions::attachments::WS_MAX_MESSAGE)
         .max_frame_size(crate::sessions::attachments::WS_MAX_MESSAGE)
-        .on_upgrade(move |socket| client(socket, app, browser))
+        .on_upgrade(move |socket| client(socket, app, browser, light))
 }
 
-async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
+async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut light: Option<Light>) {
     let (mut sink, mut stream) = socket.split();
     let mut rx = app.tx.subscribe();
     let (direct, mut direct_rx) = mpsc::unbounded_channel::<String>();
-    if sink.send(Message::Text(app.snapshot().to_string())).await.is_err() {
+    if sink.send(first_frame(&app, light.as_ref())).await.is_err() {
         return;
     }
     let mut pipes: HashMap<String, crate::hosts::remote::Pipe> = HashMap::new();
@@ -62,8 +64,11 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
         let direct = direct.clone();
         tokio::spawn(async move {
             while let Some(msg) = ordered_rx.recv().await {
-                if let Err(e) = in_order(&app, &direct, &msg) {
-                    let _ = direct.send(error_reply(&msg, &e));
+                match in_order(&app, &direct, &msg) {
+                    Ok(()) => took(&direct, &msg),
+                    Err(e) => {
+                        let _ = direct.send(error_reply(&msg, &e));
+                    }
                 }
             }
         });
@@ -75,15 +80,22 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
         tokio::select! {
             msg = rx.recv() => match msg {
                 Ok(text) => {
-                    if sink.send(Message::Text(text)).await.is_err() { break; }
+                    let Some(frame) = frame(light.as_mut(), text) else { continue };
+                    if sink.send(frame).await.is_err() { break; }
                 }
                 Err(broadcast::error::RecvError::Lagged(_)) => {
-                    if sink.send(Message::Text(app.snapshot().to_string())).await.is_err() { break; }
+                    if sink.send(first_frame(&app, light.as_ref())).await.is_err() { break; }
                 }
                 Err(broadcast::error::RecvError::Closed) => break,
             },
             Some(text) = direct_rx.recv() => {
-                if sink.send(Message::Text(text)).await.is_err() { break; }
+                if let Some(push) = app.mobile.push.as_ref().filter(|_| phone.is_some()) {
+                    if let Some(sid) = created_session(&text) {
+                        push.asked(&sid, true);
+                    }
+                }
+                let Some(frame) = frame(light.as_mut(), text) else { continue };
+                if sink.send(frame).await.is_err() { break; }
             }
             Ok(()) = host_ids.changed() => {
                 let ids = host_ids.borrow_and_update().clone();
@@ -96,6 +108,12 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
                         continue;
                     }
+                    if let Some(light) = &mut light {
+                        light.heard(&msg);
+                        if msg["op"] == "session.unfollow" {
+                            continue;
+                        }
+                    }
                     if msg["op"] == "mobile.push" {
                         let enabled = app.mobile.push.as_ref().filter(|_| phone.is_some())
                             .and_then(|push| push.register(&msg).ok());
@@ -105,6 +123,9 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                         };
                         let _ = direct.send(reply.to_string());
                         continue;
+                    }
+                    if let (Some(push), Some(sid), "session.send" | "session.steer" | "session.approve") = (&app.mobile.push, msg["sessionId"].as_str(), msg["op"].as_str().unwrap_or_default()) {
+                        push.asked(sid, phone.is_some());
                     }
                     let host = if crate::slack::is_access_approval(&msg) { crate::slack::approval_host(&app, &msg) } else { crate::hosts::remote::route(&msg) };
                     if let Some(host) = host.filter(|h| !crate::agents::moves_away(&msg, h)) {
@@ -143,8 +164,11 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
                     let app = app.clone();
                     let direct = direct.clone();
                     tokio::spawn(async move {
-                        if let Err(e) = handle(&app, &direct, &msg).await {
-                            let _ = direct.send(error_reply(&msg, &e));
+                        match handle(&app, &direct, &msg).await {
+                            Ok(()) => took(&direct, &msg),
+                            Err(e) => {
+                                let _ = direct.send(error_reply(&msg, &e));
+                            }
                         }
                     });
                 }
@@ -157,6 +181,34 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool) {
     if let Some(name) = phone {
         app.mobile.disconnected(&name);
         app.broadcast(json!({ "op": "mobile.status", "mobile": app.mobile.status() }));
+    }
+}
+
+fn took(direct: &mpsc::UnboundedSender<String>, msg: &Value) {
+    if msg["ref"].is_string() && matches!(msg["op"].as_str(), Some("session.send" | "session.steer" | "session.approve")) {
+        let _ = direct.send(json!({ "op": "session.took", "sessionId": msg["sessionId"], "ref": msg["ref"] }).to_string());
+    }
+}
+
+fn created_session(text: &str) -> Option<String> {
+    if text.len() > 4096 || !text.contains("\"op\":\"created\"") {
+        return None;
+    }
+    let msg: Value = serde_json::from_str(text).ok()?;
+    msg["sessionId"].as_str().filter(|_| msg["op"] == "created").map(str::to_string)
+}
+
+fn first_frame(app: &App, light: Option<&Light>) -> Message {
+    match light {
+        Some(light) => light.snapshot(app.snapshot()),
+        None => Message::Text(app.snapshot().to_string()),
+    }
+}
+
+fn frame(light: Option<&mut Light>, text: String) -> Option<Message> {
+    match light {
+        Some(light) => light.frame(text),
+        None => Some(Message::Text(text)),
     }
 }
 
@@ -188,7 +240,15 @@ fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
         .and_then(|id| app.agents.get(&id))
         .filter(|agent| agent.chat.as_deref() == Some(sid))
         .and_then(|agent| crate::slack::owner_dm_origin(app, &agent.id, text));
-    let next = crate::sessions::take_message(app, sid, text, &files, origin.as_ref())?;
+    let message = msg["message"].as_str().filter(|id| (16..=64).contains(&id.len()));
+    if message.is_some_and(|id| !app.first_seen(id)) {
+        return Ok(());
+    }
+    let next = crate::sessions::take_message(app, sid, text, &files, origin.as_ref()).inspect_err(|_| {
+        if let Some(id) = message {
+            app.forget_message(id);
+        }
+    })?;
     if !matches!(next, crate::sessions::Taken::Done) {
         let (app, sid) = (app.clone(), sid.to_string());
         tokio::spawn(async move { crate::sessions::follow_up(&app, &sid, next).await });
@@ -492,8 +552,24 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         }
         "session.open" => {
             let sid = str_field(msg, "sessionId")?;
-            let turns = msg["recentTurns"].as_u64().and_then(|n| usize::try_from(n).ok());
-            let _ = direct.send(app.recent_history(sid, turns).to_string());
+            let number = |key: &str| msg[key].as_u64().and_then(|n| usize::try_from(n).ok());
+            let turns = number("recentTurns");
+            let history = if msg["brief"] == true {
+                let ask = crate::sessions::history::Ask { turns: turns.unwrap_or(8), since: number("since"), before: number("before") };
+                app.brief_history(sid, ask, msg["epoch"].as_str())
+            } else {
+                app.recent_history(sid, turns)
+            };
+            let _ = direct.send(history.to_string());
+        }
+        "session.archived" => {
+            let _ = direct.send(json!({ "op": "session.archived", "ref": msg["ref"], "sessions": app.archived() }).to_string());
+        }
+        "tool.output" => {
+            let sid = str_field(msg, "sessionId")?;
+            let seq = msg["seq"].as_u64().and_then(|n| usize::try_from(n).ok());
+            let output = app.tool_output(sid, seq, str_field(msg, "itemId")?).context("this output is no longer here")?;
+            let _ = direct.send(json!({ "op": "tool.output", "ref": msg["ref"], "sessionId": sid, "output": output }).to_string());
         }
         op if IN_ORDER.contains(&op) => in_order(app, direct, msg)?,
         "session.interrupt" => {
@@ -519,6 +595,9 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let request_id = str_field(msg, "requestId")?;
             let decision = str_field(msg, "decision")?;
             let answers = answers_of(msg)?;
+            if msg["seal"].as_str().is_some_and(|seal| !app.asks(sid, request_id, seal)) {
+                bail!("That request is no longer waiting. Open the conversation to see what it asks now.");
+            }
             crate::sessions::approve(app, sid, request_id, decision, answers.as_ref()).await?;
         }
         "session.startNow" => {

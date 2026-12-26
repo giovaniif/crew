@@ -1,6 +1,6 @@
 [package]
 name = "yardd"
-version = "0.36.11"
+version = "0.37.0"
 edition = "2021"
 license = "Apache-2.0"
 
@@ -19,6 +19,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 ring = "0.17"
 rusqlite = { version = "0.32", features = ["bundled"] }
+flate2 = "1"
 futures-util = "0.3"
 jsonc-parser = { version = "0.34", features = ["cst"] }
 libc = "0.2"

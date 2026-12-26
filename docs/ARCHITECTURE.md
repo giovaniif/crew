@@ -62,15 +62,54 @@ states across live updates and reconnect snapshots for local alerts. When
 the user enables Background alerts on a hub with apns.json, the signed app registers
 with Apple and sends mobile.push after mobile.connected. The hub keeps tokens
 outside snapshots in push-devices.json. Its APNs worker observes local events
-and the persistent remote monitor, so a sleeping phone needs no socket.
+and the persistent remote monitor, so a sleeping phone needs no socket. See
+Phone alerts under Notifications for what an alert says.
 The app suppresses duplicate local alerts after registration and looks up the
 session hash in the selected host’s snapshots on tap. See docs/IOS_BUILDS.md.
 
-The phone sends `session.open` with `recentTurns` (initially eight, then eight
-more on request). A sliced history starts on a non-steering user message.
-`startSeq` is the original event index of its first event, so live events
-and edit acknowledgements keep their original sequence numbers. Without
-either field the full-history protocol still works.
+### What the phone is sent
+
+A phone is often on a slow link, so it opens `/ws?light=1` and yardd sends it
+less (`transport/light.rs`). A client that does not ask gets the full protocol,
+and a phone on an older yardd falls back to it (`snapshot.light` says which).
+
+- Frames of 1 KB or more arrive as binary raw DEFLATE; smaller ones stay text.
+- The snapshot leaves out `usage` and the archived sessions, except those of
+  mates and automations. `light.archived` counts the rest; `session.archived`
+  fetches them, when the archive or a search opens.
+- Events arrive only for a session the phone follows (`session.open` with
+  `follow: true`, until `session.unfollow`). Session status still arrives for all.
+- `session.open` with `brief: true` answers one page (`sessions/domain/history.rs`):
+  up to `recentTurns` whole turns, stopping at 384 KB (the newest turn always comes
+  whole, however big), streamed deltas folded into the message they became, tool
+  outputs cut at 1,000 bytes with `clipped: true`.
+  `tool.output { sessionId, seq, itemId }` returns a whole output when asked.
+- Every page carries `startSeq`, the index of its first event in the log, and
+  `epoch`, which changes when yardd restarts. The phone keeps its last pages on
+  disk (complete file protection, per host, removed with the host) and asks
+  for `since` and `epoch`: it gets only the newer events, or a fresh page when the
+  epoch is another one. `before` pages back.
+- `session.send`, `session.steer` and `session.approve` carrying a `ref` are
+  confirmed with `session.took`. The phone calls a message unsent only without that
+  confirmation, and `session.send` with a `message` id it has already had is
+  confirmed again but not delivered twice (the last 512 ids, forgotten on restart).
+- A remote host is slimmed the same way only when its own snapshot says
+  `light: true`: an older one could not send later what is left out now.
+
+Measured on one build with a synthetic database of 1,301 sessions (982
+archived), over a proxy that adds delay and limits the rate, median of five runs
+(2026-12-25). Both ask for eight turns; the light page may hold fewer:
+
+| Link | Step | Full | Light |
+|---|---|---|---|
+| 10 Mbit/s, 80 ms | Open the app | 0.86 s, 764 KB | 0.19 s, 31 KB |
+| | A busy conversation | 3.94 s, 4,245 KB | 0.22 s, 88 KB |
+| | The same one again | 3.95 s | 0.08 s, 1 KB |
+| 1.5 Mbit/s, 150 ms | Open the app | 4.45 s | 0.42 s |
+| | A busy conversation | 23.68 s | 0.72 s |
+| | The same one again | 23.69 s | 0.15 s |
+
+That is the wire only; drawing on a phone is not in it.
 
 ## Events
 
@@ -466,6 +505,9 @@ Scheduled work, built into yardd (`apps/daemon/src/automations/*/automations.rs`
 - The **Notifications** switch on the Settings page turns them on and off, kept per browser (`localStorage` `yard.notifications`). Turning it on asks the browser for permission; a refusal leaves it off and says why.
 - Browser: the Web Notifications API, one banner per session (`tag`). Desktop app: WKWebView has no `Notification`, so the UI calls the Tauri notification plugin through `window.__TAURI__` (`plugin:notification|notify`). The capability gives the loopback page only those calls (is-permission-granted, request-permission, notify, register/remove-listener), next to the folder dialog. A click is reported by the plugin's `actionPerformed` listener, with the session id attached as `extra`; if the listener cannot register, a window focus within 20 s of a banner counts as the click. No change to `tauri.conf.json` or the plist.
 - `notify { title, body?, sessionId?, url? }` is the way for an agent or script to reach the owner. yardd checks it (a title; `url` only http or https), clips the text, and broadcasts `{ op: "notify", ... }` to every connected window, which shows it under the same setting. A note that names no session shows even in a focused window. The sender gets `notify.sent { windows }`, the number of connected clients counting itself, so a caller can tell that nobody was there. `tools/verify/yv notify` sends it to the live yardd; an older yardd answers `unknown op`. A session on a remote host is routed to that host like any session op, and its `notify` comes back through the hub with the id prefixed.
+- **Phone alerts** (`notifications/domain/push.rs`). An alert says what happened: wants to run a command, wants to edit files, has a question, reply ready, couldn’t finish, stopped unexpectedly. How much more is each phone's choice (**Alerts show**): nothing else, the mate or session name (the default), or also the start of the reply, command, question or error. Apple relays whatever is shown, so the last is opt-in.
+  - A finished turn is told when it took at least a minute, or when the owner last wrote in that session from a phone. An automation's run and an answer to somebody else on Slack are told only when they fail or need him. A newer alert of a session replaces its older one.
+  - Reply works from a **Reply ready** or **Couldn’t finish** alert. Allow once and Deny appear only when the alert shows the whole command: at most 700 bytes and six lines, no control characters other than line breaks and tabs, and none that Unicode draws as nothing. Both need the phone unlocked. Engines reuse request ids after a restart, so the alert also carries a `seal`, a hash of the request id, its time and the command it showed, and `session.approve` with one refuses any other request. A remote host on an older yardd gets alerts without buttons. An alert without a network says that the answer did not go through.
 - Not covered: the real browser prompt and OS banner (the feature map replaces `window.Notification` with a recorder), and the desktop app, which cannot run in CI.
 
 ## Approvals
@@ -645,6 +687,7 @@ Both CLIs already load every MCP server their login and config give them: claude
 - **After a sign-in** yardd broadcasts `mcp.auth done`, lists again, and sends `mcp_reconnect` to every running Claude sidecar of that account, so the server works in open sessions without a restart. A Claude login of the account drops its connectors process (it holds the old login's list); removing the account does too.
 - **Adding one:** Available offers a catalog of remote OAuth servers no shown account has yet (Linear first, then Sentry, Datadog US1, PostHog, Notion, Atlassian, Vercel; each answered 401 with OAuth resource metadata on 2026-11-16), and "Your own server" takes any `https` address with a name for one account; either opens the new server's sign-in right after. Claude: `claude mcp add --transport http --scope user` with the account's `CLAUDE_CONFIG_DIR`; Codex: the app-server's `config/value/write` on `mcp_servers.<name>` and `config/mcpServer/reload` (`codex mcp add` goes on to wait for a browser sign-in, so it is not used). Remove does the reverse, for servers in the account's own config. yardd checks the name (a config key) and the address (plain `https`) before anything runs. After a Claude change the connectors process restarts and idle sessions get a fresh sidecar with their next message; a running turn keeps its servers. GitHub's MCP endpoint wants a token, not OAuth, so it is not in the catalog (`gh` covers PRs).
 - **Accounts:** an added Claude account is its own `CLAUDE_CONFIG_DIR`: it gets its own claude.ai org's connectors with its login, but not Default's plugins or `~/.claude.json` servers. The page says so, and Add connector puts what it needs in its own config. Copying Default's whole setup is not built.
+- **On the phone** (`apps/mobile/Crew/Core/Connectors.swift`, `ConnectorStore.swift`, `UI/ConnectorsView.swift`): the same services, accounts, sign-in, own server and removal, over the same `mcp.*` ops, with the grouping rules of `connectors.ts` ported; change both together. A Claude or Codex sign-in that ends on the host's own `localhost` cannot load on a phone, so the owner pastes that address back. A service's page switches it on or off per mate and automation. `connector_request` shows as a card in the conversation. Slack apps still open the web page.
 - For Claude and Codex yardd never sees a token: both CLIs run their own OAuth and keep the tokens where they always do. The connectors below are the exception, by the owner's decision.
 - **Held by Crew (ACP engines).** OpenCode, Grok and Gemini have no connector sign-in yardd can drive, so yardd holds connectors itself: one set per host, shared by every ACP engine and account. `apps/daemon/src/connectors/*/held.rs`.
   - **Ops:** the same `mcp.*` ops with the pseudo-engine `crew` (account ignored, answered as `default`), routed to a host like the others. Rows carry `source: "crew"`. `mcp::handle` refuses any engine that is not `claude`, `codex` or `crew`.

@@ -95,10 +95,10 @@ struct NewSessionView: View {
                             withAnimation(.snappy) { engineRaw = e.rawValue }
                         } label: {
                             HStack(spacing: 8) {
-                                EngineBadge(engine: e, size: 24)
+                                EngineMark(engine: e, size: 18)
                                 Text(e.name).font(.subheadline.weight(.semibold))
                             }
-                            .padding(.leading, 6)
+                            .padding(.leading, 10)
                             .padding(.trailing, 14)
                             .padding(.vertical, 6)
                         }

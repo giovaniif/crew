@@ -224,6 +224,10 @@ impl Daemon {
         Client::connect(&self.url()).await
     }
 
+    pub async fn phone(&self) -> Client {
+        Client::connect(&format!("{}?light=1", self.url())).await
+    }
+
     pub fn stop(mut self) {
         let keeper = keeper_pid(&self.data);
         let kids = children(self.pid());
@@ -383,6 +387,7 @@ impl Client {
                 Ok(None) => panic!("socket closed while waiting for {what}"),
                 Ok(Some(Err(e))) => panic!("socket error while waiting for {what}: {e}"),
                 Ok(Some(Ok(Message::Text(text)))) => self.log.push(serde_json::from_str(&text).expect("yardd sent invalid JSON")),
+                Ok(Some(Ok(Message::Binary(packed)))) => self.log.push(unpack(&packed)),
                 Ok(Some(Ok(_))) => {}
             }
         }
@@ -391,8 +396,10 @@ impl Client {
     pub async fn drain_for(&mut self, d: Duration) {
         let deadline = tokio::time::Instant::now() + d;
         while let Ok(Some(Ok(msg))) = tokio::time::timeout_at(deadline, self.ws.next()).await {
-            if let Message::Text(text) = msg {
-                self.log.push(serde_json::from_str(&text).unwrap());
+            match msg {
+                Message::Text(text) => self.log.push(serde_json::from_str(&text).unwrap()),
+                Message::Binary(packed) => self.log.push(unpack(&packed)),
+                _ => {}
             }
         }
     }
@@ -559,6 +566,12 @@ impl Client {
         let what = format!("history of {sid}");
         self.wait_after(from, &what, |m| m["op"] == "history" && m["sessionId"] == sid).await["events"].as_array().unwrap().clone()
     }
+}
+
+fn unpack(packed: &[u8]) -> Value {
+    let mut text = String::new();
+    flate2::read::DeflateDecoder::new(packed).read_to_string(&mut text).expect("yardd packed a message badly");
+    serde_json::from_str(&text).expect("yardd sent invalid JSON")
 }
 
 pub fn is_event(m: &Value, sid: &str) -> bool {

@@ -21,6 +21,14 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
 
+## 0.37.0 (2026-12-26)
+
+- The iPhone app opens at once. It shows the conversations it already has, then gets only what is new, so a long remote session takes under a second instead of many. Archived sessions and long outputs load when you ask for them. Update both the host and the app: with an older host, the app loads as before.
+- A message you write without a connection waits and goes out when the phone is back. Each one is confirmed, and a retry is not delivered twice.
+- **Connectors** on iPhone, under **⋯**: connect, retry, add your own server, remove, and choose which mates and automations may use each one.
+- Phone alerts say what happened: wants to run a command, has a question, reply ready, couldn't finish. A finished turn alerts only when it took over a minute or you last wrote in it from the phone. You can reply from the alert, and allow a command when the alert shows all of it. **Alerts show** in Settings sets how much goes through Apple; by default, the mate or session name.
+- Sessions on iPhone show each engine's own logo, with a badge for working, needs you or failed.
+
 ## 0.36.11 (2026-12-25)
 
 - Read-only mate turns, such as watched Slack alerts, no longer ask you to approve connector lookups. A connector tool its server marks read-only, for example Datadog log, span and trace searches, runs without a prompt. Writes, deletes and unmarked tools still ask.

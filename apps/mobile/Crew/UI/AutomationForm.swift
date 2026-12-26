@@ -23,6 +23,7 @@ struct AutomationFormView: View {
     @State private var skip: Bool
     @State private var fiveHour: String
     @State private var week: String
+    @State private var mcp: [String]?
     @State private var saving = false
     @State private var problem: String?
     @State private var confirmDelete = false
@@ -40,6 +41,7 @@ struct AutomationFormView: View {
         let models = yard.modelsOn(host)
         _choice = State(initialValue: a.map { RunChoice(engine: $0.engine, model: $0.model, effort: $0.effort) } ?? .resolve(.claude, model: "", effort: "", models: models))
         _permission = State(initialValue: a?.permission ?? .ask)
+        _mcp = State(initialValue: a == nil ? [] : a?.mcp)
         let s = a?.schedule ?? .daily(time: "09:00")
         _kind = State(initialValue: s.kind)
         var every = 1, hours = true, time = "09:00", day = 1
@@ -131,6 +133,7 @@ struct AutomationFormView: View {
                 } footer: {
                     Text("Each Git run gets a fresh worktree from \(base.isEmpty ? "the default branch" : base), fetched first. Other folders run in place, one at a time.")
                 }
+                ConnectorPicker(yard: yard, host: host, engine: choice.engine, account: account, picked: $mcp)
                 scheduleSection
                 Section {
                     Toggle("While the previous run is still going", isOn: $skip)
@@ -182,6 +185,8 @@ struct AutomationFormView: View {
             }
         }
     }
+
+    private var account: String { existing.flatMap { $0.engine == choice.engine ? $0.account : nil } ?? "default" }
 
     private var scheduleSection: some View {
         Section {
@@ -281,10 +286,9 @@ struct AutomationFormView: View {
             "maxFiveHour": caps.fiveHour ? percent(fiveHour) : .null,
             "maxWeek": caps.week ? percent(week) : .null,
         ]
+        if mcp != existing?.mcp, let mcp { a["mcp"] = JSON(mcp) }
         if let existing {
             a["id"] = .string(existing.id)
-        } else {
-            a["mcp"] = []
         }
         saving = true
         problem = nil
