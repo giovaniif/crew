@@ -279,20 +279,18 @@ struct ServiceView: View {
             Section {
                 ForEach(agents) { agent in
                     let names = names(service, agent.engine, agent.account)
-                    toggle(agent.id, names, on: names.contains { ConnectorRules.isOn(agent.mcp, $0) }) {
+                    toggle(agent.id, agent.name, names, on: names.contains { ConnectorRules.isOn(agent.mcp, $0) }) {
                         await yard.setConnector(names, on: $0, for: agent)
-                    } label: {
+                    } icon: {
                         AgentAvatar(id: agent.id, color: agent.color, face: agent.face, size: 28)
-                        Text(agent.name)
                     }
                 }
                 ForEach(automations) { automation in
                     let names = names(service, automation.engine, automation.account)
-                    toggle(automation.id, names, on: names.contains { ConnectorRules.isOn(automation.mcp, $0) }) {
+                    toggle(automation.id, automation.name, names, on: names.contains { ConnectorRules.isOn(automation.mcp, $0) }) {
                         await yard.setConnector(names, on: $0, for: automation, host: host)
-                    } label: {
+                    } icon: {
                         Image(systemName: "clock.arrow.2.circlepath").foregroundStyle(.secondary).frame(width: 28)
-                        Text(automation.name)
                     }
                 }
             } header: {
@@ -308,8 +306,8 @@ struct ServiceView: View {
         return service.entries.filter { $0.account.id == id }.map(\.server.name)
     }
 
-    private func toggle<Label: View>(_ id: String, _ names: [String], on: Bool, set: @escaping (Bool) async -> String?, @ViewBuilder label: () -> Label) -> some View {
-        let label = HStack(spacing: 12) { label() }
+    private func toggle<Icon: View>(_ id: String, _ name: String, _ names: [String], on: Bool, set: @escaping (Bool) async -> String?, @ViewBuilder icon: () -> Icon) -> some View {
+        let icon = icon()
         return Toggle(isOn: Binding(get: { on }, set: { value in
             saving = id
             Task {
@@ -317,9 +315,12 @@ struct ServiceView: View {
                 saving = nil
             }
         })) {
-            VStack(alignment: .leading, spacing: 2) {
-                label
-                if names.isEmpty { Text("Not on its account").font(.footnote).foregroundStyle(.secondary) }
+            HStack(spacing: 12) {
+                icon
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name)
+                    if names.isEmpty { Text("Not on its account").font(.footnote).foregroundStyle(.secondary) }
+                }
             }
         }
         .tint(.yardOk)
