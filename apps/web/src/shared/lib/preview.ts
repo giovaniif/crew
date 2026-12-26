@@ -9,4 +9,9 @@ export function previewHref(url: string | null | undefined, href: string): strin
   return url.replace("{port}", String(Number(m[2]))) + (rest.startsWith("/") ? rest : `/${rest}`);
 }
 
+export function opensItself(previews: Previews | null, port: number): boolean {
+  const tunnel = previews?.ports.find((p) => p.port === port);
+  return !!tunnel && !tunnel.closed && (tunnel.open || tunnel.running);
+}
+
 export const tunnelsOf = (previews: Previews | null): Tunnel[] => (previews?.ports ?? []).filter((p) => p.running || p.open);

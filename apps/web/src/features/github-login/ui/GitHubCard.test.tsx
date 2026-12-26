@@ -23,7 +23,7 @@ test("its words are found in any order, like every other service's", () => {
 });
 
 test("the card says the account, or offers to connect", () => {
-  const card = (state: State) => renderToStaticMarkup(<GitHubCard state={state} actions={{} as Actions} host="local" />);
+  const card = (state: State) => renderToStaticMarkup(<GitHubCard state={state} actions={{} as Actions} host="local" onOpen={() => {}} />);
   expect(card(github(true))).toContain("octo");
   expect(card(github(false))).toContain("Connect GitHub");
 });

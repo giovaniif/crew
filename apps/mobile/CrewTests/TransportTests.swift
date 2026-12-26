@@ -13,4 +13,13 @@ final class TransportTests: XCTestCase {
     func testAnythingElseIsIgnored() {
         XCTAssertNil(WebSocketTransport.unpack(Data([1, 2, 3])))
     }
+
+    func testASignInPageInPlaceOfTheSocketIsLookedInto() {
+        XCTAssertEqual(WebSocketTransport.meaning(of: 200), .refused(200))
+        XCTAssertEqual(WebSocketTransport.meaning(of: 403), .refused(403))
+        XCTAssertEqual(WebSocketTransport.meaning(of: 302), .signInEnded)
+        for dropped in [nil, 101, 502] as [Int?] {
+            XCTAssertEqual(WebSocketTransport.meaning(of: dropped), .dropped)
+        }
+    }
 }

@@ -32,7 +32,7 @@ export {
 } from "./mobile";
 export { leave } from "./motion";
 export { plainLine } from "./plainLine";
-export { previewHref, tunnelsOf } from "./preview";
+export { opensItself, previewHref, tunnelsOf } from "./preview";
 export { reserveScrollbars } from "./scrollbars";
 export { capitalize, gb, pct, tilde } from "./text";
 export { duration, hourOf } from "./time";

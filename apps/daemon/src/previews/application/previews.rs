@@ -13,7 +13,7 @@ use crate::app::App;
 use crate::previews::domain::address::{local_path, unescape};
 use crate::previews::infra::listening::{listening, sockets, speaks_http, Listening, Owners};
 use crate::previews::infra::previews::{COOKIE_FOR, OPEN};
-use crate::previews::infra::proxy::forward;
+use crate::previews::infra::proxy::{forward, from_another_site};
 use crate::shared::private_ids::internal;
 
 const SCAN_EVERY: Duration = Duration::from_secs(3);
@@ -22,17 +22,23 @@ pub async fn start(app: &Arc<App>, binds: &[IpAddr]) {
     if app.previews.names.is_none() {
         return;
     }
-    let router = Router::new().fallback(serve).with_state(app.clone());
+    let mut listeners = Vec::new();
     for ip in binds {
         let addr = SocketAddr::new(*ip, app.previews.own[1]);
         match tokio::net::TcpListener::bind(addr).await {
-            Ok(listener) => {
-                eprintln!("yardd: dev servers on http://{addr}");
-                let router = router.clone();
-                tokio::spawn(async move { axum::serve(listener, router).await });
+            Ok(listener) => listeners.push((addr, listener)),
+            Err(e) => {
+                eprintln!("yardd: dev servers cannot be served on {addr}: {e}; previews are off");
+                app.previews.turn_off();
+                return;
             }
-            Err(e) => eprintln!("yardd: dev servers cannot be served on {addr}: {e}"),
         }
+    }
+    let router = Router::new().fallback(serve).with_state(app.clone());
+    for (addr, listener) in listeners {
+        eprintln!("yardd: dev servers on http://{addr}");
+        let router = router.clone();
+        tokio::spawn(async move { axum::serve(listener, router).await });
     }
     tokio::spawn(watch(app.clone()));
 }
@@ -65,6 +71,9 @@ async fn serve(State(app): State<Arc<App>>, req: Request) -> Response {
     let Some(port) = names.port(host).filter(|p| previews.allowed(*p)) else {
         return page(StatusCode::NOT_FOUND, "Nothing here", "This address is not a dev server's.", false);
     };
+    if from_another_site(req.headers(), &names.origin(port)) {
+        return (StatusCode::FORBIDDEN, "Another page may not use this dev server").into_response();
+    }
     let path = req.uri().path_and_query().map_or("/", |p| p.as_str()).to_string();
 
     if req.uri().path() == OPEN {
@@ -94,7 +103,7 @@ async fn serve(State(app): State<Arc<App>>, req: Request) -> Response {
     if !previews.signed_in(req.headers(), names.cookie(), port) {
         return (StatusCode::UNAUTHORIZED, "This dev server was closed").into_response();
     }
-    match forward(req, names, port, &path, cut).await {
+    match forward(req, names, port, &path, previews.pass_authorization, cut).await {
         Ok(res) => res,
         Err(_) => page(StatusCode::BAD_GATEWAY, &format!("Nothing is running on port {port}"), "This page opens by itself once the dev server answers.", true),
     }

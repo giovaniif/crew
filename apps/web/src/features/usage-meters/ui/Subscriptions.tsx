@@ -1,7 +1,7 @@
 import { DEFAULT_ACCOUNT, formatReset, noLimitsNote, percentText, resetGroups, resetText, signsOut } from "@/entities/engine";
 import type { Engine } from "@/shared/api";
 import { ConfirmButton } from "@/shared/ui";
-import { accountOn, day, isConnected, type Row, resetWord, type SubscriptionSource, subscriptionRows } from "../lib/rows";
+import { accountOn, day, type Row, resetWord, type SubscriptionSource, subscriptionRows } from "../lib/rows";
 import { useNow } from "../model/useNow";
 import { Bar } from "./Bar";
 
@@ -61,7 +61,7 @@ function AccountActions({ row, source, onSignOut, onRemove }: { row: Row; source
 
 export function Subscriptions({ sources, onManage, onSignIn, onSignOut, onRemove }: Props) {
   const now = useNow();
-  const rows = subscriptionRows(sources, now).filter(isConnected);
+  const rows = subscriptionRows(sources, now);
   const signIn = (row: Row) => {
     const source = row.hosts.find((s) => s.host === row.host);
     const account = source && accountOn(row, source);

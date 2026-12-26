@@ -1235,7 +1235,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .group-head .group-rename { height: 28px; font-family: inherit; font-size: 13px; }
 .sidebar-create .btn-icon { position: relative; }
 .sidebar-create .btn-icon .dot { position: absolute; top: 4px; right: 4px; }
-.row-menu-note { padding: 4px 8px 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.row-menu-note { padding: 4px 8px 6px; color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 
 .quote-reply { position: fixed; z-index: 40; display: flex; align-items: center; gap: 6px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12); transform: translate(-50%, calc(-100% - 6px)); }
 .quote-reply.below { transform: translate(-50%, 6px); }
@@ -1986,6 +1986,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 .host-inspector .account-add { margin: 12px 0 0; border: 0; padding: 0; }
 .focused-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 36px 16px; text-align: center; }
 .focused-empty strong { font-weight: 500; }
+.preview-why { max-width: 460px; line-height: 1.5; overflow-wrap: anywhere; }
 .focused-session-row { height: auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(100px, .35fr) 80px; gap: 16px; align-items: center; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: left; }
 .focused-session-row { margin-left: 0; border-radius: 0; }
 .focused-session-row:hover { background: var(--side); }
@@ -2988,7 +2989,7 @@ button.rv-st:hover { background: var(--side); }
 .btn-icon[aria-haspopup][aria-expanded="true"] { background: var(--fill); color: var(--ink); }
 .menu-item.danger { color: var(--bad-ink); }
 .delete-ask { display: flex; flex-direction: column; gap: 2px; }
-.delete-ask p { padding: 4px 10px 6px; }
+.delete-ask p { padding: 4px 10px 6px; overflow-wrap: anywhere; }
 .menu-item.menu-narrow { display: none; }
 .settings-nav-item { display: flex; align-items: center; gap: 9px; }
 .settings-nav-item svg { flex: none; }

@@ -95,7 +95,9 @@ jobs:
 
   publish:
     needs: [check, ci, macos, windows, linux]
-    if: needs.check.outputs.publish == 'true'
+    if: >-
+      !cancelled() && needs.check.outputs.publish == 'true' && needs.ci.result == 'success'
+      && needs.macos.result == 'success' && needs.linux.result == 'success'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -109,6 +111,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
+          WINDOWS: ${{ needs.windows.result }}
         run: |
           tag="v$VERSION"
           ls -l dist
@@ -119,19 +122,25 @@ jobs:
           mv "$dmg" dist/Crew.dmg
           section="$(awk -v v="$VERSION" '$0 ~ "^## " v "( |$)" { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md)"
           [ -f dist/Crew.app.tar.gz.sig ] || { echo "No signed update package; check TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
-          [ -f dist/Crew-Setup.exe.sig ] || { echo "No signed Windows installer; check TAURI_SIGNING_PRIVATE_KEY"; exit 1; }
+          setup=dist/Crew-Setup.exe
+          if [ "$WINDOWS" != success ] || [ ! -f "$setup" ] || [ ! -f "$setup.sig" ]; then
+            echo "::warning::Publishing without Windows: its job ended as $WINDOWS, or it left no signed installer"
+            rm -f "$setup" "$setup.sig"
+          fi
+          windows=()
+          [ ! -f "$setup" ] || windows=("$setup")
           jq -n --arg v "$VERSION" --arg sig "$(cat dist/Crew.app.tar.gz.sig)" \
             --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Crew.app.tar.gz" \
-            --arg winsig "$(cat dist/Crew-Setup.exe.sig)" \
+            --arg winsig "$(cat "$setup.sig" 2>/dev/null || true)" \
             --arg winurl "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/Crew-Setup.exe" \
             --arg notes "$section" \
             --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            '{version: $v, notes: $notes, pub_date: $date, platforms: {"darwin-aarch64": {signature: $sig, url: $url}, "windows-x86_64": {signature: $winsig, url: $winurl}}}' \
+            '{version: $v, notes: $notes, pub_date: $date, platforms: {"darwin-aarch64": {signature: $sig, url: $url}} + (if $winsig == "" then {} else {"windows-x86_64": {signature: $winsig, url: $winurl}} end)}' \
             > dist/latest.json
           cat dist/latest.json
           {
             printf '%s\n' "$section"
-            cat <<'EOF'
+            cat <<'EOF' | { if [ -f "$setup" ]; then cat; else grep -v '^- \*\*Windows'; fi; }
 
           ### Install
 
@@ -146,12 +155,12 @@ jobs:
           cat notes.md
           gh release create "$tag" --target "$GITHUB_SHA" --latest \
             --title "Crew $VERSION" --notes-file notes.md \
-            dist/Crew.dmg dist/Crew.app.tar.gz dist/Crew-Setup.exe dist/latest.json \
+            dist/Crew.dmg dist/Crew.app.tar.gz "${windows[@]}" dist/latest.json \
             dist/crew-linux-x64.tar.gz dist/crew-linux-arm64.tar.gz
 
   docker:
     needs: [check, publish]
-    if: needs.check.outputs.publish == 'true'
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     permissions:
       contents: read
       packages: write

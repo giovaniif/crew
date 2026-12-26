@@ -35,6 +35,13 @@ fn saved(app: &AppHandle) -> Saved {
     file(app).map(|f| place::load(&f)).unwrap_or_default()
 }
 
+pub fn server(app: &AppHandle) -> Option<Url> {
+    match saved(app).place {
+        Some(Place::Server(url)) => Some(url),
+        _ => None,
+    }
+}
+
 fn remember(app: &AppHandle, change: impl FnOnce(&mut Saved)) -> Result<(), String> {
     let file = file(app)?;
     let mut saved = place::load(&file);

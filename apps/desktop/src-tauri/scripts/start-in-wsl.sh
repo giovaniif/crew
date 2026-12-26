@@ -1,5 +1,8 @@
 port="$1"
 dest="$HOME/.local/share/switchyard"
+health="http://127.0.0.1:$port/health"
+answer="$(curl -fsS -m 3 "$health" 2>/dev/null || wget -qO- -T 3 "$health" 2>/dev/null || true)"
+case "$answer" in "yardd "*) exit 0 ;; esac
 [ -x "$dest/bin/yardd" ] || exit 3
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 systemctl --user start yardd.service 2>/dev/null && exit 0

@@ -34,8 +34,9 @@ import { AccountPicker, AgentRunPickers, agentSettings, EffortPicker, ModelPicke
 import { type ActivityActor, ActivityRow, LiveActivity } from "@/features/tool-activity";
 import { type Agent, type Attachment, hostOf, type Item, type SessionMeta } from "@/shared/api";
 import { WORKSPACE_NARROW } from "@/shared/config";
-import { hourOf, saveFile, tilde, tunnelsOf, useMedia, usePanelCollapsed } from "@/shared/lib";
+import { hourOf, saveFile, tilde, tunnelsOf, useEscape, useMedia, usePanelCollapsed } from "@/shared/lib";
 import { Cloud, HeaderMenu, HeaderMenuItem, Icon, MenuButton, PHONE, RIGHT_PANEL, SCREEN, STOP } from "@/shared/ui";
+import { leavesWorkspace } from "../lib/leavesWorkspace";
 import { useSlackNames } from "../model/useSlackNames";
 import { AgentBar } from "./AgentBar";
 import { AgentRequests } from "./AgentRequests";
@@ -85,6 +86,7 @@ export function SessionView({
     requestAnimationFrame(() => workspaceOpenButton.current?.focus({ preventScroll: true }));
   };
   useEffect(() => setWorkspace(false), [wide]);
+  useEscape(!wide && workspace, (e) => leavesWorkspace(e) && closeWorkspace());
   const thread = state.threads[meta.id];
   const items = thread?.items ?? [];
   const imageSession = useMemo(
@@ -503,6 +505,7 @@ export function SessionView({
                             )}
                             {online && (
                               <DeleteItems
+                                title={meta.title}
                                 worktree={!!(meta.branch && meta.repo)}
                                 onConfirm={(removeWorktree) => {
                                   close();

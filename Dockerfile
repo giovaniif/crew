@@ -30,7 +30,7 @@ COPY packages packages
 RUN cd packages/claude-sidecar && bun build --compile src/main.ts --outfile /out/yard-claude
 
 FROM node:24-${DEBIAN}-slim
-ARG CODEX_VERSION=0.164.0
+ARG CODEX_VERSION=0.180.0
 ARG CLAUDE_VERSION=2.1.325
 ARG PLAYWRIGHT_MCP_VERSION=0.0.88
 

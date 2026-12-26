@@ -92,6 +92,18 @@ async fn a_dev_server_opens_for_the_owner_only() {
     assert!(!seen.contains("crew-") && !seen.contains(cookie.split_once('=').unwrap().1), "{seen}");
     let moved = get(at, &host, "/old", &format!("Cookie: {cookie}\r\n")).await;
     assert_eq!(header(&moved, "location"), format!("http://{host}/new"));
+    let post = |more: &str| format!("Cookie: {cookie}\r\n{more}");
+    let neighbour = "Origin: http://crew-3000.example.com\r\nSec-Fetch-Site: same-site\r\nSec-Fetch-Mode: cors\r\n";
+    let image = "Sec-Fetch-Site: same-site\r\nSec-Fetch-Mode: no-cors\r\nSec-Fetch-Dest: image\r\n";
+    let frame = "Sec-Fetch-Site: same-site\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: iframe\r\n";
+    let socket = "Origin: http://crew-3000.example.com\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n";
+    for theirs in [neighbour, image, frame, socket] {
+        assert!(get(at, &host, "/a", &post(theirs)).await.starts_with("HTTP/1.1 403"), "{theirs}");
+    }
+    let visit =
+        "Sec-Fetch-Site: same-site\r\nSec-Fetch-Mode: navigate\r\nSec-Fetch-Dest: document\r\nAuthorization: Basic c2VjcmV0\r\nX-Auth-Request-User: me\r\n";
+    let seen = get(at, &host, "/a", &post(visit)).await;
+    assert!(seen.starts_with("HTTP/1.1 200") && !seen.to_lowercase().contains("auth"), "{seen}");
     let other = dev_server().await;
     assert!(get(at, &format!("crew-{other}.example.com"), "/", &format!("Cookie: {cookie}\r\n")).await.starts_with("HTTP/1.1 401"));
     let mut s = TcpStream::connect(("127.0.0.1", at)).await.unwrap();
@@ -149,6 +161,21 @@ async fn an_address_made_before_closing_no_longer_opens() {
 async fn without_a_page_to_let_visitors_in_there_are_no_dev_servers() {
     let sb = Sandbox::new("preview-off");
     let d = sb.start_with(&[("YARD_PREVIEW_URL", "http://crew-{port}.example.com")]);
+    let mut c = d.client().await;
+    let from = c.mark();
+    c.send(json!({ "op": "preview.open", "port": 5173 })).await;
+    assert!(c.wait_error(from, "preview.open").await.contains("no address for dev servers"));
+}
+
+#[tokio::test]
+async fn a_port_that_is_taken_turns_dev_servers_off() {
+    let sb = Sandbox::new("preview-taken");
+    let taken = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let d = sb.start_with(&[
+        ("YARD_PREVIEW_URL", "http://crew-{port}.example.com"),
+        ("YARD_PREVIEW_PORT", &taken.local_addr().unwrap().port().to_string()),
+        ("YARD_ALLOW_ORIGIN", "https://crew.example.com"),
+    ]);
     let mut c = d.client().await;
     let from = c.mark();
     c.send(json!({ "op": "preview.open", "port": 5173 })).await;

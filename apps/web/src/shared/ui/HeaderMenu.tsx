@@ -30,9 +30,23 @@ export function HeaderMenu({ label, children }: { label: string; children(close:
   );
 }
 
-export function HeaderMenuItem({ icon, className = "", onClick, children }: { icon: string; className?: string; onClick(): void; children: ReactNode }) {
+const focusOnce = (button: HTMLButtonElement | null) => button?.focus();
+
+export function HeaderMenuItem({
+  icon,
+  className = "",
+  focused,
+  onClick,
+  children,
+}: {
+  icon: string;
+  className?: string;
+  focused?: boolean;
+  onClick(): void;
+  children: ReactNode;
+}) {
   return (
-    <button type="button" className={`picker-item menu-item ${className}`} role="menuitem" onClick={onClick}>
+    <button type="button" ref={focused ? focusOnce : undefined} className={`picker-item menu-item ${className}`} role="menuitem" onClick={onClick}>
       <Icon d={icon} size={14} />
       {children}
     </button>

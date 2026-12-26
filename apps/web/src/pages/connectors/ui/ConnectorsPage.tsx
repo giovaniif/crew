@@ -20,7 +20,7 @@ import {
 } from "@/entities/connector";
 import { accountChoices, DEFAULT_ACCOUNT, ENGINE_NAME, loadHost } from "@/entities/engine";
 import { type Actions, accountsOn, hostName, hostOnline, mcpAuthKey, mcpKey, type State } from "@/entities/yard";
-import { GitHubCard, githubSection } from "@/features/github-login";
+import { GitHubCard, GitHubDialog, githubSection } from "@/features/github-login";
 import { type Engine, hostOf, type SessionMeta } from "@/shared/api";
 import { Icon, MenuButton, PLUS, REFRESH, SelectPicker } from "@/shared/ui";
 import type { Ask, Flow } from "../model/flow";
@@ -94,10 +94,12 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [githubOpen, setGithubOpen] = useState(false);
   const [flows, setFlows] = useState<Record<string, Flow>>({});
   useEffect(() => {
     setFlows({});
     setOpen(null);
+    setGithubOpen(false);
     setScope("all");
     setRecheck([]);
     setRefreshInventory(null);
@@ -247,7 +249,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
   const github = githubSection(state, host, query);
   const doublesGithub = (s: Service) => !!github && s.id === "github" && !flows[s.id] && !shown.some((a) => targetFor(s, a));
   const available = inSection("available").filter((s) => !doublesGithub(s));
-  const githubCard = <GitHubCard state={state} actions={actions} host={host} />;
+  const githubCard = <GitHubCard state={state} actions={actions} host={host} onOpen={() => setGithubOpen(true)} />;
   const page = availablePage(available);
   const opened = open ? services.find((s) => s.id === open) : undefined;
   return (
@@ -413,6 +415,7 @@ export function ConnectorsPage({ state, actions }: { state: State; actions: Acti
           onRecheck={() => setRecheck(serviceAccounts(opened).map(keyOf))}
         />
       )}
+      {githubOpen && <GitHubDialog key={host} state={state} actions={actions} host={host} onClose={() => setGithubOpen(false)} />}
       {adding && (
         <OwnServer
           accounts={shown.filter((a) => !a.signedOut)}

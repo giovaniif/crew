@@ -2,11 +2,13 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { State } from "@/entities/yard";
 import { screenUrl } from "@/shared/api";
 import { isPaste, keysyms, MODIFIERS } from "@/shared/lib";
+import { offText } from "../lib/offText";
 
 export function ComputerView({ state, title }: { state: State; title?: ReactNode }) {
   const [control, setControl] = useState(false);
   const [phase, setPhase] = useState<"connecting" | "on" | "off">("connecting");
   const [reason, setReason] = useState("");
+  const [hadControl, setHadControl] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [text, setText] = useState("");
   const screen = useRef<HTMLDivElement>(null);
@@ -20,6 +22,7 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
     if (!box) return;
     setPhase("connecting");
     let left = false;
+    let took = false;
     let rfb: any = null;
     let socket: WebSocket | null = null;
     const show = (RFB: any) => {
@@ -33,13 +36,16 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
       rfb.background = "transparent";
       rfb.addEventListener("connect", () => {
         setPhase("on");
+        took = control;
         if (control) rfb.focus();
       });
       rfb.addEventListener("securityfailure", (e: any) => !left && setReason(e.detail?.reason ?? ""));
       rfb.addEventListener("disconnect", () => {
+        rfb = null;
+        link.current = null;
         if (left) return;
+        setHadControl(took);
         setPhase("off");
-        setControl(false);
       });
     };
     import("@novnc/novnc")
@@ -76,11 +82,14 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
   }, [control]);
 
   const toggleControl = () => {
+    setReason("");
     setPhase("connecting");
     setControl(!control);
   };
   const retry = () => {
     setReason("");
+    setHadControl(false);
+    setControl(false);
     setAttempt((n) => n + 1);
   };
   return (
@@ -101,7 +110,7 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
       </header>
       {phase === "off" && (
         <div className="computer-problem">
-          <p>{reason || "The computer disconnected."}</p>
+          <p>{offText(reason, hadControl)}</p>
           {missing.length > 0 && <p className="muted small">Missing on the machine that runs Crew: {missing.join(", ")}. The Docker image has them all.</p>}
           <button type="button" className="btn" onClick={retry}>
             Try again

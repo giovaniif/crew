@@ -54,6 +54,7 @@ export function ConnectedCard({ service, accounts, onOpen }: CardProps) {
         </span>
         <span className="muted small">{[aboutText(service), on && whereText(service, accounts)].filter(Boolean).join(" · ")}</span>
       </span>
+      <AccountMarks service={service} accounts={accounts} />
       <span className={`cx-state cx-state-${on ? "ok" : "busy"}`}>
         <span className="sr-only">{on ? "Connected" : "Connecting"}</span>
       </span>

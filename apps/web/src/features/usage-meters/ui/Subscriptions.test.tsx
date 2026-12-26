@@ -17,10 +17,10 @@ describe("Subscriptions page", () => {
     expect(html).toContain("91% used");
   });
 
-  test("a signed-out default login is not listed: it is not a subscription the user has", () => {
+  test("a signed-out default login stays listed with its Sign in button", () => {
     const html = renderToStaticMarkup(<Subscriptions sources={[source(false)]} onManage={() => {}} />);
-    expect(html).not.toContain("Claude · Default");
-    expect(html).toContain("No subscriptions connected");
+    expect(html).toContain('aria-label="Sign in — Claude · Default"');
+    expect(html).not.toContain("% used");
   });
 
   test("an added account that needs sign-in offers Sign in, not its last usage, as the popover does", () => {

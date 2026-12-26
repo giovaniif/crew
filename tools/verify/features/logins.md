@@ -173,13 +173,12 @@ yv drive hosts --viewport desktop --steps '[{"click":"role:tab:Subscriptions"},{
 
 Viewports: both
 Subscriptions signs a login out after a second click, the default one too, and
-no longer lists it, as nothing there is connected; Hosts shows it as not
-logged in, with Log in. Signs back in at the end.
+keeps it listed with Sign in; Hosts shows it as not logged in, with Log in. Signs back in at the end.
 
 ```sh
 yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
 yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
-yv drive subscriptions --viewport desktop --steps '[{"click":"role:button:Sign out Claude · Default"},{"expect":"role:button:Sign out Claude · Default","text":"Click again to sign out"},{"wait":600},{"click":"role:button:Sign out Claude · Default"},{"expect":"role:region:Claude · Default","count":0},{"shot":"signed-out"},{"click":"role:button:Add or manage subscriptions"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"}]'
+yv drive subscriptions --viewport desktop --steps '[{"click":"role:button:Sign out Claude · Default"},{"expect":"role:button:Sign out Claude · Default","text":"Click again to sign out"},{"wait":600},{"click":"role:button:Sign out Claude · Default"},{"expect":"role:region:Claude · Default","text":"Sign in to see usage"},{"expect":"role:button:Sign in — Claude · Default"},{"shot":"signed-out"},{"click":"role:button:Add or manage subscriptions"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"}]'
 yv api '{"op":"login.start","engine":"claude"}' --wait '{"op":"login","state":"url"}'
 yv api '{"op":"login.code","engine":"claude","code":"good-code"}' --wait '{"op":"engines","engines":{"claude":{"loggedIn":true}}}' --timeout 20000
 yv drive hosts --viewport mobile --steps '[{"click":"role:tab:Subscriptions"},{"click":"role:button:Sign out Claude Code"},{"wait":600},{"click":"role:button:Sign out Claude Code"},{"expect":{"css":".engine-row","hasText":"Claude Code"},"text":"not logged in"},{"expect":"css:.github-row","count":0},{"shot":"signed-out"}]'

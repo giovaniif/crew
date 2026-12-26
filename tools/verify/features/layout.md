@@ -272,6 +272,27 @@ yv drive 'session:{{delete_ask}}' --viewport mobile --steps '[{"expect":"role:bu
 yv state --expect '{"sessions":[{"id":"{{delete_ask}}"}]}'
 ```
 
+### enter-twice-on-delete-keeps-it
+
+Viewports: both
+The ask names the session and puts the focus on Keep it, so pressing Enter
+twice on Delete… deletes nothing.
+
+```sh
+yv drive 'session:{{sid_edit}}' --steps '[{"click":"role:button:Session actions"},{"click":"role:menuitem:Delete…"},{"expect":"css:.delete-ask","text":"TEST-fix the greeting"},{"eval":"document.activeElement.textContent.trim()","equals":"Keep it"},{"shot":"keep-it"},{"press":"Enter"},{"expect":"role:menuitem:Delete…"}]'
+yv state --expect '{"sessions":[{"id":"{{sid_edit}}"}]}'
+```
+
+### escape-closes-the-workspace-over-the-conversation
+
+Viewports: mobile
+Where the workspace covers the conversation, Escape goes back to it. A
+terminal or a field with the focus keeps the key.
+
+```sh
+yv drive 'session:{{sid_edit}}' --viewport mobile --steps '[{"click":"role:button:Workspace"},{"expect":"css:.session.workspace-open"},{"wait":500},{"eval":"(() => { document.activeElement.blur(); return true; })()"},{"press":"Escape"},{"expect":"css:.session.workspace-open","count":0},{"expect":"label:Message"}]'
+```
+
 ### double-click-on-delete-only-asks
 
 A double click on Delete leaves the ask up and deletes nothing. The first

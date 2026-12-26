@@ -48,7 +48,13 @@ labels:
   - traefik.http.services.crew-preview.loadbalancer.server.port=47718
 ```
 
-The port then shows in the workspace's **Tunnels** tab (a mate with no project gets the workspace while it runs one), and `localhost` links in a conversation open it. Port 47718 has no other page, so it needs no sign-in of its own: a browser it does not know is sent to Crew's page, and **whatever protects that page protects the dev servers**. Any port from 1024 up opens by typing its address, except Crew's own.
+The port then shows in the workspace's **Tunnels** tab (a mate with no project gets the workspace while it runs one), and `localhost` links in a conversation open it. Port 47718 has no other page, so it needs no sign-in of its own: a browser it does not know is sent to Crew's page, and **whatever protects that page protects the dev servers**. Any port from 1024 up can be opened by typing its address, except Crew's own; when no session is running it, Crew asks before it sends anything there.
+
+Keep the dev servers away from your sign-in:
+
+- **Use a separate domain** for these names, not a neighbour of Crew's page. A sign-in proxy that sets its cookie for all of `example.com` makes your browser send it to `crew-5173.example.com` too, and so to whatever runs on that port.
+- Headers a sign-in proxy adds about you (`X-Forwarded-*`, `X-Auth-*`, `Remote-*`, `CF-*` and the like) and `Proxy-Authorization` never reach a dev server. `Authorization` does not either, since it may be your proxy's password; set `YARD_PREVIEW_AUTHORIZATION=pass` if your app needs it and your proxy does not use it.
+- One dev server's page may link to another, but may not call it, load its files or show it in a frame.
 
 A page that calls another port from the browser (`fetch("http://localhost:3000")`) still looks on your computer. Send those calls through the dev server's own proxy, such as Vite's `server.proxy`.
 

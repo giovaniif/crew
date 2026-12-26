@@ -9,7 +9,8 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **New folder…** in the folder picker creates a folder on the chosen host and picks it. Typing a name or path that does not exist offers to create it.
 - **iPhone: hosts behind a sign-in page.** The app shows the page, keeps you signed in, and asks again when the sign-in ends. A public host no longer needs Tailscale on the phone.
 - **A new layout.** The sidebar starts with your mates and sessions; Automations, Connectors, Computer and Settings sit at its foot, and search has a button. A session's or mate's title has its own line, with the branch, pull request and account under it, and **Delete**, **Edit mate** and Slack are in the **…** menu. Import is in the menu beside New session.
-- The bottom bar, Subscriptions and Connectors show only the subscriptions you are signed in to.
+- The Docker image has Codex 0.180.0, which offers GPT-6.3 Astra and GPT-6.2 Sol.
+- The bottom bar and Connectors show only the subscriptions you are signed in to. Subscriptions keeps a signed-out login, with its **Sign in** button.
 - Connected services are as small as the ones still to connect. GitHub's **Disconnect** and **Change account** are in its **…** menu.
 - A host's **Engine logins** are now called **Subscriptions**, and GitHub is only on Connectors.
 - Scrollbars are slim and their room is always kept, so pages no longer shift when one appears.

@@ -1,5 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::sync::Mutex;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Mutex,
+};
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, ensure, Context, Result};
@@ -10,7 +13,7 @@ use tokio::sync::broadcast;
 use crate::platform::keys::random_key;
 use crate::platform::web_origins::allowed_origins;
 use crate::previews::domain::address::{escape, local_path, Names};
-use crate::previews::infra::proxy::cookie_pairs;
+use crate::previews::infra::proxy::{cookie_pairs, cookie_value};
 
 pub const OPEN: &str = "/__crew/open";
 
@@ -34,6 +37,8 @@ pub struct Previews {
     pub(in crate::previews) names: Option<Names>,
     pub(in crate::previews) page: Option<String>,
     pub(in crate::previews) own: [u16; 2],
+    pub(in crate::previews) pass_authorization: bool,
+    served: AtomicBool,
     doors: Mutex<Doors>,
     pub(in crate::previews) found: Mutex<BTreeMap<u16, Vec<String>>>,
     pub(in crate::previews) cut: broadcast::Sender<u16>,
@@ -51,11 +56,30 @@ impl Previews {
             eprintln!("yardd: YARD_PREVIEW_URL needs YARD_ALLOW_ORIGIN, the page that lets visitors in; previews are off");
         }
         let names = names.filter(|_| page.is_some());
-        Previews { names, page, own: [port, own_port], doors: Default::default(), found: Default::default(), cut: broadcast::channel(16).0 }
+        let pass_authorization = std::env::var("YARD_PREVIEW_AUTHORIZATION").is_ok_and(|v| v.trim() == "pass");
+        let served = AtomicBool::new(true);
+        Previews {
+            names,
+            page,
+            own: [port, own_port],
+            pass_authorization,
+            served,
+            doors: Default::default(),
+            found: Default::default(),
+            cut: broadcast::channel(16).0,
+        }
+    }
+
+    pub(in crate::previews) fn turn_off(&self) {
+        self.served.store(false, Ordering::Relaxed);
+    }
+
+    fn offered(&self) -> Option<&Names> {
+        self.names.as_ref().filter(|_| self.served.load(Ordering::Relaxed))
     }
 
     pub fn view(&self) -> Value {
-        let Some(names) = &self.names else { return Value::Null };
+        let Some(names) = self.offered() else { return Value::Null };
         let found = self.found.lock().unwrap().clone();
         let now = Instant::now();
         let (open, closed) = {
@@ -80,7 +104,7 @@ impl Previews {
         port >= 1024 && !self.own.contains(&port)
     }
     pub fn open(&self, port: u16, path: &str, reopen: bool) -> Result<String> {
-        let names = self.names.as_ref().context("This Crew has no address for dev servers. Set YARD_PREVIEW_URL")?;
+        let names = self.offered().context("This Crew has no address for dev servers. Set YARD_PREVIEW_URL")?;
         if !self.allowed(port) {
             bail!("Port {port} cannot be opened from here");
         }
@@ -107,7 +131,8 @@ impl Previews {
     pub(in crate::previews) fn signed_in(&self, headers: &HeaderMap, name: &str, port: u16) -> bool {
         let cookies = &self.doors.lock().unwrap().cookies;
         cookie_pairs(headers)
-            .any(|c| c.split_once('=').is_some_and(|(k, v)| k == name && cookies.get(v).is_some_and(|p| p.port == port && p.until > Instant::now())))
+            .filter_map(|c| std::str::from_utf8(cookie_value(c, name)?).ok())
+            .any(|token| cookies.get(token).is_some_and(|p| p.port == port && p.until > Instant::now()))
     }
 }
 

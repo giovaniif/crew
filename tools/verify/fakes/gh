@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 const dir = process.env.FAKE_CODEX_DIR;
 const args = process.argv.slice(2);
@@ -8,6 +8,21 @@ const fixture = dir && existsSync(`${dir}/gh-pr.json`) ? JSON.parse(readFileSync
 const branch = Bun.spawnSync(["git", "branch", "--show-current"]).stdout.toString().trim();
 const mine = fixture && fixture.view?.headRefName === branch;
 
+const signedIn = `${dir}/gh-signed-in`;
+if (dir && args[0] === "auth" && args[1] === "login") {
+  console.error("! First copy your one-time code: AB12-CD34\nOpen this URL to continue in your web browser: https://github.com/login/device");
+  await Bun.sleep(2500);
+  writeFileSync(signedIn, "");
+  process.exit(0);
+}
+if (args[0] === "auth" && args[1] === "status" && dir && existsSync(signedIn)) {
+  console.log("github.com\n  ✓ Logged in to github.com account test-octo (hosts.yml)");
+  process.exit(0);
+}
+if (dir && args[0] === "auth" && args[1] === "logout") {
+  rmSync(signedIn, { force: true });
+  process.exit(0);
+}
 if (args[0] === "pr" && args[1] === "view" && args[2]?.startsWith("https://")) {
   const url = args[2];
   const found = fixture?.peeks?.[url] ?? (fixture?.view?.url === url ? fixture.view : null);

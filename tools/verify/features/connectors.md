@@ -267,6 +267,19 @@ yv drive 'session:{{sid_skip}}' --viewport mobile --steps '[{"expect": "css:.con
 yv drive 'session:{{sid_skip}}' --viewport desktop --steps '[{"expect": "css:.connect-line", "text": "PostHog not connected. The agent was told."}, {"expect": "css:.connect", "count": 0}]'
 ```
 
+### github-says-it-connected
+
+Viewports: both
+Connecting GitHub moves its card from Available to Connected while the dialog
+is open. The dialog stays and says so, with the warning that git could not be
+set up (the fake gh has no user to name the commits after).
+
+```sh
+for vp in desktop mobile; do
+  yv drive connectors --viewport "$vp" --steps '[{"click":"role:button:Connect GitHub"},{"expect":"role:dialog:Connect GitHub","text":"AB12-CD34"},{"expect":{"css":"section[aria-label=\"Connected\"] .cx-card","hasText":"test-octo"},"timeout":20000},{"expect":"role:dialog:Connect GitHub","text":"GitHub is connected"},{"expect":"role:dialog:Connect GitHub","text":"git is not set up"},{"shot":"connected"},{"click":"role:button:Close"},{"expect":"role:dialog:Connect GitHub","count":0},{"click":"role:button:GitHub actions"},{"click":"role:menuitem:Disconnect GitHub"},{"wait":600},{"click":"role:menuitem:Disconnect GitHub"},{"expect":"role:button:Connect GitHub"}]'
+done
+```
+
 ### asked-for-on-the-page
 
 Viewports: desktop
@@ -279,7 +292,7 @@ agent goes on.
 
 ```sh
 yv api '{"op":"session.create","engine":"claude","model":"claude-haiku-5-5","effort":"low","cwd":"{{plain}}","text":"TEST-check the deploy [[tool request_connector {\"service\":\"Vercel\",\"reason\":\"To read the TEST-deploy logs.\"}]]"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save sid_asked=sessionId
-yv drive connectors --viewport desktop --steps '[{"expect": "css:.sidebar-foot [aria-label=\"A session asks for a connector\"]"}, {"expect": {"css": "section[aria-label=\"Needs you\"] .cx-card", "hasText": "Vercel"}, "text": "Asked for"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "Asked for by"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "TEST-check the deploy"}, {"shot": "asked-for"}, {"click": "role:button:Connect Vercel"}, {"click": {"css": ".cx-pick label", "hasText": "Codex"}}, {"click": {"css": ".cx-pick label", "hasText": "OpenCode · Grok · Gemini · Antigravity"}}, {"click": "role:button:Continue"}, {"expect": "role:link:Open the sign-in page"}, {"fill": "label:Address of the page that did not load", "value": "http://localhost:39996/callback?code=TEST"}, {"click": "role:button:Finish"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "Running sessions have it now"}, {"expect": "css:.cx-card:has-text(\"Vercel\") .cx-asked", "count": 0}, {"expect": "css:.sidebar-top [aria-label=\"A session asks for a connector\"]", "count": 0}, {"shot": "answered-from-the-page"}]'
+yv drive connectors --viewport desktop --steps '[{"expect": "css:.sidebar-foot [aria-label=\"A session asks for a connector\"]"}, {"expect": {"css": "section[aria-label=\"Needs you\"] .cx-card", "hasText": "Vercel"}, "text": "Asked for"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "Asked for by"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "TEST-check the deploy"}, {"shot": "asked-for"}, {"click": "role:button:Connect Vercel"}, {"click": {"css": ".cx-pick label", "hasText": "Codex"}}, {"click": {"css": ".cx-pick label", "hasText": "OpenCode · Grok · Gemini · Antigravity"}}, {"click": "role:button:Continue"}, {"expect": "role:link:Open the sign-in page"}, {"fill": "label:Address of the page that did not load", "value": "http://localhost:39996/callback?code=TEST"}, {"click": "role:button:Finish"}, {"expect": {"css": ".cx-card", "hasText": "Vercel"}, "text": "Running sessions have it now"}, {"expect": "css:.cx-card:has-text(\"Vercel\") .cx-asked", "count": 0}, {"expect": "css:.sidebar-foot [aria-label=\"A session asks for a connector\"]", "count": 0}, {"shot": "answered-from-the-page"}]'
 yv drive 'session:{{sid_asked}}' --viewport desktop --steps '[{"expect": "css:.connect-line", "text": "Vercel connected"}, {"expect": "css:.thread", "text": "Echo: Vercel is connected now."}]'
 ```
 

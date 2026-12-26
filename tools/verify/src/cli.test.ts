@@ -125,6 +125,7 @@ describe("land gate scan", () => {
   test("the schema file, installers and signing are irreversible", () => {
     expect(codes([file("apps/daemon/src/sessions/infra/store.rs", "@@\n+x")])).toContain("irreversible");
     expect(codes([file("scripts/remote-install.sh", "@@\n+echo")])).toContain("irreversible");
+    expect(codes([file("apps/desktop/src-tauri/scripts/start-in-wsl.sh", "@@\n+echo")])).toContain("irreversible");
     expect(codes([file("Dockerfile", "@@\n+RUN x")])).toContain("irreversible");
     expect(codes([file(".env.local", "@@\n+A=1")])).toContain("irreversible");
   });

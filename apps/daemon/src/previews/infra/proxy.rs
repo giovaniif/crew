@@ -11,8 +11,42 @@ use tokio::sync::broadcast;
 
 use crate::previews::domain::address::Names;
 
-pub fn cookie_pairs(headers: &HeaderMap) -> impl Iterator<Item = &str> {
-    headers.get_all(header::COOKIE).iter().filter_map(|v| v.to_str().ok()).flat_map(|v| v.split(';')).map(str::trim)
+pub fn cookie_pairs(headers: &HeaderMap) -> impl Iterator<Item = &[u8]> {
+    headers.get_all(header::COOKIE).iter().flat_map(|v| v.as_bytes().split(|b| *b == b';')).map(<[u8]>::trim_ascii)
+}
+
+pub fn cookie_value<'a>(pair: &'a [u8], name: &str) -> Option<&'a [u8]> {
+    pair.strip_prefix(name.as_bytes())?.strip_prefix(b"=")
+}
+
+const FROM_THE_GATE: &[&str] = &[
+    "x-forwarded-",
+    "cf-",
+    "x-auth-",
+    "x-authentik-",
+    "x-webauth-",
+    "x-pomerium-",
+    "x-vouch-",
+    "x-goog-iap-",
+    "x-goog-authenticated-",
+    "x-ms-client-",
+    "x-ms-token-",
+    "remote-",
+];
+
+fn set_on_the_way(name: &str, pass_authorization: bool) -> bool {
+    FROM_THE_GATE.iter().any(|start| name.starts_with(start))
+        || matches!(name, "forwarded" | "x-real-ip" | "keep-alive" | "proxy-authorization")
+        || (name == "authorization" && !pass_authorization)
+}
+
+pub fn from_another_site(headers: &HeaderMap, own: &str) -> bool {
+    let of = |name: &str| headers.get(name).map(HeaderValue::as_bytes);
+    let site = of("sec-fetch-site");
+    let foreign_origin = of("origin").is_some_and(|o| o != own.as_bytes() && !(o == b"null" && site == Some(b"same-origin")));
+    let elsewhere = matches!(site, Some(b"same-site" | b"cross-site"));
+    let framed = matches!(of("sec-fetch-dest"), Some(b"iframe" | b"frame" | b"embed" | b"object" | b"fencedframe"));
+    foreign_origin || (elsewhere && (framed || of("sec-fetch-mode") != Some(b"navigate")))
 }
 
 pub async fn connect(port: u16) -> Result<TcpStream> {
@@ -22,7 +56,7 @@ pub async fn connect(port: u16) -> Result<TcpStream> {
     }
 }
 
-pub async fn forward(mut req: Request, names: &Names, port: u16, path: &str, cut: broadcast::Receiver<u16>) -> Result<Response> {
+pub async fn forward(mut req: Request, names: &Names, port: u16, path: &str, pass_authorization: bool, cut: broadcast::Receiver<u16>) -> Result<Response> {
     let tunnel_cut = cut.resubscribe();
     let until = closed(cut, port);
     let io = TokioIo::new(connect(port).await?);
@@ -38,7 +72,7 @@ pub async fn forward(mut req: Request, names: &Names, port: u16, path: &str, cut
     let (mut parts, body) = req.into_parts();
     parts.uri = path.parse::<Uri>()?;
     parts.version = Version::HTTP_11;
-    request_headers(&mut parts.headers, names.cookie(), &public, &local, upgrading)?;
+    request_headers(&mut parts.headers, names.cookie(), &public, &local, upgrading, pass_authorization)?;
     let mut res = sender.send_request(Request::from_parts(parts, body)).await?;
 
     if res.status() == StatusCode::SWITCHING_PROTOCOLS {
@@ -76,12 +110,8 @@ async fn closed(mut cut: broadcast::Receiver<u16>, port: u16) {
     }
 }
 
-fn request_headers(headers: &mut HeaderMap, cookie: &str, public: &str, local: &str, upgrading: bool) -> Result<()> {
-    let drop: Vec<HeaderName> = headers
-        .keys()
-        .filter(|k| k.as_str().starts_with("x-forwarded-") || k.as_str().starts_with("cf-") || matches!(k.as_str(), "forwarded" | "x-real-ip" | "keep-alive"))
-        .cloned()
-        .collect();
+fn request_headers(headers: &mut HeaderMap, cookie: &str, public: &str, local: &str, upgrading: bool, pass_authorization: bool) -> Result<()> {
+    let drop: Vec<HeaderName> = headers.keys().filter(|k| set_on_the_way(k.as_str(), pass_authorization)).cloned().collect();
     for name in drop {
         headers.remove(name);
     }
@@ -95,11 +125,11 @@ fn request_headers(headers: &mut HeaderMap, cookie: &str, public: &str, local: &
     if let Some(rest) = headers.get(header::REFERER).and_then(|r| r.to_str().ok()).and_then(|r| r.strip_prefix(public)).map(str::to_string) {
         headers.insert(header::REFERER, HeaderValue::from_str(&format!("{local}{rest}"))?);
     }
-    let kept: Vec<&str> = cookie_pairs(headers).filter(|c| c.split_once('=').is_none_or(|(k, _)| k != cookie)).collect();
-    let kept = kept.join("; ");
+    let kept: Vec<&[u8]> = cookie_pairs(headers).filter(|c| !c.is_empty() && cookie_value(c, cookie).is_none()).collect();
+    let kept = kept.join(&b"; "[..]);
     headers.remove(header::COOKIE);
     if !kept.is_empty() {
-        headers.insert(header::COOKIE, HeaderValue::from_str(&kept)?);
+        headers.insert(header::COOKIE, HeaderValue::from_bytes(&kept)?);
     }
     Ok(())
 }
@@ -119,14 +149,73 @@ mod tests {
         ] {
             h.insert(HeaderName::from_static(k), HeaderValue::from_static(v));
         }
-        request_headers(&mut h, "__Host-crew-preview", "https://crew-5173.example.com", "http://localhost:5173", false).unwrap();
+        request_headers(&mut h, "__Host-crew-preview", "https://crew-5173.example.com", "http://localhost:5173", false, false).unwrap();
         assert_eq!(
             (&h["host"], &h["origin"], &h["cookie"]),
             (&HeaderValue::from_static("localhost:5173"), &HeaderValue::from_static("http://localhost:5173"), &HeaderValue::from_static("a=1; b=2"))
         );
         assert!(!h.contains_key("x-forwarded-host"));
         h.insert(header::ORIGIN, HeaderValue::from_static("https://evil.example.com"));
-        request_headers(&mut h, "x", "https://crew-5173.example.com", "http://localhost:5173", false).unwrap();
+        request_headers(&mut h, "x", "https://crew-5173.example.com", "http://localhost:5173", false, false).unwrap();
         assert_eq!(h["origin"], "https://evil.example.com");
+    }
+
+    fn headers(pairs: &[(&'static str, &'static str)]) -> HeaderMap {
+        pairs.iter().map(|(k, v)| (HeaderName::from_static(k), HeaderValue::from_static(v))).collect()
+    }
+
+    #[test]
+    fn what_the_sign_in_gate_added_stays_out() {
+        let sent = [
+            ("authorization", "Basic c2VjcmV0"),
+            ("x-auth-request-email", "me@example.com"),
+            ("x-auth-request-access-token", "t"),
+            ("remote-user", "me"),
+            ("x-app", "1"),
+        ];
+        let mut h = headers(&sent);
+        request_headers(&mut h, "x", "https://crew-5173.example.com", "http://localhost:5173", false, false).unwrap();
+        let mut left: Vec<&str> = h.keys().map(HeaderName::as_str).collect();
+        left.sort_unstable();
+        assert_eq!(left, ["host", "x-app"]);
+        let mut h = headers(&sent);
+        request_headers(&mut h, "x", "https://crew-5173.example.com", "http://localhost:5173", false, true).unwrap();
+        assert!(h.contains_key("authorization") && !h.contains_key("x-auth-request-email"));
+    }
+
+    #[test]
+    fn a_cookie_in_any_encoding_leaves_the_others_readable() {
+        let mut h = HeaderMap::new();
+        h.insert(header::COOKIE, HeaderValue::from_bytes("name=José; crew-preview=token".as_bytes()).unwrap());
+        assert_eq!(cookie_pairs(&h).find_map(|c| cookie_value(c, "crew-preview")), Some(&b"token"[..]));
+        request_headers(&mut h, "crew-preview", "http://crew-5173.example.com", "http://localhost:5173", false, false).unwrap();
+        assert_eq!(h["cookie"].as_bytes(), "name=José".as_bytes());
+    }
+
+    #[test]
+    fn only_a_tunnels_own_pages_and_plain_visits_come_in() {
+        let own = "https://crew-5173.example.com";
+        let foreign = |pairs| from_another_site(&headers(pairs), own);
+        for mine in [
+            &[][..],
+            &[("origin", "https://crew-5173.example.com")],
+            &[("origin", "https://crew-5173.example.com"), ("sec-fetch-site", "same-origin"), ("sec-fetch-mode", "cors")],
+            &[("sec-fetch-site", "same-site"), ("sec-fetch-mode", "navigate"), ("sec-fetch-dest", "document")],
+            &[("sec-fetch-site", "none"), ("sec-fetch-mode", "navigate")],
+            &[("sec-fetch-site", "same-origin"), ("sec-fetch-mode", "navigate"), ("sec-fetch-dest", "iframe")],
+            &[("origin", "null"), ("sec-fetch-site", "same-origin"), ("sec-fetch-mode", "navigate")],
+        ] {
+            assert!(!foreign(mine), "{mine:?}");
+        }
+        for theirs in [
+            &[("origin", "https://crew-3000.example.com")][..],
+            &[("origin", "null")],
+            &[("origin", "null"), ("sec-fetch-site", "cross-site"), ("sec-fetch-mode", "navigate")],
+            &[("sec-fetch-site", "same-site"), ("sec-fetch-mode", "no-cors")],
+            &[("sec-fetch-site", "cross-site")],
+            &[("sec-fetch-site", "same-site"), ("sec-fetch-mode", "navigate"), ("sec-fetch-dest", "iframe")],
+        ] {
+            assert!(foreign(theirs), "{theirs:?}");
+        }
     }
 }

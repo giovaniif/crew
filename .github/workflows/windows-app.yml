@@ -28,17 +28,13 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2
 
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
 
       - uses: Swatinem/rust-cache@v2
 
-      - run: bun install --frozen-lockfile --filter @crew/desktop --filter @crew/verify
+      - run: bun install --frozen-lockfile --filter @crew/desktop
 
       - name: Clippy and tests
         run: |
@@ -46,21 +42,74 @@ jobs:
           cargo test -p crew
 
       - name: Build the installer
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
         run: |
           export YARD_BUILD_ID="$(git rev-parse --short HEAD)"
-          signed=()
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            signed=(--config '{"bundle":{"createUpdaterArtifacts":true}}')
-          else
-            unset TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          (cd apps/desktop && bunx tauri build --bundles nsis)
+          cp target/release/bundle/nsis/*-setup.exe Crew-Setup.exe
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Crew-windows
+          path: Crew-Setup.exe
+          retention-days: 14
+          compression-level: 0
+
+  sign:
+    needs: installer
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install --frozen-lockfile --ignore-scripts --filter @crew/desktop
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: Crew-windows
+
+      - name: Sign the installer for the app's updates
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY is not set: the installer is not signed for updates"
+            exit 0
           fi
-          (cd apps/desktop && bunx tauri build --bundles nsis "${signed[@]}")
-          setup="$(ls target/release/bundle/nsis/*-setup.exe)"
-          cp "$setup" Crew-Setup.exe
-          [ ! -f "$setup.sig" ] || cp "$setup.sig" Crew-Setup.exe.sig
+          version="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' apps/desktop/src-tauri/tauri.conf.json)"
+          (cd apps/desktop && bunx tauri signer sign --app-version "$version" ../../Crew-Setup.exe)
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Crew-windows-signature
+          path: Crew-Setup.exe.sig
+          if-no-files-found: ignore
+          retention-days: 14
+
+  try:
+    needs: installer
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - run: bun install --frozen-lockfile --filter @crew/verify
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: Crew-windows
 
       - name: Install Linux
         shell: pwsh
@@ -79,12 +128,3 @@ jobs:
           name: Crew-windows-shots
           path: shots
           retention-days: 14
-
-      - uses: actions/upload-artifact@v6
-        with:
-          name: Crew-windows
-          path: |
-            Crew-Setup.exe
-            Crew-Setup.exe.sig
-          retention-days: 14
-          compression-level: 0

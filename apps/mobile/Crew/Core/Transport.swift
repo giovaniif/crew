@@ -104,10 +104,24 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
 
     private func failed(_ error: Error, _ status: Int?, _ gen: Int) {
         guard generation == gen else { return }
+        switch Self.meaning(of: status) {
+        case .signInEnded: signInEnded(gen)
+        case .refused(let status): refused(status, gen)
+        case .dropped: closed(Self.describe(error), gen)
+        }
+    }
+
+    enum Meaning: Equatable {
+        case signInEnded
+        case refused(Int)
+        case dropped
+    }
+
+    nonisolated static func meaning(of status: Int?) -> Meaning {
         switch status {
-        case 401, 301, 302, 303, 307, 308: signInEnded(gen)
-        case 403: refused(gen)
-        default: closed(Self.describe(error), gen)
+        case 401, 301, 302, 303, 307, 308: return .signInEnded
+        case let status? where status == 403 || (200..<300).contains(status): return .refused(status)
+        default: return .dropped
         }
     }
 
@@ -116,7 +130,7 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
         closed("Sign in to the host again.", gen)
     }
 
-    private func refused(_ gen: Int) {
+    private func refused(_ status: Int, _ gen: Int) {
         guard refusal == nil else { return }
         let host = host
         refusal = Task { [weak self] in
@@ -126,8 +140,10 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
             case .signIn: self.signInEnded(gen)
             case .crew:
                 self.onSignIn?(false)
-                self.closed("The host refused this app's connection (403). Add \(self.origin) to YARD_ALLOW_ORIGIN on the host.", gen)
-            case .passwordPrompt, nil: self.closed("The host refused this app's connection (403).", gen)
+                self.closed(status == 403
+                    ? "The host refused this app's connection (403). Add \(self.origin) to YARD_ALLOW_ORIGIN on the host."
+                    : "Something in front of the host answered instead of Crew (\(status)). It must pass WebSockets on to Crew.", gen)
+            case .passwordPrompt, nil: self.closed("The host refused this app's connection (\(status)).", gen)
             }
         }
     }

@@ -38,6 +38,7 @@ use tauri_plugin_updater::{Update, UpdaterExt};
 mod bundle_name;
 #[cfg(any(target_os = "macos", all(unix, test)))]
 mod instance;
+mod microphone;
 #[cfg(any(windows, test))]
 mod place;
 #[cfg(any(target_os = "macos", all(unix, test)))]
@@ -506,7 +507,7 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     let result = async {
-        let Some(update) = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())? else {
+        let Some(update) = newer(app).await? else {
             return Ok(());
         };
         if found_is_installed(&update.version) {
@@ -524,13 +525,21 @@ async fn check_in_background(app: &AppHandle) -> Result<(), String> {
     result
 }
 
+async fn newer(app: &AppHandle) -> Result<Option<Update>, String> {
+    use tauri_plugin_updater::Error::{TargetNotFound, TargetsNotFound};
+    match app.updater().map_err(|e| e.to_string())?.check().await {
+        Err(TargetNotFound(_) | TargetsNotFound(_)) => Ok(None),
+        checked => checked.map_err(|e| e.to_string()),
+    }
+}
+
 async fn check_when_asked(app: &AppHandle, port: u16) {
     take_check().await;
     let result = match found() {
         Some(found) => Ok(Some(found)),
         None => {
             async {
-                let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+                let update = newer(app).await?;
                 Ok::<_, String>(update.map(found_from))
             }
             .await
@@ -767,8 +776,17 @@ fn main() {
                     }
                     true
                 })
-                .on_permission_request(|_, kind| match kind {
-                    PermissionKind::Microphone => PermissionResponse::Allow,
+                .on_permission_request(move |webview, kind| match kind {
+                    PermissionKind::Microphone => {
+                        #[cfg(windows)]
+                        let server = this_pc::server(webview.app_handle());
+                        #[cfg(not(windows))]
+                        let server = None::<Url>;
+                        match webview.url() {
+                            Ok(page) if microphone::may_listen(&page, port, server.as_ref()) => PermissionResponse::Allow,
+                            _ => PermissionResponse::Deny,
+                        }
+                    }
                     PermissionKind::Camera => PermissionResponse::Deny,
                     _ => PermissionResponse::Default,
                 })

@@ -32,6 +32,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   const [host, setHost] = useState("local");
   const [voice, setVoice] = useState<VoiceInfo | null>(null);
   const [problem, setProblem] = useState("");
+  const [unsaved, setUnsaved] = useState(false);
   const [reading, setReading] = useState<ReadingChoice>(loadReading);
   const voices = useBrowserVoices();
   const chosenHost = useRef(false);
@@ -86,7 +87,7 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
   };
   const changeReading = (next: ReadingChoice) => {
     setReading(next);
-    if (!saveReading(next)) setProblem("Could not save the reading voice in this browser.");
+    setUnsaved(!saveReading(next));
   };
   const language = voice?.language ?? "en";
   const changeLanguage = (next: string) => {
@@ -128,6 +129,11 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
           </span>
           {state.hosts.length > 0 && <HostPicker state={state} value={host} onChange={changeHost} onAddHost={() => actions.go({ page: "hosts" })} />}
         </div>
+        {problem && (
+          <span className="muted small" role="status">
+            {problem}
+          </span>
+        )}
         {!voice && !problem && <span className="muted small">Asking {hostName(state, host)}…</span>}
         {voice && !knowsSettings && <span className="muted small">{hostName(state, host)} runs an older Crew: update it to choose its voice settings.</span>}
         {missing.length > 0 && (
@@ -221,9 +227,9 @@ export function VoiceSettings({ state, actions }: { state: State; actions: Actio
             onChange={(uri) => changeReading({ ...(reading.lang ? { lang: reading.lang } : {}), ...(uri ? { voice: uri } : {}) })}
           />
         </div>
-        {problem && (
+        {unsaved && (
           <span className="muted small" role="status">
-            {problem}
+            Could not save the reading voice in this browser.
           </span>
         )}
       </section>
