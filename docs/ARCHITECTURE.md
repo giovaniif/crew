@@ -2044,6 +2044,21 @@ its engine framing and one arm in `origins::reply`.
       survive the trip to a remote host (`from_hub`). The owner's go-ahead
       in an alert’s thread is a normal turn in that thread’s place session,
       with the agent’s own permission.
+    - **Its own permission** (owner request, 2026-12-26: his mates have Full
+      access, yet each Metabase query, DNS lookup and finished plan in an
+      alert turn waited for him). `Agent.watchOwnPermission`, off by default,
+      is the owner's switch in the Slack dialog ("Use its own permissions
+      there"); `update_setup` cannot set it. `deliver_watched` then marks the
+      origin `ownPermission: true` and `origins::forces_plan` leaves the turn
+      in the agent's own mode, on every engine and through a hub (`from_hub`;
+      an older host drops the mark and stays read-only). The frame still says
+      the messages are data and to act only on the agent's own instructions,
+      but that is a request to the model, not a boundary: with Full access,
+      text in an alert can lead it to run commands. So the rest of the
+      read-only handling stays: `remember`, `set_memory`, `update_setup` and
+      `slack_reply` are refused, a message to another agent goes as
+      `readOnly`, and the notice is never steered into a running turn. Queued
+      with an untrusted read-only origin the shared turn is Plan.
   - **Remove** (`slack.app.remove`, or deleting the agent) closes the
     connection and deletes the app (`apps.manifest.delete`, best effort) and
     its icon.

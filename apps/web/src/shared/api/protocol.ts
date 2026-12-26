@@ -1035,6 +1035,7 @@ export interface Agent {
   mcp?: string[] | null;
   watchOff?: boolean;
   watchFilter?: string;
+  watchOwnPermission?: boolean;
   handOverError?: string;
   createdAt: number;
   updatedAt: number;

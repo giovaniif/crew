@@ -2150,7 +2150,7 @@ async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
     }
     let place_key = format!("{}/{channel}/{}", b.team, first.ts);
     let label = format!("{} · thread · {}", b.place, clip_line(&first.text, 64));
-    let origin = json!({
+    let mut origin = json!({
         "kind": "slack",
         "placeKey": place_key,
         "placeLabel": label,
@@ -2166,6 +2166,9 @@ async fn deliver_watched(app: &Arc<App>, agent: &str, channel: &str, b: Batch) {
         "watched": true,
         "count": b.items.len(),
     });
+    if a.watch_own_permission {
+        origin["ownPermission"] = json!(true);
+    }
     match crate::agents::deliver_place(app, agent, &watched_text(&b), &origin).await {
         Ok(sid) => crate::slack::application::places::record(app, agent, &place_key, &label, &sid),
         Err(e) => eprintln!("yardd: slack: messages in {} did not reach {}: {e:#}", b.place, a.name),

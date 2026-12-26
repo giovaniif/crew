@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { agentHost } from "@/entities/agent";
+import { PERMISSIONS } from "@/entities/engine";
 import { hostSlack, setupSteps, tokensNeeded } from "@/entities/slack";
 import type { Actions, SlackAppOp, State } from "@/entities/yard";
 import type { Agent, SlackAgentApp } from "@/shared/api";
@@ -36,13 +37,14 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
     setWatchBusy(false);
     if (r.error) setError(r.error);
   };
-  const setWatch = async (on: boolean) => {
+  const saveWatch = async (change: Pick<Agent, "watchOff"> | Pick<Agent, "watchOwnPermission">) => {
     setWatchBusy(true);
     setError(null);
-    const r = await actions.saveAgent({ id: agent.id, watchOff: !on });
+    const r = await actions.saveAgent({ id: agent.id, ...change });
     setWatchBusy(false);
     if (r.error) setError(r.error);
   };
+  const level = PERMISSIONS.find((p) => p.id === agent.permission)?.label ?? agent.permission;
   const run = async (op: SlackAppOp, fields: Record<string, unknown>) => {
     setBusy(true);
     setError(null);
@@ -184,13 +186,26 @@ export function SlackSetup({ state, actions, agent, onClose }: { state: State; a
         )}
         <SlackAccess key={`${agent.id}:${s.appId}`} agent={agent} app={s} actions={actions} />
         <label className="slack-watch small">
-          <input type="checkbox" checked={!agent.watchOff} disabled={watchBusy} onChange={(e) => void setWatch(e.target.checked)} />
+          <input type="checkbox" checked={!agent.watchOff} disabled={watchBusy} onChange={(e) => void saveWatch({ watchOff: !e.target.checked })} />
           <span>Watch the channels it is in</span>
         </label>
+        {!agent.watchOff && agent.permission !== "plan" && (
+          <label className="slack-watch small">
+            <input
+              type="checkbox"
+              checked={!!agent.watchOwnPermission}
+              disabled={watchBusy}
+              onChange={(e) => void saveWatch({ watchOwnPermission: e.target.checked })}
+            />
+            <span>Use its own permissions there ({level})</span>
+          </label>
+        )}
         <p className="muted small">
           {agent.watchOff
             ? `${agent.name} only hears @mentions, direct messages and replies in its threads. New messages in its channels don't reach it.`
-            : `New messages and alerts in every channel ${agent.name} is in reach it as a batch to triage read-only, and it asks you before acting. Add @${handle} to a channel to watch it.`}{" "}
+            : agent.watchOwnPermission && agent.permission !== "plan"
+              ? `New messages and alerts in every channel ${agent.name} is in reach it as a batch, and it works on them with ${level}. Anyone who can post there, alerts included, can influence what it does. Add @${handle} to a channel to watch it.`
+              : `New messages and alerts in every channel ${agent.name} is in reach it as a batch to triage read-only, and it asks you before acting. Add @${handle} to a channel to watch it.`}{" "}
           It can @mention anyone it is talking with.
         </p>
         <form
