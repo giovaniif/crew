@@ -8,7 +8,8 @@ reviews:
   auto_approve_behavior: live
   auto_approve: low_risk_only
   auto_approve_rules:
-    exclude_external_contributors: true
+    only_authors:
+      - giovaniif
   ultrareview: manual
   auto_ultrareview: disabled
   custom_instructions: |

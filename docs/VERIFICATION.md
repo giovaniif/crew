@@ -86,8 +86,8 @@ covers it.
   threads and a change request on the current head do hold the gate. It reviews
   each push by itself; `@cubic-dev-ai review` asks again.
   Its approval of a low-risk PR is a signal for the owner: it replaces neither
-  the verifier's verdict nor the code owner review on `main`, and it never
-  approves a contributor's PR (`exclude_external_contributors`).
+  the verifier's verdict nor the code owner review on `main`, and it is
+  limited to PRs from the owner's account (`only_authors`).
 - Branch protection on `main` requires every check that runs on every PR:
   `rules`, `yardd`, `ui`, `sidecar`, `verify`, `visual-evidence`,
   `dependencies / osv-scan`, the three `codeql` jobs and `CodeQL`. The image,
