@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "session:s1a2b4e8b5bd6",
+  "build": {
+    "sha": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+    "short": "6235be7",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-27T00:32:01.745Z"
+  },
+  "dir": ".verify/evidence/sidebar-polish-base-rail",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 2732,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-polish-base-rail/rail-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const h=document.documentElement; h.classList.add(\"glass\",\"mac-overlay\"); h.style.background=\"linear-gradient(170deg,#e7b27a,#7d8fa6 62%,#3d4651)\"; for (const x of [23,43,63]) { const d=document.createElement(\"div\"); d.style.cssText=`position:fixed;z-index:99;left:${x-6}px;top:16px;width:12px;height:12px;border-radius:50%;background:#dcdcdc;border:.5px solid #bbb`; document.body.append(d);} return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

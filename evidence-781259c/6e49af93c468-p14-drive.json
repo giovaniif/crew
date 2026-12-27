@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "781259c4c40161b8f3f2dccd9fb0ca8b16be9ce8",
+    "short": "781259c",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-27T00:55:04.987Z"
+  },
+  "dir": "/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-56-57-286Z",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 3260,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": "/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-56-57-286Z/threads-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 4,
+          "eval": "(() => { const list = document.querySelector(\".session-list\").getBoundingClientRect(); const name = document.querySelector(\".agent-item.has-threads .session-title\").getBoundingClientRect(); const rows = [...document.querySelectorAll(\".agent-thread\")].filter((r) => r.textContent.includes(\"TEST-link domain\")); return rows.length >= 3 && rows.every((r) => { const box = r.getBoundingClientRect(); const topic = r.querySelector(\".agent-thread-name\"); const time = r.querySelector(\"time\").getBoundingClientRect(); return box.right <= list.right && topic.scrollWidth > topic.clientWidth && time.width > 0 && time.right <= box.right && Math.abs(topic.getBoundingClientRect().left - name.left) <= 1; }); })()",
+          "value": true
+        },
+        {
+          "step": 5,
+          "eval": "document.querySelector(\".agent-thread-name\").textContent.startsWith(\"❌ TEST-link domain\")",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

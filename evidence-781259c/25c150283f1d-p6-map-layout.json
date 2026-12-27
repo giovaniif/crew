@@ -1,0 +1,179 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-27T00:51:30.610Z",
+      "counts": {
+        "pass": 14,
+        "fail": 5
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "desktop-three-columns",
+          "status": "pass",
+          "ms": 4108
+        },
+        {
+          "label": "the-mac-apps-sidebar-is-glass",
+          "status": "pass",
+          "ms": 7471
+        },
+        {
+          "label": "collapsed-rail-on-glass-is-bare-icons",
+          "status": "pass",
+          "ms": 5048
+        },
+        {
+          "label": "narrow-hides-pane",
+          "status": "pass",
+          "ms": 3878
+        },
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "fail",
+          "ms": 2990,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 9 {\"eval\":\"(() => { const strip = document.querySelector(\\\".sidebar-rail .titlebar-drag\\\"); const s = strip.getBoundingClientRect(); const rail = document.querySelector(\\\".sidebar-rail\\\").getBoundingClientRect(); const bar = document.querySelector(\\\".main .bar\\\"); const b = bar.getBoundingClientRect(); const look = getComputedStyle(strip); return s.bottom === b.bottom && s.right === rail.right && look.backgroundColor === getComputedStyle(document.querySelector(\\\".main\\\")).backgroundColor && look.borderBottom === getComputedStyle(bar).borderBottom; })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-29-773Z/fail-desktop-step9.png and the aria snapshot"
+            }
+          ],
+          "tail": " && drag.height >= 38 && heading.top >= drag.bottom && document.querySelector(\\\".main .bar\\\").getBoundingClientRect().top === 0; })()\",\n          \"value\": true\n        },\n        {\n          \"step\": 8,\n          \"eval\": \"(() => { const drag = document.querySelector(\\\".sidebar-rail .titlebar-drag\\\").getBoundingClientRect(); const button = document.querySelector(\\\".sidebar-rail button\\\").getBoundingClientRect(); const bar = document.querySelector(\\\".main .bar\\\").getBoundingClientRect(); const content = [...document.querySelector(\\\".main .bar\\\").children].find((e) => e.getBoundingClientRect().width > 0).getBoundingClientRect(); return drag.top === 0 && drag.height >= 38 && button.top >= drag.bottom && bar.top === 0 && bar.left >= drag.right && content.left >= 80; })()\",\n          \"value\": true\n        },\n        {\n          \"step\": 9,\n          \"eval\": \"(() => { const strip = document.querySelector(\\\".sidebar-rail .titlebar-drag\\\"); const s = strip.getBoundingClientRect(); const rail = document.querySelector(\\\".sidebar-rail\\\").getBoundingClientRect(); const bar = document.querySelector(\\\".main .bar\\\"); const b = bar.getBoundingClientRect(); const look = getComputedStyle(strip); return s.bottom === b.bottom && s.right === rail.right && look.backgroundColor === getComputedStyle(document.querySelector(\\\".main\\\")).backgroundColor && look.borderBottom === getComputedStyle(bar).borderBottom; })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 9 {\\\"eval\\\":\\\"(() => { const strip = document.querySelector(\\\\\\\".sidebar-rail .titlebar-drag\\\\\\\"); const s = strip.getBoundingClientRect(); const rail = document.querySelector(\\\\\\\".sidebar-rail\\\\\\\").getBoundingClientRect(); const bar = document.querySelector(\\\\\\\".main .bar\\\\\\\"); const b = bar.getBoundingClientRect(); const look = getComputedStyle(strip); return s.bottom === b.bottom && s.right === rail.right && look.backgroundColor === getComputedStyle(document.querySelector(\\\\\\\".main\\\\\\\")).backgroundColor && look.borderBottom === getComputedStyle(bar).borderBottom; })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-29-773Z/fail-desktop-step9.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "desktop-sidebars-collapse-independently",
+          "status": "fail",
+          "ms": 15152,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 4 {\"expect\":\"role:navigation:Sessions\",\"visible\":false}: expected \"role:navigation:Sessions\" to be absent or hidden",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-32-760Z/fail-desktop-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": "aceholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - button \\\"Model Fake Fast\\\": Fake Fast\\n  - 'button \\\"Account: Codex, Default\\\"'\\n  - button \\\"Effort Low\\\": Low\\n  - button \\\"Ask first\\\"\\n  - button \\\"Send\\\" [disabled]\\n- region \\\"Workspace\\\":\\n  - separator \\\"Resize the workspace pane\\\"\\n  - button \\\"Terminal\\\"\\n  - button \\\"Subagents\\\"\\n  - button \\\"Processes\\\" [pressed]\\n  - button \\\"Refresh processes\\\"\\n  - text: 1 process · 0% CPU · 5 MB\\n  - table:\\n    - rowgroup:\\n      - row \\\"PID Command CPU Memory Running Stop\\\":\\n        - cell \\\"PID\\\"\\n        - cell \\\"Command\\\"\\n        - cell \\\"CPU\\\"\\n        - cell \\\"Memory\\\"\\n        - cell \\\"Running\\\"\\n        - cell \\\"Stop\\\"\\n    - rowgroup:\\n      - row \\\"PID 2884879 terminal/bin/bash -l CPU 0% 5 MB Up 29s Stop process 2884879 /bin/bash -l\\\":\\n        - cell \\\"PID 2884879\\\"\\n        - cell \\\"terminal/bin/bash -l\\\":\\n          - button \\\"terminal/bin/bash -l\\\":\\n            - text: terminal\\n            - code: /bin/bash -l\\n        - cell \\\"CPU 0%\\\"\\n        - cell \\\"5 MB\\\"\\n        - cell \\\"Up 29s\\\"\\n        - cell \\\"Stop process 2884879 /bin/bash -l\\\":\\n          - button \\\"Stop process 2884879 /bin/bash -l\\\"\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 70%\\\": iso-host 0% · 70%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 0,\n          \"eval\": \"localStorage.setItem(\\\"yard.sidebarWidth\\\", \\\"296\\\"); localStorage.setItem(\\\"yard.paneWidth\\\", \\\"360\\\"); true\",\n          \"value\": true\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 4 {\\\"expect\\\":\\\"role:navigation:Sessions\\\",\\\"visible\\\":false}: expected \\\"role:navigation:Sessions\\\" to be absent or hidden\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-32-760Z/fail-desktop-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "mobile-panels-have-close-controls",
+          "status": "fail",
+          "ms": 16401,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 13 {\"expect\":\"css:button.workspace-toggle:focus\",\"text\":\"Workspace\"}: expected \"css:button.workspace-toggle:focus\" to contain \"Workspace\", got \"\"",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-47-921Z/fail-mobile-step13.png and the aria snapshot"
+            }
+          ],
+          "tail": "better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-47-921Z/fail-mobile-step13.png\",\n        \"aria\": \"- main:\\n  - button \\\"Open sessions\\\"\\n  - navigation \\\"Navigation history\\\":\\n    - button \\\"Go back\\\"\\n    - button \\\"Go forward\\\" [disabled]\\n  - heading \\\"TEST-say hello\\\" [level=1]\\n  - code: yard/test-say-hello-6045\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Workspace\\\"\\n  - button \\\"Delete\\\"\\n  - text: TEST-say hello 9:49 PM 9:49 PM\\n  - paragraph: \\\"Echo: TEST-say hello\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - 'button \\\"Session setup: Fake Fast, Default, Low, Ask first\\\"': Fake Fast · Low\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 52%\\\": iso-host 0% · 52%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-47-921Z/sessions-drawer-close-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        },\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-47-921Z/workspace-close-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 13 {\\\"expect\\\":\\\"css:button.workspace-toggle:focus\\\",\\\"text\\\":\\\"Workspace\\\"}: expected \\\"css:button.workspace-toggle:focus\\\" to contain \\\"Workspace\\\", got \\\"\\\"\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-49-47-921Z/fail-mobile-step13.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "mobile-main-column-usable",
+          "status": "pass",
+          "ms": 2811
+        },
+        {
+          "label": "mobile-hosts-page",
+          "status": "pass",
+          "ms": 3132
+        },
+        {
+          "label": "mobile-drawer-opens-and-closes",
+          "status": "fail",
+          "ms": 16875,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 15 {\"expect\":\"role:heading:[edit] TEST-fix the greeting\"}: for: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-50-10-254Z/fail-mobile-step15.png and the aria snapshot"
+            }
+          ],
+          "tail": "tion history\\\":\\n    - button \\\"Go back\\\"\\n    - button \\\"Go forward\\\" [disabled]\\n  - heading \\\"[edit] TEST-fix the greeting\\\" [level=1]\\n  - code: yard/edit-test-fix-the-greeting-64f7\\n  - 'link \\\"Pull request #4242\\\"':\\n    - /url: https://github.com/test-owner/test-demo-app/pull/4242\\n    - text: \\\"PR #4242\\\"\\n  - 'button \\\"Review pull request #4242\\\"': Review\\n  - button \\\"Set up iPhone app\\\"\\n  - button \\\"Workspace\\\"\\n  - button \\\"Delete\\\"\\n  - text: \\\"[edit] TEST-fix the greeting 9:49 PM\\\"\\n  - code: src/lib.rs\\n  - text: \\\"@@ -1 +1,2 @@ fn kept() {} +fn added() {} 9:49 PM\\\"\\n  - paragraph: Edited src/lib.rs.\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - 'button \\\"Session setup: Fake Fast, Default, Low, Ask first\\\"': Fake Fast · Low\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 52%\\\": iso-host 0% · 52%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-50-10-254Z/drawer-open-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 10,\n          \"eval\": \"document.elementFromPoint(370, 400).className\",\n          \"value\": \"drawer-backdrop\"\n        },\n        {\n          \"step\": 11,\n          \"eval\": \"document.elementFromPoint(370, 400).click() ?? 1\",\n          \"value\": 1\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 15 {\\\"expect\\\":\\\"role:heading:[edit] TEST-fix the greeting\\\"}: for: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-50-10-254Z/fail-mobile-step15.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "mobile-menu-on-every-page",
+          "status": "pass",
+          "ms": 4657
+        },
+        {
+          "label": "mobile-delete-confirm-fits-the-bar",
+          "status": "pass",
+          "ms": 3463
+        },
+        {
+          "label": "mobile-delete-confirm-fits-the-bar-without-worktree",
+          "status": "pass",
+          "ms": 4516
+        },
+        {
+          "label": "mobile-delete-ask-keeps-the-title",
+          "status": "fail",
+          "ms": 4235,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 4 {\"eval\":\"(() => { const h = document.querySelector(\\\".main header.bar h1\\\"); const bar = document.querySelector(\\\".main header.bar\\\").getBoundingClientRect(); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= Math.round(bar.right); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-50-39-875Z/fail-mobile-step4.png and the aria snapshot"
+            }
+          ],
+          "tail": "d(bar.right); })()\",\n          \"equals\": true\n        },\n        \"reason\": \"eval returned false, expected true\",\n        \"screenshot\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-50-39-875Z/fail-mobile-step4.png\",\n        \"aria\": \"- main:\\n  - button \\\"Open sessions\\\"\\n  - navigation \\\"Navigation history\\\":\\n    - button \\\"Go back\\\"\\n    - button \\\"Go forward\\\" [disabled]\\n  - heading \\\"TEST-remove the old one\\\" [level=1]\\n  - button \\\"Delete session?\\\"\\n  - text: TEST-remove the old one 9:50 PM 9:50 PM\\n  - paragraph: \\\"Echo: TEST-remove the old one\\\"\\n  - textbox \\\"Message\\\":\\n    - /placeholder: Reply\\n  - button \\\"Attach files\\\"\\n  - button \\\"New design with Claude\\\"\\n  - button \\\"Dictate\\\"\\n  - button \\\"Voice mode\\\"\\n  - 'button \\\"Session setup: Fake Fast, Default, Low, Ask first\\\"': Fake Fast · Low\\n  - button \\\"Send\\\" [disabled]\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 45%\\\": iso-host 0% · 45%\"\n      },\n      \"captures\": [],\n      \"notes\": [\n        {\n          \"step\": 4,\n          \"eval\": \"(() => { const h = document.querySelector(\\\".main header.bar h1\\\"); const bar = document.querySelector(\\\".main header.bar\\\").getBoundingClientRect(); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= Math.round(bar.right); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 4 {\\\"eval\\\":\\\"(() => { const h = document.querySelector(\\\\\\\".main header.bar h1\\\\\\\"); const bar = document.querySelector(\\\\\\\".main header.bar\\\\\\\").getBoundingClientRect(); return h.scrollWidth <= h.clientWidth && document.documentElement.scrollWidth <= Math.round(bar.right); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-50-39-875Z/fail-mobile-step4.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "double-click-on-delete-only-asks",
+          "status": "pass",
+          "ms": 21737
+        },
+        {
+          "label": "send-stays-at-the-right",
+          "status": "pass",
+          "ms": 11427
+        },
+        {
+          "label": "new-session-send-shares-controls-row",
+          "status": "pass",
+          "ms": 4968
+        },
+        {
+          "label": "desktop-sidebar-is-a-column",
+          "status": "pass",
+          "ms": 2727
+        },
+        {
+          "label": "workspace-tabs-fit-minimum-width",
+          "status": "pass",
+          "ms": 5852
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mac-overlay-titlebar",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "layout/desktop-sidebars-collapse-independently",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mobile-panels-have-close-controls",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mobile-drawer-opens-and-closes",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "layout/mobile-delete-ask-keeps-the-title",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}

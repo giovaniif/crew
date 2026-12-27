@@ -1,0 +1,40 @@
+$ tools/verify/yv map run slack --recipe mate-threads-fit-the-sidebar
+# exit 1 after 5967 ms at 6235be7ca1e1769d6f3ae083186701ada4b7d0c0
+
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-27T00:32:11.216Z",
+      "counts": {
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-threads-fit-the-sidebar",
+          "status": "fail",
+          "ms": 5160,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 3 {\"eval\":\"(() => { const list = document.querySelector(\\\".session-list\\\").getBoundingClientRect(); const name = document.querySelector(\\\".agent-item.has-threads .session-title\\\").getBoundingClientRect(); const rows = [...document.querySelectorAll(\\\".agent-thread\\\")].filter((r) => r.textContent.includes(\\\"TEST-link domain\\\")); return rows.length >= 3 && rows.every((r) => { const box = r.getBoundingClientRect(); const topic = r.querySelector(\\\".agent-thread-name\\\"); const time = r.querySelector(\\\"time\\\").getBoundingClientRect(); return box.right <= list.right && topic.scrollWidth > topic.clientWidth && time.width > 0 && time.right <= box.right && Math.abs(topic.getBoundingClientRect().left - name.left) <= 1; }); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-32-06-839Z/fail-desktop-step3.png and the aria snapshot"
+            }
+          ],
+          "tail": "usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 44%\\\": iso-host 0% · 44%\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"desktop\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-32-06-839Z/threads-desktop.png\",\n          \"size\": {\n            \"width\": 2880,\n            \"height\": 1800\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 3,\n          \"eval\": \"(() => { const list = document.querySelector(\\\".session-list\\\").getBoundingClientRect(); const name = document.querySelector(\\\".agent-item.has-threads .session-title\\\").getBoundingClientRect(); const rows = [...document.querySelectorAll(\\\".agent-thread\\\")].filter((r) => r.textContent.includes(\\\"TEST-link domain\\\")); return rows.length >= 3 && rows.every((r) => { const box = r.getBoundingClientRect(); const topic = r.querySelector(\\\".agent-thread-name\\\"); const time = r.querySelector(\\\"time\\\").getBoundingClientRect(); return box.right <= list.right && topic.scrollWidth > topic.clientWidth && time.width > 0 && time.right <= box.right && Math.abs(topic.getBoundingClientRect().left - name.left) <= 1; }); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 3 {\\\"eval\\\":\\\"(() => { const list = document.querySelector(\\\\\\\".session-list\\\\\\\").getBoundingClientRect(); const name = document.querySelector(\\\\\\\".agent-item.has-threads .session-title\\\\\\\").getBoundingClientRect(); const rows = [...document.querySelectorAll(\\\\\\\".agent-thread\\\\\\\")].filter((r) => r.textContent.includes(\\\\\\\"TEST-link domain\\\\\\\")); return rows.length >= 3 && rows.every((r) => { const box = r.getBoundingClientRect(); const topic = r.querySelector(\\\\\\\".agent-thread-name\\\\\\\"); const time = r.querySelector(\\\\\\\"time\\\\\\\").getBoundingClientRect(); return box.right <= list.right && topic.scrollWidth > topic.clientWidth && time.width > 0 && time.right <= box.right && Math.abs(topic.getBoundingClientRect().left - name.left) <= 1; }); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-32-06-839Z/fail-desktop-step3.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "slack/mate-threads-fit-the-sidebar",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
+

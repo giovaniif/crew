@@ -1,0 +1,117 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "navigation",
+      "at": "2026-12-27T00:54:53.781Z",
+      "counts": {
+        "pass": 16,
+        "fail": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "slack-for-mates",
+          "status": "pass",
+          "ms": 6930
+        },
+        {
+          "label": "compact-conversation-menu",
+          "status": "fail",
+          "ms": 9584,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 8 {\"eval\":\"(() => { const menu = document.querySelector(\\\"[aria-label=\\\\\\\"New conversation options\\\\\\\"][role=dialog]\\\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 150 : 120) && (!mobile || [...menu.querySelectorAll(\\\"button\\\")].every(b => b.offsetHeight >= 44)); })()\",\"equals\":true}: eval returned false, expected true",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-51-42-315Z/fail-mobile-step8.png and the aria snapshot"
+            }
+          ],
+          "tail": "mode\\\"\\n- 'button \\\"Session setup: Opus 5.5, Default, High, Ask first\\\"': Opus 5.5 · High\\n- button \\\"Send\\\" [disabled]\\n- button \\\"iso-host\\\"\\n- button \\\"work\\\"\\n- text: Works in the folder itself\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"OpenCode · Default usage\\\": OpenCode Default –\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 53%\\\": iso-host 0% · 53%\\n- dialog \\\"New conversation options\\\":\\n  - menu \\\"New conversation\\\":\\n    - menuitem \\\"New mate\\\"\\n    - menuitem \\\"Manage mates\\\"\\n    - menuitem \\\"Archived sessions\\\"\"\n      },\n      \"captures\": [\n        {\n          \"viewport\": \"mobile\",\n          \"file\": \"/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-51-42-315Z/conversation-menu-mobile.png\",\n          \"size\": {\n            \"width\": 780,\n            \"height\": 1688\n          }\n        }\n      ],\n      \"notes\": [\n        {\n          \"step\": 8,\n          \"eval\": \"(() => { const menu = document.querySelector(\\\"[aria-label=\\\\\\\"New conversation options\\\\\\\"][role=dialog]\\\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 150 : 120) && (!mobile || [...menu.querySelectorAll(\\\"button\\\")].every(b => b.offsetHeight >= 44)); })()\",\n          \"value\": false\n        }\n      ],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 8 {\\\"eval\\\":\\\"(() => { const menu = document.querySelector(\\\\\\\"[aria-label=\\\\\\\\\\\\\\\"New conversation options\\\\\\\\\\\\\\\"][role=dialog]\\\\\\\"); const box = menu.getBoundingClientRect(); const mobile = innerWidth < 700; return box.width <= (mobile ? innerWidth - 16 : 220) && box.height <= (mobile ? 150 : 120) && (!mobile || [...menu.querySelectorAll(\\\\\\\"button\\\\\\\")].every(b => b.offsetHeight >= 44)); })()\\\",\\\"equals\\\":true}: eval returned false, expected true\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/.verify/drives/2026-12-27T00-51-42-315Z/fail-mobile-step8.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "command-k-navigation",
+          "status": "pass",
+          "ms": 14603
+        },
+        {
+          "label": "command-k-prioritizes-attention",
+          "status": "pass",
+          "ms": 7371
+        },
+        {
+          "label": "unread-button-scrolls-to-first-offscreen-reply",
+          "status": "pass",
+          "ms": 9196
+        },
+        {
+          "label": "command-k-finds-agents",
+          "status": "pass",
+          "ms": 5908
+        },
+        {
+          "label": "command-k-rows-name-repo-and-branch",
+          "status": "pass",
+          "ms": 5354
+        },
+        {
+          "label": "recent-list-skips-automation-runs",
+          "status": "pass",
+          "ms": 10356
+        },
+        {
+          "label": "selection-survives-a-re-sort",
+          "status": "pass",
+          "ms": 32302
+        },
+        {
+          "label": "the-palette-row-is-the-drawer-s",
+          "status": "pass",
+          "ms": 8258
+        },
+        {
+          "label": "back-and-forward-live-in-the-page-bar",
+          "status": "pass",
+          "ms": 7908
+        },
+        {
+          "label": "collapsed-rail-keeps-places-and-people",
+          "status": "pass",
+          "ms": 5530
+        },
+        {
+          "label": "palette-keyboard-hints-only-with-a-keyboard",
+          "status": "pass",
+          "ms": 9247
+        },
+        {
+          "label": "native-app-menu",
+          "status": "pass",
+          "ms": 11123
+        },
+        {
+          "label": "history-and-sent-file",
+          "status": "pass",
+          "ms": 19496
+        },
+        {
+          "label": "bracket-keys-walk-history",
+          "status": "pass",
+          "ms": 24455
+        },
+        {
+          "label": "cross-harness-skills",
+          "status": "pass",
+          "ms": 14497
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "navigation/compact-conversation-menu",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
