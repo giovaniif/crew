@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "route": "session:s1a2b5246a536",
+  "build": {
+    "sha": "ba0279d90be8d95843399edc8d4630f544368198",
+    "short": "ba0279d",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-27T01:36:31.966Z"
+  },
+  "dir": ".verify/evidence/sidebar-polish-head2",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3515,
+      "steps": 3,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/sidebar-polish-head2/rail-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const h=document.documentElement; h.classList.add(\"glass\",\"mac-overlay\"); h.style.background=\"linear-gradient(170deg,#e7b27a,#7d8fa6 62%,#3d4651)\"; for (const x of [23,43,63]) { const d=document.createElement(\"div\"); d.style.cssText=`position:fixed;z-index:99;left:${x-6}px;top:20px;width:12px;height:12px;border-radius:50%;background:#dcdcdc;border:.5px solid #bbb`; document.body.append(d);} return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,121 @@
+$ tools/verify/yv map run slack --recipe mate-threads-fit-the-sidebar && tools/verify/yv map run slack --recipe mate-thread-in-sidebar && tools/verify/yv map run slack --recipe mate-thread-twisty-before-the-face && tools/verify/yv map run layout --recipe mac-overlay-titlebar && tools/verify/yv map run layout --recipe collapsed-rail-on-glass-is-bare-icons && bun run --filter @crew/web test
+# exit 0 after 67958 ms at ba0279d90be8d95843399edc8d4630f544368198
+
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-27T01:36:48.616Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-threads-fit-the-sidebar",
+          "status": "pass",
+          "ms": 10509
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-27T01:37:14.858Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-in-sidebar",
+          "status": "pass",
+          "ms": 25350
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "slack",
+      "at": "2026-12-27T01:37:29.733Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mate-thread-twisty-before-the-face",
+          "status": "pass",
+          "ms": 13824
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-27T01:37:36.534Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "mac-overlay-titlebar",
+          "status": "pass",
+          "ms": 5834
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "layout",
+      "at": "2026-12-27T01:37:44.452Z",
+      "counts": {
+        "pass": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "collapsed-rail-on-glass-is-bare-icons",
+          "status": "pass",
+          "ms": 6940
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
+@crew/web test: bun test v1.4.4 (38afee6c8)
+@crew/web test: 
+@crew/web test:  687 pass
+@crew/web test:  0 fail
+@crew/web test:  6659 expect() calls
+@crew/web test: Ran 687 tests across 67 files. [790.00ms]
+@crew/web test: Exited with code 0
+

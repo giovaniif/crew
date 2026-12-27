@@ -1,0 +1,27 @@
+$ bun run --filter @crew/web test
+# exit 1 after 638 ms at 6235be7ca1e1769d6f3ae083186701ada4b7d0c0
+
+@crew/web test: bun test v1.4.4 (38afee6c8)
+@crew/web test: 
+@crew/web test: src/entities/agent/lib/mateThreads.test.ts:
+@crew/web test: 30 |   expect(threadTitle(place("T1/C1/2.2", "oncall", 3))).toEqual({ subject: "#eng-alerts", channel: null });
+@crew/web test: 31 | });
+@crew/web test: 32 | 
+@crew/web test: 33 | test("a thread's topic shows Slack's emoji, not its shortcode", () => {
+@crew/web test: 34 |   const titled = (topic: string) => threadTitle(place("T1/C1/1.1", "oncall", 1, `#eng-alerts · thread · ${topic}`)).subject;
+@crew/web test: 35 |   expect(titled(":x: Link domain setup failed")).toBe("❌ Link domain setup failed");
+@crew/web test:                                                       ^
+@crew/web test: error: expect(received).toBe(expected)
+@crew/web test: 
+@crew/web test: Expected: "❌ Link domain setup failed"
+@crew/web test: Received: ":x: Link domain setup failed"
+@crew/web test: 
+@crew/web test:       at <anonymous> (/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7/apps/web/src/entities/agent/lib/mateThreads.test.ts:35:50)
+@crew/web test: (fail) a thread's topic shows Slack's emoji, not its shortcode [0.27ms]
+@crew/web test: 
+@crew/web test:  686 pass
+@crew/web test:  1 fail
+@crew/web test:  6657 expect() calls
+@crew/web test: Ran 687 tests across 67 files. [621.00ms]
+@crew/web test: Exited with code 1
+

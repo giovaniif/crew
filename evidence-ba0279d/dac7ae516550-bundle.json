@@ -1,0 +1,452 @@
+{
+  "v": 1,
+  "claim": "A mate's Slack threads run past the sidebar's edge with no ellipsis or time and show :x: as text; the collapsed rail's edge cuts through the Mac window controls",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-pretty-shit-design-here-62e7",
+  "base": "41ec0a8d3fecba6753cd29f73091543c7b010d61",
+  "head": "ba0279d90be8d95843399edc8d4630f544368198",
+  "changed": [
+    {
+      "status": "M",
+      "path": "apps/desktop/src-tauri/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/styles/styles.css"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/agent/lib/mateThreads.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/agent/lib/mateThreads.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/slack/@x/agent.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/slack/lib/slackText.ts"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/layout.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-27T00:31:54.787Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "a9f012a09e26945444f290ce06bd613224cf167ea25950c4a724e572da286238"
+        },
+        {
+          "path": "p1-rail-desktop.png",
+          "sha256": "5cffd80e6b2b4cb564fab3348de5f1f913b8eb00fd7fd696a68123e50b94bb7b"
+        }
+      ],
+      "addedAt": "2026-12-27T00:32:05.196Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "ad3b0628fe99ecc39914fe9891a0d663057d04afb07dd674ea250f3ee011eaf7"
+        }
+      ],
+      "addedAt": "2026-12-27T00:32:05.253Z",
+      "cmd": "tools/verify/yv map run slack --recipe mate-threads-fit-the-sidebar",
+      "exit": 1
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "bacace09a0acfcc6c24e0c4417ecb909acac6d47cf2fc6be3e4736607b221776"
+        }
+      ],
+      "addedAt": "2026-12-27T00:32:11.272Z",
+      "cmd": "tools/verify/yv map run layout --recipe mac-overlay-titlebar",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "test",
+      "at": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "0617cb82146cbd792f13a5ee3dcf32efd04f214f9791cc65236b693356947b07"
+        }
+      ],
+      "addedAt": "2026-12-27T00:32:16.270Z",
+      "cmd": "bun run --filter @crew/web test",
+      "exit": 1
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "regression",
+      "at": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-map-slack.json",
+          "sha256": "82ee13bb0c89457c4ed131e01375c5ee9377661f12f157c498ba75c56a80ce37"
+        }
+      ],
+      "addedAt": "2026-12-27T00:32:16.959Z",
+      "cmd": "tools/verify/yv map run slack",
+      "exit": 1,
+      "failingRecipes": [
+        "slack/mate-threads-fit-the-sidebar",
+        "slack/not-connected",
+        "slack/an-agents-own-slack-app",
+        "slack/answer-in-the-slack-thread",
+        "slack/connect-your-slack",
+        "slack/your-direct-messages",
+        "slack/a-named-group-dm",
+        "slack/reply-react-and-read",
+        "slack/messages-as-slack-draws-them",
+        "slack/format-link-and-mention-people",
+        "slack/inbox-profile-and-file-permissions",
+        "slack/call-an-agent-from-slack",
+        "slack/call-an-agent-on-another-host",
+        "slack/reply-box-thread-routes-to-the-apps-host",
+        "slack/pick-an-agent-with-the-keys",
+        "slack/one-icon-per-picture",
+        "slack/a-watched-channel",
+        "slack/a-watched-message-filter",
+        "slack/your-slack-from-another-device",
+        "slack/double-click-on-disconnect-only-asks",
+        "slack/search-slack-and-open-agent-work",
+        "slack/prompts-to-a-mate-on-a-host-post-as-you",
+        "slack/opening-a-mate-shows-its-conversation"
+      ],
+      "passingRecipes": [
+        "slack/mate-thread-in-sidebar",
+        "slack/mate-thread-twisty-before-the-face",
+        "slack/personal-threads-stay-out-of-the-app",
+        "slack/allow-from-an-agents-app",
+        "slack/tokens-stay-in-yardd",
+        "slack/mixed-sidebar-groups-and-new-dm",
+        "slack/someone-new-writes",
+        "slack/import-all-channels",
+        "slack/auto-import-new-channels",
+        "slack/import-a-channel",
+        "slack/the-first-import",
+        "slack/files-images-and-videos",
+        "slack/allow-files-for-an-older-app",
+        "slack/one-token-with-a-public-address",
+        "slack/watched-channels-with-its-own-permissions",
+        "slack/mute-a-channel-in-crew",
+        "slack/mute-a-channel-across-devices-and-restarts",
+        "slack/read-in-slack-read-here",
+        "slack/cached-threads-and-mentions",
+        "slack/shared-identity-order",
+        "slack/shared-owner-dm",
+        "slack/a-mates-slack-dm-is-the-mate",
+        "slack/a-mirrored-prompt-stays-out-of-the-queue"
+      ]
+    },
+    {
+      "id": 6,
+      "ref": "base",
+      "kind": "regression",
+      "at": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-map-layout.json",
+          "sha256": "25c150283f1dccf2ce2aa84478d183027dda0f9ac3718aae9d76baed68aa8b09"
+        }
+      ],
+      "addedAt": "2026-12-27T00:49:08.178Z",
+      "cmd": "tools/verify/yv map run layout",
+      "exit": 1,
+      "failingRecipes": [
+        "layout/mac-overlay-titlebar",
+        "layout/desktop-sidebars-collapse-independently",
+        "layout/mobile-panels-have-close-controls",
+        "layout/mobile-drawer-opens-and-closes",
+        "layout/mobile-delete-ask-keeps-the-title"
+      ],
+      "passingRecipes": [
+        "layout/desktop-three-columns",
+        "layout/the-mac-apps-sidebar-is-glass",
+        "layout/collapsed-rail-on-glass-is-bare-icons",
+        "layout/narrow-hides-pane",
+        "layout/mobile-main-column-usable",
+        "layout/mobile-hosts-page",
+        "layout/mobile-menu-on-every-page",
+        "layout/mobile-delete-confirm-fits-the-bar",
+        "layout/mobile-delete-confirm-fits-the-bar-without-worktree",
+        "layout/double-click-on-delete-only-asks",
+        "layout/send-stays-at-the-right",
+        "layout/new-session-send-shares-controls-row",
+        "layout/desktop-sidebar-is-a-column",
+        "layout/workspace-tabs-fit-minimum-width"
+      ]
+    },
+    {
+      "id": 7,
+      "ref": "base",
+      "kind": "regression",
+      "at": "6235be7ca1e1769d6f3ae083186701ada4b7d0c0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-map-navigation.json",
+          "sha256": "04f56137a5196624b50e1199d13afe0d83918b7786c12dabc336b762af496fbe"
+        }
+      ],
+      "addedAt": "2026-12-27T00:51:30.693Z",
+      "cmd": "tools/verify/yv map run navigation",
+      "exit": 1,
+      "failingRecipes": [
+        "navigation/compact-conversation-menu"
+      ],
+      "passingRecipes": [
+        "navigation/slack-for-mates",
+        "navigation/command-k-navigation",
+        "navigation/command-k-prioritizes-attention",
+        "navigation/unread-button-scrolls-to-first-offscreen-reply",
+        "navigation/command-k-finds-agents",
+        "navigation/command-k-rows-name-repo-and-branch",
+        "navigation/recent-list-skips-automation-runs",
+        "navigation/selection-survives-a-re-sort",
+        "navigation/the-palette-row-is-the-drawer-s",
+        "navigation/back-and-forward-live-in-the-page-bar",
+        "navigation/collapsed-rail-keeps-places-and-people",
+        "navigation/palette-keyboard-hints-only-with-a-keyboard",
+        "navigation/native-app-menu",
+        "navigation/history-and-sent-file",
+        "navigation/bracket-keys-walk-history",
+        "navigation/cross-harness-skills"
+      ]
+    },
+    {
+      "id": 8,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p8-2-drive.json",
+          "sha256": "927742e9f183d457b87bff8504545d9da570574a7ca3047835cf831755dd86f3"
+        },
+        {
+          "path": "p8-2-rail-desktop.png",
+          "sha256": "3b0c813d9311cadff980f16ab9463f1880c84d2a2ae74b0c9a6d5cba19451579"
+        }
+      ],
+      "addedAt": "2026-12-27T01:36:37.268Z",
+      "failedApi": []
+    },
+    {
+      "id": 9,
+      "ref": "head",
+      "kind": "test",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p9-cmd.log",
+          "sha256": "600e0ad5b88a03b0d7ad59767e10e42c5ccacf34cbb1ea0430a0099e53a3e4dd"
+        }
+      ],
+      "addedAt": "2026-12-27T01:36:37.316Z",
+      "cmd": "tools/verify/yv map run slack --recipe mate-threads-fit-the-sidebar && tools/verify/yv map run slack --recipe mate-thread-in-sidebar && tools/verify/yv map run slack --recipe mate-thread-twisty-before-the-face && tools/verify/yv map run layout --recipe mac-overlay-titlebar && tools/verify/yv map run layout --recipe collapsed-rail-on-glass-is-bare-icons && bun run --filter @crew/web test",
+      "exit": 0
+    },
+    {
+      "id": 10,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p10-drive.json",
+          "sha256": "6ef6a0cc213ff7d87f241719bcb6c38eaf8e98ee111f3a307fdb1d058c1a1c9e"
+        },
+        {
+          "path": "p10-threads-desktop.png",
+          "sha256": "64304741b51bca84dd4f4eff0ee58669c4e78ee36f6fb5b45ec75faf8ab05f37"
+        }
+      ],
+      "addedAt": "2026-12-27T01:37:45.338Z",
+      "failedApi": []
+    },
+    {
+      "id": 11,
+      "ref": "head",
+      "kind": "fix",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p11-drive.json",
+          "sha256": "a92592b9e077897bcc2778f4d1808b5271d2cf6236df63a54a75771abf2913e4"
+        },
+        {
+          "path": "p11-threads-mobile.png",
+          "sha256": "208607efb8fe11ca7476cd776e4897ed97ec7f1656a9ecab598dfab5788ec4f0"
+        }
+      ],
+      "addedAt": "2026-12-27T01:37:45.404Z",
+      "failedApi": []
+    },
+    {
+      "id": 12,
+      "ref": "head",
+      "kind": "design",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p12-design.json",
+          "sha256": "ed2276e5e0d9ed0fe44db877a9c49b96065fd5cb6d28728de6f9ca28d2fc203a"
+        }
+      ],
+      "addedAt": "2026-12-27T01:37:45.462Z",
+      "cmd": "tools/verify/yv design-check --base 41ec0a8d3fec",
+      "exit": 0
+    },
+    {
+      "id": 13,
+      "ref": "head",
+      "kind": "regression",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p13-map-layout.json",
+          "sha256": "65bc357a9a6f4f3a7707340a66e9a9e01228ec03d2edb5cb265eb34f6be21262"
+        }
+      ],
+      "addedAt": "2026-12-27T01:37:45.569Z",
+      "cmd": "tools/verify/yv map run layout",
+      "exit": 1,
+      "failingRecipes": [
+        "layout/desktop-sidebars-collapse-independently",
+        "layout/mobile-panels-have-close-controls",
+        "layout/mobile-drawer-opens-and-closes",
+        "layout/mobile-delete-ask-keeps-the-title"
+      ],
+      "passingRecipes": [
+        "layout/desktop-three-columns",
+        "layout/the-mac-apps-sidebar-is-glass",
+        "layout/collapsed-rail-on-glass-is-bare-icons",
+        "layout/narrow-hides-pane",
+        "layout/mac-overlay-titlebar",
+        "layout/mobile-main-column-usable",
+        "layout/mobile-hosts-page",
+        "layout/mobile-menu-on-every-page",
+        "layout/mobile-delete-confirm-fits-the-bar",
+        "layout/mobile-delete-confirm-fits-the-bar-without-worktree",
+        "layout/double-click-on-delete-only-asks",
+        "layout/send-stays-at-the-right",
+        "layout/new-session-send-shares-controls-row",
+        "layout/desktop-sidebar-is-a-column",
+        "layout/workspace-tabs-fit-minimum-width"
+      ]
+    },
+    {
+      "id": 14,
+      "ref": "head",
+      "kind": "regression",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p14-map-navigation.json",
+          "sha256": "9543778d6b6b87bc292539a75fb91e46cb27b8bf644297a830232e1823ff9767"
+        }
+      ],
+      "addedAt": "2026-12-27T01:40:25.597Z",
+      "cmd": "tools/verify/yv map run navigation",
+      "exit": 1,
+      "failingRecipes": [
+        "navigation/compact-conversation-menu"
+      ],
+      "passingRecipes": [
+        "navigation/slack-for-mates",
+        "navigation/command-k-navigation",
+        "navigation/command-k-prioritizes-attention",
+        "navigation/unread-button-scrolls-to-first-offscreen-reply",
+        "navigation/command-k-finds-agents",
+        "navigation/command-k-rows-name-repo-and-branch",
+        "navigation/recent-list-skips-automation-runs",
+        "navigation/selection-survives-a-re-sort",
+        "navigation/the-palette-row-is-the-drawer-s",
+        "navigation/back-and-forward-live-in-the-page-bar",
+        "navigation/collapsed-rail-keeps-places-and-people",
+        "navigation/palette-keyboard-hints-only-with-a-keyboard",
+        "navigation/native-app-menu",
+        "navigation/history-and-sent-file",
+        "navigation/bracket-keys-walk-history",
+        "navigation/cross-harness-skills"
+      ]
+    },
+    {
+      "id": 15,
+      "ref": "head",
+      "kind": "note",
+      "at": "ba0279d90be8d95843399edc8d4630f544368198",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [],
+      "addedAt": "2026-12-27T01:44:18.316Z",
+      "text": "The full slack area ran at 781259c4 with no head-only failure (22 fail on both sides). The only change since is one stricter assertion in this recipe."
+    }
+  ]
+}
