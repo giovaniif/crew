@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.37.2 (2026-12-26)
+
+- A mate's Slack threads fit the sidebar again. Long titles end in an ellipsis, each thread's time is back at the end of its row, and threads line up under the mate's name. Common Slack emoji show as emoji instead of codes such as `:x:`.
+- On the Mac, the collapsed sidebar starts below the title bar, so its edge no longer cuts through the window buttons, and the buttons line up with the page title.
+
 ## 0.37.1 (2026-12-26)
 
 - A mate can now work on the Slack channels it watches without asking you to approve each step. Open the mate's **In Slack** dialog and check **Use its own permissions there**. It is off by default, so watched alerts stay read-only until you turn it on for a mate.
