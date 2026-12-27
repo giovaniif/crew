@@ -1,3 +1,4 @@
+import { plainSlack } from "@/entities/slack/@x/agent";
 import type { SlackPlace } from "@/shared/api";
 import type { Route } from "@/shared/config";
 
@@ -39,7 +40,7 @@ export function threadTitle(place: SlackPlace) {
   if (split > 0 && place.key.split("/")[2]) {
     const topic = place.name.slice(split + separator.length).trim();
     if (topic) {
-      return { subject: topic.replace(/\*([^*]+)\*/g, "$1"), channel: place.name.slice(0, split) };
+      return { subject: plainSlack(topic), channel: place.name.slice(0, split) };
     }
   }
   return { subject: place.name, channel: null };

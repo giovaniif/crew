@@ -138,12 +138,13 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
   .agent-thread-toggle { left: 0; width: 26px; }
   .session-list:has(.agent-item.has-threads) .agent-row { padding-left: 27px; }
 }
-.agent-thread { min-width: 0; padding: 6px 10px; }
+.agent-threads { display: flex; flex: none; flex-direction: column; gap: 1px; min-width: 0; margin-bottom: 4px; }
+.agent-thread, .agent-thread-more { min-width: 0; padding: 6px 10px 6px 50px; }
+@media (hover: none) { .agent-thread, .agent-thread-more { padding-left: 56px; } }
 .agent-thread-name, .agent-thread-channel { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .agent-thread-name { font-size: 13px; line-height: 18px; color: var(--ink); }
 .agent-thread-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; font-size: 11px; line-height: 16px; }
 .agent-thread-meta time { flex: none; }
-.agent-thread-more { padding: 6px 10px; }
 :is(.agent-thread, .agent-thread-more):hover { background: var(--fill); color: var(--ink); }
 .agent-thread.active { background: var(--fill-strong); }
 @media (hover: none) { .agent-thread-more { min-height: 40px; } }
@@ -152,7 +153,8 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .titlebar-drag { display: none; }
 html.mac-overlay .titlebar-drag { display: block; flex: 0 0 38px; align-self: stretch; }
 html.mac-overlay .sidebar-rail { padding-top: 0; }
-html.mac-overlay .app:has(> .sidebar-rail) .main .bar:not(.pane .bar, .slack-thread .bar) { padding-left: 34px; }
+html.mac-overlay .sidebar-rail > .titlebar-drag { flex-basis: 52px; margin: 0 -1px 4px 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+html.mac-overlay .app:has(> .sidebar-rail) .main :is(.bar:not(.pane .bar, .slack-thread .bar), .banner) { padding-left: 34px; }
 .sidebar-rail { min-height: 0; }
 .sidebar-rail > .btn-icon { flex: none; width: 32px; height: 32px; color: var(--muted); }
 .sidebar-rail > .btn-icon:hover { color: var(--ink); }

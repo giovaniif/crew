@@ -190,6 +190,36 @@ yv drive new --viewport mobile --steps "$(jq -nc --arg geom "$GEOM" '[
 yv api '{"op":"agent.delete","id":"{{quiet_mate}}"}'
 ```
 
+### mate-threads-fit-the-sidebar
+
+Viewports: both
+A thread's topic is often longer than the sidebar. It ends in an ellipsis
+inside the column, its time stays in view at the row's end, and its text
+starts under the mate's name, so it reads as the mate's. An alert's emoji
+shows as the emoji.
+
+```sh
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
+for n in 1 2 3 4; do
+  TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> :x: TEST-link domain setup failed for share.example.com number '$n'"}' | jq -r .ts)
+  for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
+done
+FIT='(() => { const list = document.querySelector(".session-list").getBoundingClientRect(); const name = document.querySelector(".agent-item.has-threads .session-title").getBoundingClientRect(); const rows = [...document.querySelectorAll(".agent-thread")].filter((r) => r.textContent.includes("TEST-link domain")); return rows.length >= 3 && rows.every((r) => { const box = r.getBoundingClientRect(); const topic = r.querySelector(".agent-thread-name"); const time = r.querySelector("time").getBoundingClientRect(); return box.right <= list.right && topic.scrollWidth > topic.clientWidth && getComputedStyle(topic).textOverflow === "ellipsis" && time.width > 0 && time.right <= box.right && Math.abs(topic.getBoundingClientRect().left - name.left) <= 1; }); })()'
+for vp in desktop mobile; do
+  drawer='[]'
+  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson drawer "$drawer" --arg fit "$FIT" '$drawer + [
+    {click:"css:.agent-thread-toggle"},
+    {expect:{css:".agent-thread-name",nth:0},text:"TEST-link domain"},
+    {shot:"threads"},
+    {eval:$fit,equals:true},
+    {eval:"document.querySelector(\".agent-thread-name\").textContent.startsWith(\"❌ TEST-link domain\")",equals:true}]')"
+done
+```
+
 ### personal-threads-stay-out-of-the-app
 
 Viewports: both
