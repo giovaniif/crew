@@ -909,6 +909,7 @@ yv api '{"op":"slack.publicUrl","url":"","ref":"pub"}' --wait '{"op":"slack","sl
 ### a-watched-channel
 
 Viewports: both
+For a mate whose "Use its own permissions there" is off.
 Every channel an agent's app is added to is watched: an integration's alert
 there (a `bot_message` with an attachment, no mention) reaches the agent as
 one read-only notice after the batching window (1 s in this area's Setup).
@@ -928,7 +929,7 @@ answer that mentions `<@USTRANGER>` shows the name too. The agent's Slack dialog
 # The fake has one bot for every agent's app, so each app connected hears this alert and answers it:
 # TEST-Reviewer's, left by earlier recipes, goes first, and the alert has one watcher.
 yv api '{"op":"slack.app.remove","agentId":"{{reviewer}}","ref":"rm-reviewer"}' --wait '{"op":"slack","ref":"rm-reviewer"}' || true
-yv api '{"op":"agent.save","agent":{"name":"TEST-Oncall","engine":"codex","model":"fake-fast","effort":"low","color":"amber","about":"TEST-triages alerts"},"ref":"oncall"}' --wait '{"op":"agent.saved"}' --save oncall=agent.id
+yv api '{"op":"agent.save","agent":{"name":"TEST-Oncall","engine":"codex","model":"fake-fast","effort":"low","watchOwnPermission":false,"color":"amber","about":"TEST-triages alerts"},"ref":"oncall"}' --wait '{"op":"agent.saved"}' --save oncall=agent.id
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{oncall}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{oncall}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.appToken","agentId":"{{oncall}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
@@ -945,12 +946,12 @@ yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"o
 ### watched-channels-with-its-own-permissions
 
 Viewports: both
-A mate with Full access still triages watched channels read-only until the
-owner checks "Use its own permissions there (Full access)" in its Slack dialog.
-Checked, the dialog says who can influence it, the next alert's turn runs
-without the read-only (Plan) note, and its answer still lands once in the
-alert's thread. Unchecked, the next alert is read-only again. The switch is
-hidden while watching is off.
+A new mate with Full access works on watched channels with it: "Use its own
+permissions there (Full access)" starts checked in its Slack dialog, which says
+who can influence it. An alert's turn runs without the read-only (Plan) note,
+and its answer still lands once in the alert's thread. Unchecked, the next
+alert is read-only. Checked again, the one after that works with Full access
+again. The switch is hidden while watching is off.
 
 ```sh
 # The fake has one bot for every agent's app, so apps left connected by earlier recipes would answer these alerts too.
@@ -960,7 +961,7 @@ yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{trusted}}
 yv api '{"op":"slack.app.botToken","agentId":"{{trusted}}","token":"xoxb-agent-TEST"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.appToken","agentId":"{{trusted}}","token":"xapp-1-agent-TEST"}' --wait '{"op":"slack"}'
 for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "{{trusted}}" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:In Slack"},{"expect":"css:.slack-modal","text":"triage read-only"},{"click":"label:Use its own permissions there (Full access)"},{"expect":"css:.slack-modal","text":"it works on them with Full access"},{"shot":"own-permissions"},{"click":"label:Watch the channels it is in"},{"expect":"label:Use its own permissions there (Full access)","count":0},{"click":"label:Watch the channels it is in"},{"expect":"label:Use its own permissions there (Full access)"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:In Slack"},{"expect":"css:.slack-modal","text":"it works on them with Full access"},{"expect":"css:.slack-watch input:checked","count":2},{"shot":"own-permissions"},{"click":"label:Watch the channels it is in"},{"expect":"label:Use its own permissions there (Full access)","count":0},{"click":"label:Watch the channels it is in"},{"expect":"label:Use its own permissions there (Full access)"}]'
 yv api '{"op":"agent.list","ref":"kept"}' --wait '{"op":"agents","agents":[{"name":"TEST-Trusted","watchOwnPermission":true}]}'
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-Disk almost full on db-1"}' | jq -r .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
@@ -970,6 +971,10 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-Memory high on db-2"}' | jq -r .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
 yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-Memory high on db-2"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:In Slack"},{"expect":"css:.slack-modal","text":"triage read-only"},{"click":"label:Use its own permissions there (Full access)"},{"expect":"css:.slack-modal","text":"it works on them with Full access"}]'
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-CPU high on db-3"}' | jq -r .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-CPU high on db-3"}},{"expect":{"css":".watched-notice","hasText":"TEST-CPU high on db-3"}},{"expect":"css:.thread","text":"with your usual access"},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")","equals":true}]'
 yv api '{"op":"slack.app.remove","agentId":"{{trusted}}"}' --wait '{"op":"slack"}'
 ```
 
@@ -977,7 +982,7 @@ yv api '{"op":"slack.app.remove","agentId":"{{trusted}}"}' --wait '{"op":"slack"
 
 Viewports: both
 Set a phrase in the agent's Slack dialog. A matching integration alert reaches
-the agent as a read-only notice in its Slack place and gets one triage reply
+the agent as an automatic notice in its Slack place and gets one triage reply
 in the alert's thread. A routine event in the same channel creates neither a
 turn nor a post. Neither event gets a reaction.
 
