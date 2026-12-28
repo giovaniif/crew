@@ -421,19 +421,22 @@ pub fn launches(app: &App, sid: &str) -> Vec<Value> {
         .collect()
 }
 
-async fn reopen(app: &Arc<App>, bridge: &Bridge, mut init: Value) -> Result<Option<Upstream>> {
+async fn reopen(app: &Arc<App>, bridge: &Bridge, lost: &Upstream) -> Result<Option<Upstream>> {
     let name = &bridge.connector;
+    let _one = bridge.opening.lock().await;
+    let now = bridge.upstream.lock().unwrap().clone();
+    if now.init.is_some() && (lost.init.is_none() || now.session != lost.session) {
+        return Ok(Some(now));
+    }
+    let mut init = now.init.unwrap_or_else(|| initialize(Value::Null));
     init["id"] = json!("crew-reopen");
     let mut up = Upstream { init: Some(init.clone()), ..Default::default() };
     let opened = call(app, name, &up, &init, NOTE_WAIT).await?;
-    let Some(version) = opened.answer(&init["id"]).filter(|_| opened.status.is_success()).map(|m| m["result"]["protocolVersion"].as_str().map(str::to_string))
-    else {
-        return Ok(None);
-    };
-    up.session = opened.session;
-    up.version = version;
-    *bridge.upstream.lock().unwrap() = up.clone();
+    let Some(answer) = opened.answer(&init["id"]).filter(|_| opened.status.is_success()) else { return Ok(None) };
+    up.version = answer["result"]["protocolVersion"].as_str().map(str::to_string);
+    up.session = opened.session.clone();
     let _ = call(app, name, &up, &json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }), NOTE_WAIT).await;
+    *bridge.upstream.lock().unwrap() = up.clone();
     Ok(Some(up))
 }
 
@@ -450,17 +453,13 @@ async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Val
         bridge.upstream.lock().unwrap().clone()
     };
     if !starting && up.init.is_none() {
-        if let Some(opened) = reopen(app, bridge, initialize(json!(0))).await? {
-            up = opened;
-        }
+        up = reopen(app, bridge, &up).await?.unwrap_or(up);
     }
     let mut reply = call(app, name, &up, msg, wait).await?;
     if reply.status == StatusCode::NOT_FOUND && up.session.is_some() && !starting {
-        if let Some(init) = up.init.clone() {
-            if let Some(opened) = reopen(app, bridge, init).await? {
-                up = opened;
-                reply = call(app, name, &up, msg, wait).await?;
-            }
+        if let Some(opened) = reopen(app, bridge, &up).await? {
+            up = opened;
+            reply = call(app, name, &up, msg, wait).await?;
         }
     }
     if !reply.status.is_success() {

@@ -692,13 +692,16 @@ async fn a_bridge_keeps_working_across_a_yardd_restart_until_its_session_or_conn
 
     let (mut c, d) = restart(c, d, &sb).await;
     let calls_before = fake.lock().unwrap().calls.len();
-    let got = bridge(&on_port(&doomed_entry, d.port), &[lookup(3)], &[3]).await;
+    fake.lock().unwrap().seen.clear();
+    let got = bridge(&on_port(&doomed_entry, d.port), &[lookup(3), lookup(31), lookup(32)], &[3, 31, 32]).await;
     assert_eq!(
         answer(&got, 3)["result"]["content"][0]["text"],
         r#"fake ran lookup with {"q":"TEST-q"}"#,
         "a bridge the agent started before the restart, already past initialize, still reaches the connector: {got:?}"
     );
-    assert_eq!(fake.lock().unwrap().calls.len(), calls_before + 1);
+    assert_eq!(fake.lock().unwrap().calls.len(), calls_before + 3);
+    let opened = fake.lock().unwrap().seen.iter().filter(|s| s.0 == "initialize").count();
+    assert_eq!(opened, 1, "calls made at once share one session with the connector");
     let mode = std::fs::metadata(sb.data().join("held-keys.json")).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode, 0o600);
     assert!(keys_file(&sb).contains(key_of(&doomed_entry)) && !keys_file(&sb).contains("TEST-"), "{}", keys_file(&sb));

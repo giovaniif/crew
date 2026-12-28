@@ -37,6 +37,13 @@ pub struct Bridge {
     pub(in crate::connectors) sid: String,
     pub(in crate::connectors) connector: String,
     pub(in crate::connectors) upstream: Mutex<Upstream>,
+    pub(in crate::connectors) opening: tokio::sync::Mutex<()>,
+}
+
+impl Bridge {
+    fn new(sid: &str, connector: &str) -> Arc<Bridge> {
+        Arc::new(Bridge { sid: sid.to_string(), connector: connector.to_string(), upstream: Mutex::default(), opening: tokio::sync::Mutex::default() })
+    }
 }
 
 #[derive(Clone, Default)]
@@ -66,8 +73,8 @@ impl Held {
             .and_then(|v| serde_json::from_value::<Vec<Connector>>(v["connectors"].clone()).ok())
             .unwrap_or_default();
         let keys_file = dir.join(KEYS_FILE);
-        let keys = load_keys(&keys_file, &list);
-        Held {
+        let (keys, orphans) = load_keys(&keys_file, &list);
+        let held = Held {
             file,
             keys_file,
             list: Mutex::new(list),
@@ -76,7 +83,11 @@ impl Held {
             refreshing: Mutex::default(),
             base: Mutex::default(),
             http: OnceLock::new(),
+        };
+        if orphans {
+            held.save_keys(&held.keys.lock().unwrap());
         }
+        held
     }
 
     pub fn set_base(&self, base: Option<String>) {
@@ -106,7 +117,7 @@ impl Held {
             return key.clone();
         }
         let key = crate::platform::keys::random_key();
-        keys.insert(key.clone(), Arc::new(Bridge { sid: sid.to_string(), connector: connector.to_string(), upstream: Mutex::default() }));
+        keys.insert(key.clone(), Bridge::new(sid, connector));
         self.save_keys(&keys);
         key
     }
@@ -163,17 +174,19 @@ impl Held {
     }
 }
 
-fn load_keys(file: &Path, list: &[Connector]) -> HashMap<String, Arc<Bridge>> {
+fn load_keys(file: &Path, list: &[Connector]) -> (HashMap<String, Arc<Bridge>>, bool) {
     let saved = std::fs::read(file).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).unwrap_or_default();
     let mut keys = HashMap::new();
+    let mut orphans = false;
     for entry in saved["keys"].as_array().into_iter().flatten() {
         let (Some(key), Some(sid), Some(connector)) = (entry["key"].as_str(), entry["sid"].as_str(), entry["connector"].as_str()) else { continue };
         if key.is_empty() || !list.iter().any(|c| c.name == connector) {
+            orphans = true;
             continue;
         }
-        keys.insert(key.to_string(), Arc::new(Bridge { sid: sid.to_string(), connector: connector.to_string(), upstream: Mutex::default() }));
+        keys.insert(key.to_string(), Bridge::new(sid, connector));
     }
-    keys
+    (keys, orphans)
 }
 
 fn write_private(file: &Path, body: &Value) -> std::io::Result<()> {
@@ -542,7 +555,10 @@ mod tests {
 
         let k = after.key_for("s3", "b");
         after.edit(|l| l.retain(|c| c.name != "b"));
-        assert!(!Held::load(dir.clone()).keys.lock().unwrap().contains_key(&k), "a key of a connector that is gone is not loaded");
+        let stopped_before_the_keys_were_saved = Held::load(dir.clone());
+        assert!(!stopped_before_the_keys_were_saved.keys.lock().unwrap().contains_key(&k), "a key of a connector that is gone is not loaded");
+        stopped_before_the_keys_were_saved.edit(|l| l.push(connector("b")));
+        assert!(!Held::load(dir.clone()).keys.lock().unwrap().contains_key(&k), "nor does it come back with a new connector of that name");
         let _ = std::fs::remove_dir_all(dir);
     }
 }
