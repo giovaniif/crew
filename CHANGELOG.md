@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.37.4 (2026-12-28)
+
+- Opening a very long session on a remote host no longer drops that host and reloads all its sessions, over and over. When a session is too long to load whole, long tool outputs are cut and say so where they end.
+- Connectors such as Notion, Linear and Sentry keep working in open Antigravity, OpenCode, Grok and Gemini sessions after Crew updates or restarts on the host, instead of failing with "unknown key". Sessions open during this update still lose them one last time; restart their agent once.
+
 ## 0.37.3 (2026-12-27)
 
 - OpenCode no longer lingers in the bottom usage bar or Subscriptions when you don't have an active OpenCode Go subscription. Connected OpenCode Go accounts still show their 5-hour, weekly and monthly limits.
