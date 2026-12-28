@@ -1,0 +1,154 @@
+{
+  "v": 1,
+  "claim": "A new mate with Full access still asked its owner to approve every step of a watched Slack alert, because 'Use its own permissions there' started off for each mate",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-need-to-aprove-b91b",
+  "base": "37346fd3b3a185cb7c6e89d56a51a1883baa6034",
+  "head": "922dd17c8d61723441500fa48d8e6ec9d7ba7334",
+  "changed": [
+    {
+      "status": "M",
+      "path": "apps/daemon/src/agents/application/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/slack.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-28T13:15:38.389Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "test",
+      "at": "215e2dabc9e7b0b954077931acf39927c8881b36",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p1-cmd.log",
+          "sha256": "974c44a891428f17c8d3ccc4210b9d27f4fcca1ba4c9c74a98c2dc1937b67624"
+        }
+      ],
+      "addedAt": "2026-12-28T13:17:44.885Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents a_new_mate_uses",
+      "exit": 101
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "215e2dabc9e7b0b954077931acf39927c8881b36",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "c4129ee7e39baa3593d898886a543e2fbdc432ba22eb5563a847c1b203ed834a"
+        },
+        {
+          "path": "p2-alert-mobile.png",
+          "sha256": "c25f9a0ad932859a40544e085951b83c1e98c9a05bb3066e9efa79da1d68e758"
+        },
+        {
+          "path": "p2-dialog-mobile.png",
+          "sha256": "023a8714705fe9314640e1a7630c569b2f30a23e5d390f9b6530529145a0f106"
+        },
+        {
+          "path": "p2-alert-desktop.png",
+          "sha256": "273aa2a5c3f362ff5477b497d335a0a14f723df3e86611fc4752616c2edb7431"
+        },
+        {
+          "path": "p2-dialog-desktop.png",
+          "sha256": "8f71819354801d9da8f21d3d0b6f0778605a4dc0c65013dd0366fc36b1512ab9"
+        }
+      ],
+      "addedAt": "2026-12-28T13:30:21.091Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "922dd17c8d61723441500fa48d8e6ec9d7ba7334",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-2-drive.json",
+          "sha256": "3b7077c19bc233c78cad933d3779a2ec6d348b8ab9ce80912298dc61193cad7b"
+        },
+        {
+          "path": "p3-2-alert-mobile.png",
+          "sha256": "b4500197fc38a669c3dbf5d9ab9989fcf8b75dfbde4cf9a48e1d9da1949e9b07"
+        },
+        {
+          "path": "p3-2-dialog-mobile.png",
+          "sha256": "a0afdcb11394007cca984db305fdb521311250e43b81735863c0284198f98f88"
+        },
+        {
+          "path": "p3-2-alert-desktop.png",
+          "sha256": "5af413784f727539b0cac1060cb3d48a01dd01812ccc9d3fdf79848a2a0ff36c"
+        },
+        {
+          "path": "p3-2-dialog-desktop.png",
+          "sha256": "df11cfea2894fda1e4578f4f41c456bd90cab2d9319fc4053a2dfd4ef7d99761"
+        }
+      ],
+      "addedAt": "2026-12-28T14:22:03.900Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "922dd17c8d61723441500fa48d8e6ec9d7ba7334",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "55869c93ea9dc477378661b83be804fe42cef3a7de44d92feffc3ac6ae436367"
+        }
+      ],
+      "addedAt": "2026-12-28T14:22:04.192Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && bun run --filter @crew/web test",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "922dd17c8d61723441500fa48d8e6ec9d7ba7334",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "516789aab891ea459d0c8c69db931541461228f7dae162cb7b11dac0262f054b"
+        }
+      ],
+      "addedAt": "2026-12-28T14:24:35.585Z",
+      "cmd": "tools/verify/yv design-check --base 37346fd3b3a1",
+      "exit": 0
+    }
+  ]
+}
