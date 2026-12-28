@@ -126,9 +126,20 @@ async fn load_api_models(app: &Arc<App>) -> Result<Vec<Value>> {
     Ok(models)
 }
 
+enum LimitsProbe {
+    Windows(Value),
+    NoGo,
+    NotInstalled,
+    Failed,
+}
+
 async fn go_key(app: &App, account: &str) -> Result<Option<String>> {
     let account_dir = app.accounts.config_dir("opencode", account)?;
-    let out = run(app, account, &["auth", "export", "opencode-go", "--standalone"]).await?;
+    let out = match run(app, account, &["auth", "export", "opencode-go", "--standalone"]).await {
+        Ok(out) => out,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e.into()),
+    };
     if out.status.success() {
         let entries: Vec<Value> = serde_json::from_slice(&out.stdout).context("OpenCode did not return Go credentials")?;
         return Ok(entries
@@ -152,38 +163,78 @@ async fn go_key(app: &App, account: &str) -> Result<Option<String>> {
     Ok(entry["key"].as_str().filter(|key| entry["type"] == "api" && !key.is_empty()).map(str::to_owned))
 }
 
-pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
-    let report = tokio::time::timeout(Duration::from_secs(12), run(app, account, &["api", "get", "/api/experimental/usage/limits", "--standalone"]))
-        .await
+async fn has_console_login(app: &App, account: &str) -> bool {
+    let Ok(out) = run(app, account, &["auth", "export", "opencode", "--standalone"]).await else { return false };
+    if !out.status.success() {
+        return false;
+    }
+    serde_json::from_slice::<Vec<Value>>(&out.stdout)
         .ok()
-        .and_then(Result::ok)
-        .filter(|out| out.status.success())
-        .and_then(|out| serde_json::from_slice(&out.stdout).ok())
-        .and_then(|answer| go_windows(&answer));
-    let usage = match report {
-        Some(usage) => usage,
-        None => read_go_key_usage(app, account).await?,
-    };
+        .is_some_and(|entries| entries.iter().any(|entry| entry["integrationID"] == "opencode" && entry["active"] == true))
+}
+
+async fn probe_limits(app: &App, account: &str) -> LimitsProbe {
+    match tokio::time::timeout(Duration::from_secs(12), run(app, account, &["api", "get", "/api/experimental/usage/limits", "--standalone"])).await {
+        Ok(Ok(out)) if out.status.success() => match serde_json::from_slice::<Value>(&out.stdout) {
+            Ok(answer) => match go_windows(&answer) {
+                Some(usage) => LimitsProbe::Windows(usage),
+                None => LimitsProbe::NoGo,
+            },
+            Err(_) => LimitsProbe::Failed,
+        },
+        Ok(Err(e)) if e.kind() == std::io::ErrorKind::NotFound => LimitsProbe::NotInstalled,
+        _ => LimitsProbe::Failed,
+    }
+}
+
+pub async fn refresh_usage(app: &Arc<App>, account: &str) -> Result<()> {
     app.accounts.check("opencode", account)?;
+    let usage = match probe_limits(app, account).await {
+        LimitsProbe::Windows(usage) => usage,
+        LimitsProbe::NotInstalled => {
+            app.clear_usage("opencode", account);
+            bail!("Connect OpenCode Go to see its subscription limits");
+        }
+        LimitsProbe::NoGo => match read_go_key_usage(app, account).await? {
+            Some(usage) => usage,
+            None => {
+                app.clear_usage("opencode", account);
+                bail!("Connect OpenCode Go to see its subscription limits");
+            }
+        },
+        LimitsProbe::Failed => match read_go_key_usage(app, account).await? {
+            Some(usage) => usage,
+            None => {
+                if has_console_login(app, account).await {
+                    bail!("Could not reach OpenCode Go");
+                }
+                app.clear_usage("opencode", account);
+                bail!("Connect OpenCode Go to see its subscription limits");
+            }
+        },
+    };
     app.set_usage("opencode", account, usage);
     Ok(())
 }
 
-async fn read_go_key_usage(app: &App, account: &str) -> Result<Value> {
+async fn read_go_key_usage(app: &App, account: &str) -> Result<Option<Value>> {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
     let Some(key) = go_key(app, account).await? else {
-        bail!("Connect OpenCode Go to see its subscription limits");
+        return Ok(None);
     };
     let client = CLIENT.get_or_init(|| {
         reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(Duration::from_secs(10)).build().expect("an HTTP client")
     });
     let response = client.get("https://opencode.ai/inference/go/v1/usage").bearer_auth(key).send().await.context("Could not reach OpenCode Go")?;
+    if matches!(response.status().as_u16(), 401 | 403) {
+        return Ok(None);
+    }
     if !response.status().is_success() {
         bail!("OpenCode Go returned HTTP {}", response.status());
     }
     let body = response.bytes().await.context("Could not read OpenCode Go usage")?;
     let answer = serde_json::from_slice(&body).map_err(|_| anyhow::anyhow!("OpenCode Go returned an unreadable usage report"))?;
-    go_windows(&answer).context("OpenCode Go reported no usage limits")
+    Ok(go_windows(&answer))
 }
 
 pub async fn run_usage_refresh(app: Arc<App>) {
@@ -200,7 +251,10 @@ pub async fn run_usage_refresh(app: Arc<App>) {
 
 pub async fn status(app: &Arc<App>, account: &str) -> Value {
     match run(app, account, &["models"]).await {
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => json!({ "installed": false, "loggedIn": false }),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            app.clear_usage("opencode", account);
+            json!({ "installed": false, "loggedIn": false })
+        }
         Err(e) => json!({ "installed": true, "loggedIn": null, "error": e.to_string() }),
         Ok(out) if !out.status.success() => json!({ "installed": true, "loggedIn": null, "error": "`opencode models` failed" }),
         Ok(out) => {

@@ -220,7 +220,14 @@ function freshness(engine: Engine, usage: Usage): { resets: (number | null)[]; u
     const c = usage.codex;
     return { resets: [toMs(c?.primary?.resetsAt), toMs(c?.secondary?.resetsAt)], used: (c?.primary?.usedPercent ?? 0) + (c?.secondary?.usedPercent ?? 0) };
   }
-  const w = (engine === "grok" ? usage.grok?.windows : engine === "antigravity" ? usage.antigravity?.windows : usage.claude?.windows) ?? {};
+  const w =
+    (engine === "grok"
+      ? usage.grok?.windows
+      : engine === "antigravity"
+        ? usage.antigravity?.windows
+        : engine === "opencode"
+          ? usage.opencode?.windows
+          : usage.claude?.windows) ?? {};
   if (engine === "grok" || engine === "antigravity") {
     const all = Object.values(w).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     if (engine === "antigravity") return { resets: all.map((x) => toMs(x.resetsAt)), used: all.reduce((n, x) => n + (x?.utilization ?? 0), 0) };
