@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "c27be0facf6264f47e647ca41b74ffbd387b95fb",
+    "short": "c27be0f",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-28T15:33:14.817Z"
+  },
+  "dir": ".verify/evidence/new-mate-own-permission-2-head",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 6887,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/new-mate-own-permission-2-head/alert-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        },
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/new-mate-own-permission-2-head/dialog-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 4297,
+      "steps": 7,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/new-mate-own-permission-2-head/alert-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/new-mate-own-permission-2-head/dialog-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

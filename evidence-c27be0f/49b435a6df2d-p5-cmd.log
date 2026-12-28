@@ -1,0 +1,29 @@
+$ git checkout c27be0facf6264f47e647ca41b74ffbd387b95fb -- apps/daemon/tests/agents.rs && CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents a_new_mate_uses
+# exit 101 after 8455 ms at 2f0f92154375e75e4284e34e63b3c49184bd2bf0
+
+
+running 1 test
+test a_new_mate_uses_its_own_permission_in_watched_channels_and_one_turned_off_stays_off ... FAILED
+
+failures:
+
+---- a_new_mate_uses_its_own_permission_in_watched_channels_and_one_turned_off_stays_off stdout ----
+
+thread 'a_new_mate_uses_its_own_permission_in_watched_channels_and_one_turned_off_stays_off' (3721854) panicked at apps/daemon/tests/agents.rs:59:5:
+assertion `left == right` failed: {"about":"","account":"default","chat":null,"color":"blue","createdAt":1798472237433,"cwd":"","effort":"","engine":"codex","face":"","handle":"Reviewer","host":"local","id":"g1a2bd4c81791","instructions":"","mcp":[],"memory":"","model":"fake-fast","name":"Reviewer","permission":"full","updatedAt":1798472237433}
+  left: Null
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-3721853-agents-watch-own-permission-0 for inspection
+
+
+failures:
+    a_new_mate_uses_its_own_permission_in_watched_channels_and_one_turned_off_stays_off
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.28s
+
+
+   Compiling yardd v0.37.4 (/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-need-to-aprove-b91b/apps/daemon)
+    Finished `test` profile [unoptimized] target(s) in 8.09s
+     Running tests/agents.rs (target/debug/build/yardd/432cac8e8ef8e44c/out/agents-432cac8e8ef8e44c)
+error: test failed, to rerun pass `-p yardd --test agents`

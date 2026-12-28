@@ -1,0 +1,154 @@
+{
+  "v": 1,
+  "claim": "A new mate with Full access still asked its owner to approve every step of a watched Slack alert, because 'Use its own permissions there' started off for each mate",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-i-keep-need-to-aprove-b91b",
+  "base": "2f0f92154375e75e4284e34e63b3c49184bd2bf0",
+  "head": "c27be0facf6264f47e647ca41b74ffbd387b95fb",
+  "changed": [
+    {
+      "status": "M",
+      "path": "apps/daemon/src/agents/application/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/agents.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/slack.md"
+    }
+  ],
+  "ui": false,
+  "createdAt": "2026-12-28T15:32:12.467Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "head",
+      "kind": "fix",
+      "at": "c27be0facf6264f47e647ca41b74ffbd387b95fb",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-2-drive.json",
+          "sha256": "1c89288e7c508ea9c89fea3ceee7a714a9649921671c7a478613e123555f6743"
+        },
+        {
+          "path": "p1-2-alert-mobile.png",
+          "sha256": "9b721c0e717d42323a2d20b88cda2ebe64081cef82368e09b3138785a9f7be1f"
+        },
+        {
+          "path": "p1-2-dialog-mobile.png",
+          "sha256": "d47b8c5045003349ee534f15a78cedf21f0d8b0eee8c310b40d7a50dacf72973"
+        },
+        {
+          "path": "p1-2-alert-desktop.png",
+          "sha256": "1ef9709875b06182151dad5943117ee1cb750ce4d32ee79a8144e7dcdcfa51dc"
+        },
+        {
+          "path": "p1-2-dialog-desktop.png",
+          "sha256": "89326383efa3ddaafe667a611f6c5c9fd5106a21c58dc6cf1db4cf012c21ff84"
+        }
+      ],
+      "addedAt": "2026-12-28T15:33:31.692Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "head",
+      "kind": "test",
+      "at": "c27be0facf6264f47e647ca41b74ffbd387b95fb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "43904384cebf5d1001fdc78ff2f5c1c2b4ee446141dc1be6e1a73068c2e9e8a7"
+        }
+      ],
+      "addedAt": "2026-12-28T15:33:31.991Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && bun run --filter @crew/web test",
+      "exit": 0
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "design",
+      "at": "c27be0facf6264f47e647ca41b74ffbd387b95fb",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-design.json",
+          "sha256": "a95e7b7accc8a15f32409ea3dba17caa4276576d58901053e5d76d5a82d7e8f3"
+        }
+      ],
+      "addedAt": "2026-12-28T15:36:27.834Z",
+      "cmd": "tools/verify/yv design-check --base 2f0f92154375",
+      "exit": 0
+    },
+    {
+      "id": 4,
+      "ref": "base",
+      "kind": "repro",
+      "at": "2f0f92154375e75e4284e34e63b3c49184bd2bf0",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-drive.json",
+          "sha256": "d384544864b766c4f4f41b8b7838f3cd276669701e7827b9bc85af3c4a02f8dd"
+        },
+        {
+          "path": "p4-alert-mobile.png",
+          "sha256": "66bbc8a75bf2a7c618865417b05f50927ec505781136b100723c0b08074e6f16"
+        },
+        {
+          "path": "p4-dialog-mobile.png",
+          "sha256": "10094a94a73b189de0b1511ff37b3c0bad5b8b45b5af4f48026aaca205335412"
+        },
+        {
+          "path": "p4-alert-desktop.png",
+          "sha256": "e5e23b50c272efbd3cc5d0ff92facfbd16e17ce863f5832ac30d8de2da058d23"
+        },
+        {
+          "path": "p4-dialog-desktop.png",
+          "sha256": "9833dcd9d065f006fc0d9ea438780e13bae7dc2a3e1bfe51033d71ccff6393f7"
+        }
+      ],
+      "addedAt": "2026-12-28T15:37:08.781Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "base",
+      "kind": "test",
+      "at": "2f0f92154375e75e4284e34e63b3c49184bd2bf0",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-cmd.log",
+          "sha256": "49b435a6df2de736dbd5b762a743f345581a62e60bd09ead76cddaf3f6f78b4c"
+        }
+      ],
+      "addedAt": "2026-12-28T15:37:09.102Z",
+      "cmd": "git checkout c27be0facf6264f47e647ca41b74ffbd387b95fb -- apps/daemon/tests/agents.rs && CARGO_BUILD_JOBS=2 cargo test -p yardd --test agents a_new_mate_uses",
+      "exit": 101
+    }
+  ]
+}

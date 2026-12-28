@@ -1,0 +1,9 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "2f0f92154375e75e4284e34e63b3c49184bd2bf0",
+  "ui": false,
+  "touched": [],
+  "findings": [],
+  "problems": []
+}
