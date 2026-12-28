@@ -88,6 +88,10 @@ and a phone on an older yardd falls back to it (`snapshot.light` says which).
   disk (complete file protection, per host, removed with the host) and asks
   for `since` and `epoch`: it gets only the newer events, or a fresh page when the
   epoch is another one. `before` pages back.
+- A client that does not page (the web app) gets every event in one message. A
+  hub reads its hosts with a 32 MiB cap (`WS_MAX_MESSAGE`) and a longer message
+  drops the host, so `fit_whole` cuts tool outputs and details (`clipped: true`)
+  once a history passes 24 MiB. No event is left out: the web counts them for `seq`.
 - `session.send`, `session.steer` and `session.approve` carrying a `ref` are
   confirmed with `session.took`. The phone calls a message unsent only without that
   confirmation, and `session.send` with a `message` id it has already had is

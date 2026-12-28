@@ -8,6 +8,10 @@ const DETAIL_PREVIEW: usize = 4_000;
 
 const PAGE_BYTES: usize = 384 * 1024;
 
+const WHOLE_BYTES: usize = crate::sessions::domain::attachments::WS_MAX_MESSAGE * 3 / 4;
+
+const WHOLE_CLIPS: [(usize, usize); 3] = [(OUTPUT_PREVIEW, DETAIL_PREVIEW), (200, 1_000), (0, 200)];
+
 pub struct Ask {
     pub turns: usize,
     pub since: Option<usize>,
@@ -45,6 +49,35 @@ pub fn page(events: &[Value], ask: &Ask) -> Page {
         start = from;
     }
     Page { start, events: shown.into_iter().rev().flatten().collect(), continues: false }
+}
+
+pub fn fit_whole(events: Vec<Value>) -> Vec<Value> {
+    let mut events = events;
+    for (output, detail) in WHOLE_CLIPS {
+        if sent_bytes(&events) <= WHOLE_BYTES {
+            break;
+        }
+        events = events.iter().map(|event| clip_tool(event, output, detail)).collect();
+    }
+    events
+}
+
+fn sent_bytes(events: &[Value]) -> usize {
+    events.iter().map(|event| serde_json::to_vec(event).map_or(0, |bytes| bytes.len() + 1)).sum()
+}
+
+fn clip_tool(event: &Value, output: usize, detail: usize) -> Value {
+    let key = match event["type"].as_str() {
+        Some("tool_completed") => "output",
+        Some("tool_started") => "detail",
+        _ => return event.clone(),
+    };
+    let limit = if key == "output" { output } else { detail };
+    let Some(text) = event[key].as_str().and_then(|text| head(text, limit)) else { return event.clone() };
+    let mut out = event.clone();
+    out[key] = json!(text);
+    out["clipped"] = json!(true);
+    out
 }
 
 pub fn opens_turn(event: &Value) -> bool {
@@ -184,6 +217,34 @@ mod tests {
 
     fn latest(turns: usize) -> Ask {
         Ask { turns, since: None, before: None }
+    }
+
+    #[test]
+    fn a_whole_history_is_clipped_until_it_fits_one_websocket_message() {
+        let small = [turn("one"), vec![json!({ "type": "tool_completed", "itemId": "t", "output": "short" })]].concat();
+        assert_eq!(fit_whole(small.clone()), small, "a history that fits is sent as it is");
+
+        let output = "x".repeat(100_000);
+        let detail = "y".repeat(50_000);
+        let mut events = Vec::new();
+        for i in 0..300 {
+            events.push(json!({ "type": "tool_started", "itemId": format!("t{i}"), "title": "Bash", "detail": detail }));
+            events.push(json!({ "type": "tool_completed", "itemId": format!("t{i}"), "ok": true, "output": output }));
+        }
+        events.extend(turn("last"));
+        assert!(sent_bytes(&events) > crate::sessions::domain::attachments::WS_MAX_MESSAGE);
+        let fitted = fit_whole(events.clone());
+        assert_eq!(fitted.len(), events.len(), "every event stays, so the seq numbers still line up");
+        assert!(sent_bytes(&fitted) <= WHOLE_BYTES);
+        assert_eq!(fitted[1]["output"].as_str().unwrap().len(), OUTPUT_PREVIEW);
+        assert_eq!(fitted[0]["detail"].as_str().unwrap().len(), DETAIL_PREVIEW);
+        assert_eq!((fitted[1]["clipped"].as_bool(), fitted[1]["ok"].as_bool(), fitted[1]["itemId"].as_str()), (Some(true), Some(true), Some("t0")));
+        assert_eq!(&fitted[600..], &events[600..]);
+
+        let huge: Vec<Value> = (0..30_000).map(|i| json!({ "type": "tool_completed", "itemId": format!("t{i}"), "output": "z".repeat(2_000) })).collect();
+        let fitted = fit_whole(huge);
+        assert!(sent_bytes(&fitted) <= WHOLE_BYTES);
+        assert_eq!(fitted[0]["output"].as_str().unwrap().len(), 200, "a longer history is clipped further");
     }
 
     #[test]
