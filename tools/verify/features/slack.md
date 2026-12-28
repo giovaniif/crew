@@ -950,7 +950,8 @@ A new mate with Full access works on watched channels with it: "Use its own
 permissions there (Full access)" starts checked in its Slack dialog, which says
 who can influence it. An alert's turn runs without the read-only (Plan) note,
 and its answer still lands once in the alert's thread. Unchecked, the next
-alert is read-only. The switch is hidden while watching is off.
+alert is read-only. Checked again, the one after that works with Full access
+again. The switch is hidden while watching is off.
 
 ```sh
 # The fake has one bot for every agent's app, so apps left connected by earlier recipes would answer these alerts too.
@@ -970,6 +971,10 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-Memory high on db-2"}' | jq -r .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
 yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-Memory high on db-2"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:In Slack"},{"expect":"css:.slack-modal","text":"triage read-only"},{"click":"label:Use its own permissions there (Full access)"},{"expect":"css:.slack-modal","text":"it works on them with Full access"}]'
+TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-CPU high on db-3"}' | jq -r .ts)
+for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-CPU high on db-3"}},{"expect":{"css":".watched-notice","hasText":"TEST-CPU high on db-3"}},{"expect":"css:.thread","text":"with your usual access"},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")","equals":true}]'
 yv api '{"op":"slack.app.remove","agentId":"{{trusted}}"}' --wait '{"op":"slack"}'
 ```
 
