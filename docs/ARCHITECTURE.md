@@ -2046,9 +2046,11 @@ its engine framing and one arm in `origins::reply`.
       with the agent’s own permission.
     - **Its own permission** (owner request, 2026-12-26: his mates have Full
       access, yet each Metabase query, DNS lookup and finished plan in an
-      alert turn waited for him). `Agent.watchOwnPermission`, off by default,
-      is the owner's switch in the Slack dialog ("Use its own permissions
-      there"); `update_setup` cannot set it. `deliver_watched` then marks the
+      alert turn waited for him). `Agent.watchOwnPermission` is the owner's
+      switch in the Slack dialog ("Use its own permissions there");
+      `update_setup` cannot set it. A new mate starts with it on (owner
+      request, 2026-12-28), bounded by its permission, which starts at Ask
+      first; a mate made before that, or saved with it off, stays as it is. `deliver_watched` then marks the
       origin `ownPermission: true` and `origins::forces_plan` leaves the turn
       in the agent's own mode, on every engine and through a hub (`from_hub`;
       an older host drops the mark and stays read-only). The frame still says

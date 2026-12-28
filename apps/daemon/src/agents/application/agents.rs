@@ -400,7 +400,7 @@ async fn save(app: &Arc<App>, input: &Value) -> Result<Agent> {
                     bail!("missing `{key}`");
                 }
             }
-            json!({ "id": app.id("g"), "createdAt": now_ms(), "updatedAt": now_ms(), "mcp": [] })
+            json!({ "id": app.id("g"), "createdAt": now_ms(), "updatedAt": now_ms(), "mcp": [], "watchOwnPermission": true })
         }
     };
     for (k, v) in obj {
