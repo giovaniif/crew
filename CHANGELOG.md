@@ -2,6 +2,11 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.37.3 (2026-12-27)
+
+- OpenCode no longer lingers in the bottom usage bar or Subscriptions when you don't have an active OpenCode Go subscription. Connected OpenCode Go accounts still show their 5-hour, weekly and monthly limits.
+- When OpenCode is uninstalled, logged out, or its Go subscription ends, Crew clears the old cached limits automatically instead of keeping stale numbers around.
+
 ## 0.37.2 (2026-12-26)
 
 - A mate's Slack threads fit the sidebar again. Long titles end in an ellipsis, each thread's time is back at the end of its row, and threads line up under the mate's name. Common Slack emoji show as emoji instead of codes such as `:x:`.
