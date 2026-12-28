@@ -791,7 +791,7 @@ impl App {
         let tail = events[start..].to_vec();
         drop(map);
         let mut reply = json!({ "op": "history", "sessionId": sid });
-        reply["events"] = Value::Array(tail);
+        reply["events"] = Value::Array(crate::sessions::history::fit_whole(tail));
         if start > 0 {
             reply["startSeq"] = json!(start);
         }

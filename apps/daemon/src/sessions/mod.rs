@@ -29,7 +29,7 @@ pub mod handoff {
 }
 
 pub mod history {
-    pub use super::domain::history::{brief_event, opens_turn, output, page, Ask};
+    pub use super::domain::history::{brief_event, fit_whole, opens_turn, output, page, Ask};
 }
 
 pub mod import {
