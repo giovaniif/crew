@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -15,6 +15,8 @@ use crate::connectors::domain::mcp::clip;
 use crate::platform::clock::now_ms;
 
 const FILE: &str = "held-connectors.json";
+
+const KEYS_FILE: &str = "held-keys.json";
 
 const SIGN_IN: Duration = Duration::from_secs(15 * 60);
 
@@ -46,6 +48,7 @@ pub struct Upstream {
 
 pub struct Held {
     file: PathBuf,
+    keys_file: PathBuf,
     pub(in crate::connectors) list: Mutex<Vec<Connector>>,
     pub(in crate::connectors) pending: Mutex<HashMap<String, Pending>>,
     pub(in crate::connectors) keys: Mutex<HashMap<String, Arc<Bridge>>>,
@@ -62,11 +65,14 @@ impl Held {
             .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok())
             .and_then(|v| serde_json::from_value::<Vec<Connector>>(v["connectors"].clone()).ok())
             .unwrap_or_default();
+        let keys_file = dir.join(KEYS_FILE);
+        let keys = load_keys(&keys_file, &list);
         Held {
             file,
+            keys_file,
             list: Mutex::new(list),
             pending: Mutex::default(),
-            keys: Mutex::default(),
+            keys: Mutex::new(keys),
             refreshing: Mutex::default(),
             base: Mutex::default(),
             http: OnceLock::new(),
@@ -78,7 +84,20 @@ impl Held {
     }
 
     pub fn forget(&self, sid: &str) {
-        self.keys.lock().unwrap().retain(|_, b| b.sid != sid);
+        self.drop_keys(|b| b.sid == sid);
+    }
+
+    pub(in crate::connectors) fn forget_connector(&self, name: &str) {
+        self.drop_keys(|b| b.connector == name);
+    }
+
+    fn drop_keys(&self, gone: impl Fn(&Bridge) -> bool) {
+        let mut keys = self.keys.lock().unwrap();
+        let before = keys.len();
+        keys.retain(|_, b| !gone(b));
+        if keys.len() != before {
+            self.save_keys(&keys);
+        }
     }
 
     pub(in crate::connectors) fn key_for(&self, sid: &str, connector: &str) -> String {
@@ -88,7 +107,15 @@ impl Held {
         }
         let key = crate::platform::keys::random_key();
         keys.insert(key.clone(), Arc::new(Bridge { sid: sid.to_string(), connector: connector.to_string(), upstream: Mutex::default() }));
+        self.save_keys(&keys);
         key
+    }
+
+    fn save_keys(&self, keys: &HashMap<String, Arc<Bridge>>) {
+        let list: Vec<Value> = keys.iter().map(|(key, b)| json!({ "key": key, "sid": b.sid, "connector": b.connector })).collect();
+        if let Err(e) = write_private(&self.keys_file, &json!({ "keys": list })) {
+            eprintln!("yardd: cannot save {}: {e}", self.keys_file.display());
+        }
     }
 
     pub(in crate::connectors) fn all(&self) -> Vec<Connector> {
@@ -113,16 +140,7 @@ impl Held {
     }
 
     fn save(&self, list: &[Connector]) -> std::io::Result<()> {
-        use std::io::Write;
-
-        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-        let tmp = self.file.with_extension("json.tmp");
-        let _ = std::fs::remove_file(&tmp);
-        let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
-        f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
-        f.write_all(json!({ "connectors": list }).to_string().as_bytes())?;
-        f.sync_all()?;
-        std::fs::rename(&tmp, &self.file)
+        write_private(&self.file, &json!({ "connectors": list }))
     }
 
     pub(in crate::connectors) fn http(&self) -> &reqwest::Client {
@@ -143,6 +161,32 @@ impl Held {
         pending.retain(|_, p| now.saturating_sub(p.at) < SIGN_IN.as_millis() as u64);
         pending.remove(state).context("That sign-in is not in progress: it was already finished, or it expired. Start it again.")
     }
+}
+
+fn load_keys(file: &Path, list: &[Connector]) -> HashMap<String, Arc<Bridge>> {
+    let saved = std::fs::read(file).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).unwrap_or_default();
+    let mut keys = HashMap::new();
+    for entry in saved["keys"].as_array().into_iter().flatten() {
+        let (Some(key), Some(sid), Some(connector)) = (entry["key"].as_str(), entry["sid"].as_str(), entry["connector"].as_str()) else { continue };
+        if key.is_empty() || !list.iter().any(|c| c.name == connector) {
+            continue;
+        }
+        keys.insert(key.to_string(), Arc::new(Bridge { sid: sid.to_string(), connector: connector.to_string(), upstream: Mutex::default() }));
+    }
+    keys
+}
+
+fn write_private(file: &Path, body: &Value) -> std::io::Result<()> {
+    use std::io::Write;
+
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    let tmp = file.with_extension("json.tmp");
+    let _ = std::fs::remove_file(&tmp);
+    let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
+    f.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+    f.write_all(body.to_string().as_bytes())?;
+    f.sync_all()?;
+    std::fs::rename(&tmp, file)
 }
 
 fn net(e: reqwest::Error) -> anyhow::Error {
@@ -460,6 +504,45 @@ mod tests {
         assert!(h.take_pending("nope").is_err());
         assert!(h.take_pending("s1").is_ok());
         assert!(h.take_pending("s1").is_err(), "single use");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn bridge_keys_outlive_a_reload_but_not_their_session_or_connector() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("yardd-held-keys-{}-{}", std::process::id(), now_ms()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let connector = |name: &str| Connector {
+            name: name.into(),
+            url: format!("https://{name}.example/mcp"),
+            auth: None,
+            client: None,
+            tokens: None,
+            open: true,
+            tools: 0,
+        };
+        let h = Held::load(dir.clone());
+        h.edit(|l| l.extend([connector("a"), connector("b")]));
+        let (s1a, s1b, s2a) = (h.key_for("s1", "a"), h.key_for("s1", "b"), h.key_for("s2", "a"));
+        assert_eq!(std::fs::metadata(dir.join(KEYS_FILE)).unwrap().permissions().mode() & 0o777, 0o600);
+
+        let again = Held::load(dir.clone());
+        assert_eq!((again.key_for("s1", "a"), again.key_for("s1", "b"), again.key_for("s2", "a")), (s1a.clone(), s1b.clone(), s2a.clone()));
+        let bridge = again.keys.lock().unwrap().get(&s1b).cloned().unwrap();
+        assert_eq!((bridge.sid.as_str(), bridge.connector.as_str()), ("s1", "b"));
+
+        again.forget("s1");
+        let after = Held::load(dir.clone());
+        assert!(!after.keys.lock().unwrap().contains_key(&s1a) && !after.keys.lock().unwrap().contains_key(&s1b));
+        assert!(after.keys.lock().unwrap().contains_key(&s2a));
+
+        after.forget_connector("a");
+        assert!(Held::load(dir.clone()).keys.lock().unwrap().is_empty());
+
+        let k = after.key_for("s3", "b");
+        after.edit(|l| l.retain(|c| c.name != "b"));
+        assert!(!Held::load(dir.clone()).keys.lock().unwrap().contains_key(&k), "a key of a connector that is gone is not loaded");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

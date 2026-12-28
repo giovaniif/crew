@@ -262,7 +262,7 @@ pub async fn handle(app: &Arc<App>, msg: &Value) -> Result<()> {
                     }
                     Ok(())
                 });
-                app.held.keys.lock().unwrap().retain(|_, b| b.connector != name);
+                app.held.forget_connector(&name);
                 app.held.pending.lock().unwrap().retain(|_, p| p.name != name);
                 app.held.refreshing.lock().unwrap().remove(&name);
                 changed(&app, &name, removed).await;
@@ -421,6 +421,22 @@ pub fn launches(app: &App, sid: &str) -> Vec<Value> {
         .collect()
 }
 
+async fn reopen(app: &Arc<App>, bridge: &Bridge, mut init: Value) -> Result<Option<Upstream>> {
+    let name = &bridge.connector;
+    init["id"] = json!("crew-reopen");
+    let mut up = Upstream { init: Some(init.clone()), ..Default::default() };
+    let opened = call(app, name, &up, &init, NOTE_WAIT).await?;
+    let Some(version) = opened.answer(&init["id"]).filter(|_| opened.status.is_success()).map(|m| m["result"]["protocolVersion"].as_str().map(str::to_string))
+    else {
+        return Ok(None);
+    };
+    up.session = opened.session;
+    up.version = version;
+    *bridge.upstream.lock().unwrap() = up.clone();
+    let _ = call(app, name, &up, &json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }), NOTE_WAIT).await;
+    Ok(Some(up))
+}
+
 async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Value>> {
     let name = &bridge.connector;
     let request = is_request(msg);
@@ -433,20 +449,16 @@ async fn forward(app: &Arc<App>, bridge: &Bridge, msg: &Value) -> Result<Vec<Val
     } else {
         bridge.upstream.lock().unwrap().clone()
     };
+    if !starting && up.init.is_none() {
+        if let Some(opened) = reopen(app, bridge, initialize(json!(0))).await? {
+            up = opened;
+        }
+    }
     let mut reply = call(app, name, &up, msg, wait).await?;
     if reply.status == StatusCode::NOT_FOUND && up.session.is_some() && !starting {
-        if let Some(mut init) = up.init.clone() {
-            init["id"] = json!("crew-reopen");
-            up.session = None;
-            up.version = None;
-            let opened = call(app, name, &up, &init, NOTE_WAIT).await?;
-            let version =
-                opened.answer(&init["id"]).filter(|_| opened.status.is_success()).map(|m| m["result"]["protocolVersion"].as_str().map(str::to_string));
-            if let Some(version) = version {
-                up.session = opened.session;
-                up.version = version;
-                *bridge.upstream.lock().unwrap() = up.clone();
-                let _ = call(app, name, &up, &json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }), NOTE_WAIT).await;
+        if let Some(init) = up.init.clone() {
+            if let Some(opened) = reopen(app, bridge, init).await? {
+                up = opened;
                 reply = call(app, name, &up, msg, wait).await?;
             }
         }
