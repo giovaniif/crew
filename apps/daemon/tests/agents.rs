@@ -50,6 +50,27 @@ fn agent_of(c: &Client, id: &str) -> Value {
 }
 
 #[tokio::test]
+async fn a_new_mate_uses_its_own_permission_in_watched_channels_and_one_turned_off_stays_off() {
+    let sb = Sandbox::new("agents-watch-own-permission");
+    let daemon = sb.start();
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let new = save(&mut c, json!({ "name": "Reviewer", "engine": "codex", "model": MODEL, "permission": "full" })).await.unwrap();
+    assert_eq!(new["watchOwnPermission"], true, "{new}");
+    let refused = save(&mut c, json!({ "name": "Careful", "engine": "codex", "model": MODEL, "watchOwnPermission": false })).await.unwrap();
+    assert_ne!(refused["watchOwnPermission"], true, "{refused}");
+
+    save(&mut c, json!({ "id": new["id"], "watchOwnPermission": false })).await.unwrap();
+    drop(c);
+    daemon.stop();
+    let daemon = sb.start();
+    let mut c = daemon.client().await;
+    ready(&mut c).await;
+    let edited = save(&mut c, json!({ "id": new["id"], "about": "Reviews pull requests" })).await.unwrap();
+    assert_ne!(edited["watchOwnPermission"], true, "{edited}");
+}
+
+#[tokio::test]
 async fn an_agents_first_turn_carries_its_preamble_and_every_message_goes_to_its_one_conversation() {
     let sb = Sandbox::new("agents-chat");
     let daemon = sb.start();
