@@ -1,5 +1,6 @@
 export {
   allowedSummary,
+  answersGuest,
   avatarIconSvg,
   canSteerMessage,
   hostSlack,

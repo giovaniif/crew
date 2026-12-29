@@ -50,7 +50,8 @@ export const addsProviders = (engine: Engine) => engine === "opencode";
 
 export const canSteer = (_engine: Engine) => true;
 
-export const queuedHint = (engine: Engine) => (engine === "gemini" ? "sent when the current turn ends" : "the mate reads it after its current step");
+export const queuedHint = (engine: Engine, joins = true) =>
+  engine === "gemini" || !joins ? "sent when the current turn ends" : "the mate reads it after its current step";
 
 const ALWAYS: Engine[] = ["claude", "codex"];
 

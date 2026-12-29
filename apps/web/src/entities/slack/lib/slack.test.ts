@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackMe, SlackView } from "@/shared/api";
 import {
   allowedSummary,
+  answersGuest,
   avatarIconSvg,
   canSteerMessage,
   hostSlack,
@@ -50,6 +51,15 @@ test("Steer is offered only for a message that may join the running turn", () =>
   expect(canSteerMessage({ ...slack, slackPermission: "plan" })).toBe(false);
   expect(canSteerMessage({ kind: "slack", fromCrew: true })).toBe(false);
   expect(canSteerMessage({ kind: "agent", agentId: "g1", name: "Ada", hops: 1, readOnly: true })).toBe(false);
+});
+
+test("a turn that answers a guest takes no steering", () => {
+  const slack = { kind: "slack", placeKey: "T/C/1", guest: false } as const;
+  expect(answersGuest(undefined)).toBe(false);
+  expect(answersGuest([slack])).toBe(false);
+  expect(answersGuest([slack, { ...slack, guest: true }])).toBe(true);
+  expect(answersGuest([{ kind: "slack", placeKey: "T/C/1" }])).toBe(true);
+  expect(answersGuest([{ kind: "slack" }])).toBe(false);
 });
 
 describe("the connection's status", () => {

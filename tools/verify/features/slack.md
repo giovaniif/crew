@@ -948,19 +948,40 @@ yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"o
 Viewports: both
 While a mate works on a Slack mention, what the owner types in that
 conversation in Crew waits in the queue with Steer, and Steer sends it into
-the turn that is running. Its Slack thread still gets one answer.
+the turn that is running. The turn here never answers, so Stop ends it; the
+daemon tests check that the Slack thread still gets one answer.
 
 ```sh
 yv api '{"op":"agent.save","agent":{"name":"TEST-Steered","engine":"codex","model":"fake-fast","effort":"low"},"ref":"steered"}' --wait '{"op":"agent.saved"}' --save steered=agent.id
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{steered}}","origin":"http://127.0.0.1","ref":"steered-grant"}' --wait '{"op":"slack","ref":"steered-grant"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{steered}}","token":"xoxb-agent-TEST","ref":"steered-bot"}' --wait '{"op":"slack","ref":"steered-bot"}'
 yv api '{"op":"slack.app.appToken","agentId":"{{steered}}","token":"xapp-1-agent-TEST","ref":"steered-app"}' --wait '{"op":"slack","ref":"steered-app"}'
-for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "{{steered}}" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
+for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "$(v steered)" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
 for vp in desktop mobile; do
   curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":"UOWNER","text":"<@UAGENT> [slow] TEST-dig into it on '$vp'"}'
   yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Steered\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-dig into it on '$vp'"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"on Slack · #incidents"}},{"fill":"label:Message","value":"TEST-check the logs first"},{"click":"role:button:Add to queue"},{"expect":"css:.pending","text":"TEST-check the logs first"},{"shot":"queued"},{"click":{"role":"button","name":"Steer","within":{"css":".pending-row","hasText":"TEST-check the logs first"}}},{"expect":"css:.pending","count":0},{"expect":{"css":".bubble","hasText":"TEST-check the logs first"}},{"shot":"steered"},{"click":"role:button:Stop"}]'
 done
 yv api '{"op":"slack.app.remove","agentId":"{{steered}}","ref":"steered-rm"}' --wait '{"op":"slack","ref":"steered-rm"}'
+```
+
+### a-guests-turn-offers-no-steer
+
+Viewports: both
+A turn that answers a Slack guest runs without tools and takes no steering
+(`Meta::takes_steering`), so what the owner types meanwhile waits with Edit and
+Remove, and no Steer that would do nothing.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Host","engine":"claude","model":"claude-haiku-5-5"},"ref":"host"}' --wait '{"op":"agent.saved"}' --save host=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{host}}","origin":"http://127.0.0.1","ref":"host-grant"}' --wait '{"op":"slack","ref":"host-grant"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{host}}","token":"xoxb-agent-TEST","ref":"host-bot"}' --wait '{"op":"slack","ref":"host-bot"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{host}}","token":"xapp-1-agent-TEST","ref":"host-app"}' --wait '{"op":"slack","ref":"host-app"}'
+for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "$(v host)" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
+for vp in desktop mobile; do
+  curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":"USTRANGER","text":"<@UAGENT> [slow] TEST-guest asks on '$vp'"}'
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Host\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-guest asks on '$vp'"}},{"expect":"role:button:Stop"},{"fill":"label:Message","value":"TEST-wait for the guest"},{"click":"role:button:Add to queue"},{"expect":"css:.pending","text":"TEST-wait for the guest"},{"expect":"css:.pending","text":"sent when the current turn ends"},{"expect":"css:.pending-steer","count":0},{"shot":"guest-queued"},{"click":"role:button:Remove from queue"},{"expect":"css:.pending","count":0},{"click":"role:button:Stop"}]'
+done
+yv api '{"op":"slack.app.remove","agentId":"{{host}}","ref":"host-rm"}' --wait '{"op":"slack","ref":"host-rm"}'
 ```
 
 ### a-mate-names-people-and-links-in-its-conversation

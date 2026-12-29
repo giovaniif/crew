@@ -1659,18 +1659,28 @@ async fn what_the_owner_types_in_a_slack_conversation_reaches_the_turn_that_is_r
     let sid = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{ts}")).await;
     c.wait_event(&sid, "turn_started", 0).await;
     fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "USTRANGER", "thread_ts": ts, "text": "<@UAGENT> TEST-a stranger asks" }));
+    fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "thread_ts": ts, "text": "<@UAGENT> TEST-from Slack" }));
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-now" })).await;
     let queued = c
-        .wait_for("both messages queued", |m| {
-            m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["pending"].as_array().is_some_and(|p| p.len() == 2)
+        .wait_for("all three messages queued", |m| {
+            m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["pending"].as_array().is_some_and(|p| p.len() == 3)
         })
         .await["session"]["pending"]
         .as_array()
         .unwrap()
         .clone();
+    let mut texts: Vec<&str> = queued.iter().filter_map(|p| p["text"].as_str()).collect();
+    texts.sort_unstable();
+    assert_eq!(texts, ["TEST-a stranger asks", "TEST-from Slack", "TEST-now"], "{queued:?}");
+    c.drain_for(Duration::from_millis(300)).await;
+    assert_eq!(user_messages(&c, &sid).len(), 1, "a message from Slack waits until the owner steers it");
     for p in &queued {
         c.send(json!({ "op": "session.steer", "sessionId": sid, "id": p["id"] })).await;
     }
+    let from_slack = c
+        .wait_for("the owner's Slack message steered", |m| m["op"] == "event" && m["sessionId"] == sid.as_str() && m["event"]["text"] == "TEST-from Slack")
+        .await;
+    assert_eq!(from_slack["event"]["steered"], true, "{from_slack}");
     let now = c.wait_for("the chosen message steered", |m| m["op"] == "event" && m["sessionId"] == sid.as_str() && m["event"]["text"] == "TEST-now").await;
     assert_eq!(now["event"]["steered"], true, "{now}");
     c.drain_for(Duration::from_millis(300)).await;

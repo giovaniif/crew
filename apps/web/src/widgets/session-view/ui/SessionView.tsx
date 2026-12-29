@@ -17,7 +17,7 @@ import {
 import { fileLabel, MarkdownSession, SessionImages, sessionImages } from "@/entities/file";
 import { FileLinks } from "@/entities/message";
 import { dragHasSession, handoffLinks, layout, SESSION_DRAG_TYPE, stillPinned } from "@/entities/session";
-import { mateOfDm, slackPlaceRoute } from "@/entities/slack";
+import { answersGuest, mateOfDm, slackPlaceRoute } from "@/entities/slack";
 import { type Cue, voiceCue } from "@/entities/voice";
 import { type Actions, accountsOn, homeOn, hostName, hostOnline, modelsOn, type State, type UploadTarget } from "@/entities/yard";
 import { ArtifactCard, ArtifactSheet, TodoProgress } from "@/features/artifact";
@@ -573,8 +573,12 @@ export function SessionView({
                     <PendingList
                       pending={meta.pending ?? []}
                       busy={busy}
-                      hint={queuedHint(meta.engine)}
-                      onSteer={meta.status === "running" && canSteer(meta.engine) ? (id) => actions.steerQueued(meta.id, id) : undefined}
+                      hint={queuedHint(meta.engine, !answersGuest(meta.answering))}
+                      onSteer={
+                        meta.status === "running" && canSteer(meta.engine) && !answersGuest(meta.answering)
+                          ? (id) => actions.steerQueued(meta.id, id)
+                          : undefined
+                      }
                       onEdit={(id) => actions.unqueue(meta.id, id)}
                       onRemove={(id) => actions.unqueue(meta.id, id, true)}
                     />
