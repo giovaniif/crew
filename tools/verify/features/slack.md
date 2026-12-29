@@ -943,6 +943,32 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"op":"slack"}'
 ```
 
+### a-mate-names-people-and-links-in-its-conversation
+
+Viewports: both
+A mate's answer in its own conversation names a Slack member
+(`<@USTRANGER>`) as @TEST-Stranger, also when Slack takes longer to say the
+name than the answer takes to finish, and in a table. "@someone" is only for a
+member Slack cannot name. The reply streams (`[stream]`), so the conversation
+changes while the name is on its way. A link written the way Slack does (`<url|label>`)
+is a link with its label.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Namer","engine":"codex","model":"fake-fast","effort":"low"},"ref":"namer"}' --wait '{"op":"agent.saved"}' --save namer=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{namer}}","origin":"http://127.0.0.1","ref":"namer-grant"}' --wait '{"op":"slack","ref":"namer-grant"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{namer}}","token":"xoxb-agent-TEST","ref":"namer-bot"}' --wait '{"op":"slack","ref":"namer-bot"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{namer}}","token":"xapp-1-agent-TEST","ref":"namer-app"}' --wait '{"op":"slack","ref":"namer-app"}'
+curl -sf -XPOST "$(v slack)/_fake/slow" -d '{"users.info":1500}'
+for vp in desktop mobile; do
+  M="USLOW$(echo $vp | tr a-z A-Z)"
+  printf '%s\n' "$(jq -nc --arg q "TEST-who fixed it $vp? [stream]" --arg a "<@$M> fixed it in <https://example.com/pull/1021|the fix>."$'\n\n'"| Who | What |"$'\n'"|---|---|"$'\n'"| <@$M> | review |" '{($q):$a}')" > "$(v fake)/prompt-replies.json"
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Namer\"] .agent-message"},{"fill":"label:Message","value":"TEST-who fixed it '$vp'? [stream]"},{"click":"role:button:Send"},{"expect":{"css":".prose","hasText":"fixed it in"}},{"wait":2500},{"shot":"named"},{"expect":{"css":".prose p .slack-mention","hasText":"@TEST-'$M'"}},{"expect":{"css":".prose td .slack-mention","hasText":"@TEST-'$M'"}},{"expect":{"css":".prose a[href=\"https://example.com/pull/1021\"]","hasText":"the fix"}},{"eval":"(t => !t.includes(\"someone\") && !t.includes(\"<\"))(document.querySelector(\".thread\").innerText)","equals":true}]'
+done
+curl -sf -XPOST "$(v slack)/_fake/slow" -d '{"users.info":0}'
+rm -f "$(v fake)/prompt-replies.json"
+yv api '{"op":"slack.app.remove","agentId":"{{namer}}","ref":"namer-rm"}' --wait '{"op":"slack","ref":"namer-rm"}'
+```
+
 ### watched-channels-with-its-own-permissions
 
 Viewports: both

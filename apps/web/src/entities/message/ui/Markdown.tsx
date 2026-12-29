@@ -1,15 +1,18 @@
 import { Fragment, type ReactNode, useContext, useState } from "react";
 import { PR_URL_SOURCE, PrLink, prLink, shortLabel } from "@/entities/pull-request/@x/message";
-import { mentionName, mentionParts } from "@/entities/slack/@x/message";
+import { mentionName, mentionParts, SLACK_LINK, slackLink } from "@/entities/slack/@x/message";
 import { fileTarget } from "@/shared/lib";
 import { CopyBlock, FILE, Icon } from "@/shared/ui";
 import { blockSegments, fencedBlocks, type MdTable } from "../lib/markdown";
-import { WEB_URL, webHref } from "../lib/webHref";
+import { mailHref, WEB_URL, webHref } from "../lib/webHref";
 import { FileLinks } from "../model/fileLinks";
 import { MermaidDiagram } from "./MermaidDiagram";
 import { CodeSpan, WebLink } from "./WebLink";
 
-const INLINE = new RegExp(`(${[/\[`?[^\]`]+`?\]\([^)]+\)/.source, /`[^`]+`/.source, /\*\*[^*]+\*\*/.source, PR_URL_SOURCE, WEB_URL.source].join("|")})`, "gi");
+const INLINE = new RegExp(
+  `(${[/\[`?[^\]`]+`?\]\([^)]+\)/.source, /`[^`]+`/.source, /\*\*[^*]+\*\*/.source, SLACK_LINK.source, PR_URL_SOURCE, WEB_URL.source].join("|")})`,
+  "gi",
+);
 
 function FileLink({ path, label }: { path: string; label: string }) {
   const open = useContext(FileLinks);
@@ -59,15 +62,16 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
   return text.split(INLINE).map((part, i) => {
     if (i % 2 === 0) return names ? mentions(part, names) : part;
     const link = part.match(/^\[`?([^\]`]+)`?\]\(([^)]+)\)$/);
-    const destination = link?.[2] ?? part.replace(/[.,;:!?]+$/, "");
-    const href = webHref(destination);
+    const slack = slackLink(part);
+    const destination = slack?.href ?? link?.[2] ?? part.replace(/[.,;:!?]+$/, "");
+    const href = webHref(destination) ?? (slack && mailHref(destination));
     if (href) {
       const pull = prLink(href);
-      const label = link?.[1] ?? (pull ? shortLabel(pull) : destination);
+      const label = slack?.label || link?.[1] || (pull ? shortLabel(pull) : destination.replace(/^mailto:/i, ""));
       return (
         <Fragment key={i}>
           {pull ? <PrLink href={href}>{label}</PrLink> : <WebLink href={href}>{label}</WebLink>}
-          {!link && part.slice(destination.length)}
+          {!link && !slack && part.slice(destination.length)}
         </Fragment>
       );
     }
@@ -80,7 +84,7 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
   });
 }
 
-function MdTableView({ table }: { table: MdTable }) {
+function MdTableView({ table, names }: { table: MdTable; names?: Record<string, string> }) {
   const cls = (k: number) => (table.align[k] ? `align-${table.align[k]}` : undefined);
   return (
     <div className="md-table">
@@ -89,7 +93,7 @@ function MdTableView({ table }: { table: MdTable }) {
           <tr>
             {table.header.map((c, k) => (
               <th key={k} className={cls(k)}>
-                {inline(c)}
+                {inline(c, names)}
               </th>
             ))}
           </tr>
@@ -99,7 +103,7 @@ function MdTableView({ table }: { table: MdTable }) {
             <tr key={r}>
               {row.map((c, k) => (
                 <td key={k} className={cls(k)}>
-                  {inline(c)}
+                  {inline(c, names)}
                 </td>
               ))}
             </tr>
@@ -128,7 +132,7 @@ export function Markdown({ text, quotable, names }: { text: string; quotable?: b
               const key = `${i}-${j}-${s}`;
               switch (seg.kind) {
                 case "table":
-                  return <MdTableView key={key} table={seg.table} />;
+                  return <MdTableView key={key} table={seg.table} names={names} />;
                 case "heading":
                   return (
                     <h3 key={key} data-level={seg.level}>

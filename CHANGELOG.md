@@ -21,6 +21,13 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **Settings** is one place: General, Hosts, Subscriptions, Connectors and Voice are listed beside the open one, so nothing sends you to another page and back.
 - **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
+
+## 0.37.5 (2026-12-29)
+
+- Links and mentions a mate writes in a Slack thread now work. Some showed up as raw text, such as `<https://…|#1021>`. A mate still can't ping a whole channel or a user group.
+- In a mate's conversation in Crew, people from Slack show by name instead of `@someone`, in tables too, and links written the Slack way show as links.
+- If a mate writes a Slack member ID such as `@U0123ABCD` in a Slack thread, it is now a real mention, and that person is notified.
+
 ## 0.37.4 (2026-12-28)
 
 - Opening a very long session on a remote host no longer drops that host and reloads all its sessions, over and over. When a session is too long to load whole, long tool outputs are cut and say so where they end.

@@ -440,6 +440,10 @@ const server = Bun.serve({
       inbox[p.id] = { kind: p.private ? "group" : "channel", name: p.name, members: ["UOWNER", "UANA"], messages: [] };
       return json({ ok: true });
     }
+    if (url.pathname === "/_fake/slow" && req.method === "POST") {
+      Object.assign(SLOW, await req.json());
+      return json({ ok: true });
+    }
     if (url.pathname === "/_fake/fail-file-check" && req.method === "POST") {
       fileCheckUnavailable = true;
       return json({ ok: true });

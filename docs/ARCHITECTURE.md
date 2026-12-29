@@ -1880,8 +1880,9 @@ its engine framing and one arm in `origins::reply`.
   answered it ends: completed, the final answer is posted in the thread
   (`thread_ts` = the message's thread or its own ts), Markdown turned into
   mrkdwn (bold, italics, strikes, links, headings, bullets; `&`, `<`, `>`
-  escaped, except a person's `<@U…>`/`<@W…>` which stays a real mention, so
-  an answer can never ping `<!channel>` or a user group;
+  escaped, except what Slack reads itself: a person (`<@U…>`, `<@U…|name>`, or
+  a bare `@U0123ABCD`), a channel (`<#C…>`) and a web or mail link
+  (`<url|label>`), so an answer can never ping `<!channel>` or a user group;
   code kept, fences without a language), split at 3,500 bytes between lines
   with code blocks closed and reopened, and :white_check_mark:; failed,
   "Reviewer could not finish: <error>" and :x:; stopped, "Reviewer was
