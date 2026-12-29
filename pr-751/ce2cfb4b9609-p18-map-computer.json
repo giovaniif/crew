@@ -1,0 +1,29 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "computer",
+      "at": "2026-12-29T22:54:24.846Z",
+      "counts": {
+        "skipped": 1
+      },
+      "setupFailed": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-computer\",\n    \"port\": 37331,\n    \"pid\": 3434183,\n    \"root\": \"/tmp/yv-map-computer-3434139-my98h58f\",\n    \"data\": \"/tmp/yv-map-computer-3434139-my98h58f/data\",\n    \"home\": \"/tmp/yv-map-computer-3434139-my98h58f/home\",\n    \"fake\": \"/tmp/yv-map-computer-3434139-my98h58f/fake\",\n    \"work\": \"/tmp/yv-map-computer-3434139-my98h58f/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"1a900dfd777544ef8ddfc493ad8d58512c3feb5f\",\n      \"short\": \"1a900df\",\n      \"dirty\": false,\n      \"diffHash\": null,\n      \"at\": \"2026-12-29T21:43:10.887Z\"\n    },\n    \"startedAt\": \"2026-12-29T21:44:02.093Z\",\n    \"url\": \"http://127.0.0.1:37331\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-computer is already running on port 37331\",\n      \"hint\": \"tools/verify/yv iso down --name map-computer\"\n    }\n  ]\n}\n",
+      "results": [
+        {
+          "label": "control-lost-says-so",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-computer\",\n    \"port\": 37331,\n    \"pid\": 3434183,\n    \"root\": \"/tmp/yv-map-computer-3434139-my98h58f\",\n    \"data\": \"/tmp/yv-map-computer-3434139-my98h58f/data\",\n    \"home\": \"/tmp/yv-map-computer-3434139-my98h58f/home\",\n    \"fake\": \"/tmp/yv-map-computer-3434139-my98h58f/fake\",\n    \"work\": \"/tmp/yv-map-computer-3434139-my98h58f/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"1a900dfd777544ef8ddfc493ad8d58512c3feb5f\",\n      \"short\": \"1a900df\",\n      \"dirty\": false,\n      \"diffHash\": null,\n      \"at\": \"2026-12-29T21:43:10.887Z\"\n    },\n    \"startedAt\": \"2026-12-29T21:44:02.093Z\",\n    \"url\": \"http://127.0.0.1:37331\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-computer is already running on port 37331\",\n      \"hint\": \"tools/verify/yv iso down --name map-computer\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "computer/control-lost-says-so",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}

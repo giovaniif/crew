@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "route": "hosts",
+  "build": {
+    "sha": "48d385b4bd7c6fcc15a318b227fc139df2f1f42b",
+    "short": "48d385b",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-29T20:44:52.682Z"
+  },
+  "dir": "/home/giovani/.yard/wt/switchyard/babysit-751-base/.verify/before",
+  "shots": [
+    {
+      "viewport": "mobile",
+      "file": "/home/giovani/.yard/wt/switchyard/babysit-751-base/.verify/before/before-hosts-mobile.png",
+      "size": {
+        "width": 780,
+        "height": 1688
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 2262,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "file": "/home/giovani/.yard/wt/switchyard/babysit-751-base/.verify/before/before-hosts-desktop.png",
+      "size": {
+        "width": 2880,
+        "height": 1800
+      },
+      "settled": true,
+      "banners": [],
+      "ms": 2527,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

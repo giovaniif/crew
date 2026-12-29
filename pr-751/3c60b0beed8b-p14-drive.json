@@ -1,0 +1,71 @@
+{
+  "ok": true,
+  "route": "new",
+  "build": {
+    "sha": "bc5e8b31e4bc3edef3c54508479fba9852c3147f",
+    "short": "bc5e8b3",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-29T22:47:16.353Z"
+  },
+  "dir": ".verify/after3/computer",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 2327,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/after3/computer/after-computer-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const Real = window.WebSocket; window.screens = []; class Screen extends EventTarget { constructor(url) { super(); this.url = String(url); this.readyState = 0; this.binaryType = \"arraybuffer\"; this.protocol = \"\"; this.step = 0; this.onopen = this.onmessage = this.onerror = this.onclose = null; window.screens.push(this); setTimeout(() => { this.readyState = 1; this.tell(new Event(\"open\")); this.give([...new TextEncoder().encode(\"RFB 003.008\\n\")]); }, 50); } tell(event) { this[\"on\" + event.type]?.(event); this.dispatchEvent(event); } give(bytes) { this.tell(new MessageEvent(\"message\", { data: new Uint8Array(bytes).buffer })); } send() { this.step += 1; const next = this.step; setTimeout(() => { if (next === 1) this.give([1, 1]); if (next === 2) this.give([0, 0, 0, 0]); if (next === 3) this.give([0, 64, 0, 48, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0, 0, 0, 0, 4, 84, 69, 83, 84]); }, 0); } close() { if (this.readyState === 3) return; this.readyState = 3; setTimeout(() => this.tell(new CloseEvent(\"close\", { code: 1000 })), 0); } } window.WebSocket = new Proxy(Real, { construct: (target, args) => String(args[0]).includes(\"/computer/screen\") ? new Screen(args[0]) : new target(...args) }); location.hash = \"#/computer\"; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    },
+    {
+      "viewport": "desktop",
+      "ms": 1865,
+      "steps": 5,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/after3/computer/after-computer-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 0,
+          "eval": "(() => { const Real = window.WebSocket; window.screens = []; class Screen extends EventTarget { constructor(url) { super(); this.url = String(url); this.readyState = 0; this.binaryType = \"arraybuffer\"; this.protocol = \"\"; this.step = 0; this.onopen = this.onmessage = this.onerror = this.onclose = null; window.screens.push(this); setTimeout(() => { this.readyState = 1; this.tell(new Event(\"open\")); this.give([...new TextEncoder().encode(\"RFB 003.008\\n\")]); }, 50); } tell(event) { this[\"on\" + event.type]?.(event); this.dispatchEvent(event); } give(bytes) { this.tell(new MessageEvent(\"message\", { data: new Uint8Array(bytes).buffer })); } send() { this.step += 1; const next = this.step; setTimeout(() => { if (next === 1) this.give([1, 1]); if (next === 2) this.give([0, 0, 0, 0]); if (next === 3) this.give([0, 64, 0, 48, 32, 24, 0, 1, 0, 255, 0, 255, 0, 255, 16, 8, 0, 0, 0, 0, 0, 0, 0, 4, 84, 69, 83, 84]); }, 0); } close() { if (this.readyState === 3) return; this.readyState = 3; setTimeout(() => this.tell(new CloseEvent(\"close\", { code: 1000 })), 0); } } window.WebSocket = new Proxy(Real, { construct: (target, args) => String(args[0]).includes(\"/computer/screen\") ? new Screen(args[0]) : new target(...args) }); location.hash = \"#/computer\"; return true; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
