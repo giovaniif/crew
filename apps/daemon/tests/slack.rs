@@ -1690,6 +1690,35 @@ async fn what_the_owner_types_in_a_slack_conversation_reaches_the_turn_that_is_r
     );
 }
 
+#[tokio::test]
+async fn a_claude_mate_answers_the_owner_during_a_long_command_and_the_thread_waits_for_the_result() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-long-command");
+    let sidecar = fake_bin().join("yard-claude");
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN), ("YARD_SIDECAR", sidecar.to_str().unwrap())]);
+    let mut c = d.client().await;
+    c.send(json!({ "op": "agent.save", "agent": { "name": "Fixer", "engine": "claude", "model": "claude-haiku-5-5", "permission": "full" } })).await;
+    let id = c.wait_for("agent saved", |m| m["op"] == "agent.saved").await["agent"]["id"].as_str().unwrap().to_string();
+    agent_app(&mut c, d.port, &id).await;
+
+    let ts = fake.say(json!({ "app": "agent", "channel": "C0GENERAL", "user": "UOWNER", "text": "<@UAGENT> [long] TEST-fix it" }));
+    let sid = place_of(&mut c, &id, &format!("T0TEST/C0GENERAL/{ts}")).await;
+    c.wait_event(&sid, "tool_started", 0).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-how is it going?" })).await;
+    let said = |text: &'static str| {
+        let sid = sid.clone();
+        move |m: &Value| m["op"] == "event" && m["sessionId"] == sid.as_str() && m["event"]["text"] == text
+    };
+    c.wait_for("the owner answered while the command runs", said("Meanwhile: TEST-how is it going?")).await;
+    let typed = user_messages(&c, &sid).into_iter().find(|m| m["text"] == "TEST-how is it going?").unwrap();
+    assert_eq!(typed["steered"], true, "{typed}");
+    c.drain_for(Duration::from_millis(300)).await;
+    assert_eq!(FakeSlack::posts(&fake.state(), &ts).len(), 0, "the thread waits for the result");
+    c.wait_for("the command's result", said("The long command finished.")).await;
+    let st = fake.wait("the result in the thread", |s| !FakeSlack::posts(s, &ts).is_empty()).await;
+    assert_eq!(FakeSlack::posts(&st, &ts), ["The long command finished."]);
+}
+
 fn alert(bot: &str, name: &str, title: &str, text: &str) -> Value {
     json!({ "app": "agent", "channel": "C0INCIDENT", "user": null, "bot_id": bot, "subtype": "bot_message", "username": name, "text": "", "attachments": [{ "title": title, "text": text, "fields": [{ "title": "env", "value": "prod" }] }] })
 }

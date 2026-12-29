@@ -45,10 +45,10 @@ pub fn take_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], orig
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
     if meta.slack_place.is_some() {
         app.queue_message(sid, text, files, origin.filter(|o| crate::sessions::domain::origins::is_tagged(Some(o))));
-        return Ok(Taken::Deliver);
+        return Ok(if reads_at_once(app, sid) { Taken::Steer } else { Taken::Deliver });
     }
     if app.queue_while(sid, &["running", "needs_approval"], text, files, origin.filter(|o| crate::sessions::domain::origins::is_tagged(Some(o)))) {
-        return Ok(Taken::Done);
+        return Ok(if reads_at_once(app, sid) { Taken::Steer } else { Taken::Done });
     }
     if app.meta(sid).is_some_and(|m| m.status == "queued") {
         anyhow::bail!("this session is queued; start it first");
@@ -61,10 +61,15 @@ pub fn take_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], orig
     })
 }
 
+fn reads_at_once(app: &App, sid: &str) -> bool {
+    app.meta(sid).is_some_and(|m| m.reads_at_once())
+}
+
 pub async fn follow_up(app: &Arc<App>, sid: &str, next: Taken) {
     match next {
         Taken::Done => {}
         Taken::Deliver => Box::pin(deliver(app, sid, Delivery::NextTurn)).await,
+        Taken::Steer => Box::pin(deliver(app, sid, Delivery::Steer)).await,
         Taken::Run(text, attachments) => run_engine_turn(app, sid, &text, &attachments).await,
     }
 }
@@ -82,7 +87,12 @@ fn record(app: &App, sid: &str, items: &[Value], steered: bool) {
         }
     }
     if !steered && (!tagged.is_empty() || app.meta(sid).is_some_and(|m| !m.answering.is_empty())) {
-        app.update_meta(sid, |m| m.answering = tagged);
+        app.update_meta(sid, |m| {
+            if !std::mem::take(&mut m.answers_later) {
+                m.answering.clear();
+            }
+            m.answering.extend(tagged);
+        });
     }
     for mut ev in events {
         if steered {
@@ -184,7 +194,12 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
             let sent = match engine.as_str() {
                 "codex" => crate::engines::codex::steer(app, sid, &text, &attachments).await.map(|()| crate::engines::acp::SteerOutcome::Steered(None)),
                 "opencode" | "grok" | "gemini" | "antigravity" => crate::engines::acp::steer(app, sid, &text, &attachments).await,
-                _ => crate::engines::claude::push(app, sid, &text, &attachments).map(|()| crate::engines::acp::SteerOutcome::Steered(None)),
+                _ => crate::engines::claude::push(app, sid, &text, &attachments).map(|()| {
+                    if manual || app.meta(sid).is_some_and(|m| m.agent.is_some()) {
+                        crate::engines::claude::free(app, sid);
+                    }
+                    crate::engines::acp::SteerOutcome::Steered(None)
+                }),
             };
             match sent {
                 Ok(crate::engines::acp::SteerOutcome::Steered(deferred)) => {

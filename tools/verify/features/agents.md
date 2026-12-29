@@ -468,6 +468,21 @@ yv api '{"op":"agent.list"}' --wait '{"op":"agents"}' --save remote_agent='agent
 yv api '{"op":"agent.ask","agentId":"{{remote_agent}}","text":"TEST-anyone there?"}' --wait '{"op":"error"}' --expect '{"op":"error","message":"~which is offline. Your message was not sent."}'
 ```
 
+### a-mate-answers-while-a-command-runs
+
+Viewports: both
+A message typed while a mate on Claude is inside a long command does not wait
+in the queue for the command to end: it joins the turn at once, the command
+moves to the background, and the mate answers. When the command ends, the mate
+says so by itself.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Busy","engine":"claude","model":"claude-haiku-5-5","about":"TEST-fixes bugs"},"ref":"busy"}' --wait '{"op":"agent.saved","ref":"busy"}' --save busy=agent.id
+for vp in desktop mobile; do
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Busy\"] .agent-message"},{"fill":"label:Message","value":"[long] TEST-run every test on '$vp'"},{"click":"role:button:Send"},{"expect":"role:button:Stop"},{"fill":"label:Message","value":"TEST-how is it going on '$vp'?"},{"click":"role:button:Add to queue"},{"expect":{"css":".mate-bubble","hasText":"Meanwhile: TEST-how is it going on '$vp'?"}},{"expect":"css:.pending","count":0},{"shot":"answered"},{"expect":{"css":".mate-bubble","hasText":"The long command finished."}}]'
+done
+```
+
 ### agents-in-the-sidebar
 
 Mates are listed in the sidebar like direct messages: a "Mates" section,

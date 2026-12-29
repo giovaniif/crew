@@ -16,8 +16,8 @@ pub mod acp {
 
 pub mod claude {
     pub use super::application::claude::{
-        approve, create, ensure, interrupt, kill, publish_models, push, refresh_models_soon, refresh_usage, refresh_usage_soon, reset, run_models_refresh,
-        run_usage_refresh, send, set_model, set_permission, sidecar_command,
+        approve, create, ensure, free, interrupt, kill, publish_models, push, refresh_models_soon, refresh_usage, refresh_usage_soon, reset,
+        run_models_refresh, run_usage_refresh, send, set_model, set_permission, sidecar_command,
     };
     pub use super::domain::claude::merged_models;
     pub use super::infra::claude::{claude_accounts, load_model_lists};
