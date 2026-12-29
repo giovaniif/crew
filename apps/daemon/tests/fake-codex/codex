@@ -389,6 +389,17 @@ async function runTurn(threadId, cwd, turn, text) {
     return finish("completed");
   }
 
+  if (text.startsWith("You sort the incoming messages of ")) {
+    const message = text.split("<message at=")[1] ?? "";
+    if (message.includes("[sort-fail]")) return finish("failed", { message: "scripted sorting failure" });
+    const pick = /\[sort (\S+) (work|note)\]/.exec(message);
+    const answer = JSON.stringify(
+      pick ? { to: Number(pick[1]) || pick[1], work: pick[2] === "work", why: "TEST-same subject" } : { to: "new", work: true, why: "TEST-new subject" },
+    );
+    say(answer, [answer]);
+    return finish("completed");
+  }
+
   if (text.startsWith("You turn a pull request into a short story")) {
     if (text.includes("[story-fail]")) return finish("failed", { message: "scripted story failure" });
     const hunks = [...text.matchAll(/^(h\d+) /gm)].map((m) => m[1]);

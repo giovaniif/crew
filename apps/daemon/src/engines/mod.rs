@@ -59,7 +59,7 @@ pub mod opencode {
 }
 
 pub mod private {
-    pub use super::application::private::{ask, restricted, Private};
+    pub use super::application::private::{ask, ask_light, has_light, restricted, Private};
 }
 
 pub mod release {

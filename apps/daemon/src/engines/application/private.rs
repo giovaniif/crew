@@ -24,6 +24,32 @@ pub fn restricted(app: &App, sid: &str) -> bool {
     internal(sid) && app.meta(sid).is_some_and(|m| m.permission == "plan")
 }
 
+fn light(models: &Value) -> Vec<(&'static str, String)> {
+    let codex = std::env::var("YARD_NAMING_CODEX_MODEL").unwrap_or_else(|_| "gpt-5.6-luna".into());
+    let claude = std::env::var("YARD_NAMING_CLAUDE_MODEL").unwrap_or_else(|_| "claude-haiku-5-5".into());
+    let listed = |engine: &str, id: &str| models[engine].as_array().is_some_and(|l| l.iter().any(|m| m["id"] == id));
+    [("codex", codex), ("claude", claude)].into_iter().filter(|(engine, id)| listed(engine, id)).collect()
+}
+
+pub fn has_light(app: &App) -> bool {
+    !light(&app.models.lock().unwrap()).is_empty()
+}
+
+pub async fn ask_light<T>(app: &Arc<App>, purpose: &str, input: &str, limit: Duration, read: impl Fn(&str) -> Option<T>) -> Result<T> {
+    let order = light(&app.models.lock().unwrap());
+    let mut errors = Vec::new();
+    for (engine, model) in order {
+        match ask(app, purpose, engine, &model, "low", input, limit).await.and_then(|raw| read(&raw).context("the answer could not be used")) {
+            Ok(found) => return Ok(found),
+            Err(e) => errors.push(format!("{engine} {model}: {e:#}")),
+        }
+    }
+    if errors.is_empty() {
+        bail!("neither the Codex nor the Claude light model is available");
+    }
+    bail!(errors.join("; "))
+}
+
 pub async fn ask(app: &Arc<App>, purpose: &str, engine: &str, model: &str, effort: &str, input: &str, limit: Duration) -> Result<String> {
     let id = app.id(&format!("{PREFIX}{purpose}-"));
     let cwd = crate::platform::paths::data_dir().join(purpose).join("work");
@@ -68,4 +94,18 @@ pub async fn ask(app: &Arc<App>, purpose: &str, engine: &str, model: &str, effor
     app.sessions.lock().unwrap().remove(&id);
     app.guard.forget(&id);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn luna_comes_first_then_haiku_when_listed() {
+        let both = json!({ "codex": [{ "id": "gpt-5.6-luna" }], "claude": [{ "id": "claude-opus-5-5" }, { "id": "claude-haiku-5-5" }] });
+        assert_eq!(light(&both), vec![("codex", "gpt-5.6-luna".to_string()), ("claude", "claude-haiku-5-5".to_string())]);
+        let no_codex = json!({ "codex": [], "claude": [{ "id": "claude-haiku-5-5" }] });
+        assert_eq!(light(&no_codex), vec![("claude", "claude-haiku-5-5".to_string())]);
+        assert!(light(&Value::Null).is_empty());
+    }
 }

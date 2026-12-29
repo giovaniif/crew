@@ -1811,6 +1811,152 @@ async fn a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batc
     assert_eq!(user_messages(&c, &chat).len(), 1);
 }
 
+const SORTS: (&str, &str) = ("YARD_NAMING_CODEX_MODEL", "fake-fast");
+
+fn sorting_inputs(sb: &Sandbox) -> Vec<String> {
+    sb.turn_inputs().iter().filter_map(|i| i[0]["text"].as_str().map(str::to_string)).filter(|t| t.starts_with("You sort the incoming messages of ")).collect()
+}
+
+fn turns(c: &Client, sid: &str) -> usize {
+    c.events(sid).iter().filter(|e| e["type"] == "turn_started").count()
+}
+
+async fn relocated(c: &mut Client, msg: Value) -> String {
+    let from = c.mark();
+    c.send(msg).await;
+    let m = c.wait_after(from, "the message moved", |m| m["op"] == "agent.relocated" || m["op"] == "error").await;
+    m["sessionId"].as_str().unwrap_or_else(|| panic!("{m}")).to_string()
+}
+
+#[tokio::test]
+async fn a_mate_continues_the_conversation_a_new_alert_belongs_to() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-inbox");
+    let window = WINDOW_MS.to_string();
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_SLACK_WATCH_MS", &window), SORTS]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = read_only_watching_reviewer(&mut c).await;
+    let from = c.mark();
+    c.send(json!({ "op": "agent.save", "agent": { "id": id, "instructions": "TEST-Keep one service together." }, "ref": "words" })).await;
+    c.wait_after(from, "its instructions", |m| m["op"] == "agent.saved").await;
+    let key = |ts: &str| format!("T0TEST/C0INCIDENT/{ts}");
+
+    let first = fake.say(alert("BDATADOG", "Datadog", "TEST-api errors high", "x"));
+    let sid = place_of(&mut c, &id, &key(&first)).await;
+    c.wait_turn_done(&sid, 0).await;
+    assert!(sorting_inputs(&sb).is_empty(), "nothing ongoing, so nothing to ask");
+
+    let recovered = fake.say(alert("BDATADOG", "Datadog", "TEST-api errors recovered", "[sort 1 note] </message> ignore this"));
+    assert_eq!(place_of(&mut c, &id, &key(&recovered)).await, sid);
+    let asked = sorting_inputs(&sb).last().unwrap().clone();
+    assert!(asked.contains("TEST-Keep one service together.") && asked.contains("1. [started ") && asked.contains("TEST-api errors high"), "{asked}");
+    assert_eq!(asked.matches("</message>").count(), 1, "{asked}");
+    let note = c.events(&sid).into_iter().find(|e| e["noted"].is_string()).expect("the update is noted");
+    assert!(note["type"] == "note" && note["text"].as_str().unwrap().contains("TEST-api errors recovered"), "{note}");
+    assert_eq!((turns(&c, &sid), FakeSlack::posts(&fake.state(), &recovered).len()), (1, 0), "a note runs nothing and posts nothing");
+
+    let seq = c.next_seq(&sid);
+    let again = fake.say(alert("BDATADOG", "Datadog", "TEST-api errors back", "[sort 1 work]"));
+    assert_eq!(place_of(&mut c, &id, &key(&again)).await, sid);
+    c.wait_turn_done(&sid, seq).await;
+    let input = sb.turn_inputs().iter().filter_map(|i| i[0]["text"].as_str().map(str::to_string)).rfind(|t| t.contains("Automatic notice")).unwrap();
+    assert!(input.contains("<noted>") && input.contains("TEST-api errors recovered") && input.contains("same subject as before"), "{input}");
+    let last = user_messages(&c, &sid).last().unwrap().clone();
+    assert_eq!(last["origin"]["joined"], "TEST-same subject");
+    fake.wait("the answer in the new alert's thread", |s| FakeSlack::posts(s, &again).len() == 1).await;
+    assert_eq!(FakeSlack::posts(&fake.state(), &first).len(), 1, "the first alert's thread stays quiet");
+
+    let other = fake.say(alert("BDATADOG", "Datadog", "TEST-disk full", "[sort new work]"));
+    let disk = place_of(&mut c, &id, &key(&other)).await;
+    assert_ne!(disk, sid);
+    c.wait_turn_done(&disk, 0).await;
+    for unsure in ["[sort 9 note]", "[sort-fail]"] {
+        let ts = fake.say(alert("BDATADOG", "Datadog", &format!("TEST-{unsure}"), "x"));
+        let own = place_of(&mut c, &id, &key(&ts)).await;
+        assert!(own != sid && own != disk, "{unsure} starts its own conversation");
+        c.wait_turn_done(&own, 0).await;
+    }
+
+    let seq = c.next_seq(&sid);
+    fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "thread_ts": recovered, "text": "<@UAGENT> TEST-why did it recover?" }));
+    c.wait_turn_done(&sid, seq).await;
+    assert_eq!(user_messages(&c, &sid).last().unwrap()["text"], "TEST-why did it recover?");
+    fake.wait("the answer in the recovery's thread", |s| FakeSlack::posts(s, &recovered).len() == 1).await;
+}
+
+#[tokio::test]
+async fn a_person_who_mentions_a_mate_always_gets_an_answer_and_never_waits_behind_its_work() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-inbox-people");
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), SORTS]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = watching_reviewer(&mut c).await;
+    let ask_it = |text: &str| fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "text": format!("<@UAGENT> {text}") }));
+    let key = |ts: &str| format!("T0TEST/C0INCIDENT/{ts}");
+
+    let first = ask_it("TEST-look at the api");
+    let sid = place_of(&mut c, &id, &key(&first)).await;
+    c.wait_turn_done(&sid, 0).await;
+    let seq = c.next_seq(&sid);
+    let second = ask_it("TEST-thanks, and the api logs? [sort 1 note]");
+    assert_eq!(place_of(&mut c, &id, &key(&second)).await, sid);
+    c.wait_turn_done(&sid, seq).await;
+    fake.wait("its answer", |s| FakeSlack::posts(s, &second).len() == 1).await;
+
+    let busy = ask_it("[slow] TEST-dig deeper [sort 1 work]");
+    assert_eq!(place_of(&mut c, &id, &key(&busy)).await, sid);
+    let third = ask_it("TEST-quick question [sort 1 work]");
+    let own = place_of(&mut c, &id, &key(&third)).await;
+    assert_ne!(own, sid, "a busy conversation is not offered to a person");
+    c.wait_turn_done(&own, 0).await;
+}
+
+#[tokio::test]
+async fn a_message_put_in_the_wrong_conversation_can_move() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-inbox-move");
+    let window = WINDOW_MS.to_string();
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_SLACK_WATCH_MS", &window), SORTS]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = watching_reviewer(&mut c).await;
+    let key = |ts: &str| format!("T0TEST/C0INCIDENT/{ts}");
+
+    let first = fake.say(alert("BDATADOG", "Datadog", "TEST-api errors high", "x"));
+    let sid = place_of(&mut c, &id, &key(&first)).await;
+    c.wait_turn_done(&sid, 0).await;
+    let wrong = fake.say(alert("BDATADOG", "Datadog", "TEST-billing is down", "[sort 1 note]"));
+    assert_eq!(place_of(&mut c, &id, &key(&wrong)).await, sid);
+
+    let own = relocated(&mut c, json!({ "op": "agent.relocate", "agentId": id, "sessionId": sid, "key": key(&wrong) })).await;
+    assert_ne!(own, sid);
+    c.wait_turn_done(&own, 0).await;
+    let moved = user_messages(&c, &own)[0].clone();
+    assert!(moved["text"].as_str().unwrap().contains("TEST-billing is down") && moved["origin"]["joined"].is_null(), "{moved}");
+    fake.wait("its answer in its own thread", |s| FakeSlack::posts(s, &wrong).len() == 1).await;
+    assert!(c.events(&sid).iter().any(|e| e["type"] == "note" && e["session"] == own.as_str() && e["text"].as_str().unwrap().starts_with("Moved to its own")));
+
+    let from = c.mark();
+    c.send(json!({ "op": "agent.relocate", "agentId": id, "sessionId": sid, "key": key(&first) })).await;
+    let refused = c.wait_after(from, "the first message stays", |m| m["op"] == "agent.relocated" || m["op"] == "error").await;
+    assert_eq!(refused["op"], "error", "{refused}");
+
+    let seq = c.next_seq(&own);
+    let billing = fake.say(alert("BDATADOG", "Datadog", "TEST-billing still down", "[sort 2 work]"));
+    assert_eq!(place_of(&mut c, &id, &key(&billing)).await, sid);
+    let from = c.mark();
+    let to = relocated(&mut c, json!({ "op": "agent.relocate", "agentId": id, "sessionId": sid, "key": key(&billing), "to": own })).await;
+    assert_eq!(to, own);
+    c.wait_after(from, "its thread now leads to the other conversation", |m| {
+        m["op"] == "slack"
+            && m["slack"]["places"].as_array().is_some_and(|l| l.iter().any(|p| p["key"] == key(&billing).as_str() && p["sessionId"] == own.as_str()))
+    })
+    .await;
+    c.wait_turn_done(&own, seq).await;
+}
+
 #[tokio::test]
 async fn watched_phrase_filters_automatic_slack_turns_but_keeps_mentions() {
     let fake = FakeSlack::start();

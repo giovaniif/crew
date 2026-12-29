@@ -357,6 +357,7 @@ impl App {
             automation: automation.map(str::to_string),
             agent: agent.map(str::to_string),
             slack_place: None,
+            more_places: Vec::new(),
             priority_pressure: None,
             slack_access: None,
             fresh_context: None,

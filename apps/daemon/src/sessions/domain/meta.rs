@@ -46,6 +46,8 @@ pub struct Meta {
     pub agent: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slack_place: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_places: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priority_pressure: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -113,6 +115,10 @@ impl Meta {
 
     pub fn priority_slack_place(&self) -> bool {
         self.agent.is_some() && self.slack_place.is_some()
+    }
+
+    pub fn holds_place(&self, key: &str) -> bool {
+        self.slack_place.as_deref() == Some(key) || self.more_places.iter().any(|k| k == key)
     }
 }
 

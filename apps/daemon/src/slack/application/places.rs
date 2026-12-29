@@ -41,8 +41,9 @@ pub fn place_hosts(app: &App, agent: &str) -> Vec<String> {
 
 pub fn record(app: &App, agent: &str, key: &str, label: &str, sid: &str) {
     app.slack.change(|c| {
-        let name = c.places.iter().find(|p| p.session_id == sid).map(|p| p.name.clone()).unwrap_or_else(|| label.into());
-        c.places.retain(|p| p.session_id != sid);
+        let same = |p: &Place| p.key == key && p.agent_id == agent;
+        let name = c.places.iter().find(|p| same(p) && p.session_id == sid).map(|p| p.name.clone()).unwrap_or_else(|| label.into());
+        c.places.retain(|p| !same(p));
         c.places.insert(0, Place { key: key.into(), agent_id: agent.into(), session_id: sid.into(), name, at: now_ms() });
     });
     broadcast(app);

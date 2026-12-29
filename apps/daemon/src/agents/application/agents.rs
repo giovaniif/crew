@@ -7,10 +7,12 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
+use crate::agents::application::inbox::{receive, relocate, relocate_here, Lanes};
 use crate::agents::domain::agents::{
     clean_name, default_account, default_color, default_host, exchanges, give_handles, handle_base, handle_for, is_handle, notes_update, one_line,
     permission_words, preamble, public, rank, recap, setup_rules, who, Agent, Seed, CHAT_STYLE, HAND_OVER_OPS, LOCAL, NAME_MAX,
 };
+use crate::agents::domain::inbox::unseen;
 use crate::agents::infra::agents::{backup_file, home, hosted_only};
 use crate::app::App;
 use crate::platform::clock::now_ms;
@@ -41,6 +43,7 @@ pub struct Agents {
     ends_rx: Mutex<Option<UnboundedReceiver<String>>>,
     moving: tokio::sync::Mutex<()>,
     creating_chat: tokio::sync::Mutex<()>,
+    pub lanes: Lanes,
     pending_file: PathBuf,
     pending: Mutex<Vec<Step>>,
     retry: Mutex<std::collections::HashMap<String, Retry>>,
@@ -165,6 +168,7 @@ impl Agents {
             creating_chat: tokio::sync::Mutex::new(()),
             pending_file,
             pending: Mutex::new(pending),
+            lanes: Lanes::default(),
             retry: Mutex::default(),
             claims: Mutex::default(),
             tried: tokio::sync::watch::channel(0).0,
@@ -518,7 +522,7 @@ fn follow(app: &App, old: &Agent, a: &Agent) -> Result<()> {
     Ok(())
 }
 
-fn conversations(app: &App, a: &Agent) -> Vec<crate::sessions::Meta> {
+pub fn conversations(app: &App, a: &Agent) -> Vec<crate::sessions::Meta> {
     app.sessions
         .lock()
         .unwrap()
@@ -589,7 +593,7 @@ fn reach(app: &App, host: &str) -> Reach {
     }
 }
 
-fn host_name(app: &App, host: &str) -> String {
+pub fn host_name(app: &App, host: &str) -> String {
     if host == LOCAL {
         return crate::hosts::local_name().to_string();
     }
@@ -607,7 +611,7 @@ fn online(app: &App, host: &str, offline: impl FnOnce(&str) -> String) -> Result
     }
 }
 
-async fn call(app: &Arc<App>, host: &str, name: &str, msg: Value) -> Result<Value> {
+pub async fn call(app: &Arc<App>, host: &str, name: &str, msg: Value) -> Result<Value> {
     match crate::hosts::remote::request(app, host, msg).await {
         Err(e) if refusal_code(&e).is_none() && format!("{e:#}").contains("unknown op") => {
             bail!("{name} runs an older Crew that cannot run agents. Use Update Crew on its card in Hosts, then try again.")
@@ -867,8 +871,15 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 .filter(|o| crate::sessions::origins::slack_place(o).is_some())
                 .context("missing Slack place")?;
             let text = msg["text"].as_str().filter(|s| !s.trim().is_empty()).context("the message is empty")?;
-            let sid = local_place(app, &a, text, &origin).await?;
+            let sid = receive(app, &a, text, &origin).await?;
             reply(json!({ "op": "created", "sessionId": sid }));
+        }
+        "agent.relocate" => reply(json!({ "op": "agent.relocated", "sessionId": relocate(app, msg).await? })),
+        "agent.hosted.relocate" => {
+            let id = msg["agentId"].as_str().context("missing agentId")?;
+            let a = app.agents.get(id).filter(|a| a.hosted).context("no such agent")?;
+            let (sid, label) = relocate_here(app, &a, msg).await?;
+            reply(json!({ "op": "agent.hosted.relocated", "sessionId": sid, "label": label }));
         }
         "agent.hosted.slackAccess" => {
             let sid = msg["sessionId"].as_str().context("missing sessionId")?;
@@ -1023,21 +1034,9 @@ pub async fn deliver(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Re
 pub async fn deliver_place(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Result<String> {
     let a = app.agents.get(id).filter(|a| !a.hosted).context("no such agent")?;
     if a.host == LOCAL {
-        return local_place(app, &a, text, origin).await;
+        return receive(app, &a, text, origin).await;
     }
     send_remote(app, &a, text, &Value::Null, Some(origin)).await
-}
-
-async fn local_place(app: &Arc<App>, a: &Agent, text: &str, origin: &Value) -> Result<String> {
-    let key = crate::sessions::origins::slack_place(origin).context("missing Slack place")?;
-    let _one = app.slack.place_creation.lock().await;
-    let existing = conversations(app, a).into_iter().find(|m| m.slack_place.as_deref() == Some(key));
-    if let Some(meta) = existing {
-        drop(_one);
-        crate::sessions::send_message(app, &meta.id, text, &[], Some(origin)).await?;
-        return Ok(meta.id);
-    }
-    start_chat(app, None, a, text, &Value::Null, &Value::Null, Some(origin)).await
 }
 
 async fn deliver_far(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Result<String> {
@@ -1093,7 +1092,7 @@ fn older(host: &str) -> String {
     format!("{host} runs an older Crew whose agents still live on the Mac that made them. Use Update Crew on its card in Hosts, then try again.")
 }
 
-async fn start_chat(
+pub async fn start_chat(
     app: &Arc<App>,
     direct: Option<&mpsc::UnboundedSender<String>>,
     a: &Agent,
@@ -1495,6 +1494,9 @@ pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<(String, b
     let Some(agent) = meta.agent.as_deref().and_then(|id| app.agents.get(id)) else {
         return Ok((text.to_string(), false));
     };
+    let noted = app.sessions.lock().unwrap().get(sid).map(|s| unseen(&s.events, &meta.more_places)).unwrap_or_default();
+    let told = format!("{noted}{text}");
+    let text = told.as_str();
     let add_chat_style = !meta.chat_style;
     let with_preamble = |earlier: &str| {
         let tools = crate::agents::application::agent_tools::offered(app, sid);
