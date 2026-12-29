@@ -1,1 +1,1 @@
-export { mentionName, mentionParts } from "../lib/slackText";
+export { mentionName, mentionParts, SLACK_LINK, slackLink } from "../lib/slackText";
