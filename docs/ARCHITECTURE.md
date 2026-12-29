@@ -397,7 +397,7 @@ The local yardd is a hub. The UI keeps its one WebSocket to it.
   - Its snapshot names the https addresses its owner already published (`mobile.origins`, from `YARD_ALLOW_ORIGIN`) and `yard`, a hash of its hub id. The hub keeps both in `hosts.json` (`direct`) and never shows them to the page.
   - The hub then opens `wss://<address>/ws` with normal certificate checks. The first snapshot must carry the same `yard`, and until it does the hub sends nothing: a name that now leads to another machine gets no op.
   - Moving waits until no answer is pending on the old route, at most 15 s, then the tunnel is killed.
-  - At start the direct addresses are tried first, 5 s each, and SSH after them. While SSH carries the host the addresses are tried again with backoff from 250 ms to 60 s. A direct route that stays down 4 s goes back to SSH.
+  - At start the direct addresses are tried first, 5 s each, and SSH after them. While SSH carries the host the addresses are tried again with backoff from 250 ms to 60 s. A direct route that stays down 4 s is tried once more, 5 s per address, and then the host goes back to SSH.
   - SSH stays for installing and updating Crew and for a host with no https address. yardd never publishes itself: no `tailscale serve`, no new listener, no weaker Origin check.
   - `hosts` says which `route` a connected host uses (`direct` or `ssh`) and its `roundTrip` in ms. The Hosts page shows both.
 - A tunnel is one `ssh -N -L` shared by all clients, on a free loopback port, restarted with backoff from 250 ms to 30 s and killed when the host is removed or yardd stops. It is also replaced when it goes silent: `ssh` can outlive its link by a minute. The destination is passed after `--` and may not start with `-`.

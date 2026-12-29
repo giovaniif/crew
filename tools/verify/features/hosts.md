@@ -68,6 +68,9 @@ host's own address, and back, needs a certificate and runs in
 
 ```sh
 yv drive hosts --steps '[{"expect":{"css":".host-summary","hasText":"TEST-remote"},"text":"Direct"},{"wait":4000},{"expect":{"css":".host-summary","hasText":"TEST-remote"},"text":" ms"},{"expect":{"css":".host-summary","hasText":"This machine"}},{"eval":"/Direct|Over SSH/.test([...document.querySelectorAll(\".host-summary\")].find((h) => h.textContent.includes(\"This machine\")).textContent)","equals":false},{"shot":"route"}]'
+yv api '{"op":"host.add","name":"TEST-down-ssh","kind":"ssh","destination":"test@down-ssh.invalid"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-down-ssh","status":"error"}]}' --save down_id='hosts[name=TEST-down-ssh].id'
+yv drive hosts --steps '[{"expect":{"css":".host-summary","hasText":"TEST-down-ssh"},"text":"Offline"},{"expect":{"css":".host-summary","hasText":"Over SSH"},"count":0}]'
+yv api '{"op":"host.remove","hostId":"{{down_id}}"}' --wait '{"op":"hosts"}'
 ```
 
 ### add-host-by-address

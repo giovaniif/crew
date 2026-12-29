@@ -65,6 +65,7 @@ export {
   type Schedule,
   SESSION_TITLE_LIMIT,
   type SessionMeta,
+  type SessionOpen,
   type SlackAgentApp,
   type SlackAppMember,
   type SlackAttachment,

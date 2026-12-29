@@ -33,8 +33,8 @@ final class NetworkWatch {
     private func saw(_ next: NetworkRoute, _ onMove: @escaping @MainActor () -> Void) {
         let moved = NetworkRoute.moved(from: route, to: next)
         route = next
+        if moved || !next.usable { settling?.cancel() }
         guard moved else { return }
-        settling?.cancel()
         settling = Task {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }

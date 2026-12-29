@@ -105,7 +105,8 @@ gets `mobile.connected`, and the desktop's phone shortcut goes away.
 A dropped connection is retried after 0.25 s, then less often up to every 10 s.
 When the phone changes network (`NetworkWatch`), or comes back to the front, the
 app asks the host for a sign of life and reconnects if none comes, instead of
-waiting for the old socket to time out.
+waiting for the old socket to time out. After 15 s in the background it reconnects
+without asking.
 
 `localhost` on the phone is the phone, and a desktop SSH forward is not
 reachable from it. Use the existing privately reachable HTTPS deployment. Do

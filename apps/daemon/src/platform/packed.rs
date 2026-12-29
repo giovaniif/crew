@@ -49,11 +49,11 @@ impl Unpacker {
             if text.len() > self.limit {
                 bail!("a message over {} bytes", self.limit);
             }
+            if status == Status::StreamEnd {
+                bail!("the packed stream ended");
+            }
             if left.is_empty() && text.len() < text.capacity() {
                 return Ok(String::from_utf8(text)?);
-            }
-            if status == Status::StreamEnd {
-                bail!("the packed stream ended early");
             }
             text.reserve((left.len() * 4 + SPARE).min(self.limit + 1));
         }
@@ -95,5 +95,12 @@ mod tests {
     #[test]
     fn garbage_is_an_error() {
         assert!(Unpacker::new(LIMIT).unpack(&[0xff; 64]).is_err());
+    }
+
+    #[test]
+    fn a_finished_stream_is_an_error_even_when_its_text_is_whole() {
+        let mut packed = Vec::with_capacity(256);
+        Compress::new(Compression::new(4), false).compress_vec(b"hello", &mut packed, FlushCompress::Finish).unwrap();
+        assert!(Unpacker::new(1024).unpack(&packed).is_err());
     }
 }

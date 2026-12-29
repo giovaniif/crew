@@ -273,12 +273,21 @@ async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, ag
             }),
             Err(_) => continue,
         }
-        backoff.wait().await;
+        tokio::select! {
+            _ = backoff.wait() => {}
+            _ = moving(&mut rx, &way) => backoff.reset(),
+        }
     }
 }
 
 fn moved(conn: &Conn, from: &Way) -> bool {
     conn.way.as_ref().is_some_and(|way| way != from)
+}
+
+async fn moving(conn: &mut watch::Receiver<Conn>, from: &Way) {
+    if conn.wait_for(|c| moved(c, from)).await.is_err() {
+        std::future::pending::<()>().await;
+    }
 }
 
 async fn serve_host(app: &Arc<App>, wire: &mut Wire, host: &str, conn: &watch::Sender<Conn>, way: &Way, agents: &Arc<Mutex<HostAgents>>) {
@@ -481,6 +490,7 @@ async fn keep_way(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, mut direct: wat
             set(&app, &conn, |c| {
                 c.way = Some(way);
                 c.status = "connecting";
+                c.round_trip = None;
             });
             let connected = tokio::time::timeout(DIRECT_TRY, conn.subscribe().wait_for(|c| c.status == "connected")).await.is_ok();
             if connected {
@@ -491,6 +501,7 @@ async fn keep_way(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, mut direct: wat
         set(&app, &conn, |c| {
             c.way = None;
             c.status = "connecting";
+            c.round_trip = None;
         });
         let started = Instant::now();
         let better = ride_ssh(&app, &conn, &mut direct, &ssh).await;
@@ -527,7 +538,10 @@ async fn ride_ssh(app: &App, conn: &watch::Sender<Conn>, direct: &mut watch::Rec
         way = direct_way(direct) => way,
     };
     let carrying = conn.borrow().way.is_some();
-    set(app, conn, |c| c.way = Some(way));
+    set(app, conn, |c| {
+        c.way = Some(way);
+        c.round_trip = None;
+    });
     if carrying {
         let _ = tokio::time::timeout(DRAIN, &mut tunnel).await;
     }
@@ -728,6 +742,7 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
             pending.fail(NOT_CONNECTED);
             tokio::select! {
                 _ = backoff.wait() => {}
+                _ = moving(&mut conn, &way) => backoff.reset(),
                 op = pending.rx.recv() => match op {
                     Some(op) => pending.held.push_back(op),
                     None => return,

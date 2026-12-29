@@ -416,6 +416,13 @@ export interface HostEntry {
   roundTrip?: number;
 }
 
+export interface SessionOpen {
+  op: "session.open";
+  sessionId: string;
+  epoch?: string;
+  since?: number;
+}
+
 export interface SessionUsage {
   id: string;
   cpuCores: number;

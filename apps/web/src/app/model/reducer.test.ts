@@ -97,7 +97,7 @@ describe("thread loading", () => {
     expect(s.threads["h1~a"].kept).toBeUndefined();
   });
 
-  test("a restarted or older host sends everything and it replaces what was kept", () => {
+  test("a restarted host sends everything and it replaces what was kept", () => {
     let s = server(initial, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1")] });
     s = server(s, { ...history("h1~a", log), epoch: "e1" });
     s = server(s, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1")] });
@@ -106,6 +106,18 @@ describe("thread loading", () => {
     expect(s.threads["h1~a"].next).toBe(1);
 
     s = server(s, { op: "host.snapshot", hostId: "h1", sessions: [] });
+    expect(s.threads["h1~a"]).toBeUndefined();
+  });
+
+  test("a host that went back to an older version sends everything, with no epoch", () => {
+    let s = server(initial, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1")] });
+    s = server(s, { ...history("h1~a", log), epoch: "e1" });
+    s = server(s, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1")] });
+    s = server(s, history("h1~a", log));
+    expect(texts(s, "h1~a")).toEqual(["hi", "Hello"]);
+    expect(s.threads["h1~a"].epoch).toBeUndefined();
+
+    s = server(s, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1")] });
     expect(s.threads["h1~a"]).toBeUndefined();
   });
 
