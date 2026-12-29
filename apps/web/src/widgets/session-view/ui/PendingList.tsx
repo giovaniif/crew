@@ -1,4 +1,5 @@
 import { splitQuotes } from "@/entities/draft";
+import { canSteerMessage } from "@/entities/slack";
 import type { PendingMessage } from "@/shared/api";
 import { CLOSE, Icon } from "@/shared/ui";
 
@@ -38,7 +39,7 @@ export function PendingList({
               </span>
             )}
             {!!p.attachments?.length && <span className="muted small">{p.attachments.length === 1 ? "1 file" : `${p.attachments.length} files`}</span>}
-            {onSteer && !(p.origin?.kind === "slack" && p.origin.fromCrew === true) && (
+            {onSteer && canSteerMessage(p.origin) && (
               <button type="button" className="btn-text pending-action pending-steer" title="Send to the current turn" onClick={() => onSteer(p.id)}>
                 Steer
               </button>

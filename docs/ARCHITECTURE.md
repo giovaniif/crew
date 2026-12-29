@@ -1800,8 +1800,14 @@ its engine framing and one arm in `origins::reply`.
   is still the agent’s where it runs (`places::on_current_host`), so
   nothing kept from before a move routes a message again, even after a
   move back: the agent’s next Slack message starts a new conversation.
-  Place messages queue one at a time; they never share a turn or steer one
-  in progress.
+  Place messages queue one at a time and never share a turn. What the owner
+  types in the place's conversation in Crew does join the turn in progress,
+  at its next step or when he presses Steer, as in any session: he is giving
+  the mate directions, and the turn still answers only the Slack message that
+  started it. A message from Slack joins a turn only when the owner presses
+  Steer on it, and never when it is from a guest, capped or read-only. Nothing
+  joins a guest's turn (`Meta::takes_steering`), which runs without tools and
+  belongs to somebody else.
 - **Guest turns.** Claude uses a fresh restricted sidecar in a scratch
   directory with the app’s conversation history and the agent’s setup
   and memory. It starts with an empty tool list, a wildcard tool deny,

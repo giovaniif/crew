@@ -1,6 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackAgentApp, SlackMe, SlackView } from "@/shared/api";
-import { allowedSummary, avatarIconSvg, hostSlack, iconKey, matchingMembers, mySteps, sendsIcon, setupSteps, slackStatus, tokensNeeded } from "./slack";
+import {
+  allowedSummary,
+  avatarIconSvg,
+  canSteerMessage,
+  hostSlack,
+  iconKey,
+  matchingMembers,
+  mySteps,
+  sendsIcon,
+  setupSteps,
+  slackStatus,
+  tokensNeeded,
+} from "./slack";
 
 const view = (extra: Partial<SlackView> = {}): SlackView => ({ me: null, allowed: [], ...extra });
 const me = (extra: Partial<SlackMe> = {}): SlackMe => ({
@@ -26,6 +38,18 @@ test("Slack access search keeps namesakes distinct and matches accents, handles 
   expect(matchingMembers(people, "uone")).toEqual([people[0]]);
   expect(matchingMembers(people, " ")).toEqual([]);
   expect(matchingMembers(people, "none")).toEqual([]);
+});
+
+test("Steer is offered only for a message that may join the running turn", () => {
+  const slack = { kind: "slack", placeKey: "T/C/1", guest: false };
+  expect(canSteerMessage(undefined)).toBe(true);
+  expect(canSteerMessage(slack)).toBe(true);
+  expect(canSteerMessage({ ...slack, guest: true })).toBe(false);
+  expect(canSteerMessage({ kind: "slack", placeKey: "T/C/1" })).toBe(false);
+  expect(canSteerMessage({ ...slack, watched: true })).toBe(false);
+  expect(canSteerMessage({ ...slack, slackPermission: "plan" })).toBe(false);
+  expect(canSteerMessage({ kind: "slack", fromCrew: true })).toBe(false);
+  expect(canSteerMessage({ kind: "agent", agentId: "g1", name: "Ada", hops: 1, readOnly: true })).toBe(false);
 });
 
 describe("the connection's status", () => {

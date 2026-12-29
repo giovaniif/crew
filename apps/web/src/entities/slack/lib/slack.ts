@@ -42,6 +42,14 @@ export function isSlack(origin: MessageOrigin | undefined): origin is SlackOrigi
   return origin?.kind === "slack";
 }
 
+export function canSteerMessage(origin: MessageOrigin | undefined): boolean {
+  if (!origin) return true;
+  if (origin.kind !== "user" && "readOnly" in origin && origin.readOnly === true) return false;
+  if (!isSlack(origin)) return true;
+  const guest = !!origin.placeKey && origin.guest !== false;
+  return !guest && !origin.watched && !origin.fromCrew && !origin.slackPermission;
+}
+
 export function slackFrom(origin: SlackOrigin): string {
   if (origin.sharedDm) return "Via Slack";
   const who = origin.userName || origin.user || "someone";

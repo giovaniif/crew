@@ -1,4 +1,16 @@
-export { allowedSummary, avatarIconSvg, hostSlack, iconKey, matchingMembers, mySteps, sendsIcon, setupSteps, slackStatus, tokensNeeded } from "./lib/slack";
+export {
+  allowedSummary,
+  avatarIconSvg,
+  canSteerMessage,
+  hostSlack,
+  iconKey,
+  matchingMembers,
+  mySteps,
+  sendsIcon,
+  setupSteps,
+  slackStatus,
+  tokensNeeded,
+} from "./lib/slack";
 export {
   applyFormat,
   applyLink,

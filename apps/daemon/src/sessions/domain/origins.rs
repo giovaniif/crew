@@ -40,7 +40,11 @@ pub fn from_somebody_else(origin: &Value) -> bool {
 }
 
 pub fn can_steer(origin: &Value) -> bool {
-    !read_only(origin) && slack_permission(origin).is_none() && origin["fromCrew"] != true
+    !read_only(origin) && !slack_guest(origin) && slack_permission(origin).is_none() && origin["fromCrew"] != true
+}
+
+pub fn joins_running_turn(origin: &Value, in_slack_place: bool) -> bool {
+    can_steer(origin) && !(in_slack_place && is_tagged(Some(origin)))
 }
 
 pub fn wants_approval_note(origin: &Value) -> bool {
@@ -132,6 +136,21 @@ mod tests {
         assert_eq!(Owed::of_turn("s", vec![], "completed", &events).text, "last");
         assert_eq!(Owed::of_turn("s", vec![], "failed", &events).text, "boom");
         assert_eq!(Owed::of_turn("s", vec![], "interrupted", &events[..4]).text, "");
+    }
+
+    #[test]
+    fn only_what_the_owner_types_joins_a_running_slack_turn_by_itself() {
+        let slack = |extra: Value| {
+            let mut o = json!({ "kind": "slack", "placeKey": "T/C/1", "guest": false });
+            o.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            o
+        };
+        let trusted = slack(json!({}));
+        assert!(joins_running_turn(&Value::Null, true) && joins_running_turn(&trusted, false) && !joins_running_turn(&trusted, true));
+        assert!(can_steer(&trusted), "the owner may still choose it");
+        for refused in [json!({ "guest": true }), json!({ "watched": true }), json!({ "slackPermission": "plan" }), json!({ "fromCrew": true })] {
+            assert!(!can_steer(&slack(refused.clone())), "{refused}");
+        }
     }
 
     #[test]

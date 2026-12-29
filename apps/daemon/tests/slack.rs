@@ -1635,6 +1635,51 @@ async fn a_member_a_thread_mentions_is_named_and_never_shown_as_an_id() {
     assert!(after.len() >= before);
 }
 
+#[tokio::test]
+async fn what_the_owner_types_in_a_slack_conversation_reaches_the_turn_that_is_running() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-steer");
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api())]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = watching_reviewer(&mut c).await;
+    let mention = |text: &str| fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "text": format!("<@UAGENT> {text}") }));
+
+    let ts = mention("[steps] TEST-investigate");
+    let sid = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{ts}")).await;
+    c.wait_event(&sid, "tool_started", 0).await;
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-also this" })).await;
+    c.wait_turn_done(&sid, 0).await;
+    let typed = user_messages(&c, &sid).into_iter().find(|m| m["text"] == "TEST-also this").expect("read during the turn");
+    assert_eq!(typed["steered"], true, "{typed}");
+    let st = fake.wait("one answer in the thread", |s| FakeSlack::posts(s, &ts).len() == 1).await;
+    assert!(FakeSlack::posts(&st, &ts)[0].contains("steered: TEST-also this"), "{st:#}");
+
+    let ts = mention("[slow] TEST-dig");
+    let sid = place_of(&mut c, &id, &format!("T0TEST/C0INCIDENT/{ts}")).await;
+    c.wait_event(&sid, "turn_started", 0).await;
+    fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "USTRANGER", "thread_ts": ts, "text": "<@UAGENT> TEST-a stranger asks" }));
+    c.send(json!({ "op": "session.send", "sessionId": sid, "text": "TEST-now" })).await;
+    let queued = c
+        .wait_for("both messages queued", |m| {
+            m["op"] == "session" && m["session"]["id"] == sid.as_str() && m["session"]["pending"].as_array().is_some_and(|p| p.len() == 2)
+        })
+        .await["session"]["pending"]
+        .as_array()
+        .unwrap()
+        .clone();
+    for p in &queued {
+        c.send(json!({ "op": "session.steer", "sessionId": sid, "id": p["id"] })).await;
+    }
+    let now = c.wait_for("the chosen message steered", |m| m["op"] == "event" && m["sessionId"] == sid.as_str() && m["event"]["text"] == "TEST-now").await;
+    assert_eq!(now["event"]["steered"], true, "{now}");
+    c.drain_for(Duration::from_millis(300)).await;
+    assert!(
+        !user_messages(&c, &sid).iter().any(|m| m["text"] == "TEST-a stranger asks" && m["steered"] == true),
+        "a guest never joins a turn with the mate's access"
+    );
+}
+
 fn alert(bot: &str, name: &str, title: &str, text: &str) -> Value {
     json!({ "app": "agent", "channel": "C0INCIDENT", "user": null, "bot_id": bot, "subtype": "bot_message", "username": name, "text": "", "attachments": [{ "title": title, "text": text, "fields": [{ "title": "env", "value": "prod" }] }] })
 }
