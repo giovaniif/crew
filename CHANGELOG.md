@@ -2,6 +2,12 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.37.5 (2026-12-29)
+
+- Links and mentions a mate writes in a Slack thread now work. Some showed up as raw text, such as `<https://…|#1021>`. A mate still can't ping a whole channel or a user group.
+- In a mate's conversation in Crew, people from Slack show by name instead of `@someone`, in tables too, and links written the Slack way show as links.
+- If a mate writes a Slack member ID such as `@U0123ABCD` in a Slack thread, it is now a real mention, and that person is notified.
+
 ## 0.37.4 (2026-12-28)
 
 - Opening a very long session on a remote host no longer drops that host and reloads all its sessions, over and over. When a session is too long to load whole, long tool outputs are cut and say so where they end.
