@@ -205,7 +205,10 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
       return [...items, { kind: "design_handback", key, handback }];
     }
     case "note":
-      return [...items, ev.session ? { kind: "note", key, text: ev.text, session: ev.session } : { kind: "note", key, text: ev.text }];
+      return [
+        ...items,
+        { kind: "note", key, text: ev.text, ...(ev.session ? { session: ev.session } : {}), ...(ev.noted && ev.origin ? { origin: ev.origin } : {}) },
+      ];
     case "queued":
       return [...items, { kind: "queued", key, reason: ev.reason }];
     default:

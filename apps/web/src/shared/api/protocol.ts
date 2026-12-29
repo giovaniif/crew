@@ -45,6 +45,7 @@ export interface SessionMeta {
   automation?: string | null;
   agent?: string | null;
   slackPlace?: string;
+  morePlaces?: string[];
   priorityPressure?: string;
   slackAccess?: { id: string };
   lastMessage?: string | null;
@@ -134,6 +135,7 @@ export interface SlackOrigin {
   sharedDm?: boolean;
   slackPermission?: Permission;
   placeKey?: string;
+  joined?: string;
   guest?: boolean;
   team: string;
   channel: string;
@@ -854,7 +856,7 @@ export type AgentEvent =
   | { type: "approval_request"; requestId: string; kind: string; title: string; detail: string; itemId?: string | null; at?: number; questions?: Question[] }
   | { type: "approval_resolved"; requestId: string; decision: Decision; at?: number; answers?: Record<string, string> }
   | { type: "error"; message: string }
-  | { type: "note"; text: string; session?: string }
+  | { type: "note"; text: string; session?: string; noted?: string; origin?: MessageOrigin; at?: number }
   | { type: "queued"; reason: string; text?: string; attachments?: Attachment[] }
   | { type: "connector_request"; requestId: string; service: string; reason: string; at?: number }
   | { type: "connector_resolved"; requestId: string; outcome: "connected" | "skipped"; at?: number }
@@ -940,7 +942,7 @@ export type Item =
       answeredAt?: number;
     }
   | { kind: "error"; key: string; message: string }
-  | { kind: "note"; key: string; text: string; session?: string }
+  | { kind: "note"; key: string; text: string; session?: string; origin?: MessageOrigin }
   | { kind: "queued"; key: string; reason: string }
   | { kind: "connector"; key: string; requestId: string; service: string; reason: string; outcome?: "connected" | "skipped" }
   | ({ kind: "design"; key: string; requestId: string; outcome?: "started" | "declined"; session?: string } & DesignBrief)

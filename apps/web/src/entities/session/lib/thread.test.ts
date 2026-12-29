@@ -378,6 +378,12 @@ describe("handoffLinks", () => {
     expect(links).toEqual({ e1: "s2", e3: "s3" });
   });
 
+  test("a note about a moved message opens the conversation it moved to", () => {
+    const moved = { ...note("e1", "Moved to its own conversation: Disk full"), session: "s2" } as Item;
+    expect(handoffLinks([moved], meta("s1"), { s1: meta("s1"), s2: meta("s2") })).toEqual({ e1: "s2" });
+    expect(handoffLinks([moved], meta("s1"), { s1: meta("s1") })).toEqual({});
+  });
+
   test("the new session's note links back to its source", () => {
     const src = meta("h1~s1");
     const child = meta("h1~s2", { parent: "h1~s1", engine: "claude" });

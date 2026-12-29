@@ -333,6 +333,10 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
         dispatch({ t: "route", route: { page: "agent", id: agentId } });
         return { sessionId: reply.sessionId };
       },
+      moveSlackMessage: async (agentId, sessionId, key, to) => {
+        const reply = await ask({ op: "agent.relocate", agentId, sessionId, key, ...(to ? { to } : {}) }, 60_000);
+        return reply.error ? { error: reply.error as string } : {};
+      },
       saveAgent: async (agent) => {
         const reply = await ask({ op: "agent.save", agent }, 30_000);
         return reply.error || !reply.agent ? { error: reply.error ?? "The agent was not saved." } : { agent: reply.agent as Agent };

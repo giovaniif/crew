@@ -386,6 +386,8 @@ export function handoffLinks(items: Item[], meta: SessionMeta, sessions: Record<
     } else if (it.text.startsWith("Handed off from ")) {
       const source = it.session ? (sessions[it.session] ? it.session : null) : parent;
       if (source) links[it.key] = source;
+    } else if (it.text.startsWith("Moved to ") && it.session && sessions[it.session]) {
+      links[it.key] = it.session;
     }
   }
   return links;

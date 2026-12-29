@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { agentHost } from "@/entities/agent";
+import { activePlaces, agentHost } from "@/entities/agent";
 import { queueWait, resourceText } from "@/entities/host";
 import { prLink, shortLabel } from "@/entities/pull-request";
 import { STATUS_LABEL } from "@/entities/session";
@@ -131,7 +131,7 @@ export function AgentSessionsPage({ state, actions, id }: { state: State; action
   const agent = state.agents.find((row) => row.id === id);
   if (!agent) return <AgentsPage state={state} actions={actions} />;
 
-  const places = new Map(state.slack?.places?.filter((place) => place.agentId === id).map((place) => [place.sessionId, place]));
+  const places = new Map(activePlaces(state, agent).map((place) => [place.sessionId, place]));
   const list = Object.values(state.sessions)
     .filter(
       (session) =>

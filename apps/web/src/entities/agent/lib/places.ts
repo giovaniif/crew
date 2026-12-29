@@ -1,3 +1,4 @@
+import { sessionPlace } from "@/entities/slack/@x/agent";
 import { type Agent, hostOf, type SessionMeta, type SlackView } from "@/shared/api";
 import { agentHost } from "./agents";
 
@@ -12,7 +13,12 @@ export function activePlaces(state: SlackSessions, agent: Agent) {
       const session = state.sessions[place.sessionId];
       return session ? hostOf(session) === agentHost(agent) : place.sessionId.startsWith(`${agentHost(agent)}~`);
     })
-    .filter((place) => place.agentId === agent.id);
+    .filter((place) => place.agentId === agent.id)
+    .filter((place, _, mine) => {
+      const session = state.sessions[place.sessionId];
+      return place === (session ? sessionPlace(mine, session) : mine.find((other) => other.sessionId === place.sessionId));
+    })
+    .map((place) => ({ ...place, at: Math.max(...(state.slack?.places ?? []).filter((p) => p.sessionId === place.sessionId).map((p) => p.at)) }));
 }
 
 export function hasSlackSessions(state: SlackSessions, agent: Agent): boolean {

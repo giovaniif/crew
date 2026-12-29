@@ -1,5 +1,5 @@
 import { type CSSProperties, Fragment, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AgentAvatar, agentHost, agentOf, isEarlierConversation, leadingMention, matePaint } from "@/entities/agent";
+import { AgentAvatar, activePlaces, agentHost, agentOf, isEarlierConversation, leadingMention, matePaint } from "@/entities/agent";
 import {
   accountLabel,
   accountName,
@@ -17,7 +17,7 @@ import {
 import { fileLabel, MarkdownSession, SessionImages, sessionImages } from "@/entities/file";
 import { FileLinks } from "@/entities/message";
 import { dragHasSession, handoffLinks, layout, SESSION_DRAG_TYPE, stillPinned } from "@/entities/session";
-import { answersGuest, mateOfDm, slackPlaceRoute } from "@/entities/slack";
+import { answersGuest, joinedMessage, mateOfDm, moveTargets, sessionPlace, slackPlaceRoute } from "@/entities/slack";
 import { type Cue, voiceCue } from "@/entities/voice";
 import { type Actions, accountsOn, homeOn, hostName, hostOnline, modelsOn, type State, type UploadTarget } from "@/entities/yard";
 import { ArtifactCard, ArtifactSheet, TodoProgress } from "@/features/artifact";
@@ -31,7 +31,7 @@ import { MobileSetupButton } from "@/features/mobile-setup";
 import { canLinkSession } from "@/features/session-links";
 import { AccountPicker, AgentRunPickers, agentSettings, EffortPicker, ModelPicker, PermissionPicker } from "@/features/session-setup";
 import { type ActivityActor, ActivityRow, LiveActivity } from "@/features/tool-activity";
-import { type Agent, type Attachment, hostOf, type Item, type SessionMeta } from "@/shared/api";
+import { type Agent, type Attachment, hostOf, type Item, type MessageOrigin, type SessionMeta } from "@/shared/api";
 import { WORKSPACE_NARROW } from "@/shared/config";
 import { hourOf, saveFile, tilde, useMedia, usePanelCollapsed } from "@/shared/lib";
 import { Cloud, Icon, MenuButton, RIGHT_PANEL } from "@/shared/ui";
@@ -40,6 +40,7 @@ import { AgentBar } from "./AgentBar";
 import { AgentRequests } from "./AgentRequests";
 import { DeleteButton } from "./DeleteButton";
 import { ItemView } from "./ItemView";
+import { JoinedLine } from "./JoinedLine";
 import { PendingList } from "./PendingList";
 import { QuoteReply } from "./QuoteReply";
 import { SessionPullRequest } from "./SessionPullRequest";
@@ -148,7 +149,7 @@ export function SessionView({
   const [loggingIn, setLoggingIn] = useState(false);
   const accounts = accountsOn(state, host);
   const sessionAccount = accountLabel(accounts, meta);
-  const place = state.slack?.places?.find((p) => p.sessionId === meta.id);
+  const place = sessionPlace(state.slack?.places, meta);
   const slackRoute = place && slackPlaceRoute(place, state.slackInbox);
   const agent = agentOf(state.agents, meta) ?? state.agents.find((a) => a.id === place?.agentId);
   const actor = useMemo<ActivityActor>(() => (agent ? { kind: "agent", agent } : { kind: "engine", engine: meta.engine }), [agent, meta.engine]);
@@ -281,6 +282,18 @@ export function SessionView({
   const loadAttachment = (a: Attachment) => actions.attachmentUrl(meta.id, a);
   const [starting, setStarting] = useState(false);
   useEffect(() => setStarting(false), [meta.status, state.errorCount, state.connected]);
+  const joinedLine = (mate: Agent, origin: MessageOrigin | undefined) => {
+    const joined = joinedMessage(origin, meta);
+    if (!joined) return undefined;
+    return (
+      <JoinedLine
+        why={joined.why}
+        targets={moveTargets(activePlaces(state, mate), state.sessions, meta.id, joined.key)}
+        disabled={!online}
+        onMove={(to) => actions.moveSlackMessage(mate.id, meta.id, joined.key, to)}
+      />
+    );
+  };
   const renderItem = (item: Item) => (
     <Fragment key={item.key}>
       {answerKeys.has(item.key) && (agent || (item.kind === "assistant" && item.at != null)) && (
@@ -307,6 +320,7 @@ export function SessionView({
         <ItemView
           item={item}
           link={handoffs[item.key]}
+          joined={agent && (item.kind === "user" || item.kind === "note") ? joinedLine(agent, item.origin) : undefined}
           onOpen={(id) => actions.go({ page: "session", id })}
           queued={meta.status === "queued"}
           starting={starting}

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { AgentAvatar, originLabel } from "@/entities/agent";
 import { Markdown } from "@/entities/message";
 import { watchedNotice } from "@/entities/slack";
@@ -24,6 +25,7 @@ export function ItemView(props: {
   agents: Agent[];
   names?: Record<string, string>;
   mate?: boolean;
+  joined?: ReactNode;
 }) {
   const { item, onDecide } = props;
   switch (item.kind) {
@@ -58,6 +60,7 @@ export function ItemView(props: {
           ) : null}
           {item.text && (notice ? <WatchedNotice notice={notice} names={props.names ?? {}} /> : <UserBubble text={item.text} />)}
           {!notice && item.at != null && <span className="msg-time bubble-time">{hourOf(item.at)}</span>}
+          {props.joined}
         </div>
       );
     }
@@ -70,6 +73,7 @@ export function ItemView(props: {
               Open session
             </button>
           )}
+          {props.joined}
         </div>
       );
     case "assistant":
