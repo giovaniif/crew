@@ -1,0 +1,371 @@
+{
+  "v": 1,
+  "claim": "A remote host whose Crew has an https address still rides an SSH tunnel: uncompressed, a minute to notice a dead link, and Add host takes no address",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-take-this-as-inspiration-first-233b",
+  "base": "48d385b4bd7c6fcc15a318b227fc139df2f1f42b",
+  "head": "b425f9dbcd513dad16d866eab9cbe1c43cbe4507",
+  "changed": [
+    {
+      "status": "M",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "status": "M",
+      "path": "Cargo.lock"
+    },
+    {
+      "status": "M",
+      "path": "README.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/Cargo.toml"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/app/state.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/application/remote.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/hosts/domain/address.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/domain/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/hosts/domain/pulse.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/infra/hosts.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/infra/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/infra/remote.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/hosts/infra/wire.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/hosts/mod.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/main.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/platform/mod.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/src/platform/packed.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/src/transport/ws.rs"
+    },
+    {
+      "status": "A",
+      "path": "apps/daemon/tests/direct_route.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/live_update.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/mobile_history.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/AppModel.swift"
+    },
+    {
+      "status": "A",
+      "path": "apps/mobile/Crew/Core/NetworkWatch.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/Transport.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Core/Yard.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/Crew/Demo/DemoTransport.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/CrewTests/YardTests.swift"
+    },
+    {
+      "status": "M",
+      "path": "apps/mobile/README.md"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/reducer.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/reducer.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/app/model/useYard.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/yard/model/state.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/host-status/index.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/host-status/lib/route.test.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/features/host-status/lib/route.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/features/host-status/ui/hostError.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/lib/addHost.test.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/lib/addHost.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/ui/AddHost.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/ui/HostInspector.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/ui/HostSummary.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/pages/hosts/ui/Hosts.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/index.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/shared/api/protocol.ts"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/remote-hosts.md"
+    },
+    {
+      "status": "M",
+      "path": "docs/web.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/hosts.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-29T23:11:46.927Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "b698d6d876f713221ac62cdb1f2c5d6acddb9489",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "e97e44513caf75d45a34e3849fa195e5ef7c39098282034ce8114988deda6db7"
+        },
+        {
+          "path": "p1-hosts-mobile.png",
+          "sha256": "38d829f790eb351cfda0859873038451c44c80caed051ddef66ddea24784ca31"
+        },
+        {
+          "path": "p1-add-host-mobile.png",
+          "sha256": "e02171b9e2d507ea470cc81922c46a257f0bf4738752f37ae2c377f51e55e555"
+        },
+        {
+          "path": "p1-hosts-desktop.png",
+          "sha256": "61a042bd3d9936ace4b4fda35a635de3511e0dd5a1c2b2b68b26be77832ac49a"
+        },
+        {
+          "path": "p1-add-host-desktop.png",
+          "sha256": "a2bcd97343c5332ab21224743126aedae2a5399a054c5a1e6af9af692059d422"
+        }
+      ],
+      "addedAt": "2026-12-29T23:13:58.725Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "test",
+      "at": "b698d6d876f713221ac62cdb1f2c5d6acddb9489",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p2-cmd.log",
+          "sha256": "82eec8955e66a21818086bc08209dbbdc8fa5c8cd56a882cd03a082dc57a4563"
+        }
+      ],
+      "addedAt": "2026-12-29T23:13:58.781Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd --test direct_route a_host_added_over_ssh",
+      "exit": 101
+    },
+    {
+      "id": 3,
+      "ref": "head",
+      "kind": "fix",
+      "at": "b425f9dbcd513dad16d866eab9cbe1c43cbe4507",
+      "dirty": false,
+      "viewports": [
+        "mobile",
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p3-drive.json",
+          "sha256": "5d0578d31b135f27e9ef62b85ba1064473a0b9dd55d9f3c7c45922f8c020c752"
+        },
+        {
+          "path": "p3-hosts-mobile.png",
+          "sha256": "630718fbda448299c2f1564d64b3d4e8f9d21b263d8626b0ca8a130e80f102bb"
+        },
+        {
+          "path": "p3-add-host-mobile.png",
+          "sha256": "b27263ce77378ace5946c14f7ff7c6741068b328df4d4202b425618f73c4fdcd"
+        },
+        {
+          "path": "p3-hosts-desktop.png",
+          "sha256": "d26fde91c61d1453617b3343b1324f6949a630c77527be56f5fd84c6542e7899"
+        },
+        {
+          "path": "p3-add-host-desktop.png",
+          "sha256": "953c832ab8582c2df7ffab1645fd11c495d34d9aac913e5041ba1163f9c72738"
+        }
+      ],
+      "addedAt": "2026-12-29T23:15:36.887Z",
+      "failedApi": []
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "test",
+      "at": "b425f9dbcd513dad16d866eab9cbe1c43cbe4507",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p4-cmd.log",
+          "sha256": "61d997a309ea61a93884d8078ee67001365fbf4e59def0c8a15005a642ba5fe5"
+        }
+      ],
+      "addedAt": "2026-12-29T23:15:36.948Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd apps/web && bun test)",
+      "exit": 0
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "design",
+      "at": "b425f9dbcd513dad16d866eab9cbe1c43cbe4507",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p5-design.json",
+          "sha256": "784ca4344f673dfa98bdade5770974faa064a9903d09746700bc9baa6b59d90f"
+        }
+      ],
+      "addedAt": "2026-12-29T23:19:04.624Z",
+      "cmd": "tools/verify/yv design-check --base 48d385b4bd7c",
+      "exit": 0
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "regression",
+      "at": "b425f9dbcd513dad16d866eab9cbe1c43cbe4507",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-map-hosts.json",
+          "sha256": "d7e46f6bb7937ee8b06fc1a1a6de3184a782b4fa94265deae4693bb04d83d0bd"
+        }
+      ],
+      "addedAt": "2026-12-29T23:19:04.724Z",
+      "cmd": "tools/verify/yv map run hosts",
+      "exit": 0,
+      "failingRecipes": [],
+      "passingRecipes": [
+        "hosts/hosts-page",
+        "hosts/empty-state-tile",
+        "hosts/sessions-list-collapsed",
+        "hosts/add-direct-host",
+        "hosts/connected-host-names-its-route",
+        "hosts/add-host-by-address",
+        "hosts/remote-session",
+        "hosts/hosts-grid",
+        "hosts/selecting-a-host-shows-its-details",
+        "hosts/ssh-host-unreachable",
+        "hosts/remove-host",
+        "hosts/double-click-on-remove-host-only-asks",
+        "hosts/refused-add-keeps-the-form",
+        "hosts/local-name-right-after-start",
+        "hosts/no-memory-limit-says-load-only",
+        "hosts/ip-destination-keeps-the-whole-address",
+        "hosts/long-name-fits-the-add-button",
+        "hosts/long-derived-name-asks-for-a-shorter-one",
+        "hosts/engine-status-keeps-cards-aligned",
+        "hosts/processes-say-the-host-is-offline",
+        "hosts/new-session-says-the-remembered-host-is-offline",
+        "hosts/sessions-stay-listed-while-their-host-is-down",
+        "hosts/subscriptions-sign-in-opens-the-accounts-host",
+        "hosts/handover-to-another-host",
+        "hosts/handover-round-trip-keeps-the-manual-parent"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+$ CARGO_BUILD_JOBS=2 cargo test -p yardd --test direct_route a_host_added_over_ssh
+# exit 101 after 54001 ms at b698d6d876f713221ac62cdb1f2c5d6acddb9489
+
+
+running 1 test
+test a_host_added_over_ssh_moves_to_its_own_address_and_back_when_that_fails ... FAILED
+
+failures:
+
+---- a_host_added_over_ssh_moves_to_its_own_address_and_back_when_that_fails stdout ----
+
+thread 'a_host_added_over_ssh_moves_to_its_own_address_and_back_when_that_fails' (1039279) panicked at apps/daemon/tests/common/mod.rs:382:27:
+timed out after 20s waiting for the direct route; last messages:
+{"accounts":[],"agents":[],"automations":[],"home":"/tmp/yardd-test-1039278-direct-hub-1/home","host":null,"hostName":"giovani","hosts":[],"light":true,"mobile":{"configured":false,"devices":[],"live":[],"origins":[],"push":false,"testFlightUrl":"https://testflight.apple.com/join/BygX29JY"},"models"
+{"hosts":[{"destination":"me@box","id":"h1a2c4156a671","kind":"ssh","name":"box","remotePort":46853,"status":"connecting"}],"op":"hosts"}
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"op":"usage","usage":{"codex":{"byLimitId":{"codex":{"limitId":"codex","primary":{"resetsAt":1798593897,"usedPercent":12,"windowDurationMins":300},"secondary":{"resetsAt":1798859697,"usedPercent":34,"windowDurationMins":10080}},"codex_spark":{"limitId":"codex_spark","limitName":"TEST-Spark","primar
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"models":{"claude":[{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-opus-5-5","name":"Opus 5.5"},{"defaultEffort":"high","efforts":["low","medium","high","xhigh","max"],"id":"claude-fable-5-2","name":"Fable 5.2"},{"defaultEffort":"medium","efforts":["low","mediu
+{"hosts":[{"destination":"me@box","id":"h1a2c4156a671","kind":"ssh","name":"box","remotePort":46853,"status":"connecting"}],"op":"hosts"}
+{"accounts":[],"automations":[],"home":"/tmp/yardd-test-1039278-direct-remote-0/home","host":null,"hostId":"h1a2c4156a671","light":true,"mobile":{"configured":false,"devices":[],"live":[],"origins":["https://localhost.:41073"],"push":false,"testFlightUrl":"https://testflight.apple.com/join/BygX29JY"
+{"agents":[],"op":"agents"}
+{"op":"slack","slack":{"agentApps":{},"allowed":[],"canRedirect":false,"hosts":{"h1a2c4156a671":{"canRedirect":true,"me":null,"ownerPost":null,"ownerPostError":null,"publicUrl":"","workspaces":[]}},"me":null,"ownerPost":null,"ownerPostError":null,"personalInbox":false,"places":[],"publicCheck":null,
+{"hosts":[{"destination":"me@box","id":"h1a2c4156a671","kind":"ssh","name":"box","ownAgents":true,"remotePort":46853,"status":"connected"}],"op":"hosts"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+kept /tmp/yardd-test-1039278-direct-hub-1 for inspection
+kept /tmp/yardd-test-1039278-direct-remote-0 for inspection
+
+
+failures:
+    a_host_added_over_ssh_moves_to_its_own_address_and_back_when_that_fails
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 25.72s
+
+
+   Compiling yardd v0.37.5 (/home/giovani/.yard/wt/better-than-claude-code/yard-take-this-as-inspiration-first-233b/apps/daemon)
+    Finished `test` profile [unoptimized] target(s) in 28.21s
+     Running tests/direct_route.rs (target/debug/build/yardd/cfdfe345ab468e7d/out/direct_route-cfdfe345ab468e7d)
+error: test failed, to rerun pass `-p yardd --test direct_route`
