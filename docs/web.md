@@ -24,7 +24,7 @@ YARD_ALLOW_ORIGIN=http://localhost:47717 docker compose up -d
 
 ## The same server in the desktop app
 
-The compose file publishes container port 47717 on the server's `127.0.0.1`, which is where the desktop app looks for Crew on an SSH host. Add the server on the app's Hosts page (for example `me@server`) and it connects to this container: the app and the web page show the same sessions. Without that port the app finds nothing on the server and offers to install a second, separate Crew there. If you added the web version before this port existed, add `127.0.0.1:47717:47717` under `ports:` and redeploy.
+The compose file publishes container port 47717 on the server's `127.0.0.1`, which is where the desktop app looks for Crew on an SSH host. Add the server on the app's Hosts page (for example `me@server`) and it connects to this container: the app and the web page show the same sessions. With an https address in `YARD_ALLOW_ORIGIN` that your Mac can open, the app then talks to that address directly; you can also add the server by the address alone. Without that port the app finds nothing on the server and offers to install a second, separate Crew there. If you added the web version before this port existed, add `127.0.0.1:47717:47717` under `ports:` and redeploy.
 
 Update the container by redeploying it; the app's **Update Crew** button refuses, since it only manages the Crew it installed.
 

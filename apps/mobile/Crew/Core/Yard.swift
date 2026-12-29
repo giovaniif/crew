@@ -104,7 +104,6 @@ final class Yard {
         self.cache = cache
         self.eventPause = eventPause
         transport.onMessage = { [weak self] in self?.receive($0) }
-        transport.onOpen = { [weak self] in self?.failures = 0 }
         transport.onClosed = { [weak self] in self?.closed($0) }
         connectors.send = { [weak self] in self?.send($0) }
         connectors.onConnected = { [weak self] in self?.answerAsks(on: $0, $1) }
@@ -186,6 +185,15 @@ final class Yard {
         }
     }
 
+    func networkChanged() {
+        guard started else { return }
+        if link == .online { transport.probe(within: 3) } else { refresh() }
+    }
+
+    static func retryDelay(after failures: Int) -> Double {
+        failures <= 1 ? 0.25 : min(10, 1.5 * Double(failures - 1))
+    }
+
     func refresh() {
         guard started else { return }
         retry?.cancel()
@@ -204,7 +212,7 @@ final class Yard {
         connectors.closed()
         guard started else { return }
         failures += 1
-        let delay = min(10.0, 1.5 * Double(failures))
+        let delay = Self.retryDelay(after: failures)
         retry?.cancel()
         retry = Task { [weak self] in
             try? await Task.sleep(for: .seconds(delay))
@@ -287,6 +295,7 @@ final class Yard {
         case "snapshot":
             let previous = met ? sessions : [:]
             link = .online
+            failures = 0
             connection += 1
             letGo()
             take(snapshot: msg)

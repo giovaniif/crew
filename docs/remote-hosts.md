@@ -1,6 +1,6 @@
 # Remote hosts
 
-Sessions can run on another machine, such as a Linux server on your Tailscale network, and show up in the same sidebar with a cloud icon. The machine runs its own yardd on `127.0.0.1:47717`. The yardd on your Mac reaches it through an `ssh -N -L` tunnel it starts and restarts itself, so nothing new listens on the network.
+Sessions can run on another machine, such as a Linux server on your Tailscale network, and show up in the same sidebar with a cloud icon. The machine runs its own yardd on `127.0.0.1:47717`. The yardd on your Mac finds it over SSH. If that machine's Crew also has an https address, the Mac then connects straight to it and drops the tunnel; otherwise it stays on an `ssh -N -L` tunnel it starts and restarts itself. Either way your Mac draws the interface and only state crosses the network.
 
 ## From the app (recommended)
 
@@ -13,6 +13,15 @@ Sessions can run on another machine, such as a Linux server on your Tailscale ne
 4. Log the engines in on the server once, over SSH, if the card asks: `claude setup-token` (or run `claude` and log in) and `codex login --device-auth`.
 
 A connected SSH host also offers **Update Crew**, which installs the latest build and restarts yardd. Sessions there survive the restart.
+
+## The direct route
+
+Crew never publishes a machine by itself. If you already serve its Crew over https for the browser or the iPhone app (`YARD_ALLOW_ORIGIN` names the address, see below and [web.md](web.md)), there is nothing to set up: the Mac learns the address over SSH, checks that the same Crew answers there, and moves over. The Hosts page shows **Direct** or **Over SSH** with the round trip.
+
+- Both sides need a Crew version that knows how. With an older one on either side the host stays on SSH.
+- If the address stops answering, the host goes back to SSH within seconds and returns when the address works again.
+- A machine you only reach by address can be added with it: **Add host**, then `https://devbox.tailnet.ts.net`. Installing and updating Crew from the app needs SSH, so those hosts don't offer it.
+- An https address gives access to everything Crew can do there, and Crew has no sign-in. Keep it on a private network such as your tailnet.
 
 Hosts are saved in `hosts.json` in yardd's data folder (`~/.yard`).
 
@@ -57,4 +66,5 @@ The [web version](web.md) runs in a container as its own user, with its own logi
 | SSH refused the login | `ssh` needs a password or the key isn't accepted. Fix it in Terminal first. |
 | The host key is not trusted yet | Run `ssh <destination>` once and accept the key. |
 | SSH works, but Crew isn't running | Install it from the card. |
-| Connection lost. Reconnecting… | The tunnel dropped; it retries with backoff up to 30 s. |
+| Connection lost. Reconnecting… | The link dropped; it retries at once, then with backoff up to 30 s. |
+| Can't reach Crew at `address` | A host added by address doesn't answer. Check that it is on and on the same network. |

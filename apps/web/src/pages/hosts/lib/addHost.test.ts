@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { nameFromDestination } from "./addHost";
+import { isAddress, nameFromDestination } from "./addHost";
 
 describe("nameFromDestination", () => {
   test("a host name gives its first label", () => {
@@ -14,8 +14,18 @@ describe("nameFromDestination", () => {
     expect(nameFromDestination("me@fd7a:115c:a1e0::1")).toBe("fd7a:115c:a1e0::1");
     expect(nameFromDestination("me@[fd7a::1]")).toBe("fd7a::1");
   });
+  test("an address gives the name of its machine", () => {
+    expect(nameFromDestination("https://box.tail914724.ts.net")).toBe("box");
+    expect(nameFromDestination(" https://100.64.0.9:8443 ")).toBe("100.64.0.9");
+    expect(nameFromDestination("https://")).toBe("");
+  });
   test("nothing typed gives no name", () => {
     expect(nameFromDestination("")).toBe("");
     expect(nameFromDestination("me@")).toBe("");
   });
+});
+
+test("a URL counts as an address, a plain http one too, so the host can say why it is refused", () => {
+  expect(["https://box.example", " HTTPS://box.example", "wss://box/ws", "ws://127.0.0.1:47726/ws", "http://box.example"].every(isAddress)).toBe(true);
+  expect(["me@box", "box.example", ""].some(isAddress)).toBe(false);
 });

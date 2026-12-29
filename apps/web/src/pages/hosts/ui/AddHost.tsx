@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import type { Actions } from "@/entities/yard";
 import type { HostEntry } from "@/shared/api";
-import { HOST_NAME_LIMIT, nameFromDestination } from "../lib/addHost";
+import { HOST_NAME_LIMIT, isAddress, nameFromDestination } from "../lib/addHost";
 
 export function AddHost(props: { actions: Actions; hosts: HostEntry[]; errorCount: number; connected: boolean; onDone(): void }) {
   const { actions, hosts, errorCount, connected, onDone } = props;
@@ -9,25 +9,24 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; errorCoun
   const [name, setName] = useState("");
   const [port, setPort] = useState("47717");
   const [more, setMore] = useState(false);
-  const [direct, setDirect] = useState(false);
-  const [url, setUrl] = useState("");
   const [sent, setSent] = useState<string[] | null>(null);
   useEffect(() => setSent(null), [errorCount, connected]);
   useEffect(() => {
     if (sent && hosts.some((h) => !sent.includes(h.id))) onDone();
   }, [sent, hosts]);
-  const finalName = (name.trim() || (direct ? "" : nameFromDestination(destination))).trim();
+  const direct = isAddress(destination);
+  const finalName = (name.trim() || nameFromDestination(destination)).trim();
   const tooLong = Array.from(finalName).length > HOST_NAME_LIMIT;
   useEffect(() => {
     if (tooLong) setMore(true);
   }, [tooLong]);
   const nameNote = useId();
-  const ready = finalName && !tooLong && (direct ? url.trim() : destination.trim());
+  const ready = finalName && !tooLong && destination.trim();
   const submit = () => {
     if (!ready || sent) return;
     actions.addHost(
       direct
-        ? { name: finalName, kind: "direct", url: url.trim() }
+        ? { name: finalName, kind: "direct", url: destination.trim() }
         : { name: finalName, kind: "ssh", destination: destination.trim(), remotePort: Number(port) || 47717 },
     );
     setSent(hosts.map((h) => h.id));
@@ -36,21 +35,20 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; errorCoun
     <section className="host-card add-host" aria-label="Add host">
       <h2>Add a host</h2>
       <div className="muted small">
-        Run sessions on another machine you can <code>ssh</code> into without a password. If Crew isn't there yet, you can install it from here next.
+        Run sessions on another machine you can <code>ssh</code> into without a password. If Crew isn't there yet, you can install it from here next. A machine
+        whose Crew already has an <code>https://</code> address needs only that.
       </div>
-      {!direct && (
-        <input
-          className="field"
-          autoFocus
-          type="text"
-          placeholder="user@machine"
-          aria-label="SSH destination"
-          value={destination}
-          onChange={(e) => setDestination(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
-          spellCheck={false}
-        />
-      )}
+      <input
+        className="field"
+        autoFocus
+        type="text"
+        placeholder="user@machine or https://machine"
+        aria-label="SSH destination or https address"
+        value={destination}
+        onChange={(e) => setDestination(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && submit()}
+        spellCheck={false}
+      />
       {more && (
         <div className="form-grid">
           <label htmlFor="host-name">Name</label>
@@ -72,22 +70,12 @@ export function AddHost(props: { actions: Actions; hosts: HostEntry[]; errorCoun
               </span>
             </>
           )}
-          {direct ? (
-            <>
-              <label htmlFor="host-url">URL</label>
-              <input id="host-url" type="text" placeholder="ws://127.0.0.1:47726/ws" value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} />
-            </>
-          ) : (
+          {!direct && (
             <>
               <label htmlFor="host-port">Remote port</label>
               <input id="host-port" type="text" inputMode="numeric" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} />
             </>
           )}
-          <span />
-          <label className="check small">
-            <input type="checkbox" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
-            Direct WebSocket URL, for testing
-          </label>
         </div>
       )}
       <div className="row add-host-actions">

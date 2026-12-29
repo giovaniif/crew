@@ -15,7 +15,7 @@ The repository is one workspace of `apps`, `packages` and `tools`, and the code 
 - Chat UI in the Claude Code message style, not a terminal. The terminal is a separate pane.
 - White, minimal theme. One flat session list of one-line rows: the harness's own mark (Claude, Codex, Gemini, Grok, OpenCode; `apps/web/src/entities/engine/ui/EngineIcon.tsx`, artwork from LobeHub's MIT icons) with what the session is doing as a badge on its corner (working spinner, approval, unread, failed, queued; none when quiet), then the title. Model, status, account and a remote session's host are in the row's tooltip and read out to screen readers. On hover Archive and the … menu appear at the row's end; touch screens keep … visible. The same marks replace the old "CC"/"CX" badges in the model picker, Connectors and Usage.
 - New session is a full page with a centered prompt box, not a dialog.
-- Remote sessions run on my own box over SSH and Tailscale, not on claude.ai/code. A claude.ai webview and a hook bridge were considered and dropped.
+- Remote sessions run on my own box, reached over its own https address or SSH on Tailscale, not on claude.ai/code. A claude.ai webview and a hook bridge were considered and dropped.
 - Host CPU, memory and disk are always visible. The daemon queues new sessions when a host is under pressure.
 
 ## Shape
@@ -27,7 +27,7 @@ The repository is one workspace of `apps`, `packages` and `tools`, and the code 
 - **desktop** (`apps/desktop`): Tauri v2 window. Starts yardd if nothing is listening, then loads yardd's page. It holds no agent state and yardd outlives it, so sessions survive closing the app.
 - **App updates** (Sparkle-like): the packaged app checks `releases/latest/download/latest.json` at launch and every 6 hours (Tauri updater plugin) and installs a newer release in place with no dialog and no focus change. Then the app menu's "Check for Updates…" reads "Restart to Update to X.Y.Z…" ("Update to X.Y.Z…" while it is found but not installed, e.g. the download failed), and the page shows a one-line notice "Crew X.Y.Z is ready · What's new · Restart · Later". The app passes the state to the page by `eval`: `window.__CREW_UPDATE__ = { version, ready }` plus a `crew:update` DOM event, again after every page load; a browser on the same yardd has neither, so it never shows the notice. The notice answers with the Tauri event `crew:update-action` (`notes` or `restart`; the capability grants `core:event:allow-emit`), and the app only ever answers with its own dialog. The menu item and "What's new" open one native window: the version's notes (latest.json `notes`, the CHANGELOG section, as plain text) with Install and Restart / Later; Install downloads first if needed. A menu check gives exactly one answer: that window, or "X is the latest version" (it waits for a running background check rather than saying "already checking"). Restarting stops the local yardd (SIGTERM, found with `lsof` on the port) so the new app starts its own; sessions come back, a running turn stops. At launch, an older yardd than the bundled one gets the restart question instead of only the title warning. No "Skip This Version": Later dismisses the notice for that version and state. The package is the notarized, stapled `.app`, tarred and signed with the updater key by `.github/scripts/macos-sign.sh`; `tauri.conf.json` holds the public key. A copy run from the repo never updates.
 
-The same yardd binary runs on my Mac and on the remote box. A remote session is a session on another yardd, reached through an SSH port forward over Tailscale. No open port, no auth layer of our own.
+The same yardd binary runs on my Mac and on the remote box. A remote session is a session on another yardd, reached straight at its https address when it has one and through an SSH port forward otherwise (see Remote hosts). The UI is always drawn here: what crosses the network is state, never a screen. yardd opens no port by itself and has no auth layer of its own.
 
 The WebSocket is on a localhost TCP port because a webview cannot open a unix socket. yardd rejects any browser origin other than its own page and the Tauri window, so a website cannot drive agents.
 
@@ -393,9 +393,36 @@ The local yardd is a hub. The UI keeps its one WebSocket to it.
 - Session and terminal ids that cross the hub are written `<hostId>~<remoteId>`. An op with such an id, or a `session.create` with `host`, goes to that host with the prefix removed.
 - A remote `snapshot` arrives as `host.snapshot`; its `host`, `models` and `usage` messages carry a `hostId`. Models, usage, accounts and the home folder are kept per host. `account.add` and `account.remove` carry `host` like `engines.status`, and the remote's `accounts` list comes back with its `hostId`.
 - Hosts are saved in `hosts.json` in the data dir and changed with `host.add` and `host.remove`. Status (`connecting`, `connected`, `error` with a message) is broadcast as `hosts`. A host is `connected` once the hub's own connection has read its snapshot, not when the socket opens: before that the hub does not know whether it owns agents, and a move made in that gap was refused as "runs an older Crew".
-- An `ssh` host gets one `ssh -N -L` tunnel shared by all clients, on a free loopback port, restarted with backoff up to 30 s and killed when the host is removed or yardd stops. The destination is passed after `--` and may not start with `-`.
-- A `direct` host is a plain `ws://` URL, for local testing.
+- **Routes.** An `ssh` host is found over SSH and then talks directly when it can:
+  - Its snapshot names the https addresses its owner already published (`mobile.origins`, from `YARD_ALLOW_ORIGIN`) and `yard`, a hash of its hub id. The hub keeps both in `hosts.json` (`direct`) and never shows them to the page.
+  - The hub then opens `wss://<address>/ws` with normal certificate checks. The first snapshot must carry the same `yard`, and until it does the hub sends nothing: a name that now leads to another machine gets no op.
+  - Moving waits until no answer is pending on the old route, at most 15 s, then the tunnel is killed.
+  - At start the direct addresses are tried first, 5 s each, and SSH after them. While SSH carries the host the addresses are tried again with backoff from 250 ms to 60 s. A direct route that stays down 4 s goes back to SSH.
+  - SSH stays for installing and updating Crew and for a host with no https address. yardd never publishes itself: no `tailscale serve`, no new listener, no weaker Origin check.
+  - `hosts` says which `route` a connected host uses (`direct` or `ssh`) and its `roundTrip` in ms. The Hosts page shows both.
+- A tunnel is one `ssh -N -L` shared by all clients, on a free loopback port, restarted with backoff from 250 ms to 30 s and killed when the host is removed or yardd stops. It is also replaced when it goes silent: `ssh` can outlive its link by a minute. The destination is passed after `--` and may not start with `-`.
+- A `direct` host is an address alone: `https://…`, for a host whose Crew already has one, or `ws://…` for local testing.
+- **The wire** (`hosts/infra/wire.rs`) is the same on both routes:
+  - The hub asks for `/ws?pack=1`. The host then sends every message as one binary frame of a single raw DEFLATE stream (`platform/packed.rs`) that keeps its context for the life of the connection, so small events shrink too. An older host ignores the query and sends text, and both are read.
+  - The hub pings every 3 s and calls the link dead when 5 s pass without one byte, or 3 s after this machine wakes. Bytes count, not messages, so a slow download is not silence.
+  - Retries start at 250 ms.
+- **Catching up.** `history` carries `epoch`. After a host comes back the page keeps the conversation it had, asks `session.open` with `since` and `epoch`, and gets only the newer events; another epoch, or an older host, sends all of them. Unlike the phone's pages these are whole events.
 - Remote sessions stay listed but offline while their host is down.
+- Measured on release builds with a synthetic host of 1,301 sessions and a 4.2 MB conversation, over a proxy that adds delay and limits the rate, one run each (2026-12-29). SSH was a real `sshd`; the direct route went through a TLS front. Before is 0.37.5, which only had SSH:
+
+  | Link | Step | Before, SSH | Now, SSH | Now, direct |
+  |---|---|---|---|---|
+  | 10 Mbit/s, 80 ms | Connect | 1.89 s, 1,101 KB | 1.03 s, 51 KB | 0.37 s, 50 KB |
+  | | Open the conversation | 3.58 s, 4,130 KB | 1.12 s, 985 KB | 1.14 s, 986 KB |
+  | | 400 terminal lines | 114 KB | 55 KB | 44 KB |
+  | | Back after a 3 s outage that kills the link | 59.9 s | 4.0 s | 3.9 s |
+  | | Catch up on the open conversation | 3.85 s, 4,130 KB | 0.08 s, under 1 KB | 0.08 s, 25 KB |
+  | | One key in a terminal, median | 83 ms | 83 ms | 83 ms |
+  | 50 Mbit/s, 40 ms | Connect | 2.80 s, 1,101 KB | 0.71 s, 51 KB | 0.21 s, 50 KB |
+  | | Open the conversation | 0.84 s, 4,128 KB | 0.45 s, 985 KB | 0.46 s, 985 KB |
+  | | Back after the outage | 58.0 s | 6.7 s | 6.3 s |
+
+  A key costs one round trip on any route; the protocol cannot make it cheaper.
 - **Agents belong to the host they run on** (see Agents): the hub lists each host's own agents with its own, ids `<hostId>~<id>` like sessions, from what its own connection to the host hears (`remote::HostAgents`; the snapshot's `ownAgents` says the host can own agents, shown on the host as `ownAgents` in `hosts`). An agent op naming such an id (`agent.ask`, `agent.save`, `agent.delete`, `agent.request`, `agent.seen`, and `slack.app.*` / `slack.grant` with `agentId`), or `agent.save` / `agent.new` for a new agent with a remote `host`, goes to that host like a session op; `agent.saved`, `agent.deleted`, `created` and a Slack op's answer come back prefixed. A host's own `agents` and `slack` broadcasts are not piped: the hub merges them into its own (`agents::shown`, `slack::view`).
 - **The Hosts page** uses compact full-width host rows, this machine first, then remotes. Selecting a row opens one inspector below the list. Sessions shows running/queued activity with links to conversations; Engine logins manages each engine's accounts, login, providers and removal; System contains resource detail/history, queue policy and remote Update/Remove. Offline errors and install progress stay visible above the tabs. The host list stays the same size regardless of login text or activity. Add host opens its form above the list. `#/sessions` provides searchable active/all/archived conversations. Workspace opens on Terminal and also offers Subagents and Processes. Pull requests open on GitHub from the conversation header.
 - **The web version as a host:** its compose file publishes the container's 47717 on the server's loopback, so an `ssh` host for that server reaches the same yardd as the web page. The installer refuses to install over a yardd it did not set up.
@@ -736,7 +763,6 @@ Not checked:
 
 - Any real OpenCode or Grok turn: no model was asked anything. Checked against the real CLIs (2026-11-16): `opencode acp`'s `initialize`, `session/new`, `set_config_option` for model, effort and mode, and `session/resume`; `opencode models --verbose`; the whole OpenCode API-key login through a test yardd, with a made-up key in a throwaway HOME; `grok agent stdio`'s `initialize` models and its "Authentication required" answer; `grok models` logged out; the start of `grok login --device-auth` (cancelled). Not seen: Grok's session shapes when logged in (its `configOptions`, modes, tool calls), OpenCode's tool-call and permission updates outside its source, and an OAuth or device sign-in to a real provider.
 
-- A real SSH tunnel. This Mac has no SSH server to tunnel to, so only the failure and retry paths ran.
 - Anything that needs a Claude turn in the newer features: Claude resume after a restart, hand-off into Claude, and Claude's per-session usage and cap. Claude weekly usage was nearly exhausted.
 - Stop and a mid-session model switch on Claude. Both passed in the script spike.
 - Attachments with a real engine. Paste, drop, the paperclip, the size cap, thumbnails after a reload and a remote session were driven in headless Chromium (2026-11-14) against the fake Codex; no real Codex or Claude turn has seen an image yet, and drops were not tried in the desktop window.

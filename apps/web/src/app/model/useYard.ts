@@ -259,7 +259,8 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     if (routeId && !loaded) opened.current.delete(routeId);
     if (!routeId || !online || opened.current.has(routeId)) return;
     opened.current.add(routeId);
-    post({ op: "session.open", sessionId: routeId });
+    const thread = state.threads[routeId];
+    post({ op: "session.open", sessionId: routeId, ...(thread?.kept ? { epoch: thread.epoch, since: thread.kept } : {}) });
     post({ op: "changes.get", sessionId: routeId });
   }, [routeId, online, state.hostEpoch]);
 

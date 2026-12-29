@@ -81,6 +81,34 @@ describe("thread loading", () => {
     expect(texts(s, "h1~a")).toEqual(["hi", "Hello"]);
   });
 
+  test("after a reconnect only what was missed is applied to what was kept", () => {
+    let s = server(initial, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1", "running")] });
+    s = server(s, { ...history("h1~a", log.slice(0, 2)), epoch: "e1" });
+    s = server(s, { op: "host.down", hostId: "h1" });
+    s = server(s, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1", "running")] });
+    expect(texts(s, "h1~a")).toEqual(["hi"]);
+    expect(historyLoaded(s, "h1~a")).toBe(false);
+    expect(s.threads["h1~a"]).toMatchObject({ kept: 2, epoch: "e1" });
+
+    s = server(s, event("h1~a", 5, log[5]));
+    s = server(s, { ...history("h1~a", log.slice(2, 5)), since: 2, epoch: "e1" });
+    expect(texts(s, "h1~a")).toEqual(["hi", "Hello"]);
+    expect(s.threads["h1~a"].next).toBe(6);
+    expect(s.threads["h1~a"].kept).toBeUndefined();
+  });
+
+  test("a restarted or older host sends everything and it replaces what was kept", () => {
+    let s = server(initial, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1")] });
+    s = server(s, { ...history("h1~a", log), epoch: "e1" });
+    s = server(s, { op: "host.snapshot", hostId: "h1", sessions: [meta("h1~a", "h1")] });
+    s = server(s, { ...history("h1~a", [{ type: "user_message", text: "other" }]), epoch: "e2" });
+    expect(texts(s, "h1~a")).toEqual(["other"]);
+    expect(s.threads["h1~a"].next).toBe(1);
+
+    s = server(s, { op: "host.snapshot", hostId: "h1", sessions: [] });
+    expect(s.threads["h1~a"]).toBeUndefined();
+  });
+
   test("live events apply once each; repeats and old seqs are dropped", () => {
     let s = server(initial, history("s1", log.slice(0, 2)));
     s = server(s, event("s1", 2, log[2]));
