@@ -8,6 +8,14 @@ const DETAIL_PREVIEW: usize = 4_000;
 
 const PAGE_BYTES: usize = 384 * 1024;
 
+const WHOLE_BYTES: usize = crate::sessions::domain::attachments::WS_MAX_MESSAGE * 3 / 4;
+
+const TOOL_CUTS: [(usize, usize); 3] = [(OUTPUT_PREVIEW, DETAIL_PREVIEW), (200, 1_000), (0, 200)];
+
+const TEXT_CUTS: [usize; 4] = [65_536, 8_192, 1_024, 128];
+
+const CUT: &str = "\n… (cut: this session is too long to load whole)";
+
 pub struct Ask {
     pub turns: usize,
     pub since: Option<usize>,
@@ -45,6 +53,59 @@ pub fn page(events: &[Value], ask: &Ask) -> Page {
         start = from;
     }
     Page { start, events: shown.into_iter().rev().flatten().collect(), continues: false }
+}
+
+pub fn fit_whole(mut events: Vec<Value>) -> Vec<Value> {
+    for (output, detail) in TOOL_CUTS {
+        if sent_bytes(&events) <= WHOLE_BYTES {
+            return events;
+        }
+        for event in &mut events {
+            let fields: &[(&str, usize)] = match event["type"].as_str() {
+                Some("tool_completed") => &[("output", output)],
+                Some("tool_started") => &[("detail", detail), ("input", detail)],
+                _ => continue,
+            };
+            let mut clipped = false;
+            for (key, limit) in fields {
+                clipped |= event.get_mut(key).is_some_and(|value| cut(value, *limit));
+            }
+            mark(event, clipped);
+        }
+    }
+    for limit in TEXT_CUTS {
+        if sent_bytes(&events) <= WHOLE_BYTES {
+            break;
+        }
+        for event in &mut events {
+            let clipped = cut(event, limit);
+            mark(event, clipped);
+        }
+    }
+    events
+}
+
+fn mark(event: &mut Value, clipped: bool) {
+    if clipped {
+        event["clipped"] = json!(true);
+    }
+}
+
+fn cut(value: &mut Value, limit: usize) -> bool {
+    match value {
+        Value::String(text) if text.len() > limit + CUT.len() => {
+            let kept = head(text, limit).unwrap_or_default();
+            *text = format!("{kept}{CUT}");
+            true
+        }
+        Value::Array(items) => items.iter_mut().fold(false, |clipped, item| cut(item, limit) | clipped),
+        Value::Object(fields) => fields.values_mut().fold(false, |clipped, field| cut(field, limit) | clipped),
+        _ => false,
+    }
+}
+
+fn sent_bytes(events: &[Value]) -> usize {
+    events.iter().map(|event| serde_json::to_vec(event).map_or(0, |bytes| bytes.len() + 1)).sum()
 }
 
 pub fn opens_turn(event: &Value) -> bool {
@@ -184,6 +245,53 @@ mod tests {
 
     fn latest(turns: usize) -> Ask {
         Ask { turns, since: None, before: None }
+    }
+
+    #[test]
+    fn a_whole_history_is_clipped_until_it_fits_one_websocket_message() {
+        let small = [turn("one"), vec![json!({ "type": "tool_completed", "itemId": "t", "output": "short" })]].concat();
+        assert_eq!(fit_whole(small.clone()), small, "a history that fits is sent as it is");
+
+        let output = "x".repeat(100_000);
+        let detail = "y".repeat(50_000);
+        let mut events = Vec::new();
+        for i in 0..300 {
+            events.push(json!({ "type": "tool_started", "itemId": format!("t{i}"), "title": "Bash", "detail": detail }));
+            events.push(json!({ "type": "tool_completed", "itemId": format!("t{i}"), "ok": true, "output": output }));
+        }
+        events.extend(turn("last"));
+        assert!(sent_bytes(&events) > crate::sessions::domain::attachments::WS_MAX_MESSAGE);
+        let fitted = fit_whole(events.clone());
+        assert_eq!(fitted.len(), events.len(), "every event stays, so the seq numbers still line up");
+        assert!(sent_bytes(&fitted) <= WHOLE_BYTES);
+        assert_eq!(fitted[1]["output"], format!("{}{CUT}", "x".repeat(OUTPUT_PREVIEW)), "a reader can tell it was cut");
+        assert_eq!(fitted[0]["detail"], format!("{}{CUT}", "y".repeat(DETAIL_PREVIEW)));
+        assert_eq!((fitted[1]["clipped"].as_bool(), fitted[1]["ok"].as_bool(), fitted[1]["itemId"].as_str()), (Some(true), Some(true), Some("t0")));
+        assert_eq!(&fitted[600..], &events[600..]);
+
+        let huge: Vec<Value> = (0..30_000).map(|i| json!({ "type": "tool_completed", "itemId": format!("t{i}"), "output": "z".repeat(2_000) })).collect();
+        let fitted = fit_whole(huge);
+        assert!(sent_bytes(&fitted) <= WHOLE_BYTES);
+        assert_eq!(fitted[0]["output"], format!("{}{CUT}", "z".repeat(200)), "a longer history is clipped further");
+    }
+
+    #[test]
+    fn text_outside_tool_outputs_is_cut_too_when_it_is_what_does_not_fit() {
+        let prompt = "é".repeat(9 * 1024 * 1024);
+        let prompts =
+            vec![json!({ "type": "user_message", "text": prompt }), json!({ "type": "user_message", "text": prompt }), json!({ "type": "x", "n": 1 })];
+        let fitted = fit_whole(prompts.clone());
+        assert!(sent_bytes(&prompts) > crate::sessions::domain::attachments::WS_MAX_MESSAGE && sent_bytes(&fitted) <= WHOLE_BYTES);
+        assert!(fitted[0]["text"].as_str().unwrap().ends_with(CUT));
+        assert_eq!((fitted[0]["type"].as_str(), fitted[2].clone()), (Some("user_message"), prompts[2].clone()));
+
+        let boards: Vec<Value> = (0..40)
+            .map(|i| json!({ "type": "tool_started", "itemId": format!("b{i}"), "input": { "nodes": [{ "id": 1, "text": "n".repeat(1_000_000) }] } }))
+            .collect();
+        let fitted = fit_whole(boards);
+        assert!(sent_bytes(&fitted) <= WHOLE_BYTES);
+        assert_eq!(fitted[0]["input"]["nodes"][0]["id"], 1, "the input keeps its shape");
+        assert_eq!(fitted[0]["clipped"], true);
     }
 
     #[test]

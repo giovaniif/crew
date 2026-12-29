@@ -242,12 +242,11 @@ describe("Grok and the engines without limits", () => {
     expect(meters[0].resetsAt).toBe(at(now + 3 * DAY) * 1000);
   });
 
-  test("OpenCode gets a bottom bar chip and shows all reported Go windows", () => {
+  test("OpenCode stays out of the bottom bar without Go limits, and shows all Go windows once reported", () => {
     const now = Date.now();
     const base = source(now);
-    const bare = subscriptionRows([base], now).find((r) => r.engine === "opencode");
-    expect(bare?.name).toBe("OpenCode · Default");
-    expect(bare?.meters).toEqual([]);
+    expect(subscriptionRows([base], now).find((r) => r.engine === "opencode")).toBeUndefined();
+    expect(bar([base])).not.toContain('aria-label="OpenCode · Default usage"');
     const withGo = {
       ...base,
       usage: {
@@ -268,6 +267,7 @@ describe("Grok and the engines without limits", () => {
       ["Month", 25],
     ]);
     expect(chipMeter(go)?.resetsAt).toBe(at(now + HOUR) * 1000);
+    expect(bar([withGo])).toContain('aria-label="OpenCode · Default usage"');
     expect(noLimitsNote()).toBe("Gemini doesn't report subscription limits.");
   });
 });

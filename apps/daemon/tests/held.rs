@@ -124,6 +124,9 @@ async fn mcp(State(f): State<Shared>, headers: HeaderMap, Json(msg): Json<Value>
         return (StatusCode::UNAUTHORIZED, [("www-authenticate", meta)]).into_response();
     }
     let method = msg["method"].as_str().unwrap_or("").to_string();
+    if method != "initialize" && header("mcp-session-id") != "TEST-session" {
+        return (StatusCode::BAD_REQUEST, "missing session").into_response();
+    }
     if msg.get("id").is_none() {
         f.seen.push((method, header("mcp-session-id"), header("mcp-protocol-version"), false));
         return StatusCode::ACCEPTED.into_response();
@@ -242,6 +245,24 @@ fn servers_given(sb: &Sandbox, method: &str) -> Vec<Value> {
         .filter_map(|l| l.strip_prefix(&tag))
         .map(|l| serde_json::from_str(l).unwrap())
         .collect()
+}
+
+fn keys_file(sb: &Sandbox) -> String {
+    std::fs::read_to_string(sb.data().join("held-keys.json")).unwrap_or_default()
+}
+
+fn on_port(entry: &Value, port: u16) -> Value {
+    let mut entry = entry.clone();
+    for e in entry["env"].as_array_mut().unwrap() {
+        if e["name"] == "YARD_CONNECTOR_URL" {
+            e["value"] = json!(format!("http://127.0.0.1:{port}/connector-proxy"));
+        }
+    }
+    entry
+}
+
+fn key_of(entry: &Value) -> &str {
+    entry["env"].as_array().unwrap().iter().find(|e| e["name"] == "YARD_CONNECTOR_KEY").unwrap()["value"].as_str().unwrap()
 }
 
 fn names(servers: &Value) -> Vec<&str> {
@@ -615,4 +636,109 @@ async fn a_hosts_connectors_are_held_on_that_host() {
     let own = c.wait_after(from, "the hub's own list", |m| m["op"] == "mcp" && m["engine"] == ENGINE && m["hostId"].is_null()).await;
     assert_eq!(own["servers"], json!([]));
     assert!(!c.log.iter().any(|m| m.to_string().contains("TEST-access") || m.to_string().contains("TEST-refresh")), "no token crosses to the hub");
+}
+
+async fn opencode_ready(c: &mut Client) {
+    c.wait_for("opencode models", |m| (m["op"] == "snapshot" || m["op"] == "models") && m["models"]["opencode"].as_array().is_some_and(|l| !l.is_empty()))
+        .await;
+}
+
+async fn restart(c: Client, d: Daemon, sb: &Sandbox) -> (Client, Daemon) {
+    drop(c);
+    d.stop();
+    let d = sb.start();
+    let mut c = d.client().await;
+    opencode_ready(&mut c).await;
+    (c, d)
+}
+
+fn lookup(id: u64) -> Value {
+    json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": { "name": "lookup", "arguments": { "q": "TEST-q" } } })
+}
+
+fn refused_for_unknown_key(got: &[Value], id: u64) -> bool {
+    let a = answer(got, id);
+    a["result"]["isError"] == true && a["result"]["content"][0]["text"].as_str().is_some_and(|m| m.contains("unknown key"))
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bridge_keeps_working_across_a_yardd_restart_until_its_session_or_connector_goes() {
+    let fake = fake_server().await;
+    let url = format!("{}/mcp", fake.lock().unwrap().base);
+    let sb = Sandbox::new("held-restart");
+    let d = sb.start();
+    let mut c = d.client().await;
+    opencode_ready(&mut c).await;
+    add(&mut c, "fake", &url).await;
+    let (_, landed) = start_sign_in(&mut c, "fake").await;
+    let from = c.mark();
+    assert_eq!(browse(&landed).await.0, 200);
+    auth_state(&mut c, from, "fake", "done").await;
+
+    let doomed = c.create(&sb.folder("doomed"), "hi", opencode()).await;
+    c.wait_turn_done(&doomed, 0).await;
+    c.wait_status(&doomed, "idle").await;
+    let kept = c.create(&sb.folder("kept"), "hi", opencode()).await;
+    c.wait_turn_done(&kept, 0).await;
+    c.wait_status(&kept, "idle").await;
+    let given = servers_given(&sb, "session/new");
+    let (doomed_entry, kept_entry) = (given[0][1].clone(), given[1][1].clone());
+    assert_eq!((names(&given[0]), names(&given[1])), (vec!["crew", "fake"], vec!["crew", "fake"]), "{given:?}");
+    assert_ne!(key_of(&doomed_entry), key_of(&kept_entry));
+
+    let init = json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": { "name": "t", "version": "0" } } });
+    let got = bridge(&doomed_entry, &[init.clone(), json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }), lookup(2)], &[2]).await;
+    assert_eq!(answer(&got, 2)["result"]["content"][0]["text"], r#"fake ran lookup with {"q":"TEST-q"}"#, "{got:?}");
+
+    let (mut c, d) = restart(c, d, &sb).await;
+    let calls_before = fake.lock().unwrap().calls.len();
+    fake.lock().unwrap().seen.clear();
+    let got = bridge(&on_port(&doomed_entry, d.port), &[lookup(3), lookup(31), lookup(32)], &[3, 31, 32]).await;
+    assert_eq!(
+        answer(&got, 3)["result"]["content"][0]["text"],
+        r#"fake ran lookup with {"q":"TEST-q"}"#,
+        "a bridge the agent started before the restart, already past initialize, still reaches the connector: {got:?}"
+    );
+    assert_eq!(fake.lock().unwrap().calls.len(), calls_before + 3);
+    let opened = fake.lock().unwrap().seen.iter().filter(|s| s.0 == "initialize").count();
+    assert_eq!(opened, 1, "calls made at once share one session with the connector");
+    let mode = std::fs::metadata(sb.data().join("held-keys.json")).unwrap().permissions().mode() & 0o777;
+    assert_eq!(mode, 0o600);
+    assert!(keys_file(&sb).contains(key_of(&doomed_entry)) && !keys_file(&sb).contains("TEST-"), "{}", keys_file(&sb));
+    let next = c.next_seq(&kept);
+    c.send(json!({ "op": "session.send", "sessionId": kept, "text": "after the restart" })).await;
+    c.wait_turn_done(&kept, next).await;
+    let log = std::fs::read_to_string(sb.fake_state().join("acp.log")).unwrap_or_default();
+    let latest: Value =
+        serde_json::from_str(log.lines().filter_map(|l| l.strip_prefix("opencode servers ")).next_back().unwrap().split_once(' ').unwrap().1).unwrap();
+    let fake_entry = latest.as_array().unwrap().iter().find(|s| s["name"] == "fake").unwrap();
+    assert_eq!(key_of(fake_entry), key_of(&kept_entry), "the restarted yardd hands the session the key it had");
+
+    let from = c.mark();
+    c.send(json!({ "op": "session.delete", "sessionId": doomed })).await;
+    c.wait_after(from, "session.deleted", |m| m["op"] == "session.deleted" && m["sessionId"] == doomed.as_str()).await;
+    let got = bridge(&on_port(&doomed_entry, d.port), &[lookup(4)], &[4]).await;
+    assert!(refused_for_unknown_key(&got, 4), "{got:?}");
+    assert!(!keys_file(&sb).contains(key_of(&doomed_entry)), "{}", keys_file(&sb));
+
+    let (mut c, d) = restart(c, d, &sb).await;
+    let got = bridge(&on_port(&doomed_entry, d.port), &[lookup(5)], &[5]).await;
+    assert!(refused_for_unknown_key(&got, 5), "a deleted session's key stays dead after a restart: {got:?}");
+    let got = bridge(&on_port(&kept_entry, d.port), &[lookup(6)], &[6]).await;
+    assert_eq!(answer(&got, 6)["result"]["isError"], false, "{got:?}");
+
+    let from = c.mark();
+    c.send(json!({ "op": "mcp.remove", "engine": ENGINE, "server": "fake" })).await;
+    let change = c.wait_after(from, "mcp.change", |m| m["op"] == "mcp.change" && m["name"] == "fake").await;
+    assert_eq!(change["state"], "done", "{change}");
+    let got = bridge(&on_port(&kept_entry, d.port), &[lookup(7)], &[7]).await;
+    assert!(refused_for_unknown_key(&got, 7), "{got:?}");
+    assert!(!keys_file(&sb).contains(key_of(&kept_entry)), "{}", keys_file(&sb));
+
+    let (mut c, d) = restart(c, d, &sb).await;
+    add(&mut c, "fake", &url).await;
+    let got = bridge(&on_port(&kept_entry, d.port), &[lookup(8)], &[8]).await;
+    assert!(refused_for_unknown_key(&got, 8), "a removed connector's keys stay dead, even when one of that name is added again: {got:?}");
+
+    no_secret_left_the_file(&c, &d);
 }

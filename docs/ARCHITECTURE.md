@@ -89,6 +89,11 @@ and a phone on an older yardd falls back to it (`snapshot.light` says which).
   disk (complete file protection, per host, removed with the host) and asks
   for `since` and `epoch`: it gets only the newer events, or a fresh page when the
   epoch is another one. `before` pages back.
+- A client that does not page (the web app) gets every event in one message. A
+  hub reads its hosts with a 32 MiB cap (`WS_MAX_MESSAGE`) and a longer message
+  drops the host, so once a history passes 24 MiB `fit_whole` cuts tool outputs and
+  inputs, then any long text, until it fits. A cut text says so at its end. No
+  event is left out: the web counts them for `seq`.
 - `session.send`, `session.steer` and `session.approve` carrying a `ref` are
   confirmed with `session.took`. The phone calls a message unsent only without that
   confirmation, and `session.send` with a `message` id it has already had is
@@ -697,7 +702,7 @@ Both CLIs already load every MCP server their login and config give them: claude
   - **Refresh:** when the access token expires within 60 s, and once when the server answers 401. One refresh at a time per connector, so two sessions never spend the same refresh token. A refusal from the token endpoint drops the tokens: the connector reads `needs-auth` and a fresh list goes out. A token endpoint that does not answer is an error, and the tokens stay.
   - **Endpoints:** every address yardd is told to call or to open (metadata, registration, sign-in page, token) must be `https`, or `http` on loopback. Every request has a timeout and none follows a redirect.
   - **Status:** `mcp.status` connects as a session would (`initialize`, `tools/list`) to every connector at once: `connected` with the tool count, `needs-auth`, or `failed` with a short reason. `pending` is never sent.
-  - **Sessions** get a bridge, not the token: `mcpServers` on `session/new`, `session/resume` and `session/load` carries one stdio server per connector that is signed in, named as the connector, next to an agent's `crew` tools. It is `yardd mcp-proxy` with `YARD_CONNECTOR_URL` and `YARD_CONNECTOR_KEY`, a key for that one session and connector, made like the agent tools' keys and forgotten with the session or the connector. It passes each JSON-RPC line to `POST /connector-proxy` (loopback peers only, no `Origin`), and yardd sends it on as MCP Streamable HTTP with the bearer token, the server's `Mcp-Session-Id` and the negotiated `MCP-Protocol-Version`. The answer is a JSON body or an event stream, read until the request's own answer; everything in it is passed back. Requests wait up to 10 minutes. A server that forgot the session (404) gets the agent's `initialize` again, then the request once more. The server's own GET stream is not opened. yardd's private engine threads get no bridge.
+  - **Sessions** get a bridge, not the token: `mcpServers` on `session/new`, `session/resume` and `session/load` carries one stdio server per connector that is signed in, named as the connector, next to an agent's `crew` tools. It is `yardd mcp-proxy` with `YARD_CONNECTOR_URL` and `YARD_CONNECTOR_KEY`, a key for that one session and connector, made like the agent tools' keys and forgotten with the session or the connector. The keys are kept in `<data dir>/held-keys.json` (mode 0600, written aside and renamed; a key whose connector is gone is not loaded), so an agent's running bridge keeps working across a yardd restart; a bridge that comes back with no upstream session opens one with yardd's own `initialize` before passing its message on. It passes each JSON-RPC line to `POST /connector-proxy` (loopback peers only, no `Origin`), and yardd sends it on as MCP Streamable HTTP with the bearer token, the server's `Mcp-Session-Id` and the negotiated `MCP-Protocol-Version`. The answer is a JSON body or an event stream, read until the request's own answer; everything in it is passed back. Requests wait up to 10 minutes. A server that forgot the session (404) gets the agent's `initialize` again, then the request once more. The server's own GET stream is not opened. yardd's private engine threads get no bridge.
   - **Scope:** `scope::of_session`, as for the other engines: an agent's or an automation's list is exact, a record without one gets all but the denied names, any other session gets every signed-in connector. The bridge checks the scope again on every message.
   - **Changes reach idle sessions with their next turn:** a session remembers the `mcpServers` it was opened with, and a turn that finds another list (a sign-in, an add, a remove, lost tokens, an agent's list edited) reopens it first with `session/resume` or `session/load`. A running turn keeps what it has. An agent that can do neither, or that refuses, keeps its servers and is not asked again. The idle-engine sweep (`release::soon`) is not used here: it stops a Codex thread or a Claude sidecar, an ACP session has neither, and any event clears its mark.
   - **Not checked against a real provider:** every part of the sign-in and the bridge ran only against the fake server in `apps/daemon/tests/held.rs`. No real MCP server (Linear, Sentry, Notion, …) was signed in to. Whether OpenCode 2.4.2 starts the stdio servers it is handed, or accepts `session/resume` for a session it still has open, was not run (no model turn); its `initialize` advertises `mcpCapabilities { http: true, sse: false }` and stdio is ACP's baseline. Grok and Gemini are not installed here, so nothing about them is known. Not built: pre-registered clients, client ID metadata documents, checking the metadata's `issuer`, step-up on `insufficient_scope`.
@@ -2091,9 +2096,11 @@ its engine framing and one arm in `origins::reply`.
       with the agent’s own permission.
     - **Its own permission** (owner request, 2026-12-26: his mates have Full
       access, yet each Metabase query, DNS lookup and finished plan in an
-      alert turn waited for him). `Agent.watchOwnPermission`, off by default,
-      is the owner's switch in the Slack dialog ("Use its own permissions
-      there"); `update_setup` cannot set it. `deliver_watched` then marks the
+      alert turn waited for him). `Agent.watchOwnPermission` is the owner's
+      switch in the Slack dialog ("Use its own permissions there");
+      `update_setup` cannot set it. A new mate starts with it on (owner
+      request, 2026-12-28), bounded by its permission, which starts at Ask
+      first; a mate made before that, or saved with it off, stays as it is. `deliver_watched` then marks the
       origin `ownPermission: true` and `origins::forces_plan` leaves the turn
       in the agent's own mode, on every engine and through a hub (`from_hub`;
       an older host drops the mark and stays read-only). The frame still says

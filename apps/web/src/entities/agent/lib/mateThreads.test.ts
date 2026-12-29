@@ -30,6 +30,13 @@ test("show the topic before a long channel name and keep the full label availabl
   expect(threadTitle(place("T1/C1/2.2", "oncall", 3))).toEqual({ subject: "#eng-alerts", channel: null });
 });
 
+test("a thread's topic shows Slack's emoji, not its shortcode", () => {
+  const titled = (topic: string) => threadTitle(place("T1/C1/1.1", "oncall", 1, `#eng-alerts · thread · ${topic}`)).subject;
+  expect(titled(":x: Link domain setup failed")).toBe("❌ Link domain setup failed");
+  expect(titled(":rotating_light: *Checkout* is down")).toBe("🚨 Checkout is down");
+  expect(titled(":our-own: deploy at 10:30:45")).toBe(":our-own: deploy at 10:30:45");
+});
+
 test("a short preview keeps the current thread without growing as more arrive", () => {
   const threads = [5, 4, 3, 2, 1].map((n) => place(`T1/C1/${n}`, "oncall", n));
   expect(threadPreview(threads)).toEqual(threads.slice(0, 3));

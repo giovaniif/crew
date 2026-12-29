@@ -1325,6 +1325,44 @@ async fn a_hub_runs_sessions_on_a_direct_host() {
 }
 
 #[tokio::test]
+async fn a_hub_opens_a_hosts_session_too_long_for_one_message() {
+    const CALLS: usize = 400;
+    let remote_sb = Sandbox::new("long-remote");
+    let remote = remote_sb.start();
+    let mut c = remote.client().await;
+    let sid = c.create(&remote_sb.folder("proj"), "TEST-long", json!({})).await;
+    c.wait_turn_done(&sid, 0).await;
+    drop(c);
+    remote.stop();
+    let short = {
+        let mut db = rusqlite::Connection::open(remote_sb.data().join("yard.db")).unwrap();
+        let txn = db.transaction().unwrap();
+        let short: usize = txn.query_row("SELECT count(*) FROM events WHERE session_id = ?1", [&sid], |r| r.get(0)).unwrap();
+        for i in 0..CALLS {
+            let event = json!({ "type": "tool_completed", "itemId": format!("TEST-{i}"), "ok": true, "output": "x".repeat(100_000) });
+            txn.execute("INSERT INTO events (session_id, event, transient) VALUES (?1, ?2, 0)", rusqlite::params![sid, event.to_string()]).unwrap();
+        }
+        txn.commit().unwrap();
+        short
+    };
+
+    let remote = remote_sb.start();
+    let hub_sb = Sandbox::new("long-hub");
+    let hub = hub_sb.start();
+    let mut c = hub.client().await;
+    c.send(json!({ "op": "host.add", "name": "box", "kind": "direct", "url": remote.url() })).await;
+    let snapshot = c.wait_for("the host's snapshot", |m| m["op"] == "host.snapshot").await;
+    let far = format!("{}~{sid}", snapshot["hostId"].as_str().unwrap());
+    let from = c.mark();
+    c.send(json!({ "op": "session.open", "sessionId": far })).await;
+    let reply = c.wait_after(from, "the history, or the host going down", |m| m["op"] == "host.down" || (m["op"] == "history" && m["sessionId"] == far)).await;
+    assert_eq!(reply["op"], "history", "opening one long session dropped the whole host: {reply}");
+    let events = reply["events"].as_array().unwrap();
+    assert_eq!(events.len(), short + CALLS);
+    assert_eq!((events[short]["clipped"].as_bool(), events[short]["ok"].as_bool()), (Some(true), Some(true)));
+}
+
+#[tokio::test]
 async fn handover_between_hosts_keeps_a_linked_continuation() {
     let remote_sb = Sandbox::new("handoff-destination");
     let remote = remote_sb.start();

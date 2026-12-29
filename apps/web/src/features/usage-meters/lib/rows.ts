@@ -14,7 +14,7 @@ export function subscriptionRows(sources: SubscriptionSource[], now: number) {
   const groups = stripGroups(sources, [...LIMIT_ENGINES]);
   for (const source of sources)
     for (const engine of LIMIT_ENGINES) {
-      if (source.engines?.[engine]?.installed && !groups.some((g) => g.engine === engine && g.account === null))
+      if (engine !== "opencode" && source.engines?.[engine]?.installed && !groups.some((g) => g.engine === engine && g.account === null))
         groups.push({ engine, account: null, host: source.host, usage: {}, reported: false });
     }
   return groups.map((g) => {

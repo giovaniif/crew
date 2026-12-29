@@ -795,7 +795,7 @@ impl App {
         let tail = events[start..].to_vec();
         drop(map);
         let mut reply = json!({ "op": "history", "sessionId": sid });
-        reply["events"] = Value::Array(tail);
+        reply["events"] = Value::Array(crate::sessions::history::fit_whole(tail));
         if start > 0 {
             reply["startSeq"] = json!(start);
         }
@@ -863,6 +863,23 @@ impl App {
 
     pub fn set_usage(&self, engine: &str, account: &str, value: Value) {
         self.update_usage(engine, account, |_| value);
+    }
+
+    pub fn clear_usage(&self, engine: &str, account: &str) {
+        let all = {
+            let mut usage = self.usage.lock().unwrap();
+            let removed = if account == crate::shared::account::DEFAULT {
+                usage.as_object_mut().and_then(|map| map.remove(engine)).is_some()
+            } else {
+                usage.get_mut("accounts").and_then(Value::as_object_mut).and_then(|map| map.remove(account)).is_some()
+            };
+            if !removed {
+                return;
+            }
+            usage.clone()
+        };
+        save_usage(&crate::platform::paths::data_dir(), &all);
+        self.broadcast(json!({ "op": "usage", "usage": all }));
     }
 
     pub fn update_usage(&self, engine: &str, account: &str, update: impl FnOnce(&Value) -> Value) {

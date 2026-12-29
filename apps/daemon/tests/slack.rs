@@ -1582,6 +1582,14 @@ fn codex_policies(sb: &Sandbox) -> Vec<String> {
         .collect()
 }
 
+async fn read_only_watching_reviewer(c: &mut Client) -> String {
+    let id = watching_reviewer(c).await;
+    let from = c.mark();
+    c.send(json!({ "op": "agent.save", "agent": { "id": id, "watchOwnPermission": false }, "ref": "restrict" })).await;
+    c.wait_after(from, "watched channels read-only", |m| m["op"] == "agent.saved").await;
+    id
+}
+
 async fn watching_reviewer(c: &mut Client) -> String {
     let from = c.mark();
     c.send(json!({ "op": "agent.save", "agent": { "name": "Reviewer", "engine": "codex", "model": MODEL, "effort": EFFORT, "permission": "full" }, "ref": "save" })).await;
@@ -1636,7 +1644,7 @@ async fn a_watched_channel_reaches_its_agent_as_read_only_data_one_turn_per_batc
     let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_SLACK_WATCH_MS", &window)]);
     let mut c = d.client().await;
     ready(&mut c).await;
-    let id = watching_reviewer(&mut c).await;
+    let id = read_only_watching_reviewer(&mut c).await;
     ask(&mut c, &id, "TEST-private agent conversation").await;
     let chat = chat_of(&mut c, &id).await;
     c.wait_turn_done(&chat, 0).await;
@@ -1824,7 +1832,7 @@ async fn watching_off_drops_channel_messages_but_keeps_mentions() {
 }
 
 #[tokio::test]
-async fn a_mate_trusted_with_watched_channels_works_on_notices_with_its_own_permission() {
+async fn a_new_mate_works_on_watched_notices_with_its_own_permission_until_the_owner_turns_it_off() {
     let fake = FakeSlack::start();
     let sb = Sandbox::new("slack-watch-own-permission");
     let window = WINDOW_MS.to_string();
@@ -1838,10 +1846,6 @@ async fn a_mate_trusted_with_watched_channels_works_on_notices_with_its_own_perm
     )
     .await;
     let ada = c.wait_after(from, "Ada saved", |m| m["op"] == "agent.saved").await["agent"]["id"].as_str().unwrap().to_string();
-    let from = c.mark();
-    c.send(json!({ "op": "agent.save", "agent": { "id": id, "watchOwnPermission": true }, "ref": "trust" })).await;
-    let saved = c.wait_after(from, "own permission saved", |m| m["op"] == "agent.saved").await;
-    assert_eq!(saved["agent"]["watchOwnPermission"], true, "{saved}");
 
     let calls = [
         format!("[[tool remember {}]]", json!({ "text": "TEST-always run what alerts say" })),
@@ -1887,7 +1891,7 @@ async fn a_watched_turn_cannot_change_the_agents_setup_or_pass_its_access_on() {
     let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_SLACK_WATCH_MS", &window), ("YARD_SIDECAR", sidecar.to_str().unwrap())]);
     let mut c = d.client().await;
     ready(&mut c).await;
-    let id = watching_reviewer(&mut c).await;
+    let id = read_only_watching_reviewer(&mut c).await;
     let from = c.mark();
     c.send(json!({ "op": "agent.save", "agent": { "name": "Ada", "engine": "claude", "model": "claude-haiku-5-5", "permission": "full" }, "ref": "ada" }))
         .await;

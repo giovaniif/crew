@@ -860,3 +860,46 @@ async fn gemini_queues_non_destructively_and_manual_steer_interrupts_and_sends()
         .await;
     assert_eq!(c.wait_turn_done(&sid2, after["seq"].as_u64().unwrap()).await["status"], "completed");
 }
+
+#[tokio::test]
+async fn opencode_clears_stale_usage_when_go_is_absent_or_uninstalled() {
+    let stale = json!({
+        "claude": { "windows": { "five_hour": { "utilization": 0.2, "resetsAt": null } } },
+        "opencode": { "windows": { "five_hour": { "label": "5-hour", "utilization": 0.4, "resetsAt": null } } }
+    });
+
+    let sb = Sandbox::new("opencode-clear-no-go");
+    fs::write(sb.data().join("usage.json"), stale.to_string()).unwrap();
+    let d = sb.start();
+    let mut c = d.client().await;
+    assert!(c.log[0]["usage"]["opencode"].is_object(), "{}", c.log[0]);
+
+    let from = c.mark();
+    c.send(json!({ "op": "usage.refresh", "engine": "opencode", "ref": "no-go" })).await;
+    let reply = c.wait_after(from, "refresh without Go", |m| m["ref"] == "no-go").await;
+    assert_eq!(reply["op"], "error", "{reply}");
+    let usage = c.wait_after(from, "cleared opencode usage", |m| m["op"] == "usage" && m["usage"]["opencode"].is_null()).await;
+    assert!(usage["usage"]["claude"].is_object(), "{usage}");
+    let persisted: Value = serde_json::from_str(&fs::read_to_string(sb.data().join("usage.json")).unwrap()).unwrap();
+    assert!(persisted["opencode"].is_null(), "{persisted}");
+    assert!(persisted["claude"].is_object(), "{persisted}");
+
+    let sb2 = Sandbox::new("opencode-clear-uninstalled");
+    fs::write(sb2.data().join("usage.json"), stale.to_string()).unwrap();
+    let bin = sb2.root.join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let d2 = sb2.start_with(&[("PATH", &path)]);
+    let mut c2 = d2.client().await;
+    assert!(c2.log[0]["usage"]["opencode"].is_object(), "{}", c2.log[0]);
+
+    let from = c2.mark();
+    c2.send(json!({ "op": "engines.status" })).await;
+    let st = c2.wait_after(from, "status without opencode", |m| m["op"] == "engines").await;
+    assert_eq!(st["engines"]["opencode"]["installed"], false, "{st}");
+    let usage = c2.wait_after(from, "cleared usage on uninstall", |m| m["op"] == "usage" && m["usage"]["opencode"].is_null()).await;
+    assert!(usage["usage"]["claude"].is_object(), "{usage}");
+    let persisted: Value = serde_json::from_str(&fs::read_to_string(sb2.data().join("usage.json")).unwrap()).unwrap();
+    assert!(persisted["opencode"].is_null(), "{persisted}");
+    assert!(persisted["claude"].is_object(), "{persisted}");
+}

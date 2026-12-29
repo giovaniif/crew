@@ -21,6 +21,20 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **Settings** is one place: General, Hosts, Subscriptions, Connectors and Voice are listed beside the open one, so nothing sends you to another page and back.
 - **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
+## 0.37.4 (2026-12-28)
+
+- Opening a very long session on a remote host no longer drops that host and reloads all its sessions, over and over. When a session is too long to load whole, long tool outputs are cut and say so where they end.
+- Connectors such as Notion, Linear and Sentry keep working in open Antigravity, OpenCode, Grok and Gemini sessions after Crew updates or restarts on the host, instead of failing with "unknown key". Sessions open during this update still lose them one last time; restart their agent once.
+
+## 0.37.3 (2026-12-27)
+
+- OpenCode no longer lingers in the bottom usage bar or Subscriptions when you don't have an active OpenCode Go subscription. Connected OpenCode Go accounts still show their 5-hour, weekly and monthly limits.
+- When OpenCode is uninstalled, logged out, or its Go subscription ends, Crew clears the old cached limits automatically instead of keeping stale numbers around.
+
+## 0.37.2 (2026-12-26)
+
+- A mate's Slack threads fit the sidebar again. Long titles end in an ellipsis, each thread's time is back at the end of its row, and threads line up under the mate's name. Common Slack emoji show as emoji instead of codes such as `:x:`.
+- On the Mac, the collapsed sidebar starts below the title bar, so its edge no longer cuts through the window buttons, and the buttons line up with the page title.
 
 ## 0.37.1 (2026-12-26)
 

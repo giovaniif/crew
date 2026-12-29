@@ -31,13 +31,13 @@ yv drive 'session:{{sid_echo}}' --viewport desktop --steps '[{"expect":"role:con
 yv drive 'session:{{sid_echo}}' --viewport mobile --steps '[{"expect":"role:contentinfo:Plan usage","inViewport":true},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"expect":"role:dialog:Codex · Default","text":"34%"},{"eval":"(() => { const p = document.querySelector(\".usage-popover\").getBoundingClientRect(); return [p.left, p.right - innerWidth, p.bottom - innerHeight].map(Math.round).join(); })()","equals":"0,0,0"},{"shot":"usage"},{"press":"Escape"},{"expect":"role:dialog:Codex · Default","count":0}]'
 ```
 
-### usage-bar-includes-opencode
+### usage-bar-hides-opencode-without-go
 
 Viewports: both
-An installed OpenCode account has a bottom bar chip even before a Go key is connected.
+An installed OpenCode account without an active OpenCode Go subscription stays out of the bottom bar.
 
 ```sh
-yv drive new --steps '[{"click":"role:button:OpenCode · Default usage"},{"expect":"role:button:OpenCode · Default usage","inViewport":true},{"expect":"role:dialog:OpenCode · Default","text":"No OpenCode Go limits reported yet."},{"shot":"opencode-usage"}]'
+yv drive new --steps '[{"expect":"role:contentinfo:Plan usage","inViewport":true},{"expect":"role:button:Claude · Default usage","inViewport":true},{"expect":"role:button:OpenCode · Default usage","count":0},{"shot":"opencode-usage"}]'
 ```
 
 ### signed-in-opencode-go-usage
