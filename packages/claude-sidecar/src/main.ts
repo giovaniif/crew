@@ -13,6 +13,7 @@ import { readOnly, restrictedProfile } from "./restricted";
 import { type McpScope, scopeProfile } from "./scope";
 import { createSubagents } from "./subagents";
 import { describe as describeTool, EDIT_TOOLS, patchFor, resultText, short, toolStarted } from "./tools";
+import { createTurns } from "./turns";
 import { type ClaudeUsage, fiveHourResumeAt, mergeUsage } from "./usage";
 
 type Decision = "allow" | "allow_always" | "deny";
@@ -61,6 +62,10 @@ let startMode = "ask";
 let currentMode = "default";
 const isReadOnlyMcpTool = createReadOnlyTools(async () => (q ? await q.mcpServerStatus() : []));
 let firstTurn = true;
+const turns = createTurns();
+const works = () => {
+  if (turns.works()) emit({ type: "turn_started" });
+};
 let userLines: Promise<void> = Promise.resolve();
 
 async function run(start: {
@@ -162,6 +167,7 @@ async function run(start: {
 
     if (m.type === "stream_event") {
       const e = m.event;
+      if (e?.type === "content_block_start") works();
       if (e?.type === "content_block_start" && e.content_block?.type === "text") openText = nextId("text");
       if (e?.type === "content_block_start" && e.content_block?.type === "thinking") openThinking = nextId("think");
       if (e?.type === "content_block_delta" && e.delta?.type === "thinking_delta" && e.delta.thinking) {
@@ -176,6 +182,7 @@ async function run(start: {
     }
 
     if (m.type === "assistant") {
+      if (m.message?.content?.length) works();
       for (const block of m.message?.content ?? []) {
         if (block.type === "thinking") {
           if (block.thinking || openThinking) emit({ type: "reasoning", itemId: openThinking ?? nextId("think"), text: block.thinking ?? "" });
@@ -249,6 +256,7 @@ async function run(start: {
       openText = null;
       openThinking = null;
       const ok = m.subtype === "success" && m.is_error !== true;
+      if (!turns.ends(m, ok)) continue;
       if (!ok) emit({ type: "error", message: typeof m.result === "string" && m.result ? m.result : String(m.subtype) });
       const retry = !ok && resumeAt !== null ? { claudeResumeAt: resumeAt } : {};
       resumeAt = null;
@@ -291,6 +299,7 @@ createInterface({ input: process.stdin })
                 return;
               }
             }
+            turns.asked();
             queue.push(userMessage(String(msg.text ?? ""), Array.isArray(msg.attachments) ? msg.attachments : []));
             wake?.();
           });
