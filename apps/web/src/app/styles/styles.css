@@ -156,8 +156,9 @@ html.glass .sidebar-rail { background: color-mix(in srgb, var(--side) 62%, trans
 .sidebar-rail { display: flex; flex: 0 0 48px; flex-direction: column; align-items: flex-start; gap: 4px; padding: 8px 7px 0 8px; background: var(--side); border-right: 1px solid var(--line); }
 .titlebar-drag { display: none; }
 html.mac-overlay .titlebar-drag { display: block; flex: 0 0 38px; align-self: stretch; }
-html.mac-overlay .sidebar-rail { padding-top: 0; }
-html.mac-overlay .sidebar-rail > .titlebar-drag { flex-basis: 52px; margin: 0 -1px 4px 0; border-bottom: 1px solid var(--line); background: var(--bg); }
+html.mac-overlay .sidebar-rail { padding: 0 8px; border-right: 0; box-shadow: inset -1px 0 var(--line); }
+html.mac-overlay .sidebar-rail > .titlebar-drag { flex-basis: 52px; margin: 0 -8px 4px; border-bottom: 1px solid var(--line); background: var(--bg); }
+html.mac-overlay .app:has(.main :is(.session-bar, .agent-bar)) > .sidebar-rail > .titlebar-drag { flex-basis: 56px; }
 html.mac-overlay .app:has(> .sidebar-rail) .main :is(.bar:not(.pane .bar, .slack-thread .bar), .banner) { padding-left: 34px; }
 .sidebar-rail { min-height: 0; }
 .sidebar-rail > .btn-icon { flex: none; width: 32px; height: 32px; color: var(--muted); }
