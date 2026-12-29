@@ -59,7 +59,7 @@ What {name} is for: {about}\n\
 Answer with one line of JSON and nothing else:\n\
 {{\"to\": <number or \"new\">, \"work\": <true or false>, \"why\": \"<at most 12 words>\"}}\n\n\
 - \"to\" is the number of the ongoing work this message is about: the same problem, request or subject, not just the same kind of thing. Use \"new\" when none is, or when you are not sure.\n\
-- \"work\" is false only when the message belongs to that ongoing work and needs nothing done: it says the problem ended, or repeats what is already there. Anything new, worse, back again after it ended, or asked for needs work. With \"new\", \"work\" is true.",
+- \"work\" is false only when the message belongs to that ongoing work and itself says the problem ended, or is a plain progress note that asks for nothing. A problem that is reported again needs work, even when it is the same one, was already looked at or is being worked on now: {name} decides what a repeat means, not you. So does anything new, worse or asked for. When you are not sure, \"work\" is true. With \"new\", \"work\" is true.",
         about = clip(&a.about, 500),
         instructions = clip(&a.instructions, INSTRUCTIONS_BYTES),
         ongoing = list.join("\n"),
