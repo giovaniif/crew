@@ -645,7 +645,7 @@ mod tests {
         assert_eq!(to_mrkdwn("**Done** with _care_ and *style*, ~~old~~"), "*Done* with _care_ and _style_, ~old~");
         assert_eq!(to_mrkdwn("## Summary\n- one\n  * two"), "*Summary*\n• one\n  • two");
         assert_eq!(to_mrkdwn("see [the PR](https://github.com/o/r/pull/1)"), "see <https://github.com/o/r/pull/1|the PR>");
-        assert_eq!(to_mrkdwn("<!channel> <@U1> <https://evil|ok> a & b"), "&lt;!channel&gt; <@U1> &lt;https://evil|ok&gt; a &amp; b");
+        assert_eq!(to_mrkdwn("<!channel> <@U1> <https://evil|ok> a & b"), "&lt;!channel&gt; <@U1> <https://evil|ok> a &amp; b");
         assert_eq!(to_mrkdwn("run `a **b** c` then\n```rust\nlet x = **y** < 2;\n```"), "run `a **b** c` then\n```\nlet x = **y** &lt; 2;\n```");
         assert_eq!(to_mrkdwn("2 * 3 and a*b"), "2 * 3 and a*b");
     }
@@ -653,11 +653,37 @@ mod tests {
     #[test]
     fn anyone_can_be_mentioned_but_channel_pings_stay_escaped() {
         assert_eq!(to_mrkdwn("cc <@U1> and <@U2>"), "cc <@U1> and <@U2>");
-        assert_eq!(to_mrkdwn("<!channel> <!here> <@U1|x> <@U12>"), "&lt;!channel&gt; &lt;!here&gt; &lt;@U1|x&gt; <@U12>");
+        assert_eq!(to_mrkdwn("<!channel> <!here> <@U1|x> <@U12>"), "&lt;!channel&gt; &lt;!here&gt; <@U1> <@U12>");
         assert_eq!(to_mrkdwn("<@W9ABC>"), "<@W9ABC>");
         assert_eq!(to_mrkdwn("- **ask** <@U1>, see [PR](https://x.dev/1)"), "• *ask* <@U1>, see <https://x.dev/1|PR>");
         assert_eq!(to_mrkdwn("code `<@U1>` stays"), "code `&lt;@U1&gt;` stays");
         assert_eq!(to_mrkdwn("<@bogus> <@> <@U> <@u1>"), "&lt;@bogus&gt; &lt;@&gt; &lt;@U&gt; &lt;@u1&gt;");
+        assert_eq!(to_mrkdwn("<!subteam^S1|oncall> <!everyone|x>"), "&lt;!subteam^S1|oncall&gt; &lt;!everyone|x&gt;");
+    }
+
+    #[test]
+    fn a_member_id_written_without_brackets_is_a_mention() {
+        assert_eq!(to_mrkdwn("ask @U0BLEUDQDMP, please"), "ask <@U0BLEUDQDMP>, please");
+        assert_eq!(to_mrkdwn("(@W0BLEUDQDMP)"), "(<@W0BLEUDQDMP>)");
+        assert_eq!(to_mrkdwn("at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, @U0BLEUDQDMPx"), "at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, @U0BLEUDQDMPx");
+        assert_eq!(to_mrkdwn("`@U0BLEUDQDMP`"), "`@U0BLEUDQDMP`");
+    }
+
+    #[test]
+    fn a_link_written_as_slack_or_as_markdown_reaches_slack_as_a_link() {
+        assert_eq!(
+            to_mrkdwn("in <https://github.com/o/r/pull/1021|#1021> and <https://x.dev/a?b=1&c=2>"),
+            "in <https://github.com/o/r/pull/1021|#1021> and <https://x.dev/a?b=1&amp;c=2>"
+        );
+        assert_eq!(to_mrkdwn("<https://x.dev/a?b=1&amp;c=2|A &amp; B>"), "<https://x.dev/a?b=1&amp;c=2|A &amp; B>");
+        assert_eq!(to_mrkdwn("<mailto:ana@x.dev|Ana>"), "<mailto:ana@x.dev|Ana>");
+        assert_eq!(to_mrkdwn("**<https://x.dev|docs>**"), "*<https://x.dev|docs>*");
+        assert_eq!(to_mrkdwn("[`#1021`](https://x.dev/1)"), "<https://x.dev/1|#1021>");
+        assert_eq!(to_mrkdwn("[Foo](https://x.dev/Foo_(bar))."), "<https://x.dev/Foo_(bar)|Foo>.");
+        assert_eq!(to_mrkdwn("[a](https://x.dev/__b__/*c*) https://x.dev/__d__/e"), "<https://x.dev/__b__/*c*|a> https://x.dev/__d__/e");
+        assert_eq!(to_mrkdwn("**https://x.dev/a**"), "*https://x.dev/a*");
+        assert_eq!(to_mrkdwn("`<https://x.dev|docs>` `[a](https://x.dev)`"), "`&lt;https://x.dev|docs&gt;` `[a](https://x.dev)`");
+        assert_eq!(to_mrkdwn("<javascript:alert(1)|x> [f](src/a.rs:12) <b>"), "&lt;javascript:alert(1)|x&gt; [f](src/a.rs:12) &lt;b&gt;");
     }
 
     #[test]
