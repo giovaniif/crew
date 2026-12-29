@@ -42,8 +42,8 @@ export function ComputerView({ state, title }: { state: State; title?: ReactNode
       rfb.addEventListener("securityfailure", (e: any) => !left && setReason(e.detail?.reason ?? ""));
       rfb.addEventListener("disconnect", () => {
         rfb = null;
-        link.current = null;
         if (left) return;
+        link.current = null;
         setHadControl(took);
         setPhase("off");
       });
