@@ -276,7 +276,7 @@ set up (the fake gh has no user to name the commits after).
 
 ```sh
 for vp in desktop mobile; do
-  yv drive connectors --viewport "$vp" --steps '[{"click":"role:button:Connect GitHub"},{"expect":"role:dialog:Connect GitHub","text":"AB12-CD34"},{"expect":{"css":"section[aria-label=\"Connected\"] .cx-card","hasText":"test-octo"},"timeout":20000},{"expect":"role:dialog:Connect GitHub","text":"GitHub is connected"},{"expect":"role:dialog:Connect GitHub","text":"git is not set up"},{"shot":"connected"},{"click":"role:button:Close"},{"expect":"role:dialog:Connect GitHub","count":0},{"click":"role:button:GitHub actions"},{"click":"role:menuitem:Disconnect GitHub"},{"wait":600},{"click":"role:menuitem:Disconnect GitHub"},{"expect":"role:button:Connect GitHub"}]'
+  yv drive connectors --viewport "$vp" --steps '[{"click":"role:button:Connect GitHub"},{"expect":"role:dialog:Connect GitHub","text":"AB12-CD34"},{"expect":{"css":"section[aria-label=\"Connected\"] .cx-card","hasText":"test-octo"},"timeout":20000},{"expect":"role:dialog:Connect GitHub","text":"GitHub is connected"},{"expect":"role:dialog:Connect GitHub","text":"git is not set up"},{"shot":"connected"},{"click":"role:button:Close"},{"expect":"role:dialog:Connect GitHub","count":0},{"eval":"(document.querySelector(\"[aria-label=\\\"GitHub actions\\\"]\").scrollIntoView({block:\"center\"}), true)","equals":true},{"wait":400},{"click":"role:button:GitHub actions"},{"click":"role:menuitem:Disconnect GitHub"},{"wait":600},{"click":"role:menuitem:Disconnect GitHub"},{"expect":"role:button:Connect GitHub"}]'
 done
 ```
 
