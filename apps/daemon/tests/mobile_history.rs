@@ -180,3 +180,30 @@ fn seal(request: &str, at: u64, command: &str) -> String {
     let text = format!("{request}\n{at}\n{command}");
     base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(ring::digest::digest(&ring::digest::SHA256, text.as_bytes()))
 }
+
+#[tokio::test]
+async fn a_desktop_that_kept_a_conversation_gets_whole_events_it_missed() {
+    let sb = Sandbox::new("desktop-delta");
+    let d = sb.start();
+    let mut c = d.client().await;
+    let sid = c.create(&sb.folder("proj"), "TEST-first", json!({})).await;
+    c.wait_turn_done(&sid, 0).await;
+    let mut ask = async |extra: Value| {
+        let from = c.mark();
+        let mut msg = json!({ "op": "session.open", "sessionId": sid });
+        msg.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        c.send(msg).await;
+        c.wait_after(from, "history", |m| m["op"] == "history" && m["sessionId"] == sid).await
+    };
+    let whole = ask(json!({})).await;
+    let events = whole["events"].as_array().unwrap().clone();
+    assert_eq!(whole["since"], Value::Null);
+    let missed = ask(json!({ "since": 2, "epoch": whole["epoch"] })).await;
+    assert_eq!((missed["since"].clone(), missed["events"].clone()), (json!(2), json!(&events[2..])));
+    let nothing = ask(json!({ "since": events.len(), "epoch": whole["epoch"] })).await;
+    assert_eq!((nothing["since"].clone(), nothing["events"].clone()), (json!(events.len()), json!([])));
+    for wrong in [json!({ "since": 2, "epoch": "another" }), json!({ "since": 2 }), json!({ "since": events.len() + 1, "epoch": whole["epoch"] })] {
+        let all = ask(wrong).await;
+        assert_eq!((all["since"].clone(), all["events"].clone()), (Value::Null, whole["events"].clone()));
+    }
+}
