@@ -1,0 +1,37 @@
+{
+  "ok": true,
+  "route": "agents",
+  "build": {
+    "sha": "9d65c8328c6694f9ab7653eb1aff2bd83b55e02e",
+    "short": "9d65c83",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-29T13:35:13.014Z"
+  },
+  "dir": ".verify/evidence/slack-links-mentions-head-mobile",
+  "runs": [
+    {
+      "viewport": "mobile",
+      "ms": 10953,
+      "steps": 6,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "mobile",
+          "file": ".verify/evidence/slack-links-mentions-head-mobile/mate-dm-mobile.png",
+          "size": {
+            "width": 780,
+            "height": 1688
+          }
+        }
+      ],
+      "notes": [],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

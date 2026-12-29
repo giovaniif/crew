@@ -1,0 +1,200 @@
+{
+  "v": 1,
+  "claim": "A mate's links and labelled mentions are posted in Slack threads as raw <url|label> text, and in Crew a member it mentions reads @someone, because Slack's own syntax was escaped and a name that arrived while the answer streamed was dropped",
+  "repo": "/home/giovani/.yard/wt/better-than-claude-code/yard-links-and-mentions-on-slack-5c5a",
+  "base": "756e739b921a1482ddd193ffde8d9c50ac9042ab",
+  "head": "9d65c8328c6694f9ab7653eb1aff2bd83b55e02e",
+  "changed": [
+    {
+      "status": "M",
+      "path": "apps/daemon/src/slack/domain/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/fake-codex/codex"
+    },
+    {
+      "status": "M",
+      "path": "apps/daemon/tests/slack.rs"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/message/lib/webHref.ts"
+    },
+    {
+      "status": "A",
+      "path": "apps/web/src/entities/message/ui/Markdown.test.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/message/ui/Markdown.tsx"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/slack/@x/message.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/entities/slack/lib/slackText.ts"
+    },
+    {
+      "status": "M",
+      "path": "apps/web/src/widgets/session-view/model/useSlackNames.ts"
+    },
+    {
+      "status": "M",
+      "path": "docs/ARCHITECTURE.md"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/fakes/fake-slack"
+    },
+    {
+      "status": "M",
+      "path": "tools/verify/features/slack.md"
+    }
+  ],
+  "ui": true,
+  "createdAt": "2026-12-29T13:18:16.885Z",
+  "proofs": [
+    {
+      "id": 1,
+      "ref": "base",
+      "kind": "repro",
+      "at": "aeb24927742d10841f67ff7714b32e6921cedea1",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p1-drive.json",
+          "sha256": "74910e2d71cd3b83799be3968ac0b6e6b3f2ef4f90e0002d27440173d6bec7de"
+        },
+        {
+          "path": "p1-mate-dm-mobile.png",
+          "sha256": "ea75b6e8ab997c3c0d26cb8045d276367b984e17156a59d38dbe2d389530c0df"
+        }
+      ],
+      "addedAt": "2026-12-29T13:18:57.644Z",
+      "failedApi": []
+    },
+    {
+      "id": 2,
+      "ref": "base",
+      "kind": "repro",
+      "at": "aeb24927742d10841f67ff7714b32e6921cedea1",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p2-drive.json",
+          "sha256": "c229c4dc6fe368cac6fb51a7e44dc71f95cd9fcb89deb76a3d927d4856547721"
+        },
+        {
+          "path": "p2-mate-dm-desktop.png",
+          "sha256": "73858804b7102ad6809b65eeaf77ca3b401bd32eb418c402ac6d174c579157f7"
+        }
+      ],
+      "addedAt": "2026-12-29T13:18:57.694Z",
+      "failedApi": []
+    },
+    {
+      "id": 3,
+      "ref": "base",
+      "kind": "test",
+      "at": "aeb24927742d10841f67ff7714b32e6921cedea1",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p3-cmd.log",
+          "sha256": "199e97d1b900107e25556676cf296db5c4161b6edeebf4e14e3f488ad552ee64"
+        }
+      ],
+      "addedAt": "2026-12-29T13:18:57.746Z",
+      "cmd": "cd apps/web && bun test src/entities/message/ui",
+      "exit": 1
+    },
+    {
+      "id": 4,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9d65c8328c6694f9ab7653eb1aff2bd83b55e02e",
+      "dirty": false,
+      "viewports": [
+        "mobile"
+      ],
+      "artifacts": [
+        {
+          "path": "p4-2-drive.json",
+          "sha256": "5f550c6338fb6b40057851f6a9c678bf7c8c8c0185ed89c669e27cac125c30a0"
+        },
+        {
+          "path": "p4-2-mate-dm-mobile.png",
+          "sha256": "0c56630d7330f629d63cf5daf41bc9fc8369d20ecf76d838a6eabc262f27da39"
+        }
+      ],
+      "addedAt": "2026-12-29T13:35:25.494Z",
+      "failedApi": []
+    },
+    {
+      "id": 5,
+      "ref": "head",
+      "kind": "fix",
+      "at": "9d65c8328c6694f9ab7653eb1aff2bd83b55e02e",
+      "dirty": false,
+      "viewports": [
+        "desktop"
+      ],
+      "artifacts": [
+        {
+          "path": "p5-2-drive.json",
+          "sha256": "74a69d3faeaf8a517665cb64841210c5bb005fe111c9891b67b34a92bca4066e"
+        },
+        {
+          "path": "p5-2-mate-dm-desktop.png",
+          "sha256": "3602d1c372bebaec4ab0cfc52297634239202c5d2324b9a699c53b1e27f73d35"
+        }
+      ],
+      "addedAt": "2026-12-29T13:35:42.289Z",
+      "failedApi": []
+    },
+    {
+      "id": 6,
+      "ref": "head",
+      "kind": "design",
+      "at": "9d65c8328c6694f9ab7653eb1aff2bd83b55e02e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p6-design.json",
+          "sha256": "f10b5254b1e5971357d28fc5bc580d823c7eb4c02229e612596cab368a48905f"
+        }
+      ],
+      "addedAt": "2026-12-29T13:35:42.339Z",
+      "cmd": "tools/verify/yv design-check --base 756e739b921a",
+      "exit": 1
+    },
+    {
+      "id": 7,
+      "ref": "head",
+      "kind": "test",
+      "at": "9d65c8328c6694f9ab7653eb1aff2bd83b55e02e",
+      "dirty": false,
+      "viewports": [],
+      "artifacts": [
+        {
+          "path": "p7-cmd.log",
+          "sha256": "48aeac27725d72ff38f3062f61549be3a75d10347a999201aa807e5012e7df84"
+        }
+      ],
+      "addedAt": "2026-12-29T14:06:20.627Z",
+      "cmd": "CARGO_BUILD_JOBS=2 cargo test -p yardd && (cd apps/web && bun test src)",
+      "exit": 0
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "command": "design-check",
+  "ok": false,
+  "base": "756e739b921a1482ddd193ffde8d9c50ac9042ab",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/message/lib/webHref.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/entities/message/ui/Markdown.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/message/ui/Markdown.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/slack/@x/message.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/slack/lib/slackText.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/session-view/model/useSlackNames.ts"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "hardcoded-color",
+      "severity": "error",
+      "file": "apps/web/src/entities/message/ui/Markdown.test.tsx",
+      "line": 17,
+      "text": "const shown = html(\"in <https://github.com/o/r/pull/1021|#1021>.\");",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    },
+    {
+      "rule": "hardcoded-color",
+      "severity": "error",
+      "file": "apps/web/src/entities/message/ui/Markdown.test.tsx",
+      "line": 18,
+      "text": "expect(shown).toMatch(/<a [^>]*href=\"https:\\/\\/github\\.com\\/o\\/r\\/pull\\/1021\"[^>]*>#1021<\\/a>/);",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    }
+  ],
+  "problems": [
+    {
+      "code": "hardcoded-color",
+      "msg": "apps/web/src/entities/message/ui/Markdown.test.tsx:17: const shown = html(\"in <https://github.com/o/r/pull/1021|#1021>.\");",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    },
+    {
+      "code": "hardcoded-color",
+      "msg": "apps/web/src/entities/message/ui/Markdown.test.tsx:18: expect(shown).toMatch(/<a [^>]*href=\"https:\\/\\/github\\.com\\/o\\/r\\/pull\\/1021\"[^>]*>#1021<\\/a>/);",
+      "hint": "use a colour token from :root in styles.css (var(--ink), var(--muted), ...), or add a token there"
+    }
+  ],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

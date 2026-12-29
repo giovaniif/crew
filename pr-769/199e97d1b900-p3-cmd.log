@@ -1,0 +1,54 @@
+$ cd apps/web && bun test src/entities/message/ui
+# exit 1 after 74 ms at aeb24927742d10841f67ff7714b32e6921cedea1
+
+bun test v1.4.4 (38afee6c8)
+
+
+src/entities/message/ui/Markdown.test.tsx:
+ 5 | const html = (text: string, names: Record<string, string> = { U1: "Ana" }) => renderToStaticMarkup(<Markdown text={text} names={names} />);
+ 6 | 
+ 7 | describe("Slack's own syntax in an answer", () => {
+ 8 |   test("a link with a label shows the label and goes to its address", () => {
+ 9 |     const shown = html("see <https://x.dev/a?b=1&amp;c=2|the docs>, then <https://x.dev/z>");
+10 |     expect(shown).toContain('href="https://x.dev/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer">the docs</a>, then');
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: "href=\"https://x.dev/a?b=1&amp;c=2\" target=\"_blank\" rel=\"noopener noreferrer\">the docs</a>, then"
+Received: "<div class=\"prose\"><p><span>see &lt;<a href=\"https://x.dev/a?b=1&amp;amp;c=2|the\" target=\"_blank\" rel=\"noopener noreferrer\">https://x.dev/a?b=1&amp;amp;c=2|the</a> docs&gt;, then &lt;<a href=\"https://x.dev/z\" target=\"_blank\" rel=\"noopener noreferrer\">https://x.dev/z</a>&gt;</span></p></div>"
+
+      at <anonymous> (/home/giovani/.yard/wt/better-than-claude-code/yard-links-and-mentions-on-slack-5c5a/apps/web/src/entities/message/ui/Markdown.test.tsx:10:19)
+(fail) Slack's own syntax in an answer > a link with a label shows the label and goes to its address [11.57ms]
+14 |   });
+15 | 
+16 |   test("a pull request keeps the label it was given", () => {
+17 |     const shown = html("in <https://github.com/o/r/pull/1021|#1021>.");
+18 |     expect(shown).toContain("#1021");
+19 |     expect(shown).not.toContain("&lt;");
+                           ^
+error: expect(received).not.toContain(expected)
+
+Expected to not contain: "&lt;"
+Received: "<div class=\"prose\"><p><span>in &lt;<a class=\"pr-link\" href=\"https://github.com/o/r/pull/1021\" target=\"_blank\" rel=\"noreferrer\">o/r#1021</a>|#1021&gt;.</span></p></div>"
+
+      at <anonymous> (/home/giovani/.yard/wt/better-than-claude-code/yard-links-and-mentions-on-slack-5c5a/apps/web/src/entities/message/ui/Markdown.test.tsx:19:23)
+(fail) Slack's own syntax in an answer > a pull request keeps the label it was given [1.91ms]
+25 |     expect(html("`<https://x.dev|docs>`")).toContain("<code>&lt;https://x.dev|docs&gt;</code>");
+26 |   });
+27 | 
+28 |   test("a member is named in a table too", () => {
+29 |     const shown = html("| Who |\n|---|\n| <@U1> |");
+30 |     expect(shown).toContain(">@Ana<");
+                       ^
+error: expect(received).toContain(expected)
+
+Expected to contain: ">@Ana<"
+Received: "<div class=\"prose\"><div class=\"md-table\"><table><thead><tr><th>Who</th></tr></thead><tbody><tr><td>&lt;@U1&gt;</td></tr></tbody></table></div></div>"
+
+      at <anonymous> (/home/giovani/.yard/wt/better-than-claude-code/yard-links-and-mentions-on-slack-5c5a/apps/web/src/entities/message/ui/Markdown.test.tsx:30:19)
+(fail) Slack's own syntax in an answer > a member is named in a table too [1.04ms]
+
+ 1 pass
+ 3 fail
+ 6 expect() calls
+Ran 4 tests across 1 file. [68.00ms]
