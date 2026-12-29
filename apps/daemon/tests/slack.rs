@@ -1545,7 +1545,10 @@ async fn an_agent_posts_later_only_in_slack_threads_routed_to_it_as_its_own_app(
     assert!(!FakeSlack::posts(&fake.state(), &ts).iter().any(|p| p.contains("dev news")));
 
     let seq = c.next_seq(&sid);
-    let calls = [slack_reply(json!({ "text": "TEST-which?" })), slack_reply(json!({ "text": "TEST-cc <@UOWNER> <@USTRANGER>", "thread_ts": dev }))];
+    let calls = [
+        slack_reply(json!({ "text": "TEST-which?" })),
+        slack_reply(json!({ "text": "TEST-cc <@UOWNER> <@USTRANGER|Stranger> on <https://github.com/o/r/pull/1021|#1021>", "thread_ts": dev })),
+    ];
     ask(&mut c, &id, &calls.join(" ")).await;
     c.wait_turn_done(&sid, seq).await;
     let r = tool_results(&sb, "slack_reply");
@@ -1560,7 +1563,7 @@ async fn an_agent_posts_later_only_in_slack_threads_routed_to_it_as_its_own_app(
     );
     assert_eq!(named["isError"], false, "{named}");
     let posts = FakeSlack::posts(&fake.state(), &dev);
-    assert_eq!(posts.last().unwrap(), "TEST-cc <@UOWNER> <@USTRANGER>");
+    assert_eq!(posts.last().unwrap(), "TEST-cc <@UOWNER> <@USTRANGER> on <https://github.com/o/r/pull/1021|#1021>");
     assert!(!FakeSlack::posts(&fake.state(), &dev).iter().any(|p| p.contains("TEST-which?")));
 
     let ada_chat = ask(&mut c, &ada, &slack_reply(json!({ "text": "TEST-from Ada" }))).await;

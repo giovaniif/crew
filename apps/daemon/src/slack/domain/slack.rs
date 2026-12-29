@@ -465,52 +465,140 @@ fn heading(line: &str) -> Option<&str> {
     }
 }
 
+const KEPT: char = '\u{2}';
+const LINK_MAX: usize = 3_500;
+
 fn inline(line: &str) -> String {
+    let mut text = String::new();
+    let mut kept = Vec::new();
+    let mut rest = line;
+    let mut before = None;
+    while let Some(c) = rest.chars().next() {
+        let used = match verbatim(rest, before) {
+            Some((piece, used)) => {
+                kept.push(piece);
+                text.push(KEPT);
+                used
+            }
+            None => {
+                if c != KEPT {
+                    text.push(c);
+                }
+                c.len_utf8()
+            }
+        };
+        before = rest[..used].chars().next_back();
+        rest = &rest[used..];
+    }
+    let mut kept = kept.into_iter();
     let mut out = String::new();
-    for (i, part) in line.split('`').enumerate() {
-        if i > 0 {
-            out.push('`');
+    for c in emphasis(&text).chars() {
+        if c == KEPT {
+            out.push_str(&kept.next().unwrap_or_default());
+        } else {
+            out.push(c);
         }
-        if i % 2 == 1 {
-            out.push_str(part);
-            continue;
-        }
-        let s = pairs(part, "**", "\u{1}");
-        let s = pairs(&s, "__", "\u{1}");
-        let s = pairs(&s, "~~", "~");
-        let s = pairs(&s, "*", "_");
-        let s = links(&s.replace('\u{1}', "*"));
-        out.push_str(&mention_users(&s));
     }
     out
 }
 
-fn mention_users(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut rest = s;
-    while let Some(at) = rest.find("&lt;@") {
-        out.push_str(&rest[..at]);
-        let after = &rest[at + "&lt;@".len()..];
-        let bytes = after.as_bytes();
-        let mut end = 0;
-        if bytes.first().is_some_and(|b| *b == b'U' || *b == b'W') {
-            end = 1;
-            while end < bytes.len() && (bytes[end].is_ascii_uppercase() || bytes[end].is_ascii_digit()) {
-                end += 1;
+fn emphasis(s: &str) -> String {
+    let s = pairs(s, "**", "\u{1}");
+    let s = pairs(&s, "__", "\u{1}");
+    let s = pairs(&s, "~~", "~");
+    pairs(&s, "*", "_").replace('\u{1}', "*")
+}
+
+fn verbatim(rest: &str, before: Option<char>) -> Option<(String, usize)> {
+    let in_word = before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '+' | '/' | '@'));
+    match rest.chars().next()? {
+        '`' => code_span(rest),
+        '[' => markdown_link(rest),
+        '&' => slack_token(rest),
+        '@' if !in_word => bare_member(rest),
+        'h' if !in_word => bare_url(rest),
+        _ => None,
+    }
+}
+
+fn code_span(rest: &str) -> Option<(String, usize)> {
+    let used = rest[1..].find('`')? + 2;
+    Some((rest[..used].to_string(), used))
+}
+
+fn markdown_link(rest: &str) -> Option<(String, usize)> {
+    let label_end = closing(rest, '[', ']')?;
+    let target = &rest[label_end + 1..];
+    let target_end = closing(target, '(', ')')?;
+    let url = &target[1..target_end];
+    if label_end == 1 || !is_web(url) {
+        return None;
+    }
+    let label = emphasis(&rest[1..label_end].replace('`', "")).replace('|', "/");
+    Some((format!("<{}|{label}>", url.replace('|', "%7C")), label_end + 1 + target_end + 1))
+}
+
+fn slack_token(rest: &str) -> Option<(String, usize)> {
+    let (inner, _) = rest.strip_prefix("&lt;")?.split_once("&gt;")?;
+    let used = "&lt;".len() + inner.len() + "&gt;".len();
+    let (target, label) = inner.split_once('|').unwrap_or((inner, ""));
+    let named = |prefix: char, kinds: &[char]| target.strip_prefix(prefix).filter(|id| is_slack_id(id, kinds)).map(|id| format!("<{prefix}{id}>"));
+    let link = || {
+        is_web(target).then(|| match unescape_once(label.trim()) {
+            label if label.is_empty() => format!("<{}>", unescape_once(target)),
+            label => format!("<{}|{label}>", unescape_once(target)),
+        })
+    };
+    let token = named('@', &['U', 'W']).or_else(|| named('#', &['C', 'G'])).or_else(link)?;
+    Some((token, used))
+}
+
+fn bare_member(rest: &str) -> Option<(String, usize)> {
+    let word = &rest[1..];
+    let id = &word[..word.find(|c: char| !c.is_alphanumeric() && !matches!(c, '_' | '-')).unwrap_or(word.len())];
+    let real = id.len() >= 9 && id.contains(|c: char| c.is_ascii_digit()) && is_slack_id(id, &['U', 'W']);
+    real.then(|| (format!("<@{id}>"), id.len() + 1))
+}
+
+fn bare_url(rest: &str) -> Option<(String, usize)> {
+    if !is_web(rest.split(char::is_whitespace).next()?) {
+        return None;
+    }
+    let end = ["&lt;", "&gt;", "`", "\"", " ", "\t"].iter().filter_map(|stop| rest.find(stop)).min().unwrap_or(rest.len());
+    let url = rest[..end].trim_end_matches(['*', '_', '~', '.', ',', ';', ':', '!', '?', ')', ']', '\'']);
+    Some((url.to_string(), url.len()))
+}
+
+fn closing(s: &str, open: char, close: char) -> Option<usize> {
+    if !s.starts_with(open) {
+        return None;
+    }
+    let mut depth = 0;
+    for (i, c) in s.char_indices().take(LINK_MAX) {
+        if c == open {
+            depth += 1;
+        } else if c == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(i);
             }
         }
-        if end > 1 && after[end..].starts_with("&gt;") {
-            out.push_str("<@");
-            out.push_str(&after[..end]);
-            out.push('>');
-            rest = &after[end + "&gt;".len()..];
-        } else {
-            out.push_str("&lt;@");
-            rest = after;
-        }
     }
-    out.push_str(rest);
-    out
+    None
+}
+
+fn is_web(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    ["https://", "http://", "mailto:"].iter().any(|scheme| lower.strip_prefix(scheme).is_some_and(|rest| !rest.is_empty()))
+        && !url.contains(char::is_whitespace)
+}
+
+fn is_slack_id(id: &str, kinds: &[char]) -> bool {
+    id.len() > 1 && id.starts_with(kinds) && id.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+}
+
+fn unescape_once(s: &str) -> String {
+    s.replace("&amp;lt;", "&lt;").replace("&amp;gt;", "&gt;").replace("&amp;amp;", "&amp;")
 }
 
 fn pairs(s: &str, delim: &str, with: &str) -> String {
@@ -528,29 +616,6 @@ fn pairs(s: &str, delim: &str, with: &str) -> String {
             }
             _ => {
                 out.push_str(&rest[..open + delim.len()]);
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-fn links(s: &str) -> String {
-    let mut out = String::new();
-    let mut rest = s;
-    while let Some(open) = rest.find('[') {
-        let after = &rest[open + 1..];
-        let found = after.find("](").and_then(|mid| after[mid + 2..].find(')').map(|end| (mid, mid + 2 + end)));
-        match found {
-            Some((mid, end)) if mid > 0 && !after[mid + 2..end].contains(char::is_whitespace) && after[mid + 2..end].contains(':') => {
-                let label = after[..mid].replace('|', "/");
-                out.push_str(&rest[..open]);
-                out.push_str(&format!("<{}|{}>", &after[mid + 2..end], label));
-                rest = &after[end + 1..];
-            }
-            _ => {
-                out.push_str(&rest[..open + 1]);
                 rest = after;
             }
         }
@@ -645,7 +710,7 @@ mod tests {
         assert_eq!(to_mrkdwn("**Done** with _care_ and *style*, ~~old~~"), "*Done* with _care_ and _style_, ~old~");
         assert_eq!(to_mrkdwn("## Summary\n- one\n  * two"), "*Summary*\n• one\n  • two");
         assert_eq!(to_mrkdwn("see [the PR](https://github.com/o/r/pull/1)"), "see <https://github.com/o/r/pull/1|the PR>");
-        assert_eq!(to_mrkdwn("<!channel> <@U1> <https://evil|ok> a & b"), "&lt;!channel&gt; <@U1> &lt;https://evil|ok&gt; a &amp; b");
+        assert_eq!(to_mrkdwn("<!channel> <@U1> <https://evil|ok> a & b"), "&lt;!channel&gt; <@U1> <https://evil|ok> a &amp; b");
         assert_eq!(to_mrkdwn("run `a **b** c` then\n```rust\nlet x = **y** < 2;\n```"), "run `a **b** c` then\n```\nlet x = **y** &lt; 2;\n```");
         assert_eq!(to_mrkdwn("2 * 3 and a*b"), "2 * 3 and a*b");
     }
@@ -653,11 +718,41 @@ mod tests {
     #[test]
     fn anyone_can_be_mentioned_but_channel_pings_stay_escaped() {
         assert_eq!(to_mrkdwn("cc <@U1> and <@U2>"), "cc <@U1> and <@U2>");
-        assert_eq!(to_mrkdwn("<!channel> <!here> <@U1|x> <@U12>"), "&lt;!channel&gt; &lt;!here&gt; &lt;@U1|x&gt; <@U12>");
+        assert_eq!(to_mrkdwn("<!channel> <!here> <@U1|x> <@U12>"), "&lt;!channel&gt; &lt;!here&gt; <@U1> <@U12>");
         assert_eq!(to_mrkdwn("<@W9ABC>"), "<@W9ABC>");
         assert_eq!(to_mrkdwn("- **ask** <@U1>, see [PR](https://x.dev/1)"), "• *ask* <@U1>, see <https://x.dev/1|PR>");
         assert_eq!(to_mrkdwn("code `<@U1>` stays"), "code `&lt;@U1&gt;` stays");
         assert_eq!(to_mrkdwn("<@bogus> <@> <@U> <@u1>"), "&lt;@bogus&gt; &lt;@&gt; &lt;@U&gt; &lt;@u1&gt;");
+        assert_eq!(to_mrkdwn("<!subteam^S1|oncall> <!everyone|x>"), "&lt;!subteam^S1|oncall&gt; &lt;!everyone|x&gt;");
+    }
+
+    #[test]
+    fn a_member_id_written_without_brackets_is_a_mention() {
+        assert_eq!(to_mrkdwn("ask @U0BLEUDQDMP, please"), "ask <@U0BLEUDQDMP>, please");
+        assert_eq!(to_mrkdwn("(@W0BLEUDQDMP)"), "(<@W0BLEUDQDMP>)");
+        assert_eq!(
+            to_mrkdwn("at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, a+@U0BLEUDQDMP.dev, @U0BLEUDQDMPx"),
+            "at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, a+@U0BLEUDQDMP.dev, @U0BLEUDQDMPx"
+        );
+        assert_eq!(to_mrkdwn("`@U0BLEUDQDMP`"), "`@U0BLEUDQDMP`");
+    }
+
+    #[test]
+    fn a_link_written_as_slack_or_as_markdown_reaches_slack_as_a_link() {
+        assert_eq!(
+            to_mrkdwn("in <https://github.com/o/r/pull/1021|#1021> and <https://x.dev/a?b=1&c=2>"),
+            "in <https://github.com/o/r/pull/1021|#1021> and <https://x.dev/a?b=1&amp;c=2>"
+        );
+        assert_eq!(to_mrkdwn("<https://x.dev/a?b=1&amp;c=2|A &amp; B>"), "<https://x.dev/a?b=1&amp;c=2|A &amp; B>");
+        assert_eq!(to_mrkdwn("<mailto:ana@x.dev|Ana>"), "<mailto:ana@x.dev|Ana>");
+        assert_eq!(to_mrkdwn("**<https://x.dev|docs>**"), "*<https://x.dev|docs>*");
+        assert_eq!(to_mrkdwn("[`#1021`](https://x.dev/1)"), "<https://x.dev/1|#1021>");
+        assert_eq!(to_mrkdwn("[Foo](https://x.dev/Foo_(bar))."), "<https://x.dev/Foo_(bar)|Foo>.");
+        assert_eq!(to_mrkdwn("[a](https://x.dev/__b__/*c*) https://x.dev/__d__/e"), "<https://x.dev/__b__/*c*|a> https://x.dev/__d__/e");
+        assert_eq!(to_mrkdwn("[x] then [a](https://x.dev) in <#C0OPS|ops> <#G0OPS>"), "[x] then <https://x.dev|a> in <#C0OPS> <#G0OPS>");
+        assert_eq!(to_mrkdwn("**https://x.dev/a**"), "*https://x.dev/a*");
+        assert_eq!(to_mrkdwn("`<https://x.dev|docs>` `[a](https://x.dev)`"), "`&lt;https://x.dev|docs&gt;` `[a](https://x.dev)`");
+        assert_eq!(to_mrkdwn("<javascript:alert(1)|x> [f](src/a.rs:12) <b>"), "&lt;javascript:alert(1)|x&gt; [f](src/a.rs:12) &lt;b&gt;");
     }
 
     #[test]
