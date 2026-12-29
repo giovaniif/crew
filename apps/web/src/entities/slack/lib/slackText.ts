@@ -245,10 +245,10 @@ export function mentionName(id: string, label: string, names: Record<string, str
   return names[id] || label || "someone";
 }
 
-export const SLACK_LINK = /<https?:\/\/[^\s<>|]+(?:\|[^<>\n]+)?>/;
+export const SLACK_LINK = /<(?:https?:\/\/|mailto:)[^\s<>|]+(?:\|[^<>\n]+)?>/;
 
 export function slackLink(text: string): { href: string; label: string } | null {
-  const m = /^<(https?:\/\/[^\s<>|]+)(?:\|([^<>\n]+))?>$/i.exec(text);
+  const m = /^<((?:https?:\/\/|mailto:)[^\s<>|]+)(?:\|([^<>\n]+))?>$/i.exec(text);
   return m && { href: decode(m[1]), label: decode(m[2] ?? "").trim() };
 }
 

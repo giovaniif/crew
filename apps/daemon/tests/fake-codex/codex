@@ -659,6 +659,7 @@ async function runTurn(threadId, cwd, turn, text) {
     for (const chunk of chunks) {
       notify("item/agentMessage/delta", { threadId, turnId, itemId, delta: chunk });
       await new Promise((r) => setTimeout(r, 500));
+      if (running.get(turnId)?.interrupted) return finish("interrupted");
     }
     item("item/completed", { type: "agentMessage", id: itemId, text: answer });
     return finish("completed");

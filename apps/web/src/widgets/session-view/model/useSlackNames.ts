@@ -14,21 +14,40 @@ function slackMentionIds(texts: string[], flat: boolean): string[] {
 }
 
 const ASK_AGAIN_MS = 60_000;
+const MAX_ASKS = 5;
 
 export function useSlackNames(items: Item[], agentId: string | undefined, actions: Actions): Record<string, string> {
   const [names, setNames] = useState<Record<string, string>>({});
-  const asked = useRef(new Map<string, number>());
+  const [round, setRound] = useState(0);
+  const asked = useRef(new Set<string>());
+  const asks = useRef(new Map<string, number>());
+  const retries = useRef(new Set<ReturnType<typeof setTimeout>>());
   useEffect(() => {
-    const now = Date.now();
-    const ids = items
-      .flatMap((item) => slackMentionIds(slackTextsOf(item), item.kind === "user" && item.origin?.kind === "slack" && !!item.origin.watched))
-      .filter((id) => now - (asked.current.get(id) ?? 0) > ASK_AGAIN_MS);
+    const pending = retries.current;
+    return () => {
+      for (const timer of pending) clearTimeout(timer);
+      pending.clear();
+    };
+  }, []);
+  useEffect(() => {
+    const found = items.flatMap((item) => slackMentionIds(slackTextsOf(item), item.kind === "user" && item.origin?.kind === "slack" && !!item.origin.watched));
+    const ids = [...new Set(found)].filter((id) => !asked.current.has(id));
     if (!ids.length) return;
-    for (const id of ids) asked.current.set(id, now);
-    void actions.slackNames([...new Set(ids)], agentId).then((found) => {
-      for (const id of Object.keys(found)) asked.current.set(id, Number.POSITIVE_INFINITY);
-      if (Object.keys(found).length) setNames((known) => ({ ...known, ...found }));
+    for (const id of ids) {
+      asked.current.add(id);
+      asks.current.set(id, (asks.current.get(id) ?? 0) + 1);
+    }
+    void actions.slackNames(ids, agentId).then((named) => {
+      if (Object.keys(named).length) setNames((known) => ({ ...known, ...named }));
+      const again = ids.filter((id) => !named[id] && (asks.current.get(id) ?? 0) < MAX_ASKS);
+      if (!again.length) return;
+      const timer = setTimeout(() => {
+        retries.current.delete(timer);
+        for (const id of again) asked.current.delete(id);
+        setRound((n) => n + 1);
+      }, ASK_AGAIN_MS);
+      retries.current.add(timer);
     });
-  }, [items, agentId, actions]);
+  }, [items, agentId, actions, round]);
   return names;
 }

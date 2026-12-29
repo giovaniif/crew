@@ -9,3 +9,7 @@ export function webHref(raw: string): string | null {
     return null;
   }
 }
+
+export function mailHref(raw: string): string | null {
+  return /^mailto:[^\s@<>?]+@[^\s@<>?]+$/i.test(raw) ? raw : null;
+}

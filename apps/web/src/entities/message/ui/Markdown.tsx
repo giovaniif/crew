@@ -4,7 +4,7 @@ import { mentionName, mentionParts, SLACK_LINK, slackLink } from "@/entities/sla
 import { fileTarget } from "@/shared/lib";
 import { CopyBlock, FILE, Icon } from "@/shared/ui";
 import { blockSegments, fencedBlocks, type MdTable } from "../lib/markdown";
-import { WEB_URL, webHref } from "../lib/webHref";
+import { mailHref, WEB_URL, webHref } from "../lib/webHref";
 import { FileLinks } from "../model/fileLinks";
 import { MermaidDiagram } from "./MermaidDiagram";
 
@@ -63,10 +63,10 @@ function inline(text: string, names?: Record<string, string>): ReactNode[] {
     const link = part.match(/^\[`?([^\]`]+)`?\]\(([^)]+)\)$/);
     const slack = slackLink(part);
     const destination = slack?.href ?? link?.[2] ?? part.replace(/[.,;:!?]+$/, "");
-    const href = webHref(destination);
+    const href = webHref(destination) ?? (slack && mailHref(destination));
     if (href) {
       const pull = prLink(href);
-      const label = slack?.label || link?.[1] || (pull ? shortLabel(pull) : destination);
+      const label = slack?.label || link?.[1] || (pull ? shortLabel(pull) : destination.replace(/^mailto:/i, ""));
       return (
         <Fragment key={i}>
           {pull ? (

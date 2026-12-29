@@ -466,6 +466,7 @@ fn heading(line: &str) -> Option<&str> {
 }
 
 const KEPT: char = '\u{2}';
+const LINK_MAX: usize = 3_500;
 
 fn inline(line: &str) -> String {
     let mut text = String::new();
@@ -509,7 +510,7 @@ fn emphasis(s: &str) -> String {
 }
 
 fn verbatim(rest: &str, before: Option<char>) -> Option<(String, usize)> {
-    let in_word = before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '/' | '@'));
+    let in_word = before.is_some_and(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '+' | '/' | '@'));
     match rest.chars().next()? {
         '`' => code_span(rest),
         '[' => markdown_link(rest),
@@ -548,7 +549,7 @@ fn slack_token(rest: &str) -> Option<(String, usize)> {
             label => format!("<{}|{label}>", unescape_once(target)),
         })
     };
-    let token = named('@', &['U', 'W']).or_else(|| named('#', &['C'])).or_else(link)?;
+    let token = named('@', &['U', 'W']).or_else(|| named('#', &['C', 'G'])).or_else(link)?;
     Some((token, used))
 }
 
@@ -573,7 +574,7 @@ fn closing(s: &str, open: char, close: char) -> Option<usize> {
         return None;
     }
     let mut depth = 0;
-    for (i, c) in s.char_indices() {
+    for (i, c) in s.char_indices().take(LINK_MAX) {
         if c == open {
             depth += 1;
         } else if c == close {
@@ -729,7 +730,10 @@ mod tests {
     fn a_member_id_written_without_brackets_is_a_mention() {
         assert_eq!(to_mrkdwn("ask @U0BLEUDQDMP, please"), "ask <@U0BLEUDQDMP>, please");
         assert_eq!(to_mrkdwn("(@W0BLEUDQDMP)"), "(<@W0BLEUDQDMP>)");
-        assert_eq!(to_mrkdwn("at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, @U0BLEUDQDMPx"), "at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, @U0BLEUDQDMPx");
+        assert_eq!(
+            to_mrkdwn("at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, a+@U0BLEUDQDMP.dev, @U0BLEUDQDMPx"),
+            "at @UTC, @UNDERSTANDING, a@U0BLEUDQDMP.dev, a+@U0BLEUDQDMP.dev, @U0BLEUDQDMPx"
+        );
         assert_eq!(to_mrkdwn("`@U0BLEUDQDMP`"), "`@U0BLEUDQDMP`");
     }
 
@@ -745,7 +749,7 @@ mod tests {
         assert_eq!(to_mrkdwn("[`#1021`](https://x.dev/1)"), "<https://x.dev/1|#1021>");
         assert_eq!(to_mrkdwn("[Foo](https://x.dev/Foo_(bar))."), "<https://x.dev/Foo_(bar)|Foo>.");
         assert_eq!(to_mrkdwn("[a](https://x.dev/__b__/*c*) https://x.dev/__d__/e"), "<https://x.dev/__b__/*c*|a> https://x.dev/__d__/e");
-        assert_eq!(to_mrkdwn("[x] then [a](https://x.dev) in <#C0OPS|ops>"), "[x] then <https://x.dev|a> in <#C0OPS>");
+        assert_eq!(to_mrkdwn("[x] then [a](https://x.dev) in <#C0OPS|ops> <#G0OPS>"), "[x] then <https://x.dev|a> in <#C0OPS> <#G0OPS>");
         assert_eq!(to_mrkdwn("**https://x.dev/a**"), "*https://x.dev/a*");
         assert_eq!(to_mrkdwn("`<https://x.dev|docs>` `[a](https://x.dev)`"), "`&lt;https://x.dev|docs&gt;` `[a](https://x.dev)`");
         assert_eq!(to_mrkdwn("<javascript:alert(1)|x> [f](src/a.rs:12) <b>"), "&lt;javascript:alert(1)|x&gt; [f](src/a.rs:12) &lt;b&gt;");
