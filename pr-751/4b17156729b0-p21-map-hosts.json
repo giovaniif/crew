@@ -1,0 +1,299 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "hosts",
+      "at": "2026-12-30T12:58:03.840Z",
+      "counts": {
+        "skipped": 25,
+        "manual": 1
+      },
+      "setupFailed": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n",
+      "results": [
+        {
+          "label": "hosts-page",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "empty-state-tile",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "sessions-list-collapsed",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "add-direct-host",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "connected-host-names-its-route",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "add-host-by-address",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "remote-session",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "hosts-grid",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "selecting-a-host-shows-its-details",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "ssh-host-unreachable",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "remove-host",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "double-click-on-remove-host-only-asks",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "refused-add-keeps-the-form",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "local-name-right-after-start",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "no-memory-limit-says-load-only",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "ip-destination-keeps-the-whole-address",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "long-name-fits-the-add-button",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "long-derived-name-asks-for-a-shorter-one",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "install-on-host",
+          "status": "manual",
+          "why": "needs a real SSH server"
+        },
+        {
+          "label": "engine-status-keeps-cards-aligned",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "processes-say-the-host-is-offline",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "new-session-says-the-remembered-host-is-offline",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "sessions-stay-listed-while-their-host-is-down",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "subscriptions-sign-in-opens-the-accounts-host",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "handover-to-another-host",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "handover-round-trip-keeps-the-manual-parent",
+          "status": "skipped",
+          "why": "Setup failed",
+          "tail": "{\n  \"command\": \"iso up\",\n  \"ok\": false,\n  \"iso\": {\n    \"name\": \"map-hosts\",\n    \"port\": 34123,\n    \"pid\": 3224131,\n    \"root\": \"/tmp/yv-map-hosts-3204614-mya4bn18\",\n    \"data\": \"/tmp/yv-map-hosts-3204614-mya4bn18/data\",\n    \"home\": \"/tmp/yv-map-hosts-3204614-mya4bn18/home\",\n    \"fake\": \"/tmp/yv-map-hosts-3204614-mya4bn18/fake\",\n    \"work\": \"/tmp/yv-map-hosts-3204614-mya4bn18/work\",\n    \"engines\": \"fake\",\n    \"scriptedClaude\": false,\n    \"build\": {\n      \"sha\": \"d689e93b0ddfbd3f16924304a9e63f7eb2f1f2a9\",\n      \"short\": \"d689e93\",\n      \"dirty\": true,\n      \"diffHash\": \"a2b78fad77324a92\",\n      \"at\": \"2026-12-30T12:17:01.064Z\"\n    },\n    \"startedAt\": \"2026-12-30T12:37:33.922Z\",\n    \"url\": \"http://127.0.0.1:34123\"\n  },\n  \"problems\": [\n    {\n      \"code\": \"iso-exists\",\n      \"msg\": \"isolated environment map-hosts is already running on port 34123\",\n      \"hint\": \"tools/verify/yv iso down --name map-hosts\"\n    }\n  ]\n}\n"
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/hosts-page",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/empty-state-tile",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/sessions-list-collapsed",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/add-direct-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/connected-host-names-its-route",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/add-host-by-address",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/remote-session",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/hosts-grid",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/selecting-a-host-shows-its-details",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/ssh-host-unreachable",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/remove-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/double-click-on-remove-host-only-asks",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/refused-add-keeps-the-form",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/local-name-right-after-start",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/no-memory-limit-says-load-only",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/ip-destination-keeps-the-whole-address",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/long-name-fits-the-add-button",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/long-derived-name-asks-for-a-shorter-one",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/engine-status-keeps-cards-aligned",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/processes-say-the-host-is-offline",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/new-session-says-the-remembered-host-is-offline",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/sessions-stay-listed-while-their-host-is-down",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/subscriptions-sign-in-opens-the-accounts-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/handover-to-another-host",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "hosts/handover-round-trip-keeps-the-manual-parent",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
