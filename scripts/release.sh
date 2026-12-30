@@ -38,6 +38,7 @@ printf '%s\n' "$notes" > "$work/section.md"
   cd "$work/tree"
   awk -v v="$version" -v f="$work/section.md" '
     $0 ~ "^## " v "( |$)" { skip = 1; next }
+    !done && $0 == "## Unreleased" { skip = 1; next }
     /^## / { skip = 0; if (!done) { while ((getline line < f) > 0) print line; print ""; done = 1 } }
     !skip { print }
     END { if (!done) { print ""; while ((getline line < f) > 0) print line } }
