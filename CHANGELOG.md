@@ -2,7 +2,7 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
-## Unreleased
+## 0.38.0 (2026-12-29)
 
 - Remote hosts no longer depend on an SSH tunnel. If a host's Crew already has a private https address, such as the one your iPhone uses, the Mac now connects straight to it. SSH stays for installing and updating Crew, and for hosts without an address. Update both the Mac app and the host; with an older version on either side the host stays on SSH.
 - Remote hosts are lighter and recover sooner, over SSH too. Connecting and opening a conversation send much less, a dead connection is noticed in seconds instead of about a minute, and after a drop an open conversation gets only what it missed.
