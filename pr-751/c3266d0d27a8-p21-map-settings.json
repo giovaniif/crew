@@ -1,0 +1,47 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "settings",
+      "at": "2026-12-30T07:15:55.808Z",
+      "counts": {
+        "pass": 6
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "settings-page",
+          "status": "pass",
+          "ms": 6647
+        },
+        {
+          "label": "sections-stay-in-settings",
+          "status": "pass",
+          "ms": 15067
+        },
+        {
+          "label": "hide-this-mac",
+          "status": "pass",
+          "ms": 12144
+        },
+        {
+          "label": "strip-from-shown-hosts",
+          "status": "pass",
+          "ms": 7285
+        },
+        {
+          "label": "sign-out-names-the-host",
+          "status": "pass",
+          "ms": 5427
+        },
+        {
+          "label": "long-host-name",
+          "status": "pass",
+          "ms": 7181
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
