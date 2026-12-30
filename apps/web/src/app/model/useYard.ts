@@ -25,6 +25,7 @@ import {
   hostOf,
   type KillReply,
   type QueueReturned,
+  type SessionOpen,
   type SlackChannel,
   type SlackPerson,
   type SlackSearchHit,
@@ -259,7 +260,9 @@ export function useYard(): { state: State; actions: Actions; navigation: { back:
     if (routeId && !loaded) opened.current.delete(routeId);
     if (!routeId || !online || opened.current.has(routeId)) return;
     opened.current.add(routeId);
-    post({ op: "session.open", sessionId: routeId });
+    const thread = state.threads[routeId];
+    const open: SessionOpen = { op: "session.open", sessionId: routeId, ...(thread?.kept ? { epoch: thread.epoch, since: thread.kept } : {}) };
+    post(open);
     post({ op: "changes.get", sessionId: routeId });
   }, [routeId, online, state.hostEpoch]);
 

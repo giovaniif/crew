@@ -1,6 +1,6 @@
 # Hosts
 
-Compact host rows show CPU, memory, disk and connection state. Selecting a host opens one inspector below the list: Sessions, Engine logins, and System. Login notes never resize the host summaries. Remotes use SSH or a direct WebSocket URL; their sessions join the same sidebar.
+Compact host rows show CPU, memory, disk and connection state. Selecting a host opens one inspector below the list: Sessions, Engine logins, and System. Login notes never resize the host summaries. Remotes are added over SSH or by their https address; their sessions join the same sidebar.
 
 ## Setup
 
@@ -17,6 +17,7 @@ yv var set remote_work "$(yv var get work --iso map-hosts-remote | jq -er .value
 yv iso down --name map-hosts-remote
 # Recipes that fail stop before their own teardown; a remote left up breaks the next run.
 yv iso down --name map-hosts-signin
+yv iso down --name map-hosts-nomem
 yv iso down
 ```
 
@@ -45,7 +46,7 @@ Viewports: both
 The Sessions tab lists activity with clickable titles; logins and queue policy live in their own tabs.
 
 ```sh
-yv drive 'hosts' --steps '[{"expect":{"css":".focused-session-row","hasText":"TEST-hello from Claude"}},{"expect":"css:.engines","count":0},{"click":"role:tab:System"},{"expect":"css:.host-inspector-panel","text":"New sessions are queued while load is above"},{"click":"role:tab:Sessions"},{"click":{"css":".focused-session-row","hasText":"TEST-hello from Claude"}},{"expect":"css:.thread","text":"hello from Claude"}]'
+yv drive 'hosts' --steps '[{"expect":{"css":".focused-session-row","hasText":"TEST-hello from Claude"}},{"expect":"css:.engines","count":0},{"click":"role:tab:System"},{"expect":"css:.host-inspector-panel","text":"New sessions are queued while CPU is at least"},{"click":"role:tab:Sessions"},{"click":{"css":".focused-session-row","hasText":"TEST-hello from Claude"}},{"expect":"css:.thread","text":"hello from Claude"}]'
 ```
 
 ### add-direct-host
@@ -55,6 +56,36 @@ A direct host connects; its card and sidebar row appear.
 ```sh
 yv api '{"op":"host.add","name":"TEST-remote","kind":"direct","url":"ws://127.0.0.1:{{remote_port}}/ws"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-remote","status":"connected"}]}' --save remote_id='hosts[name=TEST-remote].id'
 yv drive hosts --viewport desktop --steps '[{"expect":"role:button:Select TEST-remote"},{"expect":{"css":".host-status-chip","hasText":"TEST-remote"}}]'
+```
+
+### connected-host-names-its-route
+
+Viewports: both
+A connected host says how it is reached and how far away it is; this machine
+says neither. An SSH host that is down shows no route. The move from SSH to a
+host's own address, and back, needs a certificate and runs in
+`apps/daemon/tests/direct_route.rs`.
+
+```sh
+yv drive hosts --steps '[{"expect":{"css":".host-summary","hasText":"TEST-remote"},"text":"Direct"},{"wait":4000},{"expect":{"css":".host-summary","hasText":"TEST-remote"},"text":" ms"},{"expect":{"css":".host-summary","hasText":"This machine"}},{"eval":"/Direct|Over SSH/.test([...document.querySelectorAll(\".host-summary\")].find((h) => h.textContent.includes(\"This machine\")).textContent)","equals":false},{"shot":"route"}]'
+yv api '{"op":"host.add","name":"TEST-down-ssh","kind":"ssh","destination":"test@down-ssh.invalid"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-down-ssh","status":"error"}]}' --save down_id='hosts[name=TEST-down-ssh].id'
+yv drive hosts --steps '[{"expect":{"css":".host-summary","hasText":"TEST-down-ssh"},"text":"Offline"},{"expect":{"css":".host-summary","hasText":"Over SSH"},"count":0}]'
+yv api '{"op":"host.remove","hostId":"{{down_id}}"}' --wait '{"op":"hosts"}'
+```
+
+### add-host-by-address
+
+Viewports: both
+Add host takes an https address in the same field as an SSH destination: the
+machine's name comes from it and the SSH port goes away. A plain http address
+is refused and the form keeps what was typed.
+
+```sh
+yv drive hosts --viewport mobile --steps '[{"click":"role:button:Add host"},{"click":{"css":".add-host .btn-text","hasText":"Options"}},{"expect":"label:Remote port"},{"fill":"label:SSH destination","value":"https://TEST-box.example.ts.net"},{"expect":{"css":".add-host .btn-primary"},"text":"Add test-box"},{"expect":"label:Remote port","count":0},{"shot":"address"}]'
+yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"http://TEST-plain.invalid"},{"click":"role:button:Add test-plain"},{"expect":"css:.banner-error","text":"starts with https://"},{"expect":"label:SSH destination","value":"http://TEST-plain.invalid"},{"shot":"refused-http"}]'
+yv api '{"op":"host.add","name":"TEST-address","kind":"direct","url":"https://TEST-box.invalid"}' --wait '{"op":"hosts","hosts":[{"name":"TEST-address","status":"error"}]}' --save address_id='hosts[name=TEST-address].id'
+yv drive hosts --steps '[{"click":"role:button:Select TEST-address"},{"expect":"css:.main","text":"reach Crew at TEST-box.invalid"},{"shot":"address-down"}]'
+yv api '{"op":"host.remove","hostId":"{{address_id}}"}' --wait '{"op":"hosts"}'
 ```
 
 ### remote-session
@@ -135,7 +166,7 @@ with what was typed; fixing the field and adding again closes it once the host
 appears.
 
 ```sh
-yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@TEST-devbox"},{"click":"role:button:Options"},{"fill":"label:Remote port","value":"99999"},{"click":"role:button:Add TEST-devbox"},{"expect":"css:.banner-error","text":"remote port must be a number"},{"expect":"label:SSH destination","value":"test@TEST-devbox"},{"expect":"label:Remote port","value":"99999"},{"shot":"refused"},{"fill":"label:Remote port","value":"2222"},{"click":"role:button:Add TEST-devbox"},{"expect":"role:button:Select TEST-devbox"},{"expect":"role:region:Add host","visible":false},{"shot":"added"}]'
+yv drive hosts --viewport desktop --allow-errors --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@TEST-devbox"},{"click":{"css":".add-host .btn-text","hasText":"Options"}},{"fill":"label:Remote port","value":"99999"},{"click":"role:button:Add TEST-devbox"},{"expect":"css:.banner-error","text":"remote port must be a number"},{"expect":"label:SSH destination","value":"test@TEST-devbox"},{"expect":"label:Remote port","value":"99999"},{"shot":"refused"},{"fill":"label:Remote port","value":"2222"},{"click":"role:button:Add TEST-devbox"},{"expect":"role:button:Select TEST-devbox"},{"expect":"role:region:Add host","visible":false},{"shot":"added"}]'
 ```
 
 ### local-name-right-after-start
@@ -159,7 +190,7 @@ When the memory limit is disabled System explains the load rule alone.
 
 ```sh
 yv iso up --name map-hosts-nomem --env YARD_MIN_FREE_GB=0 >/dev/null
-yv drive 'hosts' --iso map-hosts-nomem --steps '[{"click":"role:tab:System"},{"expect":"css:.host-inspector-panel","text":"New sessions are queued while load is above"},{"expect":{"css":".host-inspector-panel","hasText":"GB of memory"},"count":0},{"shot":"load-only"}]'
+yv drive 'hosts' --iso map-hosts-nomem --steps '[{"click":"role:tab:System"},{"expect":"css:.host-inspector-panel","text":"New sessions are queued while CPU is at least"},{"expect":{"css":".host-inspector-panel","hasText":"GB of memory"},"count":0},{"shot":"load-only"}]'
 yv iso down --name map-hosts-nomem
 ```
 
@@ -189,7 +220,7 @@ line. A custom name at the 40-character limit (Options → Name) with no spaces
 ran past the card. On desktop the label still shows the whole name.
 
 ```sh
-yv drive hosts --viewport mobile --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@fd7a:115c:a1e0:ab12:4843:cd96:6263:d71c"},{"expect":"role:button:Add fd7a:115c:a1e0:ab12:4843:cd96:6263:d71c"},{"eval":"(() => { const card = document.querySelector(\".add-host\").getBoundingClientRect(); const b = document.querySelector(\".add-host .btn-primary\"); const r = b.getBoundingClientRect(); const cancel = [...document.querySelectorAll(\".add-host button\")].find(x => x.textContent.trim() === \"Cancel\").getBoundingClientRect(); return b.scrollHeight <= b.clientHeight + 1 && r.right <= card.right && cancel.right <= card.right && Math.abs(cancel.top - r.top) < 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"ipv6-label"},{"click":"role:button:Options"},{"fill":"css:#host-name","value":"TEST-a-long-host-name-without-any-spaces"},{"eval":"(() => { const card = document.querySelector(\".add-host\").getBoundingClientRect(); const b = document.querySelector(\".add-host .btn-primary\"); const r = b.getBoundingClientRect(); const cancel = [...document.querySelectorAll(\".add-host button\")].find(x => x.textContent.trim() === \"Cancel\").getBoundingClientRect(); return b.scrollHeight <= b.clientHeight + 1 && r.right <= card.right && cancel.right <= card.right && Math.abs(cancel.top - r.top) < 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"long-name-label"},{"click":"role:button:Add TEST-a-long-host-name-without-any-spaces"},{"expect":"role:button:Select TEST-a-long-host-name-without-any-spaces"}]'
+yv drive hosts --viewport mobile --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@fd7a:115c:a1e0:ab12:4843:cd96:6263:d71c"},{"expect":"role:button:Add fd7a:115c:a1e0:ab12:4843:cd96:6263:d71c"},{"eval":"(() => { const card = document.querySelector(\".add-host\").getBoundingClientRect(); const b = document.querySelector(\".add-host .btn-primary\"); const r = b.getBoundingClientRect(); const cancel = [...document.querySelectorAll(\".add-host button\")].find(x => x.textContent.trim() === \"Cancel\").getBoundingClientRect(); return b.scrollHeight <= b.clientHeight + 1 && r.right <= card.right && cancel.right <= card.right && Math.abs(cancel.top - r.top) < 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"ipv6-label"},{"click":{"css":".add-host .btn-text","hasText":"Options"}},{"fill":"css:#host-name","value":"TEST-a-long-host-name-without-any-spaces"},{"eval":"(() => { const card = document.querySelector(\".add-host\").getBoundingClientRect(); const b = document.querySelector(\".add-host .btn-primary\"); const r = b.getBoundingClientRect(); const cancel = [...document.querySelectorAll(\".add-host button\")].find(x => x.textContent.trim() === \"Cancel\").getBoundingClientRect(); return b.scrollHeight <= b.clientHeight + 1 && r.right <= card.right && cancel.right <= card.right && Math.abs(cancel.top - r.top) < 1 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"long-name-label"},{"click":"role:button:Add TEST-a-long-host-name-without-any-spaces"},{"expect":"role:button:Select TEST-a-long-host-name-without-any-spaces"}]'
 yv drive hosts --viewport desktop --steps '[{"click":"role:button:Add host"},{"fill":"label:SSH destination","value":"test@fd7a:115c:a1e0:ab12:4843:cd96:6263:d71c"},{"eval":"(() => { const b = document.querySelector(\".add-host .btn-primary\"); return b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight + 1; })()","equals":true},{"shot":"ipv6-label-whole"},{"click":"role:button:Add fd7a:115c:a1e0:ab12:4843:cd96:6263:d71c"},{"expect":"role:button:Select fd7a:115c:a1e0:ab12:4843:cd96:6263:d71c"}]'
 ```
 

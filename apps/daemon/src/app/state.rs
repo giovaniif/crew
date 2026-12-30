@@ -781,6 +781,15 @@ impl App {
         self.recent_history(sid, None)
     }
 
+    pub fn history_since(&self, sid: &str, since: usize, epoch: Option<&str>) -> Value {
+        let missed = epoch.filter(|e| *e == self.epoch).and_then(|_| {
+            let map = self.sessions.lock().unwrap();
+            map.get(sid)?.events.get(since..).map(<[Value]>::to_vec)
+        });
+        let Some(missed) = missed else { return self.history(sid) };
+        json!({ "op": "history", "sessionId": sid, "epoch": self.epoch, "since": since, "events": crate::sessions::history::fit_whole(missed) })
+    }
+
     pub fn recent_history(&self, sid: &str, turns: Option<usize>) -> Value {
         let map = self.sessions.lock().unwrap();
         let events = map.get(sid).map(|s| s.events.as_slice()).unwrap_or_default();
@@ -790,7 +799,7 @@ impl App {
             .unwrap_or(0);
         let tail = events[start..].to_vec();
         drop(map);
-        let mut reply = json!({ "op": "history", "sessionId": sid });
+        let mut reply = json!({ "op": "history", "sessionId": sid, "epoch": self.epoch });
         reply["events"] = Value::Array(crate::sessions::history::fit_whole(tail));
         if start > 0 {
             reply["startSeq"] = json!(start);
@@ -901,6 +910,7 @@ impl App {
             "usage": self.usage.lock().unwrap().clone(),
             "host": self.host.lock().unwrap().clone(),
             "hostName": crate::hosts::local_name(),
+            "yard": crate::hosts::yard_id(&self.tools.hub_id()),
             "home": std::env::var("HOME").unwrap_or_default(),
             "workspace": workspace(),
             "hosts": self.remotes.list(),

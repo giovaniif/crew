@@ -3,7 +3,7 @@ mod domain;
 mod infra;
 
 pub use application::hosts::run;
-pub use infra::hosts::local_name;
+pub use infra::hosts::{local_name, yard_id};
 
 pub mod guard {
     pub use super::application::guard::kill;
