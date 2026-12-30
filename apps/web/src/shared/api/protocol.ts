@@ -416,6 +416,15 @@ export interface HostEntry {
   error?: string;
   noDaemon?: boolean;
   ownAgents?: boolean;
+  route?: "direct" | "ssh";
+  roundTrip?: number;
+}
+
+export interface SessionOpen {
+  op: "session.open";
+  sessionId: string;
+  epoch?: string;
+  since?: number;
 }
 
 export interface SessionUsage {

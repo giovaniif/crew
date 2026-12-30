@@ -1,5 +1,6 @@
 use std::sync::OnceLock;
 
+use ring::digest::{digest, SHA256};
 use sysinfo::System;
 
 pub fn local_name() -> &'static str {
@@ -13,4 +14,18 @@ pub fn local_name() -> &'static str {
         }
         System::host_name().filter(|n| !n.is_empty()).unwrap_or_else(|| "This machine".to_string())
     })
+}
+
+pub fn yard_id(hub: &str) -> String {
+    digest(&SHA256, format!("yard:{hub}").as_bytes()).as_ref()[..16].iter().map(|b| format!("{b:02x}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_yard_id_is_stable_and_does_not_give_the_hub_id_away() {
+        let id = super::yard_id("0123456789abcdef0123456789abcdef");
+        assert_eq!(id, super::yard_id("0123456789abcdef0123456789abcdef"));
+        assert!(id.len() == 32 && id != super::yard_id("other") && !id.contains("0123456789abcdef"));
+    }
 }

@@ -27,14 +27,31 @@ pub struct HostConfig {
     pub remote_port: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direct: Option<Direct>,
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+pub struct Direct {
+    pub yard: String,
+    pub addresses: Vec<String>,
 }
 
 #[derive(Clone, PartialEq)]
+pub struct Way {
+    pub url: String,
+    pub yard: Option<String>,
+    pub route: &'static str,
+}
+
+#[derive(Clone, Default, PartialEq)]
 pub struct Conn {
-    pub url: Option<String>,
+    pub way: Option<Way>,
     pub status: &'static str,
     pub error: Option<String>,
     pub no_daemon: bool,
+    pub round_trip: Option<u32>,
+    pub silent: bool,
 }
 
 pub struct Entry {
@@ -44,6 +61,7 @@ pub struct Entry {
     pub(in crate::hosts) ssh_pid: Arc<Mutex<Option<u32>>>,
     pub(in crate::hosts) last: Arc<Mutex<Option<Value>>>,
     pub(in crate::hosts) agents: Arc<Mutex<HostAgents>>,
+    pub(in crate::hosts) direct: Arc<watch::Sender<Option<Direct>>>,
 }
 
 #[derive(Clone, Default)]
@@ -96,7 +114,16 @@ impl Remotes {
             .map(|e| {
                 let conn = e.conn.borrow().clone();
                 let mut v = serde_json::to_value(&e.config).unwrap_or_else(|_| json!({}));
+                if let Some(o) = v.as_object_mut() {
+                    o.remove("direct");
+                }
                 v["status"] = json!(conn.status);
+                if let Some(way) = conn.way.filter(|_| conn.status == "connected") {
+                    v["route"] = json!(way.route);
+                }
+                if let Some(ms) = conn.round_trip {
+                    v["roundTrip"] = json!(ms);
+                }
                 if let Some(err) = conn.error {
                     v["error"] = json!(err);
                 }
@@ -157,6 +184,8 @@ impl Remotes {
     }
 }
 
+const FIRST_RETRY: Duration = Duration::from_millis(250);
+
 pub struct Backoff {
     next: Duration,
     max: Duration,
@@ -164,10 +193,10 @@ pub struct Backoff {
 
 impl Backoff {
     pub(in crate::hosts) fn new(max: Duration) -> Self {
-        Backoff { next: Duration::from_secs(1), max }
+        Backoff { next: FIRST_RETRY, max }
     }
     pub(in crate::hosts) fn reset(&mut self) {
-        self.next = Duration::from_secs(1);
+        self.next = FIRST_RETRY;
     }
     pub(in crate::hosts) async fn wait(&mut self) {
         tokio::time::sleep(self.next).await;
@@ -312,6 +341,10 @@ impl Pending {
         self.sent.retain(|_, a| a.news.as_ref() != Some(&news));
     }
 
+    pub(in crate::hosts) fn idle(&self) -> bool {
+        self.held.is_empty() && self.sent.is_empty() && self.writing.is_none()
+    }
+
     pub(in crate::hosts) fn lose_sent(&mut self) {
         let why = anyhow::Error::msg(lost(&self.name));
         for awaited in self.writing.take().map(|(_, a)| a).into_iter().chain(self.sent.drain().map(|(_, a)| a)) {
@@ -342,11 +375,11 @@ pub fn refusal(host: &str, op: &Value, why: &str) -> Option<String> {
     (op["op"] != "agent.seen").then(|| error_for(host, op, &anyhow::Error::msg(why.to_string())))
 }
 
-pub async fn url_for(conn: &mut watch::Receiver<Conn>, pending: &mut Pending) -> Option<String> {
+pub async fn way_for(conn: &mut watch::Receiver<Conn>, pending: &mut Pending) -> Option<Way> {
     loop {
-        let url = conn.borrow_and_update().url.clone();
-        if url.is_some() {
-            return url;
+        let way = conn.borrow_and_update().way.clone();
+        if way.is_some() {
+            return way;
         }
         pending.fail(NOT_CONNECTED);
         tokio::select! {

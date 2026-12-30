@@ -330,6 +330,11 @@ async fn without_a_keeper_yardd_runs_its_engines_itself_as_before() {
     let next = c.next_seq(&sid);
     c.send(json!({ "op": "session.send", "sessionId": sid, "text": "[slow] TEST-long" })).await;
     c.wait_event(&sid, "assistant_delta", next).await;
+    let saved = tokio::time::Instant::now() + WAIT;
+    while saved_status(&sb, &sid).as_deref() != Some("running") {
+        assert!(tokio::time::Instant::now() < saved, "the running turn was never saved");
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
     drop(c);
     d.crash_yardd();
 

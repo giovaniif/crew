@@ -5,12 +5,12 @@ import XCTest
 final class FakeTransport: YardTransport {
     var onMessage: ((JSON) -> Void)?
     var onClosed: ((String?) -> Void)?
-    var onOpen: (() -> Void)?
     var sent: [JSON] = []
     var starts = 0
     var probes = 0
-    func probe() { probes += 1 }
-    func start() { starts += 1; onOpen?() }
+    var probedWithin = 0.0
+    func probe(within seconds: Double) { probes += 1; probedWithin = seconds }
+    func start() { starts += 1 }
     func stop() {}
     func send(_ msg: JSON) { sent.append(msg) }
     func say(_ msg: JSON) { onMessage?(msg) }
@@ -175,6 +175,33 @@ final class YardTests: XCTestCase {
         yard.resume()
         yard.resume()
         XCTAssertEqual(t.starts, 2)
+    }
+
+    func testANetworkChangeChecksALiveSocketQuicklyAndReplacesADeadOneAtOnce() throws {
+        let (yard, t, _) = try connected()
+        yard.networkChanged()
+        XCTAssertEqual(t.starts, 1, "a healthy socket is kept")
+        XCTAssertEqual(t.probedWithin, 3)
+        t.onClosed?("gone")
+        yard.networkChanged()
+        XCTAssertEqual(t.starts, 2)
+        yard.networkChanged()
+        XCTAssertEqual(t.starts, 3, "an attempt over the old network is not waited for")
+    }
+
+    func testTheFirstRetryIsImmediateAndLaterOnesBackOff() {
+        XCTAssertEqual((1...8).map(Yard.retryDelay), [0.25, 1.5, 3, 4.5, 6, 7.5, 9, 10])
+    }
+
+    func testOnlyAMoveToAUsableNetworkCounts() {
+        let wifi = NetworkRoute(usable: true, interfaces: ["en0"], gateways: ["192.168.0.1"])
+        let cell = NetworkRoute(usable: true, interfaces: ["pdp_ip0"], gateways: [])
+        let none = NetworkRoute(usable: false, interfaces: [], gateways: [])
+        XCTAssertFalse(NetworkRoute.moved(from: nil, to: wifi), "the first report is not a move")
+        XCTAssertFalse(NetworkRoute.moved(from: wifi, to: wifi))
+        XCTAssertFalse(NetworkRoute.moved(from: wifi, to: none))
+        XCTAssertTrue(NetworkRoute.moved(from: none, to: cell))
+        XCTAssertTrue(NetworkRoute.moved(from: wifi, to: cell))
     }
 
     func testLegacyLocalAlertsNeverGrantPushOrUndoAnOptOut() throws {

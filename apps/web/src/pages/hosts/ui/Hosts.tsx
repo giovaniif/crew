@@ -94,7 +94,7 @@ export function Hosts({ state, actions }: { state: State; actions: Actions }) {
               <Icon d={CLOUD} />
               <span>
                 <strong>Run sessions on another machine</strong>
-                <span className="muted small">Add a server or desktop you reach over SSH.</span>
+                <span className="muted small">Add a server or desktop, over SSH or by its https address.</span>
               </span>
             </button>
           )}

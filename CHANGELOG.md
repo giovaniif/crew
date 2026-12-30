@@ -2,6 +2,13 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
+## 0.38.0 (2026-12-29)
+
+- Remote hosts no longer depend on an SSH tunnel. If a host's Crew already has a private https address, such as the one your iPhone uses, the Mac now connects straight to it. SSH stays for installing and updating Crew, and for hosts without an address. Update both the Mac app and the host; with an older version on either side the host stays on SSH.
+- Remote hosts are lighter and recover sooner, over SSH too. Connecting and opening a conversation send much less, a dead connection is noticed in seconds instead of about a minute, and after a drop an open conversation gets only what it missed.
+- **Hosts** shows whether a host is connected directly or over SSH, and how far away it is in milliseconds. **Add host** also takes an https address.
+- The iPhone app reconnects sooner after a drop, and checks its connection as soon as the phone changes network.
+
 ## 0.37.5 (2026-12-29)
 
 - Links and mentions a mate writes in a Slack thread now work. Some showed up as raw text, such as `<https://…|#1021>`. A mate still can't ping a whole channel or a user group.
