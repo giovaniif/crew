@@ -325,7 +325,7 @@ pub fn preamble(a: &Agent, earlier: &str, tools: bool, setup: &str, text: &str) 
 pub fn exchanges(events: &[Value], asking: bool) -> Vec<(String, String, u64)> {
     let mut out: Vec<(String, String, u64)> = Vec::new();
     let mut at = 0;
-    for e in events {
+    for e in events.iter().filter(|e| e["task"].is_null()) {
         match e["type"].as_str() {
             Some("turn_started") => at = e["at"].as_u64().unwrap_or(at),
             Some("user_message") if e["steered"] != true => out.push((e["text"].as_str().unwrap_or("").to_string(), String::new(), at)),

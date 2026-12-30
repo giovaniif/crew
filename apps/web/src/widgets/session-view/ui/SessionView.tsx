@@ -1,5 +1,18 @@
 import { type CSSProperties, Fragment, type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AgentAvatar, activePlaces, agentHost, agentOf, isEarlierConversation, leadingMention, matePaint } from "@/entities/agent";
+import {
+  AgentAvatar,
+  activePlaces,
+  agentHost,
+  agentOf,
+  isEarlierConversation,
+  leadingMention,
+  matePaint,
+  openTasks,
+  TASK_LABEL,
+  taskState,
+  taskTitle,
+} from "@/entities/agent";
+import { appendToComposer } from "@/entities/draft";
 import {
   accountLabel,
   accountName,
@@ -31,7 +44,7 @@ import { MobileSetupButton } from "@/features/mobile-setup";
 import { canLinkSession } from "@/features/session-links";
 import { AccountPicker, AgentRunPickers, agentSettings, EffortPicker, ModelPicker, PermissionPicker } from "@/features/session-setup";
 import { type ActivityActor, ActivityRow, LiveActivity } from "@/features/tool-activity";
-import { type Agent, type Attachment, hostOf, type Item, type MessageOrigin, type SessionMeta } from "@/shared/api";
+import { type Agent, type Attachment, hostOf, type Item, type MessageOrigin, type SessionMeta, type TaskMark } from "@/shared/api";
 import { WORKSPACE_NARROW } from "@/shared/config";
 import { hourOf, saveFile, tilde, useMedia, usePanelCollapsed } from "@/shared/lib";
 import { Cloud, Icon, MenuButton, RIGHT_PANEL } from "@/shared/ui";
@@ -44,6 +57,9 @@ import { JoinedLine } from "./JoinedLine";
 import { PendingList } from "./PendingList";
 import { QuoteReply } from "./QuoteReply";
 import { SessionPullRequest } from "./SessionPullRequest";
+import { TaskAsks } from "./TaskAsks";
+import { TaskList } from "./TaskList";
+import { ReplyingTo } from "./TaskResult";
 import { WidgetFrame } from "./WidgetFrame";
 import { WorkPane } from "./WorkPane";
 
@@ -163,6 +179,14 @@ export function SessionView({
     if (mateDm && mateDm.unread > 0 && mateDm.lastTs > mateDm.lastRead) actions.slackRead(mateDm.team, mateDm.id, mateDm.lastTs);
   }, [mateDm?.team, mateDm?.id, mateDm?.lastTs, mateDm?.unread]);
   const earlier = !!agent && (isEarlierConversation(agent, meta.id) || (!!place && host !== agentHost(agent)));
+  const isChat = !!agent && agent.chat === meta.id;
+  const tasks = useMemo(() => (agent && isChat ? openTasks(agent, state.sessions) : []), [agent, isChat, state.sessions]);
+  const doing = agent && meta.task ? taskState(meta) : null;
+  const [replyTo, setReplyTo] = useState<{ task: TaskMark; error?: string } | null>(null);
+  const reply = (task: TaskMark) => {
+    setReplyTo({ task });
+    appendToComposer(meta.id, "");
+  };
   const mentionable = host === "local" || !!agent;
   const agentEdit = useAgentSave(actions, earlier ? undefined : agent?.id);
   const agentMove = useAgentMove(state, earlier ? undefined : agent, agentEdit.save);
@@ -259,6 +283,15 @@ export function SessionView({
     pinned.current = true;
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
+    if (replyTo) {
+      const r = await actions.replyTask(
+        replyTo.task.id,
+        text,
+        attachments.map((a) => a.id),
+      );
+      setReplyTo(r.error ? { ...replyTo, error: r.error } : null);
+      return r.error ? false : undefined;
+    }
     actions.send(
       meta.id,
       text,
@@ -271,6 +304,7 @@ export function SessionView({
     let waiting = false;
     for (const it of items) {
       if (it.kind === "user" && !it.steered) waiting = true;
+      else if (it.kind === "assistant" && it.task) keys.add(it.key);
       else if (it.kind === "assistant" && waiting) {
         keys.add(it.key);
         waiting = false;
@@ -278,7 +312,7 @@ export function SessionView({
     }
     return keys;
   }, [items, agent?.id]);
-  const lastAnswerKey = useMemo(() => [...answerKeys].pop(), [answerKeys]);
+  const lastAnswerKey = useMemo(() => items.findLast((it) => it.kind === "assistant" && !it.task && answerKeys.has(it.key))?.key, [items, answerKeys]);
   const loadAttachment = (a: Attachment) => actions.attachmentUrl(meta.id, a);
   const [starting, setStarting] = useState(false);
   useEffect(() => setStarting(false), [meta.status, state.errorCount, state.connected]);
@@ -335,6 +369,8 @@ export function SessionView({
           agents={state.agents}
           names={slackNames}
           mate={mate}
+          hasTask={(id) => !!state.sessions[id]}
+          onReply={online && isChat && !earlier ? reply : undefined}
         />
       )}
     </Fragment>
@@ -492,9 +528,10 @@ export function SessionView({
                   className={mate ? "column mate-thread" : "column"}
                   style={paint ? ({ "--mate-bubble-fill": paint.fill, "--mate-bubble-ink": paint.ink } as CSSProperties) : undefined}
                 >
-                  {place && agent && !embedded && (
+                  {(place || meta.task) && agent && !embedded && (
                     <div className="note agent-earlier">
-                      {place.name}
+                      {place?.name ?? taskTitle(meta)}
+                      {doing && ` · ${TASK_LABEL[doing]}`}
                       {slackRoute && (
                         <button type="button" className="btn-text note-link" onClick={() => actions.go(slackRoute)}>
                           Open Slack conversation
@@ -531,6 +568,7 @@ export function SessionView({
                       />
                     ),
                   )}
+                  {isChat && <TaskAsks state={state} actions={actions} chat={meta} tasks={tasks} />}
                   {meta.claudeResumeAt && (
                     <div className="note" role="status">
                       Claude reached its five-hour limit. This session resumes at {hourOf(meta.claudeResumeAt)}.
@@ -597,6 +635,15 @@ export function SessionView({
                       onRemove={(id) => actions.unqueue(meta.id, id, true)}
                     />
                   )}
+                  {isChat && (
+                    <TaskList
+                      tasks={tasks}
+                      disabled={!online}
+                      onOpen={(task) => actions.go({ page: "session", id: task.id })}
+                      onStop={(task) => actions.interrupt(task.id)}
+                    />
+                  )}
+                  {replyTo && <ReplyingTo task={replyTo.task} error={replyTo.error} onCancel={() => setReplyTo(null)} />}
                   {sharedDm && <p className="muted small offline-note">Text messages sync with your Slack DM.</p>}
                   {agent && !earlier && <AgentRequests state={state} actions={actions} agent={agent} />}
                   {agentMove.confirm}

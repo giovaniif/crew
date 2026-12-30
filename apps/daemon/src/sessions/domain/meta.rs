@@ -49,6 +49,8 @@ pub struct Meta {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub more_places: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task: Option<Task>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub priority_pressure: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slack_access: Option<Access>,
@@ -58,6 +60,8 @@ pub struct Meta {
     pub notes_changed: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub chat_style: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub knows_tasks: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_message: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -88,6 +92,23 @@ pub struct Meta {
     pub updated_at: u64,
 }
 
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Task {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub ask: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dm: Option<Value>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub hops: u64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub resumed: bool,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Access {
@@ -116,11 +137,19 @@ impl Meta {
     }
 
     pub fn joins_running_turn(&self, item: &Value) -> bool {
-        crate::sessions::domain::origins::joins_running_turn(&item["origin"], self.slack_place.is_some())
+        item["resumed"] != true && crate::sessions::domain::origins::joins_running_turn(&item["origin"], self.slack_place.is_some())
     }
 
     pub fn priority_slack_place(&self) -> bool {
         self.agent.is_some() && self.slack_place.is_some()
+    }
+
+    pub fn works(&self) -> bool {
+        self.task.is_some() && self.status == "running"
+    }
+
+    pub fn waits_in_line(&self) -> bool {
+        self.task.is_some() && self.status == "idle" && !self.pending.is_empty() && !self.archived
     }
 
     pub fn holds_place(&self, key: &str) -> bool {

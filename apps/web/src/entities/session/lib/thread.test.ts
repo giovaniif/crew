@@ -152,6 +152,27 @@ describe("layout", () => {
     expect(shape(layout(done, false, true))).toEqual(["user", "widget(w1)", "assistant", "activity"]);
   });
 
+  test("what tasks post stays where it arrived, after the work of the turn before it", () => {
+    const task = { id: "t1", title: "Fix the login", quote: "fix the login" };
+    const events: AgentEvent[] = [
+      { type: "user_message", text: "fix the login" },
+      { type: "turn_started", at: 0 },
+      { type: "tool_started", itemId: "c", kind: "other", title: "Started", detail: "" },
+      { type: "tool_completed", itemId: "c", ok: true },
+      { type: "assistant_message", itemId: "a", text: "On it" },
+      { type: "turn_completed", status: "completed", at: 1000 },
+      { type: "assistant_message", itemId: "task-1", text: "Fixed", task },
+      { type: "user_message", text: "and the logout", steered: true, task: { id: "t1", title: "Fix the login" } },
+      { type: "note", text: "Stopped: Fix the login", session: "t1", task: { id: "t1", title: "Fix the login" } },
+    ];
+    const items = fold(events);
+    expect(shape(layout(items, false, true))).toEqual(["user", "assistant", "activity", "assistant", "user", "note"]);
+    expect(items.find((it) => it.kind === "assistant" && it.text === "Fixed")).toMatchObject({ task });
+    const note = items.find((it) => it.kind === "note")!;
+    expect(handoffLinks(items, { id: "chat" } as SessionMeta, { t1: { id: "t1" } as SessionMeta })).toEqual({ [note.key]: "t1" });
+    expect(handoffLinks(items, { id: "chat" } as SessionMeta, {})).toEqual({});
+  });
+
   test("mate activity collects the coding details after visible replies and approvals", () => {
     const items = fold([...turn, { type: "approval_request", requestId: "r1", kind: "command", title: "Proceed?", detail: "" }]);
     items.push({ kind: "diff", key: "changes", files: [] });

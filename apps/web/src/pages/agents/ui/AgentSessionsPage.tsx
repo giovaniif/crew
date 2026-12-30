@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { activePlaces, agentHost } from "@/entities/agent";
+import { activePlaces, agentHost, isTaskOf, TASK_LABEL, taskState } from "@/entities/agent";
 import { queueWait, resourceText } from "@/entities/host";
 import { prLink, shortLabel } from "@/entities/pull-request";
 import { STATUS_LABEL } from "@/entities/session";
@@ -49,7 +49,7 @@ function CreatedPrs({ actions, session, online }: { actions: Actions; session: S
   );
 }
 
-function SlackSessionRow({ state, actions, session, place, now }: { state: State; actions: Actions; session: SessionMeta; place?: SlackPlace; now: number }) {
+function TaskEntry({ state, actions, session, place, now }: { state: State; actions: Actions; session: SessionMeta; place?: SlackPlace; now: number }) {
   const [starting, setStarting] = useState(false);
   const hostId = hostOf(session);
   const online = state.connected && hostOnline(state, hostId);
@@ -65,6 +65,7 @@ function SlackSessionRow({ state, actions, session, place, now }: { state: State
   const reason = host?.pressure || host?.queued?.find((row) => row.id === session.id)?.reason;
   const source = slackSource(state, session, place);
   const title = place?.name ?? session.title;
+  const doing = taskState(session);
   const open = routeHash({ page: "session", id: session.id });
 
   return (
@@ -85,7 +86,15 @@ function SlackSessionRow({ state, actions, session, place, now }: { state: State
       <div className="agent-session-status">
         <span className={stuck || session.status === "needs_approval" ? "focused-session-state warn" : "focused-session-state muted"}>
           <span className={`dot dot-${session.status}`} />
-          {busy && session.status === "idle" ? "Running" : STATUS_LABEL[session.status]}
+          {doing
+            ? TASK_LABEL[doing]
+            : session.status === "error"
+              ? STATUS_LABEL.error
+              : session.lastTurn === "failed"
+                ? "Failed"
+                : session.lastTurn === "interrupted"
+                  ? "Stopped"
+                  : "Finished"}
           {stuck && " · Stuck"}
           {session.archived && " · Archived"}
           {!online && " · Offline"}
@@ -133,25 +142,22 @@ export function AgentSessionsPage({ state, actions, id }: { state: State; action
 
   const places = new Map(activePlaces(state, agent).map((place) => [place.sessionId, place]));
   const list = Object.values(state.sessions)
-    .filter(
-      (session) =>
-        hostOf(session) === agentHost(agent) && session.id !== agent.chat && ((session.agent === id && session.slackPlace) || places.has(session.id)),
-    )
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+    .filter((session) => hostOf(session) === agentHost(agent) && session.id !== agent.chat && (isTaskOf(session, agent) || places.has(session.id)))
+    .sort((a, b) => Number(!taskState(a)) - Number(!taskState(b)) || b.updatedAt - a.updatedAt);
   const visible = list.filter((session) => showArchived || !session.archived);
 
   return (
     <div className="hosts">
       <header className="bar">
         <MenuButton />
-        <h1>Slack sessions</h1>
+        <h1>Tasks</h1>
       </header>
       <div className="scroll">
         <main className="focused-page">
           <div className="sessions-toolbar">
             <div>
-              <button type="button" className="btn-text" onClick={() => actions.go({ page: "agents" })}>
-                ← Manage agents
+              <button type="button" className="btn-text" onClick={() => actions.go({ page: "agent", id })}>
+                ← Back to {agent.name}
               </button>
               <h2>{agent.name}</h2>
             </div>
@@ -165,12 +171,12 @@ export function AgentSessionsPage({ state, actions, id }: { state: State; action
           {visible.length > 0 ? (
             <ul className="focused-session-list agent-session-list">
               {visible.map((session) => (
-                <SlackSessionRow key={session.id} state={state} actions={actions} session={session} place={places.get(session.id)} now={now} />
+                <TaskEntry key={session.id} state={state} actions={actions} session={session} place={places.get(session.id)} now={now} />
               ))}
             </ul>
           ) : (
             <div className="focused-empty" role="status">
-              {list.length ? "All Slack sessions are archived." : "No Slack sessions yet."}
+              {list.length ? "All tasks are archived." : "No tasks yet."}
             </div>
           )}
         </main>

@@ -44,6 +44,7 @@ export interface SessionMeta {
   group?: string | null;
   automation?: string | null;
   agent?: string | null;
+  task?: { ask?: string; resumed?: boolean } | null;
   slackPlace?: string;
   morePlaces?: string[];
   priorityPressure?: string;
@@ -51,7 +52,7 @@ export interface SessionMeta {
   lastMessage?: string | null;
   freshContext?: string | null;
   needsYou?: { message: string; at: number } | null;
-  needsConnector?: { requestId: string; service: string; at?: number; outcome?: "connected" | "skipped" }[] | null;
+  needsConnector?: { requestId: string; service: string; reason?: string; at?: number; outcome?: "connected" | "skipped" }[] | null;
   background?: string[];
   answering?: MessageOrigin[];
   finishedAt?: number;
@@ -849,12 +850,21 @@ export interface ArtifactPatch {
   data?: Record<string, unknown>;
 }
 
+export interface TaskMark {
+  id: string;
+  title: string;
+  quote?: string;
+  from?: string;
+  failed?: boolean;
+  asks?: boolean;
+}
+
 export type AgentEvent =
-  | { type: "user_message"; text: string; attachments?: Attachment[]; steered?: boolean; at?: number; origin?: MessageOrigin }
+  | { type: "user_message"; text: string; attachments?: Attachment[]; steered?: boolean; at?: number; origin?: MessageOrigin; task?: TaskMark }
   | { type: "turn_started"; at?: number }
   | { type: "turn_completed"; status: string; at?: number }
   | { type: "assistant_delta"; itemId: string; text: string }
-  | { type: "assistant_message"; itemId: string; text: string; at?: number }
+  | { type: "assistant_message"; itemId: string; text: string; at?: number; task?: TaskMark }
   | { type: "reasoning_delta"; itemId: string; text: string }
   | { type: "reasoning"; itemId: string; text: string }
   | { type: "tool_started"; itemId: string; kind: string; title: string; detail: string; input?: unknown; agent?: string; parent?: string }
@@ -865,7 +875,7 @@ export type AgentEvent =
   | { type: "approval_request"; requestId: string; kind: string; title: string; detail: string; itemId?: string | null; at?: number; questions?: Question[] }
   | { type: "approval_resolved"; requestId: string; decision: Decision; at?: number; answers?: Record<string, string> }
   | { type: "error"; message: string }
-  | { type: "note"; text: string; session?: string; noted?: string; origin?: MessageOrigin; at?: number }
+  | { type: "note"; text: string; session?: string; noted?: string; origin?: MessageOrigin; at?: number; task?: TaskMark }
   | { type: "queued"; reason: string; text?: string; attachments?: Attachment[] }
   | { type: "connector_request"; requestId: string; service: string; reason: string; at?: number }
   | { type: "connector_resolved"; requestId: string; outcome: "connected" | "skipped"; at?: number }
@@ -927,8 +937,8 @@ export interface McpAuthState {
 }
 
 export type Item =
-  | { kind: "user"; key: string; text: string; attachments?: Attachment[]; steered?: boolean; at?: number; origin?: MessageOrigin }
-  | { kind: "assistant"; key: string; itemId: string; text: string; streaming: boolean; at?: number }
+  | { kind: "user"; key: string; text: string; attachments?: Attachment[]; steered?: boolean; at?: number; origin?: MessageOrigin; task?: TaskMark }
+  | { kind: "assistant"; key: string; itemId: string; text: string; streaming: boolean; at?: number; task?: TaskMark }
   | { kind: "reasoning"; key: string; itemId: string; text: string; streaming: boolean }
   | { kind: "turn"; key: string; start?: number; end?: number; status: string }
   | ToolItem
@@ -951,7 +961,7 @@ export type Item =
       answeredAt?: number;
     }
   | { kind: "error"; key: string; message: string }
-  | { kind: "note"; key: string; text: string; session?: string; origin?: MessageOrigin }
+  | { kind: "note"; key: string; text: string; session?: string; origin?: MessageOrigin; task?: TaskMark }
   | { kind: "queued"; key: string; reason: string }
   | { kind: "connector"; key: string; requestId: string; service: string; reason: string; outcome?: "connected" | "skipped" }
   | ({ kind: "design"; key: string; requestId: string; outcome?: "started" | "declined"; session?: string } & DesignBrief)

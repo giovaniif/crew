@@ -5,7 +5,8 @@ use std::time::Duration;
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};
 
-use crate::agents::application::agents::{call, conversations, host_name, start_chat};
+use crate::agents::application::agents::{call, conversations, host_name};
+use crate::agents::application::tasks::{open, New};
 use crate::agents::domain::agents::{Agent, LOCAL};
 use crate::agents::domain::inbox::{placed, plain, prompt, read, Choice, Ongoing, ONGOING_MAX, ONGOING_MS};
 use crate::app::App;
@@ -62,7 +63,12 @@ pub async fn receive(app: &Arc<App>, a: &Agent, text: &str, origin: &Value) -> R
             return Ok(sid);
         }
     }
-    start_chat(app, None, a, text, &Value::Null, &Value::Null, Some(origin)).await
+    start(app, a, text, origin)
+}
+
+fn start(app: &Arc<App>, a: &Agent, text: &str, origin: &Value) -> Result<String> {
+    let title = origin["placeLabel"].as_str().filter(|t| !t.is_empty()).unwrap_or("Slack");
+    open(app, a, New { title, text, files: &[], origin: Some(origin), task: Default::default() })
 }
 
 fn hold(app: &App, sid: &str, key: &str) -> bool {
@@ -186,7 +192,7 @@ pub async fn relocate_here(app: &Arc<App>, a: &Agent, msg: &Value) -> Result<(St
     let mine = conversations(app, a);
     let meta = mine.iter().find(|m| m.id == from).context("no such conversation")?;
     if !meta.more_places.iter().any(|k| k == key) {
-        bail!("Only a message Crew added to this conversation can move.");
+        bail!("Only a message Crew added to this task can move.");
     }
     if let Some(to) = to {
         let target = mine.iter().find(|m| m.id == to && m.id != from).context("no such conversation to move it to")?;
@@ -207,9 +213,9 @@ pub async fn relocate_here(app: &Arc<App>, a: &Agent, msg: &Value) -> Result<(St
             join(app, to, &text, &origin, true, "you moved it here").await?;
             to.to_string()
         }
-        None => start_chat(app, None, a, &text, &Value::Null, &Value::Null, Some(&origin)).await?,
+        None => start(app, a, &text, &origin)?,
     };
-    let what = if to.is_some() { "Moved to another conversation" } else { "Moved to its own conversation" };
+    let what = if to.is_some() { "Moved to another task" } else { "Moved to its own task" };
     app.emit(from, json!({ "type": "note", "text": format!("{what}: {}", crate::shared::text::line(&plain_of(&text, &origin), 120)), "session": sid }));
     Ok((sid, origin["placeLabel"].as_str().unwrap_or("").to_string()))
 }

@@ -178,6 +178,9 @@ impl App {
             s.meta.answers_later = false;
             let origins = std::mem::take(&mut s.meta.answering);
             self.store.meta(&s.meta);
+            if s.meta.task.is_some() {
+                self.agents.turn_ended(sid);
+            }
             crate::sessions::origins::Owed::of_turn(sid, origins, "completed", &s.events)
         };
         let _ = self.replies.send(owed);
@@ -248,15 +251,20 @@ impl App {
         taken
     }
 
-    pub fn take_place_turn(&self, sid: &str) -> Option<Value> {
+    pub fn claim_task_turn(&self, sid: &str, at_once: usize, pressure: Option<String>) -> Option<Value> {
         let mut map = self.sessions.lock().unwrap();
-        let session = map.get_mut(sid)?;
-        let meta = &mut session.meta;
-        if meta.status != "idle" || meta.pending.is_empty() {
+        let waiting = &map.get(sid)?.meta;
+        if !waiting.waits_in_line() {
             return None;
         }
+        let (mine, others): (Vec<_>, Vec<_>) = map.values().filter(|s| s.meta.works()).partition(|s| s.meta.agent == waiting.agent);
+        if !crate::agents::has_room(&waiting.pending[0], mine.len(), others.len(), at_once, pressure.is_some()) {
+            return None;
+        }
+        let meta = &mut map.get_mut(sid)?.meta;
         let item = meta.pending.remove(0);
         meta.status = "running".into();
+        meta.priority_pressure = pressure.or(meta.priority_pressure.take());
         self.store.meta(meta);
         self.broadcast(json!({ "op": "session", "session": meta }));
         Some(item)
@@ -370,11 +378,13 @@ impl App {
             agent: agent.map(str::to_string),
             slack_place: None,
             more_places: Vec::new(),
+            task: None,
             priority_pressure: None,
             slack_access: None,
             fresh_context: None,
             notes_changed: false,
             chat_style: false,
+            knows_tasks: false,
             last_message: None,
             needs_you: None,
             needs_connector: None,
@@ -482,17 +492,29 @@ impl App {
         }
         let mut busy_folders: HashSet<_> = map
             .values()
-            .filter(|s| matches!(s.meta.status.as_str(), "running" | "needs_approval" | "queued") && !crate::design::is_design(&s.meta))
+            .filter(|s| {
+                matches!(s.meta.status.as_str(), "running" | "needs_approval" | "queued") && s.meta.task.is_none() && !crate::design::is_design(&s.meta)
+            })
             .map(|s| same_folder_key(&s.meta.cwd))
             .collect();
+        let mut working: HashMap<String, usize> = HashMap::new();
+        for agent in map.values().filter(|s| s.meta.works()).filter_map(|s| s.meta.agent.clone()) {
+            *working.entry(agent).or_default() += 1;
+        }
         let mut due = Vec::new();
-        for s in map.values_mut() {
-            if !is_due(s) || !busy_folders.insert(same_folder_key(&s.meta.cwd)) {
+        for s in map.values_mut().filter(|s| is_due(s)) {
+            if let Some(agent) = s.meta.agent.clone().filter(|_| s.meta.task.is_some()) {
+                let running = working.entry(agent).or_default();
+                if *running >= crate::agents::at_once() {
+                    continue;
+                }
+                *running += 1;
+            } else if !busy_folders.insert(same_folder_key(&s.meta.cwd)) {
                 continue;
             }
             s.meta.claude_resume_at = None;
             s.meta.claude_resume_hold = None;
-            if let Some(last) = s.events.iter().rev().find(|e| e["type"] == "user_message") {
+            if let Some(last) = s.events.iter().rev().find(|e| e["type"] == "user_message" && e["task"].is_null()) {
                 s.meta.status = "running".into();
                 due.push((s.meta.id.clone(), last.clone()));
             }
@@ -634,7 +656,7 @@ impl App {
                 }
                 s.meta.turn_ended_at = Some(s.meta.updated_at);
                 s.meta.last_turn = turn_end.clone();
-                s.meta.answers_later = later && !s.meta.answering.is_empty();
+                s.meta.answers_later = later && (s.meta.task.is_some() || !s.meta.answering.is_empty());
                 if !s.meta.answers_later && !s.meta.answering.is_empty() {
                     let origins = std::mem::take(&mut s.meta.answering);
                     let status = turn_end.clone().unwrap_or_else(|| "completed".into());
@@ -678,9 +700,9 @@ impl App {
                     self.name_later(sid);
                 }
             }
-            if s.meta.pending.is_empty() {
+            if s.meta.pending.is_empty() || (turn_completed && s.meta.task.is_some()) {
                 None
-            } else if completed || (s.meta.slack_place.is_some() && turn_end.as_deref() == Some("failed")) {
+            } else if completed {
                 Some(Delivery::NextTurn)
             } else if step && s.meta.takes_steering() && s.meta.pending.iter().any(|p| s.meta.joins_running_turn(p)) {
                 Some(Delivery::Steer)
@@ -726,6 +748,9 @@ impl App {
             let mut map = self.sessions.lock().unwrap();
             for mut l in loaded {
                 l.meta.background.clear();
+                if l.meta.agent.is_some() && l.meta.slack_place.is_some() && l.meta.task.is_none() {
+                    l.meta.task = Some(crate::sessions::Task::default());
+                }
                 l.meta.waiting = crate::sessions::approvals::rebuild(&l.meta.status, std::mem::take(&mut l.meta.waiting), &l.events);
                 if l.meta.status == "queued" {
                     if l.meta.priority_slack_place() {
@@ -767,10 +792,28 @@ impl App {
             self.emit(&sid, event);
         }
         for sid in interrupted {
+            if self.pauses_for_restart(&sid) {
+                continue;
+            }
             self.emit(&sid, json!({ "type": "error", "message": "yardd restarted during this turn." }));
             self.emit(&sid, json!({ "type": "turn_completed", "status": "failed" }));
         }
         priority
+    }
+
+    fn pauses_for_restart(&self, sid: &str) -> bool {
+        let answering = {
+            let mut map = self.sessions.lock().unwrap();
+            let Some(meta) = map.get_mut(sid).map(|s| &mut s.meta) else { return false };
+            let guest = meta.answering.iter().any(crate::sessions::origins::slack_guest);
+            if guest || meta.task.as_ref().is_none_or(|t| t.resumed) {
+                return false;
+            }
+            std::mem::take(&mut meta.answering)
+        };
+        self.emit(sid, json!({ "type": "turn_completed", "status": "interrupted", "restarted": true }));
+        self.update_meta(sid, |m| m.answering = answering);
+        true
     }
 
     pub fn remove_session(&self, sid: &str) -> bool {

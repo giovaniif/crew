@@ -1,4 +1,5 @@
 export {
+  appendToComposer,
   draftOf,
   fenceSegments,
   keepDraft,

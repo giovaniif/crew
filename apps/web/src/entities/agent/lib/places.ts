@@ -1,6 +1,7 @@
 import { sessionPlace } from "@/entities/slack/@x/agent";
 import { type Agent, hostOf, type SessionMeta, type SlackView } from "@/shared/api";
-import { agentHost } from "./agents";
+import { agentHost } from "./identity";
+import { isTaskOf } from "./tasks";
 
 export interface SlackSessions {
   slack: SlackView | null;
@@ -21,6 +22,5 @@ export function activePlaces(state: SlackSessions, agent: Agent) {
     .map((place) => ({ ...place, at: Math.max(...(state.slack?.places ?? []).filter((p) => p.sessionId === place.sessionId).map((p) => p.at)) }));
 }
 
-export function hasSlackSessions(state: SlackSessions, agent: Agent): boolean {
-  return state.slack?.agentApps?.[agent.id]?.step === "ready" || !!state.slack?.places?.some((place) => place.agentId === agent.id);
-}
+export const hasTasks = (state: SlackSessions, agent: Agent): boolean =>
+  Object.values(state.sessions).some((s) => isTaskOf(s, agent)) || activePlaces(state, agent).length > 0;

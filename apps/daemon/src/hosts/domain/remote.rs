@@ -99,6 +99,9 @@ pub fn rewrite_session(host: &str, s: &mut Value) {
 }
 
 pub fn rewrite_event(host: &str, ev: &mut Value) {
+    if ev["task"].is_object() {
+        prefix(host, &mut ev["task"], "id");
+    }
     if ev["type"] == "note" {
         prefix(host, ev, "session");
     } else if ev["type"] == "artifact" {

@@ -61,6 +61,7 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
           ...(ev.at != null ? { at: ev.at } : {}),
           ...(ev.steered ? { steered: true } : {}),
           ...(ev.origin && ev.origin.kind !== "user" ? { origin: ev.origin } : {}),
+          ...(ev.task ? { task: ev.task } : {}),
         },
       ];
     case "reasoning_delta":
@@ -83,7 +84,19 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
     }
     case "assistant_message": {
       const i = inTurn(items, (it) => it.kind === "assistant" && it.itemId === ev.itemId);
-      if (i < 0) return [...items, { kind: "assistant", key, itemId: ev.itemId, text: ev.text, streaming: false, ...(ev.at != null ? { at: ev.at } : {}) }];
+      if (i < 0)
+        return [
+          ...items,
+          {
+            kind: "assistant",
+            key,
+            itemId: ev.itemId,
+            text: ev.text,
+            streaming: false,
+            ...(ev.at != null ? { at: ev.at } : {}),
+            ...(ev.task ? { task: ev.task } : {}),
+          },
+        ];
       const next = items.slice();
       next[i] = { ...(next[i] as Extract<Item, { kind: "assistant" }>), text: ev.text, streaming: false, ...(ev.at != null ? { at: ev.at } : {}) };
       return next;
@@ -207,7 +220,14 @@ export function applyEvent(items: Item[], ev: AgentEvent, seq: number): Item[] {
     case "note":
       return [
         ...items,
-        { kind: "note", key, text: ev.text, ...(ev.session ? { session: ev.session } : {}), ...(ev.noted && ev.origin ? { origin: ev.origin } : {}) },
+        {
+          kind: "note",
+          key,
+          text: ev.text,
+          ...(ev.session ? { session: ev.session } : {}),
+          ...(ev.noted && ev.origin ? { origin: ev.origin } : {}),
+          ...(ev.task ? { task: ev.task } : {}),
+        },
       ];
     case "queued":
       return [...items, { kind: "queued", key, reason: ev.reason }];

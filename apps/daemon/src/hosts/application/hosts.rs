@@ -75,6 +75,7 @@ pub async fn run(app: Arc<App>, mut restored_priority: Vec<String>) {
             swap_injected: injected.swap_used.is_some() || injected.swap_total.is_some(),
         };
         let guarded = crate::hosts::application::guard::sample(&app, &sys, &readings, &injected);
+        crate::agents::pump(&app, None);
         for sid in restored_priority.drain(..) {
             let app = app.clone();
             tokio::spawn(async move { crate::sessions::start_queued(&app, &sid).await });

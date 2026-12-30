@@ -364,7 +364,7 @@ async function handle(msg) {
 }
 
 const AGENT_MARK = "\nThe user's message:\n";
-const typed = (text) => (text.includes(AGENT_MARK) ? text.slice(text.lastIndexOf(AGENT_MARK) + AGENT_MARK.length) : text);
+const typed = (text) => (text.includes(AGENT_MARK) ? text.slice(text.lastIndexOf(AGENT_MARK) + AGENT_MARK.length) : text).replace(/^<tasks>\n[\s\S]*?<\/tasks>\n/, "");
 
 async function runTurn(threadId, cwd, turn, text) {
   const behaviorText = typed(text);

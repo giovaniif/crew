@@ -1,6 +1,8 @@
 import { ENGINE_NAME } from "@/entities/engine/@x/agent";
 import { isSlack, slackFrom } from "@/entities/slack/@x/agent";
 import type { Agent, AgentPresetColor, HostEntry, MessageOrigin, Models, SessionMeta } from "@/shared/api";
+import { agentHost, bareId } from "./identity";
+import { isTaskOf, needsOwner, type OpenTask, openTasks, TASK_LABEL, taskTitle } from "./tasks";
 
 export const AGENT_COLORS: AgentPresetColor[] = ["blue", "green", "amber", "rose", "violet", "teal", "orange", "slate"];
 export const AGENT_NAME_MAX = 40;
@@ -80,11 +82,7 @@ export function leadingMention(text: string, agents: Agent[]): { agent: Agent; r
   return agent ? { agent, rest: text.slice(m[0].length).trim() } : null;
 }
 
-export const agentHost = (agent: Pick<Agent, "host">): string => agent.host || "local";
-
 export const onHost = <A extends Pick<Agent, "host">>(agents: A[], host: string): A[] => agents.filter((a) => agentHost(a) === host);
-
-const bareId = (id: string) => id.slice(id.indexOf("~") + 1);
 
 export function relocated(agents: Pick<Agent, "id">[], id: string): string | null {
   if (agents.some((a) => a.id === id)) return id;
@@ -101,17 +99,19 @@ export function keptNote(agent: Pick<Agent, "id" | "host" | "name" | "handOverEr
   return `${agent.name} still lives on this Mac because ${h.name} runs an older Crew. Use Update Crew on ${h.name}'s card in Hosts so it lives there and answers from any Mac.`;
 }
 
-export function agentOf<A extends Pick<Agent, "id" | "chat" | "previous">>(
+export function agentOf<A extends Pick<Agent, "id" | "chat" | "previous" | "host">>(
   agents: A[],
-  s: Pick<SessionMeta, "id" | "agent" | "host"> | undefined,
+  s: Pick<SessionMeta, "id" | "agent" | "host" | "task"> | undefined,
 ): A | undefined {
   if (!s) return undefined;
-  if (s.host && s.host !== "local") return agents.find((a) => a.chat === s.id || a.previous?.includes(s.id));
+  if (s.host && s.host !== "local") return agents.find((a) => a.chat === s.id || a.previous?.includes(s.id) || isTaskOf(s, a));
   return s.agent ? agents.find((a) => a.id === s.agent) : undefined;
 }
 
-export const isAgentConversation = (s: Pick<SessionMeta, "id" | "agent" | "host">, agents: Pick<Agent, "id" | "chat" | "previous">[]): boolean =>
-  !!agentOf(agents, s);
+export const isAgentConversation = (
+  s: Pick<SessionMeta, "id" | "agent" | "host" | "task">,
+  agents: Pick<Agent, "id" | "chat" | "previous" | "host">[],
+): boolean => !!agentOf(agents, s);
 
 export const isEarlierConversation = (agent: Agent, sessionId: string): boolean => agent.chat !== sessionId && !!agent.previous?.includes(sessionId);
 
@@ -151,11 +151,15 @@ export function agentStatus(
 ): { tone: AgentTone; text: string; sessionId: string | null } {
   const chat = conversationOf(agent, sessions);
   if (offline) return { tone: "offline", text: `${offline} is offline`, sessionId: chat?.id ?? null };
-  if (!chat) return { tone: "quiet", text: "No messages yet", sessionId: null };
-  const at = { sessionId: chat.id };
-  if (chat.status === "needs_approval") return { tone: "approval", text: "Needs approval", ...at };
+  const tasks = openTasks(agent, sessions);
+  const asking = tasks.find((t) => needsOwner(t.state));
+  const at = { sessionId: chat?.id ?? null };
+  if (chat?.status === "needs_approval") return { tone: "approval", text: "Needs approval", ...at };
+  if (asking) return { tone: "approval", text: `${TASK_LABEL[asking.state]} · ${taskTitle(asking.session)}`, ...at };
+  if (!chat) return tasks.length ? { tone: "live", text: workingOn(tasks), ...at } : { tone: "quiet", text: "No messages yet", ...at };
   if (chat.needsYou) return { tone: "needsYou", text: `Needs you · ${oneLine(chat.needsYou.message)}`, ...at };
   if (chat.status === "running") return { tone: "live", text: "Working…", ...at };
+  if (tasks.length) return { tone: "live", text: workingOn(tasks), ...at };
   if (chat.status === "queued") return { tone: "approval", text: "Waiting for room on the host", ...at };
   const when = ago(now - (chat.turnEndedAt ?? chat.updatedAt));
   if (chat.lastTurn === "failed") return { tone: "bad", text: `Failed ${when}`, ...at };
@@ -180,6 +184,8 @@ export function agentsAttention(
   if (failedUnseen) return "failed";
   return null;
 }
+
+const workingOn = (tasks: OpenTask[]) => (tasks.length === 1 ? `Working on ${taskTitle(tasks[0].session)}` : `Working on ${tasks.length} tasks`);
 
 const oneLine = (text: string) => text.split(/\s+/).filter(Boolean).join(" ");
 

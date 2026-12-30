@@ -114,6 +114,43 @@ yv drive agents --viewport desktop --steps '[{"click":"role:button:Edit: TEST-Re
 yv drive agents --viewport mobile --steps '[{"click":"role:button:Edit: TEST-Reviewer"},{"expect":"role:group:Colour"},{"eval":"(() => { const xs = (sel) => [...document.querySelectorAll(sel)].map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.left + r.width / 2); }); const d = document.querySelector(\".agent-swatch-dot\").getBoundingClientRect(); return JSON.stringify(xs(\".agent-face-option\")) === JSON.stringify(xs(\".agent-swatch\")) && d.width === d.height && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"form"}]'
 ```
 
+### several-tasks-in-one-chat
+
+Viewports: both
+Things sent to a mate one after another run at the same time as tasks of its
+one chat. A row above the message box lists each open one: working, waiting
+in line (three work at once) or waiting for you, with Stop. A task's approval
+shows in the chat, and its result comes back there under the request it
+answers. Tasks never show in the sidebar's sessions.
+
+```sh
+yv api '{"op":"agent.save","agent":{"name":"TEST-Many","engine":"codex","model":"fake-fast","effort":"low","color":"teal","about":"TEST-does several things at once"}}' --wait '{"op":"agent.saved"}' --save many=agent.id
+yv api '{"op":"agent.ask","agentId":"{{many}}","text":"TEST-hello"}' --wait '{"op":"event","event":{"type":"turn_completed"}}' --save many_chat=sessionId
+task() { yv api "$(jq -nc --arg sid "$(v many_chat)" --arg title "$1" --arg what "$2" --arg request "$3" '{op:"session.send",sessionId:$sid,text:($request + " [[tool start_task " + ({title:$title,instructions:$what,request:$request} | tojson) + "]]")}')" --wait '{"op":"event","sessionId":"{{many_chat}}","event":{"type":"turn_completed"}}'; }
+for vp in desktop mobile; do
+  task "TEST-Check disks $vp" "TEST-all disks are fine" "TEST-check the disks $vp"
+  task "TEST-Restart proxy $vp" "TEST-restart [cmd]" "TEST-restart the proxy $vp"
+  for n in 1 2 3; do task "TEST-Copy $n $vp" "TEST-copy [slow]" "TEST-copy $n $vp"; done
+  task "TEST-Last $vp" "TEST-last" "TEST-the last one $vp"
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Many\"] .agent-message"},{"expect":{"css":".task-result","hasText":"Echo: TEST-all disks are fine"}},{"expect":{"css":".task-result .task-ref","hasText":"TEST-check the disks '$vp'"}},{"expect":"css:.mate-task","count":3},{"expect":{"css":".mate-task","nth":0},"text":"Needs approval"},{"click":"role:button:2 more"},{"expect":"css:.mate-task","count":5},{"expect":{"css":".mate-task","hasText":"TEST-Copy 3 '$vp'"},"text":"Working"},{"expect":{"css":".mate-task","hasText":"TEST-Last '$vp'"},"text":"Waiting in line"},{"expect":{"css":"#sidebar .session-row","hasText":"TEST-Copy"},"count":0},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"tasks"},{"click":"role:button:Allow once"},{"expect":{"css":".task-result","hasText":"TEST-restart the proxy '$vp'"}},{"expect":"css:.approval","count":0},{"click":"role:button:Stop: TEST-Copy 1 '$vp'"},{"expect":{"css":".note","hasText":"Stopped: TEST-Copy 1 '$vp'"}},{"expect":{"css":".task-result","hasText":"Echo: TEST-last"}},{"shot":"results"},{"click":"role:button:Stop: TEST-Copy 2 '$vp'"},{"click":"role:button:Stop: TEST-Copy 3 '$vp'"},{"expect":"css:.mate-tasks","count":0}]'
+done
+```
+
+### reply-to-one-of-its-tasks
+
+Viewports: both
+Reply under a result goes to that task, not to the chat: the message shows in
+the chat with the task it is for, and so does the answer. A tap on what a
+result quotes opens the task's own page, with its steps and a way back.
+Needs `several-tasks-in-one-chat`.
+
+```sh
+for vp in desktop mobile; do
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Many\"] .agent-message"},{"click":"role:button:Reply to TEST-Check disks '$vp'"},{"expect":"css:.replying-to","text":"TEST-check the disks '$vp'"},{"click":"role:button:Cancel reply"},{"expect":"css:.replying-to","count":0},{"click":"role:button:Reply to TEST-Check disks '$vp'"},{"fill":"label:Message","value":"TEST-only the big one '$vp'"},{"shot":"replying"},{"press":"Enter"},{"expect":"css:.replying-to","count":0},{"expect":{"css":".user-message","hasText":"TEST-only the big one '$vp'"},"text":"TEST-Check disks '$vp'"},{"expect":{"css":".task-result","hasText":"Echo: TEST-only the big one '$vp'"}},{"shot":"answered"},{"click":{"css":".user-message .task-ref","hasText":"TEST-Check disks '$vp'"}},{"expect":"css:.agent-earlier","text":"TEST-Check disks '$vp'"},{"expect":"css:.thread","text":"Echo: TEST-all disks are fine"},{"shot":"task"},{"click":"role:button:Back to TEST-Many"},{"expect":{"css":".task-result","hasText":"Echo: TEST-only the big one '$vp'"}}]'
+done
+yv api '{"op":"agent.delete","id":"{{many}}"}'
+```
+
 ### at-mention-from-new-session-goes-to-the-agents-conversation
 
 `@` offers the agents, filtered by what follows; Enter picks one. A message
@@ -579,10 +616,9 @@ for color in green blue amber rose violet teal orange slate; do
 done
 ```
 
-Slack DMs and channel threads open from **Slack places** on the agent’s page.
-Each row has its own session and last activity. A pending Slack access request
-marks the place as needing approval. The Slack map exercises the list and its
-approval card at both viewports in `allow-from-an-agents-app` and follows the
+Slack DMs and channel threads are tasks of the mate. A pending Slack access
+request shows on the mate’s page with its approval card. The Slack map
+exercises it at both viewports in `allow-from-an-agents-app` and follows the
 Slack-origin badge in `answer-in-the-slack-thread`.
 
 ### matching-custom-colours

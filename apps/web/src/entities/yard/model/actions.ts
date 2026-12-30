@@ -58,6 +58,7 @@ export type FileRead = { name: string; path: string; data: Uint8Array } | { erro
 
 export interface Actions {
   moveSlackMessage(agentId: string, sessionId: string, key: string, to?: string): Promise<{ error?: string }>;
+  replyTask(sessionId: string, text: string, attachments?: string[]): Promise<{ error?: string }>;
   askAgent(agentId: string, text: string, attachments?: string[]): Promise<{ sessionId?: string; error?: string }>;
   saveAgent(agent: Partial<Agent>): Promise<{ agent?: Agent; error?: string }>;
   deleteAgent(id: string): Promise<{ error?: string }>;

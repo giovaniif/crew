@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { agentHost, hasSlackSessions } from "@/entities/agent";
+import { agentHost, hasTasks } from "@/entities/agent";
 import { type Actions, hostName, hostOnline, type State } from "@/entities/yard";
 import { AgentAbout, AgentFaceButton, AgentName } from "@/features/edit-agent";
 import { SlackSetup } from "@/features/slack-setup";
@@ -47,14 +47,9 @@ export function AgentBar({
       )}
       <span className="spacer" />
       {children}
-      {hasSlackSessions(state, agent) && (
-        <button
-          type="button"
-          className="btn-text agent-sessions-button"
-          aria-label="Slack sessions"
-          onClick={() => actions.go({ page: "agentSessions", id: agent.id })}
-        >
-          <span className="agent-slack-label">Slack </span>sessions
+      {hasTasks(state, agent) && (
+        <button type="button" className="btn-text" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
+          Tasks
         </button>
       )}
       <button

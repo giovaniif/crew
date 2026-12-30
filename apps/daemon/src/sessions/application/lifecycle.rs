@@ -77,8 +77,7 @@ pub async fn create_session(
         let exclusive = !agent.is_some_and(|a| Path::new(cwd).starts_with(crate::agents::home(a)));
         (app.insert_session(engine, model, effort, cwd, &title, None, exclusive, account, automation, agent)?, None)
     };
-    let place = origin.and_then(crate::sessions::domain::origins::slack_place);
-    if let Some(agent) = agent.filter(|_| place.is_none()) {
+    if let Some(agent) = agent {
         crate::agents::set_chat(app, agent, &sid);
     }
     if let Some(script) = setup {
@@ -94,10 +93,6 @@ pub async fn create_session(
             m.parent = Some(parent.id.clone());
             m.kind = Some("linked".into());
             m.group = parent.group.clone();
-        }
-        m.slack_place = place.map(str::to_string);
-        if place.is_some() {
-            m.title_source = Some("user".into());
         }
         m.service_tier = service_tier.map(str::to_string);
         if let Some(source) = handoff {

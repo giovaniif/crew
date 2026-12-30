@@ -28,7 +28,7 @@ export function JoinedLine({
   };
   return (
     <div className="joined-line">
-      <span>Added to this conversation: {why}</span>
+      <span>Added to this task: {why}</span>
       <button
         ref={anchor}
         type="button"
@@ -52,7 +52,7 @@ export function JoinedLine({
           </div>
           <div className="choice-menu" role="menu" aria-label="Move this message">
             <button type="button" className="picker-item" role="menuitem" onClick={() => move()}>
-              <span>To its own conversation</span>
+              <span>To its own task</span>
             </button>
             {targets.map((place) => (
               <button key={place.key} type="button" className="picker-item" role="menuitem" onClick={() => move(place.sessionId)}>

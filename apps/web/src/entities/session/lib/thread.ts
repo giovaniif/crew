@@ -12,6 +12,8 @@ export type Row =
   | { type: "widget"; key: string; tool: ToolItem }
   | { type: "stopped"; key: string; ms: number | null };
 
+const ofTask = (it: Item) => (it.kind === "user" || it.kind === "assistant" || it.kind === "note") && !!it.task;
+
 const isWork = (it: Item): it is WorkItem => it.kind === "tool" || it.kind === "reasoning";
 const isActivity = (it: Item): it is ActivityItem => isWork(it) || it.kind === "diff";
 const failedTool = (it: ToolItem): boolean => it.state === "failed" || !!it.steps?.some(failedTool);
@@ -67,7 +69,7 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
   const rows: Row[] = [];
   const turns: Item[][] = [[]];
   for (const it of items) {
-    if (it.kind === "user") turns.push([it]);
+    if (it.kind === "user" && !it.task) turns.push([it]);
     else turns[turns.length - 1].push(it);
   }
   let lastMarker: Extract<Item, { kind: "turn" }> | undefined;
@@ -99,8 +101,13 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
       !live && marker && cut === undefined && marker.status === "interrupted" ? [{ type: "stopped", key: `stopped-${marker.key}`, ms }] : [];
     if (mate) {
       const activity = body.filter(isActivity);
-      const visible = body.filter((it) => !isActivity(it) || (it.kind === "tool" && it.app));
-      rows.push(...group(visible, false).filter((row) => row.type !== "work"), ...stoppedMark());
+      const upTo = live ? body.length : body.findLastIndex((it) => !ofTask(it)) + 1;
+      const visible = (list: Item[]) =>
+        group(
+          list.filter((it) => !isActivity(it) || (it.kind === "tool" && it.app)),
+          false,
+        ).filter((row) => row.type !== "work");
+      rows.push(...visible(body.slice(0, upTo)), ...stoppedMark());
       const first = activity[0];
       if (first)
         rows.push({
@@ -111,6 +118,7 @@ export function layout(items: Item[], running: boolean, mate = false): Row[] {
           live,
           ms,
         });
+      rows.push(...visible(body.slice(upTo)));
       return;
     }
     if (live || !body.some(isWork)) {
@@ -379,6 +387,10 @@ export function handoffLinks(items: Item[], meta: SessionMeta, sessions: Record<
   let next = 0;
   for (const it of items) {
     if (it.kind !== "note") continue;
+    if (it.task) {
+      if (sessions[it.task.id]) links[it.key] = it.task.id;
+      continue;
+    }
     if (it.text.startsWith("Handed off to ")) {
       const child = it.session ? sessions[it.session] : children[next];
       next++;

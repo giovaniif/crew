@@ -1942,6 +1942,75 @@ async fn a_person_who_mentions_a_mate_always_gets_an_answer_and_never_waits_behi
     c.wait_turn_done(&own, 0).await;
 }
 
+async fn in_chat(c: &mut Client, chat: &str, what: &str, pred: impl Fn(&Value) -> bool) -> Value {
+    c.wait_for(what, |m| is_event(m, chat) && m["event"]["task"].is_object() && pred(&m["event"])).await["event"].clone()
+}
+
+#[tokio::test]
+async fn the_one_chat_shows_what_people_asked_and_only_the_alerts_that_need_the_owner() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-one-chat");
+    let window = WINDOW_MS.to_string();
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_SLACK_WATCH_MS", &window)]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = watching_reviewer(&mut c).await;
+    let key = |ts: &str| format!("T0TEST/C0INCIDENT/{ts}");
+
+    let quiet = fake.say(alert("BDATADOG", "Datadog", "TEST-cpu is high", "x"));
+    let sid = place_of(&mut c, &id, &key(&quiet)).await;
+    c.wait_turn_done(&sid, 0).await;
+    fake.wait("the triage in the alert's thread", |s| FakeSlack::posts(s, &quiet).len() == 1).await;
+
+    fake.say(json!({ "app": "agent", "channel": "C0INCIDENT", "user": "UOWNER", "text": "<@UAGENT> TEST-is it down?" }));
+    let chat = chat_of(&mut c, &id).await;
+    let answered = in_chat(&mut c, &chat, "the person's answer", |e| e["type"] == "assistant_message").await;
+    assert_eq!(
+        (answered["task"]["from"].as_str(), answered["task"]["quote"].as_str()),
+        (Some("TEST-Owner in #incidents"), Some("TEST-is it down?")),
+        "{answered}"
+    );
+
+    let asks = format!("[[tool notify_owner {}]]", json!({ "message": "TEST-approve the rollback" }));
+    let loud = fake.say(alert("BDATADOG", "Datadog", "TEST-api is down", &asks));
+    let sid = place_of(&mut c, &id, &key(&loud)).await;
+    let ask = in_chat(&mut c, &chat, "what the owner has to do", |e| e["task"]["asks"] == true).await;
+    assert_eq!(
+        (ask["text"].as_str(), ask["task"]["id"].as_str(), ask["task"]["from"].as_str()),
+        (Some("TEST-approve the rollback"), Some(sid.as_str()), Some("#incidents"))
+    );
+    c.wait_for("the mate marked", |m| m["op"] == "session" && m["session"]["id"] == chat.as_str() && m["session"]["needsYou"].is_object()).await;
+    let shown = c.wait_for("the notification opens the chat", |m| m["op"] == "notify").await;
+    assert_eq!(shown["sessionId"], chat.as_str());
+    c.wait_turn_done(&sid, 0).await;
+
+    for n in 1..=2 {
+        let ts = fake.say(alert("BDATADOG", "Datadog", &format!("TEST-broken {n}"), "[fail]"));
+        let sid = place_of(&mut c, &id, &key(&ts)).await;
+        c.wait_turn_done(&sid, 0).await;
+    }
+    in_chat(&mut c, &chat, "that alerts are not being handled", |e| e["task"]["failed"] == true).await;
+    c.drain_for(Duration::from_millis(400)).await;
+    let told: Vec<Value> = c.events(&chat).into_iter().filter(|e| e["task"].is_object()).collect();
+    assert_eq!(told.len(), 3, "one answer, one call for the owner, one failure: {told:#?}");
+}
+
+#[tokio::test]
+async fn a_task_asked_for_in_the_owners_dm_answers_there_too() {
+    let fake = FakeSlack::start();
+    let sb = Sandbox::new("slack-dm-task");
+    let d = sb.start_with(&[("YARD_SLACK_API", &fake.api()), ("YARD_ALLOW_ORIGIN", ORIGIN)]);
+    let mut c = d.client().await;
+    ready(&mut c).await;
+    let id = reviewer(&mut c).await;
+    agent_app(&mut c, d.port, &id).await;
+    let start = format!("[[tool start_task {}]]", json!({ "title": "TEST-dig", "instructions": "TEST-the result", "request": "dig" }));
+    fake.say(json!({ "app": "agent", "channel": "D0OWNER", "channel_type": "im", "user": "UOWNER", "text": start }));
+    let chat = chat_of(&mut c, &id).await;
+    in_chat(&mut c, &chat, "the result in the chat", |e| e["text"] == "Echo: TEST-the result").await;
+    fake.wait("the result in the DM", |s| FakeSlack::owner_dm_posts(s).contains(&"Echo: TEST-the result")).await;
+}
+
 #[tokio::test]
 async fn a_message_put_in_the_wrong_conversation_can_move() {
     let fake = FakeSlack::start();
