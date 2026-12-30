@@ -97,6 +97,7 @@ final class AppModel {
     @ObservationIgnored private var firstConnect: Task<Void, Never>?
     @ObservationIgnored var active = true
     @ObservationIgnored private var leftAt: Date?
+    @ObservationIgnored private var network: NetworkWatch?
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         demo = arguments.contains("-demo")
@@ -106,6 +107,10 @@ final class AppModel {
             startDemo()
         } else {
             Self.migrateLocalAlerts(.standard)
+            network = NetworkWatch { [weak self] in
+                guard let self, self.active else { return }
+                self.yard?.networkChanged()
+            }
             if let saved = UserDefaults.standard.string(forKey: "selectedHost"), let url = HostAddress.parse(saved) {
                 open(url, saving: false)
             }

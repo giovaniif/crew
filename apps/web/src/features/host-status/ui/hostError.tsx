@@ -36,5 +36,9 @@ export function explainHostError(entry: HostEntry): { title: string; hint?: Reac
     if (/timed out|No route to host|Network is unreachable/i.test(err) && !/os error/i.test(err))
       return { title: `Can't reach ${machine}.`, hint: "Is it on, and on the same network or tailnet?" };
   }
+  if (entry.kind === "direct" && err) {
+    const address = (entry.url ?? "").replace(/^\w+:\/\//, "").replace(/\/.*$/, "");
+    return { title: `Can't reach Crew at ${address}.`, hint: "Is it on, and on the same network or tailnet?" };
+  }
   return { title: err || "Not connected." };
 }

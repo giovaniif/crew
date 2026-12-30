@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { type Actions, accountsOn, hostName, hostOnline, type State } from "@/entities/yard";
-import { explainHostError, HOST_STATE_LABEL, hostState } from "@/features/host-status";
+import { explainHostError, HOST_STATE_LABEL, hostState, routeLabel } from "@/features/host-status";
 import { type Engine, hostOf } from "@/shared/api";
 import { gb, pct } from "@/shared/lib";
 import { Cloud } from "@/shared/ui";
@@ -136,7 +136,7 @@ export function HostInspector({
             <dl className="host-system">
               <div>
                 <dt>Connection</dt>
-                <dd>{entry ? entry.destination || entry.url : "This machine"}</dd>
+                <dd>{entry ? [entry.destination || entry.url, routeLabel(entry)].filter(Boolean).join(" · ") : "This machine"}</dd>
               </div>
               <div>
                 <dt>Session capacity</dt>

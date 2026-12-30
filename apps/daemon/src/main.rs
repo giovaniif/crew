@@ -192,7 +192,7 @@ async fn main() -> anyhow::Result<()> {
     let mut servers = tokio::task::JoinSet::new();
     for listener in listeners {
         let router = router.clone();
-        servers.spawn(async move { axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>()).await });
+        servers.spawn(async move { axum::serve(listener, router.into_make_service_with_connect_info::<std::net::SocketAddr>()).tcp_nodelay(true).await });
     }
     if let Some(done) = servers.join_next().await {
         done??;

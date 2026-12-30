@@ -4,9 +4,8 @@ import Foundation
 protocol YardTransport: AnyObject {
     var onMessage: ((JSON) -> Void)? { get set }
     var onClosed: ((String?) -> Void)? { get set }
-    var onOpen: (() -> Void)? { get set }
     func start()
-    func probe()
+    func probe(within seconds: Double)
     func stop()
     func finish(with message: JSON)
     func send(_ msg: JSON)
@@ -14,14 +13,14 @@ protocol YardTransport: AnyObject {
 
 extension YardTransport {
     func finish(with message: JSON) { send(message); stop() }
-    func probe() {}
+    func probe(within seconds: Double) {}
+    func probe() { probe(within: 5) }
 }
 
 @MainActor
 final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDelegate {
     var onMessage: ((JSON) -> Void)?
     var onClosed: ((String?) -> Void)?
-    var onOpen: (() -> Void)?
     var onSignIn: ((Bool) -> Void)?
 
     private let host: URL
@@ -32,14 +31,17 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
     private var generation = 0
     private var probeDeadline: Task<Void, Never>?
     private var probeID = 0
+    private var probeSeconds = 0.0
 
-    func probe() {
-        guard let task, probeDeadline == nil else { return }
+    func probe(within seconds: Double) {
+        guard let task, probeDeadline == nil || seconds < probeSeconds else { return }
+        probeDeadline?.cancel()
+        probeSeconds = seconds
         let gen = generation
         probeID += 1
         let id = probeID
         probeDeadline = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(5))
+            try? await Task.sleep(for: .seconds(seconds))
             guard !Task.isCancelled else { return }
             self?.closed("The host stopped responding.", gen)
         }
@@ -213,7 +215,6 @@ final class WebSocketTransport: NSObject, YardTransport, URLSessionWebSocketDele
             let gen = generation
             if let response = webSocketTask.response as? HTTPURLResponse { HostLogin.renew(from: response, for: host) }
             onSignIn?(false)
-            onOpen?()
             pinger = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(20))

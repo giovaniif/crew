@@ -1,5 +1,5 @@
 import { hostName, type State } from "@/entities/yard";
-import { HOST_STATE_LABEL, hostState } from "@/features/host-status";
+import { HOST_STATE_LABEL, hostState, routeLabel } from "@/features/host-status";
 import { gb, pct } from "@/shared/lib";
 import { CHEVRON_RIGHT, Cloud, Icon } from "@/shared/ui";
 
@@ -7,6 +7,7 @@ export function HostSummary({ state, id, selected, onSelect }: { state: State; i
   const status = hostState(state, id);
   const h = status === "down" || status === "connecting" ? undefined : state.host[id];
   const entry = state.hosts.find((h) => h.id === id);
+  const route = entry && routeLabel(entry);
   const where = entry ? (entry.kind === "ssh" ? entry.destination : entry.url) : "This machine";
   return (
     <button type="button" className="btn-quiet host-summary" aria-label={`Select ${hostName(state, id)}`} aria-pressed={selected} onClick={onSelect}>
@@ -17,7 +18,10 @@ export function HostSummary({ state, id, selected, onSelect }: { state: State; i
           {entry && <Cloud size={13} />}
         </span>
         <span className="muted small">{where}</span>
-        <span className={`small host-state-${status}`}>{!h && status === "ok" ? "Waiting for stats…" : HOST_STATE_LABEL[status]}</span>
+        <span className="small">
+          <span className={`host-state-${status}`}>{!h && status === "ok" ? "Waiting for stats…" : HOST_STATE_LABEL[status]}</span>
+          {route && <span className="muted"> · {route}</span>}
+        </span>
       </span>
       {(
         [

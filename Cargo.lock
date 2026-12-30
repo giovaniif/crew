@@ -691,7 +691,7 @@ dependencies = [
 
 [[package]]
 name = "crew"
-version = "0.37.5"
+version = "0.38.0"
 dependencies = [
  "serde_json",
  "tauri",
@@ -6008,7 +6008,7 @@ dependencies = [
 
 [[package]]
 name = "yardd"
-version = "0.37.5"
+version = "0.38.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -6030,6 +6030,7 @@ dependencies = [
  "serde_json",
  "sysinfo",
  "tokio",
+ "tokio-rustls",
  "tokio-tungstenite",
  "tower-http 0.5.2",
 ]

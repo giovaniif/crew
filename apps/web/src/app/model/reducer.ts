@@ -112,11 +112,20 @@ function without<T>(rec: Record<string, T>, drop: (key: string) => boolean): Rec
   return Object.fromEntries(Object.entries(rec).filter(([k]) => !drop(k)));
 }
 
+function keptThreads(threads: Record<string, Thread>, resumes: (id: string) => boolean, gone: (id: string) => boolean): Record<string, Thread> {
+  const out = without(threads, gone);
+  for (const [id, { next, items, epoch, kept }] of Object.entries(threads)) {
+    const had = next > 0 ? next : kept;
+    if (resumes(id) && epoch && had) out[id] = { next: -1, items, early: [], epoch, kept: had };
+  }
+  return out;
+}
+
 function replaceHostSessions(state: State, host: string, list: SessionMeta[]): State {
   const gone = (id: string) => hostOf(state.sessions[id]) === host;
   const sessions = without(state.sessions, gone);
   for (const s of list) sessions[s.id] = s;
-  const threads = without(state.threads, gone);
+  const threads = keptThreads(state.threads, (id) => gone(id) && !!sessions[id], gone);
   const route = state.route.page === "session" && !sessions[state.route.id] ? ({ page: "new" } as Route) : state.route;
   return { ...state, sessions, threads, route, hostEpoch: state.hostEpoch + 1 };
 }
@@ -392,16 +401,17 @@ function reduceServer(state: State, msg: any): State {
       return { ...state, notice: msg.message };
     case "history": {
       const prev = state.threads[msg.sessionId] ?? emptyThread();
-      const events = msg.events as AgentEvent[];
-      let items: Item[] = [];
-      events.forEach((ev, seq) => (items = applyEvent(items, ev, seq)));
-      let next = events.length;
-      for (const e of prev.early.sort((a, b) => a.seq - b.seq)) {
+      const since = typeof msg.since === "number" ? msg.since : 0;
+      if (since > 0 && since !== prev.kept) return state;
+      let next = since;
+      let items: Item[] = since > 0 ? prev.items : [];
+      const sent = (msg.events as AgentEvent[]).map((event, i) => ({ seq: since + i, event }));
+      for (const e of [...sent, ...prev.early.toSorted((a, b) => a.seq - b.seq)]) {
         if (e.seq !== next) continue;
         items = applyEvent(items, e.event, e.seq);
         next++;
       }
-      return { ...state, threads: { ...state.threads, [msg.sessionId]: { next, items, early: [] } } };
+      return { ...state, threads: { ...state.threads, [msg.sessionId]: { next, items, early: [], epoch: msg.epoch } } };
     }
     case "event": {
       const thread = state.threads[msg.sessionId] ?? emptyThread();

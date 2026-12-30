@@ -4,7 +4,6 @@ import Foundation
 final class DemoTransport: YardTransport {
     var onMessage: ((JSON) -> Void)?
     var onClosed: ((String?) -> Void)?
-    var onOpen: (() -> Void)?
 
     private var data: JSON = .null
     private var sessions: [String: JSON] = [:]
@@ -84,7 +83,6 @@ final class DemoTransport: YardTransport {
     private var now: JSON { .number(Date().timeIntervalSince1970 * 1000) }
 
     func start() {
-        onOpen?()
         deliver(after: 0.15) { [self] in
             var snap = data["snapshot"].object ?? [:]
             snap["sessions"] = .array(Array(sessions.values))

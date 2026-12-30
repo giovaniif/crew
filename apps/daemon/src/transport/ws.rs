@@ -13,6 +13,7 @@ use tokio::sync::{broadcast, mpsc};
 
 use crate::app::App;
 use crate::notifications::notify;
+use crate::platform::packed::Packer;
 use crate::platform::web_origins::origin_ok;
 use crate::sessions::{check_service_tier, create_session, delete_session, PERMISSIONS, SESSION_TITLE_LIMIT};
 use crate::shared::fields::{account_field, str_field};
@@ -28,17 +29,24 @@ pub async fn handler(ws: WebSocketUpgrade, headers: HeaderMap, RawQuery(query): 
     let agent = headers.get("user-agent").and_then(|v| v.to_str().ok()).unwrap_or("none");
     eprintln!("yardd: client connected, origin {origin}, agent {agent}");
     let browser = headers.contains_key("origin");
-    let light = query.is_some_and(|q| q.split('&').any(|part| part == "light=1")).then(Light::default);
+    let asks = |what: &str| query.as_deref().is_some_and(|q| q.split('&').any(|part| part == what));
+    let outlet = if asks("light=1") {
+        Outlet::Light(Light::default())
+    } else if asks("pack=1") {
+        Outlet::Packed(Packer::default())
+    } else {
+        Outlet::Plain
+    };
     ws.max_message_size(crate::sessions::attachments::WS_MAX_MESSAGE)
         .max_frame_size(crate::sessions::attachments::WS_MAX_MESSAGE)
-        .on_upgrade(move |socket| client(socket, app, browser, light))
+        .on_upgrade(move |socket| client(socket, app, browser, outlet))
 }
 
-async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut light: Option<Light>) {
+async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Outlet) {
     let (mut sink, mut stream) = socket.split();
     let mut rx = app.tx.subscribe();
     let (direct, mut direct_rx) = mpsc::unbounded_channel::<String>();
-    if sink.send(first_frame(&app, light.as_ref())).await.is_err() {
+    if sink.send(outlet.first(&app)).await.is_err() {
         return;
     }
     let mut pipes: HashMap<String, crate::hosts::remote::Pipe> = HashMap::new();
@@ -80,11 +88,11 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut light: Opti
         tokio::select! {
             msg = rx.recv() => match msg {
                 Ok(text) => {
-                    let Some(frame) = frame(light.as_mut(), text) else { continue };
+                    let Some(frame) = outlet.frame(text) else { continue };
                     if sink.send(frame).await.is_err() { break; }
                 }
                 Err(broadcast::error::RecvError::Lagged(_)) => {
-                    if sink.send(first_frame(&app, light.as_ref())).await.is_err() { break; }
+                    if sink.send(outlet.first(&app)).await.is_err() { break; }
                 }
                 Err(broadcast::error::RecvError::Closed) => break,
             },
@@ -94,7 +102,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut light: Opti
                         push.asked(&sid, true);
                     }
                 }
-                let Some(frame) = frame(light.as_mut(), text) else { continue };
+                let Some(frame) = outlet.frame(text) else { continue };
                 if sink.send(frame).await.is_err() { break; }
             }
             Ok(()) = host_ids.changed() => {
@@ -108,7 +116,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut light: Opti
                         let _ = direct.send(error_reply(&msg, &anyhow::anyhow!("only another Crew may ask for that")));
                         continue;
                     }
-                    if let Some(light) = &mut light {
+                    if let Outlet::Light(light) = &mut outlet {
                         light.heard(&msg);
                         if msg["op"] == "session.unfollow" {
                             continue;
@@ -198,17 +206,27 @@ fn created_session(text: &str) -> Option<String> {
     msg["sessionId"].as_str().filter(|_| msg["op"] == "created").map(str::to_string)
 }
 
-fn first_frame(app: &App, light: Option<&Light>) -> Message {
-    match light {
-        Some(light) => light.snapshot(app.snapshot()),
-        None => Message::Text(app.snapshot().to_string()),
-    }
+enum Outlet {
+    Plain,
+    Light(Light),
+    Packed(Packer),
 }
 
-fn frame(light: Option<&mut Light>, text: String) -> Option<Message> {
-    match light {
-        Some(light) => light.frame(text),
-        None => Some(Message::Text(text)),
+impl Outlet {
+    fn first(&mut self, app: &App) -> Message {
+        match self {
+            Outlet::Plain => Message::Text(app.snapshot().to_string()),
+            Outlet::Light(light) => light.snapshot(app.snapshot()),
+            Outlet::Packed(packer) => Message::Binary(packer.pack(&app.snapshot().to_string())),
+        }
+    }
+
+    fn frame(&mut self, text: String) -> Option<Message> {
+        match self {
+            Outlet::Plain => Some(Message::Text(text)),
+            Outlet::Light(light) => light.frame(text),
+            Outlet::Packed(packer) => Some(Message::Binary(packer.pack(&text))),
+        }
     }
 }
 
@@ -557,6 +575,8 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             let history = if msg["brief"] == true {
                 let ask = crate::sessions::history::Ask { turns: turns.unwrap_or(8), since: number("since"), before: number("before") };
                 app.brief_history(sid, ask, msg["epoch"].as_str())
+            } else if let (None, Some(since)) = (turns, number("since")) {
+                app.history_since(sid, since, msg["epoch"].as_str())
             } else {
                 app.recent_history(sid, turns)
             };

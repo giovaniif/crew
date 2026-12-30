@@ -33,6 +33,8 @@ export interface Thread {
   next: number;
   items: Item[];
   early: { seq: number; event: AgentEvent }[];
+  epoch?: string;
+  kept?: number;
 }
 
 export interface State {

@@ -75,7 +75,7 @@ Most coding agents trap you in separate terminals, mismatched TUIs, and fragile 
     </td>
     <td width="33.3%" valign="top">
       <strong>Your servers, zero open ports</strong><br><br>
-      Add any SSH box and Crew installs itself in one click over an auto-reconnecting <code>ssh -L</code> tunnel. Remote sessions keep running when your laptop sleeps, and a keeper process keeps active turns and terminals alive across Crew updates.
+      Add any SSH box and Crew installs itself in one click. It connects straight to the box's own https address when it has one, and over an auto-reconnecting <code>ssh -L</code> tunnel when it doesn't. Remote sessions keep running when your laptop sleeps, and a keeper process keeps active turns and terminals alive across Crew updates.
     </td>
     <td width="33.3%" valign="top">
       <strong>Usage bar, guard rails &amp; voice</strong><br><br>
@@ -263,7 +263,7 @@ flowchart LR
     end
 
     subgraph Fleet["Network & Integrations"]
-        REMOTE["Remote yardd (ssh -N -L · Tailscale)"]
+        REMOTE["Remote yardd (direct wss · ssh -N -L · Tailscale)"]
         SLACK["Mates' Slack Apps & Socket Mode"]
         MCP["Unified MCP / OAuth Connectors"]
     end
@@ -277,7 +277,7 @@ flowchart LR
 ```
 
 - **Crash-proof & upgrade-proof:** `yardd` writes every normalized event to SQLite (`~/.yard/yard.db`), while a lightweight **keeper** process owns active engines and PTY terminals so upgrading or restarting `yardd` never kills turns in flight.
-- **Security by construction:** `yardd` binds strictly to `127.0.0.1` by default, enforces exact WebSocket `Origin` allowlists (never trusting `Host`), tunnels remote hosts exclusively over `ssh -N -L`, and renders all untrusted agent output strictly as React/SwiftUI elements — never raw HTML.
+- **Security by construction:** `yardd` binds strictly to `127.0.0.1` by default, enforces exact WebSocket `Origin` allowlists (never trusting `Host`), reaches remote hosts over TLS at an address you published or over `ssh -N -L`, and renders all untrusted agent output strictly as React/SwiftUI elements — never raw HTML.
 - **Idle resource cleanup:** Finished sessions release their engine and MCP connections after 5 quiet minutes and resume seamlessly on the next message.
 
 <details>

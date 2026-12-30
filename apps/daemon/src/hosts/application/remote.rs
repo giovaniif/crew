@@ -4,24 +4,29 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
-use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::{mpsc, watch};
-use tokio_tungstenite::tungstenite::Message;
 
 use crate::app::App;
+use crate::hosts::domain::address::socket_url;
+use crate::hosts::domain::pulse::worth_showing;
 use crate::hosts::domain::remote::{
     agent_ref, check_destination, prefix, prefixed_agent, remember_label, rewrite_episode, rewrite_event, rewrite_session, rewrite_stats, strip, Label,
 };
 use crate::hosts::infra::remote::{
-    free_port, refusal, remember, url_for, Backoff, Conn, Entry, HostAgents, HostConfig, Pending, Pipe, DEFAULT_REMOTE_PORT, NOT_CONNECTED,
+    free_port, refusal, remember, way_for, Backoff, Conn, Direct, Entry, HostAgents, HostConfig, Pending, Pipe, Way, DEFAULT_REMOTE_PORT, NOT_CONNECTED,
 };
+use crate::hosts::infra::wire::{Heard, Wire, TIMED_OUT};
 use crate::notifications::push::About;
 use crate::shared::host_ref::SEP;
 
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+const DIRECT_TRY: Duration = Duration::from_secs(5);
+const GIVE_UP_AFTER: Duration = Duration::from_secs(4);
+const DRAIN: Duration = Duration::from_secs(15);
+const STEADY: Duration = Duration::from_secs(5);
+const LONGEST_LOOK: Duration = Duration::from_secs(60);
 
 fn broadcast_hosts(app: &App) {
     app.broadcast(json!({ "op": "hosts", "hosts": app.remotes.list() }));
@@ -57,18 +62,23 @@ pub fn start(app: &Arc<App>) {
 }
 
 fn spawn_host(app: &Arc<App>, config: HostConfig) -> Entry {
-    let conn =
-        Arc::new(watch::Sender::new(Conn { url: config.url.clone().filter(|_| config.kind == "direct"), status: "connecting", error: None, no_daemon: false }));
+    let way =
+        config.url.as_deref().filter(|_| config.kind == "direct").and_then(|url| socket_url(url).ok()).map(|url| Way { url, yard: None, route: "direct" });
+    let conn = Arc::new(watch::Sender::new(Conn { way, status: "connecting", ..Default::default() }));
     let ssh_pid = Arc::new(Mutex::new(None));
+    let direct = Arc::new(watch::Sender::new(config.direct.clone()));
     let mut tasks = Vec::new();
     if config.kind == "ssh" {
-        let destination = config.destination.clone().unwrap_or_default();
-        let port = config.remote_port.unwrap_or(DEFAULT_REMOTE_PORT);
-        tasks.push(tokio::spawn(tunnel(app.clone(), conn.clone(), destination, port, ssh_pid.clone())));
+        let ssh = Ssh {
+            destination: config.destination.clone().unwrap_or_default(),
+            remote_port: config.remote_port.unwrap_or(DEFAULT_REMOTE_PORT),
+            pid: ssh_pid.clone(),
+        };
+        tasks.push(tokio::spawn(keep_way(app.clone(), conn.clone(), direct.subscribe(), ssh)));
     }
     let agents: Arc<Mutex<HostAgents>> = Default::default();
     tasks.push(tokio::spawn(monitor(app.clone(), conn.clone(), config.id.clone(), agents.clone())));
-    Entry { config, conn, tasks, ssh_pid, last: Default::default(), agents }
+    Entry { config, conn, tasks, ssh_pid, last: Default::default(), agents, direct }
 }
 
 pub fn add(app: &Arc<App>, msg: &Value) -> Result<()> {
@@ -94,14 +104,20 @@ pub fn add(app: &Arc<App>, msg: &Value) -> Result<()> {
                     .filter(|p| *p > 0)
                     .context("the remote port must be a number from 1 to 65535")?,
             };
-            HostConfig { id, name: name.to_string(), kind: "ssh".into(), destination: Some(destination.to_string()), remote_port: Some(port), url: None }
+            HostConfig {
+                id,
+                name: name.to_string(),
+                kind: "ssh".into(),
+                destination: Some(destination.to_string()),
+                remote_port: Some(port),
+                url: None,
+                direct: None,
+            }
         }
         "direct" => {
             let url = msg["url"].as_str().unwrap_or("").trim();
-            if !url.starts_with("ws://") || url.len() <= 5 || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
-                bail!("a direct host needs a ws:// URL");
-            }
-            HostConfig { id, name: name.to_string(), kind: "direct".into(), destination: None, remote_port: None, url: Some(url.to_string()) }
+            socket_url(url)?;
+            HostConfig { id, name: name.to_string(), kind: "direct".into(), destination: None, remote_port: None, url: Some(url.to_string()), direct: None }
         }
         other => bail!("unknown host kind `{other}`"),
     };
@@ -218,80 +234,102 @@ pub fn install(app: &Arc<App>, host_id: &str) -> Result<()> {
     Ok(())
 }
 
-async fn connect(url: &str) -> Result<tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>> {
-    let config = tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
-        max_message_size: Some(crate::sessions::attachments::WS_MAX_MESSAGE),
-        max_frame_size: Some(crate::sessions::attachments::WS_MAX_MESSAGE),
-        ..Default::default()
-    };
-    let connecting = tokio_tungstenite::connect_async_with_config(url, Some(config), false);
-    let (ws, _) = tokio::time::timeout(CONNECT_TIMEOUT, connecting).await.context("timed out")??;
-    Ok(ws)
+async fn connect(way: &Way) -> Result<Wire> {
+    Wire::open(&way.url, way.yard.as_deref(), crate::sessions::attachments::WS_MAX_MESSAGE).await
 }
 
 async fn monitor(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, host: String, agents: Arc<Mutex<HostAgents>>) {
     let mut rx = conn.subscribe();
     let mut backoff = Backoff::new(Duration::from_secs(10));
     loop {
-        let url = match rx.wait_for(|c| c.url.is_some()).await {
-            Ok(c) => c.url.clone().unwrap_or_default(),
+        let way = match rx.wait_for(|c| c.way.is_some()).await {
+            Ok(c) => c.way.clone(),
             Err(_) => return,
         };
-        match connect(&url).await {
-            Ok(ws) => {
-                backoff.reset();
-                serve_host(&app, ws, &host, &conn, &agents).await;
+        let Some(way) = way else { continue };
+        match connect(&way).await {
+            Ok(mut wire) => {
+                let since = Instant::now();
+                serve_host(&app, &mut wire, &host, &conn, &way, &agents).await;
+                if since.elapsed() > STEADY {
+                    backoff.reset();
+                }
+                if moved(&conn.borrow(), &way) {
+                    continue;
+                }
                 set(&app, &conn, |c| {
                     c.status = "error";
                     c.error = Some("Connection lost. Retrying.".into());
+                    c.round_trip = None;
+                    c.silent = wire.silent();
                 });
             }
-            Err(e) => set(&app, &conn, |c| {
+            Err(e) if !moved(&conn.borrow(), &way) => set(&app, &conn, |c| {
                 c.status = "error";
+                c.silent = e.to_string() == TIMED_OUT;
+                c.no_daemon = way.route == "ssh" && !c.silent;
                 c.error = Some(format!("{e}"));
-                c.no_daemon = true;
+                c.round_trip = None;
             }),
+            Err(_) => continue,
         }
-        backoff.wait().await;
+        tokio::select! {
+            _ = backoff.wait() => {}
+            _ = moving(&mut rx, &way) => backoff.reset(),
+        }
     }
 }
 
-async fn serve_host(
-    app: &Arc<App>,
-    ws: tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
-    host: &str,
-    conn: &watch::Sender<Conn>,
-    agents: &Arc<Mutex<HostAgents>>,
-) {
-    let (mut sink, mut stream) = ws.split();
-    let hello = json!({ "op": "agent.hosted.hub", "hub": app.tools.hub_id() });
-    if sink.send(Message::Text(hello.to_string())).await.is_err() {
+fn moved(conn: &Conn, from: &Way) -> bool {
+    conn.way.as_ref().is_some_and(|way| way != from)
+}
+
+async fn moving(conn: &mut watch::Receiver<Conn>, from: &Way) {
+    if conn.wait_for(|c| moved(c, from)).await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
+async fn serve_host(app: &Arc<App>, wire: &mut Wire, host: &str, conn: &watch::Sender<Conn>, way: &Way, agents: &Arc<Mutex<HostAgents>>) {
+    if wire.send(&json!({ "op": "agent.hosted.hub", "hub": app.tools.hub_id() })).await.is_err() {
         return;
     }
+    let mut ways = conn.subscribe();
+    let mut answering = 0usize;
     let mut owner_changes = app.slack.owner_changes();
     let mut shared = app.slack.owner_identity();
     if let Some(owner) = &shared {
-        if sink.send(Message::Text(json!({ "op": "agent.hosted.owner", "owner": owner }).to_string())).await.is_err() {
+        if wire.send(&json!({ "op": "agent.hosted.owner", "owner": owner })).await.is_err() {
             return;
         }
     }
     let mut chat_labels = HashMap::<String, Label>::new();
     let mut answerable = false;
-    let (answers, mut answers_rx) = mpsc::unbounded_channel::<Value>();
+    let (answers, mut answers_rx) = mpsc::unbounded_channel::<Option<Value>>();
     loop {
+        if answering == 0 && moved(&conn.borrow(), way) {
+            return;
+        }
         tokio::select! {
+            Ok(()) = ways.changed() => {}
             Ok(()) = owner_changes.changed() => {
                 let now = app.slack.owner_identity();
                 if now != shared {
                     let owner = now.clone().unwrap_or(Value::Null);
                     shared = now;
-                    if sink.send(Message::Text(json!({ "op": "agent.hosted.owner", "owner": owner }).to_string())).await.is_err() {
+                    if wire.send(&json!({ "op": "agent.hosted.owner", "owner": owner })).await.is_err() {
                         return;
                     }
                 }
             }
-            incoming = stream.next() => match incoming {
-                Some(Ok(Message::Text(text))) => {
+            heard = wire.recv() => match heard {
+                Some(Heard::RoundTrip(took)) => {
+                    let ms = took.as_millis().min(u128::from(u32::MAX)) as u32;
+                    if worth_showing(conn.borrow().round_trip, ms) {
+                        set(app, conn, |c| c.round_trip = Some(ms));
+                    }
+                }
+                Some(Heard::Text(text)) => {
                     if text.contains("\"op\":\"snapshot\"") || text.contains("\"op\":\"agents\"") || text.contains("\"op\":\"slack\"") {
                         if let Ok(msg) = serde_json::from_str::<Value>(&text) {
                             if msg["op"] == "snapshot" {
@@ -302,6 +340,7 @@ async fn serve_host(
                                         remember_label(&mut chat_labels, session, crate::sessions::origins::from_somebody_else);
                                     }
                                 }
+                                agents.lock().unwrap().own = Some(msg["ownAgents"] == true);
                                 conn.send_if_modified(|c| {
                                     let before = c.clone();
                                     c.status = "connected";
@@ -309,6 +348,7 @@ async fn serve_host(
                                     c.no_daemon = false;
                                     *c != before
                                 });
+                                learn_direct(app, host, &msg);
                             }
                             hear_agents(app, host, agents, &msg);
                         }
@@ -346,18 +386,20 @@ async fn serve_host(
                         continue;
                     }
                     let (app, host, answers) = (app.clone(), host.to_string(), answers.clone());
+                    answering += 1;
                     tokio::spawn(async move {
-                        if let Some(answer) = crate::agents::agent_tools::from_host(&app, &host, &msg).await {
-                            let _ = answers.send(answer);
-                        }
+                        let answer = crate::agents::agent_tools::from_host(&app, &host, &msg).await;
+                        let _ = answers.send(answer);
                     });
                 }
-                Some(Ok(_)) => {}
-                _ => return,
+                None => return,
             },
             Some(answer) = answers_rx.recv() => {
-                if sink.send(Message::Text(answer.to_string())).await.is_err() {
-                    return;
+                answering -= 1;
+                if let Some(answer) = answer {
+                    if wire.send(&answer).await.is_err() {
+                        return;
+                    }
                 }
             }
         }
@@ -413,26 +455,124 @@ fn hear_agents(app: &Arc<App>, host: &str, agents: &Mutex<HostAgents>, msg: &Val
     }
 }
 
-async fn tunnel(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, destination: String, remote_port: u16, pid: Arc<Mutex<Option<u32>>>) {
+fn learn_direct(app: &App, host: &str, snapshot: &Value) {
+    let addresses: Vec<String> = snapshot["mobile"]["origins"].as_array().into_iter().flatten().filter_map(|o| o.as_str().map(str::to_string)).collect();
+    let learned = snapshot["yard"].as_str().filter(|_| !addresses.is_empty()).map(|yard| Direct { yard: yard.to_string(), addresses });
+    let mut entries = app.remotes.entries.lock().unwrap();
+    let Some(entry) = entries.iter_mut().find(|e| e.config.id == host && e.config.kind == "ssh") else { return };
+    if entry.config.direct == learned {
+        return;
+    }
+    entry.config.direct = learned.clone();
+    entry.direct.send_replace(learned);
+    if let Err(e) = app.remotes.save(&entries) {
+        eprintln!("yardd: {e:#}");
+    }
+}
+
+struct Ssh {
+    destination: String,
+    remote_port: u16,
+    pid: Arc<Mutex<Option<u32>>>,
+}
+
+fn ways(direct: &Option<Direct>) -> Vec<Way> {
+    let Some(direct) = direct else { return Vec::new() };
+    let way = |address: &String| Some(Way { url: socket_url(address).ok()?, yard: Some(direct.yard.clone()), route: "direct" });
+    direct.addresses.iter().filter_map(way).collect()
+}
+
+async fn keep_way(app: Arc<App>, conn: Arc<watch::Sender<Conn>>, mut direct: watch::Receiver<Option<Direct>>, ssh: Ssh) {
     let mut backoff = Backoff::new(Duration::from_secs(30));
     loop {
+        let known = direct.borrow().clone();
+        for way in ways(&known) {
+            set(&app, &conn, |c| {
+                c.way = Some(way);
+                c.status = "connecting";
+                c.round_trip = None;
+            });
+            let connected = tokio::time::timeout(DIRECT_TRY, conn.subscribe().wait_for(|c| c.status == "connected")).await.is_ok();
+            if connected {
+                lost(&conn).await;
+                backoff.reset();
+            }
+        }
         set(&app, &conn, |c| {
-            c.url = None;
+            c.way = None;
             c.status = "connecting";
+            c.round_trip = None;
         });
         let started = Instant::now();
-        let error = run_ssh(&app, &conn, &destination, remote_port, &pid).await;
-        *pid.lock().unwrap() = None;
-        set(&app, &conn, |c| {
-            c.url = None;
-            c.status = "error";
-            c.error = Some(error);
-            c.no_daemon = false;
-        });
+        let better = ride_ssh(&app, &conn, &mut direct, &ssh).await;
+        *ssh.pid.lock().unwrap() = None;
+        if better {
+            lost(&conn).await;
+            backoff.reset();
+            continue;
+        }
         if started.elapsed() > Duration::from_secs(60) {
             backoff.reset();
         }
-        backoff.wait().await;
+        tokio::select! {
+            _ = backoff.wait() => {}
+            _ = direct_way(&mut direct) => {}
+        }
+    }
+}
+
+async fn ride_ssh(app: &App, conn: &watch::Sender<Conn>, direct: &mut watch::Receiver<Option<Direct>>, ssh: &Ssh) -> bool {
+    let tunnel = run_ssh(app, conn, &ssh.destination, ssh.remote_port, &ssh.pid);
+    tokio::pin!(tunnel);
+    let way = tokio::select! {
+        error = &mut tunnel => {
+            set(app, conn, |c| {
+                c.way = None;
+                c.status = "error";
+                c.error = Some(error);
+                c.no_daemon = false;
+                c.round_trip = None;
+            });
+            return false;
+        }
+        way = direct_way(direct) => way,
+    };
+    let carrying = conn.borrow().way.is_some();
+    set(app, conn, |c| {
+        c.way = Some(way);
+        c.round_trip = None;
+    });
+    if carrying {
+        let _ = tokio::time::timeout(DRAIN, &mut tunnel).await;
+    }
+    true
+}
+
+async fn lost(conn: &watch::Sender<Conn>) {
+    let mut rx = conn.subscribe();
+    loop {
+        if rx.wait_for(|c| c.status == "error").await.is_err() {
+            return;
+        }
+        if tokio::time::timeout(GIVE_UP_AFTER, rx.wait_for(|c| c.status == "connected")).await.is_err() {
+            return;
+        }
+    }
+}
+
+async fn direct_way(direct: &mut watch::Receiver<Option<Direct>>) -> Way {
+    let mut look = Backoff::new(LONGEST_LOOK);
+    loop {
+        let known = direct.borrow_and_update().clone();
+        for way in ways(&known) {
+            if matches!(tokio::time::timeout(DIRECT_TRY, connect(&way)).await, Ok(Ok(_))) {
+                return way;
+            }
+        }
+        tokio::select! {
+            _ = look.wait() => {}
+            Ok(()) = direct.changed() => look.reset(),
+        }
     }
 }
 
@@ -494,8 +634,16 @@ async fn run_ssh(app: &App, conn: &watch::Sender<Conn>, destination: &str, remot
             }
         }
     }
-    set(app, conn, |c| c.url = Some(format!("ws://127.0.0.1:{port}/ws")));
-    let status = child.wait().await;
+    set(app, conn, |c| {
+        c.way = Some(Way { url: format!("ws://127.0.0.1:{port}/ws"), yard: None, route: "ssh" });
+        c.silent = false;
+    });
+    let mut heard = conn.subscribe();
+    let ended = tokio::select! {
+        status = child.wait() => Some(status),
+        _ = async { heard.wait_for(|c| c.silent).await.is_ok() } => None,
+    };
+    let Some(status) = ended else { return "Connection lost. Retrying.".into() };
     tokio::time::sleep(Duration::from_millis(100)).await;
     exit_message(status, &last)
 }
@@ -531,19 +679,22 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
     let task = tokio::spawn(async move {
         let mut backoff = Backoff::new(Duration::from_secs(10));
         loop {
-            let Some(url) = url_for(&mut conn, &mut pending).await else { return };
-            if let Ok(ws) = connect(&url).await {
-                backoff.reset();
-                let (mut sink, mut stream) = ws.split();
+            let Some(way) = way_for(&mut conn, &mut pending).await else { return };
+            if let Ok(mut wire) = connect(&way).await {
+                let since = Instant::now();
                 flag.store(true, Ordering::Relaxed);
                 pending.greeted = false;
                 let mut unwritten = None;
                 loop {
+                    if pending.idle() && moved(&conn.borrow(), &way) {
+                        break;
+                    }
                     let op = match pending.held.pop_front() {
                         Some(op) => op,
                         None => tokio::select! {
-                            incoming = stream.next() => match incoming {
-                                Some(Ok(Message::Text(text))) => {
+                            Ok(()) = conn.changed() => continue,
+                            heard = wire.recv() => match heard {
+                                Some(Heard::Text(text)) => {
                                     let Ok(mut msg) = serde_json::from_str::<Value>(&text) else { continue };
                                     pending.heard(&mut msg);
                                     if let Some(out) = rewrite(&host, &name, msg) {
@@ -552,8 +703,8 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
                                     }
                                     continue;
                                 }
-                                Some(Ok(_)) => continue,
-                                _ => break,
+                                Some(Heard::RoundTrip(_)) => continue,
+                                None => break,
                             },
                             op = pending.rx.recv() => match op {
                                 Some(op) => op,
@@ -568,7 +719,7 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
                         out["ref"] = r.clone();
                     }
                     pending.writing = awaited;
-                    if sink.send(Message::Text(out.to_string())).await.is_err() {
+                    if wire.send(&out).await.is_err() {
                         pending.writing = None;
                         unwritten = refused;
                         break;
@@ -581,10 +732,17 @@ fn open(mut conn: watch::Receiver<Conn>, host: String, name: String, last: Arc<M
                     let _ = direct.send(refused);
                 }
                 pending.lose_sent();
+                if since.elapsed() > STEADY {
+                    backoff.reset();
+                }
+            }
+            if moved(&conn.borrow(), &way) {
+                continue;
             }
             pending.fail(NOT_CONNECTED);
             tokio::select! {
                 _ = backoff.wait() => {}
+                _ = moving(&mut conn, &way) => backoff.reset(),
                 op = pending.rx.recv() => match op {
                     Some(op) => pending.held.push_back(op),
                     None => return,
@@ -730,7 +888,7 @@ fn rewrite(host: &str, name: &str, mut msg: Value) -> Option<Value> {
                 "slackSync": msg["slackSync"].take(),
             });
         }
-        "hosts" | "host.snapshot" | "host.down" | "switchy.state" | "agents" => return None,
+        "hosts" | "host.snapshot" | "host.down" | "switchy.state" | "agents" | "previews" => return None,
         _ if op == "slack.inbox" || op.starts_with("slack.inbox.") => {
             msg["hostId"] = json!(host);
         }
@@ -822,14 +980,14 @@ pub async fn request_for(app: &Arc<App>, host: &str, mut msg: Value, timeout: Du
     let (conn, _, _) = app.remotes.lookup(host).context("unknown host")?;
     let connection = conn.borrow().clone();
     anyhow::ensure!(connection.status == "connected", "host is offline");
-    let url = connection.url.context("host has no connection")?;
+    let way = connection.way.context("host has no connection")?;
     let reference = app.id("context-read-");
     msg["ref"] = json!(reference);
     tokio::time::timeout(timeout, async {
-        let (mut socket, _) = tokio_tungstenite::connect_async(url).await?;
-        socket.send(Message::Text(msg.to_string())).await?;
-        while let Some(frame) = socket.next().await {
-            if let Message::Text(text) = frame? {
+        let mut wire = connect(&way).await?;
+        wire.send(&msg).await?;
+        while let Some(heard) = wire.recv().await {
+            if let Heard::Text(text) = heard {
                 let reply: Value = serde_json::from_str(&text)?;
                 if reply["ref"] == reference {
                     if reply["op"] == "error" {
@@ -851,7 +1009,16 @@ pub async fn request_for(app: &Arc<App>, host: &str, mut msg: Value, timeout: Du
 
 #[cfg(test)]
 mod tests {
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::Message;
+
     use super::*;
+
+    #[test]
+    fn a_remote_hosts_tunnels_never_pass_for_this_machines() {
+        let told = r#"{"op":"previews","previews":{"url":"https://{port}.remote.example","ports":[{"port":5173,"running":true,"open":true}]}}"#;
+        assert_eq!(rewrite_incoming("h1", "box", told), None);
+    }
 
     #[test]
     fn voice_recordings_follow_the_session_or_the_explicit_transcriber() {
@@ -1020,7 +1187,7 @@ mod tests {
     }
 
     fn connected(url: Option<String>) -> Conn {
-        Conn { url, status: "connected", error: None, no_daemon: false }
+        Conn { way: url.map(|url| Way { url, yard: None, route: "direct" }), status: "connected", ..Default::default() }
     }
 
     fn op(r: &str) -> Value {
@@ -1056,7 +1223,7 @@ mod tests {
     async fn an_op_taken_as_an_ssh_tunnel_drops_is_answered_without_waiting_for_it() {
         let (_shown, pipe, mut replies) = test_pipe(connected(None));
         pipe.send(op("a")).unwrap();
-        let got = errors(&mut replies, 1, CONNECT_TIMEOUT + Duration::from_secs(2)).await;
+        let got = errors(&mut replies, 1, crate::hosts::infra::wire::CONNECT_TIMEOUT + Duration::from_secs(2)).await;
         assert_eq!(got.get("a").map(String::as_str), Some(NOT_CONNECTED), "answered within the connect bound: {got:?}");
     }
 
