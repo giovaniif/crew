@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "route": "session:s1a2c77bb68a8",
+  "build": {
+    "sha": "49424aa8753701912780447350d5af78c96e005d",
+    "short": "49424aa",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-30T20:09:49.839Z"
+  },
+  "dir": ".verify/evidence/redesign-hd",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 4466,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/redesign-hd/after-run-dropdown-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/redesign-hd/after-hosts-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "document.querySelectorAll(\".composer .model-trigger, .composer .account-trigger, .composer .effort-trigger, .composer [aria-label^=Account], .composer [aria-label^=Effort]\").length",
+          "value": 1
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}
