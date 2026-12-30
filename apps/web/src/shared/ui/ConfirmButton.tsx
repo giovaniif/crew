@@ -25,7 +25,7 @@ export function ConfirmButton({ text, label, title, icon, onConfirm }: { text: s
       }}
     >
       {icon && <Icon d={icon} size={14} />}
-      {armed ? `Click again to ${text.toLowerCase()}` : text}
+      {armed ? `Click again to ${text.charAt(0).toLowerCase() + text.slice(1)}` : text}
     </button>
   );
 }

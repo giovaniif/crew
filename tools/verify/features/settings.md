@@ -92,6 +92,16 @@ yv drive 'settings' --viewport desktop --steps '[{"expect":"role:button:Claude �
 yv drive 'settings' --viewport mobile --steps '[{"click":"role:switch:Show iso-host in bottom bar"},{"expect":"role:button:Claude · TEST-Work usage","text":"91%"},{"expect":{"css":".usage-chip","hasText":"47%"},"count":0},{"click":"role:button:Codex · Default usage"},{"expect":"role:dialog:Codex · Default","text":"12%"},{"shot":"usage-remote-only"}]'
 ```
 
+### sign-out-names-the-host
+
+Viewports: both
+A login that two hosts share has a **Sign out** per host, and the second click
+is asked for with the host's name as its owner wrote it.
+
+```sh
+yv drive subscriptions --steps '[{"click":"role:button:Sign out Codex · Default on TEST-server"},{"expect":"role:button:Sign out Codex · Default on TEST-server","text":"Click again to sign out on TEST-server"},{"shot":"asks"}]'
+```
+
 ### long-host-name
 
 Viewports: both

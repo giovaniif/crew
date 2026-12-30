@@ -32,11 +32,15 @@ const FROM_THE_GATE: &[&str] = &[
     "x-ms-client-",
     "x-ms-token-",
     "remote-",
+    "tailscale-",
+    "x-amzn-oidc-",
+    "x-remote-",
+    "x-token-",
 ];
 
 fn set_on_the_way(name: &str, pass_authorization: bool) -> bool {
     FROM_THE_GATE.iter().any(|start| name.starts_with(start))
-        || matches!(name, "forwarded" | "x-real-ip" | "keep-alive" | "proxy-authorization")
+        || matches!(name, "forwarded" | "x-real-ip" | "x-user" | "x-email" | "keep-alive" | "proxy-authorization")
         || (name == "authorization" && !pass_authorization)
 }
 
@@ -171,13 +175,20 @@ mod tests {
             ("x-auth-request-email", "me@example.com"),
             ("x-auth-request-access-token", "t"),
             ("remote-user", "me"),
+            ("tailscale-user-login", "me@example.com"),
+            ("x-amzn-oidc-data", "t"),
+            ("x-remote-user", "me"),
+            ("x-token-email", "me@example.com"),
+            ("x-user", "me"),
+            ("x-email", "me@example.com"),
             ("x-app", "1"),
+            ("x-user-id", "7"),
         ];
         let mut h = headers(&sent);
         request_headers(&mut h, "x", "https://crew-5173.example.com", "http://localhost:5173", false, false).unwrap();
         let mut left: Vec<&str> = h.keys().map(HeaderName::as_str).collect();
         left.sort_unstable();
-        assert_eq!(left, ["host", "x-app"]);
+        assert_eq!(left, ["host", "x-app", "x-user-id"]);
         let mut h = headers(&sent);
         request_headers(&mut h, "x", "https://crew-5173.example.com", "http://localhost:5173", false, true).unwrap();
         assert!(h.contains_key("authorization") && !h.contains_key("x-auth-request-email"));

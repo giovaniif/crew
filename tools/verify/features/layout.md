@@ -360,6 +360,21 @@ are directly selectable.
 yv drive 'session:{{sid_edit}}' --viewport desktop --steps '[{"eval":"localStorage.setItem(\"yard.paneWidth\",\"300\") ?? true"},{"reload":true},{"expect":"role:region:Workspace"},{"shot":"minimum-pane"},{"eval":"(() => { const bar=document.querySelector(\".pane .tabs\").getBoundingClientRect(); const buttons=[...document.querySelectorAll(\".pane .tabs button\")].filter(b=>b.getClientRects().length); return Math.round(bar.height)===56 && buttons.every(b=>{const box=b.getBoundingClientRect();const r=document.createRange();r.selectNodeContents(b.querySelector(\".tab-label\")??b);return new Set([...r.getClientRects()].filter(x=>x.width>0).map(x=>Math.round(x.top))).size<=1 && box.left>=bar.left && box.right<=bar.right && box.bottom<=bar.bottom;}); })()","equals":true},{"expect":"role:button:Terminal","inViewport":true},{"expect":"role:button:Subagents","inViewport":true},{"expect":"role:button:Processes","inViewport":true},{"click":"role:button:Processes"},{"expect":"role:button:Refresh processes","inViewport":true}]'
 ```
 
+### workspace-tabs-fit-tunnels-and-computer
+
+Viewports: mobile
+With dev-server tunnels on, a session's Computer tab joins four others. At every
+width a phone or a narrow pane has, each tab and its close button stay whole,
+apart from the others and inside the bar. The screen's connection is a stand-in
+that never answers, so no desktop starts.
+
+```sh
+yv iso up --name map-layout-tunnels --env 'YARD_PREVIEW_URL=http://crew-{port}.localhost,YARD_ALLOW_ORIGIN=http://crew.localhost' >/dev/null
+yv iso seed --name map-layout-tunnels >/dev/null
+yv drive 'session:{{sid_edit}}' --iso map-layout-tunnels --viewport mobile --steps '[{"eval": "(() => { const Real = window.WebSocket; class Screen extends EventTarget { constructor(url) { super(); this.url = String(url); this.readyState = 0; this.binaryType = \"arraybuffer\"; this.protocol = \"\"; this.onopen = this.onmessage = this.onerror = this.onclose = null; } send() {} close() {} } window.WebSocket = new Proxy(Real, { construct: (target, args) => String(args[0]).includes(\"/computer/screen\") ? new Screen(args[0]) : new target(...args) }); return true; })()"}, {"click": "role:button:Session actions"}, {"click": "role:menuitem:Computer"}, {"expect": "role:button:Tunnels"}, {"expect": "role:button:Close computer tab"}, {"resize": {"width": 560, "height": 844}}, {"eval": "(async () => { const pane = document.querySelector(\".pane\"); const bad = []; for (const width of [320, 360, 390, 430, 480, 560]) { pane.style.width = width + \"px\"; await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const bar = pane.querySelector(\".workspace-tabs\"); const edge = bar.getBoundingClientRect(); const boxes = [...bar.querySelectorAll(\"button\")].map(b => ({ name: b.getAttribute(\"aria-label\"), box: b.getBoundingClientRect() })).sort((a, b) => a.box.left - b.box.left); boxes.forEach(({ name, box }, i) => { if (box.width < 20 || box.left < edge.left || box.right > edge.right || (i && box.left < boxes[i - 1].box.right - 1)) bad.push(width + \" \" + name); }); } pane.style.width = \"\"; return bad; })()", "equals": []}, {"resize": {"width": 390, "height": 844}}, {"click": "role:button:Close computer tab"}, {"expect": "role:button:Close computer tab", "count": 0}, {"click": "role:button:Tunnels"}, {"expect": "css:.workspace-tabs [aria-pressed=true]", "text": "Tunnels"}, {"shot": "tunnels-tab"}]'
+yv iso down --name map-layout-tunnels
+```
+
 ## Gotchas
 
 - Below 700 px the sidebar is a closed drawer, so a recipe that clicks or reads something in it at mobile opens it first (`{"click":"role:button:Open sessions"}`); `yv drive`'s routes do that themselves. At both viewports with one step list, split the recipe per viewport: the menu button is hidden on desktop.

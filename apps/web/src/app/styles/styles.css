@@ -2346,7 +2346,7 @@ body:has(.resizer.dragging) iframe, body:has(.resizer.dragging) .xterm { pointer
 
 @container workspace (max-width: 560px) {
   .file-tab-name { display: none; }
-  .workspace-tabs .file-tab .tab { padding-right: 0; }
+  .workspace-tabs .file-tab, .workspace-tabs .file-tab .tab { flex: none; }
 }
 @container workspace (max-width: 360px) {
   .file-head { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "name reload download" "meta meta meta" "path path path"; }
@@ -3011,8 +3011,12 @@ button.rv-st:hover { background: var(--side); }
   .workspace-tabs .tab { gap: 4px; padding-inline: 6px; }
 }
 @container workspace (min-width: 380.02px) and (max-width: 470px) {
-  .workspace-tabs.with-tunnels > .tab > svg { display: none; }
+  .workspace-tabs.with-tunnels:not(:has(.file-tab)) > .tab > svg { display: none; }
   .workspace-tabs.with-tunnels > .tab { padding-inline: 8px; }
+}
+@container workspace (max-width: 560px) {
+  .workspace-tabs:is(.with-tunnels:has(.file-tab), :has(.file-tab ~ .file-tab)) > .tab:not(.active) .tab-label { display: none; }
+  .workspace-tabs:is(.with-tunnels:has(.file-tab), :has(.file-tab ~ .file-tab)) .file-tab .tab { padding-inline: 8px; }
 }
 @container workspace (max-width: 380px) {
   .workspace-tabs .tab:not(.active) .tab-label { display: none; }

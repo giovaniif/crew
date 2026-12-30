@@ -44,7 +44,7 @@ pub fn xdotool(name: &str, a: &Value) -> Result<Vec<String>> {
     match name {
         "click" | "move" | "drag" | "scroll" => {
             let [x, y] = at("x", "y")?;
-            add(&["mousemove", "--sync", &x, &y]);
+            add(&["mousemove", &x, &y]);
         }
         _ => {}
     }
@@ -61,7 +61,7 @@ pub fn xdotool(name: &str, a: &Value) -> Result<Vec<String>> {
         }
         "drag" => {
             let [x, y] = at("to_x", "to_y")?;
-            add(&["mousedown", "1", "sleep", "0.1", "mousemove", "--sync", &x, &y, "sleep", "0.1", "mouseup", "1"]);
+            add(&["mousedown", "1", "sleep", "0.1", "mousemove", &x, &y, "sleep", "0.1", "mouseup", "1"]);
         }
         "scroll" => {
             let button = match a["direction"].as_str().unwrap_or("") {
@@ -98,10 +98,22 @@ mod tests {
 
     #[test]
     fn calls_become_xdotool_arguments() {
-        assert_eq!(xdotool("click", &json!({ "x": 5, "y": 6, "count": 2 })).unwrap().join(" "), "mousemove --sync 5 6 click --repeat 2 --delay 80 1");
-        assert_eq!(xdotool("scroll", &json!({ "x": 1, "y": 1, "direction": "down", "amount": 500 })).unwrap()[6], "30");
+        assert_eq!(xdotool("click", &json!({ "x": 5, "y": 6, "count": 2 })).unwrap().join(" "), "mousemove 5 6 click --repeat 2 --delay 80 1");
+        assert_eq!(xdotool("scroll", &json!({ "x": 1, "y": 1, "direction": "down", "amount": 500 })).unwrap()[5], "30");
         assert_eq!(xdotool("type", &json!({ "text": "--file /etc/passwd; ls" })).unwrap()[4..], ["--", "--file /etc/passwd; ls"]);
         assert!(xdotool("key", &json!({ "keys": "ctrl+l" })).is_ok());
+    }
+
+    #[test]
+    fn a_mouse_already_there_is_not_waited_for() {
+        for (name, a) in [
+            ("click", json!({ "x": 5, "y": 6 })),
+            ("move", json!({ "x": 5, "y": 6 })),
+            ("drag", json!({ "x": 5, "y": 6, "to_x": 5, "to_y": 6 })),
+            ("scroll", json!({ "x": 5, "y": 6, "direction": "up" })),
+        ] {
+            assert!(!xdotool(name, &a).unwrap().contains(&"--sync".to_string()), "{name}");
+        }
     }
 
     #[test]
