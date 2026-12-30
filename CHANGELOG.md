@@ -22,6 +22,11 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 - **Sign out** of Claude and Codex from Subscriptions or Hosts, the default login included, and disconnect GitHub from Connectors. Signing in from Subscriptions opens right there.
 - Voice asks how carefully to listen (**Fast**, **Balanced** or **Accurate**) instead of listing a dozen models, and says so when a host cannot turn speech into text.
 
+## 0.38.1 (2026-12-30)
+
+- Remote hosts connect directly when your Mac reaches them through a proxy. If your SSH settings use a `ProxyCommand` for a host, such as a second Tailscale running as a local proxy, Crew now uses it for the host's https address too. Before, such a host stayed on SSH.
+- Starting a second copy of Crew's daemon on the same data no longer interrupts running agents. The second copy stops with an error before it touches anything.
+
 ## 0.38.0 (2026-12-29)
 
 - Remote hosts no longer depend on an SSH tunnel. If a host's Crew already has a private https address, such as the one your iPhone uses, the Mac now connects straight to it. SSH stays for installing and updating Crew, and for hosts without an address. Update both the Mac app and the host; with an older version on either side the host stays on SSH.
