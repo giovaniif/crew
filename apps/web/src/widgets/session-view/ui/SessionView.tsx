@@ -670,7 +670,7 @@ export function SessionView({
                     mentionHint={toAgent}
                     rows={1}
                     busy={meta.status === "queued" || !online}
-                    queueing={busy ? (sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine)) : undefined}
+                    queueing={busy ? (sharedDm ? "Sends when the next turn starts" : queuedHint(meta.engine, !answersGuest(meta.answering))) : undefined}
                     onEditLastQueued={() => {
                       const last = meta.pending?.[meta.pending.length - 1];
                       if (!last) return false;
