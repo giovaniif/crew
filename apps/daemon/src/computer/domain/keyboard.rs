@@ -30,7 +30,7 @@ pub fn keymap(chars: &[char]) -> String {
 
 pub fn strokes(text: &str, loaded: &[char]) -> Vec<Stroke> {
     let mut loaded = loaded.to_vec();
-    let text: Vec<char> = text.chars().filter(|c| c.is_ascii() || !c.is_control()).collect();
+    let text: Vec<char> = text.chars().filter(|c| *c != '\0' && (c.is_ascii() || !c.is_control())).collect();
     let mut rest = &text[..];
     let mut all = Vec::new();
     while !rest.is_empty() {
@@ -83,6 +83,7 @@ mod tests {
         let all = strokes("--file /etc/passwd; ls\n", &[]);
         assert_eq!((all.len(), &all[0].load), (1, &None));
         assert_eq!(all[0].steps[4..], ["--args", "1", "--", "--file /etc/passwd; ls\n"]);
+        assert_eq!(strokes("a\0b", &[])[0].steps.last().unwrap(), "ab");
     }
 
     #[test]

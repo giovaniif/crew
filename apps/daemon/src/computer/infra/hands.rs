@@ -15,7 +15,7 @@ const LONGEST_LET_GO: Duration = Duration::from_secs(5);
 const BUTTONS: std::ops::RangeInclusive<u8> = 1..=7;
 const KEYS_AFTER_ESCAPE: std::ops::RangeInclusive<u8> = 10..=255;
 
-const SETTLE: Duration = Duration::from_millis(300);
+const SETTLE: Duration = Duration::from_millis(150);
 
 #[derive(Clone)]
 pub struct Hands {
@@ -44,7 +44,8 @@ async fn run(command: &mut Command, input: &str, running: &mut Option<Child>) ->
             let _ = told.write_all(input.as_bytes()).await;
         }
     };
-    if !tokio::join!(child.wait(), said, told).0?.success() {
+    let ended = tokio::time::timeout(LONGEST, async { tokio::join!(child.wait(), said, told).0 }).await;
+    if !ended.context("the computer did not answer")??.success() {
         bail!("{}", String::from_utf8_lossy(&text).trim());
     }
     Ok(())
@@ -68,12 +69,11 @@ impl Hands {
         tokio::spawn(async move {
             let mut keyboard = tokio::select! { biased; _ = tell.closed() => return, keyboard = hands.keyboard.lock() => keyboard };
             let mut running = None;
-            let ended = tokio::select! {
+            let done = tokio::select! {
                 biased;
-                _ = tell.closed() => None,
-                ended = tokio::time::timeout(LONGEST, hands.carry_out(&display, act, &mut keyboard, &mut running)) => ended.ok(),
+                _ = tell.closed() => Err(anyhow::anyhow!("the computer did not answer")),
+                ended = hands.carry_out(&display, act, &mut keyboard, &mut running) => ended,
             };
-            let done = ended.unwrap_or_else(|| Err(anyhow::anyhow!("the computer did not answer")));
             if done.is_err() {
                 if let Some(child) = &mut running {
                     let _ = child.kill().await;
