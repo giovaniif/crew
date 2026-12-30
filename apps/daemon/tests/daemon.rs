@@ -1472,7 +1472,7 @@ async fn install_sets_up_yardd_on_an_ssh_host() {
     let fake_ssh = sb.root.join("fake-ssh");
     fs::write(
         &fake_ssh,
-        "#!/bin/bash\n[[ \" $* \" == *' RemoteCommand=none '* ]] || { echo 'Cannot execute command-line and remote command.' >&2; exit 255; }\nwhile [ \"$1\" != -- ]; do shift; done\nshift 2\n[ $# -gt 0 ] || { echo 'fake ssh: no tunnels' >&2; exit 255; }\nexec bash -c \"$*\"\n",
+        "#!/bin/bash\n[[ \" $* \" == *' RemoteCommand=none '* ]] || { echo 'Cannot execute command-line and remote command.' >&2; exit 255; }\nwhile [ \"$1\" != -- ]; do shift; done\nshift 2\n[ $# -gt 0 ] || { echo 'fake ssh: no tunnels' >&2; exit 255; }\nexec env -u YARD_DATA_DIR bash -c \"$*\"\n",
     )
     .unwrap();
     std::process::Command::new("chmod").args(["+x", fake_ssh.to_str().unwrap()]).status().unwrap();

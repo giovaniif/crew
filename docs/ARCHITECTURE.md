@@ -279,6 +279,8 @@ verification exercise the standalone drawing at desktop and phone widths.
 
 ## Persistence
 
+One yardd runs on a data folder. Before it opens anything, yardd takes its ports and a lock on `yardd.lock` in that folder (`platform/claim.rs`), and waits up to 5 s for an old one that is leaving. A second copy exits with an error. Without this it attached to the keeper first, which cut every running agent off from the first yardd, and only then found its port taken. A crash releases the lock. On a disk without file locks yardd says so and starts; any other lock error stops it. Two containers cannot share a data volume, even for the seconds of a rolling update.
+
 yardd saves every session in SQLite: `yard.db` in `$YARD_DATA_DIR`, or `~/.yard` when that is unset.
 
 - One writer thread takes writes from a channel and saves them in batches, so emitting an event never waits on the disk.
@@ -398,6 +400,7 @@ The local yardd is a hub. The UI keeps its one WebSocket to it.
 - **Routes.** An `ssh` host is found over SSH and then talks directly when it can:
   - Its snapshot names the https addresses its owner already published (`mobile.origins`, from `YARD_ALLOW_ORIGIN`) and `yard`, a hash of its hub id. The hub keeps both in `hosts.json` (`direct`) and never shows them to the page.
   - The hub then opens `wss://<address>/ws` with normal certificate checks. The first snapshot must carry the same `yard`, and until it does the hub sends nothing: a name that now leads to another machine gets no op.
+  - When `ssh -G` names a `ProxyCommand` for the destination, the addresses are tried through it as well: `%h` and `%p` become the address's host and port, and the command's stdin and stdout carry the TLS connection (`domain/proxy.rs`, `infra/wire.rs`). This is for a Mac that reaches the host's network only through a local proxy, such as a second Tailscale in userspace mode. The plain connection gets a 250 ms head start; the first of the two that shows the right `yard` wins. The host name comes from the remote machine and the command runs in a shell, so a name with anything but letters, digits, `.`, `-` and `:` is refused, and so is an odd user name for `%r`. The command runs with the shell's `exec`, as in `ssh`. `ProxyJump`, and a command with a fixed host or port, are not used.
   - Moving waits until no answer is pending on the old route, at most 15 s, then the tunnel is killed.
   - At start the direct addresses are tried first, 5 s each, and SSH after them. While SSH carries the host the addresses are tried again with backoff from 250 ms to 60 s. A direct route that stays down 4 s is tried once more, 5 s per address, and then the host goes back to SSH.
   - SSH stays for installing and updating Crew and for a host with no https address. yardd never publishes itself: no `tailscale serve`, no new listener, no weaker Origin check.

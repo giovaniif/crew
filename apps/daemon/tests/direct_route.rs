@@ -13,7 +13,7 @@ use tokio_rustls::rustls::ServerConfig;
 use tokio_rustls::TlsAcceptor;
 
 const SECTIONS: &str =
-    "[req]\ndistinguished_name=dn\n[dn]\n[ca]\nbasicConstraints=critical,CA:TRUE\n[leaf]\nbasicConstraints=CA:FALSE\nsubjectAltName=DNS:localhost,IP:127.0.0.1\n";
+    "[req]\ndistinguished_name=dn\n[dn]\n[ca]\nbasicConstraints=critical,CA:TRUE\n[leaf]\nbasicConstraints=CA:FALSE\nsubjectAltName=DNS:localhost,DNS:box.invalid,IP:127.0.0.1\n";
 
 struct Certs {
     ca: String,
@@ -121,6 +121,7 @@ impl Front {
 struct FakeSsh {
     program: String,
     log: std::path::PathBuf,
+    config: std::path::PathBuf,
     mute: Arc<AtomicBool>,
 }
 
@@ -128,10 +129,16 @@ impl FakeSsh {
     fn install(sb: &Sandbox) -> FakeSsh {
         let program = sb.root.join("fake-ssh");
         let log = sb.root.join("fake-ssh.log");
+        let config = sb.root.join("fake-ssh.config");
         fs::write(&log, "").unwrap();
-        fs::write(&program, format!("#!/bin/bash\necho \"$$ $*\" >> '{}'\nexec sleep 300\n", log.display())).unwrap();
+        fs::write(&config, "user me\nhostname box\nproxyusefdpass no\n").unwrap();
+        fs::write(
+            &program,
+            format!("#!/bin/bash\n[ \"$1\" = -G ] && exec cat '{}'\necho \"$$ $*\" >> '{}'\nexec sleep 300\n", config.display(), log.display()),
+        )
+        .unwrap();
         std::process::Command::new("chmod").args(["+x", program.to_str().unwrap()]).status().unwrap();
-        let ssh = FakeSsh { program: program.to_str().unwrap().to_string(), log, mute: Default::default() };
+        let ssh = FakeSsh { program: program.to_str().unwrap().to_string(), log, config, mute: Default::default() };
         let (log, mute) = (ssh.log.clone(), ssh.mute.clone());
         tokio::spawn(async move {
             let mut seen = 0;
@@ -147,6 +154,15 @@ impl FakeSsh {
             }
         });
         ssh
+    }
+
+    fn goes_through_a_proxy(&self, sb: &Sandbox) -> std::path::PathBuf {
+        let proxy = sb.root.join("fake-proxy");
+        let used = sb.root.join("fake-proxy.log");
+        let script = format!("#!/bin/bash\necho \"$$ $1\" >> '{}'\nexec 3<>/dev/tcp/127.0.0.1/$2\ncat <&3 &\nexec cat >&3\n", used.display());
+        fs::write(&proxy, script).unwrap();
+        fs::write(&self.config, format!("user me\nhostname box\nproxyusefdpass no\nproxycommand /bin/bash {} %h %p\n", proxy.display())).unwrap();
+        used
     }
 
     fn pids(&self) -> Vec<String> {
@@ -251,6 +267,35 @@ async fn a_host_added_over_ssh_moves_to_its_own_address_and_back_when_that_fails
     drop(c);
     hub.stop();
     remote.stop();
+}
+
+#[tokio::test]
+async fn an_address_only_the_ssh_proxy_can_reach_is_used_through_it() {
+    let remote_sb = Sandbox::new("proxied-remote");
+    let hub_sb = Sandbox::new("proxied-hub");
+    let certs = certs(&hub_sb.root);
+    let front = Front::open(&certs, 0).await;
+    let address = format!("https://box.invalid:{}", front.port);
+    let remote = remote_sb.start_with(&[("YARD_ALLOW_ORIGIN", &address)]);
+    front.to.store(remote.port, Ordering::SeqCst);
+    let ssh = FakeSsh::install(&hub_sb);
+    let used = ssh.goes_through_a_proxy(&hub_sb);
+    let hub = hub_sb.start_with(&[("YARD_SSH", &ssh.program), ("SSL_CERT_FILE", &certs.ca)]);
+    let mut c = hub.client().await;
+
+    c.send(ssh_host(remote.port)).await;
+    let hosts = c.wait_for("the direct route", riding("direct")).await;
+    let host = hosts["hosts"][0]["id"].as_str().unwrap().to_string();
+    gone(&ssh.pids()[0]).await;
+    let sid = c.create(&remote_sb.folder("proj"), "TEST-proxied", json!({ "host": host })).await;
+    assert_eq!(c.wait_turn_done(&sid, 0).await["status"], "completed");
+    let helpers: Vec<String> = fs::read_to_string(&used).unwrap().lines().map(str::to_string).collect();
+    assert!(helpers.iter().all(|l| l.ends_with(" box.invalid")), "{helpers:?}");
+
+    c.send(json!({ "op": "host.remove", "hostId": host })).await;
+    for helper in helpers {
+        gone(helper.split(' ').next().unwrap()).await;
+    }
 }
 
 #[tokio::test]

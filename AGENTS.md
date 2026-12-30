@@ -31,7 +31,7 @@ This is a monorepo: Bun workspaces and one Cargo workspace, one lockfile each, a
 
 ## Hard rules
 
-- A yardd is usually running on port 47717 with the user's live sessions, started by the desktop app. Never stop it. No `pkill yardd`: kill only the PIDs you started. Never test on port 47717.
+- A yardd is usually running on port 47717 with the user's live sessions, started by the desktop app. Never stop it. No `pkill yardd`: kill only the PIDs you started. Never test on port 47717. Never run an installed `yardd` (`~/.local/share/switchyard/bin`, the app bundle) for any reason, not even for its version: your shell carries the live daemon's `YARD_*` variables, so it opens the user's data. Read `curl localhost:47717/health` instead.
 - Tests must not write under `~/.yard`. Point any data directory setting at a temp folder.
 - Ports 4510-4559 belong to LocalStack. Stay out of them.
 - Live agent turns spend the user's subscriptions. Tests and verification use the scripted engines; a real-engine check uses Codex on `gpt-5.6-luna`, effort `low`, with tiny prompts. The agent loops run on Claude (`tools/verify/loops.json`), capped by usage; no other Claude turns unless the task says so.
