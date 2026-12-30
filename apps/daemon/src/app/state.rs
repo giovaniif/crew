@@ -171,6 +171,18 @@ impl App {
         true
     }
 
+    pub fn answer_now(&self, sid: &str) {
+        let owed = {
+            let mut map = self.sessions.lock().unwrap();
+            let Some(s) = map.get_mut(sid).filter(|s| s.meta.answers_later && s.meta.status == "idle") else { return };
+            s.meta.answers_later = false;
+            let origins = std::mem::take(&mut s.meta.answering);
+            self.store.meta(&s.meta);
+            crate::sessions::origins::Owed::of_turn(sid, origins, "completed", &s.events)
+        };
+        let _ = self.replies.send(owed);
+    }
+
     pub fn queue_message(&self, sid: &str, text: &str, attachments: &[Value], origin: Option<&Value>) -> String {
         let item = self.queue_item(text, attachments, origin);
         let id = item["id"].as_str().unwrap_or_default().to_string();
@@ -367,6 +379,7 @@ impl App {
             needs_you: None,
             needs_connector: None,
             answering: Vec::new(),
+            answers_later: false,
             finished_at: None,
             turn_ended_at: None,
             last_turn: None,
@@ -548,6 +561,7 @@ impl App {
         let step = matches!(event["type"].as_str(), Some("tool_started") | Some("tool_completed"));
         let turn_completed = event["type"] == "turn_completed";
         let completed = turn_completed && event["status"] == "completed";
+        let later = completed && event["later"] == true;
         let turn_end = turn_completed.then(|| event["status"].as_str().map(str::to_string)).flatten();
         let mermaid = (event["type"] == "assistant_message")
             .then(|| event["text"].as_str().filter(|text| text.to_ascii_lowercase().contains("mermaid")).map(str::to_owned))
@@ -620,7 +634,8 @@ impl App {
                 }
                 s.meta.turn_ended_at = Some(s.meta.updated_at);
                 s.meta.last_turn = turn_end.clone();
-                if !s.meta.answering.is_empty() {
+                s.meta.answers_later = later && !s.meta.answering.is_empty();
+                if !s.meta.answers_later && !s.meta.answering.is_empty() {
                     let origins = std::mem::take(&mut s.meta.answering);
                     let status = turn_end.clone().unwrap_or_else(|| "completed".into());
                     let _ = self.replies.send(crate::sessions::origins::Owed::of_turn(sid, origins, &status, &s.events));
@@ -706,6 +721,7 @@ impl App {
         let mut queued = Vec::new();
         let mut priority = Vec::new();
         let mut access_cards = Vec::new();
+        let mut unanswered = Vec::new();
         {
             let mut map = self.sessions.lock().unwrap();
             for mut l in loaded {
@@ -723,6 +739,8 @@ impl App {
                     }
                 } else if l.meta.status != "idle" && !alive.contains(&l.meta.id) {
                     interrupted.push(l.meta.id.clone());
+                } else if l.meta.answers_later && !alive.contains(&l.meta.id) {
+                    unanswered.push(l.meta.id.clone());
                 }
                 map.insert(
                     l.meta.id.clone(),
@@ -737,6 +755,9 @@ impl App {
                     },
                 );
             }
+        }
+        for sid in unanswered {
+            self.answer_now(&sid);
         }
         queued.sort();
         for (_, sid, reason) in queued {

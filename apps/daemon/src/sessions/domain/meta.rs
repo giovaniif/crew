@@ -66,6 +66,8 @@ pub struct Meta {
     pub needs_connector: Option<Value>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub answering: Vec<Value>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub answers_later: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finished_at: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -107,6 +109,10 @@ impl Access {
 impl Meta {
     pub fn takes_steering(&self) -> bool {
         self.status == "running" && !self.answering.iter().any(crate::sessions::domain::origins::slack_guest)
+    }
+
+    pub fn reads_at_once(&self) -> bool {
+        self.engine == "claude" && self.agent.is_some() && self.takes_steering() && self.pending.iter().any(|p| self.joins_running_turn(p))
     }
 
     pub fn joins_running_turn(&self, item: &Value) -> bool {

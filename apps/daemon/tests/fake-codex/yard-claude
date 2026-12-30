@@ -218,6 +218,7 @@ async function runTools(calls) {
   emit({ type: "turn_completed", status: "completed" });
 }
 let steps = null;
+let long = null;
 const asking = new Map();
 
 async function runAsk(text) {
@@ -455,6 +456,22 @@ for await (const line of console) {
         },
       },
     });
+  } else if (msg.type === "user" && long) {
+    long.folded.push(String(msg.text ?? ""));
+  } else if (msg.type === "background") {
+    log("background");
+    if (long) {
+      const { id, folded } = long;
+      long = null;
+      emit({ type: "tool_completed", itemId: id, ok: true, output: "running in the background" });
+      emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: `Meanwhile: ${folded.map(typed).join(" / ")}` });
+      emit({ type: "turn_completed", status: "completed", later: true });
+      setTimeout(() => {
+        emit({ type: "turn_started" });
+        emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: "The long command finished." });
+        emit({ type: "turn_completed", status: "completed" });
+      }, 1500);
+    }
   } else if (msg.type === "user" && steps) {
     log(`fold ${String(msg.text ?? "").slice(0, 80)}`);
     steps.folded.push(String(msg.text ?? ""));
@@ -524,6 +541,11 @@ for await (const line of console) {
         emit({ type: "artifact", artifact: { id, kind, title, summary, data } });
       }
       emit({ type: "turn_completed", status: "completed" });
+      continue;
+    }
+    if (behaviorText.includes("[long]")) {
+      long = { id: `tool-${process.pid}-${++n}`, folded: [] };
+      emit({ type: "tool_started", itemId: long.id, kind: "command", title: "Bash", detail: "sleep 600" });
       continue;
     }
     if (behaviorText.includes("[steps]")) {
@@ -599,6 +621,9 @@ for await (const line of console) {
     resolve?.(msg.decision);
   } else if (msg.type === "interrupt" && question) {
     question = null;
+    emit({ type: "turn_completed", status: "interrupted" });
+  } else if (msg.type === "interrupt" && long) {
+    long = null;
     emit({ type: "turn_completed", status: "interrupted" });
   } else if (msg.type === "interrupt" && steps) {
     steps.interrupted = true;

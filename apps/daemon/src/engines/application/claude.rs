@@ -330,6 +330,7 @@ fn run(
         drop(own);
         if current {
             reader_app.fail_open_turn(&reader_sid, "The Claude sidecar exited. The next message starts it again.");
+            reader_app.answer_now(&reader_sid);
         }
     });
 }
@@ -359,6 +360,12 @@ pub fn push(app: &Arc<App>, sid: &str, text: &str, attachments: &[Value]) -> Res
         anyhow::bail!("the turn already ended");
     }
     line(app, sid, json!({ "type": "user", "text": text, "attachments": attachments }))
+}
+
+pub fn free(app: &Arc<App>, sid: &str) {
+    if let Err(e) = line(app, sid, json!({ "type": "background" })) {
+        eprintln!("yardd: could not free {sid} from its command: {e:#}");
+    }
 }
 
 pub fn set_model(app: &Arc<App>, sid: &str, model: &str) -> Result<()> {
