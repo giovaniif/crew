@@ -9,6 +9,7 @@ use tokio::sync::{oneshot, Mutex};
 
 const LONGEST: Duration = Duration::from_secs(45);
 const LONGEST_LET_GO: Duration = Duration::from_secs(5);
+const BUTTONS: std::ops::RangeInclusive<u8> = 1..=7;
 const KEYS_AFTER_ESCAPE: std::ops::RangeInclusive<u8> = 10..=255;
 
 #[derive(Clone)]
@@ -38,21 +39,23 @@ impl Hands {
                 Ok(child) => child,
                 Err(e) => return drop(tell.send(Err(e))),
             };
-            let mut said = child.stderr.take();
-            let ended = tokio::select! {
-                biased;
-                _ = tell.closed() => None,
-                ended = tokio::time::timeout(LONGEST, child.wait()) => ended.ok(),
-            };
-            let done = match ended {
-                Some(Ok(status)) if status.success() => Ok(()),
-                Some(Ok(_)) => {
-                    let mut text = String::new();
+            let (mut said, mut text) = (child.stderr.take(), String::new());
+            let run = async {
+                let said = async {
                     if let Some(said) = &mut said {
                         let _ = said.read_to_string(&mut text).await;
                     }
-                    Err(anyhow::anyhow!("{}", text.trim()))
-                }
+                };
+                tokio::join!(child.wait(), said).0
+            };
+            let ended = tokio::select! {
+                biased;
+                _ = tell.closed() => None,
+                ended = tokio::time::timeout(LONGEST, run) => ended.ok(),
+            };
+            let done = match ended {
+                Some(Ok(status)) if status.success() => Ok(()),
+                Some(Ok(_)) => Err(anyhow::anyhow!("{}", text.trim())),
                 Some(Err(e)) => Err(e.into()),
                 None => Err(anyhow::anyhow!("the computer did not answer")),
             };
@@ -69,7 +72,8 @@ impl Hands {
     }
 
     pub async fn let_go(&self, display: &str) {
-        let mut steps: Vec<String> = ["mouseup", "1", "mouseup", "2", "mouseup", "3", "keyup", "--delay", "0", "Escape"].map(String::from).to_vec();
+        let mut steps: Vec<String> = BUTTONS.flat_map(|button| ["mouseup".to_string(), button.to_string()]).collect();
+        steps.extend(["keyup", "--delay", "0", "Escape"].map(String::from));
         steps.extend(KEYS_AFTER_ESCAPE.map(|code| code.to_string()));
         let _ = tokio::time::timeout(LONGEST_LET_GO, self.command(display, &steps).status()).await;
     }
@@ -91,7 +95,7 @@ mod tests {
             std::fs::create_dir_all(&dir).unwrap();
             let (script, log) = (dir.join("xdotool.sh"), dir.join("log"));
             let text = format!(
-                "echo \"$1 $$\" >> {log}\ncase \"$1\" in type) exec sleep 30 ;; bad) echo 'no such key' >&2; exit 1 ;; esac\necho \"$*\" >> {log}\n",
+                "echo \"$1 $$\" >> {log}\ncase \"$1\" in type) exec sleep 30 ;; bad) echo 'no such key' >&2; exit 1 ;; loud) head -c 300000 /dev/zero | tr '\\0' x >&2; exit 1 ;; esac\necho \"$*\" >> {log}\n",
                 log = log.display()
             );
             std::fs::write(&script, text).unwrap();
@@ -135,7 +139,7 @@ mod tests {
         let log = fake.log();
         let (released, next) = (log.find("keyup"), log.find("key a"));
         assert!(released.is_some() && released < next, "{log}");
-        assert!(["mouseup 1", "Escape", " 38 ", " 255"].iter().all(|held| log.contains(held)), "{log}");
+        assert!(["mouseup 1", "mouseup 4", "mouseup 7", "Escape", " 38 ", " 255"].iter().all(|held| log.contains(held)), "{log}");
         assert!(!std::path::Path::new("/proc").join(&typist).exists(), "the typist still runs");
     }
 
@@ -147,5 +151,13 @@ mod tests {
         let error = fake.hands.act(":9", steps(&["bad"])).await.unwrap_err();
         assert_eq!(error.to_string(), "no such key");
         assert!(fake.log().contains("keyup"));
+    }
+
+    #[tokio::test]
+    async fn a_long_complaint_does_not_hold_the_computer() {
+        let fake = Fake::new("loud");
+        let action = fake.hands.act(":9", steps(&["loud"]));
+        let error = tokio::time::timeout(Duration::from_secs(10), action).await.expect("still waiting").unwrap_err();
+        assert_eq!(error.to_string().len(), 300_000);
     }
 }
