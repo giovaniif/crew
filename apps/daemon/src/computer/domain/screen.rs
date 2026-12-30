@@ -30,7 +30,23 @@ pub fn definitions() -> Value {
 
 const MAX_TEXT: usize = 4000;
 
-pub fn xdotool(name: &str, a: &Value) -> Result<Vec<String>> {
+pub enum Act {
+    Steps(Vec<String>),
+    Text(String),
+}
+
+pub fn act(name: &str, a: &Value) -> Result<Act> {
+    if name != "type" {
+        return Ok(Act::Steps(xdotool(name, a)?));
+    }
+    let text = a["text"].as_str().context("missing `text`")?;
+    if text.chars().count() > MAX_TEXT {
+        bail!("at most {MAX_TEXT} characters at once");
+    }
+    Ok(Act::Text(text.to_string()))
+}
+
+fn xdotool(name: &str, a: &Value) -> Result<Vec<String>> {
     let int = |k: &str| a[k].as_i64().with_context(|| format!("`{k}` must be a whole number"));
     let at = |x: &str, y: &str| -> Result<[String; 2]> {
         let (x, y) = (int(x)?, int(y)?);
@@ -73,13 +89,6 @@ pub fn xdotool(name: &str, a: &Value) -> Result<Vec<String>> {
             };
             add(&["click", "--repeat", &a["amount"].as_i64().unwrap_or(5).clamp(1, 30).to_string(), "--delay", "30", button]);
         }
-        "type" => {
-            let text = a["text"].as_str().context("missing `text`")?;
-            if text.chars().count() > MAX_TEXT {
-                bail!("at most {MAX_TEXT} characters at once");
-            }
-            add(&["type", "--clearmodifiers", "--delay", "8", "--", text]);
-        }
         "key" => {
             let keys = a["keys"].as_str().context("missing `keys`")?;
             if keys.is_empty() || !keys.chars().all(|c| c.is_ascii_alphanumeric() || "+_".contains(c)) {
@@ -100,7 +109,8 @@ mod tests {
     fn calls_become_xdotool_arguments() {
         assert_eq!(xdotool("click", &json!({ "x": 5, "y": 6, "count": 2 })).unwrap().join(" "), "mousemove 5 6 click --repeat 2 --delay 80 1");
         assert_eq!(xdotool("scroll", &json!({ "x": 1, "y": 1, "direction": "down", "amount": 500 })).unwrap()[5], "30");
-        assert_eq!(xdotool("type", &json!({ "text": "--file /etc/passwd; ls" })).unwrap()[4..], ["--", "--file /etc/passwd; ls"]);
+        assert!(matches!(act("type", &json!({ "text": "olá" })), Ok(Act::Text(text)) if text == "olá"));
+        assert!(act("type", &json!({ "text": "a".repeat(MAX_TEXT + 1) })).is_err());
         assert!(xdotool("key", &json!({ "keys": "ctrl+l" })).is_ok());
     }
 

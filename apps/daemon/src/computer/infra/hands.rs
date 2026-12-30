@@ -3,64 +3,81 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
-use tokio::io::AsyncReadExt;
-use tokio::process::Command;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::process::{Child, Command};
 use tokio::sync::{oneshot, Mutex};
+
+use crate::computer::domain::keyboard::{common, keymap, strokes};
+use crate::computer::domain::screen::Act;
 
 const LONGEST: Duration = Duration::from_secs(45);
 const LONGEST_LET_GO: Duration = Duration::from_secs(5);
 const BUTTONS: std::ops::RangeInclusive<u8> = 1..=7;
 const KEYS_AFTER_ESCAPE: std::ops::RangeInclusive<u8> = 10..=255;
 
+const SETTLE: Duration = Duration::from_millis(300);
+
 #[derive(Clone)]
 pub struct Hands {
     program: Vec<String>,
-    one: Arc<Mutex<()>>,
+    loader: Vec<String>,
+    keyboard: Arc<Mutex<Vec<char>>>,
+}
+
+fn command(program: &[String], display: &str) -> Command {
+    let mut command = Command::new(&program[0]);
+    command.args(&program[1..]).env("DISPLAY", display).kill_on_drop(true);
+    command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
+    command
+}
+
+async fn run(command: &mut Command, input: &str, running: &mut Option<Child>) -> Result<()> {
+    let child = running.insert(command.spawn().context("Could not reach the computer's keyboard and mouse")?);
+    let (mut said, mut told, mut text) = (child.stderr.take(), child.stdin.take(), Vec::new());
+    let said = async {
+        if let Some(said) = &mut said {
+            let _ = said.read_to_end(&mut text).await;
+        }
+    };
+    let told = async {
+        if let Some(mut told) = told.take() {
+            let _ = told.write_all(input.as_bytes()).await;
+        }
+    };
+    if !tokio::join!(child.wait(), said, told).0?.success() {
+        bail!("{}", String::from_utf8_lossy(&text).trim());
+    }
+    Ok(())
 }
 
 impl Hands {
-    pub fn new(program: &[&str]) -> Hands {
-        Hands { program: program.iter().map(|part| part.to_string()).collect(), one: Default::default() }
+    pub fn new(program: &[&str], loader: &[&str]) -> Hands {
+        let owned = |parts: &[&str]| parts.iter().map(|part| part.to_string()).collect();
+        Hands { program: owned(program), loader: owned(loader), keyboard: Default::default() }
     }
 
-    fn command(&self, display: &str, steps: &[String]) -> Command {
-        let mut command = Command::new(&self.program[0]);
-        command.args(&self.program[1..]).args(steps).env("DISPLAY", display).kill_on_drop(true);
-        command.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::piped());
-        command
+    pub async fn begin(&self, display: &str) -> Result<()> {
+        let mut keyboard = self.keyboard.lock().await;
+        self.let_go(display).await;
+        tokio::time::timeout(LONGEST_LET_GO, self.load(display, common(), &mut keyboard, &mut None)).await.context("the computer did not answer")?
     }
 
-    pub async fn act(&self, display: &str, steps: Vec<String>) -> Result<()> {
+    pub async fn act(&self, display: &str, act: Act) -> Result<()> {
         let (hands, display) = (self.clone(), display.to_string());
         let (mut tell, told) = oneshot::channel();
         tokio::spawn(async move {
-            let _one = tokio::select! { biased; _ = tell.closed() => return, one = hands.one.lock() => one };
-            let mut child = match hands.command(&display, &steps).spawn().context("Could not start xdotool") {
-                Ok(child) => child,
-                Err(e) => return drop(tell.send(Err(e))),
-            };
-            let (mut said, mut text) = (child.stderr.take(), String::new());
-            let run = async {
-                let said = async {
-                    if let Some(said) = &mut said {
-                        let _ = said.read_to_string(&mut text).await;
-                    }
-                };
-                tokio::join!(child.wait(), said).0
-            };
+            let mut keyboard = tokio::select! { biased; _ = tell.closed() => return, keyboard = hands.keyboard.lock() => keyboard };
+            let mut running = None;
             let ended = tokio::select! {
                 biased;
                 _ = tell.closed() => None,
-                ended = tokio::time::timeout(LONGEST, run) => ended.ok(),
+                ended = tokio::time::timeout(LONGEST, hands.carry_out(&display, act, &mut keyboard, &mut running)) => ended.ok(),
             };
-            let done = match ended {
-                Some(Ok(status)) if status.success() => Ok(()),
-                Some(Ok(_)) => Err(anyhow::anyhow!("{}", text.trim())),
-                Some(Err(e)) => Err(e.into()),
-                None => Err(anyhow::anyhow!("the computer did not answer")),
-            };
+            let done = ended.unwrap_or_else(|| Err(anyhow::anyhow!("the computer did not answer")));
             if done.is_err() {
-                let _ = child.kill().await;
+                if let Some(child) = &mut running {
+                    let _ = child.kill().await;
+                }
                 hands.let_go(&display).await;
             }
             let _ = tell.send(done);
@@ -71,11 +88,36 @@ impl Hands {
         }
     }
 
-    pub async fn let_go(&self, display: &str) {
+    async fn carry_out(&self, display: &str, act: Act, keyboard: &mut Vec<char>, running: &mut Option<Child>) -> Result<()> {
+        let text = match act {
+            Act::Steps(steps) => return run(command(&self.program, display).args(steps), "", running).await,
+            Act::Text(text) => text,
+        };
+        for (at, stroke) in strokes(&text, keyboard).into_iter().enumerate() {
+            if let Some(chars) = stroke.load {
+                if at > 0 {
+                    tokio::time::sleep(SETTLE).await;
+                }
+                self.load(display, chars, keyboard, running).await?;
+                tokio::time::sleep(SETTLE).await;
+            }
+            run(command(&self.program, display).args(stroke.steps), "", running).await?;
+        }
+        Ok(())
+    }
+
+    async fn load(&self, display: &str, chars: Vec<char>, keyboard: &mut Vec<char>, running: &mut Option<Child>) -> Result<()> {
+        keyboard.clear();
+        run(command(&self.loader, display).args(["-w0", "-", display]).stdin(Stdio::piped()), &keymap(&chars), running).await?;
+        *keyboard = chars;
+        Ok(())
+    }
+
+    async fn let_go(&self, display: &str) {
         let mut steps: Vec<String> = BUTTONS.flat_map(|button| ["mouseup".to_string(), button.to_string()]).collect();
         steps.extend(["keyup", "--delay", "0", "Escape"].map(String::from));
         steps.extend(KEYS_AFTER_ESCAPE.map(|code| code.to_string()));
-        let _ = tokio::time::timeout(LONGEST_LET_GO, self.command(display, &steps).status()).await;
+        let _ = tokio::time::timeout(LONGEST_LET_GO, command(&self.program, display).args(&steps).status()).await;
     }
 }
 
@@ -95,11 +137,11 @@ mod tests {
             std::fs::create_dir_all(&dir).unwrap();
             let (script, log) = (dir.join("xdotool.sh"), dir.join("log"));
             let text = format!(
-                "echo \"$1 $$\" >> {log}\ncase \"$1\" in type) exec sleep 30 ;; bad) echo 'no such key' >&2; exit 1 ;; loud) head -c 300000 /dev/zero | tr '\\0' x >&2; exit 1 ;; esac\necho \"$*\" >> {log}\n",
+                "echo \"$1 $$\" >> {log}\ncase \"$1\" in type) case \"$*\" in *long*) exec sleep 30 ;; esac ;; bad) echo 'no such key' >&2; exit 1 ;; loud) head -c 300000 /dev/zero | tr '\\0' x >&2; exit 1 ;; esac\necho \"$*\" >> {log}\n",
                 log = log.display()
             );
             std::fs::write(&script, text).unwrap();
-            Fake { hands: Hands::new(&["sh", script.to_str().unwrap()]), dir }
+            Fake { hands: Hands::new(&["sh", script.to_str().unwrap()], &["sh", script.to_str().unwrap(), "load"]), dir }
         }
 
         fn log(&self) -> String {
@@ -123,8 +165,8 @@ mod tests {
         }
     }
 
-    fn steps(all: &[&str]) -> Vec<String> {
-        all.iter().map(|s| s.to_string()).collect()
+    fn steps(all: &[&str]) -> Act {
+        Act::Steps(all.iter().map(|s| s.to_string()).collect())
     }
 
     #[tokio::test]
@@ -159,5 +201,18 @@ mod tests {
         let action = fake.hands.act(":9", steps(&["loud"]));
         let error = tokio::time::timeout(Duration::from_secs(10), action).await.expect("still waiting").unwrap_err();
         assert_eq!(error.to_string().len(), 300_000);
+    }
+
+    #[tokio::test]
+    async fn a_keyboard_is_loaded_once_and_only_for_letters_it_lacks() {
+        let fake = Fake::new("load");
+        let loads = || fake.log().lines().filter(|line| line.starts_with("load -w0")).count();
+        fake.hands.begin(":9").await.unwrap();
+        fake.hands.act(":9", Act::Text("Olá, coração".into())).await.unwrap();
+        assert_eq!(loads(), 1);
+        for _ in 0..2 {
+            fake.hands.act(":9", Act::Text("你好".into())).await.unwrap();
+        }
+        assert_eq!(loads(), 2);
     }
 }

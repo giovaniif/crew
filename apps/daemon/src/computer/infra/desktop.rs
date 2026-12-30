@@ -17,13 +17,13 @@ use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 use crate::computer::domain::lease::{Lease, Owner};
 use crate::computer::domain::profile::without_password_saving;
-use crate::computer::domain::screen::{HEIGHT, WIDTH};
+use crate::computer::domain::screen::{Act, HEIGHT, WIDTH};
 use crate::computer::infra::hands::Hands;
 use crate::platform::keys::new_request_id;
 
 pub type Chrome = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
-const NEEDED: [&str; 8] = ["Xvnc", "openbox", "tint2", "xdotool", "scrot", "pcmanfm", "xterm", "playwright-mcp"];
+const NEEDED: [&str; 9] = ["Xvnc", "xkbcomp", "openbox", "tint2", "xdotool", "scrot", "pcmanfm", "xterm", "playwright-mcp"];
 
 pub struct Computer {
     dir: PathBuf,
@@ -41,7 +41,7 @@ impl Computer {
             dir: data.join("computer"),
             base: Mutex::new(None),
             starting: Default::default(),
-            hands: Hands::new(&["xdotool"]),
+            hands: Hands::new(&["xdotool"], &["xkbcomp"]),
             met: AtomicBool::new(false),
             lease: Mutex::new(None),
             owner: watch::Sender::new(Owner::default()),
@@ -70,7 +70,7 @@ impl Computer {
         let (socket, saved) = (self.dir.join("vnc"), self.dir.join("display"));
         if let (Ok(display), Ok(_)) = (std::fs::read_to_string(&saved), UnixStream::connect(&socket).await) {
             if !self.met.swap(true, Ordering::Relaxed) {
-                self.hands.let_go(&display).await;
+                self.hands.begin(&display).await?;
             }
             return Ok(display);
         }
@@ -86,6 +86,7 @@ impl Computer {
         let _ = std::fs::remove_file(&saved);
         let display = start_screen(&socket).await?;
         self.stop_saving_passwords()?;
+        self.hands.begin(&display).await?;
         self.launch("openbox", &[], &display)?;
         std::fs::write(self.dir.join("panel"), self.panel()?)?;
         self.launch("tint2", &["-c".into(), self.dir.join("panel").display().to_string()], &display)?;
@@ -195,9 +196,9 @@ impl Computer {
         Ok(())
     }
 
-    pub(in crate::computer) async fn act(&self, steps: Vec<String>) -> Result<()> {
+    pub(in crate::computer) async fn act(&self, act: Act) -> Result<()> {
         let display = self.desktop().await?;
-        self.hands.act(&display, steps).await?;
+        self.hands.act(&display, act).await?;
         tokio::time::sleep(Duration::from_millis(600)).await;
         Ok(())
     }

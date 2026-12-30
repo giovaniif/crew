@@ -19,7 +19,7 @@ use tokio_tungstenite::tungstenite::Message as Cdp;
 use crate::agents::agent_tools::Launch;
 use crate::app::App;
 use crate::computer::domain::lease::{Lease, Owner};
-use crate::computer::domain::screen::{definitions, xdotool};
+use crate::computer::domain::screen::{act, definitions};
 use crate::computer::infra::desktop::{missing, on_path, Chrome};
 use crate::platform::clock::now_ms;
 use crate::platform::web_origins::origin_ok;
@@ -278,7 +278,7 @@ async fn call(app: &Arc<App>, name: &str, args: &Value) -> Result<Vec<u8>> {
             tokio::time::sleep(Duration::from_secs(1)).await;
         }
         "open" => app.computer.open(args["app"].as_str().context("missing `app`")?).await?,
-        _ => app.computer.act(xdotool(name, args)?).await?,
+        _ => app.computer.act(act(name, args)?).await?,
     }
     app.computer.picture().await
 }
