@@ -10,6 +10,7 @@ use serde_json::{json, Value};
 use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 
+use crate::hosts::domain::proxy::Proxy;
 use crate::hosts::domain::remote::error_for;
 use crate::shared::host_ref::SEP;
 
@@ -41,6 +42,7 @@ pub struct Direct {
 pub struct Way {
     pub url: String,
     pub yard: Option<String>,
+    pub proxy: Option<Proxy>,
     pub route: &'static str,
 }
 

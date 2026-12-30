@@ -20,6 +20,7 @@ Crew never publishes a machine by itself. If you already serve its Crew over htt
 
 - Both sides need a Crew version that knows how. With an older one on either side a host added over SSH stays on SSH.
 - If the address stops answering, the host goes back to SSH within seconds and returns when the address works again.
+- If your SSH settings reach the machine with a `ProxyCommand` (a second Tailscale running as a local proxy, say), the direct connection uses the same command. It has to contain `%h` and `%p`.
 - A machine you only reach by address can be added with it: **Add host**, then `https://devbox.tailnet.ts.net`. Installing and updating Crew from the app needs SSH, so those hosts don't offer it.
 - An https address gives access to everything Crew can do there, and Crew has no sign-in. Keep it on a private network such as your tailnet.
 

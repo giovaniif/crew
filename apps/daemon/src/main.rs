@@ -31,9 +31,11 @@ use tower_http::services::ServeDir;
 use app::App;
 
 const DEFAULT_PORT: u16 = 47717;
+const HANDOVER: Duration = Duration::from_secs(5);
+const VERSION: &str = concat!("yardd ", env!("CARGO_PKG_VERSION"), " ", env!("YARD_BUILD_ID"));
 
 async fn health() -> &'static str {
-    concat!("yardd ", env!("CARGO_PKG_VERSION"), " ", env!("YARD_BUILD_ID"))
+    VERSION
 }
 
 async fn live_update(axum::extract::State(app): axum::extract::State<Arc<App>>) -> &'static str {
@@ -46,15 +48,17 @@ async fn live_update(axum::extract::State(app): axum::extract::State<Arc<App>>) 
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    if std::env::args().nth(1).as_deref() == Some("agent-tools") {
-        return agents::agent_tools::serve_stdio().await;
-    }
-    if std::env::args().nth(1).as_deref() == Some("mcp-proxy") {
-        return connectors::held::serve_stdio().await;
-    }
-    if std::env::args().nth(1).as_deref() == Some("keeper") {
-        let args: Vec<String> = std::env::args().skip(2).collect();
-        return engines::keeper::main(&args).await;
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        None => {}
+        Some("agent-tools") => return agents::agent_tools::serve_stdio().await,
+        Some("mcp-proxy") => return connectors::held::serve_stdio().await,
+        Some("keeper") => return engines::keeper::main(&args[1..]).await,
+        Some("--version" | "-V") => {
+            println!("{VERSION}");
+            return Ok(());
+        }
+        Some(other) => anyhow::bail!("yardd does not know `{other}`. It starts with no arguments; --version prints its version"),
     }
     let port: u16 = std::env::var("YARD_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_PORT);
     let binds = parse_binds(&std::env::var("YARD_BIND").unwrap_or_default())?;
@@ -64,6 +68,8 @@ async fn main() -> anyhow::Result<()> {
     };
 
     let data = platform::paths::data_dir();
+    let addresses: Vec<std::net::SocketAddr> = binds.iter().map(|ip| std::net::SocketAddr::new(*ip, port)).collect();
+    let claim = platform::claim::Claim::take(&data, &addresses, HANDOVER).await?;
     let (store, loaded) = sessions::store::open(&data)?;
     let live = store.take_live();
     let app = Arc::new(App::new(root.clone(), port, store, &data));
@@ -175,11 +181,9 @@ async fn main() -> anyhow::Result<()> {
             );
         }
     }
-    let mut listeners = Vec::new();
-    for bind in &binds {
-        let addr = std::net::SocketAddr::new(*bind, port);
-        listeners.push(tokio::net::TcpListener::bind(addr).await.with_context(|| format!("cannot listen on {addr}"))?);
-        eprintln!("yardd: http://{addr}");
+    let (listeners, _lock) = claim.listen()?;
+    for address in &addresses {
+        eprintln!("yardd: http://{address}");
     }
     let mut servers = tokio::task::JoinSet::new();
     for listener in listeners {
