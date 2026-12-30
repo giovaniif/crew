@@ -30,7 +30,7 @@ export function App() {
   const slackSessions = new Set(state.slack?.places?.map((p) => p.sessionId));
   const sidebarSessions = Object.values(state.sessions).filter((s) => {
     if (hiddenFromSidebar(s)) return false;
-    if (s.slackPlace || slackSessions.has(s.id)) return !!s.pinned;
+    if (s.task || s.slackPlace || slackSessions.has(s.id)) return !!s.pinned;
     return !isAgentConversation(s, state.agents);
   });
   const sessionLayout = sidebarLayout(sidebarSessions);

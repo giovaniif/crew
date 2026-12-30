@@ -13,7 +13,7 @@ pub mod inbox {
 }
 
 pub mod places {
-    pub use super::application::places::{bounded_history, guest_turn, history_frame, place_hosts, resolve_on_host, resume_approvals, stop_guest_turn};
+    pub use super::application::places::{bounded_history, guest_turn, history_frame, place_hosts, record, resolve_on_host, resume_approvals, stop_guest_turn};
 }
 
 pub mod waits {

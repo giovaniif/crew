@@ -1,5 +1,5 @@
 import { type DragEvent as ReactDragEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
-import { conversationOf } from "@/entities/agent";
+import { agentOf, conversationOf } from "@/entities/agent";
 import { hiddenFromSidebar, runsAttention } from "@/entities/automation";
 import { dragHasSession, SESSION_DRAG_TYPE, type sidebarLayout, type useSeen } from "@/entities/session";
 import type { Actions, State } from "@/entities/yard";
@@ -160,11 +160,10 @@ export function Sidebar({
   const agentRow = (a: Agent) => (
     <AgentRow
       key={agentKey(a)}
-      route={route}
       state={state}
       actions={actions}
       agent={a}
-      active={(route.page === "agent" && route.id === a.id) || (route.page === "session" && (route.id === a.chat || !!a.previous?.includes(route.id)))}
+      active={(route.page === "agent" && route.id === a.id) || (route.page === "session" && !!agentOf([a], state.sessions[route.id]))}
       seen={seen}
       menu={(read) => placementMenu(agentKey(a), a.name, read)}
     />

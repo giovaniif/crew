@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { agentHost, hasSlackSessions } from "@/entities/agent";
+import { agentHost, hasTasks } from "@/entities/agent";
 import { type Actions, hostName, hostOnline, type State } from "@/entities/yard";
 import { AgentAbout, AgentFaceButton, AgentName } from "@/features/edit-agent";
 import { SlackSetup } from "@/features/slack-setup";
@@ -56,6 +56,11 @@ export function AgentBar({
         )}
       </div>
       {children}
+      {hasTasks(state, agent) && (
+        <button type="button" className="btn-text" onClick={() => actions.go({ page: "agentSessions", id: agent.id })}>
+          Tasks
+        </button>
+      )}
       <HeaderMenu label="Mate actions">
         {(close) => {
           const then = (act: () => void) => () => {
@@ -68,11 +73,6 @@ export function AgentBar({
               <HeaderMenuItem icon={PENCIL} onClick={then(() => actions.go({ page: "agentEdit", id: agent.id }))}>
                 Edit mate
               </HeaderMenuItem>
-              {hasSlackSessions(state, agent) && (
-                <HeaderMenuItem icon={SLACK_MARK} onClick={then(() => actions.go({ page: "agentSessions", id: agent.id }))}>
-                  Slack sessions
-                </HeaderMenuItem>
-              )}
               <HeaderMenuItem icon={SLACK_MARK} onClick={then(() => setSlackOpen(true))}>
                 {slackLabel}
               </HeaderMenuItem>

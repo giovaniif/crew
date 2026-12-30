@@ -84,6 +84,7 @@ export {
   type SlackSync,
   type SlackView,
   type Status,
+  type TaskMark,
   type TermInfo,
   type ToolItem,
   type Tunnel,

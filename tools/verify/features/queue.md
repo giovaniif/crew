@@ -2,7 +2,7 @@
 
 The resource guard queues a new session (status `queued`, with the reason)
 while CPU is at least 95% busy or free memory is under `YARD_MIN_FREE_GB`.
-Agent Slack places bypass the queue and record the pressure they started under.
+A mate's tasks do not use this queue: they wait in line in its chat, one at a time while memory or CPU is short.
 "Start anyway" starts an ordinary queued session at once. This area runs with forced pressure
 (`YARD_FORCE_PRESSURE`).
 

@@ -4,6 +4,7 @@ import { agentToolsProfile, isOwnTool, SERVER } from "./agentTools";
 import { createApps } from "./apps";
 import { connectors } from "./connectors";
 import { createDesign, DESIGN_ENV, DESIGN_TOOLS, designPrompt } from "./design";
+import { createForeground } from "./foreground";
 import { userMessage } from "./message";
 import { oneShot } from "./oneshot";
 import { modeFor, PERMISSION_MODE } from "./permission";
@@ -63,6 +64,7 @@ let currentMode = "default";
 const isReadOnlyMcpTool = createReadOnlyTools(async () => (q ? await q.mcpServerStatus() : []));
 let firstTurn = true;
 const turns = createTurns();
+const foreground = createForeground(async (id) => (await q?.backgroundTasks(id)) === true);
 const works = () => {
   if (turns.works()) emit({ type: "turn_started" });
 };
@@ -193,6 +195,7 @@ async function run(start: {
           openText = null;
         } else if (block.type === "tool_use") {
           const d = describeTool(block.name, block.input, cwd);
+          foreground.started(block);
           emit(toolStarted(block, cwd));
           apps?.started(block);
           if (block.name === "TodoWrite" && Array.isArray(block.input?.todos)) {
@@ -216,6 +219,7 @@ async function run(start: {
       if (!Array.isArray(content)) continue;
       for (const block of content) {
         if (block?.type !== "tool_result") continue;
+        foreground.completed(block.tool_use_id);
         if (subagents.holds(block.tool_use_id)) continue;
         const plan = todos.get(block.tool_use_id);
         if (plan && !block.is_error) out({ type: "todo_plan", todos: plan });
@@ -232,6 +236,12 @@ async function run(start: {
       continue;
     }
 
+    if (m.type === "system" && m.subtype === "background_tasks_changed") {
+      foreground.live(m.tasks);
+      continue;
+    }
+
+    if (m.type === "system" && m.subtype === "task_notification") foreground.settled(m.tool_use_id);
     if (m.type === "system" && (m.subtype === "task_started" || m.subtype === "task_notification")) {
       for (const event of subagents.task(m)) emit(event);
       continue;
@@ -261,7 +271,9 @@ async function run(start: {
       if (!ok) emit({ type: "error", message: typeof m.result === "string" && m.result ? m.result : String(m.subtype) });
       const retry = !ok && resumeAt !== null ? { claudeResumeAt: resumeAt } : {};
       resumeAt = null;
-      emit({ type: "turn_completed", status: ok ? "completed" : "failed", ...retry });
+      foreground.ended();
+      const later = ok && foreground.holds() ? { later: true } : {};
+      emit({ type: "turn_completed", status: ok ? "completed" : "failed", ...retry, ...later });
     }
   }
 }
@@ -304,6 +316,9 @@ createInterface({ input: process.stdin })
             queue.push(userMessage(String(msg.text ?? ""), Array.isArray(msg.attachments) ? msg.attachments : []));
             wake?.();
           });
+          break;
+        case "background":
+          foreground.free();
           break;
         case "set_model":
           await q?.setModel(msg.model);

@@ -1,8 +1,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use anyhow::{bail, Context, Result};
-use serde_json::Value;
+use anyhow::Result;
 use tokio::sync::mpsc;
 
 use crate::app::App;
@@ -50,45 +49,6 @@ fn request(app: &App, sid: &str) -> Option<(Meta, String)> {
     (!text.is_empty()).then(|| (s.meta.clone(), text))
 }
 
-fn candidates(models: &Value) -> Vec<(&'static str, String)> {
-    let codex = std::env::var("YARD_NAMING_CODEX_MODEL").unwrap_or_else(|_| "gpt-5.6-luna".into());
-    let claude = std::env::var("YARD_NAMING_CLAUDE_MODEL").unwrap_or_else(|_| "claude-haiku-5-5".into());
-    let listed = |engine: &str, id: &str| models[engine].as_array().is_some_and(|l| l.iter().any(|m| m["id"] == id));
-    [("codex", codex), ("claude", claude)].into_iter().filter(|(engine, id)| listed(engine, id)).collect()
-}
-
 async fn name(app: &Arc<App>, transcript: &str) -> Result<String> {
-    let order = candidates(&app.models.lock().unwrap());
-    let mut errors = Vec::new();
-    for (engine, model) in order {
-        match once(app, engine, &model, transcript).await.and_then(|raw| clean(&raw).context("the answer was no title")) {
-            Ok(title) => return Ok(title),
-            Err(e) => errors.push(format!("{engine} {model}: {e:#}")),
-        }
-    }
-    if errors.is_empty() {
-        bail!("neither the Codex nor the Claude naming model is available");
-    }
-    bail!(errors.join("; "))
-}
-
-async fn once(app: &Arc<App>, engine: &str, model: &str, transcript: &str) -> Result<String> {
-    let input = format!("{INSTRUCTIONS}\n\n{transcript}");
-    crate::engines::private::ask(app, "name", engine, model, "low", &input, LIMIT).await
-}
-
-#[cfg(test)]
-mod tests {
-    use serde_json::json;
-
-    use super::*;
-
-    #[test]
-    fn luna_comes_first_then_haiku_when_listed() {
-        let both = json!({ "codex": [{ "id": "gpt-5.6-luna" }], "claude": [{ "id": "claude-opus-5-5" }, { "id": "claude-haiku-5-5" }] });
-        assert_eq!(candidates(&both), vec![("codex", "gpt-5.6-luna".to_string()), ("claude", "claude-haiku-5-5".to_string())]);
-        let no_codex = json!({ "codex": [], "claude": [{ "id": "claude-haiku-5-5" }] });
-        assert_eq!(candidates(&no_codex), vec![("claude", "claude-haiku-5-5".to_string())]);
-        assert!(candidates(&Value::Null).is_empty());
-    }
+    crate::engines::private::ask_light(app, "name", &format!("{INSTRUCTIONS}\n\n{transcript}"), LIMIT, clean).await
 }

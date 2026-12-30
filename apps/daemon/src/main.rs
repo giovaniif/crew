@@ -89,6 +89,7 @@ async fn main() -> anyhow::Result<()> {
     let keeper = engines::kept::current(&app).await;
     let alive = engines::kept::alive_turns(&keeper, &live);
     let restored_priority = app.restore(loaded, &alive);
+    agents::resume(&app);
     engines::kept::reattach(&app, &keeper, &live);
     agents::retire(&app).await;
     hosts::remote::start(&app);

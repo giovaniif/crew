@@ -45,7 +45,7 @@ bun tools/verify/fakes/fake-slack --port-file "$D/port" > "$D/log" 2>&1 < /dev/n
 echo $! > "$D/pid"
 for i in $(seq 100); do [ -s "$D/port" ] && break; sleep 0.1; done
 # Exercise the opt-in legacy inbox alongside the bots. Use YARD_PERSONAL_SLACK=0 for the default bot-only interface.
-yv iso up --env "YARD_PERSONAL_SLACK=${YARD_PERSONAL_SLACK:-1},YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000,YARD_SLACK_READ_MS=500"
+yv iso up --env "YARD_PERSONAL_SLACK=${YARD_PERSONAL_SLACK:-1},YARD_SLACK_API=http://127.0.0.1:$(cat "$D/port")/api/,YARD_ALLOW_ORIGIN=https://yard.test,YARD_SLACK_WATCH_MS=1000,YARD_SLACK_READ_MS=500,YARD_NAMING_CODEX_MODEL=fake-fast"
 cat > "$D/drive.sh" <<'SH'
 slack_drive() {
   local name="$1"
@@ -80,144 +80,65 @@ rm -rf "$D"
 
 ## Recipes
 
-### mate-thread-in-sidebar
+### a-mate-is-one-row-in-the-sidebar
 
 Viewports: both
-A mate’s app can see a thread without a connected personal inbox. Only
-the currently open session is selected, and its origin is visible. The list
-starts closed. Totals appear in the tooltip and accessible name only.
-Opening it shows up to three threads, with access to the rest.
+What people ask a mate in Slack is a task in its one chat. The sidebar keeps
+one row for the mate, with no list of threads under it. The chat shows the
+answer under who asked and what, which opens the task with its Slack origin.
 
 ```sh
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
 yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
-for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
-TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-from its own app"}' | jq -r .ts)
-for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
-for vp in desktop mobile; do
-  drawer='[]'
-  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
-  steps=$(jq -nc --argjson drawer "$drawer" '$drawer + [
-    {expect:"css:.agent-thread",count:0},
-    {eval:"document.querySelector(\".agent-thread-toggle\").textContent.trim()",equals:""},
-    {click:"css:.agent-thread-toggle"},
-    {expect:"css:.agent-thread[title=\"#general · thread · TEST-from its own app\"]",count:1},
-    {expect:"css:.agent-thread-name",text:"TEST-from its own app"},
-    {expect:"css:.agent-thread-channel",text:"#general"},
-    {expect:"css:.agent-thread.active",count:0},
-    {eval:"document.documentElement.scrollWidth <= document.documentElement.clientWidth",equals:true},
-    {shot:"nested"},
-    {click:"css:.agent-thread"},
-    {expect:"css:.origin-badge.origin-slack",text:"From TEST-Owner on Slack · #general"},
-    {expect:"css:.thread",text:"TEST-from its own app"},
-    {shot:"opened"}] + $drawer + [{expect:"css:.agent-thread.active[aria-current=page]",count:1}]')
-  yv drive new --viewport "$vp" --steps "$steps"
-done
-
-# Several alerts in one channel should not push the rest of the sidebar away.
 slack=$(v slack)
-for topic in Alpha Bravo Charlie Delta; do
-  TS=$(curl -sf -XPOST "$slack/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-'$topic'"}' | jq -er .ts)
+for i in $(seq 100); do curl -sf "$slack/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
+for topic in Alpha "Bravo: link domain setup failed for share.example.com and nobody knows why yet, please look"; do
+  TS=$(curl -sf -XPOST "$slack/_fake/message" -d "$(jq -nc --arg t "<@UAGENT> TEST-$topic" '{app:"agent",user:"UOWNER",channel:"C0GENERAL",text:$t}')" | jq -er .ts)
   for i in $(seq 100); do curl -sf "$slack/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
 done
 for vp in desktop mobile; do
   drawer='[]'
   if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
-  steps=$(jq -nc --argjson drawer "$drawer" '$drawer + [
-    {expect:{role:"button",name:"5 Slack threads for TEST-Reviewer",exact:true},count:1},
-    {expect:"css:.agent-thread-toggle[title=\"Show 5 Slack threads\"]",count:1},
-    {eval:"document.querySelector(\".agent-thread-toggle\").textContent.trim()",equals:""},
-    {expect:"css:.agent-thread",count:0},
-    {click:"css:.agent-thread-toggle"},
-    {expect:"css:.agent-thread-toggle[title=\"Hide 5 Slack threads\"]",count:1},
-    {expect:"css:.agent-thread",count:3},
-    {expect:{css:".agent-thread-name",nth:0},text:"TEST-Delta"},
-    {click:"role:button:Show 2 more"},
-    {expect:"css:.agent-thread",count:5},
-    {eval:"Math.abs(document.querySelector(\".agent-item .row-more\").getBoundingClientRect().y - document.querySelector(\".agent-item .agent-row\").getBoundingClientRect().y) < 10",equals:true},
-    {click:{css:".agent-thread",hasText:"TEST-Alpha"}},
-    {expect:"css:.thread",text:"TEST-Alpha"}] + $drawer + [
-    {click:"role:button:Show fewer"},
-    {expect:"css:.agent-thread",count:3},
-    {expect:"css:.agent-thread.active[aria-current=page]",text:"TEST-Alpha"},
-    {click:"css:.agent-thread-toggle"},
-    {expect:"css:.agent-thread",count:0}]')
-  yv drive new --viewport "$vp" --steps "$steps"
+  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson drawer "$drawer" '$drawer + [
+    {expect:{css:".agent-item",hasText:"TEST-Reviewer"},count:1},
+    {expect:{css:"#sidebar .session-row",hasText:"TEST-Alpha"},count:0},
+    {shot:"sidebar"},
+    {click:{css:".agent-row",hasText:"TEST-Reviewer"}},
+    {expect:{css:".task-result",hasText:"TEST-Owner in #general"},count:2},
+    {expect:{css:".task-result .task-ref-text",hasText:"TEST-Alpha"}},
+    {eval:"[...document.querySelectorAll(\".task-ref-text\")].some((t) => t.scrollWidth > t.clientWidth && getComputedStyle(t).textOverflow === \"ellipsis\")",equals:true},
+    {eval:"document.documentElement.scrollWidth <= document.documentElement.clientWidth",equals:true},
+    {shot:"answers-in-the-chat"},
+    {click:{css:".task-result .task-ref",hasText:"TEST-Alpha"}},
+    {expect:"css:.origin-badge.origin-slack",text:"From TEST-Owner on Slack · #general"},
+    {shot:"task"}] + $drawer + [{expect:{css:".agent-row.active",hasText:"TEST-Reviewer"},count:1}]')"
 done
 ```
 
-### mate-thread-twisty-before-the-face
+### only-alerts-that-need-you-reach-the-chat
 
 Viewports: both
-A mate with Slack threads folds them with a file-tree twisty in a gutter
-before its face, inside the row: no box behind it, at rest or under the
-pointer, only a darker chevron. Every mate's face stays on one line, with or
-without threads, and the row is one full-width hover with ⋯ at its end.
+A mate handles alerts in quiet tasks: an answered one adds nothing to its
+chat, its row or the sidebar, and stays on the Tasks page. One that calls
+`notify_owner` posts what it needs in the chat, under the alert.
 
 ```sh
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
-yv api '{"op":"agent.save","agent":{"name":"TEST-Quiet","engine":"codex","model":"fake-fast","effort":"low","color":"green"}}' --wait '{"op":"agent.saved"}' --save quiet_mate=agent.id
-for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
-TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-twisty"}' | jq -r .ts)
-for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
-# Twisty before the face and inside the row; the row spans the item; faces share one left edge; no box behind the twisty.
-GEOM='(() => { const item = document.querySelector(".agent-item.has-threads"); const box = item.getBoundingClientRect(); const row = item.querySelector(".agent-row").getBoundingClientRect(); const twisty = item.querySelector(".agent-thread-toggle"); const t = twisty.getBoundingClientRect(); const face = item.querySelector(".row-agent-face").getBoundingClientRect(); const faces = [...document.querySelectorAll(".sidebar .row-agent-face")].map((f) => Math.round(f.getBoundingClientRect().left)); return row.width >= box.width - 1 && t.left >= row.left && t.right <= face.left && t.top >= row.top && t.bottom <= row.bottom && faces.length >= 2 && new Set(faces).size === 1 && getComputedStyle(twisty).backgroundColor === "rgba(0, 0, 0, 0)"; })()'
-yv drive new --viewport desktop --steps "$(jq -nc --arg geom "$GEOM" '[
-  {expect:"css:.agent-item.has-threads .agent-thread-toggle"},
-  {eval:$geom,equals:true},
-  {eval:"(window.__rest = getComputedStyle(document.querySelector(\".agent-thread-toggle\")).color, true)",equals:true},
-  {shot:"rest"},
-  {hover:"css:.agent-thread-toggle"},
-  {eval:$geom,equals:true},
-  {eval:"getComputedStyle(document.querySelector(\".agent-thread-toggle\")).color !== window.__rest",equals:true},
-  {shot:"twisty-hover"},
-  {hover:{css:".agent-row",hasText:"TEST-Reviewer"}},
-  {expect:"css:.agent-item.has-threads .row-more",visible:true},
-  {eval:"(() => { const box = document.querySelector(\".agent-item.has-threads\").getBoundingClientRect(); const more = document.querySelector(\".agent-item.has-threads .row-more\").getBoundingClientRect(); return box.right - more.right <= 8; })()",equals:true},
-  {click:"css:.agent-thread-toggle"},
-  {expect:"css:.agent-thread",text:"TEST-twisty"},
-  {shot:"open"}]')"
-yv drive new --viewport mobile --steps "$(jq -nc --arg geom "$GEOM" '[
-  {click:"role:button:Open sessions"},
-  {expect:"css:.agent-item.has-threads .agent-thread-toggle"},
-  {eval:$geom,equals:true},
-  {click:"css:.agent-thread-toggle"},
-  {expect:"css:.agent-thread",text:"TEST-twisty"},
-  {shot:"open-touch"}]')"
-yv api '{"op":"agent.delete","id":"{{quiet_mate}}"}'
-```
-
-### mate-threads-fit-the-sidebar
-
-Viewports: both
-A thread's topic is often longer than the sidebar. It ends in an ellipsis
-inside the column, its time stays in view at the row's end, and its text
-starts under the mate's name, so it reads as the mate's. An alert's emoji
-shows as the emoji.
-
-```sh
-yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{reviewer}}","origin":"http://127.0.0.1","ref":"grant"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.app.botToken","agentId":"{{reviewer}}","token":"xoxb-agent-TEST","ref":"bot"}' --wait '{"op":"slack"}'
-yv api '{"op":"slack.app.appToken","agentId":"{{reviewer}}","token":"xapp-1-agent-TEST","ref":"app"}' --wait '{"op":"slack"}'
-for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e '.connections >= 1' > /dev/null && break; sleep 0.1; done
-for n in 1 2 3 4; do
-  TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> :x: TEST-link domain setup failed for share.example.com number '$n'"}' | jq -r .ts)
-  for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
-done
-FIT='(() => { const list = document.querySelector(".session-list").getBoundingClientRect(); const name = document.querySelector(".agent-item.has-threads .session-title").getBoundingClientRect(); const rows = [...document.querySelectorAll(".agent-thread")].filter((r) => r.textContent.includes("TEST-link domain")); return rows.length >= 3 && rows.every((r) => { const box = r.getBoundingClientRect(); const topic = r.querySelector(".agent-thread-name"); const time = r.querySelector("time").getBoundingClientRect(); return box.right <= list.right && topic.scrollWidth > topic.clientWidth && getComputedStyle(topic).textOverflow === "ellipsis" && time.width > 0 && time.right <= box.right && Math.abs(topic.getBoundingClientRect().left - name.left) <= 1; }); })()'
+for id in $(yv state --full | jq -r '.snapshot.slack.agentApps // {} | keys[]'); do yv api '{"op":"slack.app.remove","agentId":"'"$id"'","ref":"rm-'"$id"'"}' --wait '{"op":"slack","ref":"rm-'"$id"'"}'; done
+yv api '{"op":"agent.save","agent":{"name":"TEST-Pager","engine":"codex","model":"fake-fast","effort":"low","permission":"full","color":"orange","about":"TEST-triages alerts"},"ref":"pager"}' --wait '{"op":"agent.saved"}' --save pager=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{pager}}","origin":"http://127.0.0.1","ref":"pager-grant"}' --wait '{"op":"slack","ref":"pager-grant"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{pager}}","token":"xoxb-agent-TEST","ref":"pager-bot"}' --wait '{"op":"slack","ref":"pager-bot"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{pager}}","token":"xapp-1-agent-TEST","ref":"pager-app"}' --wait '{"op":"slack","ref":"pager-app"}'
+for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "$(v pager)" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
+yv api '{"op":"agent.ask","agentId":"{{pager}}","text":"TEST-anything new?"}' --wait '{"op":"event","event":{"type":"turn_completed"}}'
+alert() { curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -nc --arg t "$1" '{app:"agent",channel:"C0INCIDENT",user:null,bot_id:"BTESTDD",subtype:"bot_message",username:"TEST-Datadog",text:$t}')" | jq -r .ts; }
+answered() { for i in $(seq 150); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$1" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && return 0; sleep 0.1; done; return 1; }
+answered "$(alert "TEST-Disk filled and cleared on db-1")"
+answered "$(alert 'TEST-Deploy is stuck [[tool notify_owner {"message":"TEST-The deploy waits for you: roll back or go on?"}]]')"
 for vp in desktop mobile; do
-  drawer='[]'
-  if [ "$vp" = mobile ]; then drawer='[{"click":"role:button:Open sessions"}]'; fi
-  yv drive new --viewport "$vp" --steps "$(jq -nc --argjson drawer "$drawer" --arg fit "$FIT" '$drawer + [
-    {click:"css:.agent-thread-toggle"},
-    {expect:{css:".agent-thread-name",nth:0},text:"TEST-link domain"},
-    {shot:"threads"},
-    {eval:$fit,equals:true},
-    {eval:"document.querySelector(\".agent-thread-name\").textContent.startsWith(\"❌ TEST-link domain\")",equals:true}]')"
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Pager\"] .agent-message"},{"expect":{"css":".task-result-asks","hasText":"TEST-The deploy waits for you"},"count":1},{"expect":"css:.task-result","count":1},{"expect":"css:.task-result-asks .task-ref-from","text":"#incidents"},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"TEST-Disk filled\")","equals":true},{"expect":"css:.mate-tasks","count":0},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"only-what-needs-you"},{"click":"role:button:Tasks"},{"expect":{"css":".agent-session-row","hasText":"TEST-Disk filled and cleared on db-1"}},{"shot":"tasks"}]'
 done
+yv api '{"op":"slack.app.remove","agentId":"{{pager}}","ref":"pager-rm"}' --wait '{"op":"slack","ref":"pager-rm"}'
 ```
 
 ### personal-threads-stay-out-of-the-app
@@ -264,7 +185,7 @@ comes back to the https address yardd serves its page on
 one screen with Open Basic Information (the app's own page) and the app-level
 token. Then it is in Slack and connected. A mention of its bot in #general
 reaches it without its name and is answered in the thread through its app.
-The mate conversation also opens its Slack session list directly at both widths.
+Its chat also opens the list of its tasks directly at both widths.
 
 ```sh
 yv api '{"op":"slack.allow","user":"UOWNER"}' --wait '{"op":"slack"}'
@@ -273,16 +194,16 @@ yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNER","channel":"C0GENERAL","text":"<@UAGENT> TEST-from its own app"}' | jq -r .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.posts | map(select(.thread_ts == $ts)) | length == 1 and (.[0].text | contains("TEST-from its own app"))) and (.manifests[0].display_information.name == "TEST-Reviewer") and (.manifests[0].features.bot_user.display_name == "test-reviewer") and (.calls | any(.method == "oauth.v2.access" and .params.redirect_uri == "https://yard.test/slack/oauth"))'
-yv drive agents --viewport mobile --steps '[{"expect":{"css":".agent-card[aria-label=\"TEST-Reviewer\"]","hasText":"In Slack"}},{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"role:heading:Slack places"},{"click":{"css":".agent-place","hasText":"#general · thread"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"From TEST-Owner on Slack · #general"}}]'
+yv drive agents --viewport mobile --steps '[{"expect":{"css":".agent-card[aria-label=\"TEST-Reviewer\"]","hasText":"In Slack"}},{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"#general · thread"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"From TEST-Owner on Slack · #general"}}]'
 for vp in desktop mobile; do
-  yv drive agents --viewport "$vp" --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"role:heading:Slack places"},{"expect":"css:.agent-bar button[aria-label=\"Mate actions\"]"},{"shot":"shortcut"},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Slack sessions"},{"expect":"role:heading:Slack sessions"},{"expect":"role:heading:TEST-Reviewer"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"sessions"},{"click":{"css":".agent-session-row strong a","hasText":"#general · thread"}},{"expect":"css:.thread","text":"TEST-from its own app"}]'
+  yv drive agents --viewport "$vp" --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"shot":"shortcut"},{"click":"role:button:Tasks"},{"expect":"role:heading:Tasks"},{"expect":"role:heading:TEST-Reviewer"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"sessions"},{"click":{"css":".agent-session-row strong a","hasText":"#general · thread"}},{"expect":"css:.thread","text":"TEST-from its own app"}]'
 done
 ```
 
 ### allow-from-an-agents-app
 
 Viewports: desktop
-A guest's Codex request waits in its DM place. The app DMs its installer with
+A guest's Codex request waits as a task, with its approval on the mate's page. The app DMs its installer with
 all three decisions. A guest's own click is acknowledged and leaves the card
 open. Always allow in Crew approves this request and adds the person
 to this bot’s list with Plan only. Remove revokes future trust.
@@ -300,9 +221,9 @@ CLICK=$(echo "$DM" | jq -c '{channel, ts, user:"USTRANGER", action:"slack_access
 ACK=$(curl -sf -XPOST "$(v slack)/_fake/action" -d "$CLICK" | jq -r .envelope)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ack "$ACK" '.acks | index($ack)' > /dev/null && break; sleep 0.1; done
 for vp in desktop mobile; do
-yv drive agents --viewport "$vp" --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"role:heading:Slack places"},{"expect":{"css":".agent-place","hasText":"DM with TEST-Stranger"},"text":"Needs approval"},{"expect":"css:.agent-place time"},{"shot":"places"},{"click":{"css":".agent-place","hasText":"DM with TEST-Stranger"}},{"expect":"css:.approval-title","text":"Approve tool access for this Slack request?"},{"expect":"css:.approval-what","text":"TEST-read the release checklist"},{"expect":"role:button:Approve once","enabled":true},{"expect":"role:button:Always allow TEST-Stranger","enabled":true},{"expect":"role:button:Deny","enabled":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"approval"}]'
+yv drive agents --viewport "$vp" --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":{"css":".mate-task","hasText":"DM with TEST-Stranger"},"text":"Needs approval"},{"expect":"css:.approval-title","text":"Approve tool access for this Slack request?"},{"expect":"css:.approval-what","text":"TEST-read the release checklist"},{"expect":"role:button:Approve once","enabled":true},{"expect":"role:button:Always allow TEST-Stranger","enabled":true},{"expect":"role:button:Deny","enabled":true},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"approval"}]'
 done
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"click":{"css":".agent-place","hasText":"DM with TEST-Stranger"}},{"click":"role:button:Always allow TEST-Stranger"},{"expect":"css:.approval","text":"Always allowed"},{"expect":"css:.thread","text":"Echo:"},{"shot":"approved"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"click":"role:button:Always allow TEST-Stranger"},{"expect":"css:.task-result","text":"Echo:"},{"expect":"css:.approval","count":0},{"expect":"css:.mate-tasks","count":0},{"click":"css:.task-result .task-ref"},{"expect":"css:.approval","text":"Always allowed"},{"shot":"approved"}]'
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.ephemerals | length == 0) and (.posts | any(.channel == "D0OWNER" and .blocks == [] and (.text | startswith("Always allowed")))) and .reactions[$ts] == ["white_check_mark"]'
 yv drive connectors --viewport desktop --steps '[{"click":"role:button:Manage access for TEST-Reviewer"},{"expect":"label:Permission for USTRANGER","value":"plan"},{"shot":"allowed"},{"click":"role:button:Remove TEST-Stranger"},{"click":"role:button:Confirm removing TEST-Stranger"},{"expect":"label:Permission for USTRANGER","count":0},{"fill":"label:Search Slack members","value":"strang"},{"expect":"css:.slack-matches","text":"TEST-Stranger"},{"click":"role:button:Add read-only"},{"expect":"label:Permission for USTRANGER","value":"plan"},{"click":"role:button:Remove TEST-Stranger"},{"click":"role:button:Confirm removing TEST-Stranger"},{"expect":"label:Permission for USTRANGER","count":0},{"click":"role:button:Use member ID"},{"fill":"label:Slack member ID","value":"USTRANGER"},{"click":"role:button:Add read-only"},{"expect":"label:Permission for USTRANGER","value":"plan"},{"click":"role:button:Remove TEST-Stranger"},{"click":"role:button:Confirm removing TEST-Stranger"},{"expect":"label:Permission for USTRANGER","count":0}]'
@@ -311,7 +232,7 @@ yv drive connectors --viewport desktop --steps '[{"click":"role:button:Manage ac
 ### answer-in-the-slack-thread
 
 Viewports: both
-A mention of TEST-Reviewer's app in #general goes to a new place session for that thread. The
+A mention of TEST-Reviewer's app in #general is a new task for that thread. The
 answer is posted in that thread through its app and the message ends with
 :white_check_mark:. The conversation shows the message with its Slack badge
 (aubergine dot) right-aligned over the bubble, then the answer.
@@ -326,7 +247,7 @@ TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNE
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' > /dev/null && break; sleep 0.2; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.posts | map(select(.thread_ts == $ts and .channel == "C0GENERAL" and .app == "agent")) | length == 1 and (.[0].text | contains("TEST-check the release notes"))) and .reactions[$ts] == ["white_check_mark"]'
 for vp in desktop mobile; do
-yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"role:heading:Slack places"},{"click":{"css":".agent-place","hasText":"#general · thread","nth":0}},{"expect":{"css":".origin-badge.origin-slack","hasText":"From TEST-Owner on Slack · #general"}},{"eval":"getComputedStyle(document.querySelector(\".origin-slack .origin-dot\")).backgroundColor","equals":"rgb(74, 21, 75)"},{"expect":{"css":".user-message .bubble","hasText":"TEST-check the release notes"}},{"expect":{"css":".thread"},"text":"Echo:"},{"eval":"(() => { const all = document.querySelectorAll(\".origin-badge\"); const b = all[all.length - 1].getBoundingClientRect(); const m = all[all.length - 1].nextElementSibling.getBoundingClientRect(); return b.bottom <= m.top && Math.abs(b.right - m.right) <= 6 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"thread"}]'
+yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"#general · thread"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"From TEST-Owner on Slack · #general"}},{"eval":"getComputedStyle(document.querySelector(\".origin-slack .origin-dot\")).backgroundColor","equals":"rgb(74, 21, 75)"},{"expect":{"css":".user-message .bubble","hasText":"TEST-check the release notes"}},{"expect":{"css":".thread"},"text":"Echo:"},{"eval":"(() => { const all = document.querySelectorAll(\".origin-badge\"); const b = all[all.length - 1].getBoundingClientRect(); const m = all[all.length - 1].nextElementSibling.getBoundingClientRect(); return b.bottom <= m.top && Math.abs(b.right - m.right) <= 6 && document.documentElement.scrollWidth <= document.documentElement.clientWidth; })()","equals":true},{"shot":"thread"}]'
 done
 ```
 
@@ -938,9 +859,44 @@ TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0
 for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "{{oncall}}" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
 sleep 2
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '(.posts | map(select(.thread_ts == $ts and .app == "agent")) | length == 1) and (.reactions[$ts] == null) and (.posts | all((.channel != "D0OWNER") or ((.text // "") | contains("Automatic notice") | not)))'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"click":{"css":".agent-place","hasText":"#incidents · thread · [P1] TEST-High error rate on api"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents · from TEST-Datadog"}},{"expect":{"css":".watched-notice","hasText":"TEST-High error rate on api"}},{"expect":{"css":".watched-head","hasText":"TEST-Datadog"}},{"expect":{"css":".watched-text .slack-mention","hasText":"@TEST-Stranger"}},{"eval":"!document.querySelector(\".user-message-notice\").innerText.includes(\"USTRANGER\")","equals":true},{"eval":"(t => !t.includes(\"<watched\") && !t.includes(\"thread_ts=\"))(document.querySelector(\".user-message-notice\").innerText)","equals":true},{"expect":"css:.user-message .bubble","count":0},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"},{"fill":"placeholder:Reply to TEST-Oncall","value":"TEST-cc <@USTRANGER> on this"},{"click":"role:button:Send"},{"expect":{"css":".prose .slack-mention","hasText":"@TEST-Stranger"}},{"eval":"!([...document.querySelectorAll(\".prose\")].pop()?.innerText ?? \"\").includes(\"USTRANGER\")","equals":true},{"shot":"answer-mention"}]'
-yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"click":{"css":".agent-place","hasText":"#incidents · thread · [P1] TEST-High error rate on api"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".watched-notice","hasText":"TEST-High error rate on api"}},{"expect":{"css":".watched-text .slack-mention","hasText":"@TEST-Stranger"}},{"eval":"!document.querySelector(\".user-message-notice\").innerText.includes(\"USTRANGER\")","equals":true},{"eval":"!document.querySelector(\".user-message-notice\").innerText.includes(\"<watched\")","equals":true},{"expect":"css:.user-message .bubble","count":0},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Slack settings"},{"expect":"css:.slack-modal","text":"Watch the channels it is in"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"in-slack"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"#incidents · thread · [P1] TEST-High error rate on api"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents · from TEST-Datadog"}},{"expect":{"css":".watched-notice","hasText":"TEST-High error rate on api"}},{"expect":{"css":".watched-head","hasText":"TEST-Datadog"}},{"expect":{"css":".watched-text .slack-mention","hasText":"@TEST-Stranger"}},{"eval":"!document.querySelector(\".user-message-notice\").innerText.includes(\"USTRANGER\")","equals":true},{"eval":"(t => !t.includes(\"<watched\") && !t.includes(\"thread_ts=\"))(document.querySelector(\".user-message-notice\").innerText)","equals":true},{"expect":"css:.user-message .bubble","count":0},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"},{"fill":"placeholder:Reply to TEST-Oncall","value":"TEST-cc <@USTRANGER> on this"},{"click":"role:button:Send"},{"expect":{"css":".prose .slack-mention","hasText":"@TEST-Stranger"}},{"eval":"!([...document.querySelectorAll(\".prose\")].pop()?.innerText ?? \"\").includes(\"USTRANGER\")","equals":true},{"shot":"answer-mention"}]'
+yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Oncall\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"#incidents · thread · [P1] TEST-High error rate on api"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".watched-notice","hasText":"TEST-High error rate on api"}},{"expect":{"css":".watched-text .slack-mention","hasText":"@TEST-Stranger"}},{"eval":"!document.querySelector(\".user-message-notice\").innerText.includes(\"USTRANGER\")","equals":true},{"eval":"!document.querySelector(\".user-message-notice\").innerText.includes(\"<watched\")","equals":true},{"expect":"css:.user-message .bubble","count":0},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"notice"},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Slack settings"},{"expect":"css:.slack-modal","text":"Watch the channels it is in"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"in-slack"}]'
 yv api '{"op":"slack.app.remove","agentId":"{{oncall}}","ref":"rm"}' --wait '{"op":"slack"}'
+```
+
+### messages-about-the-same-thing-share-a-task
+
+Viewports: both
+A mate that watches a channel keeps one task per subject, not one per
+message. A second alert about the same disk joins the task of the
+first and is answered in its own Slack thread. The recovery needs nothing, so
+it is a quiet line and posts nothing. Both say why they are here, and Move
+sends one to its own task. The scripted light model reads its answer
+from the message (`[sort 1 work]`, `[sort 1 note]`).
+
+```sh
+for id in $(yv state --full | jq -r '.snapshot.slack.agentApps | keys[]'); do yv api '{"op":"slack.app.remove","agentId":"'"$id"'","ref":"rm-'"$id"'"}' --wait '{"op":"slack","ref":"rm-'"$id"'"}'; done
+yv api '{"op":"agent.save","agent":{"name":"TEST-Sorter","engine":"codex","model":"fake-fast","effort":"low","about":"TEST-triages alerts"},"ref":"sorter"}' --wait '{"op":"agent.saved"}' --save sorter=agent.id
+yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{sorter}}","origin":"http://127.0.0.1","ref":"sorter-grant"}' --wait '{"op":"slack","ref":"sorter-grant"}'
+yv api '{"op":"slack.app.botToken","agentId":"{{sorter}}","token":"xoxb-agent-TEST","ref":"sorter-bot"}' --wait '{"op":"slack","ref":"sorter-bot"}'
+yv api '{"op":"slack.app.appToken","agentId":"{{sorter}}","token":"xapp-1-agent-TEST","ref":"sorter-app"}' --wait '{"op":"slack","ref":"sorter-app"}'
+for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "$(v sorter)" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
+alert() { curl -sf -XPOST "$(v slack)/_fake/message" -d "$(jq -nc --arg t "$1" --arg b "$2" '{app:"agent",channel:"C0INCIDENT",user:null,bot_id:"BTESTDD",subtype:"bot_message",username:"TEST-Datadog",text:"",attachments:[{title:$t,text:$b}]}')" | jq -r .ts; }
+answered() { for i in $(seq 150); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$1" '.posts | map(select(.thread_ts == $ts)) | length == 1' > /dev/null && return 0; sleep 0.1; done; return 1; }
+A=$(alert "TEST-Disk almost full on db-1" "92% used"); answered "$A"
+B=$(alert "TEST-Disk almost full on db-1, again" "94% used [sort 1 work]"); answered "$B"
+C=$(alert "TEST-Disk recovered on db-1" "61% used [sort 1 note]")
+for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "$(v sorter)" --arg c "$C" '[.snapshot.slack.places[] | select(.agentId == $id and (.key | endswith($c)))] | length == 1' > /dev/null && break; sleep 0.1; done
+yv state --full | jq -e --arg id "$(v sorter)" '[.snapshot.slack.places[] | select(.agentId == $id)] | length == 3 and (map(.sessionId) | unique | length == 1)'
+curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$C" '.posts | all(.thread_ts != $ts)'
+OPEN='{"click":"css:.agent-card[aria-label=\"TEST-Sorter\"] .agent-message"},{"click":"role:button:Tasks"},{"expect":"css:.agent-session-row","count":1},{"click":{"css":".agent-session-row strong a","hasText":"TEST-Disk almost full on db-1"}}'
+FITS='{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true}'
+for vp in desktop mobile; do
+  yv drive agents --viewport $vp --steps '['"$OPEN"',{"expect":{"css":".user-message .joined-line","hasText":"Added to this task"}},{"expect":{"css":".note","hasText":"Update, nothing to do"},"text":"TEST-Disk recovered on db-1"},{"expect":"css:.joined-line","count":2},'"$FITS"',{"shot":"together"},{"click":{"role":"button","name":"Move","within":{"css":".note","hasText":"Update, nothing to do"}}},{"expect":"role:menuitem:To its own task"},{"shot":"move"},{"press":"Escape"}]'
+done
+yv drive agents --viewport desktop --steps '['"$OPEN"',{"click":{"role":"button","name":"Move","within":{"css":".note","hasText":"Update, nothing to do"}}},{"click":"role:menuitem:To its own task"},{"expect":{"css":".note","hasText":"Moved to its own task"}},{"expect":"css:.joined-line","count":1},{"shot":"moved"},{"click":"role:button:Open task"},{"expect":{"css":".watched-notice","hasText":"TEST-Disk recovered on db-1"}},{"shot":"its-own"}]'
+answered "$C"
+yv api '{"op":"slack.app.remove","agentId":"{{sorter}}","ref":"sorter-rm"}' --wait '{"op":"slack","ref":"sorter-rm"}'
 ```
 
 ### steer-a-mate-in-its-slack-conversation
@@ -959,7 +915,7 @@ yv api '{"op":"slack.app.appToken","agentId":"{{steered}}","token":"xapp-1-agent
 for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "$(v steered)" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
 for vp in desktop mobile; do
   curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":"UOWNER","text":"<@UAGENT> [slow] TEST-dig into it on '$vp'"}'
-  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Steered\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-dig into it on '$vp'"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"on Slack · #incidents"}},{"fill":"label:Message","value":"TEST-check the logs first"},{"click":"role:button:Add to queue"},{"expect":"css:.pending","text":"TEST-check the logs first"},{"shot":"queued"},{"click":{"role":"button","name":"Steer","within":{"css":".pending-row","hasText":"TEST-check the logs first"}}},{"expect":"css:.pending","count":0},{"expect":{"css":".bubble","hasText":"TEST-check the logs first"}},{"shot":"steered"},{"click":"role:button:Stop"}]'
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Steered\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"TEST-dig into it on '$vp'"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"on Slack · #incidents"}},{"fill":"label:Message","value":"TEST-check the logs first"},{"click":"role:button:Add to queue"},{"expect":"css:.pending","text":"TEST-check the logs first"},{"shot":"queued"},{"click":{"role":"button","name":"Steer","within":{"css":".pending-row","hasText":"TEST-check the logs first"}}},{"expect":"css:.pending","count":0},{"expect":{"css":".bubble","hasText":"TEST-check the logs first"}},{"shot":"steered"},{"click":"role:button:Stop"}]'
 done
 yv api '{"op":"slack.app.remove","agentId":"{{steered}}","ref":"steered-rm"}' --wait '{"op":"slack","ref":"steered-rm"}'
 ```
@@ -979,7 +935,7 @@ yv api '{"op":"slack.app.appToken","agentId":"{{host}}","token":"xapp-1-agent-TE
 for i in $(seq 150); do yv state --full 2>/dev/null | jq -e --arg id "$(v host)" '.snapshot.slack.agentApps[$id].state == "connected"' > /dev/null && break; sleep 0.1; done
 for vp in desktop mobile; do
   curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":"USTRANGER","text":"<@UAGENT> [slow] TEST-guest asks on '$vp'"}'
-  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Host\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-guest asks on '$vp'"}},{"expect":"role:button:Stop"},{"fill":"label:Message","value":"TEST-wait for the guest"},{"click":"role:button:Add to queue"},{"expect":"css:.pending","text":"TEST-wait for the guest"},{"expect":"css:.pending","text":"sent when the current turn ends"},{"expect":"css:.pending-steer","count":0},{"shot":"guest-queued"},{"click":"role:button:Remove from queue"},{"expect":"css:.pending","count":0},{"click":"role:button:Stop"}]'
+  yv drive agents --viewport $vp --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Host\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"TEST-guest asks on '$vp'"}},{"expect":"role:button:Stop"},{"fill":"label:Message","value":"TEST-wait for the guest"},{"click":"role:button:Add to queue"},{"expect":"css:.pending","text":"TEST-wait for the guest"},{"expect":"css:.pending","text":"sent when the current turn ends"},{"expect":"css:.pending-steer","count":0},{"shot":"guest-queued"},{"click":"role:button:Remove from queue"},{"expect":"css:.pending","count":0},{"click":"role:button:Stop"}]'
 done
 yv api '{"op":"slack.app.remove","agentId":"{{host}}","ref":"host-rm"}' --wait '{"op":"slack","ref":"host-rm"}'
 ```
@@ -1033,15 +989,15 @@ yv api '{"op":"agent.list","ref":"kept"}' --wait '{"op":"agents","agents":[{"nam
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-Disk almost full on db-1"}' | jq -r .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.posts | map(select(.thread_ts == $ts and .app == "agent")) | length == 1'
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-Disk almost full on db-1"}},{"expect":{"css":".watched-notice","hasText":"TEST-Disk almost full on db-1"}},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")","equals":true},{"shot":"alert-own-permissions"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"TEST-Disk almost full on db-1"}},{"expect":{"css":".watched-notice","hasText":"TEST-Disk almost full on db-1"}},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")","equals":true},{"shot":"alert-own-permissions"}]'
 yv drive agents --viewport mobile --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Slack settings"},{"expect":"css:.slack-modal","text":"it works on them with Full access"},{"eval":"document.documentElement.scrollWidth <= document.documentElement.clientWidth","equals":true},{"shot":"own-permissions"},{"click":"label:Use its own permissions there (Full access)"},{"expect":"css:.slack-modal","text":"triage read-only"}]'
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-Memory high on db-2"}' | jq -r .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-Memory high on db-2"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"TEST-Memory high on db-2"}},{"expect":{"css":".thread"},"text":"This turn is read-only (Plan)"}]'
 yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Slack settings"},{"expect":"css:.slack-modal","text":"triage read-only"},{"click":"label:Use its own permissions there (Full access)"},{"expect":"css:.slack-modal","text":"it works on them with Full access"}]'
 TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","channel":"C0INCIDENT","user":null,"bot_id":"BTESTDD","subtype":"bot_message","username":"TEST-Datadog","text":"TEST-CPU high on db-3"}' | jq -r .ts)
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" 'any(.posts[]; .thread_ts == $ts)' > /dev/null && break; sleep 0.1; done
-yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":{"css":".agent-place","hasText":"TEST-CPU high on db-3"}},{"expect":{"css":".watched-notice","hasText":"TEST-CPU high on db-3"}},{"expect":"css:.thread","text":"with your usual access"},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")","equals":true}]'
+yv drive agents --viewport desktop --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Trusted\"] .agent-message"},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"TEST-CPU high on db-3"}},{"expect":{"css":".watched-notice","hasText":"TEST-CPU high on db-3"}},{"expect":"css:.thread","text":"with your usual access"},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"This turn is read-only\")","equals":true}]'
 yv api '{"op":"slack.app.remove","agentId":"{{trusted}}"}' --wait '{"op":"slack"}'
 ```
 
@@ -1049,7 +1005,7 @@ yv api '{"op":"slack.app.remove","agentId":"{{trusted}}"}' --wait '{"op":"slack"
 
 Viewports: both
 Set a phrase in the agent's Slack dialog. A matching integration alert reaches
-the agent as an automatic notice in its Slack place and gets one triage reply
+the agent as an automatic notice in a task and gets one triage reply
 in the alert's thread. A routine event in the same channel creates neither a
 turn nor a post. Neither event gets a reaction.
 
@@ -1068,8 +1024,8 @@ for i in $(seq 100); do
   sleep 0.1
 done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg failed "$FAILURE" --arg routine "$ROUTINE" '(.posts | map(select(.thread_ts == $failed and .app == "agent")) | length == 1) and (all(.posts[]; .thread_ts != $routine)) and (.reactions[$failed] == null) and (.reactions[$routine] == null)'
-yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":{"css":".agent-place","hasText":"#incidents · thread · TEST-Link Domain Setup Failed"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".watched-notice","hasText":"TEST-Link Domain Setup Failed"}},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"failure-in-conversation"}]'
-yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"expect":"css:.agent-place","count":1},{"eval":"!document.querySelector(\".agent-places, .agent-page\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"routine-ignored"}]'
+yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":"role:button:Tasks"},{"click":{"css":".agent-session-row strong a","hasText":"#incidents · thread · TEST-Link Domain Setup Failed"}},{"expect":{"css":".origin-badge.origin-slack","hasText":"Watched on Slack · #incidents"}},{"expect":{"css":".watched-notice","hasText":"TEST-Link Domain Setup Failed"}},{"eval":"!document.querySelector(\".thread\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"failure-in-conversation"}]'
+yv drive new --viewport desktop --steps '[{"click":{"css":".agent-row","hasText":"TEST-Domain"}},{"click":"role:button:Tasks"},{"expect":"css:.agent-session-row","count":1},{"eval":"!document.querySelector(\".agent-session-list\").innerText.includes(\"TEST-Custom Domains upsell viewed\")","equals":true},{"shot":"routine-ignored"}]'
 yv api '{"op":"slack.app.remove","agentId":"{{domain}}"}' --wait '{"op":"slack"}'
 ```
 
@@ -1422,9 +1378,8 @@ yv api '{"op":"session.interrupt","sessionId":"{{echo_sid}}"}' --wait '{"op":"ev
 ### opening-a-mate-shows-its-conversation
 
 Viewports: both
-Opening a mate with an existing conversation keeps its Slack thread list out
-of the conversation. **Slack sessions** in Mate actions opens the list.
-A thread can be pinned from that list, reopened from Pinned, and unpinned
+Opening a mate opens its chat. Its Tasks button opens the list of its tasks.
+A Slack task can be pinned from that list, reopened from Pinned, and unpinned
 from its sidebar row menu.
 
 ```sh
@@ -1436,14 +1391,14 @@ TS=$(curl -sf -XPOST "$(v slack)/_fake/message" -d '{"app":"agent","user":"UOWNE
 for i in $(seq 100); do curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]' >/dev/null && break; sleep 0.1; done
 curl -sf "$(v slack)/_fake/state" | jq -e --arg ts "$TS" '.reactions[$ts] == ["white_check_mark"]'
 yv api '{"op":"agent.ask","agentId":"{{reviewer}}","text":"TEST-mate open chat"}' --wait '{"op":"created"}'
-yv drive agents --out .verify/mate-open --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Echo: TEST-mate open chat"},{"shot":"conversation"},{"expect":"css:.thread .agent-places","count":0},{"click":"role:button:Mate actions"},{"click":"role:menuitem:Slack sessions"},{"expect":"role:heading:Slack sessions"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"shot":"slack-sessions"}]'
+yv drive agents --out .verify/mate-open --steps '[{"click":"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},{"expect":"css:.thread","text":"Echo: TEST-mate open chat"},{"shot":"conversation"},{"click":"role:button:Tasks"},{"expect":"role:heading:Tasks"},{"expect":{"css":".agent-session-row","hasText":"#general · thread"}},{"shot":"tasks"}]'
 for vp in desktop mobile; do
   STEPS=$(jq -nc --arg vp "$vp" '
     "#sidebar .drop-zone:has(> [aria-label=Pinned])" as $pinned |
     {css:($pinned + " .session-row"),hasText:"#general · thread"} as $thread |
     (if $vp == "mobile" then [{click:"role:button:Open sessions"}] else [] end) as $drawer |
     [{click:"css:.agent-card[aria-label=\"TEST-Reviewer\"] .agent-message"},
-     {click:"role:button:Mate actions"},{click:"role:menuitem:Slack sessions"},
+     {click:"role:button:Tasks"},
      {expect:{css:"#sidebar .session-row",hasText:"#general · thread"},count:0},
      {eval:"window.pinnedThread = document.querySelector(\".agent-session-row strong a\").hash"},
      {click:"role:button:Pin to sidebar"},

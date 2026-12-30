@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isQuiet } from "@/entities/agent";
 import type { AgentEvent, SessionMeta, Status } from "@/shared/api";
 import { duration, inMobileApp, plainLine } from "@/shared/lib";
 
@@ -51,7 +52,7 @@ export function noticeText(kind: Notice, title: string, info: TurnInfo = {}): { 
 }
 
 export class StatusWatcher {
-  private seen = new Map<string, { status: Status; host: string }>();
+  private seen = new Map<string, { status: Status; host: string; quiet: boolean }>();
   private ends = new Map<string, string>();
   private turns = new Map<string, TurnInfo>();
 
@@ -88,7 +89,7 @@ export class StatusWatcher {
 
   seed(sessions: SessionMeta[], host = "local") {
     for (const [id, s] of this.seen) if (s.host === host) this.seen.delete(id);
-    for (const s of sessions) this.seen.set(s.id, { status: s.status, host: s.host || "local" });
+    for (const s of sessions) this.seen.set(s.id, { status: s.status, host: s.host || "local", quiet: isQuiet(s) });
   }
 
   turnEnded(id: string, status: string) {
@@ -96,11 +97,12 @@ export class StatusWatcher {
   }
 
   change(session: SessionMeta): Notice | null {
-    const prev = this.seen.get(session.id)?.status;
-    this.seen.set(session.id, { status: session.status, host: session.host || "local" });
-    const kind = statusNotice(prev, session.status);
+    const before = this.seen.get(session.id);
+    this.seen.set(session.id, { status: session.status, host: session.host || "local", quiet: isQuiet(session) });
+    const kind = statusNotice(before?.status, session.status);
     const end = this.ends.get(session.id);
     this.ends.delete(session.id);
+    if (session.task && before?.quiet && kind !== "approval") return null;
     if (kind !== "finished") return kind;
     if (end === "failed") return "failed";
     if (end === "interrupted") return null;
@@ -187,7 +189,11 @@ export function useNotifySetting() {
 
 const CLICK_WINDOW_MS = 20_000;
 
-export function createNotifier(opts: { openSessionId(): string | null; open(sessionId: string): void }) {
+export function createNotifier(opts: {
+  openSessionId(): string | null;
+  mateOf(session: SessionMeta): { name: string; chat: string | null } | null;
+  open(sessionId: string): void;
+}) {
   const watcher = new StatusWatcher();
   const where = (): Where => ({
     enabled: isEnabled(),
@@ -268,7 +274,10 @@ export function createNotifier(opts: { openSessionId(): string | null; open(sess
       case "session": {
         const session = msg.session as SessionMeta;
         const kind = watcher.change(session);
-        if (kind && shouldNotify(where(), session.id)) void show({ ...noticeText(kind, session.title, watcher.info(session.id)), sessionId: session.id });
+        const mate = session.task ? opts.mateOf(session) : null;
+        const seenIn = mate?.chat ?? session.id;
+        if (kind && shouldNotify(where(), seenIn) && shouldNotify(where(), session.id))
+          void show({ ...noticeText(kind, mate ? `${mate.name} · ${session.title}` : session.title, watcher.info(session.id)), sessionId: session.id });
         break;
       }
       case "notify": {

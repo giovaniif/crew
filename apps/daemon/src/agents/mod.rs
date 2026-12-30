@@ -6,7 +6,9 @@ pub use application::agents::{
     broadcast, deliver, deliver_place, handle, keep_settling, leaving, may_refresh, migrate, prepare, recap_before, refusal, retire, run_turn_ends, set_chat,
     shown, Agents,
 };
+pub use application::tasks::{at_once, catch_up, pump, reply, resume, resumed_input, stop};
 pub use domain::agents::{context_ran_out, mention, moves_away, preamble, rank, window_may_send, Agent, LOCAL};
+pub use domain::tasks::has_room;
 pub use infra::agents::{backup_file, home, hosted_only};
 
 pub mod agent_tools {

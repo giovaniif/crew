@@ -193,7 +193,7 @@ async fn client(socket: WebSocket, app: Arc<App>, browser: bool, mut outlet: Out
 }
 
 fn took(direct: &mpsc::UnboundedSender<String>, msg: &Value) {
-    if msg["ref"].is_string() && matches!(msg["op"].as_str(), Some("session.send" | "session.steer" | "session.approve")) {
+    if msg["ref"].is_string() && matches!(msg["op"].as_str(), Some("session.send" | "task.reply" | "session.steer" | "session.approve")) {
         let _ = direct.send(json!({ "op": "session.took", "sessionId": msg["sessionId"], "ref": msg["ref"] }).to_string());
     }
 }
@@ -230,8 +230,9 @@ impl Outlet {
     }
 }
 
-const IN_ORDER: [&str; 12] = [
+const IN_ORDER: [&str; 13] = [
     "session.send",
+    "task.reply",
     "artifact.get",
     "artifact.edit",
     "connector.resolve",
@@ -267,10 +268,30 @@ fn send(app: &Arc<App>, msg: &Value) -> Result<()> {
             app.forget_message(id);
         }
     })?;
+    follow_up(app, sid, next);
+    Ok(())
+}
+
+fn follow_up(app: &Arc<App>, sid: &str, next: crate::sessions::Taken) {
     if !matches!(next, crate::sessions::Taken::Done) {
         let (app, sid) = (app.clone(), sid.to_string());
         tokio::spawn(async move { crate::sessions::follow_up(&app, &sid, next).await });
     }
+}
+
+fn reply_to_task(app: &Arc<App>, msg: &Value) -> Result<()> {
+    let sid = str_field(msg, "sessionId")?;
+    let files = crate::sessions::attachments::resolve(&msg["attachments"])?;
+    let message = msg["message"].as_str().filter(|id| (16..=64).contains(&id.len()));
+    if message.is_some_and(|id| !app.first_seen(id)) {
+        return Ok(());
+    }
+    let next = crate::agents::reply(app, sid, msg["text"].as_str().unwrap_or("").trim(), &files).inspect_err(|_| {
+        if let Some(id) = message {
+            app.forget_message(id);
+        }
+    })?;
+    follow_up(app, sid, next);
     Ok(())
 }
 
@@ -597,18 +618,15 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             if app.meta(sid).is_some_and(|m| m.slack_access.is_some()) {
                 bail!("Use Deny on the Slack access card to decline this request.");
             }
-            let items = app.take_all_queued(sid, |_| true);
-            let (theirs, items): (Vec<Value>, Vec<Value>) =
-                items.into_iter().partition(|i| crate::sessions::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromCrew"] != true);
-            if !theirs.is_empty() {
-                let origins = theirs.iter().map(|i| i["origin"].clone()).collect();
-                app.owe(crate::sessions::origins::Owed { sid: sid.to_string(), origins, status: "unread".into(), text: String::new() });
-            }
+            let task = app.meta(sid).is_some_and(|m| m.task.is_some());
+            let items = if task { crate::agents::stop(app, sid).await? } else { crate::sessions::drop_queue(app, sid) };
             if !items.is_empty() {
                 let (text, files) = crate::sessions::combine(&items);
                 let _ = direct.send(json!({ "op": "queue.returned", "sessionId": sid, "text": text, "attachments": files }).to_string());
             }
-            crate::sessions::interrupt(app, sid).await?;
+            if !task {
+                crate::sessions::interrupt(app, sid).await?;
+            }
         }
         "session.approve" => {
             let sid = str_field(msg, "sessionId")?;
@@ -740,13 +758,11 @@ fn in_order(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Value)
     not_private(msg)?;
     match msg["op"].as_str().unwrap_or("") {
         "session.send" => send(app, msg)?,
+        "task.reply" => reply_to_task(app, msg)?,
         "artifact.get" | "artifact.edit" => crate::artifacts::handle(app, direct, msg)?,
         "connector.resolve" => {
-            if let Some(next) = crate::agents::agent_tools::resolve_connector(app, msg)? {
-                if !matches!(next, crate::sessions::Taken::Done) {
-                    let (app, sid) = (app.clone(), str_field(msg, "sessionId")?.to_string());
-                    tokio::spawn(async move { crate::sessions::follow_up(&app, &sid, next).await });
-                }
+            for (sid, next) in crate::agents::agent_tools::resolve_connector(app, msg)? {
+                follow_up(app, &sid, next);
             }
         }
         "session.unqueue" => {

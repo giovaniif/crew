@@ -7,10 +7,14 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc;
 use tokio::sync::mpsc::{UnboundedReceiver, UnboundedSender};
 
+use crate::agents::application::inbox::{receive, relocate, relocate_here, Lanes};
+use crate::agents::application::tasks::{news_for, pump, report, runs_tasks, Tasks};
 use crate::agents::domain::agents::{
     clean_name, default_account, default_color, default_host, exchanges, give_handles, handle_base, handle_for, is_handle, notes_update, one_line,
     permission_words, preamble, public, rank, recap, setup_rules, who, Agent, Seed, CHAT_STYLE, HAND_OVER_OPS, LOCAL, NAME_MAX,
 };
+use crate::agents::domain::inbox::unseen;
+use crate::agents::domain::tasks::{task_rules, PARALLEL};
 use crate::agents::infra::agents::{backup_file, home, hosted_only};
 use crate::app::App;
 use crate::platform::clock::now_ms;
@@ -40,7 +44,9 @@ pub struct Agents {
     ends: UnboundedSender<String>,
     ends_rx: Mutex<Option<UnboundedReceiver<String>>>,
     moving: tokio::sync::Mutex<()>,
-    creating_chat: tokio::sync::Mutex<()>,
+    pub(in crate::agents) creating_chat: tokio::sync::Mutex<()>,
+    pub lanes: Lanes,
+    pub(in crate::agents) tasks: Tasks,
     pending_file: PathBuf,
     pending: Mutex<Vec<Step>>,
     retry: Mutex<std::collections::HashMap<String, Retry>>,
@@ -165,6 +171,8 @@ impl Agents {
             creating_chat: tokio::sync::Mutex::new(()),
             pending_file,
             pending: Mutex::new(pending),
+            lanes: Lanes::default(),
+            tasks: Tasks::default(),
             retry: Mutex::default(),
             claims: Mutex::default(),
             tried: tokio::sync::watch::channel(0).0,
@@ -509,7 +517,7 @@ fn follow(app: &App, old: &Agent, a: &Agent) -> Result<()> {
         || old.cwd != a.cwd
         || old.effort != a.effort
         || old.permission != a.permission;
-    if changes_run && sessions.iter().any(|m| busy(&m.status)) {
+    if changes_run && sessions.iter().any(|m| m.task.is_none() && busy(&m.status)) {
         bail!("{} is in the middle of a turn. Change how it runs once the turn ends.", old.name);
     }
     for meta in sessions {
@@ -518,31 +526,32 @@ fn follow(app: &App, old: &Agent, a: &Agent) -> Result<()> {
     Ok(())
 }
 
-fn conversations(app: &App, a: &Agent) -> Vec<crate::sessions::Meta> {
+pub fn conversations(app: &App, a: &Agent) -> Vec<crate::sessions::Meta> {
     app.sessions
         .lock()
         .unwrap()
         .values()
-        .filter(|s| a.chat.as_deref() == Some(&s.meta.id) || (a.host == LOCAL && s.meta.agent.as_deref() == Some(&a.id) && s.meta.slack_place.is_some()))
+        .filter(|s| a.chat.as_deref() == Some(&s.meta.id) || (a.host == LOCAL && s.meta.agent.as_deref() == Some(&a.id) && s.meta.task.is_some()))
         .map(|s| s.meta.clone())
         .collect()
 }
 
 fn follow_session(app: &App, old: &Agent, a: &Agent, meta: &crate::sessions::Meta) -> Result<()> {
+    let later = meta.task.is_some() && busy(&meta.status);
     if old.mcp != a.mcp {
         crate::engines::release::soon(app, &meta.id);
     }
     let moved = old.engine != a.engine || old.model != a.model || old.account != a.account || old.cwd != a.cwd;
     let notes = old.instructions != a.instructions || old.memory != a.memory || old.about != a.about || old.name != a.name;
-    if notes && !moved && old.effort == a.effort && old.permission == a.permission {
+    if notes && (later || (!moved && old.effort == a.effort && old.permission == a.permission)) {
         app.update_meta(&meta.id, |m| m.notes_changed = true);
         return Ok(());
     }
-    if !moved && old.effort == a.effort && old.permission == a.permission {
+    if later || (!moved && old.effort == a.effort && old.permission == a.permission) {
         return Ok(());
     }
     let (engine, model, effort) = launch(app, a)?;
-    let cwd = if a.cwd.is_empty() { home(&a.id).to_string_lossy().into_owned() } else { a.cwd.clone() };
+    let cwd = folder(a)?;
     let account = if engine == a.engine { a.account.clone() } else { crate::shared::account::DEFAULT.to_string() };
     app.update_meta(&meta.id, |m| {
         if moved {
@@ -589,7 +598,7 @@ fn reach(app: &App, host: &str) -> Reach {
     }
 }
 
-fn host_name(app: &App, host: &str) -> String {
+pub fn host_name(app: &App, host: &str) -> String {
     if host == LOCAL {
         return crate::hosts::local_name().to_string();
     }
@@ -607,7 +616,7 @@ fn online(app: &App, host: &str, offline: impl FnOnce(&str) -> String) -> Result
     }
 }
 
-async fn call(app: &Arc<App>, host: &str, name: &str, msg: Value) -> Result<Value> {
+pub async fn call(app: &Arc<App>, host: &str, name: &str, msg: Value) -> Result<Value> {
     match crate::hosts::remote::request(app, host, msg).await {
         Err(e) if refusal_code(&e).is_none() && format!("{e:#}").contains("unknown op") => {
             bail!("{name} runs an older Crew that cannot run agents. Use Update Crew on its card in Hosts, then try again.")
@@ -665,7 +674,16 @@ pub fn may_refresh(app: &App, sid: &str) -> bool {
     app.meta(sid).is_some_and(|m| m.fresh_context.is_none() && m.agent.as_deref().is_some_and(|a| app.agents.get(a).is_some()))
 }
 
-fn launch(app: &App, a: &Agent) -> Result<(String, String, String)> {
+pub fn folder(a: &Agent) -> Result<String> {
+    if !a.cwd.is_empty() {
+        return Ok(a.cwd.clone());
+    }
+    let dir = home(&a.id);
+    std::fs::create_dir_all(&dir).with_context(|| format!("cannot create {}", dir.display()))?;
+    Ok(dir.to_string_lossy().into_owned())
+}
+
+pub fn launch(app: &App, a: &Agent) -> Result<(String, String, String)> {
     let models = app.models.lock().unwrap().clone();
     let pick = |engine: &str| -> Option<Value> {
         let list = models[engine].as_array()?;
@@ -867,8 +885,15 @@ pub async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg:
                 .filter(|o| crate::sessions::origins::slack_place(o).is_some())
                 .context("missing Slack place")?;
             let text = msg["text"].as_str().filter(|s| !s.trim().is_empty()).context("the message is empty")?;
-            let sid = local_place(app, &a, text, &origin).await?;
+            let sid = receive(app, &a, text, &origin).await?;
             reply(json!({ "op": "created", "sessionId": sid }));
+        }
+        "agent.relocate" => reply(json!({ "op": "agent.relocated", "sessionId": relocate(app, msg).await? })),
+        "agent.hosted.relocate" => {
+            let id = msg["agentId"].as_str().context("missing agentId")?;
+            let a = app.agents.get(id).filter(|a| a.hosted).context("no such agent")?;
+            let (sid, label) = relocate_here(app, &a, msg).await?;
+            reply(json!({ "op": "agent.hosted.relocated", "sessionId": sid, "label": label }));
         }
         "agent.hosted.slackAccess" => {
             let sid = msg["sessionId"].as_str().context("missing sessionId")?;
@@ -1023,21 +1048,9 @@ pub async fn deliver(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Re
 pub async fn deliver_place(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Result<String> {
     let a = app.agents.get(id).filter(|a| !a.hosted).context("no such agent")?;
     if a.host == LOCAL {
-        return local_place(app, &a, text, origin).await;
+        return receive(app, &a, text, origin).await;
     }
     send_remote(app, &a, text, &Value::Null, Some(origin)).await
-}
-
-async fn local_place(app: &Arc<App>, a: &Agent, text: &str, origin: &Value) -> Result<String> {
-    let key = crate::sessions::origins::slack_place(origin).context("missing Slack place")?;
-    let _one = app.slack.place_creation.lock().await;
-    let existing = conversations(app, a).into_iter().find(|m| m.slack_place.as_deref() == Some(key));
-    if let Some(meta) = existing {
-        drop(_one);
-        crate::sessions::send_message(app, &meta.id, text, &[], Some(origin)).await?;
-        return Ok(meta.id);
-    }
-    start_chat(app, None, a, text, &Value::Null, &Value::Null, Some(origin)).await
 }
 
 async fn deliver_far(app: &Arc<App>, id: &str, text: &str, origin: &Value) -> Result<String> {
@@ -1093,7 +1106,7 @@ fn older(host: &str) -> String {
     format!("{host} runs an older Crew whose agents still live on the Mac that made them. Use Update Crew on its card in Hosts, then try again.")
 }
 
-async fn start_chat(
+pub async fn start_chat(
     app: &Arc<App>,
     direct: Option<&mpsc::UnboundedSender<String>>,
     a: &Agent,
@@ -1103,13 +1116,7 @@ async fn start_chat(
     origin: Option<&Value>,
 ) -> Result<String> {
     let (engine, model, effort) = launch(app, a)?;
-    let cwd = if a.cwd.is_empty() {
-        let dir = home(&a.id);
-        std::fs::create_dir_all(&dir).with_context(|| format!("cannot create {}", dir.display()))?;
-        dir.to_string_lossy().into_owned()
-    } else {
-        a.cwd.clone()
-    };
+    let cwd = folder(a)?;
     let create = json!({
         "engine": engine,
         "model": model,
@@ -1121,8 +1128,7 @@ async fn start_chat(
         "account": if engine == a.engine { a.account.as_str() } else { crate::shared::account::DEFAULT },
         "ref": reference,
     });
-    let title = origin.and_then(|o| o["placeLabel"].as_str());
-    crate::sessions::create_session(app, direct, &create, title, None, Some(&a.id), origin, None).await
+    crate::sessions::create_session(app, direct, &create, None, None, Some(&a.id), origin, None).await
 }
 
 async fn new_agent(app: &Arc<App>, msg: &Value) -> Result<Agent> {
@@ -1336,7 +1342,15 @@ pub async fn apply_setup(app: &Arc<App>, id: &str, sid: &str, change: &Value) ->
 
 pub async fn run_turn_ends(app: Arc<App>, mut ends: UnboundedReceiver<String>) {
     while let Some(sid) = ends.recv().await {
-        let Some(id) = app.meta(&sid).and_then(|m| m.agent) else { continue };
+        let Some(meta) = app.meta(&sid) else { continue };
+        let Some(id) = meta.agent else { continue };
+        if meta.task.is_some() {
+            report(&app, &sid).await;
+            pump(&app, Some(&id));
+        }
+        if app.agents.get(&id).is_some_and(|a| busy_now(&app, &a)) {
+            continue;
+        }
         let Some(mut change) = app.agents.later.lock().unwrap().remove(&id) else { continue };
         change.insert("id".into(), json!(id));
         let note = match save(&app, &Value::Object(change)).await {
@@ -1490,15 +1504,31 @@ pub fn set_chat(app: &App, id: &str, sid: &str) {
     }
 }
 
-pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<(String, bool)> {
-    let Some(meta) = app.meta(sid) else { return Ok((text.to_string(), false)) };
-    let Some(agent) = meta.agent.as_deref().and_then(|id| app.agents.get(id)) else {
-        return Ok((text.to_string(), false));
-    };
+pub struct Prepared {
+    pub text: String,
+    pub style: bool,
+    pub tasks: bool,
+}
+
+pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<Prepared> {
+    let as_is = || Prepared { text: text.to_string(), style: false, tasks: false };
+    let Some(meta) = app.meta(sid) else { return Ok(as_is()) };
+    let Some(agent) = meta.agent.as_deref().and_then(|id| app.agents.get(id)) else { return Ok(as_is()) };
+    let offered = crate::agents::application::agent_tools::offered(app, sid);
+    let runs = offered && runs_tasks(&agent, sid);
+    let news = if runs { news_for(app, &agent, sid) } else { String::new() };
+    let noted = app.sessions.lock().unwrap().get(sid).map(|s| unseen(&s.events, &meta.more_places)).unwrap_or_default();
+    let told = format!("{news}{noted}{text}");
+    let text = told.as_str();
     let add_chat_style = !meta.chat_style;
     let with_preamble = |earlier: &str| {
-        let tools = crate::agents::application::agent_tools::offered(app, sid);
-        (preamble(&agent, earlier, tools, &setup_part(app, &agent, tools), text), add_chat_style)
+        let mut setup = setup_part(app, &agent, offered);
+        if runs {
+            setup.push_str(PARALLEL);
+        } else if meta.task.is_some() {
+            setup.push_str(&task_rules(&meta.title, meta.slack_place.is_some()));
+        }
+        Prepared { text: preamble(&agent, earlier, offered, &setup, text), style: add_chat_style, tasks: runs }
     };
     let (turns, has_engine, history) = {
         let map = app.sessions.lock().unwrap();
@@ -1507,10 +1537,10 @@ pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<(String, b
         let history = if meta.slack_place.is_some() { Vec::new() } else { exchanges(events, true) };
         (events.iter().filter(|e| e["type"] == "turn_started").count(), session.is_some_and(|s| s.engine_ref.is_some()), history)
     };
-    if meta.slack_place.is_some() && !has_engine && meta.fresh_context.is_none() {
+    if meta.task.is_some() && !has_engine && meta.fresh_context.is_none() {
         return Ok(with_preamble(""));
     }
-    if meta.slack_place.is_none() && turns <= 1 {
+    if meta.task.is_none() && turns <= 1 {
         let seed = app.agents.take_seed(&agent.id);
         if let Some(seed) = &seed {
             app.emit(
@@ -1523,22 +1553,32 @@ pub async fn prepare(app: &Arc<App>, sid: &str, text: &str) -> Result<(String, b
     let Some(why) = meta.fresh_context.clone() else {
         let context = if meta.notes_changed {
             app.update_meta(sid, |m| m.notes_changed = false);
-            let current = if crate::agents::application::agent_tools::offered(app, sid) { current_setup(app, &agent) } else { String::new() };
+            let current = if offered { current_setup(app, &agent) } else { String::new() };
             format!("{}{current}", notes_update(&agent))
         } else if agent.setup {
-            setup_rules(&agent, crate::agents::application::agent_tools::offered(app, sid))
+            setup_rules(&agent, offered)
         } else {
             String::new()
         };
+        let add_tasks = runs && !meta.knows_tasks && gets_new_tools(app, sid, &meta.engine);
         let style = if add_chat_style { CHAT_STYLE.trim_start() } else { "" };
-        let input = if style.is_empty() && context.is_empty() { text.to_string() } else { format!("{style}{context}\nThe user's message:\n{text}") };
-        return Ok((input, add_chat_style));
+        let tasks = if add_tasks { PARALLEL.trim_start() } else { "" };
+        let extra = format!("{style}{tasks}{context}");
+        let text = if extra.is_empty() { text.to_string() } else { format!("{extra}\nThe user's message:\n{text}") };
+        return Ok(Prepared { text, style: add_chat_style, tasks: add_tasks });
     };
     drop_engine(app, sid, &meta.engine).await;
     crate::sessions::start_engine(app, sid).await?;
     app.update_meta(sid, |m| m.fresh_context = None);
     app.emit(sid, json!({ "type": "note", "text": format!("Started a fresh context: {why}. {} keeps its notes and the latest messages.", agent.name) }));
     Ok(with_preamble(&recap(&history)))
+}
+
+fn gets_new_tools(app: &Arc<App>, sid: &str, engine: &str) -> bool {
+    if engine == "claude" {
+        crate::engines::claude::kill(app, sid);
+    }
+    app.sessions.lock().unwrap().get(sid).is_some_and(|s| matches!(s.backend, crate::app::Backend::Pending))
 }
 
 async fn drop_engine(app: &Arc<App>, sid: &str, engine: &str) {

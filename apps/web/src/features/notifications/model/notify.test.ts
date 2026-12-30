@@ -194,3 +194,19 @@ describe("switchState", () => {
     expect(switchState(true, "unsupported")).toEqual({ on: false, hint: HINT.unsupported });
   });
 });
+
+describe("a mate's tasks", () => {
+  const task = (status: SessionMeta["status"], watched: boolean) =>
+    ({ id: "t", title: "Disk", status, host: "local", task: {}, answering: status === "idle" ? [] : [{ kind: "slack", watched }] }) as unknown as SessionMeta;
+  const ends = (watched: boolean, next: SessionMeta["status"]) => {
+    const watcher = new StatusWatcher();
+    watcher.seed([task("running", watched)]);
+    return watcher.change(task(next, watched));
+  };
+  test("an alert it handled alone is not news, one that waits for you is", () => {
+    expect(ends(true, "idle")).toBeNull();
+    expect(ends(true, "error")).toBeNull();
+    expect(ends(true, "needs_approval")).toBe("approval");
+    expect(ends(false, "idle")).toBe("finished");
+  });
+});

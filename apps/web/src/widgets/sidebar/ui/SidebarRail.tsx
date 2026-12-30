@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AgentAvatar } from "@/entities/agent";
+import { AgentAvatar, agentOf } from "@/entities/agent";
 import { hiddenFromSidebar, runsAttention } from "@/entities/automation";
 import { EngineIcon } from "@/entities/engine";
 import { ROW_LABEL, RowMark, rowState, type sidebarLayout, type useSeen } from "@/entities/session";
@@ -74,9 +74,7 @@ export function SidebarRail({
           <div className="rail-group" role="group" aria-label="Mates">
             {state.agents.map((agent) => {
               const { chat, asks, mark, detail } = agentRowInfo(state, agent, seen);
-              const active =
-                (route.page === "agent" && route.id === agent.id) ||
-                (route.page === "session" && (route.id === agent.chat || !!agent.previous?.includes(route.id)));
+              const active = (route.page === "agent" && route.id === agent.id) || (route.page === "session" && !!agentOf([agent], state.sessions[route.id]));
               return (
                 <button
                   type="button"

@@ -9,7 +9,9 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use serde_json::{json, Value};
 
+use crate::agents::application::tasks::{self, needs_owner};
 use crate::agents::domain::agent_tools::{answered_text, connector_definition, Done, CONNECTOR_TOOL, SERVER};
+use crate::agents::domain::tasks::{definitions as task_definitions, TASK_TOOLS};
 use crate::agents::infra::agent_tools::{at_clock, Launch};
 use crate::app::App;
 use crate::platform::clock::now_ms;
@@ -60,8 +62,21 @@ pub fn launch(app: &App, sid: &str) -> Option<Launch> {
     Some(Launch { command, args: vec!["agent-tools".into()], env: vec![("YARD_TOOLS_URL".into(), url), ("YARD_TOOLS_KEY".into(), key)] })
 }
 
-pub const TOOLS: [&str; 9] =
-    ["notify_owner", "message_agent", "list_agents", "remember", "set_memory", "update_setup", "slack_reply", CONNECTOR_TOOL, crate::design::TOOL];
+pub const TOOLS: [&str; 13] = [
+    "start_task",
+    "message_task",
+    "stop_task",
+    "list_tasks",
+    "notify_owner",
+    "message_agent",
+    "list_agents",
+    "remember",
+    "set_memory",
+    "update_setup",
+    "slack_reply",
+    CONNECTOR_TOOL,
+    crate::design::TOOL,
+];
 
 pub fn own_tool(shown: &str) -> Option<&'static str> {
     let shown = shown.trim().to_ascii_lowercase();
@@ -84,6 +99,10 @@ pub fn label(tool: &str, args: &Value) -> Option<(String, String)> {
         "set_memory" => ("Updated memory".into(), s("text")),
         "update_setup" => ("Updated its setup".into(), args.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>().join(", ")).unwrap_or_default()),
         "slack_reply" => ("Posted in Slack".into(), s("text")),
+        "start_task" => ("Started a task".into(), s("title")),
+        "message_task" => ("Messaged a task".into(), s("text")),
+        "stop_task" => ("Stopped a task".into(), String::new()),
+        "list_tasks" => ("Listed its tasks".into(), String::new()),
         CONNECTOR_TOOL => (format!("Asked to connect {}", s("service")), s("reason")),
         crate::design::TOOL => ("Suggested a Claude design".into(), s("brief")),
         _ => return crate::artifacts::board_tools::thread_label(tool, args),
@@ -197,7 +216,9 @@ async fn call(app: &Arc<App>, sid: &str, tool: &str, args: &Value) -> (String, b
     match run(app, &caller, tool, args).await {
         Ok(done) => {
             if let Some(mark) = done.needs_you {
-                app.update_meta(sid, |m| m.needs_you = Some(mark));
+                let task = app.meta(sid).is_some_and(|m| m.task.is_some());
+                let chat = caller.me.chat.clone().filter(|_| task).unwrap_or_else(|| sid.to_string());
+                app.update_meta(&chat, |m| m.needs_you = Some(mark));
             }
             (done.text, false)
         }
@@ -221,20 +242,35 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
             if message.is_empty() {
                 bail!("Not sent: the message is empty.");
             }
-            if let Err(until) = app.tools.take(&me.id, tool, NOTIFY_PER_HOUR, now_ms()) {
+            let message = clip(&message, 400);
+            let task = app.meta(sid).filter(|m| m.task.is_some());
+            let chat = match &task {
+                Some(meta) => needs_owner(app, meta, &message).await,
+                None => None,
+            };
+            let limited = app.tools.take(&me.id, tool, NOTIFY_PER_HOUR, now_ms());
+            let needs_you = Some(json!({ "message": message, "at": now_ms() }));
+            if chat.is_some() && limited.is_err() {
+                return Ok(Done {
+                    text: "Posted in the user's chat with you, without a notification: you already sent several in the last hour.".into(),
+                    needs_you,
+                    memory: None,
+                });
+            }
+            if let Err(until) = limited {
                 bail!(
                     "Not sent: you already reached the user {NOTIFY_PER_HOUR} times in the last hour. Try again after {}, or put it in your answer.",
                     at_clock(until)
                 );
             }
-            let message = clip(&message, 400);
-            let windows = crate::notifications::notify(app, &json!({ "title": format!("{} needs you", me.name), "body": message, "sessionId": sid }))?;
+            let at = chat.as_deref().unwrap_or(sid);
+            let windows = crate::notifications::notify(app, &json!({ "title": format!("{} needs you", me.name), "body": message, "sessionId": at }))?;
             let text = if windows == 0 {
                 "No Crew window is open right now. Your card shows that you need the user until they open this conversation.".into()
             } else {
                 format!("Sent to the user's open Crew windows ({windows}). Your card shows that you need them until they open this conversation.")
             };
-            Ok(Done { text, needs_you: Some(json!({ "message": message, "at": now_ms() })), memory: None })
+            Ok(Done { text, needs_you, memory: None })
         }
         "message_agent" => {
             let to = arg("to").trim_start_matches('@').to_string();
@@ -255,7 +291,8 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                     if names.is_empty() { "There are no other agents.".to_string() } else { format!("Agents: {names}.") }
                 );
             };
-            let hops = crate::sessions::origins::next_hops(&caller.answering);
+            let started_by = app.meta(sid).and_then(|m| m.task).map_or(0, |t| t.hops);
+            let hops = crate::sessions::origins::next_hops(&caller.answering).max(started_by + 1);
             if hops > crate::sessions::origins::MAX_HOPS {
                 bail!(
                     "Not sent: this would be hop {hops} of a chain of agents messaging agents, and at most {} are allowed. Answer with what you have instead.",
@@ -266,7 +303,7 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
                 bail!("Not sent: you already sent {MESSAGES_PER_HOUR} messages to agents in the last hour. Try again after {}.", at_clock(until));
             }
             let mut origin = json!({ "kind": "agent", "agentId": me.id, "name": me.name, "handle": crate::agents::domain::agents::mention(me), "hops": hops });
-            let reply_session = app.meta(sid).filter(|m| m.slack_place.is_some() && m.agent.as_deref() == Some(&me.id)).map(|_| sid.to_string());
+            let reply_session = app.meta(sid).filter(|m| m.task.is_some() && m.agent.as_deref() == Some(&me.id)).map(|_| sid.to_string());
             if let Some(session) = &reply_session {
                 origin["replySession"] = json!(session);
             }
@@ -327,6 +364,7 @@ async fn run(app: &Arc<App>, caller: &Caller, tool: &str, args: &Value) -> Resul
             }
             Ok(crate::slack::post_in(app, &thread, &clip(&text, MESSAGE_BYTES)).await?.into())
         }
+        tool if TASK_TOOLS.contains(&tool) => Ok(tasks::tool(app, me, sid, &caller.answering, tool, args).await?.into()),
         other => bail!("Crew has no tool {other}."),
     }
 }
@@ -407,7 +445,13 @@ pub async fn http(State(app): State<Arc<App>>, ConnectInfo(peer): ConnectInfo<So
         };
     }
     match req["method"].as_str() {
-        Some("tools/list") => Json(json!({ "tools": with_session_tools(definitions(&app, &me)) })).into_response(),
+        Some("tools/list") => {
+            let mut tools = definitions(&app, &me);
+            if let Some(list) = tools.as_array_mut().filter(|_| tasks::runs_tasks(&me, &sid)) {
+                list.extend(task_definitions());
+            }
+            Json(json!({ "tools": with_session_tools(tools) })).into_response()
+        }
         Some("tools/call") => {
             let p = &req["params"];
             let tool = p["name"].as_str().unwrap_or("");
@@ -445,8 +489,9 @@ fn request_connector(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) 
     }
     let id = random_key()[..16].to_string();
     let at = now_ms();
-    app.emit(sid, json!({ "type": "connector_request", "requestId": id, "service": service, "reason": one_line(args["reason"].as_str().unwrap_or(""), REASON_CHARS), "at": at }));
-    requests.push(json!({ "requestId": id, "service": service, "at": at }));
+    let reason = one_line(args["reason"].as_str().unwrap_or(""), REASON_CHARS);
+    app.emit(sid, json!({ "type": "connector_request", "requestId": id, "service": service, "reason": reason, "at": at }));
+    requests.push(json!({ "requestId": id, "service": service, "reason": reason, "at": at }));
     app.update_meta(sid, |m| m.needs_connector = Some(json!(requests)));
     if meta.automation.is_some() {
         return (format!("No one is watching this run, so {service} cannot be connected now. The request is kept for the user to see later. Go on without {service}, and say in your answer what you could not do."), false);
@@ -456,8 +501,26 @@ fn request_connector(app: &Arc<App>, sid: &str, args: &Value) -> (String, bool) 
 
 const MAX_REQUESTS: usize = 6;
 
-pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Option<crate::sessions::Taken>> {
+pub fn resolve_connector(app: &Arc<App>, msg: &Value) -> Result<Vec<(String, crate::sessions::Taken)>> {
     let sid = msg["sessionId"].as_str().context("missing `sessionId`")?;
+    let service = app
+        .meta(sid)
+        .and_then(|m| open_requests(&m).into_iter().find(|c| c["requestId"] == msg["requestId"] && c["outcome"].is_null()))
+        .and_then(|c| c["service"].as_str().map(str::to_string));
+    let mut next: Vec<(String, crate::sessions::Taken)> = resolve_one(app, sid, msg)?.map(|taken| (sid.to_string(), taken)).into_iter().collect();
+    let (Some(service), Some(me)) = (service, agent_of(app, sid)) else { return Ok(next) };
+    for meta in crate::agents::application::agents::conversations(app, &me).into_iter().filter(|m| m.id != sid) {
+        for same in open_requests(&meta).iter().filter(|c| c["outcome"].is_null() && c["service"].as_str().is_some_and(|s| s.eq_ignore_ascii_case(&service))) {
+            let answer = json!({ "requestId": same["requestId"], "outcome": msg["outcome"] });
+            if let Some(taken) = resolve_one(app, &meta.id, &answer)? {
+                next.push((meta.id.clone(), taken));
+            }
+        }
+    }
+    Ok(next)
+}
+
+fn resolve_one(app: &Arc<App>, sid: &str, msg: &Value) -> Result<Option<crate::sessions::Taken>> {
     let id = msg["requestId"].as_str().filter(|s| !s.is_empty()).context("missing `requestId`")?;
     let outcome = match msg["outcome"].as_str() {
         Some(o @ ("connected" | "skipped")) => o,

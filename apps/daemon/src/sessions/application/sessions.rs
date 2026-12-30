@@ -43,12 +43,12 @@ pub async fn send_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value]
 pub fn take_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], origin: Option<&Value>) -> anyhow::Result<Taken> {
     app.cancel_claude_resume(sid, false);
     let meta = app.meta(sid).ok_or_else(|| anyhow::anyhow!("no such session"))?;
-    if meta.slack_place.is_some() {
+    if meta.task.is_some() {
         app.queue_message(sid, text, files, origin.filter(|o| crate::sessions::domain::origins::is_tagged(Some(o))));
-        return Ok(Taken::Deliver);
+        return Ok(if reads_at_once(app, sid) { Taken::Steer } else { Taken::Deliver });
     }
     if app.queue_while(sid, &["running", "needs_approval"], text, files, origin.filter(|o| crate::sessions::domain::origins::is_tagged(Some(o)))) {
-        return Ok(Taken::Done);
+        return Ok(if reads_at_once(app, sid) { Taken::Steer } else { Taken::Done });
     }
     if app.meta(sid).is_some_and(|m| m.status == "queued") {
         anyhow::bail!("this session is queued; start it first");
@@ -61,10 +61,15 @@ pub fn take_message(app: &Arc<App>, sid: &str, text: &str, files: &[Value], orig
     })
 }
 
+fn reads_at_once(app: &App, sid: &str) -> bool {
+    app.meta(sid).is_some_and(|m| m.reads_at_once())
+}
+
 pub async fn follow_up(app: &Arc<App>, sid: &str, next: Taken) {
     match next {
         Taken::Done => {}
         Taken::Deliver => Box::pin(deliver(app, sid, Delivery::NextTurn)).await,
+        Taken::Steer => Box::pin(deliver(app, sid, Delivery::Steer)).await,
         Taken::Run(text, attachments) => run_engine_turn(app, sid, &text, &attachments).await,
     }
 }
@@ -82,7 +87,12 @@ fn record(app: &App, sid: &str, items: &[Value], steered: bool) {
         }
     }
     if !steered && (!tagged.is_empty() || app.meta(sid).is_some_and(|m| !m.answering.is_empty())) {
-        app.update_meta(sid, |m| m.answering = tagged);
+        app.update_meta(sid, |m| {
+            if !std::mem::take(&mut m.answers_later) {
+                m.answering.clear();
+            }
+            m.answering.extend(tagged);
+        });
     }
     for mut ev in events {
         if steered {
@@ -149,11 +159,11 @@ pub async fn start_engine(app: &Arc<App>, sid: &str) -> anyhow::Result<()> {
 pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
     match when {
         Delivery::NextTurn => {
-            let items = if app.meta(sid).is_some_and(|m| m.slack_place.is_some()) {
-                app.take_place_turn(sid).into_iter().collect()
-            } else {
-                app.take_all_queued(sid, |s| s == "idle")
-            };
+            if let Some(meta) = app.meta(sid).filter(|m| m.task.is_some()) {
+                crate::agents::pump(app, meta.agent.as_deref());
+                return;
+            }
+            let items = app.take_all_queued(sid, |s| s == "idle");
             if items.is_empty() {
                 return;
             }
@@ -191,7 +201,12 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
             let sent = match engine.as_str() {
                 "codex" => crate::engines::codex::steer(app, sid, &text, &attachments).await.map(|()| crate::engines::acp::SteerOutcome::Steered(None)),
                 "opencode" | "grok" | "gemini" | "antigravity" => crate::engines::acp::steer(app, sid, &text, &attachments).await,
-                _ => crate::engines::claude::push(app, sid, &text, &attachments).map(|()| crate::engines::acp::SteerOutcome::Steered(None)),
+                _ => crate::engines::claude::push(app, sid, &text, &attachments).map(|()| {
+                    if manual || app.meta(sid).is_some_and(|m| m.agent.is_some()) {
+                        crate::engines::claude::free(app, sid);
+                    }
+                    crate::engines::acp::SteerOutcome::Steered(None)
+                }),
             };
             match sent {
                 Ok(crate::engines::acp::SteerOutcome::Steered(deferred)) => {
@@ -242,6 +257,39 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
             }
         }
     }
+}
+
+pub fn start_task_turn(app: &Arc<App>, sid: &str) -> bool {
+    let Some(item) = app.claim_task_turn(sid, crate::agents::at_once(), app.guard.current_pressure()) else { return false };
+    let (app, sid) = (app.clone(), sid.to_string());
+    tokio::spawn(async move {
+        crate::agents::catch_up(&app, &sid);
+        if item["resumed"] == true {
+            resume_task(&app, &sid, &item).await;
+        } else {
+            send_turn(&app, &sid, &[item]).await;
+        }
+    });
+    true
+}
+
+async fn resume_task(app: &Arc<App>, sid: &str, item: &Value) {
+    app.update_meta(sid, |m| m.answering = origins_of(std::slice::from_ref(item)));
+    let (text, attachments) = engine_input(app, sid, std::slice::from_ref(item));
+    app.emit(sid, json!({ "type": "note", "text": "Crew restarted during this task. It continues where it stopped." }));
+    start_turn(app, sid, &crate::agents::resumed_input(&text), &attachments).await;
+}
+
+pub fn drop_queue(app: &App, sid: &str) -> Vec<Value> {
+    let (theirs, mine): (Vec<Value>, Vec<Value>) = app
+        .take_all_queued(sid, |_| true)
+        .into_iter()
+        .partition(|i| crate::sessions::domain::origins::is_tagged(Some(&i["origin"])) && i["origin"]["fromCrew"] != true);
+    if !theirs.is_empty() {
+        let origins = theirs.iter().map(|i| i["origin"].clone()).collect();
+        app.owe(crate::sessions::domain::origins::Owed { sid: sid.to_string(), origins, status: "unread".into(), text: String::new() });
+    }
+    mine
 }
 
 pub async fn send_turn(app: &Arc<App>, sid: &str, items: &[Value]) {
@@ -334,7 +382,7 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
     let edits = crate::artifacts::pending_context(app, sid, true);
     let input = edits.as_ref().map(|(_, context)| format!("{context}\n\n{text}"));
     let original = input.as_deref().unwrap_or(text);
-    let (text, mut chat_style) = match crate::agents::prepare(app, sid, original).await {
+    let mut prepared = match crate::agents::prepare(app, sid, original).await {
         Ok(prepared) => prepared,
         Err(e) => {
             fail_turn(app, sid, &e);
@@ -343,14 +391,14 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
     };
     let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
     let needs_engine =
-        app.sessions.lock().unwrap().get(sid).is_some_and(|s| s.meta.slack_place.is_some() && s.engine_ref.is_none() && matches!(s.backend, Backend::Pending));
+        app.sessions.lock().unwrap().get(sid).is_some_and(|s| s.meta.agent.is_some() && s.engine_ref.is_none() && matches!(s.backend, Backend::Pending));
     if needs_engine {
         if let Err(e) = start_engine(app, sid).await {
             fail_turn(app, sid, &e);
             return;
         }
     }
-    let mut sent = send_to(app, sid, &engine, &text, attachments).await;
+    let mut sent = send_to(app, sid, &engine, &prepared.text, attachments).await;
     if let Err(e) = &sent {
         if engine == "codex" && crate::engines::codex::thread_lost(e) && !crate::agents::may_refresh(app, sid) {
             eprintln!("yardd: {sid}: {e:#}; opening a new Codex thread for this conversation");
@@ -369,9 +417,9 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
             eprintln!("yardd: {sid}: {e:#}; starting a fresh context");
             app.update_meta(sid, |m| m.fresh_context = Some("the engine could not continue the conversation".into()));
             sent = match crate::agents::prepare(app, sid, original).await {
-                Ok((input, includes_style)) => {
-                    chat_style = includes_style;
-                    send_to(app, sid, &engine, &input, attachments).await
+                Ok(again) => {
+                    prepared = again;
+                    send_to(app, sid, &engine, &prepared.text, attachments).await
                 }
                 Err(e) => Err(e),
             };
@@ -383,8 +431,11 @@ async fn run_engine_turn(app: &Arc<App>, sid: &str, text: &str, attachments: &[V
         if let Some((through, _)) = edits {
             app.emit(sid, json!({ "type": "artifact_edits_sent", "through": through }));
         }
-        if chat_style {
-            app.update_meta(sid, |m| m.chat_style = true);
+        if prepared.style || prepared.tasks {
+            app.update_meta(sid, |m| {
+                m.chat_style |= prepared.style;
+                m.knows_tasks |= prepared.tasks;
+            });
         }
     }
 }

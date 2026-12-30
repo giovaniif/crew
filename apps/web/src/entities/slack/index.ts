@@ -1,3 +1,4 @@
+export { type JoinedMessage, joinedMessage, moveTargets, sessionPlace } from "./lib/places";
 export {
   allowedSummary,
   answersGuest,
