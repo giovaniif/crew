@@ -2,7 +2,7 @@
 
 Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) with the signed Mac app and the Linux packages. The section for a version becomes its release notes.
 
-## Unreleased
+## 0.38.1 (2026-12-30)
 
 - Remote hosts connect directly when your Mac reaches them through a proxy. If your SSH settings use a `ProxyCommand` for a host, such as a second Tailscale running as a local proxy, Crew now uses it for the host's https address too. Before, such a host stayed on SSH.
 - Starting a second copy of Crew's daemon on the same data no longer interrupts running agents. The second copy stops with an error before it touches anything.
