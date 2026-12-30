@@ -369,14 +369,15 @@ yv iso down --name map-connectors-many
 Viewports: both
 A server that comes with a Claude Code plugin is in nobody's config, so its
 row offers Turn off instead of Remove. It asks first and says the whole plugin
-goes, with its skills and its other connectors; leaving the button takes the
-question back. Confirmed, the plugin is off for that account: the broken Gmail
-card leaves Needs you, and Sentry, from the same plugin, is only in the
-catalog. Runs last, since the fake's plugin stays off.
+goes, with its skills and its other connectors, on a line of its own, so the
+button stays under the pointer (the side sheet's eval). Confirmed, the plugin
+is off for that account: the broken Gmail card leaves Needs you, and Sentry,
+from the same plugin, is only in the catalog. Runs last, since the fake's
+plugin stays off.
 
 ```sh
 yv drive connectors --viewport mobile --steps '[{"click": {"css": ".cx-open", "hasText": "Gmail"}}, {"expect": "role:dialog:Gmail", "inViewport": true}, {"click": "role:button:Turn off the engineering plugin for Claude"}, {"expect": "role:button:Confirm turning off the engineering plugin for Claude", "inViewport": true}, {"expect": {"css": ".cx-row", "hasText": "Claude"}, "text": "Turns off the whole engineering plugin"}, {"shot": "turn-off-asks"}, {"click": "role:button:Close Gmail"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "text": "Not working"}]'
-yv drive connectors --viewport desktop --steps '[{"click": {"css": ".cx-open", "hasText": "Gmail"}}, {"click": "role:button:Turn off the engineering plugin for Claude"}, {"expect": {"css": ".cx-row", "hasText": "Claude"}, "text": "Turns off the whole engineering plugin"}, {"shot": "turn-off-asks"}, {"click": "role:button:Confirm turning off the engineering plugin for Claude"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "count": 0}, {"expect": "css:section[aria-label=\"Needs you\"]", "count": 0}, {"shot": "plugin-off"}]'
+yv drive connectors --viewport desktop --steps '[{"click": {"css": ".cx-open", "hasText": "Gmail"}}, {"eval": "(() => { const b = [...document.querySelectorAll(\"button\")].find((x) => (x.getAttribute(\"aria-label\") || \"\").includes(\"the engineering plugin for Claude\")); window.turnOffTop = b.getBoundingClientRect().top; return true; })()", "equals": true}, {"click": "role:button:Turn off the engineering plugin for Claude"}, {"expect": {"css": ".cx-row", "hasText": "Claude"}, "text": "Turns off the whole engineering plugin"}, {"eval": "(() => { const b = [...document.querySelectorAll(\"button\")].find((x) => (x.getAttribute(\"aria-label\") || \"\").includes(\"the engineering plugin for Claude\")); return Math.abs(b.getBoundingClientRect().top - window.turnOffTop) < 1; })()", "equals": true}, {"shot": "turn-off-asks"}, {"click": "role:button:Confirm turning off the engineering plugin for Claude"}, {"expect": {"css": ".cx-card", "hasText": "Gmail"}, "count": 0}, {"expect": "css:section[aria-label=\"Needs you\"]", "count": 0}, {"shot": "plugin-off"}]'
 ```
 
 ## Gotchas

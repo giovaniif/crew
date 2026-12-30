@@ -117,6 +117,9 @@ export function newServerProblem(name: string, url: string, local = false): stri
 
 export const removable = (s: McpServer) => !s.app && (s.source === "user" || s.source === "config" || s.source === "crew");
 
+export const pluginToTurnOff = (account: Pick<ConnectorAccount, "engine">, s: McpServer): string | null =>
+  (account.engine === "claude" && s.source === "plugin" && /^plugin:([^:]+):/.exec(s.name)?.[1]) || null;
+
 export const DENIED_BY_DEFAULT = ["metabase", "claude.ai Metabase"];
 
 export function pickableConnectors(servers: McpServer[] | undefined, picked: string[] | null): string[] {

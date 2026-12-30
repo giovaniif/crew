@@ -8,6 +8,7 @@ import {
   displayName,
   entryFor,
   pickableConnectors,
+  pluginToTurnOff,
   removable,
   type Service,
   ServiceTile,
@@ -115,9 +116,14 @@ function AccountRow({
   const [confirm, setConfirm] = useState(false);
   const change = entry ? state.mcpChange[mcpAuthKey(host, account.engine, account.account, entry.server.name)] : undefined;
   const status = entry?.server.status;
+  const plugin = entry ? pluginToTurnOff(account, entry.server) : null;
+  const takeOut = plugin
+    ? { label: "Turn off", doing: "Turning off…", asks: `Turn off the ${plugin} plugin for`, confirms: `Confirm turning off the ${plugin} plugin for` }
+    : { label: "Remove", doing: "Removing…", asks: `Remove ${service.name} from`, confirms: `Confirm removing ${service.name} from` };
+  const warnsOfPlugin = !!plugin && confirm && change?.state !== "removing";
   const via = account.signedOut ? "logged out" : entry ? displayName(entry.server).via : "not added";
   return (
-    <li className="cx-row">
+    <li className={`cx-row ${warnsOfPlugin ? "cx-row-asks" : ""}`}>
       <span className="cx-row-mark">
         <AccountMark account={account} size={15} />
       </span>
@@ -146,9 +152,9 @@ function AccountRow({
         </button>
       )}
       {entry &&
-        removable(entry.server) &&
+        (plugin || removable(entry.server)) &&
         (change?.state === "removing" ? (
-          <span className="muted small">Removing…</span>
+          <span className="muted small">{takeOut.doing}</span>
         ) : (
           <button
             type="button"
@@ -158,11 +164,14 @@ function AccountRow({
               else if (e.detail < 2) actions.mcpRemove(host, account.engine, account.account, entry.server.name);
             }}
             onBlur={() => setConfirm(false)}
-            aria-label={confirm ? `Confirm removing ${service.name} from ${accountText(account)}` : `Remove ${service.name} from ${accountText(account)}`}
+            aria-label={`${confirm ? takeOut.confirms : takeOut.asks} ${accountText(account)}`}
           >
-            {confirm ? "Confirm" : "Remove"}
+            {confirm ? "Confirm" : takeOut.label}
           </button>
         ))}
+      {warnsOfPlugin && (
+        <span className="cx-row-note muted small">Turns off the whole {plugin} plugin on this account, its skills and other connectors too.</span>
+      )}
     </li>
   );
 }
