@@ -1826,6 +1826,26 @@ its engine framing and one arm in `origins::reply`.
   is still the agent’s where it runs (`places::on_current_host`), so
   nothing kept from before a move routes a message again, even after a
   move back: the agent’s next Slack message starts a new conversation.
+  **Where a new message belongs** (`agents/application/inbox.rs`, owner request
+  2026-12: every alert opened its own conversation, so a mate handled one
+  incident many times over). A reply in a thread the mate already has goes to
+  that conversation, with no model asked. A new root message is first compared
+  with the mate’s work of the last 3 days in the same channel (at most 20
+  conversations). A light model picks one, or `new`; it has no tools, sees the
+  mate’s own instructions, so the owner says in plain words how to group its
+  work, and everything from Slack reaches it as escaped data. It can also find
+  that a watched notice only says a problem ended: that one is kept as a note,
+  runs nothing, and is told to the mate at its next turn. Only a notice can be
+  just noted, never a person’s message. No light model, an error, no answer in
+  45 s (12 s for a person) or a doubt all start a conversation, as before.
+  Guests, capped people and messages waiting for permission are never sorted.
+  A conversation keeps the extra keys in `Meta.more_places`, so later replies in
+  those threads find it. The thread shows why a message was added
+  (`origin.joined`) with a Move menu (`agent.relocate`): to its own
+  conversation, or to another in the same channel. A conversation that was
+  started by mistake can’t be folded into another. Sorting takes turns per
+  agent and channel (`Lanes`), so two alerts about one problem that arrive
+  together don’t both start one.
   Place messages queue one at a time and never share a turn. What the owner
   types in the place's conversation in Crew does join the turn in progress, as
   in any session: when he presses Steer, or by itself at the next step on an
@@ -2050,7 +2070,7 @@ its engine framing and one arm in `origins::reply`.
       turns per agent an hour (the agent tools' limiter): past that the batch
       waits, still collecting, until a turn is free. The daemon logs the delay.
     - **The turn** (`deliver_watched`, through `agents::deliver_place`) stays in
-      the first alert thread’s Crew conversation. Its text
+      the conversation the first alert belongs to (above). Its text
       is one `<watched n from at thread_ts link? repeated?>` tag per message,
       written by yardd (attributes one line without quotes, the message
       escaped, so it can neither close its tag nor forge one); the link is a
