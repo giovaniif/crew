@@ -139,6 +139,7 @@ Session status (`idle`, `running`, `needs_approval`, `queued`, `error`) is deriv
 
 **Stop** (`session.interrupt`) asks the engine to stop. If it cannot be asked, or the turn is still open 5 s later, yardd ends the turn itself (`turn_completed` `interrupted`, with a note): a Claude sidecar is killed, and its next message starts a new one that resumes the conversation; a Codex turn is closed on our side. A Claude sidecar that exits on its own is also dropped, so the next message starts a fresh one instead of writing into a dead pipe.
 
+- **Claude's turns** (`packages/claude-sidecar/src/turns.ts`). Claude Code also works without a new message: when a background command ends, it takes up the notice (`origin.kind` `task-notification`) by itself, with a `result` of its own. yardd starts a turn only for a message it sends, so that work used to run in an idle-looking session: no working badge, no Stop, and a new message could not steer it. The sidecar now emits `turn_started` when Claude begins work with no turn open. After a resume, Claude Code first settles notices left from the last process, in silence, before it reads the user's message; the `result` of such a notice no longer ends the user's turn (it showed "Worked for 1s" and left the real work unmarked). A failed `result` always ends the turn.
 - Item ids come from the engine (Codex item ids, Claude `tool_use` ids; the sidecar's own ids carry a per-process prefix). The UI matches an id only within the current turn, after the last user message, so a reused id can never pull new text up into an earlier turn. Order is the log's order.
 - **Subagents** (Claude's Agent tool, formerly Task). The SDK streams a subagent's messages with `parent_tool_use_id` set, plus system `task_started` and `task_notification`. `packages/claude-sidecar/src/subagents.ts` keeps the subagent's tool calls (`tool_started` with `parent`, `tool_completed`) and drops its thinking, text and diffs; the Agent call ends with its `task_notification` (`tool_completed` with the subagent's last words as `output`, its duration as `ms`), and its own `tool_result` is ignored. Checked on a real Haiku turn: an Agent call runs in the background by default, so its `tool_result` is only "launched" and the report arrives in the notification, even after the turn that started it has ended; a foreground one gets its notification before the `tool_result`. So a completed turn leaves a still-running Agent call (and its steps) running, Stop or a failure ends it, and `tool_completed` finds an Agent call in an earlier turn. `layout` nests each step under its call (`steps`, as deep as subagents nest); a still-running Agent call stays out of the turn's fold. The UI shows it as one collapsed line: its description, type, "running" or "done · 2s", its step count; open, the steps and the report. Codex maps collab and subagent activity reports to the same tool events, keyed by child thread. The Workspace Subagents tab groups activity across the whole session, so it can show steps reported after the original turn. An Agent call that names no `subagent_type` runs Claude Code's general-purpose agent and is tagged `general-purpose` (untagged, a background one was folded away as a finished step). While Agent calls are still at work after their turn ended, `Meta.background` lists them (added on `tool_started` with `agent`, removed on its `tool_completed`, cleared by Stop, a failed turn or a yardd restart), and the session's sidebar row keeps its working badge until they report.
 - Codex errors with `willRetry` ("Reconnecting... 2/5") are dropped; a turn that fails still ends with its error.
@@ -1875,8 +1876,15 @@ its engine framing and one arm in `origins::reply`.
   is still the agent’s where it runs (`places::on_current_host`), so
   nothing kept from before a move routes a message again, even after a
   move back: the agent’s next Slack message starts a new conversation.
-  Place messages queue one at a time; they never share a turn or steer one
-  in progress.
+  Place messages queue one at a time and never share a turn. What the owner
+  types in the place's conversation in Crew does join the turn in progress, as
+  in any session: when he presses Steer, or by itself at the next step on an
+  engine that can take it there (`can_auto_steer`). He is giving the mate
+  directions, and the turn still answers only the Slack message that
+  started it. A message from Slack joins a turn only when the owner presses
+  Steer on it, and never when it is from a guest, capped or read-only. Nothing
+  joins a guest's turn (`Meta::takes_steering`), which runs without tools and
+  belongs to somebody else.
 - **Guest turns.** Claude uses a fresh restricted sidecar in a scratch
   directory with the app’s conversation history and the agent’s setup
   and memory. It starts with an empty tool list, a wildcard tool deny,

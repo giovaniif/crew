@@ -473,6 +473,10 @@ for await (const line of console) {
         tools: start.tools, mcp: start.mcp, cwd: start.cwd,
       }) + "\n");
       const current = text.split("<slack from=").at(-1).split("</slack>")[0];
+      if (current.includes("[slow]")) {
+        emit({ type: "assistant_delta", itemId: `text-${process.pid}-${++n}`, text: "Working" });
+        continue;
+      }
       const reply = current.includes("[needs-access]") || current.includes("[try-tools]")
         ? "CREW_REQUEST_ACCESS" : `Echo: ${current.split("\n").slice(1).join("\n").trim()}`;
       emit({ type: "assistant_message", itemId: `text-${process.pid}-${++n}`, text: reply });

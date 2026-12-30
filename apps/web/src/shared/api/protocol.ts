@@ -133,6 +133,8 @@ export interface SlackOrigin {
   fromCrew?: boolean;
   sharedDm?: boolean;
   slackPermission?: Permission;
+  placeKey?: string;
+  guest?: boolean;
   team: string;
   channel: string;
   channelName: string;

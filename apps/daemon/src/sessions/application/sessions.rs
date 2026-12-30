@@ -160,9 +160,6 @@ pub async fn deliver(app: &Arc<App>, sid: &str, when: Delivery) {
             send_turn(app, sid, &items).await;
         }
         Delivery::Steer | Delivery::SteerOne(_) => {
-            if app.meta(sid).is_some_and(|m| m.slack_place.is_some()) {
-                return;
-            }
             let engine = app.meta(sid).map(|m| m.engine).unwrap_or_default();
             if !crate::engines::can_steer(&engine) {
                 return;

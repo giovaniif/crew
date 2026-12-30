@@ -39,6 +39,7 @@ describe("engines", () => {
     expect(queuedHint("grok")).toBe("the mate reads it after its current step");
     expect(queuedHint("antigravity")).toBe("the mate reads it after its current step");
     expect(queuedHint("gemini")).toBe("sent when the current turn ends");
+    expect(queuedHint("claude", false)).toBe("sent when the current turn ends");
   });
 
   test("Claude and Codex are always offered, the session's engine first", () => {
