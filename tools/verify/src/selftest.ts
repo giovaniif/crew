@@ -41,21 +41,14 @@ export function selftest(a: Args): Result {
         "--wait",
         '{"op":"created"}',
       ]) &&
-      step([
-        "drive",
-        "session:{{sid_echo}}",
-        "--viewport",
-        "desktop",
-        "--steps",
-        '[{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"}]',
-      ]) &&
+      step(["drive", "session:{{sid_echo}}", "--viewport", "desktop", "--steps", '[{"expect":"role:button:Model Fake Fast, Low"}]']) &&
       step([
         "drive",
         "session:{{sid_echo}}",
         "--viewport",
         "mobile",
         "--steps",
-        '[{"click":"role:button:Session setup"},{"expect":"role:dialog:Session setup"},{"expect":"role:button:Model Fake Fast"},{"expect":"role:button:Effort Low"}]',
+        '[{"click":"role:button:Session setup"},{"expect":"role:dialog:Session setup"},{"expect":"role:button:Model Fake Fast, Low"}]',
       ]);
     step(["iso", "down"]);
     smoke = { ok, steps };
