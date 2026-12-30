@@ -42,7 +42,7 @@ export function HeaderMenuItem({
   icon: string;
   className?: string;
   focused?: boolean;
-  onClick(): void;
+  onClick(event: { detail: number }): void;
   children: ReactNode;
 }) {
   return (
