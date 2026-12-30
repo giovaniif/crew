@@ -954,7 +954,7 @@ sends one to its own conversation. The scripted light model reads its answer
 from the message (`[sort 1 work]`, `[sort 1 note]`).
 
 ```sh
-yv api '{"op":"slack.app.remove","agentId":"{{reviewer}}","ref":"rm-first"}' --wait '{"op":"slack","ref":"rm-first"}' || true
+for id in $(yv state --full | jq -r '.snapshot.slack.agentApps | keys[]'); do yv api '{"op":"slack.app.remove","agentId":"'"$id"'","ref":"rm-'"$id"'"}' --wait '{"op":"slack","ref":"rm-'"$id"'"}'; done
 yv api '{"op":"agent.save","agent":{"name":"TEST-Sorter","engine":"codex","model":"fake-fast","effort":"low","about":"TEST-triages alerts"},"ref":"sorter"}' --wait '{"op":"agent.saved"}' --save sorter=agent.id
 yv api '{"op":"slack.grant","token":"xoxe-1-TEST-refresh","agentId":"{{sorter}}","origin":"http://127.0.0.1","ref":"sorter-grant"}' --wait '{"op":"slack","ref":"sorter-grant"}'
 yv api '{"op":"slack.app.botToken","agentId":"{{sorter}}","token":"xoxb-agent-TEST","ref":"sorter-bot"}' --wait '{"op":"slack","ref":"sorter-bot"}'
