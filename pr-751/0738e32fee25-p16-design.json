@@ -1,0 +1,662 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "204f1326a3989a625076894abdb463a28fc3d77a",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/main.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/app/model/effects.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/model/reducer.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/model/reducer.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/model/useYard.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/styles/styles.css"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/ui/App.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/ui/RoutePage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/connector/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/connector/lib/connectors.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/engine/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/engine/lib/engines.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/file/ui/FileBody.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/message/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/entities/message/model/previewUrl.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/message/ui/Markdown.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/entities/message/ui/WebLink.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/pull-request/ui/PrHoverCard.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/voice/config/languages.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/voice/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/entities/voice/lib/qualities.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/voice/lib/readingVoice.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/yard/lib/keys.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/yard/model/actions.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/yard/model/state.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/lib/computerFor.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/lib/computerFor.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/lib/offText.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/lib/offText.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/computer/ui/ComputerView.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/connector-picker/ui/ConnectorPicker.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/github-login/config/service.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/github-login/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/github-login/lib/githubSection.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/github-login/ui/GitHubCard.test.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/github-login/ui/GitHubCard.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/github-login/ui/GitHubDialog.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/github-login/ui/GitHubNotice.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/mobile-setup/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/mobile-setup/ui/MobileSetup.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/session-setup/lib/newFolder.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/session-setup/lib/newFolder.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/session-setup/ui/FolderPicker.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/session-setup/ui/NewFolder.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/tunnels/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/tunnels/lib/tunnelUrl.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/features/tunnels/ui/TunnelsPane.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/usage-meters/lib/rows.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/usage-meters/lib/rows.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/usage-meters/ui/Subscriptions.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/usage-meters/ui/Subscriptions.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/usage-meters/ui/UsageBar.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/features/usage-meters/ui/usageResets.test.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/agent-form/ui/AgentForm.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/automations/ui/AutomationForm.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/pages/computer/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/pages/computer/ui/ComputerPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/connectors/ui/ConnectorsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/connectors/ui/ServiceCard.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/hosts/model/accountActions.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/hosts/ui/Engines.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/hosts/ui/HostInspector.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/hosts/ui/Hosts.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/new-session/ui/NewSession.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/pages/preview/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/pages/preview/ui/PreviewPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/settings/ui/SettingsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/settings/ui/VoiceSettings.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/subscriptions/ui/SubscriptionsPage.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/api/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/api/protocol.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/api/socket.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/config/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/config/routes.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/lib/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/lib/keysyms.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/lib/keysyms.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/lib/motion.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/lib/preview.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/lib/preview.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/lib/scrollbars.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/lib/useEscape.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/ui/AnchoredPopover.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/ui/ConfirmButton.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/shared/ui/HeaderMenu.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/ui/icons.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/shared/ui/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/widgets/session-view/lib/leavesWorkspace.test.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/widgets/session-view/lib/leavesWorkspace.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/session-view/ui/AgentBar.tsx"
+      ]
+    },
+    {
+      "status": "D",
+      "paths": [
+        "apps/web/src/widgets/session-view/ui/DeleteButton.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/widgets/session-view/ui/DeleteItems.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/session-view/ui/SessionPullRequest.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/session-view/ui/SessionView.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/session-view/ui/WorkPane.tsx"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/widgets/settings-shell/index.ts"
+      ]
+    },
+    {
+      "status": "A",
+      "paths": [
+        "apps/web/src/widgets/settings-shell/ui/SettingsShell.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/sidebar/ui/NewSessionButton.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/sidebar/ui/SessionHandover.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/sidebar/ui/SessionRow.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/sidebar/ui/Sidebar.tsx"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/widgets/sidebar/ui/SidebarRail.tsx"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "apps/web/src/features/computer/ui/ComputerView.tsx",
+      "line": 106,
+      "text": "<button type=\"button\" className={control ? \"btn\" : \"btn-primary\"} onClick={toggleControl}>",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "apps/web/src/pages/connectors/ui/ServiceCard.tsx",
+      "line": 45,
+      "text": "<button type=\"button\" className=\"cx-open\" onClick={onOpen} aria-haspopup=\"dialog\">",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "apps/web/src/shared/ui/ConfirmButton.tsx",
+      "line": 14,
+      "text": "<button",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    },
+    {
+      "rule": "raw-button",
+      "severity": "warn",
+      "file": "apps/web/src/widgets/settings-shell/ui/SettingsShell.tsx",
+      "line": 31,
+      "text": "<button",
+      "hint": "give it a design-system button class: btn, btn-text, btn-icon, btn-primary, btn-quiet"
+    }
+  ],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

@@ -1,0 +1,212 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "agents",
+      "at": "2026-12-30T16:28:25.345Z",
+      "counts": {
+        "pass": 39
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "opencode-mate-bounds-history",
+          "status": "pass",
+          "ms": 669
+        },
+        {
+          "label": "cards-show-the-users-agents",
+          "status": "pass",
+          "ms": 16148
+        },
+        {
+          "label": "cards-in-a-row-line-up",
+          "status": "pass",
+          "ms": 5488
+        },
+        {
+          "label": "agent-views-on-a-phone",
+          "status": "pass",
+          "ms": 6035
+        },
+        {
+          "label": "colours-line-up-under-the-faces",
+          "status": "pass",
+          "ms": 12823
+        },
+        {
+          "label": "several-tasks-in-one-chat",
+          "status": "pass",
+          "ms": 24336
+        },
+        {
+          "label": "reply-to-one-of-its-tasks",
+          "status": "pass",
+          "ms": 24117
+        },
+        {
+          "label": "at-mention-from-new-session-goes-to-the-agents-conversation",
+          "status": "pass",
+          "ms": 6269
+        },
+        {
+          "label": "at-mention-in-a-session-goes-to-the-agents-conversation",
+          "status": "pass",
+          "ms": 8172
+        },
+        {
+          "label": "one-conversation-and-the-agents-mark",
+          "status": "pass",
+          "ms": 10391
+        },
+        {
+          "label": "agent-row-read-actions",
+          "status": "pass",
+          "ms": 21199
+        },
+        {
+          "label": "agents-message-each-other-with-badges",
+          "status": "pass",
+          "ms": 14096
+        },
+        {
+          "label": "an-agent-that-needs-you",
+          "status": "pass",
+          "ms": 15241
+        },
+        {
+          "label": "an-agents-own-memory-shows-in-the-form",
+          "status": "pass",
+          "ms": 12083
+        },
+        {
+          "label": "new-agent-sets-itself-up-in-its-conversation",
+          "status": "pass",
+          "ms": 12397
+        },
+        {
+          "label": "new-agent-on-a-phone",
+          "status": "pass",
+          "ms": 4854
+        },
+        {
+          "label": "a-working-agent-looks-busy",
+          "status": "pass",
+          "ms": 8254
+        },
+        {
+          "label": "edit-an-agent-in-the-form",
+          "status": "pass",
+          "ms": 11933
+        },
+        {
+          "label": "a-name-of-a-few-words-is-mentioned-by-its-handle",
+          "status": "pass",
+          "ms": 11536
+        },
+        {
+          "label": "face-name-and-what-it-is-for-change-in-place",
+          "status": "pass",
+          "ms": 25140
+        },
+        {
+          "label": "the-boxs-pickers-save-the-agent",
+          "status": "pass",
+          "ms": 22262
+        },
+        {
+          "label": "add-to-slack-walks-through-the-tokens",
+          "status": "pass",
+          "ms": 13073
+        },
+        {
+          "label": "switchys-address-lands-on-the-agents",
+          "status": "pass",
+          "ms": 6299
+        },
+        {
+          "label": "deleting-an-agent-deletes-its-conversation",
+          "status": "pass",
+          "ms": 6633
+        },
+        {
+          "label": "form-host-and-account-pickers",
+          "status": "pass",
+          "ms": 23485
+        },
+        {
+          "label": "a-mention-reaches-an-agent-on-a-remote-host",
+          "status": "pass",
+          "ms": 10169
+        },
+        {
+          "label": "a-remote-agents-conversation-on-a-phone",
+          "status": "pass",
+          "ms": 5076
+        },
+        {
+          "label": "a-hosts-agents-tools-act-on-its-host",
+          "status": "pass",
+          "ms": 31429
+        },
+        {
+          "label": "a-second-mac-lists-the-hosts-agents",
+          "status": "pass",
+          "ms": 11031
+        },
+        {
+          "label": "moving-an-agent-says-what-happens-to-its-conversation",
+          "status": "pass",
+          "ms": 18112
+        },
+        {
+          "label": "a-host-picked-in-the-box",
+          "status": "pass",
+          "ms": 15509
+        },
+        {
+          "label": "a-remote-agents-host-offline",
+          "status": "pass",
+          "ms": 11617
+        },
+        {
+          "label": "a-mate-answers-while-a-command-runs",
+          "status": "pass",
+          "ms": 13662
+        },
+        {
+          "label": "agents-in-the-sidebar",
+          "status": "pass",
+          "ms": 10858
+        },
+        {
+          "label": "a-mates-answers-are-bubbles-in-its-colour",
+          "status": "pass",
+          "ms": 40934
+        },
+        {
+          "label": "every-mate-colour-is-readable",
+          "status": "pass",
+          "ms": 71960
+        },
+        {
+          "label": "matching-custom-colours",
+          "status": "pass",
+          "ms": 23408
+        },
+        {
+          "label": "edit-a-mates-custom-colour",
+          "status": "pass",
+          "ms": 14147
+        },
+        {
+          "label": "mate-chat-keeps-coding-details-in-activity",
+          "status": "pass",
+          "ms": 23316
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

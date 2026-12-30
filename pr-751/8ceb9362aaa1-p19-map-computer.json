@@ -1,0 +1,27 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "computer",
+      "at": "2026-12-30T16:09:48.416Z",
+      "counts": {
+        "pass": 2
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "control-lost-says-so",
+          "status": "pass",
+          "ms": 7845
+        },
+        {
+          "label": "text-reaches-the-computer",
+          "status": "pass",
+          "ms": 6507
+        }
+      ]
+    }
+  ],
+  "problems": []
+}

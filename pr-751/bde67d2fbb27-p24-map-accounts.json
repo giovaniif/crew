@@ -1,0 +1,117 @@
+{
+  "command": "map run",
+  "ok": true,
+  "records": [
+    {
+      "area": "accounts",
+      "at": "2026-12-30T16:32:45.956Z",
+      "counts": {
+        "pass": 20
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "add-account",
+          "status": "pass",
+          "ms": 4832
+        },
+        {
+          "label": "empty-name-add-looks-disabled",
+          "status": "pass",
+          "ms": 2789
+        },
+        {
+          "label": "refused-add-account-keeps-the-form",
+          "status": "pass",
+          "ms": 5655
+        },
+        {
+          "label": "log-in-account",
+          "status": "pass",
+          "ms": 4566
+        },
+        {
+          "label": "pick-account-desktop",
+          "status": "pass",
+          "ms": 8176
+        },
+        {
+          "label": "pick-account-mobile",
+          "status": "pass",
+          "ms": 8862
+        },
+        {
+          "label": "default-has-no-account-row-without-a-choice",
+          "status": "pass",
+          "ms": 3926
+        },
+        {
+          "label": "pick-other-engine-account-switches-engine",
+          "status": "pass",
+          "ms": 18164
+        },
+        {
+          "label": "remove-refused-while-in-use",
+          "status": "pass",
+          "ms": 2901
+        },
+        {
+          "label": "refusal-names-the-sessions-archived-too",
+          "status": "pass",
+          "ms": 8195
+        },
+        {
+          "label": "remove-account",
+          "status": "pass",
+          "ms": 4115
+        },
+        {
+          "label": "double-click-on-remove-account-only-asks",
+          "status": "pass",
+          "ms": 10297
+        },
+        {
+          "label": "add-account-stays-at-the-right",
+          "status": "pass",
+          "ms": 5163
+        },
+        {
+          "label": "install-command-stays-at-the-right",
+          "status": "pass",
+          "ms": 11846
+        },
+        {
+          "label": "account-chip-shows-the-whole-name",
+          "status": "pass",
+          "ms": 7334
+        },
+        {
+          "label": "account-chip-chevron-keeps-its-size",
+          "status": "pass",
+          "ms": 9754
+        },
+        {
+          "label": "long-account-name-fits-the-setup-sheet",
+          "status": "pass",
+          "ms": 7549
+        },
+        {
+          "label": "long-account-name-wraps-in-the-login-banner",
+          "status": "pass",
+          "ms": 7594
+        },
+        {
+          "label": "refusal-with-a-long-word-keeps-dismiss-on-screen",
+          "status": "pass",
+          "ms": 8775
+        },
+        {
+          "label": "long-account-name-keeps-its-state-under-the-name",
+          "status": "pass",
+          "ms": 4886
+        }
+      ]
+    }
+  ],
+  "problems": []
+}
