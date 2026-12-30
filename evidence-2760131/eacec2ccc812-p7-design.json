@@ -1,0 +1,41 @@
+{
+  "command": "design-check",
+  "ok": true,
+  "base": "204f1326a3989a625076894abdb463a28fc3d77a",
+  "ui": true,
+  "touched": [
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/app/styles/styles.css"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/connector/index.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/connector/lib/connectors.test.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/entities/connector/lib/connectors.ts"
+      ]
+    },
+    {
+      "status": "M",
+      "paths": [
+        "apps/web/src/pages/connectors/ui/ServiceSheet.tsx"
+      ]
+    }
+  ],
+  "findings": [],
+  "problems": [],
+  "hint": "screenshot the reference screen next to your after-shots, and cover empty, loading, error and long-text states at both viewports"
+}

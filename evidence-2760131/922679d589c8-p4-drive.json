@@ -1,0 +1,56 @@
+{
+  "ok": true,
+  "route": "connectors",
+  "build": {
+    "sha": "6da22399a6f9634e4a95b5eb8fd5f7936c1106f5",
+    "short": "6da2239",
+    "dirty": false,
+    "diffHash": null,
+    "at": "2026-12-30T15:20:06.634Z"
+  },
+  "dir": ".verify/evidence/plugin-turn-off-head-d",
+  "runs": [
+    {
+      "viewport": "desktop",
+      "ms": 3838,
+      "steps": 10,
+      "failed": null,
+      "captures": [
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/plugin-turn-off-head-d/turn-off-asks-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        },
+        {
+          "viewport": "desktop",
+          "file": ".verify/evidence/plugin-turn-off-head-d/plugin-off-desktop.png",
+          "size": {
+            "width": 2880,
+            "height": 1800
+          }
+        }
+      ],
+      "notes": [
+        {
+          "step": 1,
+          "eval": "(() => { const b = [...document.querySelectorAll(\"button\")].find((x) => (x.getAttribute(\"aria-label\") || \"\").includes(\"the engineering plugin for Claude\")); window.turnOffTop = b.getBoundingClientRect().top; return true; })()",
+          "value": true
+        },
+        {
+          "step": 4,
+          "eval": "(() => { const b = [...document.querySelectorAll(\"button\")].find((x) => (x.getAttribute(\"aria-label\") || \"\").includes(\"the engineering plugin for Claude\")); return Math.abs(b.getBoundingClientRect().top - window.turnOffTop) < 1; })()",
+          "value": true
+        }
+      ],
+      "video": null,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedApi": [],
+      "httpFailures": []
+    }
+  ],
+  "problems": []
+}

@@ -1,0 +1,171 @@
+{
+  "command": "map run",
+  "ok": false,
+  "records": [
+    {
+      "area": "connectors",
+      "at": "2026-12-30T22:15:08.571Z",
+      "counts": {
+        "pass": 20,
+        "fail": 2,
+        "manual": 1
+      },
+      "setupFailed": null,
+      "results": [
+        {
+          "label": "connectors-page",
+          "status": "pass",
+          "ms": 7949
+        },
+        {
+          "label": "all-accounts-render-together",
+          "status": "pass",
+          "ms": 30773
+        },
+        {
+          "label": "slow-engine-does-not-block-connectors",
+          "status": "fail",
+          "ms": 25829,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 1 {\"click\":{\"role\":\"button\",\"name\":\"OpenCode · Grok · Gemini\",\"exact\":true}}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-11-42-877Z/fail-mobile-step1.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 1 {\"click\":{\"role\":\"button\",\"name\":\"OpenCode · Grok · Gemini\",\"exact\":true}}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-11-42-877Z/fail-desktop-step1.png and the aria snapshot"
+            }
+          ],
+          "tail": "utton \\\"Connect Linear\\\": Connect\\n  - group \\\"PostHog\\\":\\n    - strong:\\n      - button \\\"PostHog\\\"\\n    - text: Product analytics and flags\\n    - button \\\"Connect PostHog\\\": Connect\\n  - group \\\"Notion\\\":\\n    - strong:\\n      - button \\\"Notion\\\"\\n    - text: Pages, databases and comments\\n    - button \\\"Connect Notion\\\": Connect\\n  - group \\\"Atlassian\\\":\\n    - strong:\\n      - button \\\"Atlassian\\\"\\n    - text: Jira and Confluence\\n    - button \\\"Connect Atlassian\\\": Connect\\n  - group \\\"Vercel\\\":\\n    - strong:\\n      - button \\\"Vercel\\\"\\n    - text: Deployments and logs\\n    - button \\\"Connect Vercel\\\": Connect\\n  - strong: Your own server\\n  - text: Any https MCP address\\n  - button \\\"Add\\\"\\n- region \\\"Messaging\\\":\\n  - heading \\\"Messaging\\\" [level=2]\\n  - paragraph: Who can talk to your mates on Slack.\\n  - region \\\"Slack\\\":\\n    - strong: Slack for mates\\n    - text: Connect a bot from its mate’s settings.\\n    - button \\\"Manage mates\\\"\\n    - list:\\n      - listitem:\\n        - text: Who can request tool use\\n        - paragraph: Whoever approves an agent's app can request tool use. Other people need approval in the place session.\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 48%\\\": iso-host 0% · 48%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 1 {\\\"click\\\":{\\\"role\\\":\\\"button\\\",\\\"name\\\":\\\"OpenCode · Grok · Gemini\\\",\\\"exact\\\":true}}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-11-42-877Z/fail-mobile-step1.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 1 {\\\"click\\\":{\\\"role\\\":\\\"button\\\",\\\"name\\\":\\\"OpenCode · Grok · Gemini\\\",\\\"exact\\\":true}}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-11-42-877Z/fail-desktop-step1.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "one-account-at-a-time",
+          "status": "fail",
+          "ms": 26195,
+          "problems": [
+            {
+              "code": "step-failed",
+              "msg": "mobile: step 8 {\"click\":{\"role\":\"button\",\"name\":\"OpenCode · Grok · Gemini\",\"exact\":true}}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-12-08-556Z/fail-mobile-step8.png and the aria snapshot"
+            },
+            {
+              "code": "step-failed",
+              "msg": "desktop: step 8 {\"click\":{\"role\":\"button\",\"name\":\"OpenCode · Grok · Gemini\",\"exact\":true}}: click: Timeout 10000ms exceeded.",
+              "hint": "see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-12-08-556Z/fail-desktop-step8.png and the aria snapshot"
+            }
+          ],
+          "tail": "utton \\\"Connect Linear\\\": Connect\\n  - group \\\"PostHog\\\":\\n    - strong:\\n      - button \\\"PostHog\\\"\\n    - text: Product analytics and flags\\n    - button \\\"Connect PostHog\\\": Connect\\n  - group \\\"Notion\\\":\\n    - strong:\\n      - button \\\"Notion\\\"\\n    - text: Pages, databases and comments\\n    - button \\\"Connect Notion\\\": Connect\\n  - group \\\"Atlassian\\\":\\n    - strong:\\n      - button \\\"Atlassian\\\"\\n    - text: Jira and Confluence\\n    - button \\\"Connect Atlassian\\\": Connect\\n  - group \\\"Vercel\\\":\\n    - strong:\\n      - button \\\"Vercel\\\"\\n    - text: Deployments and logs\\n    - button \\\"Connect Vercel\\\": Connect\\n  - strong: Your own server\\n  - text: Any https MCP address\\n  - button \\\"Add\\\"\\n- region \\\"Messaging\\\":\\n  - heading \\\"Messaging\\\" [level=2]\\n  - paragraph: Who can talk to your mates on Slack.\\n  - region \\\"Slack\\\":\\n    - strong: Slack for mates\\n    - text: Connect a bot from its mate’s settings.\\n    - button \\\"Manage mates\\\"\\n    - list:\\n      - listitem:\\n        - text: Who can request tool use\\n        - paragraph: Whoever approves an agent's app can request tool use. Other people need approval in the place session.\\n- contentinfo \\\"Plan usage and host status\\\":\\n  - button \\\"Claude · Default usage\\\": Claude Default 47% ↻ 3\\n  - button \\\"Codex · Default usage\\\": Codex Default 34% ↻ 2\\n  - button \\\"Grok · Default usage\\\": Grok Default 23%\\n  - button \\\"Antigravity · Default usage\\\": Antigravity Default –\\n  - button \\\"iso-host status · Healthy · CPU 0% · Memory 49%\\\": iso-host 0% · 49%\"\n      },\n      \"captures\": [],\n      \"notes\": [],\n      \"video\": null,\n      \"consoleErrors\": [],\n      \"pageErrors\": [],\n      \"failedApi\": [],\n      \"httpFailures\": []\n    }\n  ],\n  \"problems\": [\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"mobile: step 8 {\\\"click\\\":{\\\"role\\\":\\\"button\\\",\\\"name\\\":\\\"OpenCode · Grok · Gemini\\\",\\\"exact\\\":true}}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-12-08-556Z/fail-mobile-step8.png and the aria snapshot\"\n    },\n    {\n      \"code\": \"step-failed\",\n      \"msg\": \"desktop: step 8 {\\\"click\\\":{\\\"role\\\":\\\"button\\\",\\\"name\\\":\\\"OpenCode · Grok · Gemini\\\",\\\"exact\\\":true}}: click: Timeout 10000ms exceeded.\",\n      \"hint\": \"see /home/giovani/.yard/wt/better-than-claude-code/yard-for-some-reason-i-cannot-9b37/.verify/drives/2026-12-30T22-12-08-556Z/fail-desktop-step8.png and the aria snapshot\"\n    }\n  ]\n}\n"
+        },
+        {
+          "label": "search",
+          "status": "pass",
+          "ms": 6477
+        },
+        {
+          "label": "retry-a-failed-server",
+          "status": "pass",
+          "ms": 11583
+        },
+        {
+          "label": "a-card-opens-its-sheet",
+          "status": "pass",
+          "ms": 8241
+        },
+        {
+          "label": "claude-sign-in",
+          "status": "pass",
+          "ms": 10211
+        },
+        {
+          "label": "codex-sign-in-pasted",
+          "status": "pass",
+          "ms": 6310
+        },
+        {
+          "label": "connect-linear-on-two-accounts",
+          "status": "pass",
+          "ms": 8234
+        },
+        {
+          "label": "double-click-on-remove-only-asks",
+          "status": "pass",
+          "ms": 6688
+        },
+        {
+          "label": "your-own-server",
+          "status": "pass",
+          "ms": 7122
+        },
+        {
+          "label": "held-by-crew",
+          "status": "pass",
+          "ms": 6438
+        },
+        {
+          "label": "connect-card-in-a-conversation",
+          "status": "pass",
+          "ms": 8055
+        },
+        {
+          "label": "connect-card-skipped",
+          "status": "pass",
+          "ms": 8939
+        },
+        {
+          "label": "asked-for-on-the-page",
+          "status": "pass",
+          "ms": 9440
+        },
+        {
+          "label": "an-agent-asks-and-the-owner-allows",
+          "status": "pass",
+          "ms": 11340
+        },
+        {
+          "label": "codex-chart",
+          "status": "pass",
+          "ms": 8681
+        },
+        {
+          "label": "codex-notion-preview",
+          "status": "pass",
+          "ms": 10451
+        },
+        {
+          "label": "claude-chart",
+          "status": "pass",
+          "ms": 10429
+        },
+        {
+          "label": "widget-calls-and-sandbox",
+          "status": "manual",
+          "why": "`yv drive` cannot reach inside a frame"
+        },
+        {
+          "label": "many-services-stay-findable",
+          "status": "pass",
+          "ms": 6470
+        },
+        {
+          "label": "turn-off-a-plugins-server",
+          "status": "pass",
+          "ms": 8787
+        }
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "code": "recipe-failed",
+      "msg": "connectors/slow-engine-does-not-block-connectors",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    },
+    {
+      "code": "recipe-failed",
+      "msg": "connectors/one-account-at-a-time",
+      "hint": "map drift: fix the recipe to match the app; product bug: keep it failing, add a Gotcha, queue a finding"
+    }
+  ]
+}
