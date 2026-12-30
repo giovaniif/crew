@@ -36,6 +36,20 @@ final class ConnectorTests: XCTestCase {
         XCTAssertFalse(plugin.removable)
     }
 
+    func testAClaudePluginsServerGoesWithItsPlugin() {
+        let broken = ConnectorServer(name: "plugin:datadog:mcp", status: .failed, source: "plugin")
+        let onClaude = ConnectorEntry(account: claude, server: broken)
+        XCTAssertEqual(onClaude.plugin, "datadog")
+        XCTAssertTrue(onClaude.removable)
+        let onCodex = ConnectorEntry(account: codex, server: broken)
+        XCTAssertNil(onCodex.plugin)
+        XCTAssertFalse(onCodex.removable)
+        let own = ConnectorEntry(account: claude, server: ConnectorServer(name: "linear"))
+        XCTAssertNil(own.plugin)
+        XCTAssertTrue(own.removable)
+        XCTAssertFalse(ConnectorEntry(account: claude, server: ConnectorServer(name: "claude.ai Slack", source: "claudeai")).removable)
+    }
+
     func testWhatConnectingMeansDependsOnTheState() throws {
         let linear = ConnectorService(named: "linear")
         XCTAssertEqual(ConnectorRules.target(linear, claude)?.kind, .add(url: "https://mcp.linear.app/mcp"))

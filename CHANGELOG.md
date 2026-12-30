@@ -4,7 +4,7 @@ Each version is a [GitHub release](https://github.com/giovaniif/crew/releases) w
 
 ## Unreleased
 
-- **Turn off a plugin's connector.** A connector that comes with a Claude Code plugin, including one your claude.ai account syncs, now has **Turn off** where the others have Remove. It turns off the whole plugin on that account, and asks first.
+- **Turn off a plugin's connector.** A connector that comes with a Claude Code plugin, including one your claude.ai account syncs, now has **Turn off** where the others have Remove. It turns off the whole plugin on that account, and asks first. On iPhone, swipe the account’s row or press and hold it.
 
 ## 0.39.0 (2026-12-30)
 
