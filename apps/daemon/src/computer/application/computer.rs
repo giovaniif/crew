@@ -142,7 +142,10 @@ pub async fn screen(ws: WebSocketUpgrade, headers: HeaderMap, Query(access): Que
             Ok(vnc) => vnc,
             Err(e) => return refuse(&mut client, &e).await,
         };
-        let _control = access.control.then(|| Control::start(&app));
+        let control = access.control.then(|| Control::start(&app));
+        if control.is_some() {
+            app.computer.settled().await;
+        }
         let (mut from_vnc, mut to_vnc) = vnc.into_split();
         let (mut to_client, mut from_client) = client.split();
         let up = async {

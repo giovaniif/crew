@@ -203,6 +203,10 @@ impl Computer {
         Ok(())
     }
 
+    pub(in crate::computer) async fn settled(&self) {
+        self.hands.settled().await;
+    }
+
     pub(in crate::computer) async fn picture(&self) -> Result<Vec<u8>> {
         let display = self.desktop().await?;
         let shot = Shot(self.dir.join(format!("shot-{}.jpg", new_request_id())));

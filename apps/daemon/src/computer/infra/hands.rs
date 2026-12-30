@@ -7,7 +7,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::{Child, Command};
 use tokio::sync::{oneshot, Mutex};
 
-use crate::computer::domain::keyboard::{common, keymap, strokes};
+use crate::computer::domain::keyboard::{keymap, strokes};
 use crate::computer::domain::screen::Act;
 
 const LONGEST: Duration = Duration::from_secs(45);
@@ -21,7 +21,7 @@ const SETTLE: Duration = Duration::from_millis(150);
 pub struct Hands {
     program: Vec<String>,
     loader: Vec<String>,
-    keyboard: Arc<Mutex<Vec<char>>>,
+    at_rest: Arc<Mutex<bool>>,
 }
 
 fn command(program: &[String], display: &str) -> Command {
@@ -54,31 +54,42 @@ async fn run(command: &mut Command, input: &str, running: &mut Option<Child>) ->
 impl Hands {
     pub fn new(program: &[&str], loader: &[&str]) -> Hands {
         let owned = |parts: &[&str]| parts.iter().map(|part| part.to_string()).collect();
-        Hands { program: owned(program), loader: owned(loader), keyboard: Default::default() }
+        Hands { program: owned(program), loader: owned(loader), at_rest: Default::default() }
     }
 
     pub async fn begin(&self, display: &str) -> Result<()> {
-        let mut keyboard = self.keyboard.lock().await;
+        let mut at_rest = self.at_rest.lock().await;
         self.let_go(display).await;
-        tokio::time::timeout(LONGEST_LET_GO, self.load(display, common(), &mut keyboard, &mut None)).await.context("the computer did not answer")?
+        self.rest(display, &mut at_rest).await
+    }
+
+    pub async fn settled(&self) {
+        let _ = tokio::time::timeout(LONGEST_LET_GO * 2, self.at_rest.lock()).await;
+    }
+
+    async fn rest(&self, display: &str, at_rest: &mut bool) -> Result<()> {
+        tokio::time::timeout(LONGEST_LET_GO, self.load(display, &[], at_rest, &mut None)).await.context("the computer did not answer")?
     }
 
     pub async fn act(&self, display: &str, act: Act) -> Result<()> {
         let (hands, display) = (self.clone(), display.to_string());
         let (mut tell, told) = oneshot::channel();
         tokio::spawn(async move {
-            let mut keyboard = tokio::select! { biased; _ = tell.closed() => return, keyboard = hands.keyboard.lock() => keyboard };
+            let mut at_rest = tokio::select! { biased; _ = tell.closed() => return, at_rest = hands.at_rest.lock() => at_rest };
             let mut running = None;
             let done = tokio::select! {
                 biased;
                 _ = tell.closed() => Err(anyhow::anyhow!("the computer did not answer")),
-                ended = hands.carry_out(&display, act, &mut keyboard, &mut running) => ended,
+                ended = hands.carry_out(&display, act, &mut at_rest, &mut running) => ended,
             };
             if done.is_err() {
                 if let Some(child) = &mut running {
                     let _ = child.kill().await;
                 }
                 hands.let_go(&display).await;
+            }
+            if !*at_rest {
+                let _ = hands.rest(&display, &mut at_rest).await;
             }
             let _ = tell.send(done);
         });
@@ -88,28 +99,28 @@ impl Hands {
         }
     }
 
-    async fn carry_out(&self, display: &str, act: Act, keyboard: &mut Vec<char>, running: &mut Option<Child>) -> Result<()> {
+    async fn carry_out(&self, display: &str, act: Act, at_rest: &mut bool, running: &mut Option<Child>) -> Result<()> {
         let text = match act {
             Act::Steps(steps) => return run(command(&self.program, display).args(steps), "", running).await,
             Act::Text(text) => text,
         };
-        for (at, stroke) in strokes(&text, keyboard).into_iter().enumerate() {
-            if let Some(chars) = stroke.load {
-                if at > 0 {
-                    tokio::time::sleep(SETTLE).await;
-                }
-                self.load(display, chars, keyboard, running).await?;
+        for stroke in strokes(&text) {
+            if !stroke.passing.is_empty() || !*at_rest {
+                self.load(display, &stroke.passing, at_rest, running).await?;
                 tokio::time::sleep(SETTLE).await;
             }
             run(command(&self.program, display).args(stroke.steps), "", running).await?;
+            if !*at_rest {
+                tokio::time::sleep(SETTLE).await;
+            }
         }
         Ok(())
     }
 
-    async fn load(&self, display: &str, chars: Vec<char>, keyboard: &mut Vec<char>, running: &mut Option<Child>) -> Result<()> {
-        keyboard.clear();
-        run(command(&self.loader, display).args(["-w0", "-", display]).stdin(Stdio::piped()), &keymap(&chars), running).await?;
-        *keyboard = chars;
+    async fn load(&self, display: &str, passing: &[char], at_rest: &mut bool, running: &mut Option<Child>) -> Result<()> {
+        *at_rest = false;
+        run(command(&self.loader, display).args(["-w0", "-", display]).stdin(Stdio::piped()), &keymap(passing), running).await?;
+        *at_rest = passing.is_empty();
         Ok(())
     }
 
@@ -204,15 +215,40 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_keyboard_is_loaded_once_and_only_for_letters_it_lacks() {
+    async fn letters_that_pass_are_taken_off_the_keyboard_again() {
         let fake = Fake::new("load");
         let loads = || fake.log().lines().filter(|line| line.starts_with("load -w0")).count();
         fake.hands.begin(":9").await.unwrap();
         fake.hands.act(":9", Act::Text("Olá, coração".into())).await.unwrap();
         assert_eq!(loads(), 1);
-        for _ in 0..2 {
-            fake.hands.act(":9", Act::Text("你好".into())).await.unwrap();
-        }
-        assert_eq!(loads(), 2);
+        fake.hands.act(":9", Act::Text("你好".into())).await.unwrap();
+        assert_eq!(loads(), 3);
+        fake.hands.act(":9", steps(&["key", "a"])).await.unwrap();
+        assert_eq!(loads(), 3);
+    }
+
+    #[tokio::test]
+    async fn hands_are_settled_only_when_a_cut_action_has_let_go() {
+        let fake = Fake::new("settled");
+        let hands = fake.hands.clone();
+        let typing = tokio::spawn(async move { hands.act(":9", steps(&["type", "--", "long"])).await });
+        assert!(fake.until("type ").await);
+        typing.abort();
+        fake.hands.settled().await;
+        assert!(fake.log().contains("keyup"), "{}", fake.log());
+    }
+
+    #[tokio::test]
+    async fn typing_cut_short_also_takes_its_letters_off_the_keyboard() {
+        let fake = Fake::new("cut-letters");
+        let hands = fake.hands.clone();
+        fake.hands.begin(":9").await.unwrap();
+        let typing = tokio::spawn(async move { hands.act(":9", Act::Text("你 long".into())).await });
+        assert!(fake.until("key ").await);
+        typing.abort();
+        fake.hands.act(":9", steps(&["key", "a"])).await.unwrap();
+        let log = fake.log();
+        assert_eq!(log.lines().filter(|line| line.starts_with("load -w0")).count(), 3, "{log}");
+        assert!(log.rfind("load -w0") < log.find("key a"), "{log}");
     }
 }
