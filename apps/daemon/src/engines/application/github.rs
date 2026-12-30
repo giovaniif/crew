@@ -1,4 +1,5 @@
 use std::process::Stdio;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -9,7 +10,7 @@ use tokio::process::Command;
 use tokio::sync::oneshot;
 
 use crate::app::App;
-use crate::engines::application::login::{last_line, report};
+use crate::engines::application::login::{broadcast_status, last_line, report};
 use crate::engines::domain::github::{account_in, author, device_prompt};
 use crate::engines::infra::login::PendingGitHub;
 use crate::shared::account::DEFAULT;
@@ -29,7 +30,28 @@ fn env_token() -> Option<&'static str> {
     ["GH_TOKEN", "GITHUB_TOKEN"].into_iter().find(|k| std::env::var(k).is_ok_and(|v| !v.is_empty()))
 }
 
-pub async fn status() -> Value {
+async fn check(app: &App) {
+    let _one = app.logins.github_checking.lock().await;
+    app.logins.github_wanted.store(false, Ordering::SeqCst);
+    let now = status().await;
+    let mut told = app.logins.told.lock().unwrap();
+    let news = told.github.replace(now.clone()) != Some(now);
+    if news && told.gathering == 0 {
+        told.message().into_iter().for_each(|message| app.broadcast(message));
+    }
+}
+
+pub fn check_soon(app: &Arc<App>) {
+    if app.logins.github_wanted.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    tokio::spawn(async move {
+        check(&app).await;
+    });
+}
+
+async fn status() -> Value {
     match gh(&home(), &["auth", "status", "--active", "--hostname", HOST]).await {
         Err(e) if e.to_string().contains("not installed") => json!({ "installed": false, "loggedIn": false }),
         Err(e) => json!({ "installed": true, "loggedIn": null, "error": e.to_string() }),
@@ -57,7 +79,7 @@ pub fn start(app: &Arc<App>) -> Result<()> {
         .spawn()
         .context("Could not start gh: is the GitHub CLI installed here?")?;
     let mut err = child.stderr.take().context("gh stderr")?;
-    let id = app.logins.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let id = app.logins.next.fetch_add(1, Ordering::Relaxed);
     let (stop, mut stopped) = oneshot::channel();
     *app.logins.github.lock().unwrap() = Some(PendingGitHub { id, _stop: stop });
     report(app, NAME, DEFAULT, "starting", json!({}));
@@ -93,7 +115,8 @@ pub fn start(app: &Arc<App>) -> Result<()> {
             let error = last_line(&text).filter(|l| !l.contains("web browser")).unwrap_or_else(|| "The login did not finish.".into());
             report(&app, NAME, DEFAULT, "failed", json!({ "error": error }));
         }
-        app.broadcast(crate::engines::application::login::status(&app).await);
+        check(&app).await;
+        broadcast_status(&app).await;
     });
     Ok(())
 }
@@ -118,6 +141,7 @@ pub async fn sign_out(app: &App) -> Result<()> {
         state = status().await;
     }
     ensure!(state["loggedIn"] == false, "GitHub: {}", state["error"].as_str().unwrap_or("could not check that it is disconnected"));
+    check(app).await;
     Ok(())
 }
 

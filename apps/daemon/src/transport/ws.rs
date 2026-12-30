@@ -436,7 +436,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
         }
         "engines.status" => {
             let app = app.clone();
-            tokio::spawn(async move { app.broadcast(crate::engines::login::status(&app).await) });
+            tokio::spawn(async move { crate::engines::login::broadcast_status(&app).await });
         }
         "preview.open" => {
             let port = msg["port"].as_u64().and_then(|p| u16::try_from(p).ok()).context("missing `port`")?;
@@ -481,7 +481,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             }
             app.broadcast_accounts();
             let app = app.clone();
-            tokio::spawn(async move { app.broadcast(crate::engines::login::status(&app).await) });
+            tokio::spawn(async move { crate::engines::login::broadcast_status(&app).await });
         }
         "account.remove" => {
             let id = str_field(msg, "id")?;
@@ -506,7 +506,7 @@ async fn handle(app: &Arc<App>, direct: &mpsc::UnboundedSender<String>, msg: &Va
             }
             app.broadcast_accounts();
             let app = app.clone();
-            tokio::spawn(async move { app.broadcast(crate::engines::login::status(&app).await) });
+            tokio::spawn(async move { crate::engines::login::broadcast_status(&app).await });
         }
         "fs.dirs" => {
             let path = str_field(msg, "path")?;

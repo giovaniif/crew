@@ -25,17 +25,26 @@ pub fn report(app: &App, engine: &str, account: &str, state: &str, extra: Value)
     app.broadcast(msg);
 }
 
-pub async fn status(app: &Arc<App>) -> Value {
+pub async fn broadcast_status(app: &Arc<App>) {
+    app.logins.told.lock().unwrap().gathering += 1;
+    github::check_soon(app);
+    let engines = status(app).await;
+    let mut told = app.logins.told.lock().unwrap();
+    told.gathering -= 1;
+    told.engines = Some(engines);
+    told.message().into_iter().for_each(|message| app.broadcast(message));
+}
+
+async fn status(app: &Arc<App>) -> Value {
     let added = app.accounts.all();
     let one = |engine: String, account: String| async move { (engine.clone(), account.clone(), engine_status(app, &engine, &account).await) };
-    let (defaults, rest, github) = tokio::join!(
+    let (defaults, rest) = tokio::join!(
         futures_util::future::join_all(crate::engines::domain::engines::ALL.iter().map(|e| one(e.to_string(), DEFAULT.into()))),
         futures_util::future::join_all(added.iter().map(|a| one(a.engine.clone(), a.id.clone()))),
-        github::status(),
     );
     let engines: serde_json::Map<String, Value> = defaults.into_iter().map(|(engine, _, state)| (engine, state)).collect();
     let accounts: serde_json::Map<String, Value> = rest.into_iter().map(|(_, account, state)| (account, state)).collect();
-    json!({ "op": "engines", "engines": engines, "accounts": accounts, "github": github, "computer": crate::computer::status() })
+    json!({ "op": "engines", "engines": engines, "accounts": accounts, "computer": crate::computer::status() })
 }
 
 async fn engine_status(app: &Arc<App>, engine: &str, account: &str) -> Value {
@@ -146,7 +155,7 @@ pub fn codex_completed(app: &Arc<App>, account: &str, p: &Value) {
         let account = account.to_string();
         tokio::spawn(async move {
             let _ = crate::engines::application::codex::load_models(&app, &account).await;
-            app.broadcast(status(&app).await);
+            broadcast_status(&app).await;
         });
     } else {
         let error = p["error"].as_str().unwrap_or("The login did not finish.");
@@ -246,7 +255,7 @@ fn start_claude(app: &Arc<App>, account: &str) -> Result<()> {
                 crate::engines::application::claude::refresh_usage_soon(&app, &account);
                 crate::engines::application::claude::refresh_models_soon(&app, &account);
             }
-            app.broadcast(status(&app).await)
+            broadcast_status(&app).await
         });
     });
     Ok(())
@@ -319,7 +328,7 @@ pub async fn sign_out(app: &Arc<App>, engine: &str, account: &str) -> Result<()>
             client.request("account/logout", json!({})).await?;
         }
     }
-    app.broadcast(status(app).await);
+    broadcast_status(app).await;
     Ok(())
 }
 

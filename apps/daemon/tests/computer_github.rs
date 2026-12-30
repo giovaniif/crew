@@ -14,6 +14,7 @@ case "$1 $2" in
     while [ ! -f "$HOME/approve" ]; do sleep 0.1; done
     touch "$HOME/in" ;;
   "auth status")
+    while [ -f "$HOME/slow" ]; do sleep 0.1; done
     [ -f "$HOME/in" ] || [ -f "$HOME/older" ] || { echo "You are not logged into any GitHub hosts." >&2; exit 1; }
     who=octo; [ -f "$HOME/in" ] || who=older
     echo "  ✓ Logged in to github.com account $who (hosts.yml)" ;;
@@ -62,6 +63,29 @@ async fn github_signs_in_with_a_code_and_git_is_ready_after() {
     let from = c.mark();
     c.send(json!({ "op": "login.signout", "engine": "github" })).await;
     c.wait_after(from, "disconnected", |m| m["op"] == "engines" && m["github"]["loggedIn"] == false).await;
+}
+
+#[tokio::test]
+async fn a_slow_github_holds_back_no_other_login() {
+    let sb = Sandbox::new("github-slow");
+    let slow = sb.home().join("slow");
+    fs::write(&slow, "").unwrap();
+    fs::write(sb.home().join("in"), "").unwrap();
+    let d = sb.start_with(&[("PATH", &path_with_gh(&sb))]);
+    let mut c = d.client().await;
+    let from = c.mark();
+    for _ in 0..5 {
+        c.send(json!({ "op": "engines.status" })).await;
+    }
+    let first = c.wait_after(from, "the logins without GitHub", |m| m["op"] == "engines").await;
+    assert_eq!(first["engines"]["codex"]["installed"], true, "{first}");
+    assert!(first.get("github").is_none(), "{first}");
+
+    fs::remove_file(&slow).unwrap();
+    c.wait_after(from, "GitHub once it answered", |m| m["op"] == "engines" && m["github"]["loggedIn"] == true).await;
+    c.drain_for(std::time::Duration::from_millis(600)).await;
+    let checks = fs::read_to_string(sb.home().join("gh.log")).unwrap().lines().filter(|l| l.starts_with("auth status")).count();
+    assert!(checks <= 3, "{checks} checks for five questions");
 }
 
 #[tokio::test]

@@ -3,6 +3,7 @@ use std::io::Write;
 use std::sync::Mutex;
 
 use portable_pty::ChildKiller;
+use serde_json::Value;
 use tokio::process::Command;
 
 pub struct ClaudeLogin {
@@ -18,6 +19,23 @@ pub struct PendingGitHub {
 }
 
 #[derive(Default)]
+pub(in crate::engines) struct Told {
+    pub engines: Option<Value>,
+    pub github: Option<Value>,
+    pub gathering: usize,
+}
+
+impl Told {
+    pub fn message(&self) -> Option<Value> {
+        let mut message = self.engines.clone()?;
+        if let Some(github) = &self.github {
+            message["github"] = github.clone();
+        }
+        Some(message)
+    }
+}
+
+#[derive(Default)]
 pub struct Logins {
     pub(in crate::engines) claude: Mutex<HashMap<String, ClaudeLogin>>,
     pub(in crate::engines) codex: Mutex<HashMap<String, String>>,
@@ -25,6 +43,9 @@ pub struct Logins {
     pub grok: crate::engines::infra::grok::Logins,
     signing_out: Mutex<HashSet<(String, String)>>,
     pub(in crate::engines) github: Mutex<Option<PendingGitHub>>,
+    pub(in crate::engines) told: Mutex<Told>,
+    pub(in crate::engines) github_wanted: std::sync::atomic::AtomicBool,
+    pub(in crate::engines) github_checking: tokio::sync::Mutex<()>,
     pub next: std::sync::atomic::AtomicU64,
 }
 
